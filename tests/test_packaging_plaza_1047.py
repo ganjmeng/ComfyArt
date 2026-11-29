@@ -189,7 +189,12 @@ def test_default_path_instructions_ask_from_the_brief_and_do_not_hardcode_a_temp
     entry = skills[start:end]
     assert "DEFAULT PATH (no template)" in entry
     assert "TEMPLATE PATH" in entry
-    assert "Before any image, ask_user" in entry
+    # #1048 product: do not prescribe ask-before-image, option rows, free-text row, or preselect.
+    assert "ask_user" in entry
+    assert "Before any image, ask_user" not in entry
+    assert "keep a free-text row" not in entry
+    assert "do not preselect" not in entry
+    assert "Write the questions and options for this brief" not in entry
     assert "quote_plan" in entry
     assert "plazaComposerDefault: true" in entry
     assert "PACKAGING_DEFAULT_INPUTS" not in skills
