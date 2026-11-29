@@ -56,8 +56,8 @@ def test_quick_start_opens_dialog_not_direct_project() -> None:
     assert _home_skill_card_click_prop() == "onTry"
     assert "<HomeSkillCard key={s.id} skill={s} onTry={() => trySkill(s)} />" in HOME
     body = HOME.split("const trySkill = (s: Skill", 1)[1].split("\n  }\n", 1)[0]
-    assert "if (hasSkillDialog(s)) { setRunning({ id: s.id, preset }); return }" in body
-    assert body.index("hasSkillDialog(s)") < body.index("newProject({ skill: s.id })")  # direct start only without dialog
+    assert "if (hasSkillDialog(s, preset)) { setRunning({ id: s.id, preset }); return }" in body
+    assert body.index("hasSkillDialog(s, preset)") < body.index("newProject({ skill: s.id })")  # featured preset still opens dialog; no preset can go direct
     assert 'data-testid="home-start-skill"' in HOME
     assert 'data-testid="home-skill-grid"' in HOME
     assert "startFromSkill" in HOME and "ca-skillgrid" in HOME  # keep #460 entry surface

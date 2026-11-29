@@ -66,38 +66,39 @@ def test_plaza_name_and_subtitle_follow_packaging_design_not_the_collection_card
 
 
 @needs_node
-def test_builtin_skill_carries_plaza_name_and_default_inputs():
+def test_builtin_skill_carries_plaza_name_and_composer_default():
     # The harness i18n stub defaults to en (same as output979). zh/en copy is pinned above.
     got = js_report("en")
     assert got["name"] == "Packaging Design"
     assert got["description"] == "From concept to production"
+    assert got["plazaComposerDefault"] is True
     assert got["output"]["agent_plan"] is True
+    assert got["output"]["no_placeholder_quote"] is True
     assert got["output"]["ratio_pixels"]["16:9"] == [2048, 1152]
 
 
 # --- composer / dialog: chip + brief, image not required, no five-template or generic form --------
 
 @needs_node
-def test_default_path_is_brief_plus_optional_image_and_does_not_require_a_template():
+def test_plaza_try_without_a_template_does_not_open_the_generic_dialog():
+    """lovart 02/03: Try this skill → empty project, composer chip + brief. No SkillRunDialog,
+    no five templates, no required 包装需求 maxLength 500. Collection template still opens it."""
     got = js_report("en")
-    assert got["hasDialog"] is True
-    keys = [f["key"] for f in got["defaultInputKeys"]]
-    assert keys == ["user_requirement", "user_image"]
-    brief, image = got["defaultInputKeys"]
-    assert brief["required"] is True and brief["type"] == "textarea" and brief["maxLength"] == 500
-    assert image["required"] is False and image["type"] == "image" and image["maxCount"] == 1
-    assert got["defaultMissingEmpty"] == ["user_requirement"]
-    assert got["defaultMissingBriefOnly"] == []
-    run = got["defaultRun"]
-    assert run["skill"] == SKILL and run["mode"] == "agent"
-    assert "preset" not in run
-    assert "QIMU COFFEE" in run["ask"]
-    assert "ref" not in run
-    with_img = got["defaultRunWithImage"]
-    assert "preset" not in with_img
-    assert with_img["ref"] == ["/view?f=ref.png"]
-    # Not the generic required-upload form, and not the collection form on the default path.
-    assert brief["en"] == "Packaging brief" and brief["zh"] == "包装需求"
+    assert got["hasDialogNoPreset"] is False
+    assert got["hasDialogNull"] is False
+    assert got["hasDialogEmpty"] is False
+    assert got["hasDialogEco"] is True
+    assert got["defaultInputs"] is None
+    # Brand plaza Try still opens its dialog (#1027). Packaging does not copy that.
+    assert got["brandHasDialogNoPreset"] is True
+    assert got["brandHasDialogGeometric"] is True
+    skills = (ROOT / "src/skills.ts").read_text(encoding="utf-8")
+    assert "PACKAGING_DEFAULT_INPUTS" not in skills
+    assert "包装需求" not in skills
+    home = (ROOT / "src/home/Home.tsx").read_text(encoding="utf-8")
+    assert "if (hasSkillDialog(s, preset)) { setRunning({ id: s.id, preset }); return }" in home
+    skills_page = (ROOT / "src/home/Skills.tsx").read_text(encoding="utf-8")
+    assert "const tryCard = (s: Skill) => (hasSkillDialog(s) ? setRunning({ id: s.id, preset: null }) : startDirect(s))" in skills_page
 
 
 @needs_node
@@ -151,6 +152,32 @@ def test_default_path_uses_agent_plan_and_does_not_emit_hardcoded_979_counts():
         user_text="做一张包装正面",
     )
     assert "exact_size_pin" not in ratio_only
+    # Placeholder row 2048×2048 / 1:1 / images 1 must not appear on a default-path quote.
+    bare = apply_generate({"skill": SKILL, "prompt": "front of pack"}, user_text="栖木咖啡做包装")
+    assert "width" not in bare and "height" not in bare
+    assert "ratio" not in bare
+    assert not bare.get("preset")
+    copied = apply_generate(
+        {"skill": SKILL, "prompt": "front of pack", "width": 2048, "height": 2048},
+        user_text="栖木咖啡做包装",
+    )
+    assert "width" not in copied and "height" not in copied
+    assert copied.get("ratio") != "1:1"
+    other = apply_generate(
+        {"skill": SKILL, "prompt": "front of pack", "width": 1536, "height": 2048, "ratio": "3:4"},
+        user_text="栖木咖啡做包装",
+    )
+    assert (other["width"], other["height"], other["ratio"]) == (1536, 2048, "3:4")
+    eco = apply_generate({"skill": SKILL, "prompt": "front of pack", "preset": "eco"}, user_text="x")
+    assert (eco["width"], eco["height"], eco["ratio"]) == (1536, 2048, "3:4")
+    # Brand plaza is unchanged: it still fills from its own row when no ratio is named.
+    brand = apply_generate(
+        {"skill": "brand-identity-director", "prompt": "mark"},
+        user_text="品牌",
+    )
+    assert "width" in brand and "height" in brand
+    assert brand.get("no_placeholder_quote") is not True
+    assert not (OUTPUTS["brand-identity-director"].get("no_placeholder_quote"))
 
 
 # --- agent asks from the brief rather than generating from a template ----------------------------
@@ -158,13 +185,15 @@ def test_default_path_uses_agent_plan_and_does_not_emit_hardcoded_979_counts():
 def test_default_path_instructions_ask_from_the_brief_and_do_not_hardcode_a_template_chain():
     skills = (ROOT / "src/skills.ts").read_text(encoding="utf-8")
     start = skills.index("{ id: 'packaging-design-director'")
-    end = skills.index("defaultInputs: PACKAGING_DEFAULT_INPUTS")
+    end = skills.index("inputs: REF_CARD_INPUTS_687 },", start)
     entry = skills[start:end]
     assert "DEFAULT PATH (no template)" in entry
     assert "TEMPLATE PATH" in entry
     assert "Before any image, ask_user" in entry
     assert "quote_plan" in entry
-    assert "PACKAGING_DEFAULT_INPUTS" in skills
+    assert "plazaComposerDefault: true" in entry
+    assert "PACKAGING_DEFAULT_INPUTS" not in skills
+    assert "defaultInputs" not in entry
     for banned in (
         "Apply the selected packaging style focus",
         "eco, foil, playful, panels, shelf",

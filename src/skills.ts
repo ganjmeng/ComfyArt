@@ -55,6 +55,9 @@ export interface Skill {
   category?: SkillCategory; cover?: string; video?: string; presets?: SkillPreset[]; inputs?: SkillInput[]; media?: SkillMediaItem[]
   /** The form when no template is selected. A skill that sets it opens with no template chosen. */
   defaultInputs?: SkillInput[]
+  /** #1047 plaza default: Try this skill with no template opens an empty project and attaches
+   *  the skill chip in the composer. An explicit collection template still opens SkillRunDialog. */
+  plazaComposerDefault?: boolean
   /** #541/#575 「效果示例」 carousel media (commit-pinned stills and/or short mp4). Unset → the section is not rendered.
    *  #641: an explicit empty list renders 「暂无示例」 when `presetChips` is set. */
   examples?: string[]
@@ -264,11 +267,6 @@ export const BRAND_DEFAULT_INPUTS: SkillInput[] = [
   { ...I('user_requirement', ['品牌需求', 'Brand brief'], 'textarea', true, ['写下品牌名、品类和想要的视觉系统', 'Brand name, category, and the visual system you want']), maxLength: 500 },
   { ...I('user_image', ['参考图', 'Reference image'], 'image'), maxCount: 1, maxSizeMb: 10 },
 ]
-/** #1047 plaza default path: text required, one optional image. Shown only when no collection template is selected. */
-export const PACKAGING_DEFAULT_INPUTS: SkillInput[] = [
-  { ...I('user_requirement', ['包装需求', 'Packaging brief'], 'textarea', true, ['写下产品、包装形式和想要的视觉方向', 'Product, pack form, and the look you want']), maxLength: 500 },
-  { ...I('user_image', ['参考图', 'Reference image'], 'image'), maxCount: 1, maxSizeMb: 10 },
-]
 /** #806 — 动态海报. Both templates: source_image* / motion_brief / visual_direction. 首尾帧动画 also optional start_frame. */
 const MOTION_BRIEF_PH: L = ['写下哪些要动、哪些保持不动；不填则自动规划。', 'Say what should move and what should stay still. Leave blank to plan it automatically.']
 const MOTION_LOOK_PH: L = ['描述想要的画面效果，或附上参考；没有可不填。', 'Describe the look you want or attach a reference. Optional.']
@@ -437,6 +435,8 @@ export interface SkillOutput extends SkillOutputStage {
   materials?: readonly string[]
   /** No template selected: the agent plans count and ratios from the brief; ratio_pixels lists the canvases. */
   agent_plan?: boolean
+  /** #1047: do not write the row placeholder width/height/ratio/images into a real quote. */
+  no_placeholder_quote?: boolean
   ratio_pixels?: Record<string, [number, number]>
 }
 /** #979: industry templates only — 3×1024×1024 direction proposals, then 1×2048×1152 guideline board. */
@@ -520,6 +520,7 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
   'packaging-design-director': {
     width: 2048, height: 2048, ratio: '1:1', images: 1,
     agent_plan: true,
+    no_placeholder_quote: true,
     ratio_pixels: AGENT_PLAN_RATIO_PIXELS,
     presets: {
       eco: { width: 1536, height: 2048, ratio: '3:4', images: 1 },
@@ -579,7 +580,7 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     inputs: REF_CARD_INPUTS_687 },
   { id: 'packaging-design-director', name: t('skills.packagingDesign'), instructions: 'You are a production packaging designer. Work from concept to production: understand the product and brand, agree anything still missing with the user, then deliver usable packaging, not a one-click template pack.\nTEMPLATE PATH: when a collection template is selected, follow that template prompt and the declared output plan in the Output lock.\nDEFAULT PATH (no template):\n1) Brief: read the product, pack form, brand cues and anything to keep from the brief and the provided files. Before any image, ask_user for what is still missing to plan the work. Write the questions and options for this brief, keep a free-text row, and do not preselect.\n2) Delivery: from concept to production, generate the images the brief and the answers call for. Decide layout, structure and copy from this brief, not from a fixed template. When files are uploaded, pass shape ids in refs (ref_modes content) on every generate_image call.\n3) Constraints: every generate_image passes skill packaging-design-director, count 1, and the ratio from the Output lock table that fits that piece. Show the stages with update_plan, quote each stage with quote_plan and wait for Start before it runs. Keep the brand marks, names and palette consistent across images.\n4) Close after the images are placed: what was delivered, honest limits and a next step.',
     category: 'ecommerce', cover: cover777('packaging-design-director'), quickStartCover: quickStartCover('packaging-design-director'), featured: feedCovers('packaging-design-director'), video: video('packaging-design-director'), presets: [P('eco', '自然环保', 'Natural eco', 'Style: natural eco packaging, kraft and recycled paper, botanical line art, muted greens; show front label hierarchy and material callouts.', pinned(`777/wash/packaging/examples`, WASH_777, '01.webp') /* #777: 主款 AURELIA */), P('gold', '奢华烫金', 'Luxury gold foil', 'Style: luxury packaging, deep matte color with gold foil stamping, embossed logo; keep foil readable at shelf distance.', pinned(`777/wash/packaging/examples`, WASH_777, '02.webp') /* #777: 包装视觉方向 AURELIA */), P('playful', '潮玩插画', 'Playful illustration', 'Style: playful illustrated packaging, bright characters, bold outlines, pop colors; keep character on-pack consistent across panels.', pinned(`777/wash/packaging/examples`, WASH_777, '03.webp') /* #777: 多SKU AURELIA */), P('panels', '展开结构图', 'Panels & structure', 'Style: packaging panels and structural dieline, flat unfolded box with front, back and side panels laid out.', pinned(`777/wash/packaging/examples`, WASH_777, '04.webp') /* #777: 面板结构 AURELIA */), P('shelf', '货架陈列', 'Shelf display', 'Style: packaging shelf display, the product repeated in rows on a retail shelf, eye-level store lighting.', pinned(`777/wash/packaging/examples`, WASH_777, '05.webp') /* #777: 货架 AURELIA */)],
-    defaultInputs: PACKAGING_DEFAULT_INPUTS,
+    plazaComposerDefault: true,
     inputs: REF_CARD_INPUTS_687 },
   // #641 Phase3-S2: YouTube 16:9 CTR thumbnail — dialog parity Upload+Additional only (no presets / no required titleCopy); keep id; DO NOT invent youtube-thumbnail id.
   // Media: #643 true-wash cover/examples/featured (kie); hover video stays Phase1 until video wash.
@@ -1334,7 +1335,12 @@ export function skillAuthor(skill: Skill): { kind: 'builtin' | 'personal'; label
 
 /** #494-2 — a skill has its own input dialog only when its data carries `inputs[]`. Old imported / personal skills
  *  have none and keep main's behaviour (open a project with the skill chip) — no migration. */
-export const hasSkillDialog = (skill: Skill) => !!skill.inputs?.length
+export const hasSkillDialog = (skill: Skill, preset?: string | null) => {
+  if (!skill.inputs?.length) return false
+  // #1047: plaza Try (no template) is composer chip + brief, not this dialog.
+  if (skill.plazaComposerDefault && !(preset ?? '').trim()) return false
+  return true
+}
 
 export type SkillValues = Record<string, string>
 

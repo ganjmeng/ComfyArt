@@ -366,6 +366,7 @@ OUTPUTS: dict[str, dict] = {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
         "no_template_default": True,
+        "no_placeholder_quote": True,
         "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
         "exact_size_models": {"t2i": "wavespeed-ai/qwen-image-2.0/text-to-image",
                               "edit": "wavespeed-ai/qwen-image-2.0/edit"},
@@ -942,18 +943,41 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             # Agent-planned path: each call names its ratio from the declared table.
             width, height = agent["ratio_pixels"][asked_ratio]
             ratio = asked_ratio
+        elif agent is not None and row.get("no_placeholder_quote"):
+            # #1047: the row's placeholder width/height/ratio/images must not be
+            # written into a real quote. Size comes only from a named table ratio
+            # (or exact pixels the user stated). Keep any other size the call
+            # already wrote; strip the placeholder if it is all that is there.
+            width = height = ratio = None
+            pw, ph = int(row["width"]), int(row["height"])
+            pr = str(row.get("ratio") or "")
+            try:
+                aw = int(args.get("width") or 0)
+                ah = int(args.get("height") or 0)
+            except (TypeError, ValueError):
+                aw = ah = 0
+            ar = str(args.get("ratio") or "").strip()
+            if aw == pw and ah == ph and ar in ("", pr):
+                args.pop("width", None)
+                args.pop("height", None)
+                if ar == pr:
+                    args.pop("ratio", None)
         elif plan:
             width, height, ratio = plan["width"], plan["height"], plan.get("ratio")
         else:
             width, height, ratio = int(row["width"]), int(row["height"]), row.get("ratio")
-        args["width"], args["height"] = width, height
-        if ratio:
-            args["ratio"] = ratio
-        else:
-            args.pop("ratio", None)
+        if width is not None and height is not None:
+            args["width"], args["height"] = width, height
+            if ratio:
+                args["ratio"] = ratio
+            else:
+                args.pop("ratio", None)
     args["count"] = 1
     # The page audits the downloaded file against these pixels. This does not change the model.
-    args["size_lock"] = True
+    if "width" in args and "height" in args:
+        args["size_lock"] = True
+    else:
+        args.pop("size_lock", None)
     if row.get("lock") == RATIO_LOCK or args.get(STRICT_RATIO_994):
         # flare/edit and other tier-only models cannot hit exact pixels (e.g. 1254²).
         from ..api.skill_size import RATIO_MODE
