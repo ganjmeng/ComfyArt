@@ -358,12 +358,23 @@ OUTPUTS: dict[str, dict] = {
                     for pid, row in BRAND_PRESETS_979.items()},
         "names": ("brand-identity-director", "品牌识别", "Brand Identity", "品牌视觉识别", "Logo System"),
     },
-    # #979: five templates, five plans. Flat fields = the default 「主款」 (eco, t1).
+    # #979: five templates, five plans (collection entry).
+    # #1047: no template selected is the plaza default path. The skill brief and the
+    # user's card answers decide how many images and which ratio each one takes;
+    # the row only declares the constraints the shared tools enforce.
     "packaging-design-director": {
-        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "exact_size_models": {"t2i": "wavespeed-ai/qwen-image-2.0/text-to-image",
+                              "edit": "wavespeed-ai/qwen-image-2.0/edit"},
+        "opaque": True,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
         "presets": PACKAGING_PRESETS_979,
-        "names": ("packaging-design-director", "品牌包装设计系统",
-                  "Brand Packaging Design System"),
+        "names": ("packaging-design-director", "包装设计", "Packaging Design",
+                  "品牌包装设计系统", "Brand Packaging Design System"),
     },
 }
 OUTPUTS.update(TYPE_OUTPUTS_982)

@@ -156,7 +156,8 @@ async def test_brand_quote_asks_under_the_line_and_expires():
 
 
 async def test_other_skills_keep_the_plain_threshold_and_no_deadline():
-    quote = await _quote("packaging-design-director", amount=0.04, threshold=5.0)
+    # #1047: packaging-design-director now shares always_confirm; use a skill that does not.
+    quote = await _quote("character-sheet-design", amount=0.04, threshold=5.0)
     assert quote is None or "expires_at" not in quote.ask_spec()
 
 

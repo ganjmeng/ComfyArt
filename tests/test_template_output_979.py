@@ -77,9 +77,13 @@ def test_templates_are_declared_in_the_existing_tables():
     assert set((OUTPUTS[BRAND]["presets"] or {})) == {
         "geometric", "handmade", "tech", "beauty", "foodbev", "pet"}
     assert set((OUTPUTS[PACKAGING]["presets"] or {})) == {"eco", "gold", "playful", "panels", "shelf"}
-    # Flat row = the skill's default template, never a square 1024 placeholder.
-    assert (OUTPUTS[PACKAGING]["width"], OUTPUTS[PACKAGING]["height"],
-            OUTPUTS[PACKAGING]["ratio"], OUTPUTS[PACKAGING]["images"]) == (1536, 2048, "3:4", 1)
+    # #1047: no template is agent-planned, like brand. The row lists canvases; it fixes no count or stage list.
+    assert OUTPUTS[PACKAGING]["agent_plan"] is True and OUTPUTS[PACKAGING]["no_template_default"] is True
+    assert not OUTPUTS[PACKAGING].get("stages")
+    assert OUTPUTS[PACKAGING]["ratio_pixels"]["16:9"] == (2048, 1152)
+    # Collection templates keep the #979 plans.
+    assert (OUTPUTS[PACKAGING]["presets"]["eco"]["width"], OUTPUTS[PACKAGING]["presets"]["eco"]["height"],
+            OUTPUTS[PACKAGING]["presets"]["eco"]["ratio"], OUTPUTS[PACKAGING]["presets"]["eco"]["images"]) == (1536, 2048, "3:4", 1)
     # #1019: no template is agent-planned. The row lists canvases; it fixes no count or stage list.
     assert OUTPUTS[BRAND]["agent_plan"] is True and not OUTPUTS[BRAND].get("stages")
     assert OUTPUTS[BRAND]["ratio_pixels"]["16:9"] == (2048, 1152)
@@ -178,14 +182,16 @@ def test_a_stage_size_given_without_stage_is_honored():
 
 
 def test_unselected_and_unknown_template_use_the_skill_default_and_say_so():
-    # No template: packaging runs the default 主款 (eco), 1×1536×2048, not 1024×1024.
-    bare = apply_generate({"skill": PACKAGING, "prompt": "pack shot"})
+    # #1047: no template is agent-planned (no fixed count / no eco default).
+    bare = apply_generate({"skill": PACKAGING, "prompt": "pack shot", "ratio": "3:4"})
     assert (bare["width"], bare["height"], bare["ratio"], bare["count"]) == (1536, 2048, "3:4", 1)
-    assert bare["preset"] == "eco"
+    assert not bare.get("preset")
     unknown = apply_generate({"skill": PACKAGING, "preset": "not-a-template", "prompt": "pack shot"})
     assert (unknown["width"], unknown["height"], unknown["preset"]) == (1536, 2048, "eco")
     hint = run_hint(PACKAGING, "做包装")
-    assert "skill default template" in hint and "template=eco" in hint
+    assert "no template selected" in hint and "quote_plan" in hint
+    assert "template=eco" not in hint
+    assert "1536x2048" not in hint and "2048x1152" not in hint
     # #1019: no template is agent-planned (no fixed count). An unknown template id stays on geometric.
     bare_hint = run_hint(BRAND, "", preset_id="")
     # Ratios only — listing 2048x1152 here was read as user-stated pixels and pinned Qwen.
@@ -258,14 +264,15 @@ def test_user_ratio_still_wins_over_the_template_default():
 
 
 def test_single_image_skip_is_template_aware_not_skill_aware():
-    assert single_image_skip("generate_image", PACKAGING, "en", 1) and \
-        single_image_skip("generate_image", PACKAGING, "en", 1, "eco")
+    assert single_image_skip("generate_image", PACKAGING, "en", 1) is None
+    assert single_image_skip("generate_image", PACKAGING, "en", 1, "eco")
     for pid in ("gold", "playful"):
         for generated in (1, 2, 3):
             assert single_image_skip("generate_image", PACKAGING, "en", generated, pid) is None, pid
     for generated in (1, 2, 3):
         assert single_image_skip("generate_image", BRAND, "en", generated) is None
-    assert is_single(PACKAGING) is True  # default template is 主款
+    assert is_single(PACKAGING) is False  # #1047: default path is agent-planned, not 主款
+    assert is_single(PACKAGING, "eco") is True
     assert is_single(PACKAGING, "gold") is False and is_single(PACKAGING, "playful") is False
     assert is_single(BRAND, "tech") is False
 

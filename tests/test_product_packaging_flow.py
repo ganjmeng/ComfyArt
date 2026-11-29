@@ -10,8 +10,8 @@ locks everything else.
 
 $0: no WaveSpeed call. submit_command and the run approval are mocked. Pins and the untouched
 files are locked by literal sha256 values (no historical git objects, so a depth-1 clone works);
-bot/skill_output.py is pinned to the #1019 revision (an empty brand preset is the
-default path; packaging's own plan is unchanged).
+bot/skill_output.py is pinned to the #1047 revision (plaza default path for
+packaging-design-director is agent-planned, like brand; collection templates stay).
 """
 from __future__ import annotations
 
@@ -435,18 +435,19 @@ def test_other_skills_are_not_locked(relay, skill):
 
 
 def test_packaging_skill_is_locked_by_its_own_template_contract(relay):
-    """#979: packaging-design-director is no longer unfilled; its default 主款 is 1536×2048 3:4.
+    """#1047: packaging-design-director default path is agent-planned.
 
-    It still is not product-to-packaging's lock (_LOCKS unchanged); the size comes from
-    bot/skill_output.py's template plan.
+    A call that already names a ratio keeps that ratio's canvas from the shared
+    table. It still is not product-to-packaging's lock (_LOCKS unchanged).
     """
     args = {"prompt": "x", "count": 1, "refs": ["shape:a"], "ratio": "1:1",
             "skill": "packaging-design-director"}
     before = dict(pk._LOCKS)
     _run_turn("zh", [args])
     assert pk._LOCKS == before
-    assert SENT and all(r.get("ratio") == "3:4" and r.get("width") == 1536
-                        and r.get("height") == 2048 for _, r in SENT), SENT
+    assert SENT and all(r.get("ratio") == "1:1" and r.get("width") == 2048
+                        and r.get("height") == 2048 and not r.get("preset")
+                        for _, r in SENT), SENT
 
 
 # --- goal self-check: counts the 4 images like any delivery (#926 rules) -------------------------
@@ -509,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "8506a7d2f831078096e3a65954ed6051d4cabbc2da580ce14fe107b121dabba6",  # #1019: exact-size pin only when the user named pixels; ratio otherwise
+    "bot/skill_output.py": "5c338b87b6e84a8242e4bf165e834d2cad2c134c6bc3dbc745b0874ecd6c1a8b",  # #1047: packaging default path is agent-planned, like brand
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "1a9b4f7eda7e915adf83df42ff31ccf3c27e83253d9636ba5c85aead447993b6",
 }
@@ -614,8 +615,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "c42f08ae2811e9669d393efab7761cc32397b9b9222d8f5b39aad2ad13d16f0b",
-    "src/locales/en.json": "8254a69fc1a4b480cd4fcc0e260b5a9f389199cb4bcdcf742e2e673b78c41d01",
+    "src/locales/zh.json": "af5abf942af4049e6a6cdef2ab7b6f3a9e11f841a623a79f32dee7ae9c0863cc",  # #1047: 包装设计 / 从概念到生产
+    "src/locales/en.json": "d910d6d0de9e3d8bff5853a16a6329eb6e5e0973aa43ab02916c47f9fea5b1bb",  # #1047: Packaging Design / From concept to production
 }
 
 
