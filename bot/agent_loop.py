@@ -185,11 +185,25 @@ def current_preset_from_messages(messages: list) -> str:
 
 
 def autofill_skill_read(ctx: Optional["RunContext"], name: str, args: dict) -> dict:
-    """#705: `skill {"action":"read"}` with no id/name inside a skill run reads the run's skill; logged in the run log."""
-    if ctx is None or name != "skill" or str(args.get("action") or "").lower() != "read" or not ctx.current_skill:
+    """#705: `skill {"action":"read"}` with no id/name inside a skill run reads the run's skill; logged in the run log.
+    #1048: the run's template is the only preset a skill read may see. An agent-supplied
+    preset is replaced, so a plaza default read cannot pull collection presets."""
+    if ctx is None or name != "skill" or str(args.get("action") or "").lower() != "read":
         return args
-    if str(args.get("id") or "").strip() or str(args.get("name") or "").strip():
-        return args
+    want = str(getattr(ctx, "current_preset", "") or "").strip()
+    out = dict(args)
+    changed = False
+    if str(out.get("preset") or "").strip() != want:
+        if want:
+            out["preset"] = want
+        else:
+            out.pop("preset", None)
+        changed = True
+    if not ctx.current_skill:
+        return out if changed else args
+    if str(out.get("id") or "").strip() or str(out.get("name") or "").strip():
+        return out if changed else args
+    args = out
     ctx.skill_autofills += 1
     record = {"event": "skill_autofill", "run_id": ctx.run_id, "filled": {"name": ctx.current_skill},
               "detail": f"skill read had no id/name; filled name={ctx.current_skill!r} from the run's skill"}

@@ -1140,11 +1140,49 @@ def _preset_hint(sid: str, preset_id: str, user_text: str) -> str:
     )
 
 
+_AGENT_PLACEHOLDER_KEYS = ("width", "height", "ratio", "images")
+
+
+def agent_visible_output(row: dict | None, preset_id: object = "") -> dict | None:
+    """#1048: no template on a no_placeholder_quote agent_plan row: skill-facing output
+    drops the placeholder canvas and collection presets. The ratio table is names only;
+    the stored row still has the canvases the server fills."""
+    if not row:
+        return row
+    if not (row.get("agent_plan") and row.get("no_placeholder_quote")) or str(preset_id or "").strip():
+        return row
+    out = {k: v for k, v in row.items() if k not in _AGENT_PLACEHOLDER_KEYS and k != "presets"}
+    table = row.get("ratio_pixels") or {}
+    if table:
+        out["ratio_pixels"] = list(table)
+    return out
+
+
+def apply_agent_visible_skill_read(result: object, args: object = None) -> object:
+    """#1048: the Python skill MCP tool returns this to the agent. A page skill read
+    still used to return the stored output row (placeholder + pixel pairs + presets).
+    No template: rewrite that output through agent_visible_output. Do not merge the
+    server OUTPUTS extra keys into what the agent sees. Collection preset is unchanged.
+    Already-visible names-only output stays names-only."""
+    if not isinstance(result, dict) or not isinstance(args, dict):
+        return result
+    if str(args.get("action") or "").lower() != "read":
+        return result
+    output = result.get("output")
+    if not isinstance(output, dict):
+        return result
+    visible = agent_visible_output(output, args.get("preset"))
+    if visible is output:
+        return result
+    return {**result, "output": visible}
+
+
 def _agent_plan_hint(sid: str, row: dict, picked: str | None) -> str:
     """No template on an agent-planned row: constraints only. The brief and the cards decide the plan."""
-    table = row.get("ratio_pixels") or {}
+    visible = agent_visible_output(row, "") or row
+    table = visible.get("ratio_pixels") or {}
     # Ratios only: listing ``2048x2048`` here used to be read as pixels the user asked for
-    # and pinned Qwen over the shared router. The server fills width/height from this table.
+    # and pinned Qwen over the shared router. The server fills width/height from the stored table.
     sizes = ", ".join(str(r) for r in table)
     override = ""
     if picked:

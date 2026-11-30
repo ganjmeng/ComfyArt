@@ -1,6 +1,6 @@
 /** #1047 plaza default path harness: real src/skills.ts after applyRaw748. No network, $0. */
 import {
-  BUILTIN_SKILLS, SKILL_OUTPUT,
+  BUILTIN_SKILLS, SKILL_OUTPUT, agentVisibleSkillOutput,
   hasSkillDialog, skillRunParams, withTemplateInputs,
 } from '../../../src/skills'
 
@@ -28,5 +28,9 @@ console.log(JSON.stringify({
   })),
   ecoRun: skillRunParams(templated, { product_info: 'QIMU 250g pouch' }, 'eco'),
   output: SKILL_OUTPUT['packaging-design-director'],
+  readNoPreset: agentVisibleSkillOutput(SKILL_OUTPUT['packaging-design-director'], ''),
+  readNullPreset: agentVisibleSkillOutput(SKILL_OUTPUT['packaging-design-director'], null),
+  readEco: agentVisibleSkillOutput(SKILL_OUTPUT['packaging-design-director'], 'eco'),
+  readBrandNoPreset: agentVisibleSkillOutput(SKILL_OUTPUT['brand-identity-director'], ''),
   instructions: skill.instructions,
 }))

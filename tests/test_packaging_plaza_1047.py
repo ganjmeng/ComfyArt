@@ -19,8 +19,10 @@ from pathlib import Path
 
 import pytest
 
+from ComfyArt.bot.agent_loop import autofill_skill_read
 from ComfyArt.bot.skill_output import (
-    OUTPUTS, accepted_image_counts, apply_generate, is_single, plan_for, run_hint,
+    OUTPUTS, accepted_image_counts, agent_visible_output, apply_agent_visible_skill_read,
+    apply_generate, is_single, plan_for, run_hint,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,6 +77,107 @@ def test_builtin_skill_carries_plaza_name_and_composer_default():
     assert got["output"]["agent_plan"] is True
     assert got["output"]["no_placeholder_quote"] is True
     assert got["output"]["ratio_pixels"]["16:9"] == [2048, 1152]
+    # Stored row still has the placeholder and the five collection presets (#979 / P() unchanged).
+    assert (got["output"]["width"], got["output"]["height"], got["output"]["ratio"],
+            got["output"]["images"]) == (2048, 2048, "1:1", 1)
+    assert list(got["output"]["presets"]) == ["eco", "gold", "playful", "panels", "shelf"]
+
+
+@needs_node
+def test_no_template_skill_read_omits_placeholder_and_collection_presets():
+    """#1048 product: plaza default skill read has no 2048×2048 / 1:1 / images 1 and no
+    five collection presets. Ratio table stays. Collection preset read is unchanged."""
+    got = js_report("en")
+    stored = got["output"]
+    for visible in (got["readNoPreset"], got["readNullPreset"]):
+        assert visible["agent_plan"] is True
+        assert visible["no_placeholder_quote"] is True
+        assert visible["ratio_pixels"] == list(stored["ratio_pixels"])
+        assert visible["ratio_pixels"] == ["1:1", "16:9", "9:16", "3:4", "4:3", "4:5"]
+        for key in ("width", "height", "ratio", "images", "presets"):
+            assert key not in visible, key
+        blob = json.dumps(visible, ensure_ascii=False)
+        assert "eco" not in blob and "gold" not in blob
+        assert "playful" not in blob and "panels" not in blob and "shelf" not in blob
+        # Names only. Do not show 1:1 as [2048, 2048] or any other canvas pixels.
+        assert "2048" not in blob and "1152" not in blob and "1536" not in blob
+        assert '"width"' not in blob and '"images"' not in blob
+    eco = got["readEco"]
+    assert eco == stored
+    assert list(eco["presets"]) == ["eco", "gold", "playful", "panels", "shelf"]
+    assert (eco["width"], eco["height"], eco["ratio"], eco["images"]) == (2048, 2048, "1:1", 1)
+    # Brand plaza read is unchanged (no no_placeholder_quote).
+    brand = got["readBrandNoPreset"]
+    assert (brand["width"], brand["height"], brand["ratio"], brand["images"]) == (2048, 2048, "1:1", 1)
+    assert "geometric" in brand["presets"]
+
+    py = agent_visible_output(OUTPUTS[SKILL], "")
+    assert "width" not in py and "height" not in py and "ratio" not in py
+    assert "images" not in py and "presets" not in py
+    assert py["ratio_pixels"] == ["1:1", "16:9", "9:16", "3:4", "4:3", "4:5"]
+    assert "2048" not in json.dumps(py["ratio_pixels"])
+    assert agent_visible_output(OUTPUTS[SKILL], "eco") == OUTPUTS[SKILL]
+    assert OUTPUTS[SKILL]["ratio_pixels"]["1:1"] == (2048, 2048)
+    assert "width" in agent_visible_output(OUTPUTS["brand-identity-director"], "")
+    assert "presets" in agent_visible_output(OUTPUTS["brand-identity-director"], "")
+
+    # 8979 / 29dda1d8 skill-read shape the agent actually saw (JS keys only; ratio_pixels
+    # still maps 1:1 to [2048, 2048]). Python skill MCP must rewrite it before the agent sees it.
+    seen = {
+        "id": SKILL,
+        "name": "Packaging Design",
+        "description": "From concept to production",
+        "instructions": "x",
+        "files": [],
+        "images": [],
+        "output": {
+            "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+            "agent_plan": True, "no_placeholder_quote": True,
+            "ratio_pixels": {
+                "1:1": [2048, 2048], "16:9": [2048, 1152], "9:16": [1152, 2048],
+                "3:4": [1536, 2048], "4:3": [2048, 1536], "4:5": [1638, 2048],
+            },
+            "presets": {
+                "eco": {"width": 1536, "height": 2048, "ratio": "3:4", "images": 1},
+                "gold": {"width": 2048, "height": 1152, "ratio": "16:9", "images": 3},
+                "playful": {"width": 1536, "height": 2048, "ratio": "3:4", "images": 4},
+                "panels": {"width": 2048, "height": 1152, "ratio": "16:9", "images": 1},
+                "shelf": {"width": 2048, "height": 1152, "ratio": "16:9", "images": 1},
+            },
+        },
+    }
+    py_read = apply_agent_visible_skill_read(seen, {"action": "read", "name": "Packaging Design"})
+    py_out = py_read["output"]
+    assert py_out["ratio_pixels"] == ["1:1", "16:9", "9:16", "3:4", "4:3", "4:5"]
+    assert py_out["ratio_pixels"] != {"1:1": [2048, 2048]}
+    blob = json.dumps(py_out, ensure_ascii=False)
+    assert "2048" not in blob and "1152" not in blob and "1536" not in blob
+    for key in ("width", "height", "ratio", "images", "presets"):
+        assert key not in py_out, key
+    for pid in ("eco", "gold", "playful", "panels", "shelf"):
+        assert pid not in blob
+    assert "always_confirm" not in py_out and "exact_size_models" not in py_out
+    eco_read = apply_agent_visible_skill_read(seen, {"action": "read", "id": SKILL, "preset": "eco"})
+    assert eco_read["output"] == seen["output"]
+    listed = apply_agent_visible_skill_read(seen, {"action": "list"})
+    assert listed is seen or listed["output"] == seen["output"]
+    already = apply_agent_visible_skill_read(
+        {**seen, "output": py_out}, {"action": "read", "id": SKILL})
+    assert already["output"]["ratio_pixels"] == py_out["ratio_pixels"]
+    assert "2048" not in json.dumps(already["output"])
+
+    from types import SimpleNamespace
+    plaza = SimpleNamespace(current_skill=SKILL, current_preset="", skill_autofills=0,
+                            run_id="r", store=None)
+    assert autofill_skill_read(plaza, "skill", {"action": "read", "id": SKILL, "preset": "eco"}) == {
+        "action": "read", "id": SKILL,
+    }
+    assert "preset" not in autofill_skill_read(plaza, "skill", {"action": "read", "name": SKILL})
+    collection = SimpleNamespace(current_skill=SKILL, current_preset="eco", skill_autofills=0,
+                                 run_id="r", store=None)
+    assert autofill_skill_read(collection, "skill", {"action": "read", "id": SKILL})["preset"] == "eco"
+    forged = autofill_skill_read(collection, "skill", {"action": "read", "id": SKILL, "preset": "gold"})
+    assert forged["preset"] == "eco"
 
 
 # --- composer / dialog: chip + brief, image not required, no five-template or generic form --------
@@ -136,6 +239,13 @@ def test_default_path_uses_agent_plan_and_does_not_emit_hardcoded_979_counts():
         assert banned not in hint, banned
     for ratio in row["ratio_pixels"]:
         assert ratio in hint
+    # #1048 product: Output lock has the ratio table, not the placeholder row or presets.
+    assert "2048x2048" not in hint and "2048×2048" not in hint
+    assert "2048" not in hint and "1152" not in hint and "1536" not in hint
+    assert "images: 1" not in hint and "images=1" not in hint
+    for pid in ("eco", "gold", "playful", "panels", "shelf"):
+        assert f"template={pid}" not in hint, pid
+        assert pid not in hint, pid
     # A call that names a ratio takes that canvas; it does not fall back to eco 3:4.
     out = apply_generate({"skill": SKILL, "prompt": "front of pack", "ratio": "16:9"}, user_text="做一个包装")
     assert (out["width"], out["height"], out["ratio"], out["count"]) == (2048, 1152, "16:9", 1)
@@ -152,6 +262,23 @@ def test_default_path_uses_agent_plan_and_does_not_emit_hardcoded_979_counts():
         user_text="做一张包装正面",
     )
     assert "exact_size_pin" not in ratio_only
+    # #1048: naming table ratio 1:1 still fills the stored canvas. That fill is not
+    # user-stated pixels: no exact-size pin, no Qwen. User-written pixels still pin.
+    named_square = apply_generate(
+        {"skill": SKILL, "prompt": "front of pack", "ratio": "1:1"},
+        user_text="栖木咖啡做包装",
+    )
+    assert (named_square["width"], named_square["height"], named_square["ratio"]) == (2048, 2048, "1:1")
+    assert "exact_size_pin" not in named_square
+    assert named_square.get("size_lock_mode") == "ratio"
+    assert not named_square.get("model")
+    assert not named_square.get("_user_pixels")
+    user_square = apply_generate(
+        {"skill": SKILL, "prompt": "front of pack", "ratio": "1:1"},
+        user_text="按 2048x2048 像素出包装正面",
+    )
+    assert user_square.get("exact_size_pin") is True
+    assert (user_square["width"], user_square["height"]) == (2048, 2048)
     # Placeholder row 2048×2048 / 1:1 / images 1 must not appear on a default-path quote.
     bare = apply_generate({"skill": SKILL, "prompt": "front of pack"}, user_text="栖木咖啡做包装")
     assert "width" not in bare and "height" not in bare
@@ -197,6 +324,12 @@ def test_default_path_instructions_ask_from_the_brief_and_do_not_hardcode_a_temp
     assert "Write the questions and options for this brief" not in entry
     assert "quote_plan" in entry
     assert "plazaComposerDefault: true" in entry
+    # #1048 product: one sentence only. Unanswered → brief only; do not treat own options /
+    # default checkboxes / Recommended as the delivery; do not add brief-absent material or style.
+    assert ("If the user did not answer, plan only from the brief; do not treat your own options, "
+            "default checkboxes or Recommended as the delivery, and do not add a material or "
+            "drawing style the brief does not have.") in entry
+    assert entry.count("If the user did not answer") == 1
     assert "PACKAGING_DEFAULT_INPUTS" not in skills
     assert "defaultInputs" not in entry
     for banned in (
