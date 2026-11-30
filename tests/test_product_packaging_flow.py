@@ -10,8 +10,8 @@ locks everything else.
 
 $0: no WaveSpeed call. submit_command and the run approval are mocked. Pins and the untouched
 files are locked by literal sha256 values (no historical git objects, so a depth-1 clone works);
-bot/skill_output.py is pinned to the #1047 revision (plaza default path for
-packaging-design-director is agent-planned, like brand; collection templates stay).
+bot/skill_output.py is pinned to the #1048 revision (plaza skill read and Output lock
+hide placeholder pixels; ratio table is names only; collection templates stay).
 """
 from __future__ import annotations
 
@@ -510,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "6c490ca3c093d7ffbd4f2db98c632600031e9387bc6ca6d2acd33fc7201e20b3",  # #1047: packaging default path is agent-planned, like brand
+    "bot/skill_output.py": "7fd1b9c14d0efb3a2e1740c98cfd7d0fc7d1f9c5b5d7138f94686f102a19b04a",  # #1048: plaza skill read / Output lock hide placeholder pixels; names-only ratio table
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "1a9b4f7eda7e915adf83df42ff31ccf3c27e83253d9636ba5c85aead447993b6",
 }
