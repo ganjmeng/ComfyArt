@@ -63,3 +63,164 @@ def assistant_history_message(message: dict, content, tool_calls=None) -> dict:
         if type(rc) is str:
             row["reasoning_content"] = rc
     return row
+
+import json
+
+_ASK_CHOICE_KEYS = ("options", "defaults", "recommended")
+
+
+def _tool_name(call) -> str:
+    if type(call) is not dict:
+        return ""
+    function = call.get("function")
+    if type(function) is dict and function.get("name"):
+        return str(function.get("name") or "")
+    return str(call.get("name") or "")
+
+
+def _is_ask_user(name) -> bool:
+    return str(name or "").split(".")[-1] == "ask_user"
+
+
+def _parse_json(value):
+    if type(value) is dict:
+        return value
+    if type(value) is not str or not value.strip():
+        return None
+    try:
+        parsed = json.loads(value)
+    except Exception:
+        return None
+    return parsed if type(parsed) is dict else None
+
+
+def _choices_empty(value) -> bool:
+    if not value:
+        return True
+    if type(value) is list:
+        return not [item for item in value if item not in (None, "", [])]
+    return False
+
+
+def ask_result_unanswered(content) -> bool:
+    """True when the user skipped, timed out, or otherwise left every answer empty.
+
+    A real Skip stores ``skipped: true`` with ``status: answered`` and empty
+    ``selected``. A timeout stores a non-answered status and the shared
+    "the user did not answer" note. Either way the card's own options are
+    not an answer. Any non-empty selected / other_text is an answer.
+    No tool result yet is not unanswered: the call is still open.
+    """
+    if content is None:
+        return False
+    data = _parse_json(content)
+    if data is None:
+        text = str(content or "").lower()
+        return "the user did not answer" in text or "user skipped this question" in text
+    if data.get("skipped") is True:
+        return True
+    if not _choices_empty(data.get("selected")) or str(data.get("other_text") or "").strip():
+        return False
+    answers = data.get("answers")
+    if type(answers) is dict:
+        rows = list(answers.values())
+    elif type(answers) is list:
+        rows = answers
+    else:
+        rows = []
+    for row in rows:
+        if type(row) is not dict:
+            continue
+        if not _choices_empty(row.get("selected")) or str(row.get("other_text") or "").strip():
+            return False
+    status = str(data.get("status") or "").lower()
+    if status and status not in ("answered", "ok"):
+        return True
+    note = str(data.get("note") or "").lower()
+    if "the user did not answer" in note or "user skipped this question" in note:
+        return True
+    # Every selected / other_text is empty. That is Skip or an equivalent no-answer.
+    return True
+
+
+def _drop_ask_choices(value):
+    if type(value) is dict:
+        return {k: _drop_ask_choices(v) for k, v in value.items() if k not in _ASK_CHOICE_KEYS}
+    if type(value) is list:
+        return [_drop_ask_choices(v) for v in value]
+    return value
+
+
+def _tool_results_by_id(messages) -> dict:
+    found = {}
+    if type(messages) is not list:
+        return found
+    for message in messages:
+        if type(message) is not dict or message.get("role") != "tool":
+            continue
+        call_id = message.get("tool_call_id")
+        if call_id:
+            found[call_id] = message.get("content")
+    return found
+
+
+def _hide_ask_call(call, result_content):
+    if type(call) is not dict or not _is_ask_user(_tool_name(call)):
+        return call
+    if not ask_result_unanswered(result_content):
+        return call
+    function = call.get("function")
+    raw = function.get("arguments") if type(function) is dict else call.get("arguments")
+    parsed = _parse_json(raw)
+    if parsed is None:
+        return call
+    hidden = _drop_ask_choices(parsed)
+    if hidden == parsed:
+        return call
+    encoded = json.dumps(hidden, ensure_ascii=False)
+    out = dict(call)
+    if type(function) is dict:
+        new_fn = dict(function)
+        new_fn["arguments"] = encoded
+        out["function"] = new_fn
+    else:
+        out["arguments"] = encoded
+    return out
+
+
+def hide_unanswered_ask_choices(messages):
+    """#1048: the next model request must not see options / defaults / recommended
+    of an ask_user card the user skipped or did not answer.
+
+    Stored history is not rewritten. Tool results, the Skip note, and tool_call
+    ids stay as they are. An answered card keeps its options so the selected
+    ids still make sense. quote_plan and every other tool are unchanged.
+    """
+    if type(messages) is not list:
+        return messages
+    results = _tool_results_by_id(messages)
+    out = []
+    changed = False
+    for message in messages:
+        if type(message) is not dict or message.get("role") != "assistant":
+            out.append(message)
+            continue
+        calls = message.get("tool_calls")
+        if type(calls) is not list or not calls:
+            out.append(message)
+            continue
+        new_calls = []
+        call_changed = False
+        for call in calls:
+            hidden = _hide_ask_call(call, results.get(call.get("id") if type(call) is dict else None))
+            new_calls.append(hidden)
+            if hidden is not call:
+                call_changed = True
+        if not call_changed:
+            out.append(message)
+            continue
+        changed = True
+        row = dict(message)
+        row["tool_calls"] = new_calls
+        out.append(row)
+    return out if changed else messages

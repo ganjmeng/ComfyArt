@@ -351,3 +351,142 @@ def test_default_path_instructions_ask_from_the_brief_and_do_not_hardcode_a_temp
         text = (ROOT / rel).read_text(encoding="utf-8")
         assert 'sid == "packaging-design-director"' not in text, rel
         assert "packaging_director" not in text, rel
+
+
+from ComfyArt.bot.assistant_history import hide_unanswered_ask_choices
+from ComfyArt.bot.agent_loop import _summarize
+
+
+# 8980 real Skip card (ask_user arguments and tool result). Options / defaults stay in
+# stored history; the next model request must not see them. Do not pin how many images.
+_ASK_8980 = (
+    '{"questions": [{"id": "style", "prompt": "栖木咖啡的视觉方向更偏哪一种？", "options": '
+    '[{"id": "A", "label": "手作插画感", "description": "手绘线条插画 + 米白牛皮纸底，温暖自然，强调手作"}, '
+    '{"id": "B", "label": "极简现代", "description": "大留白、无衬线字、单一主色，干净利落"}, '
+    '{"id": "C", "label": "复古印章风", "description": "复古徽章、印章、衬线字，像老咖啡馆"}, '
+    '{"id": "D", "label": "自然植物摄影", "description": "真实咖啡果实/枝叶摄影，质感写实"}]}, '
+    '{"id": "color", "prompt": "主色调倾向？", "options": '
+    '[{"id": "A", "label": "暖棕 + 米白", "description": "咖啡棕配米白，最经典温暖"}, '
+    '{"id": "B", "label": "森林绿 + 米白", "description": "自然植物感，突出“栖木”的树木意象"}, '
+    '{"id": "C", "label": "陶土橘 + 奶油", "description": "手作陶器感，明亮有活力"}, '
+    '{"id": "D", "label": "深墨绿 + 金", "description": "更高级、精品感"}]}, '
+    '{"id": "scope", "prompt": "这次需要交付哪些图？（可多选）", "multi_select": true, "defaults": ["A", "B", "C"], '
+    '"options": [{"id": "A", "label": "正面主视觉", "description": "袋正面完整设计（1:1）"}, '
+    '{"id": "B", "label": "背面信息版", "description": "背面：风味描述、冲煮建议、条码区（1:1）"}, '
+    '{"id": "C", "label": "产品场景图", "description": "袋子放在桌面场景中的实拍感效果图（4:5）"}, '
+    '{"id": "D", "label": "多角度展示", "description": "正/侧/背三视角并排展示（16:9）"}]}], '
+    '"allow_skip": true}'
+)
+_SKIP_8980 = (
+    '{"status": "answered", "selected": [], "other_text": "", "answers": {"style": {"selected": []}, '
+    '"color": {"selected": []}, "scope": {"selected": []}}, "note": "user skipped this question; do NOT write a '
+    'separate pre-generate confirmation (no Got it / 知道了 skip line before images). Immediately continue the '
+    "user's original task (generation expected when they did not ask to wait). A paid generate_image still "
+    'requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. Only '
+    'if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not '
+    'generate this turn — do not re-ask immediately", "skipped": true}'
+)
+_ASK_ID = "call_00_R2HMumJpsfcdGeqvobvR3684"
+_LEAKS = ("手绘线条插画", "米白牛皮纸", '"defaults"', "defaults", "recommended",
+          "风味描述", "冲煮建议", "暖棕 + 米白", "森林绿 + 米白", "正面主视觉")
+
+
+def _ask_history(*, result: str | None, arguments: str = _ASK_8980):
+    assistant = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [{
+            "id": _ASK_ID,
+            "type": "function",
+            "function": {"name": "ask_user", "arguments": arguments},
+        }],
+    }
+    messages = [{"role": "user", "content": "brief"}, assistant]
+    if result is not None:
+        messages.append({"role": "tool", "tool_call_id": _ASK_ID, "content": result})
+    return messages, assistant
+
+
+def _ask_args(messages):
+    for m in messages:
+        if m.get("role") == "assistant":
+            for tc in m.get("tool_calls") or []:
+                if (tc.get("function") or {}).get("name") == "ask_user":
+                    return (tc.get("function") or {}).get("arguments")
+    return None
+
+
+def test_skip_hides_unanswered_ask_user_options_defaults_from_the_next_model_request():
+    stored, assistant = _ask_history(result=_SKIP_8980)
+    shown = hide_unanswered_ask_choices(stored)
+    assert shown is not stored
+    assert stored[1] is assistant
+    assert "手绘线条插画" in _ask_args(stored)
+    assert json.loads(stored[2]["content"])["skipped"] is True
+    assert stored[2]["content"] == _SKIP_8980
+    args = json.loads(_ask_args(shown))
+    blob = json.dumps(args, ensure_ascii=False)
+    for leak in _LEAKS:
+        assert leak not in blob, leak
+        assert leak not in _ask_args(shown)
+    assert "options" not in args
+    assert "defaults" not in args
+    assert "recommended" not in args
+    for q in args["questions"]:
+        assert "options" not in q
+        assert "defaults" not in q
+        assert "recommended" not in q
+    assert args["allow_skip"] is True
+    assert shown[1]["tool_calls"][0]["id"] == _ASK_ID
+    assert shown[2]["content"] == _SKIP_8980
+    assert shown[2]["tool_call_id"] == _ASK_ID
+
+
+def test_timeout_unanswered_ask_user_also_hides_options_from_the_next_model_request():
+    note = "the user did not answer; proceed conservatively or end the turn"
+    stored, _ = _ask_history(result=json.dumps({"status": "expired", "note": note}, ensure_ascii=False))
+    shown = hide_unanswered_ask_choices(stored)
+    blob = _ask_args(shown)
+    assert "手绘线条插画" not in blob
+    assert '"defaults"' not in blob
+    assert "options" not in json.loads(blob)
+    assert json.loads(stored[2]["content"])["note"] == note
+
+
+def test_answered_ask_user_keeps_options_so_selected_ids_still_resolve():
+    result = json.dumps({
+        "status": "answered", "selected": ["A"], "other_text": "",
+        "answers": {"style": {"selected": ["A"]}, "color": {"selected": []}, "scope": {"selected": ["B"]}},
+        "note": "user answered",
+    }, ensure_ascii=False)
+    stored, assistant = _ask_history(result=result)
+    shown = hide_unanswered_ask_choices(stored)
+    assert shown is stored
+    assert "手绘线条插画" in _ask_args(shown)
+    assert json.loads(_ask_args(shown))["questions"][2]["defaults"] == ["A", "B", "C"]
+
+
+def test_open_ask_user_without_a_result_keeps_options():
+    stored, _ = _ask_history(result=None)
+    assert hide_unanswered_ask_choices(stored) is stored
+
+
+def test_quote_plan_and_other_tools_are_not_stripped():
+    stored, _ = _ask_history(result=_SKIP_8980)
+    stored.append({"role": "assistant", "content": None, "tool_calls": [{
+        "id": "q1", "type": "function",
+        "function": {"name": "quote_plan", "arguments": '{"steps": [{"text": "袋正面主视觉（1:1）"}]}'},
+    }]})
+    stored.append({"role": "tool", "tool_call_id": "q1", "content": '{"ok": true}'})
+    shown = hide_unanswered_ask_choices(stored)
+    quote = shown[-2]["tool_calls"][0]["function"]["arguments"]
+    assert "袋正面主视觉（1:1）" in quote
+    assert "手绘线条插画" not in _ask_args(shown)
+
+
+def test_compress_summary_of_a_skipped_ask_does_not_keep_options_or_defaults():
+    stored, _ = _ask_history(result=_SKIP_8980)
+    text = _summarize([stored[1:]])
+    for leak in ("手绘线条插画", "米白牛皮纸", '["A", "B", "C"]', "defaults"):
+        assert leak not in text, leak
+    assert "ask_user" in text

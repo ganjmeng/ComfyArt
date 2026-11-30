@@ -15,7 +15,7 @@ from ._cli_common import (
     merge_usage,
 )
 from . import lms
-from .assistant_history import assistant_history_message
+from .assistant_history import assistant_history_message, hide_unanswered_ask_choices
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
@@ -2970,7 +2970,7 @@ class LocalLlmProvider(AgentProvider):
                         data, fitted = await self._llm_request_fit(
                             session, f"{base}/chat/completions", {
                                 "model": model,
-                                "messages": _prune_screenshots(messages),
+                                "messages": _prune_screenshots(hide_unanswered_ask_choices(messages)),
                                 **({"tools": tools, "tool_choice": "auto"} if tools else {}),
                                 "temperature": 0.2,
                             }, emit, handle, model=model, window=window,
