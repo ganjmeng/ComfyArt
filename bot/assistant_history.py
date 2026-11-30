@@ -66,7 +66,7 @@ def assistant_history_message(message: dict, content, tool_calls=None) -> dict:
 
 import json
 
-_ASK_CHOICE_KEYS = ("options", "defaults", "recommended")
+_ASK_CHOICE_KEYS = ("questions", "options", "defaults", "recommended")
 
 
 def _tool_name(call) -> str:
@@ -189,12 +189,14 @@ def _hide_ask_call(call, result_content):
 
 
 def hide_unanswered_ask_choices(messages):
-    """#1048: the next model request must not see options / defaults / recommended
-    of an ask_user card the user skipped or did not answer.
+    """#1048: the next model request must not see questions / options /
+    defaults / recommended of an ask_user card the user skipped or did not
+    answer. Stems go with questions; leftover prompts must not remain.
 
     Stored history is not rewritten. Tool results, the Skip note, and tool_call
-    ids stay as they are. An answered card keeps its options so the selected
-    ids still make sense. quote_plan and every other tool are unchanged.
+    ids stay as they are. An answered card keeps its questions and options so
+    the selected ids still make sense. quote_plan and every other tool are
+    unchanged.
     """
     if type(messages) is not list:
         return messages

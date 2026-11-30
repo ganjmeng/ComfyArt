@@ -357,8 +357,9 @@ from ComfyArt.bot.assistant_history import hide_unanswered_ask_choices
 from ComfyArt.bot.agent_loop import _summarize
 
 
-# 8980 real Skip card (ask_user arguments and tool result). Options / defaults stay in
-# stored history; the next model request must not see them. Do not pin how many images.
+# 8980 real Skip card (ask_user arguments and tool result). Questions / options /
+# defaults stay in stored history; the next model request must not see them,
+# including question stems. Do not pin how many images.
 _ASK_8980 = (
     '{"questions": [{"id": "style", "prompt": "栖木咖啡的视觉方向更偏哪一种？", "options": '
     '[{"id": "A", "label": "手作插画感", "description": "手绘线条插画 + 米白牛皮纸底，温暖自然，强调手作"}, '
@@ -387,8 +388,9 @@ _SKIP_8980 = (
     'generate this turn — do not re-ask immediately", "skipped": true}'
 )
 _ASK_ID = "call_00_R2HMumJpsfcdGeqvobvR3684"
-_LEAKS = ("手绘线条插画", "米白牛皮纸", '"defaults"', "defaults", "recommended",
-          "风味描述", "冲煮建议", "暖棕 + 米白", "森林绿 + 米白", "正面主视觉")
+_LEAKS = ("手绘线条插画", "米白牛皮纸", '"defaults"', "defaults", "recommended", "questions",
+          "风味描述", "冲煮建议", "暖棕 + 米白", "森林绿 + 米白", "正面主视觉",
+          "栖木咖啡的视觉方向更偏哪一种", "主色调倾向", "这次需要交付哪些图")
 
 
 def _ask_history(*, result: str | None, arguments: str = _ASK_8980):
@@ -416,12 +418,13 @@ def _ask_args(messages):
     return None
 
 
-def test_skip_hides_unanswered_ask_user_options_defaults_from_the_next_model_request():
+def test_skip_hides_unanswered_ask_user_questions_and_choices_from_the_next_model_request():
     stored, assistant = _ask_history(result=_SKIP_8980)
     shown = hide_unanswered_ask_choices(stored)
     assert shown is not stored
     assert stored[1] is assistant
     assert "手绘线条插画" in _ask_args(stored)
+    assert "这次需要交付哪些图" in _ask_args(stored)
     assert json.loads(stored[2]["content"])["skipped"] is True
     assert stored[2]["content"] == _SKIP_8980
     args = json.loads(_ask_args(shown))
@@ -429,13 +432,10 @@ def test_skip_hides_unanswered_ask_user_options_defaults_from_the_next_model_req
     for leak in _LEAKS:
         assert leak not in blob, leak
         assert leak not in _ask_args(shown)
+    assert "questions" not in args
     assert "options" not in args
     assert "defaults" not in args
     assert "recommended" not in args
-    for q in args["questions"]:
-        assert "options" not in q
-        assert "defaults" not in q
-        assert "recommended" not in q
     assert args["allow_skip"] is True
     assert shown[1]["tool_calls"][0]["id"] == _ASK_ID
     assert shown[2]["content"] == _SKIP_8980
@@ -448,8 +448,11 @@ def test_timeout_unanswered_ask_user_also_hides_options_from_the_next_model_requ
     shown = hide_unanswered_ask_choices(stored)
     blob = _ask_args(shown)
     assert "手绘线条插画" not in blob
+    assert "这次需要交付哪些图" not in blob
     assert '"defaults"' not in blob
-    assert "options" not in json.loads(blob)
+    parsed = json.loads(blob)
+    assert "questions" not in parsed
+    assert "options" not in parsed
     assert json.loads(stored[2]["content"])["note"] == note
 
 
@@ -487,6 +490,7 @@ def test_quote_plan_and_other_tools_are_not_stripped():
 def test_compress_summary_of_a_skipped_ask_does_not_keep_options_or_defaults():
     stored, _ = _ask_history(result=_SKIP_8980)
     text = _summarize([stored[1:]])
-    for leak in ("手绘线条插画", "米白牛皮纸", '["A", "B", "C"]', "defaults"):
+    for leak in ("手绘线条插画", "米白牛皮纸", '["A", "B", "C"]', "defaults",
+                 "这次需要交付哪些图", "栖木咖啡的视觉方向"):
         assert leak not in text, leak
     assert "ask_user" in text
