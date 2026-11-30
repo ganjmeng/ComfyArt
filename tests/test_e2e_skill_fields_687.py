@@ -38,8 +38,15 @@ async def _check(pg, sid, lang):
     await card.scroll_into_view_if_needed()
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
-    dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
-    await dlg.wait_for(timeout=10000)
+    if sid == "packaging-design-director":
+        # #1047 plaza default is composer chip + brief. Collection template still opens this dialog.
+        from tests.packaging_plaza_e2e import assert_plaza_composer, back_to_skills_wall, open_collection_dialog
+        await assert_plaza_composer(pg, sid, lang)
+        await back_to_skills_wall(pg)
+        dlg = await open_collection_dialog(pg, sid, "eco")
+    else:
+        dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
+        await dlg.wait_for(timeout=10000)
     if sid == "brand-identity-director":
         # #1019 opens with no industry template. The #748 template form returns after a tile click.
         opened = await dlg.evaluate(READ)

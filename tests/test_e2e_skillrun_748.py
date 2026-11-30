@@ -26,6 +26,13 @@ async def _open(p, app_url, sid, lang, theme):  # noqa: F811
     await card.scroll_into_view_if_needed()
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
+    if sid == "packaging-design-director":
+        # #1047 plaza Try is composer chip + brief. Collection template still opens SkillRunDialog.
+        from tests.packaging_plaza_e2e import assert_plaza_composer, back_to_skills_wall, open_collection_dialog
+        await assert_plaza_composer(pg, sid, lang)
+        await back_to_skills_wall(pg)
+        dlg = await open_collection_dialog(pg, sid, "eco")
+        return browser, pg, dlg
     dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
     await dlg.wait_for(timeout=10000)
     return browser, pg, dlg

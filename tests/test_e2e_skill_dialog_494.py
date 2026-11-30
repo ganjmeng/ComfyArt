@@ -105,6 +105,19 @@ async def test_builtin_has_no_detail_editor_687(app_url):  # noqa: F811
             browser, pg = await _open(p, app_url, lang)
             for sid in ("poster-differentiated-compiler", "product-tvc-advertisement-generator", "packaging-design-director"):
                 await pg.locator(f'[data-skill="{sid}"] .ca-swall__cover').click()
+                if sid == "packaging-design-director":
+                    # #1047 plaza default: composer chip + brief, not SkillRunDialog.
+                    from tests.packaging_plaza_e2e import assert_plaza_composer, back_to_skills_wall, open_collection_dialog
+                    await assert_plaza_composer(pg, sid, lang)
+                    assert await pg.get_by_test_id("skill-run-detail").count() == 0
+                    assert await pg.get_by_test_id("skill-form").count() == 0
+                    await back_to_skills_wall(pg)
+                    dlg = await open_collection_dialog(pg, sid, "eco")
+                    assert await pg.get_by_test_id("skill-run-detail").count() == 0
+                    assert await pg.get_by_test_id("skill-form").count() == 0
+                    await pg.keyboard.press("Escape")
+                    await dlg.wait_for(state="detached")
+                    continue
                 await pg.get_by_test_id("skill-run-dialog").wait_for()
                 assert await pg.get_by_test_id("skill-run-detail").count() == 0
                 assert await pg.get_by_test_id("skill-form").count() == 0
