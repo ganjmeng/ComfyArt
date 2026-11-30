@@ -39,11 +39,16 @@ async def _check(pg, sid, lang):
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
     if sid == "packaging-design-director":
-        # #1047 plaza default is composer chip + brief. Collection template still opens this dialog.
-        from tests.packaging_plaza_e2e import assert_plaza_composer, back_to_skills_wall, open_collection_dialog
+        # #1047 plaza default is composer chip + brief. Home 精选 packaging cards have no data-preset,
+        # so a real click also goes to composer and does not open SkillRunDialog. Do not fiber-open
+        # the #979 form. Collection form still exists and is covered by unit tests.
+        from tests.packaging_plaza_e2e import (
+            assert_plaza_composer, back_to_skills_wall, click_packaging_featured_goes_to_composer,
+        )
         await assert_plaza_composer(pg, sid, lang)
+        await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
-        dlg = await open_collection_dialog(pg, sid, "eco")
+        return None
     else:
         dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
         await dlg.wait_for(timeout=10000)
@@ -90,6 +95,8 @@ async def test_skill_dialog_fields_match_lovart_687(app_url, lang, theme):  # no
         await pg.get_by_test_id("skills-wall").wait_for()
         for sid in [*CHANGED, "product-tvc-advertisement-generator", "cover-design-director", "universal-multi-angle-grid"]:
             dlg = await _check(pg, sid, lang)
+            if dlg is None:
+                continue  # packaging: real clicks already restored the skills wall; no dialog to close
             if SHOTS and sid in CHANGED:
                 Path(SHOTS).mkdir(parents=True, exist_ok=True)
                 await pg.wait_for_timeout(700)

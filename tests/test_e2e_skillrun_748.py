@@ -27,12 +27,12 @@ async def _open(p, app_url, sid, lang, theme):  # noqa: F811
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
     if sid == "packaging-design-director":
-        # #1047 plaza Try is composer chip + brief. Collection template still opens SkillRunDialog.
-        from tests.packaging_plaza_e2e import assert_plaza_composer, back_to_skills_wall, open_collection_dialog
+        # #1047 plaza Try is composer chip + brief. Home 精选 packaging cards have no data-preset,
+        # so the real collection-looking click also goes to composer and does not open SkillRunDialog.
+        from tests.packaging_plaza_e2e import assert_plaza_composer, click_packaging_featured_goes_to_composer
         await assert_plaza_composer(pg, sid, lang)
-        await back_to_skills_wall(pg)
-        dlg = await open_collection_dialog(pg, sid, "eco")
-        return browser, pg, dlg
+        await click_packaging_featured_goes_to_composer(pg, sid, lang)
+        return browser, pg, None
     dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
     await dlg.wait_for(timeout=10000)
     return browser, pg, dlg
@@ -48,6 +48,16 @@ def _shot(name):
 async def test_skillrun_748(app_url, sid, lang, theme):  # noqa: F811
     async with pw.async_playwright() as p:
         browser, pg, dlg = await _open(p, app_url, sid, lang, theme)
+        if sid == "packaging-design-director":
+            # Real entries (plaza Try and home 精选) never open the template dialog, so there is
+            # no 当前模板 / tile / Start wiring to click. Do not fiber-open it. Motion is unchanged.
+            assert dlg is None
+            assert await pg.get_by_test_id("skill-run-dialog").count() == 0
+            assert await pg.evaluate("localStorage.getItem('comfyart.skillTemplateUsage')") in (None, "{}")
+            if SHOTS:
+                await pg.screenshot(path=_shot(f"748-{sid}-{lang}-{theme}.png"))
+            await browser.close()
+            return
         go = dlg.get_by_test_id("skill-run-go")
         assert await go.get_attribute("aria-disabled") == "true", sid  # template-class: required empty → disabled look
         tiles = dlg.get_by_test_id("skill-run-preset")
@@ -95,19 +105,13 @@ async def test_skillrun_748(app_url, sid, lang, theme):  # noqa: F811
 
 
 async def test_used_count_plus_one_on_successful_start_748(app_url):  # noqa: F811
-    """#748 QA: a successful Start records +1 for the selected template (our own stats), shown as 已使用 1 次 next open."""
+    """#1047: plaza Try and home 精选 do not open SkillRunDialog, so there is no template Start
+    that can record `packaging-design-director/<preset>` usage. Assert the real clicks do not
+    write that key. Do not fiber-open the dialog to click Start."""
     async with pw.async_playwright() as p:
         browser, pg, dlg = await _open(p, app_url, "packaging-design-director", "zh", "light")
-        assert await pg.evaluate("localStorage.getItem('comfyart.skillTemplateUsage')") in (None, "{}")
-        await dlg.get_by_test_id("skill-run-preset").nth(1).click()
-        await dlg.locator('input[type="file"]').first.set_input_files(str(Path(__file__).parent / "fixtures/ma_subject_691.png"))
-        await pg.wait_for_function("() => !document.querySelector('[data-testid=skill-run-go]').disabled")
-        txt = dlg.locator("textarea[data-key], input[data-key]:not([type=file])")
-        for i in range(await txt.count()):
-            await txt.nth(i).fill("测试 748")
-        assert await dlg.get_by_test_id("skill-run-go").get_attribute("data-missing") is None
-        await dlg.get_by_test_id("skill-run-go").click()
-        await pg.wait_for_function("(localStorage.getItem('comfyart.skillTemplateUsage')||'').includes('packaging-design-director/')")
-        used = await pg.evaluate("JSON.parse(localStorage.getItem('comfyart.skillTemplateUsage'))")
-        assert list(used.values()) == [1] and list(used)[0].startswith("packaging-design-director/"), used
+        assert dlg is None
+        used = await pg.evaluate("localStorage.getItem('comfyart.skillTemplateUsage')")
+        assert used in (None, "{}")
+        assert "packaging-design-director/" not in (used or "")
         await browser.close()
