@@ -1421,3 +1421,42 @@ def single_image_skip(tool: str, skill: object, lang: str, generated: int,
         f"skill={sid!r}, width={width}, height={height} ({size}), count=1. "
         "Do not outpaint and do not create a frame at another size."
     )
+
+
+def strip_ask_preselect(args: dict, skill: str | None) -> dict:
+    """Enforce zero pre-selection on ask_user cards for generic agent_plan skills.
+
+    Removes top-level and per-question `defaults` as well as option-level `recommended`
+    so the UI never renders a pre-highlighted/recommended option badge on agent_plan
+    alignment or direction-selection cards. Non-agent_plan skills are returned untouched.
+    """
+    if not isinstance(args, dict):
+        return args
+    sid = resolve(skill)
+    row = OUTPUTS.get(sid) if sid else None
+    if not row or not row.get("agent_plan"):
+        return args
+
+    def _clean_options(opts):
+        if not isinstance(opts, list):
+            return opts
+        return [
+            {k: v for k, v in o.items() if k != "recommended"} if isinstance(o, dict) else o
+            for o in opts
+        ]
+
+    out = {k: v for k, v in args.items() if k not in ("defaults", "recommended")}
+    if "options" in out:
+        out["options"] = _clean_options(out["options"])
+    if isinstance(out.get("questions"), list):
+        cleaned_qs = []
+        for q in out["questions"]:
+            if isinstance(q, dict):
+                cq = {k: v for k, v in q.items() if k not in ("defaults", "recommended")}
+                if "options" in cq:
+                    cq["options"] = _clean_options(cq["options"])
+                cleaned_qs.append(cq)
+            else:
+                cleaned_qs.append(q)
+        out["questions"] = cleaned_qs
+    return out

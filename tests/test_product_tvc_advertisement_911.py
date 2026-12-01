@@ -117,3 +117,51 @@ async def test_offline_quote_plan():
     assert q is not None and q.ask is True
     assert len(q.lines) == 1
     assert q.total == 0.09
+
+
+def test_serial_single_anchor_and_zero_preselect_instructions():
+    block = _skill_block(SID)
+    assert "NEVER generate two product anchor sheets in the same parallel batch" in block
+    assert "ONLY ONE clean pure-white studio multi-view geometry product anchor sheet" in block
+    assert "generate it serially in a later step passing that primary geometry anchor shape id in refs" in block
+    assert block.count("never set defaults or recommended flags") >= 2
+
+
+def test_strip_ask_preselect_for_agent_plan_and_non_agent_plan():
+    from ComfyArt.bot.skill_output import strip_ask_preselect
+
+    raw = {
+        "defaults": ["A"],
+        "questions": [
+            {
+                "id": "q1",
+                "prompt": "如何建立产品视觉锚点？",
+                "defaults": ["A"],
+                "allow_other": True,
+                "options": [
+                    {"id": "A", "label": "纯白棚拍概念锚点", "recommended": True},
+                    {"id": "B", "label": "我上传实拍图"},
+                ],
+            },
+            {
+                "id": "q2",
+                "prompt": "画面里是否出现人物？",
+                "options": [
+                    {"id": "A", "label": "纯产品无人物", "recommended": True},
+                    {"id": "B", "label": "加入真实人物互动"},
+                ],
+            },
+        ],
+    }
+    cleaned = strip_ask_preselect(raw, SID)
+    assert "defaults" not in cleaned
+    for q in cleaned["questions"]:
+        assert "defaults" not in q
+        for o in q["options"]:
+            assert "recommended" not in o
+    assert cleaned["questions"][0]["allow_other"] is True
+    assert [o["id"] for o in cleaned["questions"][0]["options"]] == ["A", "B"]
+
+    # Non-agent_plan skill must remain untouched
+    legacy = strip_ask_preselect(raw, "youtube-channel-banner")
+    assert legacy is raw
