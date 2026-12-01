@@ -1,3 +1,4 @@
+from pathlib import Path
 """#1051: General fixes for view_canvas repeat loop, readonly_limit nudge, and cross-stage refs guidance."""
 import json
 import re
@@ -242,3 +243,152 @@ async def test_refs_edit_models_build_payload_preserves_4_5_and_16_9():
             model=model_id,
         )
         assert p_px["aspect_ratio"] == ratio
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_append_wait_refs_hint_adds_valid_json_hint_for_placed_shapes(lang):
+    from ComfyArt.bot.local_llm import _append_wait_refs_hint
+
+    raw = json.dumps({
+        "status": "done",
+        "results": [{
+            "id": "shape:task1",
+            "status": "done",
+            "placed": True,
+            "generation_succeeded": True,
+            "delivered": 1,
+            "shapes": ["shape:hero_placed_1"],
+        }],
+    })
+    out = _append_wait_refs_hint(raw, lang)
+    parsed = json.loads(out)
+    assert "refs_hint" in parsed
+    assert "shape:hero_placed_1" in parsed["refs_hint"]
+    assert "arguments.refs" in parsed["refs_hint"]
+    assert "quote_plan" in parsed["refs_hint"]
+
+    # Idempotent if already present
+    assert _append_wait_refs_hint(out, lang) == out
+
+
+def test_append_wait_refs_hint_skips_running_or_failed_or_non_json():
+    from ComfyArt.bot.local_llm import _append_wait_refs_hint
+
+    running = json.dumps({"status": "running", "results": [{"id": "shape:1", "status": "running"}]})
+    assert _append_wait_refs_hint(running, "zh") == running
+
+    failed = json.dumps({
+        "status": "done",
+        "results": [{"id": "shape:1", "status": "done", "placed": False, "generation_succeeded": False}],
+    })
+    assert _append_wait_refs_hint(failed, "en") == failed
+
+    assert _append_wait_refs_hint("not json", "zh") == "not json"
+
+
+def test_plan_quote_rule_and_packaging_skill_require_refs_and_no_invented_facts():
+    from ComfyArt.bot.local_llm import _PLAN_QUOTE_RULE
+
+    assert "steps[].arguments.refs" in _PLAN_QUOTE_RULE
+    assert "quote_plan prices the image-edit model" in _PLAN_QUOTE_RULE
+
+    skills_ts = Path("src/skills.ts").read_text(encoding="utf-8")
+    assert "When files are uploaded, pass shape ids in refs (ref_modes content) on every generate_image call." not in skills_ts
+    assert "once a hero or front image is placed on the canvas, also pass that placed shape id in refs" in skills_ts
+    assert "Do not invent facts the brief did not provide" in skills_ts
+
+
+async def test_quote_plan_with_refs_back_panel_and_scene_routes_edit_model_ratio_and_credits():
+    """PM check: quote_plan for back panel (3:4, 4:5 dense Chinese) & scene (16:9) with hero refs
+    routes to Chinese-capable edit models, preserves ratio, and produces reasonable credit quotes."""
+    from ComfyArt.bot.plan_quote import build_quote
+
+    cfg = load_config()
+    price_table = {
+        "openai/gpt-image-2/edit": 0.09,
+        "openai/gpt-image-2.6-flare/edit": 0.09,
+        "openai/gpt-image-2.6-sunburst/edit": 0.09,
+    }
+    seen_priced: list[tuple[str, dict]] = []
+
+    async def pricer(model_id: str, inputs: dict):
+        seen_priced.append((model_id, dict(inputs)))
+        return (price_table[model_id], "quote")
+
+    async def models_for(tool: str):
+        return [(k, v) for k, v in price_table.items()]
+
+    def router(tool: str, arguments: dict, index: int = 0):
+        return canvas.quote_route(tool, arguments, cfg)
+
+    back_3_4 = (
+        "Back panel of the same matte kraft stand-up coffee pouch, 250g medium roast beans, "
+        "dense Chinese typography: 栖木咖啡 QIMU COFFEE，风味：坚果 · 焦糖 · 柑橘，烘焙度：中度烘焙，净含量 250g"
+    )
+    scene_16_9 = (
+        "Warm editorial lifestyle photograph of the same matte kraft coffee pouch from the reference "
+        "on a wooden counter beside a pour-over dripper in morning light, keeping the front 栖木咖啡 label"
+    )
+
+    steps = [
+        {
+            "text": "背面信息版 3:4",
+            "tool": "generate_image",
+            "arguments": {"prompt": back_3_4, "refs": ["shape:hero_placed_1"], "ratio": "3:4", "count": 1},
+        },
+        {
+            "text": "生活场景延展 16:9",
+            "tool": "generate_image",
+            "arguments": {"prompt": scene_16_9, "refs": ["shape:hero_placed_1"], "ratio": "16:9", "count": 1},
+        },
+    ]
+
+    q = await build_quote(
+        steps, pricer=pricer, models_for=models_for, router=router,
+        threshold=0.05, lang="zh",
+    )
+    assert len(seen_priced) == 2
+    assert seen_priced[0][0] == "openai/gpt-image-2/edit"
+    assert seen_priced[0][1].get("ratio") == "3:4"
+    assert seen_priced[0][1].get("images") == ["ref-1"]
+    assert seen_priced[1][0] in ("openai/gpt-image-2/edit", "openai/gpt-image-2.6-flare/edit")
+    assert seen_priced[1][1].get("ratio") == "16:9"
+    assert seen_priced[1][1].get("images") == ["ref-1"]
+    # 2 steps × $0.09 = $0.18 = 18 credits (each step 9 credits <= 15 credits cap)
+    assert round(q.total, 4) == 0.18
+    assert q.units == 2
+    assert q.total_credits == 18
+    assert q.lines[0].price == "9 积分"
+    assert q.lines[1].price == "9 积分"
+    assert "GPT Image 2" in q.lines[0].text
+    assert "1:1" not in str(seen_priced[0][1]) and "2048" not in str(seen_priced[0][1])
+    assert "1:1" not in str(seen_priced[1][1]) and "2048" not in str(seen_priced[1][1])
+
+    # Also verify 4:5 back panel + pure-English 16:9 lifestyle scene with refs
+    seen_priced.clear()
+    q2 = await build_quote(
+        [
+            {
+                "text": "背面 4:5",
+                "tool": "generate_image",
+                "arguments": {"prompt": back_3_4, "refs": ["shape:hero_placed_1"], "ratio": "4:5", "count": 1},
+            },
+            {
+                "text": "Lifestyle scene 16:9",
+                "tool": "generate_image",
+                "arguments": {
+                    "prompt": "Warm lifestyle shot of the coffee pouch from reference on a cafe wooden counter",
+                    "refs": ["shape:hero_placed_1"],
+                    "ratio": "16:9",
+                    "count": 1,
+                },
+            },
+        ],
+        pricer=pricer, models_for=models_for, router=router,
+        threshold=0.05, lang="en",
+    )
+    assert seen_priced[0][0] == "openai/gpt-image-2/edit"
+    assert seen_priced[0][1].get("ratio") == "4:5"
+    assert seen_priced[1][0] in ("openai/gpt-image-2/edit", "openai/gpt-image-2.6-flare/edit")
+    assert seen_priced[1][1].get("ratio") == "16:9"
+    assert q2.total_credits == 18

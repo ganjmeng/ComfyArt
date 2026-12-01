@@ -403,6 +403,42 @@ def _view_canvas_key(name: str, args: dict) -> str:
     return "page"
 
 
+def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
+    """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        return raw
+    if not isinstance(data, dict) or data.get("status") != "done" or data.get("refs_hint"):
+        return raw
+    placed: list[str] = []
+    for item in data.get("results") or []:
+        if not isinstance(item, dict):
+            continue
+        if (item.get("status") != "done" or item.get("placed") is False
+                or item.get("generation_succeeded") is False):
+            continue
+        raw_ids = item.get("shapes") if (isinstance(item.get("shapes"), list) and item.get("shapes")) else (
+            [item["id"]] if isinstance(item.get("id"), str) and item.get("id") else []
+        )
+        for sid in raw_ids:
+            s = str(sid).strip()
+            if s and s not in placed:
+                placed.append(s)
+    if not placed:
+        return raw
+    ids_str = ", ".join(placed[:6])
+    data["refs_hint"] = (
+        f"画布已落图 {ids_str}。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，"
+        f"请在 arguments.refs 中传入对应 shapeId（例如 {placed[0]}）以保持视觉一致。"
+        if lang == "zh" else
+        f"Placed shape id(s): {ids_str}. If your next quote_plan / generate_image is a follow-up view, "
+        f"back panel, detail shot, or scene extension of this design, pass the placed shape id "
+        f"(e.g. {placed[0]}) in arguments.refs so visual identity stays consistent."
+    )
+    return json.dumps(data, ensure_ascii=False)
+
+
 _VIEW_CANVAS_UNCHANGED_NOTE = {
     "zh": ("[unchanged] 这些画布元素自上次查看以来未发生任何变化，不再重复附图。"
            "如果要求的成品均已落到画布，请停止继续调用 view_canvas，直接向用户输出最终总结；"
@@ -823,7 +859,10 @@ _PLAN_QUOTE_RULE = (
     "selected model (do not include a fallback model). quote_plan estimates the "
     "total and does not generate or charge. If it asks the user, wait. If they "
     "decline, stop and do not retry. If it says to start, call each paid tool "
-    "with the same arguments. A staged task is quoted one segment at a time: "
+    "with the same arguments. When a step is a follow-up view, back panel, detail shot, "
+    "or scene extension of an image already placed on the canvas, include that placed shape id "
+    "in steps[].arguments.refs so quote_plan prices the image-edit model and the subsequent "
+    "generate_image uses the same refs. A staged task is quoted one segment at a time: "
     "quote only the paid steps you will run now (for example a moodboard), and "
     "quote the next segment after the user answers the card that depends on it. "
     "A single paid generation does not use quote_plan. "
@@ -2299,6 +2338,7 @@ class LocalLlmProvider(AgentProvider):
                 elif name == "wait_generation":
                     result_text = await self._wait_stage_done(
                         session, turn.mcp_endpoint, args, llm_model, handle)
+                    result_text = _append_wait_refs_hint(result_text, lang)
                 else:
                     result_text, images = await self._mcp_call_tool(
                         session, turn.mcp_endpoint, name, args)
