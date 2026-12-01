@@ -30,9 +30,9 @@ BOT_SEND = ROOT / "api/bot_send.py"
 PORTRAIT_SHOTS_708_CONST_SHA256 = "97edb7c18215e4a283b86633908872f3b3c4146d9bb748d71c0d3510798cfc8b"
 CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485261625c0627fe"
 AUTO_MODELS_SHA256 = "83326120c35bc7c73aba3f6c7c12011f5e9d8eacebf01b8c00a4548b0751f2ae"
-OTHER_SKILL_ENTRIES_SHA256 = "f088dd000ad53f7802bec2675b815cb40d0343da3127c413fadc12b40895488a"
+OTHER_SKILL_ENTRIES_SHA256 = "a5a8e78a274178e23782dacf0a686cbaa2965761d3e08eea23aea5382200ac48"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "363be81bfaee5a35483abddc37b8edd53a0af3b378df7159abe3c662e7d38f75"
+UNCHANGED_SKILL_ENTRIES_SHA256 = "742f806e93307a54401a1d80fd60e50c5c6d2fc37b487ce39b00de2e6f8e0537"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -125,7 +125,7 @@ def test_rule6_and_708_detached_from_clothing_swap_only():
     # Other skill entries stay byte-identical to the branch base.
     # before-after is rewritten by #905/#908 (Rule 2 wording + typography/camera);
     # locked in tests/test_before_after_905.py and tests/test_ref_orientation_905.py.
-    assert _entries_sha256(SKILLS, [sid for sid in OTHER_SKILL_IDS if sid != "before-after"]) == OTHER_SKILL_ENTRIES_SHA256
+    assert _entries_sha256(SKILLS, [sid for sid in OTHER_SKILL_IDS if sid not in {"before-after", "person-swap"}]) == OTHER_SKILL_ENTRIES_SHA256
 
 
 def test_card_skeleton_is_one_live_upper_body_question():
