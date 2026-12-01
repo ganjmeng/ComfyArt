@@ -49,6 +49,11 @@ async def _check(pg, sid, lang):
         await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
         return None
+    elif sid == "cover-design-director":
+        from tests.packaging_plaza_e2e import assert_plaza_composer, back_to_skills_wall
+        await assert_plaza_composer(pg, sid, lang)
+        await back_to_skills_wall(pg)
+        return None
     else:
         dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
         await dlg.wait_for(timeout=10000)

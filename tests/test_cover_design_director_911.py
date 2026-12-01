@@ -1,77 +1,73 @@
-"""cover-design-director Sunburst pin (Angela 07:27 / Lovart 98af4eee).
-
-Lovart's official same-input run (review-assets 98af4eeea2bf3c206d6a73154da4236acaea5e42,
-911/lovart-ai/cover-design-director/) used GPT Image 2.6 Sunburst and produced
-one 16:9 2k image (no reference). This skill is pinned the same way as
-studio-model: text-to-image with no reference, edit when a reference or base is
-given. Ratio-only calls fill resolution 2k + aspect_ratio 16:9 (Sunburst has no
-size/width/height params). It is not added to _PIN_KEEPS_SIZE. Instructions,
-cards, and rules are not changed here.
-
-No WaveSpeed call. $0 static.
-"""
+"""#1064 / #911: #9 cover-design-director — cross-platform cover/thumbnail alignment,
+plaza direct composer, and two-turn 0-cost spec + composition direction agent_plan."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+from ComfyArt.bot.skill_output import (
+    AGENT_PLAN_RATIO_PIXELS,
+    OUTPUTS,
+    USER_RATIOS,
+    agent_visible_output,
+    apply_generate,
+    run_hint,
+)
+
 ROOT = Path(__file__).resolve().parent.parent
-AUTO_MODELS = ROOT / "api/auto_models.json"
-
-SUNBURST_T2I = "openai/gpt-image-2.6-sunburst/text-to-image"
-SUNBURST_EDIT = "openai/gpt-image-2.6-sunburst/edit"
-
-EXPECTED_COVER_DESIGN_DIRECTOR_PIN = {
-    "feature": "text_to_image",
-    "model": SUNBURST_T2I,
-    "edit_model": SUNBURST_EDIT,
-    "zh": "cover-design-director 技能固定用 GPT Image 2.6 Sunburst（无参考文生，有参考编辑）",
-    "en": "the cover-design-director skill is pinned to GPT Image 2.6 Sunburst (text-to-image with no reference, edit when a reference is given)",
-}
+SID = "cover-design-director"
 
 
-def test_cover_design_director_routes_sunburst_t2i_or_edit():
-    """No ref → text-to-image; a reference or base → edit. Not in _PIN_KEEPS_SIZE."""
-    from ComfyArt.api.mcp_tools import canvas
-    from ComfyArt.api.skill_size import EXACT_SKILLS
+def test_cover_locales_and_plaza_composer_default():
+    zh = json.loads((ROOT / "src/locales/zh.json").read_text(encoding="utf-8"))
+    en = json.loads((ROOT / "src/locales/en.json").read_text(encoding="utf-8"))
+    assert zh["skills.youtubeThumbnail"] == "封面设计"
+    assert en["skills.youtubeThumbnail"] == "Cover Design Director"
+    assert en["skills.desc.cover-design-director"] == "Create covers and thumbnails"
+    assert "YouTube" not in zh["skills.desc.cover-design-director"]
 
-    skills = json.loads(AUTO_MODELS.read_text(encoding="utf-8")).get("skills") or {}
-    assert skills["cover-design-director"] == EXPECTED_COVER_DESIGN_DIRECTOR_PIN
-    assert skills["cover-design-director"]["model"] == SUNBURST_T2I
-    assert skills["cover-design-director"]["edit_model"] == SUNBURST_EDIT
-    assert "cover-design-director" not in EXACT_SKILLS
-    assert "cover-design-director" not in canvas._PIN_KEEPS_SIZE
+    ts = (ROOT / "src/skills.ts").read_text(encoding="utf-8")
+    start = ts.index("id: 'cover-design-director'")
+    end = ts.index("id: 'banner-design-director'", start)
+    block = ts[start:end]
+    assert "plazaComposerDefault: true" in block
+    assert "uploaded file" not in block.lower()
+    assert "three-word" not in block.lower()
+    assert "oversized expressive face" not in block.lower()
 
-    no_ref = {"prompt": "YouTube thumbnail, 16:9", "skill": "cover-design-director", "ratio": "16:9"}
-    c = canvas._auto_choice("generate_image", dict(no_ref))
-    assert c["model"] == SUNBURST_T2I
-    assert c["category"] == "skill"
-    assert "edit_model" not in c
-    pinned = canvas._pin_args(dict(no_ref), c)
-    assert pinned["model"] == SUNBURST_T2I
-    assert pinned.get("auto_model") is True
-    assert "edit_model" not in pinned
-    assert pinned["edit_resolution"] == "2k"
-    assert pinned["ratio"] == "16:9"
-    assert "width" not in pinned and "height" not in pinned
 
-    with_ref = {**no_ref, "refs": ["shape:cover-ref"]}
-    c = canvas._auto_choice("generate_image", dict(with_ref))
-    assert c["model"] == c["edit_model"] == SUNBURST_EDIT
-    assert c["category"] == "skill"
-    pinned = canvas._pin_args(dict(with_ref), c)
-    assert pinned["edit_model"] == SUNBURST_EDIT
-    assert pinned.get("model") != SUNBURST_T2I
-    assert pinned["edit_resolution"] == "2k"
-    assert pinned["ratio"] == "16:9"
-    assert "width" not in pinned and "height" not in pinned
+def test_cover_agent_plan_contract_and_ratios():
+    row = OUTPUTS[SID]
+    assert row.get("agent_plan") is True
+    assert row.get("no_template_default") is True
+    assert row.get("no_placeholder_quote") is True
+    assert row.get("always_confirm") is True
+    assert row.get("confirm_ttl_s") == 600
+    assert row.get("ratio_pixels") == AGENT_PLAN_RATIO_PIXELS
+    assert "16:9" in USER_RATIOS[SID] and "3:4" in USER_RATIOS[SID] and "9:16" in USER_RATIOS[SID]
+    assert "YouTube 缩略图" in row["names"] and "封面设计" in row["names"]
 
-    with_base = {"prompt": "YouTube thumbnail, 16:9", "skill": "cover-design-director", "base": "shape:base", "ratio": "16:9"}
-    c = canvas._auto_choice("generate_image", dict(with_base))
-    assert c["model"] == c["edit_model"] == SUNBURST_EDIT
-    pinned = canvas._pin_args(dict(with_base), c)
-    assert pinned["edit_model"] == SUNBURST_EDIT
-    assert pinned.get("model") != SUNBURST_T2I
-    assert pinned["edit_resolution"] == "2k"
-    assert pinned["ratio"] == "16:9"
-    assert "width" not in pinned and "height" not in pinned
+    out = agent_visible_output(row)
+    assert out is not None and out.get("agent_plan") is True
+    assert "ratio" not in out
+
+
+def test_cover_run_hint_is_agent_plan_without_user_text_pollution():
+    user_text = "为我的一期原创视频设计高点击率封面图，预算3000元改造18㎡出租屋，无现成人像"
+    hint = run_hint(SID, user_text=user_text)
+    assert "ratio=" not in hint
+    assert "no template selected" in hint
+
+    hint_169 = run_hint(SID, user_text="我要 B站 16:9 横版封面")
+    assert "ratio=16:9" in hint_169
+
+
+def test_cover_apply_generate_multi_platform_ratios():
+    g169 = apply_generate({"skill": SID, "prompt": "split before-after room cover", "ratio": "16:9"}, SID)
+    assert (g169["width"], g169["height"], g169["ratio"]) == (2048, 1152, "16:9")
+
+    g34 = apply_generate({"skill": SID, "prompt": "vertical social cover", "ratio": "3:4"}, SID)
+    assert (g34["width"], g34["height"], g34["ratio"]) == (1536, 2048, "3:4")
+
+    g916 = apply_generate({"skill": SID, "prompt": "short video vertical cover", "ratio": "9:16"}, SID)
+    assert (g916["width"], g916["height"], g916["ratio"]) == (1152, 2048, "9:16")

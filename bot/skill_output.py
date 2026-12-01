@@ -358,6 +358,20 @@ OUTPUTS: dict[str, dict] = {
                     for pid, row in BRAND_PRESETS_979.items()},
         "names": ("brand-identity-director", "品牌识别", "Brand Identity", "品牌视觉识别", "Logo System"),
     },
+    # #1064: plaza default path (no template selected). Cross-platform cover/thumbnail
+    # workflow: 0-cost spec gate -> 0-cost composition direction gate -> confirmed generation.
+    "cover-design-director": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "user reference or subject photos when provided",
+        "names": ("cover-design-director", "封面设计", "Cover Design Director",
+                  "YouTube 缩略图", "YouTube Thumbnail"),
+    },
     # #979: five templates, five plans (collection entry).
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
@@ -661,6 +675,7 @@ TYPED_USER_RATIOS_994 = {
 }
 for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
@@ -1276,6 +1291,9 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
                     "User ratio overrides typed default, call-plan and reference ratios; never substitute a default. "
                     "The selected provider schema must support it; otherwise refuse with alternatives, do not switch models. "
                     + ("This applies only to image/still calls, not the video contract. " if sid in VIDEO_SKILLS else ""))
+    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
+        picked = user_ratio(sid, user_text) if user_text else None
+        return _agent_plan_hint(sid, row, picked)
     if sid in CALL_PLAN_SKILLS:
         return _calls_hint(sid, row)
     if sid in VIDEO_SKILLS:
