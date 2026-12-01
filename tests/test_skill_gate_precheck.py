@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 LIB = Path(__file__).resolve().parents[1] / "scripts" / "gate_lib.sh"
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -127,10 +129,32 @@ def test_collection_error_tail_drops_pytest_count_line(tmp_path):
 
 
 # --- #712: UNIT runs the whole unit suite; only gate_skip tests (with reason + issue) drop out ---
+def _bash_commands(src: str) -> list[str]:
+    """Join backslash continuations and drop comments, so a pytest invocation is one string."""
+    cmds, buf = [], ""
+    for ln in src.splitlines():
+        if ln.strip().startswith("#"):
+            continue
+        buf += ln
+        if ln.rstrip().endswith("\\"):
+            buf = buf[:-1] + " "
+            continue
+        cmds.append(buf)
+        buf = ""
+    if buf:
+        cmds.append(buf)
+    return cmds
+
+
 def test_gate_unit_stage_runs_all_unit_tests():
     sh = (ROOT / "scripts" / "gate.sh").read_text()
     assert 'stage UNIT "not e2e"' in sh
-    assert sh.count('-m "not gate_skip"') == 3  # #724 preflight collection + collect + run
+    # Every pytest selection drops gate_skip. The redundant per-stage --co is gone;
+    # only the node-missing preflight still collects with --co.
+    pytest_cmds = [c for c in _bash_commands(sh) if "-m pytest" in c]
+    assert pytest_cmds and all('-m "not gate_skip"' in c for c in pytest_cmds), pytest_cmds
+    # `--continue-on-collection-errors` contains the letters "--co"; count the flag itself.
+    assert len([c for c in pytest_cmds if " --co " in c]) == 1
 
 
 def test_gate_skip_marker_registered():
@@ -154,11 +178,15 @@ def test_every_gate_skip_names_reason_and_issue():
 # --- #712 no-spend: gate stages unset paid keys and block outbound network ---
 def test_gate_stages_unset_paid_keys_and_enable_guard():
     sh = (ROOT / "scripts" / "gate.sh").read_text()
-    # #712 no-spend: every pytest invocation unsets the paid keys and runs with GATE=1. #724 added the node-unit
-    # preflight collection, so there are three: preflight, stage collect, stage run.
-    lines = [ln for ln in sh.splitlines() if "env -u WAVESPEED_API_KEY -u KIE_API_KEY" in ln]
-    assert len(lines) == 3 and all("GATE=1" in ln for ln in lines), lines
+    # #712 no-spend: every pytest invocation unsets the paid keys and runs with GATE=1.
+    # The per-stage --co is gone, so this is the preflight plus the stage runner (buckets share it).
+    cmds = [c for c in _bash_commands(sh) if "-m pytest" in c]
+    assert len(cmds) >= 2, cmds
+    for c in cmds:
+        assert "-u WAVESPEED_API_KEY" in c and "-u KIE_API_KEY" in c and "GATE=1" in c, c
     assert "duration=" in sh
+    for marker in ("TSC_OK", "BUILD_OK(local, not committed)", "GATE_EXIT=$RC"):
+        assert marker in sh
 
 
 def test_gate_guard_blocks_outbound_allows_localhost():
@@ -238,15 +266,27 @@ def _free_port() -> int:
     return port
 
 
-def _stub_py(tmp_path, total: int = 22):
-    """Fake GATE_PY: answers the gate's --co collection with a node-unit report and a pytest-ish summary line."""
+def _stub_py(tmp_path, total: int = 22, *, xdist: bool = False, log=None):
+    """Fake GATE_PY.
+
+    The xdist probe (`python -c "import xdist"`) fails closed unless xdist=True, so the
+    historical gate tests stay on the serial one-process path. A stage run (no --co)
+    still writes the node-unit report, because the gate no longer does a separate collect.
+    """
     p = tmp_path / "stubpy"
+    xdist_arm = "exit 0 ;;" if xdist else "exit 1 ;;"
+    log_line = f'printf "%s\\n" "$*" >> "{log}"' if log else ":"
     p.write_text(f'''#!/usr/bin/env bash
+{log_line}
 case "$*" in
+  *import\\ xdist*) {xdist_arm}
   *--co*)
-    printf '%s\\n' '{{"ready": true, "total": {total}, "items": []}}' > "$GATE_NODE_UNIT_JSON"
+    printf '%s\\n' '{{"ready": true, "total": {total}, "collected": {total}, "items": []}}' > "$GATE_NODE_UNIT_JSON"
     echo "{total} tests collected in 0.01s" ;;
-  *) echo "{total} passed in 0.01s" ;;
+  *)
+    printf '%s\\n' '{{"ready": true, "total": {total}, "collected": {total}, "items": []}}' > "$GATE_NODE_UNIT_JSON"
+    echo "{total} tests collected"
+    echo "{total} passed in 0.01s" ;;
 esac
 ''')
     p.chmod(0o755)
@@ -256,7 +296,8 @@ esac
 def _gate_env_724(tmp_path, wt, py, *, path=None, extra=None):
     """Env for a real gate.sh run against a throwaway worktree: no inherited GATE flag, no real pytest pre-check."""
     env = {k: v for k, v in os.environ.items()
-           if k not in ("GATE", "GATE_PORTS", "GATE_PYTEST_PATTERN", "COMFYART_SKIP_NODE_TESTS")}
+           if k not in ("GATE", "GATE_PORTS", "GATE_PYTEST_PATTERN", "COMFYART_SKIP_NODE_TESTS",
+                        "GATE_UNIT_WORKERS", "GATE_E2E_WORKERS")}
     env.update({"GATE_WT": str(wt), "GATE_MAIN": str(tmp_path / "main"), "GATE_PY": str(py),
                 "GATE_PORTS": str(_free_port()), "GATE_PYTEST_PATTERN": "comfyart-no-such-pytest-724"})
     (tmp_path / "main").mkdir(exist_ok=True)
@@ -377,3 +418,253 @@ def test_gate_node_unit_preflight_runs_before_tsc():
     assert sh.index("gate_node_ready") < sh.index("npx tsc")
     assert "node-unit: SKIPPED" in sh and "--allow-missing-node" in sh and "--require-node" in sh
     assert "-u COMFYART_SKIP_NODE_TESTS" in sh  # an inherited skip flag cannot fake a green gate
+
+
+def test_resolve_workers_defaults_caps_and_serial():
+    assert _run("gate_resolve_workers", "4", "0", "", "1").stdout == "4"
+    assert _run("gate_resolve_workers", "4", "0", "0", "1").stdout == "0"
+    assert _run("gate_resolve_workers", "4", "0", "8", "1").stdout == "8"
+    assert _run("gate_resolve_workers", "2", "2", "", "1").stdout == "2"
+    assert _run("gate_resolve_workers", "2", "2", "8", "1").stdout == "2"  # hard cap
+    assert _run("gate_resolve_workers", "2", "2", "1", "1").stdout == "1"
+    assert _run("gate_resolve_workers", "4", "0", "3", "0").stdout == "0"  # no xdist
+    assert _run("gate_resolve_workers", "4", "0", "nope", "1").stdout == "4"
+    assert _run("gate_xdist_args", "0").stdout.strip() == ""
+    assert _run("gate_xdist_args", "4").stdout.strip() == "-n 4 --dist loadfile"
+
+
+def test_port_and_playwright_classification(tmp_path):
+    d = tmp_path / "tests"
+    d.mkdir()
+    (d / "test_port.py").write_text('URL = "http://127.0.0.1:9392"\n')
+    (d / "test_sibling.py").write_text("app.listen(8392)\n")
+    (d / "test_pw.py").write_text("import playwright.sync_api as pw\n")
+    (d / "test_both.py").write_text('import playwright\nPORT = 5210\n')
+    (d / "test_pure.py").write_text("def test_ok():\n    assert 19392 == 19392\n")
+    (d / "test_prefix.py").write_text("x = 193920\n")  # must not match 9392
+    ports = _run("gate_list_port_files", str(d), "9392", "8392", "5210", "8766").stdout.split()
+    pws = _run("gate_list_playwright_files", str(d)).stdout.split()
+    names = {Path(p).name for p in ports}
+    assert names == {"test_port.py", "test_sibling.py", "test_both.py"}
+    assert {Path(p).name for p in pws} == {"test_pw.py", "test_both.py"}
+    assert "test_pure.py" not in names and "test_prefix.py" not in names
+
+
+def test_quiet_browser_file_is_serial():
+    out = _run("gate_list_quiet_browser_files", str(ROOT / "tests")).stdout.split()
+    assert [Path(p).name for p in out] == ["test_e2e_auto_chain_707.py"]
+    missing = _run("gate_list_quiet_browser_files", str(ROOT / "tests" / "nope"))
+    assert missing.returncode == 0 and missing.stdout == ""
+
+
+def test_repo_fixed_port_and_shared_path_audit():
+    """9392 is the manual mock server, not a pytest file. The strictPort fixtures are one file each.
+    Shared screenshot dirs the gate must not split across workers are single-owner; --dist loadfile
+    then keeps that file on one worker.
+    """
+    out = _run("gate_list_port_files", str(ROOT / "tests"), "9392", "8392", "5210", "8766", "5174")
+    names = sorted(Path(p).name for p in out.stdout.split())
+    # This file embeds the port literals (the classifier fixtures below), so it is serial too.
+    # That is conservative: the tests still run, once, outside the worker pool.
+    assert names == [
+        "test_skill_gate_precheck.py",
+        "test_svg826_canvas_tip.py",
+        "test_ui_controls_batch.py",
+    ], names
+    assert "9392" not in (ROOT / "tests" / "test_mock_pricing.py").read_text()
+    # mock_wavespeed_server.py binds 9392/8392 but is not collected (python_files = test_*.py).
+    assert "9392" in (ROOT / "tests" / "mock_wavespeed_server.py").read_text()
+    for frag, owner in (
+        ("docs/qa/707-local-canvas", "test_e2e_skill_canvas_707.py"),
+        (".tmp-svg826-public", "test_svg826_canvas_tip.py"),
+        ("tmp-940-shots", "test_user_bubble_chips_940.py"),
+    ):
+        owners = [p.name for p in (ROOT / "tests").glob("test_*.py")
+                  if p.name != "test_skill_gate_precheck.py" and frag in p.read_text()]
+        assert owners == [owner], (frag, owners)
+
+
+def test_gate_workers_zero_is_one_serial_pytest(tmp_path):
+    """GATE_*_WORKERS=0 (even if xdist imports) is one serial pytest per stage: no -n, no bucket split."""
+    wt = tmp_path / "wt_serial"
+    (wt / "tests").mkdir(parents=True)
+    (wt / "tests" / "test_pw.py").write_text("import playwright\n")
+    (wt / "tests" / "test_port.py").write_text("PORT = 9392\n")
+    log = tmp_path / "argv.log"
+    py = _stub_py(tmp_path, 3, xdist=True, log=log)
+    path, _ = _fake_npx(tmp_path)
+    env = _gate_env_724(tmp_path, wt, py, path=path, extra={
+        "GATE_UNIT_WORKERS": "0", "GATE_E2E_WORKERS": "0"})
+    r = subprocess.run(["bash", str(GATE), "serial", "--allow-missing-node"],
+                       capture_output=True, text=True, env=env)
+    assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
+    lines = [ln for ln in log.read_text().splitlines() if "--co" not in ln and "import xdist" not in ln]
+    unit = [ln for ln in lines if "-k not e2e" in ln]
+    e2e = [ln for ln in lines if "-k not e2e" not in ln]
+    assert len(unit) == 1 and "-n " not in unit[0] and "--ignore" not in unit[0], unit
+    assert len(e2e) == 1 and "-n " not in e2e[0], e2e
+    assert "UNIT: collected=3" in r.stdout and "E2E: collected=3" in r.stdout, r.stdout
+    assert "GATE_EXIT=0" in r.stdout
+
+
+def test_gate_xdist_splits_unit_playwright_and_serial_ports(tmp_path):
+    """With xdist: pure unit is -n 4, Playwright-in-UNIT is -n 2 (never 4), fixed ports are serial.
+    E2E_WORKERS above the cap still runs at 2. A file that is both Playwright and a fixed port is serial only.
+    """
+    wt = tmp_path / "wt_split"
+    (wt / "tests").mkdir(parents=True)
+    (wt / "tests" / "test_pure.py").write_text("def test_ok():\n    assert True\n")
+    (wt / "tests" / "test_pw.py").write_text("import playwright.sync_api as pw\n")
+    (wt / "tests" / "test_port.py").write_text('URL = "http://127.0.0.1:9392"\n')
+    (wt / "tests" / "test_both.py").write_text("import playwright\nPORT = 8766\n")
+    log = tmp_path / "argv.log"
+    py = _stub_py(tmp_path, 1, xdist=True, log=log)
+    path, _ = _fake_npx(tmp_path)
+    env = _gate_env_724(tmp_path, wt, py, path=path, extra={"GATE_E2E_WORKERS": "9"})
+    r = subprocess.run(["bash", str(GATE), "split", "--allow-missing-node"],
+                       capture_output=True, text=True, env=env)
+    assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
+    lines = [ln for ln in log.read_text().splitlines() if "--co" not in ln and "import xdist" not in ln]
+    unit = [ln for ln in lines if "-k not e2e" in ln]
+    e2e = [ln for ln in lines if "-k not e2e" not in ln]
+    # The pure bucket is the one that passes the tests directory plus --ignore.
+    pure = [ln for ln in unit if "--ignore=" in ln]
+    pw = [ln for ln in unit if "test_pw.py" in ln and "--ignore=" not in ln]
+    serial = [ln for ln in unit if "test_port.py" in ln and "--ignore=" not in ln]
+    assert len(pure) == 1 and "-n 4" in pure[0] and "--dist loadfile" in pure[0], pure
+    assert "--ignore=tests/test_pw.py" in pure[0]
+    assert "--ignore=tests/test_port.py" in pure[0] and "--ignore=tests/test_both.py" in pure[0]
+    assert len(pw) == 1 and "-n 2" in pw[0] and "-n 4" not in pw[0] and "-n 9" not in pw[0], pw
+    assert len(serial) == 1 and "-n " not in serial[0], serial
+    assert "test_both.py" in serial[0] and "test_pw.py" not in serial[0]
+    # E2E keeps Playwright in the capped pool and peels only the fixed-port files.
+    e2e_main = [ln for ln in e2e if "--ignore=" in ln]
+    e2e_serial = [ln for ln in e2e if "--ignore=" not in ln]
+    assert len(e2e_main) == 1 and "-n 2" in e2e_main[0] and "-n 9" not in e2e_main[0], e2e
+    assert "--ignore=tests/test_pw.py" not in e2e_main[0]
+    assert "--ignore=tests/test_port.py" in e2e_main[0] and "--ignore=tests/test_both.py" in e2e_main[0]
+    assert len(e2e_serial) == 1 and "-n " not in e2e_serial[0], e2e_serial
+    # 3 UNIT buckets × collected 1, 2 E2E buckets × collected 1. No test dropped from a bucket.
+    assert "UNIT: collected=3" in r.stdout and "E2E: collected=2" in r.stdout, r.stdout
+    assert "GATE_EXIT=0" in r.stdout
+
+
+def test_gate_without_xdist_ignores_worker_override(tmp_path):
+    wt = tmp_path / "wt_nox"
+    (wt / "tests").mkdir(parents=True)
+    (wt / "tests" / "test_pw.py").write_text("import playwright\n")
+    log = tmp_path / "argv.log"
+    py = _stub_py(tmp_path, 4, xdist=False, log=log)
+    path, _ = _fake_npx(tmp_path)
+    env = _gate_env_724(tmp_path, wt, py, path=path, extra={"GATE_UNIT_WORKERS": "4", "GATE_E2E_WORKERS": "2"})
+    r = subprocess.run(["bash", str(GATE), "nox", "--allow-missing-node"],
+                       capture_output=True, text=True, env=env)
+    assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
+    lines = [ln for ln in log.read_text().splitlines() if "--co" not in ln and "import xdist" not in ln]
+    assert lines and all("-n " not in ln for ln in lines), lines
+    assert "UNIT: collected=4" in r.stdout
+
+
+def test_gate_collection_error_skips_count_and_duration(tmp_path):
+    import shutil
+    if not shutil.which("node"):
+        pytest.skip("node is not installed here")
+    wt = tmp_path / "wt_colerr"
+    wt.mkdir()
+    ro = tmp_path / "main" / "node_modules" / ".bin" / "rolldown"
+    ro.parent.mkdir(parents=True)
+    ro.write_text("#!/bin/sh\nexit 0\n")
+    ro.chmod(0o755)
+    py = tmp_path / "stubpy"
+    py.write_text(
+        "#!/usr/bin/env bash\n"
+        "case \"$*\" in\n"
+        "  *import\\ xdist*) exit 1 ;;\n"
+        "esac\n"
+        "echo '______ ERROR collecting tests/test_bad.py ______'\n"
+        "echo 'Interrupted: 1 error during collection'\n"
+        "exit 2\n"
+    )
+    py.chmod(0o755)
+    path, _ = _fake_npx(tmp_path)
+    r = subprocess.run(["bash", str(GATE), "colerr"], capture_output=True, text=True,
+                       env=_gate_env_724(tmp_path, wt, py, path=path))
+    assert r.returncode == 1, (r.returncode, r.stdout, r.stderr)
+    assert "UNIT: collected=COLLECTION_ERROR" in r.stdout, r.stdout
+    assert "UNIT: duration=" not in r.stdout
+    assert "UNIT node-unit:" not in r.stdout
+    assert "UNIT: collected=22" not in r.stdout
+    assert "GATE_EXIT=1" in r.stdout
+
+
+def test_node_unit_helpers_sum_bucket_reports(tmp_path):
+    a = tmp_path / "a.json"
+    b = tmp_path / "b.json"
+    a.write_text('{"ready": true, "total": 4, "collected": 10, "items": []}')
+    b.write_text('{"ready": true, "total": 2, "collected": 3, "items": []}')
+    assert _run("gate_node_unit_total_sum", str(a), str(b)).stdout == "6"
+    assert _run("gate_collected_from_json", str(a), str(b)).stdout == "13"
+    assert _run("gate_node_unit_ready_all", str(a), str(b)).returncode == 0
+    b.write_text('{"ready": false, "total": 2, "collected": 3, "items": []}')
+    assert _run("gate_node_unit_ready_all", str(a), str(b)).returncode == 1
+    missing = tmp_path / "nope.json"
+    assert _run("gate_node_unit_total_sum", str(a), str(missing)).returncode == 1
+
+
+def test_collection_failed_detects_pytest_signature(tmp_path):
+    log = tmp_path / "c.log"
+    log.write_text("......\n12 passed in 1.0s\n")
+    assert _run("gate_collection_failed", str(log)).returncode == 1
+    log.write_text("______ ERROR collecting tests/test_bad.py ______\n"
+                   "Interrupted: 1 error during collection\n")
+    assert _run("gate_collection_failed", str(log)).returncode == 0
+
+
+def test_conftest_xdist_worker_does_not_publish_shared_report(tmp_path):
+    """A worker must not write GATE_NODE_UNIT_JSON; the controller publishes one full report."""
+    plug = tmp_path / "workerplug.py"
+    plug.write_text(
+        "def pytest_configure(config):\n"
+        "    config.workerinput = {'workerid': 'gw0'}\n"
+    )
+    rep = tmp_path / "node.json"
+    env = {k: v for k, v in os.environ.items() if k != "WAVESPEED_API_KEY"}
+    env.update({"GATE_NODE_UNIT_JSON": str(rep), "GATE": "1", "COMFYART_SKIP_NODE_TESTS": "1",
+                "PYTHONPATH": str(tmp_path) + os.pathsep + env.get("PYTHONPATH", "")})
+    r = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "workerplug",
+         "--co", "tests/test_mock_pricing.py"],
+        cwd=ROOT, capture_output=True, text=True, env=env,
+    )
+    assert r.returncode == 0, r.stdout[-800:] + r.stderr[-800:]
+    assert not rep.exists(), rep.read_text() if rep.exists() else ""
+    shards = list(tmp_path.glob("node.json.*"))
+    assert shards, "worker should still record a private report"
+    import json
+    data = json.loads(shards[0].read_text())
+    assert data["collected"] == 4 and data["total"] == 0
+
+
+def test_conftest_xdist_report_matches_serial_and_is_not_multiplied(tmp_path):
+    pytest.importorskip("xdist")
+    import json
+    target = "tests/test_mock_pricing.py"
+
+    def collect(args, rep):
+        env = {k: v for k, v in os.environ.items() if k != "WAVESPEED_API_KEY"}
+        env.update({"GATE_NODE_UNIT_JSON": str(rep), "GATE": "1"})
+        r = subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args, target],
+            cwd=ROOT, capture_output=True, text=True, env=env, timeout=180,
+        )
+        assert r.returncode == 0, r.stdout[-1200:] + r.stderr[-1200:]
+        return json.loads(rep.read_text()), r.stdout
+
+    serial, _ = collect([], tmp_path / "serial.json")
+    para, out = collect(["-n", "2", "--dist", "loadfile"], tmp_path / "para.json")
+    assert para["total"] == serial["total"] == 0
+    assert para["collected"] == serial["collected"] == 4
+    assert para["ready"] is serial["ready"] is True
+    # One controller line, not one per worker (that would sum to 8 in the gate).
+    lines = [ln for ln in out.splitlines() if ln.strip().endswith("tests collected") or ln.strip().endswith("test collected")]
+    assert lines == ["4 tests collected"], lines
