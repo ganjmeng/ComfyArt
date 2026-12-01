@@ -1,0 +1,394 @@
+from pathlib import Path
+"""#1051: General fixes for view_canvas repeat loop, readonly_limit nudge, and cross-stage refs guidance."""
+import json
+import re
+
+import pytest
+
+from ComfyArt.api.mcp_tools import canvas
+from ComfyArt.api.wavespeed import build_payload, load_config
+from ComfyArt.bot import local_llm
+from types import SimpleNamespace
+from ComfyArt.bot.providers import TurnHandle
+from ComfyArt.bot.guide import AGENT_GUIDE
+from ComfyArt.bot.local_llm import (
+    LocalLlmProvider,
+    _VIEW_CANVAS_UNCHANGED_NOTE,
+    _view_canvas_key,
+)
+from ComfyArt.bot.run_budget import READONLY_LIMIT_NUDGE
+from ComfyArt.bot.skill_output import apply_generate
+from test_agent_budget_391 import Rig, calls, stop_of, store  # noqa: F401
+
+
+def test_view_canvas_key_ignores_max_px_and_order():
+    assert _view_canvas_key("get_canvas", {"ids": ["shape:a"]}) == ""
+    assert _view_canvas_key("view_canvas", {}) == "page"
+    assert _view_canvas_key("view_canvas", {"ids": [], "max_px": 900}) == "page"
+    k1 = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"], "max_px": 1024})
+    k2 = _view_canvas_key("view_canvas", {"ids": ["shape:b", "shape:a", "shape:a"], "max_px": 900})
+    k3 = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:c"], "max_px": 1024})
+    assert k1 == k2 == "ids:shape:a,shape:b"
+    assert k1 != k3
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+async def test_view_canvas_unchanged_skips_image_and_resets_after_mutation(monkeypatch, lang):
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    mcp_calls: list[tuple[str, dict]] = []
+
+    async def fake_mcp(self, session, endpoint, name, args):
+        mcp_calls.append((name, dict(args)))
+        if name == "view_canvas":
+            return '{"ok": true, "shapes": 2}', ["data:image/png;base64,iVBORw0KGgo="]
+        if name == "wait_generation":
+            return '{"done": true, "ids": ["shape:c"]}', []
+        return '{"ok": true}', []
+
+    monkeypatch.setattr(LocalLlmProvider, "_mcp_call_tool", fake_mcp)
+
+    async def fake_wait(self, session, endpoint, args, llm_model, handle):
+        mcp_calls.append(("wait_generation", dict(args)))
+        return '{"done": true, "ids": ["shape:c"]}'
+
+    monkeypatch.setattr(LocalLlmProvider, "_wait_stage_done", fake_wait)
+
+    turn = SimpleNamespace(chat_id="c1", user_text="test", mcp_endpoint="http://127.0.0.1:1/mcp")
+    handle = TurnHandle()
+    events = []
+
+    async def emit(ev):
+        events.append(ev)
+
+    viewed: set[str] = set()
+
+    def make_item(name, args, tc_id):
+        return {"name": name, "args": args, "id": tc_id, "skill_key": "", "cached": False}
+
+    # 1st view_canvas: executes MCP and attaches image_url
+    out1 = await provider._emit_mcp(
+        make_item("view_canvas", {"ids": ["shape:a", "shape:b"], "max_px": 1024}, "tc1"),
+        session=None, turn=turn, emit=emit, handle=handle, done=[], lang=lang,
+        skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+    )
+    assert len(mcp_calls) == 1
+    assert any(m["role"] == "user" and any(p.get("type") == "image_url" for p in m["content"]) for m in out1)
+    assert "ids:shape:a,shape:b" in viewed
+
+    # Non-mutating tool (focus) does NOT invalidate viewed_canvas
+    await provider._emit_mcp(
+        make_item("focus", {"ids": ["shape:a", "shape:b"]}, "tc_focus"),
+        session=None, turn=turn, emit=emit, handle=handle, done=[], lang=lang,
+        skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+    )
+    assert "ids:shape:a,shape:b" in viewed
+
+    # 2nd view_canvas on same shapeIds (different order & max_px=900): skipped, no image_url, lightweight summary hint
+    out2 = await provider._emit_mcp(
+        make_item("view_canvas", {"ids": ["shape:b", "shape:a"], "max_px": 900}, "tc2"),
+        session=None, turn=turn, emit=emit, handle=handle, done=[], lang=lang,
+        skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+    )
+    assert len(mcp_calls) == 2  # only view_canvas #1 + focus; view_canvas #2 did not hit MCP
+    assert len(out2) == 1 and out2[0]["role"] == "tool"
+    assert out2[0]["content"] == _VIEW_CANVAS_UNCHANGED_NOTE[lang]
+    assert not any(m["role"] == "user" for m in out2)
+
+    # Canvas-mutating step (wait_generation landing new shapes) clears viewed_canvas
+    await provider._emit_mcp(
+        make_item("wait_generation", {"ids": ["job:1"]}, "tc3"),
+        session=None, turn=turn, emit=emit, handle=handle, done=[], lang=lang,
+        skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+    )
+    assert viewed == set()
+
+    # 3rd view_canvas after mutation: calls MCP and attaches image_url again
+    out3 = await provider._emit_mcp(
+        make_item("view_canvas", {"ids": ["shape:a", "shape:b"], "max_px": 900}, "tc4"),
+        session=None, turn=turn, emit=emit, handle=handle, done=[], lang=lang,
+        skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+    )
+    assert len(mcp_calls) == 4
+    assert any(m["role"] == "user" and any(p.get("type") == "image_url" for p in m["content"]) for m in out3)
+
+
+async def test_view_canvas_error_is_not_cached(monkeypatch):
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    calls_n = 0
+
+    async def fake_mcp(self, session, endpoint, name, args):
+        nonlocal calls_n
+        calls_n += 1
+        if calls_n == 1:
+            return "[error] browser timeout", []
+        return '{"ok": true}', ["data:image/png;base64,iVBORw0KGgo="]
+
+    monkeypatch.setattr(LocalLlmProvider, "_mcp_call_tool", fake_mcp)
+    turn = SimpleNamespace(chat_id="c1", user_text="test", mcp_endpoint="http://127.0.0.1:1/mcp")
+    viewed: set[str] = set()
+    item = {"name": "view_canvas", "args": {"ids": ["shape:x"]}, "id": "tc1", "skill_key": "", "cached": False}
+
+    async def emit(_):
+        pass
+
+    await provider._emit_mcp(
+        item, session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",
+        skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+    )
+    assert viewed == set()
+    out2 = await provider._emit_mcp(
+        item, session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",
+        skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+    )
+    assert calls_n == 2
+    assert any(m["role"] == "user" for m in out2)
+    assert "ids:shape:x" in viewed
+
+
+async def test_readonly_limit_uses_summary_nudge(monkeypatch, store):
+    seen_prompts: list[str] = []
+
+    def llm(msgs, n):
+        for m in msgs:
+            if m.get("role") == "user" and isinstance(m.get("content"), str):
+                seen_prompts.append(m["content"])
+        return calls(("get_canvas", {"page": f"p{n}"}))
+
+    r = Rig(monkeypatch, llm, store=store)
+    res, _ = await r.send("检查所有页面")
+    assert stop_of(res)["sub"] == "readonly_limit"
+    expected_prefix = READONLY_LIMIT_NUDGE["zh"].split("{why}")[0]
+    assert any(p.startswith(expected_prefix) and "max_px" in p and "最终总结" in p for p in seen_prompts)
+
+
+def test_agent_guide_has_general_refs_extension_guidance_without_hardcoding():
+    assert "follow-up views, back panels, detail shots, or lifestyle and scene extensions" in AGENT_GUIDE
+    assert "pass the hero design's image shape id in refs" in AGENT_GUIDE
+    # Must stay completely general — no skill-id or unregistered slash-pair hardcoding
+    assert "product-packaging-design" not in AGENT_GUIDE
+    slash_pairs = set(re.findall(r"\b[a-z0-9-]+/[a-z0-9.\-]+(?:/[a-z0-9.\-]+)?\b", AGENT_GUIDE))
+    assert "lifestyle/scene" not in slash_pairs
+
+
+@pytest.mark.parametrize("skill", ["", "product-packaging-design"])
+def test_refs_back_panel_and_scene_auto_route_and_preserve_aspect_ratio(skill):
+    """PM check: back panel (dense Chinese, 4:5) & lifestyle scene (16:9) with hero refs
+    must route to a Chinese-typography-capable edit model and preserve requested ratio (never 1:1 / 2048)."""
+    cfg = load_config()
+    cjk_edit_models = {
+        "openai/gpt-image-2/edit",
+        "openai/gpt-image-2.6-flare/edit",
+        "openai/gpt-image-2.6-sunburst/edit",
+    }
+
+    back_prompt = (
+        "Flat lay back panel of the specialty coffee stand-up pouch from the reference, "
+        "matching brand palette and material, dense Chinese typography layout: "
+        "配料：100%云南阿拉比卡咖啡豆，净含量：250g，烘焙度：中浅烘焙，冲泡建议，营养成分表，条形码"
+    )
+    scene_prompt_zh = (
+        "Warm editorial lifestyle photograph of the matte ceramic-white coffee pouch from the reference "
+        "on a walnut table beside a glass pour-over carafe in soft morning sunlight, "
+        "preserving the exact front label 山雾咖啡 and emblem"
+    )
+    scene_prompt_en = (
+        "Warm editorial lifestyle photograph of the matte ceramic-white coffee pouch from the reference "
+        "on a walnut table beside a glass pour-over carafe in soft morning sunlight"
+    )
+
+    cases = [
+        ("back_4_5", back_prompt, "4:5", (1638, 2048)),
+        ("scene_zh_16_9", scene_prompt_zh, "16:9", (2048, 1152)),
+        ("scene_en_16_9", scene_prompt_en, "16:9", (2048, 1152)),
+    ]
+    for label, prompt, ratio, expected_px in cases:
+        args = apply_generate({"prompt": prompt, "refs": ["shape:hero1"], "ratio": ratio}, skill)
+        sel = canvas.select_model("generate_image", args, cfg)
+        model_id, q_inputs = canvas.quote_route("generate_image", args, cfg)
+
+        assert sel["model"] in cjk_edit_models, f"{label} ({skill}) routed to unexpected model {sel}"
+        assert model_id == sel["model"]
+        assert q_inputs.get("ratio") == ratio, f"{label} ({skill}) lost ratio: {q_inputs}"
+        assert q_inputs.get("ratio") != "1:1"
+        assert q_inputs.get("images") == ["ref-1"]
+        if skill == "product-packaging-design":
+            assert (q_inputs.get("width"), q_inputs.get("height")) == expected_px
+            assert (q_inputs.get("width"), q_inputs.get("height")) != (2048, 2048)
+
+
+async def test_refs_edit_models_build_payload_preserves_4_5_and_16_9():
+    """Verify wavespeed.build_payload emits exact requested aspect_ratio for GPT Image edit models."""
+    schema = {
+        "properties": {
+            "prompt": {"type": "string"},
+            "images": {"type": "array", "items": {"type": "string"}},
+            "aspect_ratio": {"type": "string", "enum": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"]},
+            "resolution": {"type": "string", "enum": ["1k", "2k"]},
+        },
+        "required": ["prompt", "images"],
+    }
+    for model_id, ratio, w, h in [
+        ("openai/gpt-image-2/edit", "4:5", 1638, 2048),
+        ("openai/gpt-image-2.6-flare/edit", "16:9", 2048, 1152),
+    ]:
+        p_ratio = await build_payload(
+            None, schema,
+            {"prompt": "test", "images": ["https://example.com/hero.png"], "ratio": ratio},
+            model=model_id,
+        )
+        assert p_ratio["aspect_ratio"] == ratio
+        p_px = await build_payload(
+            None, schema,
+            {"prompt": "test", "images": ["https://example.com/hero.png"], "ratio": ratio, "width": w, "height": h},
+            model=model_id,
+        )
+        assert p_px["aspect_ratio"] == ratio
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_append_wait_refs_hint_adds_valid_json_hint_for_placed_shapes(lang):
+    from ComfyArt.bot.local_llm import _append_wait_refs_hint
+
+    raw = json.dumps({
+        "status": "done",
+        "results": [{
+            "id": "shape:task1",
+            "status": "done",
+            "placed": True,
+            "generation_succeeded": True,
+            "delivered": 1,
+            "shapes": ["shape:hero_placed_1"],
+        }],
+    })
+    out = _append_wait_refs_hint(raw, lang)
+    parsed = json.loads(out)
+    assert "refs_hint" in parsed
+    assert "shape:hero_placed_1" in parsed["refs_hint"]
+    assert "arguments.refs" in parsed["refs_hint"]
+    assert "quote_plan" in parsed["refs_hint"]
+
+    # Idempotent if already present
+    assert _append_wait_refs_hint(out, lang) == out
+
+
+def test_append_wait_refs_hint_skips_running_or_failed_or_non_json():
+    from ComfyArt.bot.local_llm import _append_wait_refs_hint
+
+    running = json.dumps({"status": "running", "results": [{"id": "shape:1", "status": "running"}]})
+    assert _append_wait_refs_hint(running, "zh") == running
+
+    failed = json.dumps({
+        "status": "done",
+        "results": [{"id": "shape:1", "status": "done", "placed": False, "generation_succeeded": False}],
+    })
+    assert _append_wait_refs_hint(failed, "en") == failed
+
+    assert _append_wait_refs_hint("not json", "zh") == "not json"
+
+
+def test_plan_quote_rule_and_packaging_skill_require_refs_and_no_invented_facts():
+    from ComfyArt.bot.local_llm import _PLAN_QUOTE_RULE
+
+    assert "steps[].arguments.refs" in _PLAN_QUOTE_RULE
+    assert "quote_plan prices the image-edit model" in _PLAN_QUOTE_RULE
+
+    skills_ts = Path("src/skills.ts").read_text(encoding="utf-8")
+    assert "When files are uploaded, pass shape ids in refs (ref_modes content) on every generate_image call." not in skills_ts
+    assert "once a hero or front image is placed on the canvas, also pass that placed shape id in refs" in skills_ts
+    assert "Do not invent facts the brief did not provide" in skills_ts
+
+
+async def test_quote_plan_with_refs_back_panel_and_scene_routes_edit_model_ratio_and_credits():
+    """PM check: quote_plan for back panel (3:4, 4:5 dense Chinese) & scene (16:9) with hero refs
+    routes to Chinese-capable edit models, preserves ratio, and produces reasonable credit quotes."""
+    from ComfyArt.bot.plan_quote import build_quote
+
+    cfg = load_config()
+    price_table = {
+        "openai/gpt-image-2/edit": 0.09,
+        "openai/gpt-image-2.6-flare/edit": 0.09,
+        "openai/gpt-image-2.6-sunburst/edit": 0.09,
+    }
+    seen_priced: list[tuple[str, dict]] = []
+
+    async def pricer(model_id: str, inputs: dict):
+        seen_priced.append((model_id, dict(inputs)))
+        return (price_table[model_id], "quote")
+
+    async def models_for(tool: str):
+        return [(k, v) for k, v in price_table.items()]
+
+    def router(tool: str, arguments: dict, index: int = 0):
+        return canvas.quote_route(tool, arguments, cfg)
+
+    back_3_4 = (
+        "Back panel of the same matte kraft stand-up coffee pouch, 250g medium roast beans, "
+        "dense Chinese typography: 栖木咖啡 QIMU COFFEE，风味：坚果 · 焦糖 · 柑橘，烘焙度：中度烘焙，净含量 250g"
+    )
+    scene_16_9 = (
+        "Warm editorial lifestyle photograph of the same matte kraft coffee pouch from the reference "
+        "on a wooden counter beside a pour-over dripper in morning light, keeping the front 栖木咖啡 label"
+    )
+
+    steps = [
+        {
+            "text": "背面信息版 3:4",
+            "tool": "generate_image",
+            "arguments": {"prompt": back_3_4, "refs": ["shape:hero_placed_1"], "ratio": "3:4", "count": 1},
+        },
+        {
+            "text": "生活场景延展 16:9",
+            "tool": "generate_image",
+            "arguments": {"prompt": scene_16_9, "refs": ["shape:hero_placed_1"], "ratio": "16:9", "count": 1},
+        },
+    ]
+
+    q = await build_quote(
+        steps, pricer=pricer, models_for=models_for, router=router,
+        threshold=0.05, lang="zh",
+    )
+    assert len(seen_priced) == 2
+    assert seen_priced[0][0] == "openai/gpt-image-2/edit"
+    assert seen_priced[0][1].get("ratio") == "3:4"
+    assert seen_priced[0][1].get("images") == ["ref-1"]
+    assert seen_priced[1][0] in ("openai/gpt-image-2/edit", "openai/gpt-image-2.6-flare/edit")
+    assert seen_priced[1][1].get("ratio") == "16:9"
+    assert seen_priced[1][1].get("images") == ["ref-1"]
+    # 2 steps × $0.09 = $0.18 = 18 credits (each step 9 credits <= 15 credits cap)
+    assert round(q.total, 4) == 0.18
+    assert q.units == 2
+    assert q.total_credits == 18
+    assert q.lines[0].price == "9 积分"
+    assert q.lines[1].price == "9 积分"
+    assert "GPT Image 2" in q.lines[0].text
+    assert "1:1" not in str(seen_priced[0][1]) and "2048" not in str(seen_priced[0][1])
+    assert "1:1" not in str(seen_priced[1][1]) and "2048" not in str(seen_priced[1][1])
+
+    # Also verify 4:5 back panel + pure-English 16:9 lifestyle scene with refs
+    seen_priced.clear()
+    q2 = await build_quote(
+        [
+            {
+                "text": "背面 4:5",
+                "tool": "generate_image",
+                "arguments": {"prompt": back_3_4, "refs": ["shape:hero_placed_1"], "ratio": "4:5", "count": 1},
+            },
+            {
+                "text": "Lifestyle scene 16:9",
+                "tool": "generate_image",
+                "arguments": {
+                    "prompt": "Warm lifestyle shot of the coffee pouch from reference on a cafe wooden counter",
+                    "refs": ["shape:hero_placed_1"],
+                    "ratio": "16:9",
+                    "count": 1,
+                },
+            },
+        ],
+        pricer=pricer, models_for=models_for, router=router,
+        threshold=0.05, lang="en",
+    )
+    assert seen_priced[0][0] == "openai/gpt-image-2/edit"
+    assert seen_priced[0][1].get("ratio") == "4:5"
+    assert seen_priced[1][0] in ("openai/gpt-image-2/edit", "openai/gpt-image-2.6-flare/edit")
+    assert seen_priced[1][1].get("ratio") == "16:9"
+    assert q2.total_credits == 18

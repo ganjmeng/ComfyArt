@@ -105,6 +105,13 @@ async def test_builtin_has_no_detail_editor_687(app_url):  # noqa: F811
             browser, pg = await _open(p, app_url, lang)
             for sid in ("poster-differentiated-compiler", "product-tvc-advertisement-generator", "packaging-design-director"):
                 await pg.locator(f'[data-skill="{sid}"] .ca-swall__cover').click()
+                if sid == "packaging-design-director":
+                    # #1047 plaza default: composer chip + brief, not SkillRunDialog.
+                    # Home 精选 is the only click that can pass a template; packaging cards have no data-preset.
+                    from tests.packaging_plaza_e2e import assert_plaza_composer, click_packaging_featured_goes_to_composer
+                    await assert_plaza_composer(pg, sid, lang)
+                    await click_packaging_featured_goes_to_composer(pg, sid, lang)
+                    continue
                 await pg.get_by_test_id("skill-run-dialog").wait_for()
                 assert await pg.get_by_test_id("skill-run-detail").count() == 0
                 assert await pg.get_by_test_id("skill-form").count() == 0

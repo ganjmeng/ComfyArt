@@ -89,12 +89,16 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if blocked is not None:
                 return blocked
         try:
-            return await _relay_run(action, args, fallback_for, timeout)
+            result = await _relay_run(action, args, fallback_for, timeout)
         except UnregisteredModel as e:
             # #712: an unregistered table model is an explicit error, never a silent swap to another model
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if action == "skill":
+            from ...bot.skill_output import apply_agent_visible_skill_read
+            return apply_agent_visible_skill_read(result, args)
+        return result
     return handler
 
 

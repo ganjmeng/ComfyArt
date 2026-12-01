@@ -891,3 +891,11 @@ TRY_ANOTHER_APPROACH = {
     "en": "System note: the last steps made no progress ({why}). Try a different approach: another "
           "tool, other parameters or another order. Do not repeat the previous calls.",
 }
+
+READONLY_LIMIT_NUDGE = {
+    "zh": "系统提示：最近多步都在重复查看（{why}）。不要再继续调用 view_canvas 或其他只读工具，也不要仅微调参数（如 max_px）重试；如果要求的成品均已落到画布，请直接向用户输出最终总结并结束本轮；如果仍有未完成的步骤，请直接执行下一步编辑或生成。",
+    "en": "System note: the last several steps were read-only checks ({why}). Stop calling view_canvas or "
+          "other read-only tools and do not retry with tweaked parameters (such as max_px). If the requested "
+          "deliverables are already on the canvas, write the final summary for the user now; otherwise proceed "
+          "directly to the next creation or edit step.",
+}

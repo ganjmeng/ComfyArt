@@ -32,7 +32,12 @@ def test_upgrade9_instructions_are_multistep_production():
         instr = _instructions(entries[sid])
         assert "You are a production" in instr, sid
         # Quoted TS string stores steps as backslash-n escapes.
-        assert r"\n1)" in instr and r"\n2)" in instr and r"\n5)" in instr, sid
+        assert r"\n1)" in instr and r"\n2)" in instr, sid
+        if sid == "packaging-design-director":
+            # #1047: DEFAULT PATH is steps 1–4. Do not require a fifth step and do not pad an empty one.
+            assert r"\n4)" in instr and r"\n5)" not in instr, sid
+        else:
+            assert r"\n5)" in instr, sid
         assert "demo" not in instr.lower()
         assert len(instr) >= 400, (sid, len(instr))
 

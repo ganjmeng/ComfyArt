@@ -358,12 +358,24 @@ OUTPUTS: dict[str, dict] = {
                     for pid, row in BRAND_PRESETS_979.items()},
         "names": ("brand-identity-director", "品牌识别", "Brand Identity", "品牌视觉识别", "Logo System"),
     },
-    # #979: five templates, five plans. Flat fields = the default 「主款」 (eco, t1).
+    # #979: five templates, five plans (collection entry).
+    # #1047: no template selected is the plaza default path. The skill brief and the
+    # user's card answers decide how many images and which ratio each one takes;
+    # the row only declares the constraints the shared tools enforce.
     "packaging-design-director": {
-        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "exact_size_models": {"t2i": "wavespeed-ai/qwen-image-2.0/text-to-image",
+                              "edit": "wavespeed-ai/qwen-image-2.0/edit"},
+        "opaque": True,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
         "presets": PACKAGING_PRESETS_979,
-        "names": ("packaging-design-director", "品牌包装设计系统",
-                  "Brand Packaging Design System"),
+        "names": ("packaging-design-director", "包装设计", "Packaging Design",
+                  "品牌包装设计系统", "Brand Packaging Design System"),
     },
 }
 OUTPUTS.update(TYPE_OUTPUTS_982)
@@ -931,18 +943,41 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             # Agent-planned path: each call names its ratio from the declared table.
             width, height = agent["ratio_pixels"][asked_ratio]
             ratio = asked_ratio
+        elif agent is not None and row.get("no_placeholder_quote"):
+            # #1047: the row's placeholder width/height/ratio/images must not be
+            # written into a real quote. Size comes only from a named table ratio
+            # (or exact pixels the user stated). Keep any other size the call
+            # already wrote; strip the placeholder if it is all that is there.
+            width = height = ratio = None
+            pw, ph = int(row["width"]), int(row["height"])
+            pr = str(row.get("ratio") or "")
+            try:
+                aw = int(args.get("width") or 0)
+                ah = int(args.get("height") or 0)
+            except (TypeError, ValueError):
+                aw = ah = 0
+            ar = str(args.get("ratio") or "").strip()
+            if aw == pw and ah == ph and ar in ("", pr):
+                args.pop("width", None)
+                args.pop("height", None)
+                if ar == pr:
+                    args.pop("ratio", None)
         elif plan:
             width, height, ratio = plan["width"], plan["height"], plan.get("ratio")
         else:
             width, height, ratio = int(row["width"]), int(row["height"]), row.get("ratio")
-        args["width"], args["height"] = width, height
-        if ratio:
-            args["ratio"] = ratio
-        else:
-            args.pop("ratio", None)
+        if width is not None and height is not None:
+            args["width"], args["height"] = width, height
+            if ratio:
+                args["ratio"] = ratio
+            else:
+                args.pop("ratio", None)
     args["count"] = 1
     # The page audits the downloaded file against these pixels. This does not change the model.
-    args["size_lock"] = True
+    if "width" in args and "height" in args:
+        args["size_lock"] = True
+    else:
+        args.pop("size_lock", None)
     if row.get("lock") == RATIO_LOCK or args.get(STRICT_RATIO_994):
         # flare/edit and other tier-only models cannot hit exact pixels (e.g. 1254²).
         from ..api.skill_size import RATIO_MODE
@@ -1105,11 +1140,49 @@ def _preset_hint(sid: str, preset_id: str, user_text: str) -> str:
     )
 
 
+_AGENT_PLACEHOLDER_KEYS = ("width", "height", "ratio", "images")
+
+
+def agent_visible_output(row: dict | None, preset_id: object = "") -> dict | None:
+    """#1048: no template on a no_placeholder_quote agent_plan row: skill-facing output
+    drops the placeholder canvas and collection presets. The ratio table is names only;
+    the stored row still has the canvases the server fills."""
+    if not row:
+        return row
+    if not (row.get("agent_plan") and row.get("no_placeholder_quote")) or str(preset_id or "").strip():
+        return row
+    out = {k: v for k, v in row.items() if k not in _AGENT_PLACEHOLDER_KEYS and k != "presets"}
+    table = row.get("ratio_pixels") or {}
+    if table:
+        out["ratio_pixels"] = list(table)
+    return out
+
+
+def apply_agent_visible_skill_read(result: object, args: object = None) -> object:
+    """#1048: the Python skill MCP tool returns this to the agent. A page skill read
+    still used to return the stored output row (placeholder + pixel pairs + presets).
+    No template: rewrite that output through agent_visible_output. Do not merge the
+    server OUTPUTS extra keys into what the agent sees. Collection preset is unchanged.
+    Already-visible names-only output stays names-only."""
+    if not isinstance(result, dict) or not isinstance(args, dict):
+        return result
+    if str(args.get("action") or "").lower() != "read":
+        return result
+    output = result.get("output")
+    if not isinstance(output, dict):
+        return result
+    visible = agent_visible_output(output, args.get("preset"))
+    if visible is output:
+        return result
+    return {**result, "output": visible}
+
+
 def _agent_plan_hint(sid: str, row: dict, picked: str | None) -> str:
     """No template on an agent-planned row: constraints only. The brief and the cards decide the plan."""
-    table = row.get("ratio_pixels") or {}
+    visible = agent_visible_output(row, "") or row
+    table = visible.get("ratio_pixels") or {}
     # Ratios only: listing ``2048x2048`` here used to be read as pixels the user asked for
-    # and pinned Qwen over the shared router. The server fills width/height from this table.
+    # and pinned Qwen over the shared router. The server fills width/height from the stored table.
     sizes = ", ".join(str(r) for r in table)
     override = ""
     if picked:

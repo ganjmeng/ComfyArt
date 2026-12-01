@@ -55,6 +55,9 @@ export interface Skill {
   category?: SkillCategory; cover?: string; video?: string; presets?: SkillPreset[]; inputs?: SkillInput[]; media?: SkillMediaItem[]
   /** The form when no template is selected. A skill that sets it opens with no template chosen. */
   defaultInputs?: SkillInput[]
+  /** #1047 plaza default: Try this skill with no template opens an empty project and attaches
+   *  the skill chip in the composer. An explicit collection template still opens SkillRunDialog. */
+  plazaComposerDefault?: boolean
   /** #541/#575 「效果示例」 carousel media (commit-pinned stills and/or short mp4). Unset → the section is not rendered.
    *  #641: an explicit empty list renders 「暂无示例」 when `presetChips` is set. */
   examples?: string[]
@@ -432,6 +435,8 @@ export interface SkillOutput extends SkillOutputStage {
   materials?: readonly string[]
   /** No template selected: the agent plans count and ratios from the brief; ratio_pixels lists the canvases. */
   agent_plan?: boolean
+  /** #1047: do not write the row placeholder width/height/ratio/images into a real quote. */
+  no_placeholder_quote?: boolean
   ratio_pixels?: Record<string, [number, number]>
 }
 /** #979: industry templates only — 3×1024×1024 direction proposals, then 1×2048×1152 guideline board. */
@@ -511,9 +516,12 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
       pet: { stages: BRAND_STAGES_979, width: 1024, height: 1024, ratio: '1:1', images: 4 },
     },
   },
-  // #979: five packaging templates, five plans. Flat fields = the default 主款 (eco/t1).
+  // #1047: no template is an agent-planned path, same contract as brand. Presets keep #979.
   'packaging-design-director': {
-    width: 1536, height: 2048, ratio: '3:4', images: 1,
+    width: 2048, height: 2048, ratio: '1:1', images: 1,
+    agent_plan: true,
+    no_placeholder_quote: true,
+    ratio_pixels: AGENT_PLAN_RATIO_PIXELS,
     presets: {
       eco: { width: 1536, height: 2048, ratio: '3:4', images: 1 },
       gold: { width: 2048, height: 1152, ratio: '16:9', images: 3 },
@@ -570,8 +578,9 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     category: 'branding', cover: cover('brand-identity-director'), quickStartCover: quickStartCover('brand-identity-director'), featured: feedCovers('brand-identity-director'), video: video('brand-identity-director'), presets: [P('geometric', '极简几何', 'Minimal geometric', 'Style: minimal geometric mark built from simple shapes, strict grid, two-color palette; deliver the primary mark, the mark with its name, and a palette board, production-ready.', wash541(WASH_541.brand, 'brand-identity-director', 'geometric')), P('handmade', '手作温暖', 'Handmade warmth', 'Style: hand-drawn warm mark, organic lines, earthy palette, craft paper textures; deliver primary mark plus warm stationery application.', wash541(WASH_541.brand, 'brand-identity-director', 'handmade')), P('tech', '科技未来', 'Tech future', 'Style: futuristic tech identity, precise linework, gradient-free electric blue accents, monospace details; deliver the mark, the mark with its name, and a UI-ready glyph.', wash541(WASH_541.brand, 'brand-identity-director', 'tech')), P('beauty', '美妆个护', 'Beauty & personal care', 'Style: beauty and personal care logo system presentation board, soft refined mark with primary and secondary arrangements of the mark and the name, monogram, color swatches and typography specimen laid out on a clean board, no product mockups.', wash541(WASH_541.brand, 'brand-identity-director', 'beauty')), P('foodbev', '食品饮料', 'Food & beverage', 'Style: food and beverage logo system presentation board, lively mark with primary and stacked arrangements of the mark and the name, icon variant, color swatches and typography specimen laid out on a clean board, no product mockups.', wash541(WASH_541.brand, 'brand-identity-director', 'foodbev')), P('pet', '宠物用品', 'Pet supplies', 'Style: pet supplies logo system presentation board, friendly playful mark with primary and secondary arrangements of the mark and the name, mascot icon, color swatches and typography specimen laid out on a clean board, no product mockups.', wash541(WASH_541.brand, 'brand-identity-director', 'pet'))],
     defaultInputs: BRAND_DEFAULT_INPUTS,
     inputs: REF_CARD_INPUTS_687 },
-  { id: 'packaging-design-director', name: t('skills.packagingDesign'), instructions: 'You are a production packaging designer. Deliver shelf-ready concepts through structure, not flat posters.\n1) Brief: product, size, pack form and brand cues from Additional Details and the provided file.\n2) Front: package front view on a clean studio background; call out material, finish and label layout.\n3) Structure: when relevant, show dieline / panel logic or a clear 3/4 mockup in context.\n4) Shelf: ensure the design reads at eye level in a retail row; keep logo and claims legible.\n5) Apply the selected packaging style focus (eco, foil, playful, panels, shelf).\n6) Refs: when files are uploaded, pass shape ids in refs (ref_modes content) on every generate_image call.',
+  { id: 'packaging-design-director', name: t('skills.packagingDesign'), instructions: 'You are a production packaging designer. Work from concept to production: understand the product and brand, agree anything still missing with the user, then deliver usable packaging, not a one-click template pack.\nTEMPLATE PATH: when a collection template is selected, follow that template prompt and the declared output plan in the Output lock.\nDEFAULT PATH (no template):\n1) Brief: read the product, pack form, brand cues and anything to keep from the brief and the provided files. If the brief is still missing something the work needs, ask with the shared ask_user tool. If the user did not answer, plan only from the brief; do not treat your own options, default checkboxes or Recommended as the delivery, and do not add a material or drawing style the brief does not have.\n2) Delivery: from concept to production, generate the images the brief and the answers call for. Decide layout, structure and copy from this brief, not from a fixed template. When files are uploaded, pass their shape ids in refs (ref_modes content) on generate_image calls; once a hero or front image is placed on the canvas, also pass that placed shape id in refs on follow-up views, back panels, detail shots, or scene extensions (in both quote_plan and generate_image) so brand marks, structure, and palette stay consistent. Do not invent facts the brief did not provide (such as origin, dates, or ingredients).\n3) Constraints: every generate_image passes skill packaging-design-director, count 1, and the ratio from the Output lock table that fits that piece. Show the stages with update_plan, quote each stage with quote_plan and wait for Start before it runs. Keep the brand marks, names and palette consistent across images.\n4) Close after the images are placed: what was delivered, honest limits and a next step.',
     category: 'ecommerce', cover: cover777('packaging-design-director'), quickStartCover: quickStartCover('packaging-design-director'), featured: feedCovers('packaging-design-director'), video: video('packaging-design-director'), presets: [P('eco', '自然环保', 'Natural eco', 'Style: natural eco packaging, kraft and recycled paper, botanical line art, muted greens; show front label hierarchy and material callouts.', pinned(`777/wash/packaging/examples`, WASH_777, '01.webp') /* #777: 主款 AURELIA */), P('gold', '奢华烫金', 'Luxury gold foil', 'Style: luxury packaging, deep matte color with gold foil stamping, embossed logo; keep foil readable at shelf distance.', pinned(`777/wash/packaging/examples`, WASH_777, '02.webp') /* #777: 包装视觉方向 AURELIA */), P('playful', '潮玩插画', 'Playful illustration', 'Style: playful illustrated packaging, bright characters, bold outlines, pop colors; keep character on-pack consistent across panels.', pinned(`777/wash/packaging/examples`, WASH_777, '03.webp') /* #777: 多SKU AURELIA */), P('panels', '展开结构图', 'Panels & structure', 'Style: packaging panels and structural dieline, flat unfolded box with front, back and side panels laid out.', pinned(`777/wash/packaging/examples`, WASH_777, '04.webp') /* #777: 面板结构 AURELIA */), P('shelf', '货架陈列', 'Shelf display', 'Style: packaging shelf display, the product repeated in rows on a retail shelf, eye-level store lighting.', pinned(`777/wash/packaging/examples`, WASH_777, '05.webp') /* #777: 货架 AURELIA */)],
+    plazaComposerDefault: true,
     inputs: REF_CARD_INPUTS_687 },
   // #641 Phase3-S2: YouTube 16:9 CTR thumbnail — dialog parity Upload+Additional only (no presets / no required titleCopy); keep id; DO NOT invent youtube-thumbnail id.
   // Media: #643 true-wash cover/examples/featured (kie); hover video stays Phase1 until video wash.
@@ -1100,6 +1109,26 @@ function skillReadPage(text: string, args: Record<string, unknown>) {
   }
 }
 
+
+/** #1048 product: with no template, skill read must not carry the placeholder
+ *  width/height/ratio/images row or the collection presets. The ratio table stays
+ *  as ratio names only, never pixel pairs (1:1 must not show as [2048, 2048]).
+ *  A selected template still returns the stored row (collection path unchanged).
+ *  The server still fills canvases from the stored table. */
+export function agentVisibleSkillOutput(
+  output: SkillOutput | undefined,
+  presetId?: string | null,
+): SkillOutput | (Omit<SkillOutput, 'width' | 'height' | 'ratio' | 'images' | 'presets' | 'ratio_pixels'> & {
+  ratio_pixels?: string[]
+}) | undefined {
+  if (!output) return output
+  if (!output.agent_plan || !output.no_placeholder_quote || String(presetId ?? '').trim()) {
+    return output
+  }
+  const { width: _w, height: _h, ratio: _r, images: _i, presets: _p, ratio_pixels: table, ...rest } = output
+  return { ...rest, ...(table ? { ratio_pixels: Object.keys(table) } : {}) }
+}
+
 export async function skillTool(args: Record<string, unknown>): Promise<unknown> {
   const skills = await loadSkills()
   const listed = listedSkills(skills)
@@ -1144,7 +1173,8 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     if (page) return { id: skill.id, name: skill.name, path: args.path, ...page }
     return { id: skill.id, name: skill.name, path: args.path, content }
   }
-  const output = SKILL_OUTPUT[skill.id]
+  const preset = typeof args.preset === 'string' ? args.preset.trim() : ''
+  const output = agentVisibleSkillOutput(SKILL_OUTPUT[skill.id], preset)
   const page = skillReadPage(skill.instructions, args)
   if (page) {
     // files stay (the agent needs the path names); images are display assets that were already
@@ -1326,7 +1356,12 @@ export function skillAuthor(skill: Skill): { kind: 'builtin' | 'personal'; label
 
 /** #494-2 — a skill has its own input dialog only when its data carries `inputs[]`. Old imported / personal skills
  *  have none and keep main's behaviour (open a project with the skill chip) — no migration. */
-export const hasSkillDialog = (skill: Skill) => !!skill.inputs?.length
+export const hasSkillDialog = (skill: Skill, preset?: string | null) => {
+  if (!skill.inputs?.length) return false
+  // #1047: plaza Try (no template) is composer chip + brief, not this dialog.
+  if (skill.plazaComposerDefault && !(preset ?? '').trim()) return false
+  return true
+}
 
 export type SkillValues = Record<string, string>
 

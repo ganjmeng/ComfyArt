@@ -284,7 +284,7 @@ export function Home() {
   const modeInfo = modeOf(mode)
   /** #494-3 — Skills-page rule: dialog when inputs[] exist; else main's direct start. Featured passes a preset id. */
   const trySkill = (s: Skill, preset: string | null = null) => {
-    if (hasSkillDialog(s)) { setRunning({ id: s.id, preset }); return }
+    if (hasSkillDialog(s, preset)) { setRunning({ id: s.id, preset }); return }
     recordSkillUse(s.id)
     newProject({ skill: s.id })
   }

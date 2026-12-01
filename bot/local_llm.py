@@ -15,7 +15,7 @@ from ._cli_common import (
     merge_usage,
 )
 from . import lms
-from .assistant_history import assistant_history_message
+from .assistant_history import assistant_history_message, hide_unanswered_ask_choices
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
@@ -379,6 +379,74 @@ _CACHED_SKILL_NOTE = {
     "en": ("[cached] This exact skill read (same id/name, path and offset) already ran earlier in this turn "
            "and the content is unchanged; it is repeated below. Do not read this page again: use it and "
            "continue the task, or read a different offset/path.\n"),
+}
+
+# #1051: tools that do not modify canvas shapes. wait_generation is intentionally excluded
+# because a completed generation lands new image/video shapes on the canvas.
+_NON_CANVAS_WRITE_TOOLS = frozenset({
+    "get_canvas", "view_canvas", "view_video", "list_models", "brand_kits", "server_info",
+    "ToolSearch", "tool_search", "read_skill", "list_skills", "memory_read", "read_memory",
+    "web_search", "web_fetch", "search", "get_shape", "list_shapes",
+    "update_plan", "ask_user", "confirm_plan", "memory", "skill", "focus",
+})
+
+
+def _view_canvas_key(name: str, args: dict) -> str:
+    """#1051: target key for view_canvas ignoring max_px, so re-viewing unchanged shapes is deduped."""
+    if _tool_base(name) != "view_canvas":
+        return ""
+    ids = args.get("ids") if isinstance(args, dict) else None
+    if isinstance(ids, list):
+        norm = sorted({str(i).strip() for i in ids if str(i).strip()})
+        if norm:
+            return "ids:" + ",".join(norm)
+    return "page"
+
+
+def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
+    """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        return raw
+    if not isinstance(data, dict) or data.get("status") != "done" or data.get("refs_hint"):
+        return raw
+    placed: list[str] = []
+    for item in data.get("results") or []:
+        if not isinstance(item, dict):
+            continue
+        if (item.get("status") != "done" or item.get("placed") is False
+                or item.get("generation_succeeded") is False):
+            continue
+        raw_ids = item.get("shapes") if (isinstance(item.get("shapes"), list) and item.get("shapes")) else (
+            [item["id"]] if isinstance(item.get("id"), str) and item.get("id") else []
+        )
+        for sid in raw_ids:
+            s = str(sid).strip()
+            if s and s not in placed:
+                placed.append(s)
+    if not placed:
+        return raw
+    ids_str = ", ".join(placed[:6])
+    data["refs_hint"] = (
+        f"画布已落图 {ids_str}。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，"
+        f"请在 arguments.refs 中传入对应 shapeId（例如 {placed[0]}）以保持视觉一致。"
+        if lang == "zh" else
+        f"Placed shape id(s): {ids_str}. If your next quote_plan / generate_image is a follow-up view, "
+        f"back panel, detail shot, or scene extension of this design, pass the placed shape id "
+        f"(e.g. {placed[0]}) in arguments.refs so visual identity stays consistent."
+    )
+    return json.dumps(data, ensure_ascii=False)
+
+
+_VIEW_CANVAS_UNCHANGED_NOTE = {
+    "zh": ("[unchanged] 这些画布元素自上次查看以来未发生任何变化，不再重复附图。"
+           "如果要求的成品均已落到画布，请停止继续调用 view_canvas，直接向用户输出最终总结；"
+           "若需修改画布，请直接执行编辑或生成工具。"),
+    "en": ("[unchanged] These canvas shapes have not changed since you last inspected them, so no image "
+           "is re-attached. If all requested deliverables are already on the canvas, stop calling "
+           "view_canvas and write the final summary for the user; otherwise proceed directly to the "
+           "next edit or generation tool."),
 }
 
 
@@ -791,7 +859,10 @@ _PLAN_QUOTE_RULE = (
     "selected model (do not include a fallback model). quote_plan estimates the "
     "total and does not generate or charge. If it asks the user, wait. If they "
     "decline, stop and do not retry. If it says to start, call each paid tool "
-    "with the same arguments. A staged task is quoted one segment at a time: "
+    "with the same arguments. When a step is a follow-up view, back panel, detail shot, "
+    "or scene extension of an image already placed on the canvas, include that placed shape id "
+    "in steps[].arguments.refs so quote_plan prices the image-edit model and the subsequent "
+    "generate_image uses the same refs. A staged task is quoted one segment at a time: "
     "quote only the paid steps you will run now (for example a moodboard), and "
     "quote the next segment after the user answers the card that depends on it. "
     "A single paid generation does not use quote_plan. "
@@ -2218,10 +2289,13 @@ class LocalLlmProvider(AgentProvider):
 
     async def _emit_mcp(self, item: dict, *, session, turn, emit, handle,
                         done: list, lang: str, skill_cache: dict, llm_model: str,
-                        run=None, cache_hits: int = 0) -> list[dict]:
+                        run=None, cache_hits: int = 0,
+                        viewed_canvas: Optional[set] = None) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
         skill_key, cached = item["skill_key"], item["cached"]
+        view_key = _view_canvas_key(name, args)
+        view_unchanged = bool(view_key) and viewed_canvas is not None and view_key in viewed_canvas
         price = 0.0
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
@@ -2249,7 +2323,7 @@ class LocalLlmProvider(AgentProvider):
         images: list[str] = []
         from .agent_loop import lease_heartbeat
         try:
-            async with lease_heartbeat(run if (run is not None and not cached) else None):
+            async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
                 if cached:
                     # #960: a silent replay looked like fresh content, so the model re-read the same
                     # page. Say it is cached and name the recovery path instead.
@@ -2257,9 +2331,14 @@ class LocalLlmProvider(AgentProvider):
                               cache_hits, skill_key.replace("\x00", " | "))
                     note = _CACHED_SKILL_NOTE["zh" if lang == "zh" else "en"]
                     result_text = note + skill_cache[skill_key]
+                elif view_unchanged:
+                    # #1051: do not re-attach full canvas images for unchanged shape ids (even if max_px changed).
+                    _log.info("[ComfyArt/agent] view_canvas unchanged, skipping image attach: %s", view_key)
+                    result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
                 elif name == "wait_generation":
                     result_text = await self._wait_stage_done(
                         session, turn.mcp_endpoint, args, llm_model, handle)
+                    result_text = _append_wait_refs_hint(result_text, lang)
                 else:
                     result_text, images = await self._mcp_call_tool(
                         session, turn.mcp_endpoint, name, args)
@@ -2274,6 +2353,11 @@ class LocalLlmProvider(AgentProvider):
             tool_failed = True
         if skill_key and not tool_failed:
             skill_cache.setdefault(skill_key, result_text)
+        if viewed_canvas is not None and not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]")):
+            if view_key:
+                viewed_canvas.add(view_key)
+            elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
+                viewed_canvas.clear()
         if not cached:
             done.append(_step_label(name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)
@@ -2423,12 +2507,15 @@ class LocalLlmProvider(AgentProvider):
 
         ran: list[int] = []
 
+        viewed_canvas = loop.setdefault("viewed_canvas", set())
+
         async def run_mcp(i: int) -> None:
             ran.append(i)
             chunks[i] = await self._emit_mcp(
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
-                run=loop.get("run"), cache_hits=loop["cache_hits"])
+                run=loop.get("run"), cache_hits=loop["cache_hits"],
+                viewed_canvas=viewed_canvas)
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
@@ -2970,7 +3057,7 @@ class LocalLlmProvider(AgentProvider):
                         data, fitted = await self._llm_request_fit(
                             session, f"{base}/chat/completions", {
                                 "model": model,
-                                "messages": _prune_screenshots(messages),
+                                "messages": _prune_screenshots(hide_unanswered_ask_choices(messages)),
                                 **({"tools": tools, "tool_choice": "auto"} if tools else {}),
                                 "temperature": 0.2,
                             }, emit, handle, model=model, window=window,

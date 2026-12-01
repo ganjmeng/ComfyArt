@@ -23,6 +23,7 @@ from .guide import PAID_TOOLS
 from .plan_quote import canon_key
 from . import reasoning_boost
 from .assistant_history import assistant_history_message as _assistant_history_message
+from .assistant_history import hide_unanswered_ask_choices as _hide_unanswered_ask_choices
 from .run_budget import ui_credits
 from .providers import BotEvent, TurnResult
 from .run_budget import (
@@ -34,6 +35,7 @@ from .run_budget import (
     StepObservation,
     Stop,
     StopReason,
+    READONLY_LIMIT_NUDGE,
     TRY_ANOTHER_APPROACH,
     artifact_ids,
     confirm_policy,
@@ -185,11 +187,25 @@ def current_preset_from_messages(messages: list) -> str:
 
 
 def autofill_skill_read(ctx: Optional["RunContext"], name: str, args: dict) -> dict:
-    """#705: `skill {"action":"read"}` with no id/name inside a skill run reads the run's skill; logged in the run log."""
-    if ctx is None or name != "skill" or str(args.get("action") or "").lower() != "read" or not ctx.current_skill:
+    """#705: `skill {"action":"read"}` with no id/name inside a skill run reads the run's skill; logged in the run log.
+    #1048: the run's template is the only preset a skill read may see. An agent-supplied
+    preset is replaced, so a plaza default read cannot pull collection presets."""
+    if ctx is None or name != "skill" or str(args.get("action") or "").lower() != "read":
         return args
-    if str(args.get("id") or "").strip() or str(args.get("name") or "").strip():
-        return args
+    want = str(getattr(ctx, "current_preset", "") or "").strip()
+    out = dict(args)
+    changed = False
+    if str(out.get("preset") or "").strip() != want:
+        if want:
+            out["preset"] = want
+        else:
+            out.pop("preset", None)
+        changed = True
+    if not ctx.current_skill:
+        return out if changed else args
+    if str(out.get("id") or "").strip() or str(out.get("name") or "").strip():
+        return out if changed else args
+    args = out
     ctx.skill_autofills += 1
     record = {"event": "skill_autofill", "run_id": ctx.run_id, "filled": {"name": ctx.current_skill},
               "detail": f"skill read had no id/name; filled name={ctx.current_skill!r} from the run's skill"}
@@ -358,7 +374,7 @@ def _groups(messages: list[dict]) -> tuple[list[dict], list[list[dict]]]:
 def _summarize(groups: list[list[dict]]) -> str:
     lines = []
     for g in groups:
-        for m in g:
+        for m in _hide_unanswered_ask_choices(list(g)):
             if m.get("role") == "assistant":
                 for tc in m.get("tool_calls") or []:
                     fn = tc.get("function") or {}
@@ -906,7 +922,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 ctx.compressions += 1
                 messages[:] = new_messages
                 await emit(BotEvent(t="run_compress", input={"run_id": ctx.run_id, "count": ctx.compressions}))
-            request_messages = prune_images(messages, policy["keep_screenshots"])
+            request_messages = prune_images(
+                _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
             try:
                 if replay is not None:
                     # Crash mid-step: re-dispatch the exact same tool calls (same step + tool_call_id), so the
@@ -1091,7 +1108,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 if not ctx.tracker.nudged and stall != "same_tool":
                     ctx.tracker.reset_after_nudge()
                     lk = "zh" if ctx.lang == "zh" else "en"
-                    messages.append({"role": "user", "content": TRY_ANOTHER_APPROACH[lk].format(
+                    nudge_tpl = READONLY_LIMIT_NUDGE if stall == "readonly_limit" else TRY_ANOTHER_APPROACH
+                    messages.append({"role": "user", "content": nudge_tpl[lk].format(
                         why=_STALL_LABEL[lk][stall])})
                     _log.info("[ComfyArt/agent] run %s stuck:%s at step %d -> try another approach (once)",
                               ctx.run_id, stall, ctx.budget.used.steps)

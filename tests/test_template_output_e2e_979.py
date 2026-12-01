@@ -217,33 +217,57 @@ async def test_fullapp_packaging_template_count_and_size(
             await browser.close()
 
 
+def _packaging_default_script(state: dict):
+    """Default path: read the skill, then ask from the brief. Do not generate from a template."""
+    def respond(messages: list, n: int):
+        state["messages"] = messages
+        last = _last_user(messages)
+        if state.get("last_user") != last:
+            state["last_user"] = last
+            state["turn_n"] = 0
+        k = state["turn_n"]
+        state["turn_n"] = k + 1
+        if k == 0:
+            return _calls(("skill", {"action": "read", "name": PACKAGING}))
+        return _calls(("ask_user", {
+            "prompt": "What is still missing from this packaging brief?",
+            "options": [{"id": "other", "label": "Add a note"}],
+        }))
+    return respond
+
+
 async def test_fullapp_packaging_no_template_uses_the_default_master(
         app_url, mock_ws, local_agent, ws_forward, monkeypatch):  # noqa: F811
-    """No template tile clicked → the skill's documented default: 主款 1×1536×2048 (3:4)."""
+    """#1047: no template tile clicked is the plaza default path, not 主款/eco.
+
+    The output lock is agent-planned. The scripted agent asks from the brief
+    instead of generating from a template. Collection templates stay on a tile click.
+    """
     _provider, state = local_agent
     state["lang"] = "en"
-    calls = [(1536, 2048, "3:4")]
-    state["respond"] = _packaging_script(state, calls, "eco")
+    state["respond"] = _packaging_default_script(state)
 
     async with pw.async_playwright() as p:
         browser, pg = await _open_template(p, app_url, "en", PACKAGING, ws_forward, None,
-                                           "product_info", "AURELIA 30ml serum")
+                                           "user_requirement", "QIMU COFFEE 250g stand-up pouch")
         try:
             await pg.locator(".ca-composer__input").click()
             await pg.wait_for_function(
                 "() => { const b = document.querySelector('.ca-composer__slotwrap button[data-slot=send]');"
                 " return b && !b.disabled; }", timeout=60000)
             await pg.locator(".ca-composer__input").press("Enter")
-            await _wait(lambda: len(mock_ws["submits"]) >= 1, timeout=180.0)
-            assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
-            _assert_calls(state, calls)
-            assert _gen_args(state)[0].get("preset") == "eco"
-            provider_text = state["turn"].user_text
-            # The dialog's default template is 主款 (eco); the lock names it and its plan.
-            assert "template=eco" in provider_text, provider_text
-            assert "width=1536 height=2048 ratio=3:4" in provider_text, provider_text
-            shapes = await _wait_shapes(state["chat"], 1)
-            assert len(shapes) == 1, shapes
+            await _wait(lambda: state.get("turn") is not None, timeout=180.0)
+            provider_text = (state.get("turn") or {}).user_text if state.get("turn") else ""
+            # Wait until the first user turn has been composed (skill read / ask).
+            if not provider_text:
+                await _wait(lambda: bool(getattr(state.get("turn"), "user_text", "")), timeout=180.0)
+                provider_text = state["turn"].user_text
+            assert "no template selected" in provider_text, provider_text
+            assert "quote_plan" in provider_text, provider_text
+            assert "template=eco" not in provider_text, provider_text
+            assert "width=1536 height=2048" not in provider_text, provider_text
+            assert not _gen_args(state), _gen_args(state)
+            assert not mock_ws["submits"], mock_ws["submits"]
         finally:
             await browser.close()
 
