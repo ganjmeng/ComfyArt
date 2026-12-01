@@ -35,6 +35,22 @@ def test_generic_ask_user_preselects_the_recommended_option():
     assert _selected(spec) == ["a"]
 
 
+def test_leaked_english_guard_does_not_survive_into_the_next_test():
+    """xdist runs files in a different order than one process. A leftover English
+    paid_guard.TURNS entry used to make the next test's card Chinese copy disappear."""
+    from ComfyArt.api import paid_guard
+    paid_guard.begin_turn(
+        paid_guard.resolve_guard_chat_id(), text="make a poster", provider_text="make a poster", lang="en")
+    assert paid_guard.TURNS
+
+
+def test_card_lang_stays_zh_when_the_previous_test_leaked_english():
+    from ComfyArt.api import paid_guard
+    from ComfyArt.api.bot_asks import card_lang
+    assert paid_guard.TURNS == {}
+    assert card_lang() == "zh"
+
+
 def test_multi_angle_recommended_word_is_not_a_preselect():
     raw = normalize_card({"questions": [{
         "id": SOURCE, "prompt": "产品参考图怎么提供？",
