@@ -49,6 +49,16 @@ async def _check(pg, sid, lang):
         await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
         return None
+    elif sid == "rednote-cover-maker":
+        # #1068: plaza Try opens empty canvas with composer skill chip directly (no SkillRunDialog).
+        from tests.packaging_plaza_e2e import back_to_skills_wall
+        chip = pg.get_by_test_id("composer-skill-chip")
+        await chip.wait_for(timeout=15000)
+        expected = "小红书封面制作器" if lang == "zh" else "RedNote Cover Maker"
+        assert expected in (await chip.inner_text())
+        assert await pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]').count() == 0
+        await back_to_skills_wall(pg)
+        return None
     else:
         dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
         await dlg.wait_for(timeout=10000)

@@ -216,12 +216,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         calls=[_call(1024, 1024, "1:1", "feed 1:1"),
                _call(1638, 2048, "4:5", "feed 4:5"),
                _call(1152, 2048, "9:16", "story/reel 9:16")]),
-    "rednote-cover-maker": _out(1024, 1024, "1:1", 3,
-        ("rednote-cover-maker", "小红书封面制作器", "RedNote Cover Maker"),
-        refs="product/person refs, same on every call",
-        calls=[_call(1024, 1024, "1:1", "feed 1:1"),
-               _call(1638, 2048, "4:5", "post 4:5"),
-               _call(1152, 2048, "9:16", "story 9:16")]),
     # PROVISIONAL 982: pack pending visual review; current 16:9+4:5+9:16.
     "marketing-campaign-generator": _out(2048, 1152, "16:9", 3,
         ("marketing-campaign-generator", "营销活动生成器", "Marketing Campaign Generator"),
@@ -362,6 +356,19 @@ OUTPUTS: dict[str, dict] = {
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
     # the row only declares the constraints the shared tools enforce.
+    # #1068: rednote-cover-maker uses two-turn 0-cost gates (ratio/hook -> visual direction)
+    # and confirmed agent_plan generation with no hardcoded 3-call multi-ratio pack or model pin.
+    "rednote-cover-maker": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "uploaded refs (product/person) when provided",
+        "names": ("rednote-cover-maker", "小红书封面制作器", "小红书封面制作", "RedNote Cover Maker"),
+    },
     "packaging-design-director": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
@@ -661,6 +668,7 @@ TYPED_USER_RATIOS_994 = {
 }
 for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
@@ -1263,6 +1271,9 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
             "No final before the composition answer. No fixed output count; no repeated paid calls on resume."
         )
     row = OUTPUTS[sid]
+    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
+        picked = user_ratio(sid, user_text) if user_text else None
+        return _agent_plan_hint(sid, row, picked)
     if sid in TYPE_OUTPUTS_982:
         requested = requested_ratio_994(user_text)
         if requested:
