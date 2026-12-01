@@ -570,7 +570,7 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
   'animated-poster': { width: 1536, height: 2048, ratio: '3:4', images: 1, refs: 'source artwork', media: 'video', provisional: 'still ratio pending visual review; current 3:4' },
   'logo-animation': { width: 2048, height: 1152, ratio: '16:9', images: 1, refs: 'logo image (image 1)', media: 'video', provisional: 'still ratio pending visual review; current 16:9' },
   'style-transfer': { width: 1024, height: 1024, ratio: '1:1', images: 1, refs: 'content image first, style image second' },
-  'person-swap': { width: 1536, height: 2048, ratio: '3:4', images: 1, refs: 'scene/pose first, then face and outfit' },
+  'person-swap': { width: 1536, height: 2048, ratio: '3:4', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'scene/pose first, then face and outfit' },
   'creator-identity': { width: 1024, height: 1024, ratio: '1:1', images: 3, refs: 'creator refs', provisional: 'asset set pending visual review; current avatar+cover+1:1', calls: [{width: 1024, height: 1024, ratio: '1:1', images: 1, label: 'avatar 1:1'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'channel cover 16:9'}, {width: 1024, height: 1024, ratio: '1:1', images: 1, label: 'social template 1:1'}] },
   'live-promo-decor': { width: 1152, height: 2048, ratio: '9:16', images: 3, refs: 'product/stream refs', provisional: 'asset set pending visual review; current 3x 9:16', calls: [{width: 1152, height: 2048, ratio: '9:16', images: 1, label: 'background 9:16'}, {width: 1152, height: 2048, ratio: '9:16', images: 1, label: 'price tag 9:16'}, {width: 1152, height: 2048, ratio: '9:16', images: 1, label: 'corner badge 9:16'}] },
 }
