@@ -173,9 +173,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         refs="uploaded refs; pass every one",
         calls=[_call(2048, 1152, "16:9", "cover"), _call(2048, 1152, "16:9", "section"),
                _call(2048, 1152, "16:9", "comparison")]),
-    "web-product-visual-design": _out(2048, 1152, "16:9", 1,
-        ("web-product-visual-design", "Web产品视觉设计", "Web Product Visual Design"),
-        refs="uploaded refs; pass every one"),
     "product-website": _out(2048, 1152, "16:9", 3,
         ("product-website", "产品网站设计师", "Product Website Designer"),
         refs="uploaded refs; pass every one",
@@ -336,6 +333,18 @@ OUTPUTS: dict[str, dict] = {
         "names": ("logo-material-explorer", "标志材质探索器", "徽标材质探索器", "Logo Material Explorer"),
     },
     # #982: eight templates, eight plans (collection entry).
+    # #1078: plaza default is general agent_plan (no_template_default + no_placeholder_quote + always_confirm).
+    "web-product-visual-design": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("web-product-visual-design", "Web 产品视觉设计", "Web产品视觉设计", "Web Product Visual Design"),
+        "refs": "uploaded refs; pass every one",
+    },
     # #1054: no template selected is the plaza default path (agent_plan + no_placeholder_quote + always_confirm).
     "character-sheet-design": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
@@ -672,6 +681,7 @@ TYPED_USER_RATIOS_994 = {
 }
 for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["web-product-visual-design"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"

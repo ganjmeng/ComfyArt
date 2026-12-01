@@ -67,8 +67,8 @@ def test_new6_production_instructions_and_presets():
         if sid == "universal-multi-angle-grid":
             # #691/#687: reference-card parity → Upload + Additional only, no presets
             assert "presets:" not in head and "inputs: MULTI_ANGLE_INPUTS }" in e, sid
-        elif sid == "logo-material-explorer":
-            # #981: example card, no dead material presets; Upload + Additional only.
+        elif sid in ("logo-material-explorer", "web-product-visual-design"):
+            # #981 / #1078: example card, no dead presets; Upload + Additional only.
             assert "presets:" not in head and "inputs: REF_CARD_INPUTS_687 }" in e, sid
         else:
             assert "presets:" in head, sid
