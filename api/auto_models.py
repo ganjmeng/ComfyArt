@@ -144,6 +144,32 @@ def _matches(cat: dict, text: str) -> bool:
     return any(group and all(_positive(k, text) for k in group) for group in cat.get("also") or [])
 
 
+_CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]")
+_QUOTED_COPY_RE = re.compile(r'["“「『][^"”」』]{1,80}["”」』]')
+
+
+def _matches_packaging_text(row: dict | None, raw_prompt: str, text: str) -> bool:
+    """#1049: packaging / label renders carrying explicit printed text or CJK copy.
+
+    Runs ahead of logo/anime_art in text_to_image so decorative illustration words
+    ('hand-drawn', 'line art') or secondary marks ('wordmark', 'seal') on a pack
+    do not hijack printed packaging copy into Midjourney or Recraft V3.
+    """
+    if not isinstance(row, dict) or not row.get("model"):
+        return False
+    if any(hit(ex, text) for ex in row.get("exclude") or []):
+        return False
+    pkg_kws = row.get("packaging_keywords") or []
+    if not any(_positive(k, text) for k in pkg_kws):
+        return False
+    if any(_positive(k, text) for k in row.get("copy_keywords") or []):
+        return True
+    raw = raw_prompt or ""
+    if _QUOTED_COPY_RE.search(raw) is not None:
+        return True
+    return any(k.isascii() and _positive(k, text) for k in pkg_kws) and len(_CJK_RE.findall(raw)) >= 2
+
+
 class UnregisteredModel(ValueError):
     """#712: the table names a model the catalog does not register, and no fallback is registered for it."""
 
@@ -323,6 +349,15 @@ def choose(feature: str, prompt: str, named: str | None, catalog: dict, masked: 
         out = {"model": model, "auto": True, "category": "masked", "reason": _tip_reason(row)}
         return {**out, "fallback": failed} if failed else out
     text = _norm(prompt or "")
+    pkg_row = spec.get("packaging_text")
+    if _matches_packaging_text(pkg_row, prompt or "", text):
+        cat_id = str(pkg_row.get("category") or "poster_text")
+        if pkg_row["model"] not in ids:
+            model, failed = registered(pkg_row, ids, f"{feature}/packaging_text")
+            return {"model": model, "auto": True, "category": cat_id, "fallback": failed,
+                    "reason": {"zh": f"{pkg_row['zh']}，{failed} 未登记，按登记的备选改用 {model}",
+                               "en": f"{pkg_row['en']}; {failed} is not registered, so its registered fallback {model} was used"}}
+        return {"model": pkg_row["model"], "auto": True, "category": cat_id, "reason": _tip_reason(pkg_row)}
     cat = next((c for c in spec["categories"] if _matches(c, text)), None)
     if cat and cat["model"] not in ids:
         # #712: only an explicitly registered fallback may stand in; otherwise registered() raises
