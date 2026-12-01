@@ -296,7 +296,8 @@ esac
 def _gate_env_724(tmp_path, wt, py, *, path=None, extra=None):
     """Env for a real gate.sh run against a throwaway worktree: no inherited GATE flag, no real pytest pre-check."""
     env = {k: v for k, v in os.environ.items()
-           if k not in ("GATE", "GATE_PORTS", "GATE_PYTEST_PATTERN", "COMFYART_SKIP_NODE_TESTS")}
+           if k not in ("GATE", "GATE_PORTS", "GATE_PYTEST_PATTERN", "COMFYART_SKIP_NODE_TESTS",
+                        "GATE_UNIT_WORKERS", "GATE_E2E_WORKERS")}
     env.update({"GATE_WT": str(wt), "GATE_MAIN": str(tmp_path / "main"), "GATE_PY": str(py),
                 "GATE_PORTS": str(_free_port()), "GATE_PYTEST_PATTERN": "comfyart-no-such-pytest-724"})
     (tmp_path / "main").mkdir(exist_ok=True)
