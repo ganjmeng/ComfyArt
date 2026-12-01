@@ -510,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "701577d2bc678687d2ec16e7e7bd7d2ea617fda66e44782634aba6af9f4f4e7f",  # #1052: logo-material-explorer agent_plan + generic _agent_plan_hint
+    "bot/skill_output.py": "ba509b8c36a106e218d6b2ddadd7975306010cf9d895aa964a03778feec0081e",  # #1052/#1054: agent_plan + generic _agent_plan_hint + character-sheet-design plaza default
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "1a9b4f7eda7e915adf83df42ff31ccf3c27e83253d9636ba5c85aead447993b6",
 }
@@ -615,8 +615,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "4aa2331786f881ed4061c7bfc8d8dc52236a31d065ce72c62bf17d8e7224eb6e",  # #1052: 标志材质探索器
-    "src/locales/en.json": "d910d6d0de9e3d8bff5853a16a6329eb6e5e0973aa43ab02916c47f9fea5b1bb",  # #1047: Packaging Design / From concept to production
+    "src/locales/zh.json": "4aa2331786f881ed4061c7bfc8d8dc52236a31d065ce72c62bf17d8e7224eb6e",  # #1052/#1054: 标志材质探索器 + 角色设定表
+    "src/locales/en.json": "b39b394c8fa33a08f03d89c3abea313ba93aaa6d3be9da0121518d0bcae7c4da",  # #1047/#1054: Packaging Design + Character Sheet Design
 }
 
 

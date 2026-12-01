@@ -256,8 +256,8 @@
       "source": "reference",
       "kind": "template",
       "title": {
-        "zh": "真人角色设定与参考板",
-        "en": "Realistic Human Character Design & Reference Sheets"
+        "zh": "角色设定表",
+        "en": "Character Sheet Design"
       },
       "assetDir": "character",
       "templates": [
