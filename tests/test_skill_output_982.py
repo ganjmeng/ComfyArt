@@ -192,7 +192,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", LOGO, CHARACTER,
+        "packaging-design-director", "poster-differentiated-compiler", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO
