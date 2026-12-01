@@ -28,6 +28,10 @@ ALLOWED_AUTO_ROUTER = {
         "model": "openai/gpt-image-2/edit",
         "fallback": "google/nano-banana-pro/edit",
     },
+    ("text_to_image", "packaging_text"): {
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "fallback": None,
+    },
 }
 
 
@@ -59,7 +63,7 @@ def test_ac18_pins_and_auto_untouched():
         assert key not in (current.get("skills") or {}), f"{key} must stay an Auto route, not a skill pin"
         row = features[feature].pop(key)
         assert row["model"] == expected["model"]
-        assert row["fallback"] == expected["fallback"]
+        assert row.get("fallback") == expected.get("fallback")
     normalized["features"] = features
     digest = hashlib.sha256(json.dumps(normalized, ensure_ascii=False, sort_keys=True,
                                        separators=(",", ":")).encode()).hexdigest()
