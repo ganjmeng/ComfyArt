@@ -49,13 +49,17 @@ async def _check(pg, sid, lang):
         await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
         return None
-    if sid == "logo-material-explorer":
-        # #1052 plaza default is composer chip + brief (no SkillRunDialog).
+    if sid in ("logo-material-explorer", "marketing-campaign-generator"):
+        # #1052 / #1073 plaza default is composer chip + brief (no SkillRunDialog).
         from tests.packaging_plaza_e2e import back_to_skills_wall
         chip = pg.get_by_test_id("composer-skill-chip")
         await chip.wait_for(timeout=20000)
         text = await chip.inner_text()
-        want = "标志材质探索器" if lang == "zh" else "Logo Material Explorer"
+        wants = {
+            "logo-material-explorer": ("标志材质探索器", "Logo Material Explorer"),
+            "marketing-campaign-generator": ("营销活动生成器", "Marketing Campaign Generator"),
+        }
+        want = wants[sid][0 if lang == "zh" else 1]
         assert want in text, (lang, text)
         await pg.locator(".ca-composer__input").wait_for(timeout=10000)
         assert await pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]').count() == 0

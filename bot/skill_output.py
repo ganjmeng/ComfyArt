@@ -222,13 +222,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         calls=[_call(1024, 1024, "1:1", "feed 1:1"),
                _call(1638, 2048, "4:5", "post 4:5"),
                _call(1152, 2048, "9:16", "story 9:16")]),
-    # PROVISIONAL 982: pack pending visual review; current 16:9+4:5+9:16.
-    "marketing-campaign-generator": _out(2048, 1152, "16:9", 3,
-        ("marketing-campaign-generator", "营销活动生成器", "Marketing Campaign Generator"),
-        refs="brand/product refs, same on every call",
-        calls=[_call(2048, 1152, "16:9", "hero KV 16:9"),
-               _call(1638, 2048, "4:5", "display 4:5"),
-               _call(1152, 2048, "9:16", "social 9:16")]),
     # --- 9:19.5 phone frames (2 calls) ---
     # Design 6874380577: 9:19.5 is not in the model enum; 9:21 880x2048 (2K long
     # edge) is the supported phone frame, so size lock does not false-alarm.
@@ -367,6 +360,19 @@ OUTPUTS: dict[str, dict] = {
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
     # the row only declares the constraints the shared tools enforce.
+    # #1073 (#911 #13): agent-planned platform-native marketing campaign workflow
+    # (Turn 1 0-cost intake -> Turn 2 product truth anchor + review -> Turn 3 differentiated direction boards + pick -> Turn 4 production).
+    "marketing-campaign-generator": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "brand/product refs, same on every call",
+        "names": ("marketing-campaign-generator", "营销活动生成器", "营销战役生成器", "Marketing Campaign Generator"),
+    },
     "packaging-design-director": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
@@ -389,7 +395,6 @@ OUTPUTS.update(TYPE_OUTPUTS_982)
 # has a deterministic default, but run_hint and the skill read say so.
 PROVISIONAL_982: dict[str, str] = {
     "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
-    "marketing-campaign-generator": "pack pending visual review; current 16:9+4:5+9:16",
     "ppt-visual": "page count pending visual review; current 3",
     "product-website": "page count pending visual review; current 3",
     "premium-website": "page count pending visual review; current 2",
