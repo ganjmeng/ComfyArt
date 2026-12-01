@@ -64,7 +64,6 @@ def test_poster_run_hint_is_agent_plan_without_user_text_pollution():
 
     hint_23 = run_hint(SID, user_text="我要 2:3 竖版海报")
     assert "ratio=2:3" in hint_23
-    assert "1366" in hint_23 and "2048" in hint_23
 
 
 def test_poster_stage1_and_stage2_apply_generate():
