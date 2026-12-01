@@ -210,12 +210,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("yingzao", "营造·在地编辑海报", "Yingzao Local Editorial Poster"),
         refs="photo (image 1); no invented architecture"),
     # --- multi-ratio packs (3 calls, 1 image each) ---
-    "meta-ads-creative-director": _out(1024, 1024, "1:1", 3,
-        ("meta-ads-creative-director", "Meta广告创意", "Meta Ads Creative"),
-        refs="product/person refs, same on every call",
-        calls=[_call(1024, 1024, "1:1", "feed 1:1"),
-               _call(1638, 2048, "4:5", "feed 4:5"),
-               _call(1152, 2048, "9:16", "story/reel 9:16")]),
     "rednote-cover-maker": _out(1024, 1024, "1:1", 3,
         ("rednote-cover-maker", "小红书封面制作器", "RedNote Cover Maker"),
         refs="product/person refs, same on every call",
@@ -362,6 +356,16 @@ OUTPUTS: dict[str, dict] = {
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
     # the row only declares the constraints the shared tools enforce.
+    # #1056 (#911 #6): agent-planned Meta paid-social creative workflow (no fixed 3-call pack / pixel lock).
+    "meta-ads-creative-director": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("meta-ads-creative-director", "Meta广告创意", "Meta Ads Creative", "Meta 投放创意"),
+    },
     "packaging-design-director": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
@@ -1282,6 +1286,8 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
         return _video_hint(sid, row)
     if sid in PRESET_PLAN_SKILLS:
         return _preset_hint(sid, preset_id, user_text)
+    if row.get("agent_plan"):
+        return _agent_plan_hint(sid, row, user_text)
     if sid in FOLLOW_REF_SIZES:
         # #911: the server sets width/height/ratio from image 1; the model must not pick one.
         size = "the size and ratio of image 1 (the server fills width, height and ratio; do not pass them)"
