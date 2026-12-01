@@ -133,8 +133,14 @@ def fresh_user_dir(tmp_path):
     from server import PromptServer
     PromptServer.instance.sockets.clear()
     from ComfyArt.api.provider_admin import reset_runtime
+    from ComfyArt.api import paid_guard
+    # #xdist: card_lang() reads paid_guard.TURNS for the anonymous chat. A previous test
+    # on the same worker can leave an English guard there and flip later cards to English.
+    # Serial order happened to avoid that; loadfile does not. Drop it with the other process globals.
+    paid_guard.TURNS.clear()
     reset_runtime()
     yield tmp_path
+    paid_guard.TURNS.clear()
     reset_runtime()
 
 
