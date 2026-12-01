@@ -494,7 +494,13 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
   // product default: one 1:1 1024x1024 brushed-metal study; Additional Details may
   // name another finish, never a second frame.
   // #996 / #982: 4 separate 1:1 studies at the measured 1254² (2k tier on flare/edit). Dead presets removed (#981).
-  'logo-material-explorer': { width: LOGO_MATERIAL_SIZE_982, height: LOGO_MATERIAL_SIZE_982, ratio: '1:1', images: 4, lock: 'ratio', materials: [...LOGO_MATERIALS_982] },
+  // #1052: agent-planned plaza default path (no hardcoded 4x1254 lock or fixed material list).
+  'logo-material-explorer': {
+    width: 2048, height: 2048, ratio: '1:1', images: 1,
+    agent_plan: true,
+    no_placeholder_quote: true,
+    ratio_pixels: AGENT_PLAN_RATIO_PIXELS,
+  },
   // #982: eight templates, eight plans, one sheet each. Flat fields are the default
   // turnaround template (also the dialog's first template).
   'character-sheet-design': {
@@ -612,8 +618,9 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     cover: cover('universal-multi-angle-grid'), quickStartCover: quickStartCover('universal-multi-angle-grid'), quickStartCoverFit: 'contain',
     featured: feedCovers('universal-multi-angle-grid'), video: video594('universal-multi-angle-grid'),
     inputs: MULTI_ANGLE_INPUTS },
-  { id: 'logo-material-explorer', name: t('skills.logoMaterialExplorer'), instructions: 'You are a production 3D material artist for logo finish studies. Explore materials only — never redesign the mark.\n1) Lock geometry: keep logo paths, proportions and negative space identical to the provided file.\n2) Materials: vary finish only (metal, glass, plastic, fabric, ceramic) from Additional Details; when it names none, deliver four default studies: brushed metal, clear glass, woven fabric / embroidered emblem, and glazed ceramic. Never redesign the mark.\n3) Stage: neutral studio turntable or soft gradient; soft product lighting; no busy brand scenes.\n4) Scope: one material study per frame; do not invent a full VI kit or packaging system.\n5) Refs: pass the logo shape id in refs (ref_modes content) on every generate_image call.\n6) Delivery: four separate 1:1 material studies of the SAME uploaded logo at the locked 1254×1254 canvas (2k tier on flare/edit), one material per generate_image call, count=1; pass skill: "logo-material-explorer" and the logo shape id in refs on every call. Never merge the materials into one grid.',
+  { id: 'logo-material-explorer', name: t('skills.logoMaterialExplorer'), instructions: 'You are a C4D 3D material artist for logo finish studies. Explore 3D form and materials only — preserve the mark\x27s exact geometry, paths, proportions, and negative space.\n1) Brief & alignment: inspect any attached logo and the user\x27s request. If no logo is attached, ask the user to upload one or confirm the exact mark first. Before generating, use ask_user (one card, no preselected options, with free-text input) to align only what is still unspecified — such as material direction, how many finish studies to deliver, and whether to preview neutral 3D white-model forms before applying materials.\n2) Optional white-model preview: when the user wants a white-model form check first (or does not skip it), quote and generate a neutral matte-white 3D form study on a clean studio background, passing the original logo shape id in refs (ref_modes content) in both quote_plan and generate_image so every contour and cutout stays faithful. Wait for generation, then use ask_user to confirm which form to carry forward or what to adjust.\n3) Final material rendering: quote and generate the requested material study image(s) with skill="logo-material-explorer", count=1 per call, and an aspect ratio from the Output lock table that fits the study. Pass the original logo shape id — plus the confirmed white-model shape id when one was created — in refs (ref_modes content) in both quote_plan and generate_image so silhouette, negative space, camera angle, and extrusion depth stay consistent.\n4) Constraints: use clean studio product lighting, a clean backdrop, and single-subject focus without watermarks or invented text; never lock a fixed material list or pixel size.\n5) Close: wait for generation to finish, then summarize the material traits and suggest follow-up material directions.',
     category: 'branding',
+    plazaComposerDefault: true,
     cover: cover('logo-material-explorer'), quickStartCover: quickStartCover('logo-material-explorer'), quickStartCoverFit: 'contain',
     featured: feedCovers('logo-material-explorer'), video: pinned('wash-lm/logo-material', WASH_LM, 'hero.mp4'), /* VELA liquid-chrome hero I2V (r2; was ffmpeg cover push-in) */  // #748: left = 1 video + 3 examples; hl0=video → this mp4
     inputs: REF_CARD_INPUTS_687 },
