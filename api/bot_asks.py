@@ -185,6 +185,10 @@ def _parse_question(raw: dict, index: int) -> dict:
     allow_other = bool(raw.get("allow_other"))
     # Text-only: no options + allow_other. Choice: 2..12 options.
     if not raw_options:
+        if wants_multi(raw.get("multi_select"), prompt):
+            raise ValueError(
+                f"questions[{index}] is multi-select and requires 2..{_MAX_OPTIONS} selectable options"
+            )
         if not allow_other:
             raise ValueError(
                 f"questions[{index}] needs options (2..{_MAX_OPTIONS}) "
