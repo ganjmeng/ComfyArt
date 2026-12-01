@@ -82,7 +82,13 @@ _PHRASE_SPLIT = re.compile(r"[\s+/／、，,；;：:（）()\[\]【】·・|]+")
 # such as "两张 3:4 袋面设计" is not cut into a generic fragment like 袋面设计.
 _NAME_SPLIT = re.compile(r"\s*[+＋/／、·・|｜]\s*")
 # Enumerated description items. Spaces and ratio colons are not splitters.
-_ENUM_SPLIT = re.compile(r"\s*[、，,]\s*")
+# Slash is an enumerator here (米白牛皮纸 / 手绘线稿插画, 风味/冲煮), not a space cut.
+_ENUM_SPLIT = re.compile(r"\s*[、，,/／]\s*")
+# English aliases are added only when the Chinese key is on the unanswered card.
+_CARD_EN_ALIASES = (
+    ("牛皮纸", ("kraft-paper", "kraft paper")),
+    ("手绘", ("hand-drawn", "hand drawn")),
+)
 _PAREN = re.compile(r"（[^）]*）|\([^)]*\)")
 _VARIANT = str.maketrans({"版": "面"})
 _CJK = re.compile(r"[\u3400-\u9fff]")
@@ -314,6 +320,8 @@ def _in_text(phrase: str, text: str) -> bool:
         return False
     if phrase in text:
         return True
+    if phrase.isascii() and phrase.casefold() in text.casefold():
+        return True
     folded_phrase = _fold(phrase)
     folded_text = _fold(text)
     if len(folded_phrase) < 2:
@@ -339,9 +347,9 @@ def _delivery_phrases(payload) -> list[str]:
 
     A parenthetical annotation is peeled off a label, so 「背面信息版（标签/说明）」
     also yields the core name. Labels then split on + / 、 ·. A description is
-    not cut on spaces or ratio colons. Items it lists with 、 or a comma are
-    kept, so 「冲煮建议」 is visible inside 「风味描述、冲煮建议」, while 「袋面设计」
-    inside 「两张 3:4 袋面设计」 is not its own fragment.
+    not cut on spaces or ratio colons. Items it lists with 、, a comma, or /
+    are kept, including a 2-character CJK piece such as 「风味」 or 「冲煮」,
+    while 「袋面设计」 inside 「两张 3:4 袋面设计」 is not its own fragment.
     """
     found = []
 
@@ -376,7 +384,12 @@ def _delivery_phrases(payload) -> list[str]:
             return
         for seg in parts:
             seg = _PAREN.sub("", seg).strip()
-            if len(seg) >= _MIN_SEGMENT:
+            # Slash and comma pieces can be two CJK characters (风味 / 冲煮).
+            # That floor is only for an enumerated piece, not a space cut.
+            if _CJK.search(seg):
+                if len(seg) >= 2:
+                    found.append(seg)
+            elif len(seg) >= _MIN_SEGMENT:
                 found.append(seg)
 
     def walk(node):
@@ -425,6 +438,18 @@ def _unanswered_payloads(messages) -> list[dict]:
     return found
 
 
+def _card_english_aliases(phrases) -> list[str]:
+    """English wording for a card term, and only when that term is on the card."""
+    extra = []
+    for phrase in phrases:
+        if type(phrase) is not str:
+            continue
+        for key, aliases in _CARD_EN_ALIASES:
+            if key in phrase:
+                extra.extend(aliases)
+    return extra
+
+
 def _unanswered_constraints(messages):
     """None when nothing was skipped. Otherwise phrases the brief did not use,
     and the ratios the brief did state."""
@@ -434,9 +459,9 @@ def _unanswered_constraints(messages):
     brief = _user_brief(messages)
     phrases = []
     for payload in payloads:
-        for phrase in _delivery_phrases(payload):
-            if not _in_text(phrase, brief):
-                phrases.append(phrase)
+        phrases.extend(_delivery_phrases(payload))
+    phrases.extend(_card_english_aliases(phrases))
+    phrases = [phrase for phrase in phrases if phrase and not _in_text(phrase, brief)]
     phrases = sorted(set(phrases), key=len, reverse=True)
     return phrases, _ratio_tokens(brief)
 
