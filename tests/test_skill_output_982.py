@@ -94,7 +94,7 @@ PACKS = {
 PHONE = {"mobile-app-visual-design"}
 CRT = {"crt-interface"}
 VIDEO = {
-    "product-tvc-advertisement-generator", "motion-poster-generator", "flash-cut-video",
+    "motion-poster-generator", "flash-cut-video",
     "anim-2d", "animated-poster", "logo-animation",
 }
 FOLLOW_REF = {"style-transfer", "person-swap"}
@@ -157,7 +157,6 @@ CALLS = {
         (2048, 1152, "16:9"), (2048, 1152, "16:9"), (2048, 1152, "16:9")],
 }
 VIDEO_STILL = {
-    "product-tvc-advertisement-generator": (2048, 1152, "16:9"),
     "motion-poster-generator": (1536, 2048, "3:4"),
     "flash-cut-video": (2048, 1152, "16:9"),
     "anim-2d": (2048, 1152, "16:9"),
@@ -192,10 +191,10 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", LOGO, CHARACTER,
+        "packaging-design-director", "product-tvc-advertisement-generator", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
-    assert VIDEO_SKILLS == VIDEO
+    assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator"}
 
 
 def test_logo_default_is_four_1254_square_material_studies():

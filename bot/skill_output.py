@@ -242,9 +242,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("crt-interface", "CRT 复古界面", "CRT Retro Interface"),
         refs="uploaded refs"),
     # --- video skills: still/image-call default only; film uses generate_video/animate_image ---
-    "product-tvc-advertisement-generator": _out(2048, 1152, "16:9", 1,
-        ("product-tvc-advertisement-generator", "产品广告片", "Product Commercial"),
-        refs="product image (always pass it)", media="video"),
     # PROVISIONAL 982: still ratio pending visual review; current 3:4.
     "motion-poster-generator": _out(1536, 2048, "3:4", 1,
         ("motion-poster-generator", "动态海报", "Motion Poster"),
@@ -362,6 +359,19 @@ OUTPUTS: dict[str, dict] = {
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
     # the row only declares the constraints the shared tools enforce.
+    # #1060 (#911 #7): agent-planned Product TVC workflow (Product Truth Gate -> anchor -> scene/cast -> storyboard/video).
+    "product-tvc-advertisement-generator": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "media": "video",
+        "names": ("product-tvc-advertisement-generator", "产品广告片", "Product TVC Advertisement",
+                  "Product Commercial", "电商产品图", "E-commerce Product Images"),
+    },
     "packaging-design-director": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
@@ -1278,6 +1288,9 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
                     + ("This applies only to image/still calls, not the video contract. " if sid in VIDEO_SKILLS else ""))
     if sid in CALL_PLAN_SKILLS:
         return _calls_hint(sid, row)
+    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
+        picked = user_ratio(sid, user_text) if user_text else None
+        return _agent_plan_hint(sid, row, picked)
     if sid in VIDEO_SKILLS:
         return _video_hint(sid, row)
     if sid in PRESET_PLAN_SKILLS:

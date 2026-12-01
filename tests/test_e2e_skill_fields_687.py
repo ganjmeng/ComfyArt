@@ -49,6 +49,18 @@ async def _check(pg, sid, lang):
         await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
         return None
+    if sid == "product-tvc-advertisement-generator":
+        # #1060 plaza default is composer chip + brief (no SkillRunDialog).
+        from tests.packaging_plaza_e2e import back_to_skills_wall
+        chip = pg.get_by_test_id("composer-skill-chip")
+        await chip.wait_for(timeout=20000)
+        text = await chip.inner_text()
+        want = "产品广告片" if lang == "zh" else "Product TVC Advertisement"
+        assert want in text, (lang, text)
+        await pg.locator(".ca-composer__input").wait_for(timeout=10000)
+        assert await pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]').count() == 0
+        await back_to_skills_wall(pg)
+        return None
     else:
         dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
         await dlg.wait_for(timeout=10000)
