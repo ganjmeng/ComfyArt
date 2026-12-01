@@ -332,14 +332,20 @@ OUTPUTS: dict[str, dict] = {
         "confirm_ttl_s": 600,
         "names": ("logo-material-explorer", "标志材质探索器", "徽标材质探索器", "Logo Material Explorer"),
     },
-    # #982: eight templates, eight plans, one sheet each. Flat fields are the
-    # default turnaround template (also the dialog's first template).
+    # #982: eight templates, eight plans (collection entry).
+    # #1054: no template selected is the plaza default path (agent_plan + no_placeholder_quote + always_confirm).
     "character-sheet-design": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
         "presets": CHARACTER_PRESETS_982,
-        "names": ("character-sheet-design", "真人角色设定与参考板",
-                  "Realistic Human Character Design & Reference Sheets",
-                  "角色设定表", "Character Sheet"),
+        "names": ("character-sheet-design", "角色设定表", "Character Sheet Design",
+                  "Character Sheet", "真人角色设定与参考板",
+                  "Realistic Human Character Design & Reference Sheets"),
     },
     # #979: an industry template keeps its declared stages (presets below).
     # #1019: no template selected is the plaza default path. The skill brief and the
