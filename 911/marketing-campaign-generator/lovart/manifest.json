@@ -1,0 +1,150 @@
+{
+  "skill_rank": 13,
+  "skill_key": "marketing-campaign-generator",
+  "lovart_skill_url": "https://www.lovart.ai/skills/pj0hKQ225i",
+  "lovart_project_url": "https://www.lovart.ai/canvas?projectId=2xn0mixoxn9c",
+  "captured_at": "2026-12-02T03:39:00+08:00",
+  "frozen_stage": "Turn 3 (3 differentiated 9-cell 16:9 campaign direction boards + comparative rationale + thumbnail direction selection card; stopped before multi-channel asset generation)",
+  "credits": {
+    "before_turn1": 1385,
+    "after_turn1": 1385,
+    "turn1_spent": 0,
+    "after_turn2": 1370,
+    "turn2_spent": 15,
+    "after_turn3": 1319,
+    "turn3_spent": 51,
+    "total_spent": 66,
+    "note": "Turn 3 single Submit atomically generated 3x 2048x1152 GPT Image Sunburst direction boards (51 credits, +6 over 60 estimate; zero extra clicks)."
+  },
+  "input_prompt": "为原创都市运动品牌「KOVA Pulse」2026 春季新品轻量反光夜跑防风夹克策划「夜色开跑 / Run The Night」新品整合营销活动视觉物料：面向 22-35 岁一线城市夜跑人群，核心卖点是超轻反光编织面料与 360° 夜间高可视安全感，目前无现成实拍图，需要覆盖主视觉与多渠道上线传播。",
+  "turns": [
+    {
+      "turn": 1,
+      "credits_spent": 0,
+      "result": "Question card (1 of 3, no prose outside card, no preselect, D custom): Q1 primary platform (小红书/Instagram/抖音TikTok/其它), Q2 product ground truth without photos (先出1张产品锚点图/上传设计稿/参考竞品全权生成/其它), Q3 character role (单一主角/2-3位群像/弱化人物/其它).",
+      "selected": {
+        "Q1": "A 小红书",
+        "Q2": "A 先出 1 张产品锚点图给我确认",
+        "Q3": "A 单一主角贯穿全套"
+      }
+    },
+    {
+      "turn": 2,
+      "credits_spent": 15,
+      "model": "GPT Image Sunburst",
+      "result": "1x 2048x2048 2x2 product-truth anchor sheet (01正面/02背面/03反光编织/04细节) + auto-registered into canvas Reference panel + Turn 2 Question card (1 of 3, no preselect, Q1 A labeled 推荐 with thumbnail): Q1 anchor approval, Q2 single-protagonist casting, Q3 night palette vs brand blue.",
+      "selected": {
+        "Q1": "A 通过，锁定这个版型与反光走向",
+        "Q2": "A 28–32 岁东亚女性跑者，短发利落",
+        "Q3": "A 暖调街灯为主光，蓝色做品牌点缀色"
+      }
+    },
+    {
+      "turn": 3,
+      "credits_spent": 51,
+      "model": "GPT Image Sunburst",
+      "result": "3x 2048x1152 9-cell 16:9 campaign direction boards (A 光扫过的一瞬 / B 夜跑路线 / C 可测量的安全感) keeping locked garment & runner + comparative trade-off rationale + single-question thumbnail direction-selection card (A/B/C/D, no preselect, A labeled 推荐). Stopped here without clicking Submit.",
+      "selected": null
+    }
+  ],
+  "files": [
+    {
+      "file": "01-skill-card.png",
+      "bytes": 776823,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "cff0d5fc51d6efcd8053bc0c19c20ecba8496a4ae530d267a18ce59d28206322"
+    },
+    {
+      "file": "02-skill-card-more.png",
+      "bytes": 545107,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "299d4bbf3738512b4e84b7524b6822d854998fc788164a11dc0b78ef07e30497"
+    },
+    {
+      "file": "03-try-empty-project.png",
+      "bytes": 37247,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "f4624df3f297712eb78866ac6735cf84cd51b79666c7d6bfaf7cc7e925d6abdf"
+    },
+    {
+      "file": "04-turn1-response.png",
+      "bytes": 98824,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "5c514b618c1c6c8d1fdba3ebfa4124bfbdf8fcc04736cfeb62da010d98e3d0aa"
+    },
+    {
+      "file": "05-turn1-card-more.png",
+      "bytes": 93794,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "0891c7d051fa936122629334e48c7d0bae05a6d890e8c5ec230bc93060769044"
+    },
+    {
+      "file": "06-turn2-response.png",
+      "bytes": 880038,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "77c42c23d0581465042d58f632c480267e4d01a38b7207d09711c4bac33d18ec"
+    },
+    {
+      "file": "07-turn2-more.png",
+      "bytes": 859711,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "cea2adca5c98de43588287eba97d7a61f2d91219d569cebe172d99d25be5cd3e"
+    },
+    {
+      "file": "08-turn3-response.png",
+      "bytes": 651728,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "10b1959036981eee00b655f819501fa4983d0fc53245877ade751f1c155adab3"
+    },
+    {
+      "file": "09-turn3-more.png",
+      "bytes": 659379,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "f8f80c70d54b0c23949bc3cc4d17e786d78b3aa5e38322d84b62633886b29fc1"
+    },
+    {
+      "file": "10-turn3-more2.png",
+      "bytes": 632762,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "b9ca131104ccdd26cc7f2b6d4971c75320bc5f803a3f73c1a26d988e552056b1"
+    },
+    {
+      "file": "stage1-anchor-1.png",
+      "bytes": 5812130,
+      "width": 2048,
+      "height": 2048,
+      "sha256": "60dd10cd139bf2e3ae6a9071c5b2bc4f859f09bee2e77be4ba8198941d704948"
+    },
+    {
+      "file": "stage2-dir-1.png",
+      "bytes": 2804676,
+      "width": 2048,
+      "height": 1152,
+      "sha256": "b05f8581a75cdf4368c6a6210f6651f0d424e621c3ee4324f040eaca5c04365c"
+    },
+    {
+      "file": "stage2-dir-2.png",
+      "bytes": 3081343,
+      "width": 2048,
+      "height": 1152,
+      "sha256": "5bb8a31f003caac6380546be35335b9b043408360ae1f1f9ae05b73e8ceb6ba4"
+    },
+    {
+      "file": "stage2-dir-3.png",
+      "bytes": 2753107,
+      "width": 2048,
+      "height": 1152,
+      "sha256": "32f07f0f8b38610897b8d0aba9df99f03525665a9a3aad08a9d4d9e49f454ad2"
+    }
+  ]
+}
