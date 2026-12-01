@@ -794,6 +794,43 @@ def test_face_and_shelf_synonyms_are_refused_without_a_ratio():
     assert unanswered_plan_refusal(other, {"steps": [{"text": "货架场景效果图", "status": "pending"}]}, "zh")
 
 
+def test_parenthetical_label_core_and_enumerated_description_are_refused():
+    """Live Skip rewrite: ratios were gone, but the core name and one listed
+    description phrase remained. Parentheses are an annotation, not part of
+    the name. 、 joins description items. Spaces and ratio colons do not."""
+    card = {
+        "questions": [{
+            "id": "scope",
+            "prompt": "这次需要交付哪些图？",
+            "options": [
+                {"id": "A", "label": "正面主视觉", "description": "两张 3:4 袋面设计"},
+                {"id": "B", "label": "背面信息版（标签/说明）", "description": "风味描述、冲煮建议"},
+            ],
+        }],
+        "allow_skip": True,
+    }
+    stored = _delivery_history(result=_SKIP_8980)
+    stored[1]["tool_calls"][0]["function"]["arguments"] = json.dumps(card, ensure_ascii=False)
+    stored[2]["content"] = _SKIP_8980
+    live_plan = {"steps": [
+        {"text": "第 1 步：栖木咖啡 250g 自立拉链袋主视觉（正面袋型效果）", "status": "pending"},
+        {"text": "第 2 步：同一包装的背面信息面（风味、产地、冲煮建议）", "status": "pending"},
+        {"text": "第 3 步：包装在真实场景中的陈列效果", "status": "pending"},
+    ]}
+    assert unanswered_plan_refusal(stored, live_plan, "zh")
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "背面信息面", "status": "pending"}]}, "zh")
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "冲煮建议", "status": "pending"}]}, "zh")
+    assert unanswered_plan_refusal(stored, {"steps": [{
+        "text": "背面信息面", "tool": "generate_image", "arguments": {"prompt": "冲煮建议"},
+    }]}, "zh")
+    assert unanswered_plan_refusal(stored, {"prompt": "只写冲煮建议"}, "zh")
+    bag = {"steps": [{"text": "按原话做栖木咖啡自立拉链袋的袋面设计", "status": "pending"}]}
+    bag_image = {"prompt": "栖木咖啡自立拉链袋的袋面设计，温暖、自然、手作"}
+    assert unanswered_plan_refusal(stored, bag, "zh") == ""
+    assert unanswered_plan_refusal(stored, bag_image, "zh") == ""
+    assert unanswered_plan_refusal(stored, {"prompt": _QUEUED_PROMPT, "ratio": "3:4"}, "zh")
+
+
 def test_description_fragment_does_not_refuse_a_brief_only_bag_face_plan():
     stored = _delivery_history(result=_SKIP_8980)
     stored[2]["content"] = _SKIP_8980
