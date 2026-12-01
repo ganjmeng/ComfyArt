@@ -229,14 +229,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         calls=[_call(2048, 1152, "16:9", "hero KV 16:9"),
                _call(1638, 2048, "4:5", "display 4:5"),
                _call(1152, 2048, "9:16", "social 9:16")]),
-    # --- 9:19.5 phone frames (2 calls) ---
-    # Design 6874380577: 9:19.5 is not in the model enum; 9:21 880x2048 (2K long
-    # edge) is the supported phone frame, so size lock does not false-alarm.
-    "mobile-app-visual-design": _out(880, 2048, "9:21", 2,
-        ("mobile-app-visual-design", "移动应用视觉设计", "Mobile APP Visual Design"),
-        refs="uploaded refs; phone-framed screens",
-        calls=[_call(880, 2048, "9:21", "home screen"),
-               _call(880, 2048, "9:21", "detail screen")]),
     # --- 4:3 ---
     "crt-interface": _out(2048, 1536, "4:3", 1,
         ("crt-interface", "CRT 复古界面", "CRT Retro Interface"),
@@ -297,7 +289,7 @@ FALLBACK_OUTPUT_982: dict[str, int | str] = {"width": 1024, "height": 1024, "rat
 # Provider 2K canvases an agent-planned row may pick from, one per ratio.
 AGENT_PLAN_RATIO_PIXELS: dict[str, tuple[int, int]] = {
     "1:1": (2048, 2048), "16:9": (2048, 1152), "9:16": (1152, 2048),
-    "3:4": (1536, 2048), "4:3": (2048, 1536), "4:5": (1638, 2048),
+    "3:4": (1536, 2048), "4:3": (2048, 1536), "4:5": (1638, 2048), "9:21": (880, 2048),
 }
 OUTPUTS: dict[str, dict] = {
     "before-after": {
@@ -362,6 +354,20 @@ OUTPUTS: dict[str, dict] = {
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
     # the row only declares the constraints the shared tools enforce.
+    # #1066: mobile-app-visual-design uses staged agent planning (0-cost spec gate
+    # + 5-state confirmation -> Stage 1 16:9 visual direction boards -> Stage 2 deepening)
+    # with no hardcoded 2-call 9:21 lock and no per-skill model pin.
+    "mobile-app-visual-design": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "uploaded refs and confirmed direction board on follow-up screens",
+        "names": ("mobile-app-visual-design", "移动应用视觉设计", "移动端应用视觉设计", "Mobile APP Visual Design"),
+    },
     "packaging-design-director": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
@@ -661,6 +667,7 @@ TYPED_USER_RATIOS_994 = {
 }
 for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
@@ -1263,6 +1270,9 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
             "No final before the composition answer. No fixed output count; no repeated paid calls on resume."
         )
     row = OUTPUTS[sid]
+    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
+        picked = user_ratio(sid, user_text) if user_text else None
+        return _agent_plan_hint(sid, row, picked)
     if sid in TYPE_OUTPUTS_982:
         requested = requested_ratio_994(user_text)
         if requested:
