@@ -24,6 +24,7 @@ from .plan_quote import canon_key
 from . import reasoning_boost
 from .assistant_history import assistant_history_message as _assistant_history_message
 from .assistant_history import hide_unanswered_ask_choices as _hide_unanswered_ask_choices
+from .assistant_history import shield_unanswered_plan as _shield_unanswered_plan
 from .run_budget import ui_credits
 from .providers import BotEvent, TurnResult
 from .run_budget import (
@@ -373,7 +374,7 @@ def _groups(messages: list[dict]) -> tuple[list[dict], list[list[dict]]]:
 def _summarize(groups: list[list[dict]]) -> str:
     lines = []
     for g in groups:
-        for m in _hide_unanswered_ask_choices(list(g)):
+        for m in _hide_unanswered_ask_choices(_shield_unanswered_plan(list(g))):
             if m.get("role") == "assistant":
                 for tc in m.get("tool_calls") or []:
                     fn = tc.get("function") or {}
@@ -922,7 +923,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 messages[:] = new_messages
                 await emit(BotEvent(t="run_compress", input={"run_id": ctx.run_id, "count": ctx.compressions}))
             request_messages = prune_images(
-                _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
+                _hide_unanswered_ask_choices(_shield_unanswered_plan(messages)),
+                policy["keep_screenshots"])
             try:
                 if replay is not None:
                     # Crash mid-step: re-dispatch the exact same tool calls (same step + tool_call_id), so the

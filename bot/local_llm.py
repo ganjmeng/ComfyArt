@@ -15,7 +15,12 @@ from ._cli_common import (
     merge_usage,
 )
 from . import lms
-from .assistant_history import assistant_history_message, hide_unanswered_ask_choices
+from .assistant_history import (
+    assistant_history_message,
+    hide_unanswered_ask_choices,
+    shield_unanswered_plan,
+    unanswered_plan_refusal,
+)
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
@@ -2387,9 +2392,17 @@ class LocalLlmProvider(AgentProvider):
                 tripped = True
                 break
             reject = ""
+            plan_blocked = False
             if not _known_tool(name):
                 from .run_budget import unknown_tool_message
                 reject = "[tool error] " + unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang)
+            # After Skip, update_plan / quote_plan may use only the brief. Refusal
+            # happens before any plan checklist or quote card is emitted.
+            if not reject and _tool_base(name) in ("update_plan", QUOTE_TOOL):
+                blocked = unanswered_plan_refusal(messages, model_args, lang)
+                if blocked:
+                    reject = blocked
+                    plan_blocked = True
             from .skill_output import is_single, single_image_skip
             base_gens = int(getattr(run, "single_image_gens", 0) or 0) if run is not None else 0
             # #979: single-image is per template (packaging eco is 1, gold is 3).
@@ -2401,6 +2414,7 @@ class LocalLlmProvider(AgentProvider):
                 accepted_single += 1
             parsed.append({"name": name, "args": args, "model_args": model_args, "id": tc_id,
                            "skill_key": skill_key, "cached": cached, "reject": reject,
+                           "plan_blocked": plan_blocked,
                            **({"skip": skip} if skip else {})})
 
         from .shot_plan import bind_generate
@@ -2433,9 +2447,15 @@ class LocalLlmProvider(AgentProvider):
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
             if it.get("reject"):
-                chunks[i] = await self._emit_result(
-                    it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)
-                await emit(BotEvent(t="notify", text=it["reject"].removeprefix("[tool error] ").strip()))
+                if it.get("plan_blocked"):
+                    # No tool_use: the checklist and the quote card are built from that
+                    # event, and this call must not show the unanswered card's names.
+                    chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or it["name"],
+                                  "content": it["reject"]}]
+                else:
+                    chunks[i] = await self._emit_result(
+                        it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)
+                    await emit(BotEvent(t="notify", text=it["reject"].removeprefix("[tool error] ").strip()))
                 continue
             if it.get("skip"):
                 # #707: single-image skills do not list models, expand, or generate twice.
@@ -2463,6 +2483,11 @@ class LocalLlmProvider(AgentProvider):
                    and not any(gate.blocks(it["name"], it["args"], it.get("model_args")) for it in paid))
         if covered:
             decision = "start"
+        elif any(it.get("plan_blocked") for it in parsed):
+            # The model still gets the tool error and can replan. This is not a
+            # quote failure and does not end the turn. A refused plan also does
+            # not implicitly quote the paid calls beside it.
+            decision = "hold"
         elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
             if quote_item is not None:
                 steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, loop.get("run"))
@@ -2628,6 +2653,10 @@ class LocalLlmProvider(AgentProvider):
             if chunks[i] is not None:
                 continue
             name = it["name"]
+            if name == QUOTE_TOOL and decision == "hold":
+                text = next((p["reject"] for p in parsed if p.get("plan_blocked")), "")
+                chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or name, "content": text}]
+                continue
             if name == QUOTE_TOOL:
                 if decision == "error":
                     chunks[i] = await self._emit_result(
@@ -2639,6 +2668,10 @@ class LocalLlmProvider(AgentProvider):
                 else:
                     text = quote.started_result() if quote else json.dumps({"ok": True, "start": True})
                     chunks[i] = await self._emit_result(it, text, emit=emit, done=done, lang=lang)
+                continue
+            if name in PAID_TOOLS and decision == "hold":
+                text = next((p["reject"] for p in parsed if p.get("plan_blocked")), "")
+                chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or name, "content": text}]
                 continue
             if name in PAID_TOOLS and decision == "error":
                 # Quote or confirm failed or expired. Do not call the tool and do not leave a
@@ -2970,7 +3003,8 @@ class LocalLlmProvider(AgentProvider):
                         data, fitted = await self._llm_request_fit(
                             session, f"{base}/chat/completions", {
                                 "model": model,
-                                "messages": _prune_screenshots(hide_unanswered_ask_choices(messages)),
+                                "messages": _prune_screenshots(
+                                    hide_unanswered_ask_choices(shield_unanswered_plan(messages))),
                                 **({"tools": tools, "tool_choice": "auto"} if tools else {}),
                                 "temperature": 0.2,
                             }, emit, handle, model=model, window=window,
