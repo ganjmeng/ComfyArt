@@ -35,6 +35,7 @@ from .run_budget import (
     StepObservation,
     Stop,
     StopReason,
+    READONLY_LIMIT_NUDGE,
     TRY_ANOTHER_APPROACH,
     artifact_ids,
     confirm_policy,
@@ -1107,7 +1108,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 if not ctx.tracker.nudged and stall != "same_tool":
                     ctx.tracker.reset_after_nudge()
                     lk = "zh" if ctx.lang == "zh" else "en"
-                    messages.append({"role": "user", "content": TRY_ANOTHER_APPROACH[lk].format(
+                    nudge_tpl = READONLY_LIMIT_NUDGE if stall == "readonly_limit" else TRY_ANOTHER_APPROACH
+                    messages.append({"role": "user", "content": nudge_tpl[lk].format(
                         why=_STALL_LABEL[lk][stall])})
                     _log.info("[ComfyArt/agent] run %s stuck:%s at step %d -> try another approach (once)",
                               ctx.run_id, stall, ctx.budget.used.steps)

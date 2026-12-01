@@ -381,6 +381,38 @@ _CACHED_SKILL_NOTE = {
            "continue the task, or read a different offset/path.\n"),
 }
 
+# #1051: tools that do not modify canvas shapes. wait_generation is intentionally excluded
+# because a completed generation lands new image/video shapes on the canvas.
+_NON_CANVAS_WRITE_TOOLS = frozenset({
+    "get_canvas", "view_canvas", "view_video", "list_models", "brand_kits", "server_info",
+    "ToolSearch", "tool_search", "read_skill", "list_skills", "memory_read", "read_memory",
+    "web_search", "web_fetch", "search", "get_shape", "list_shapes",
+    "update_plan", "ask_user", "confirm_plan", "memory", "skill", "focus",
+})
+
+
+def _view_canvas_key(name: str, args: dict) -> str:
+    """#1051: target key for view_canvas ignoring max_px, so re-viewing unchanged shapes is deduped."""
+    if _tool_base(name) != "view_canvas":
+        return ""
+    ids = args.get("ids") if isinstance(args, dict) else None
+    if isinstance(ids, list):
+        norm = sorted({str(i).strip() for i in ids if str(i).strip()})
+        if norm:
+            return "ids:" + ",".join(norm)
+    return "page"
+
+
+_VIEW_CANVAS_UNCHANGED_NOTE = {
+    "zh": ("[unchanged] 这些画布元素自上次查看以来未发生任何变化，不再重复附图。"
+           "如果要求的成品均已落到画布，请停止继续调用 view_canvas，直接向用户输出最终总结；"
+           "若需修改画布，请直接执行编辑或生成工具。"),
+    "en": ("[unchanged] These canvas shapes have not changed since you last inspected them, so no image "
+           "is re-attached. If all requested deliverables are already on the canvas, stop calling "
+           "view_canvas and write the final summary for the user; otherwise proceed directly to the "
+           "next edit or generation tool."),
+}
+
 
 def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     """#960: keep the head, but say the tail is missing and how to fetch it.
@@ -2218,10 +2250,13 @@ class LocalLlmProvider(AgentProvider):
 
     async def _emit_mcp(self, item: dict, *, session, turn, emit, handle,
                         done: list, lang: str, skill_cache: dict, llm_model: str,
-                        run=None, cache_hits: int = 0) -> list[dict]:
+                        run=None, cache_hits: int = 0,
+                        viewed_canvas: Optional[set] = None) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
         skill_key, cached = item["skill_key"], item["cached"]
+        view_key = _view_canvas_key(name, args)
+        view_unchanged = bool(view_key) and viewed_canvas is not None and view_key in viewed_canvas
         price = 0.0
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
@@ -2249,7 +2284,7 @@ class LocalLlmProvider(AgentProvider):
         images: list[str] = []
         from .agent_loop import lease_heartbeat
         try:
-            async with lease_heartbeat(run if (run is not None and not cached) else None):
+            async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
                 if cached:
                     # #960: a silent replay looked like fresh content, so the model re-read the same
                     # page. Say it is cached and name the recovery path instead.
@@ -2257,6 +2292,10 @@ class LocalLlmProvider(AgentProvider):
                               cache_hits, skill_key.replace("\x00", " | "))
                     note = _CACHED_SKILL_NOTE["zh" if lang == "zh" else "en"]
                     result_text = note + skill_cache[skill_key]
+                elif view_unchanged:
+                    # #1051: do not re-attach full canvas images for unchanged shape ids (even if max_px changed).
+                    _log.info("[ComfyArt/agent] view_canvas unchanged, skipping image attach: %s", view_key)
+                    result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
                 elif name == "wait_generation":
                     result_text = await self._wait_stage_done(
                         session, turn.mcp_endpoint, args, llm_model, handle)
@@ -2274,6 +2313,11 @@ class LocalLlmProvider(AgentProvider):
             tool_failed = True
         if skill_key and not tool_failed:
             skill_cache.setdefault(skill_key, result_text)
+        if viewed_canvas is not None and not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]")):
+            if view_key:
+                viewed_canvas.add(view_key)
+            elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
+                viewed_canvas.clear()
         if not cached:
             done.append(_step_label(name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)
@@ -2423,12 +2467,15 @@ class LocalLlmProvider(AgentProvider):
 
         ran: list[int] = []
 
+        viewed_canvas = loop.setdefault("viewed_canvas", set())
+
         async def run_mcp(i: int) -> None:
             ran.append(i)
             chunks[i] = await self._emit_mcp(
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
-                run=loop.get("run"), cache_hits=loop["cache_hits"])
+                run=loop.get("run"), cache_hits=loop["cache_hits"],
+                viewed_canvas=viewed_canvas)
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
