@@ -615,8 +615,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "46d634c1c45687b9e57126d108d0871a57030f3ceea0251fd33bb1369ce7b0bc",  # #1047: 包装设计 / 从概念到生产
-    "src/locales/en.json": "a362a1073dfe013dcb521a42a78677e53d6bff2040b5d709837d0e53d44e71cf",  # #1047: Packaging Design / From concept to production
+    "src/locales/zh.json": "090b8f900221af4ad7bd298fa78b7ab73dc80fecd134ab7e2e5a0fff47fb7a77",  # #1047: 包装设计 / 从概念到生产
+    "src/locales/en.json": "3e4cd43c0aeebcc8a587676e68944d1ba7086688a1fd2812b1c6db04c9b63243",  # #1047: Packaging Design / From concept to production
 }
 
 
