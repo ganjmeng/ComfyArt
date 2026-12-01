@@ -926,3 +926,139 @@ def test_description_fragment_does_not_refuse_a_brief_only_bag_face_plan():
     assert unanswered_plan_refusal(stored, brief_plan, "zh") == ""
     assert unanswered_plan_refusal(stored, brief_image, "zh") == ""
     assert unanswered_plan_refusal(stored, _PLAN_FROM_BRIEF, "zh") == ""
+
+
+# Isolation: a quote_plan argument string that does not parse (trailing `}`)
+# was collapsed to {} and approved, because an empty quote is allowed after Skip.
+_ISOLATION_BRIEF = "生成栖木咖啡 QIMU COFFEE 250g 中度焙烘咖啡豆自立拉链袋包装图"
+_ISOLATION_QUOTE = (
+    '{"steps":[{"text":"matte kraft-paper-like surface","tool":"generate_image",'
+    '"arguments":{"prompt":"matte kraft-paper-like surface","ratio":"3:4"}}]}'
+    "}"
+)
+_BRIEF_ONLY_BROKEN = '{"steps":[{"text":"' + _ISOLATION_BRIEF + '"}]}' + "}"
+_APPROVED_QUOTE = '{"ok": true, "start": true}'
+_QUOTE_CALL = "call_00_vSeBJ1q8BSKbVd1d95fU7873"
+
+
+def _isolation_history():
+    stored, _ = _ask_history(result=_SKIP_8980)
+    stored[0] = {**stored[0], "content": _ISOLATION_BRIEF}
+    return stored
+
+
+def _tool_call(name, arguments, call_id=_QUOTE_CALL):
+    return [{"id": call_id, "type": "function", "function": {"name": name, "arguments": arguments}}]
+
+
+def _tool_text(messages, call_id):
+    return next(m["content"] for m in messages if m.get("role") == "tool" and m.get("tool_call_id") == call_id)
+
+
+async def _dispatch_calls(monkeypatch, messages, tool_calls):
+    from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
+    from ComfyArt.bot.providers import TurnHandle, TurnRequest
+
+    provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
+    quoted = []
+
+    async def fake_quote(steps, _lang):
+        quoted.append(list(steps) if isinstance(steps, list) else steps)
+        return None
+
+    async def fake_mcp(item, **_kwargs):
+        return [{"role": "tool", "tool_call_id": item["id"] or item["name"], "content": "ran"}]
+
+    monkeypatch.setattr(provider, "_quote_steps", fake_quote)
+    monkeypatch.setattr(provider, "_emit_mcp", fake_mcp)
+    events = []
+
+    async def emit(ev):
+        events.append(ev)
+
+    await provider._dispatch_tools(
+        tool_calls, session=None,
+        turn=TurnRequest(chat_id="c", user_text=_ISOLATION_BRIEF, lang="zh"),
+        emit=emit, handle=TurnHandle(), messages=messages, done=[], lang="zh",
+        skill_cache={}, loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": None},
+        gate=_PlanGate("c"), usage=None, llm_model="m",
+    )
+    return events, quoted
+
+
+def test_unparsed_quote_text_is_scanned_and_is_not_an_empty_object():
+    stored = _isolation_history()
+    for raw in (_ISOLATION_QUOTE, _BRIEF_ONLY_BROKEN, "{}}"):
+        with pytest.raises(json.JSONDecodeError):
+            json.loads(raw)
+    failure = {"prompt": "matte kraft-paper-like surface", "ratio": "3:4"}
+    scanned = unanswered_plan_refusal(stored, {}, "zh", raw=_ISOLATION_QUOTE)
+    assert scanned and scanned == unanswered_plan_refusal(stored, failure, "zh")
+    assert "3:4" not in scanned and "kraft" not in scanned
+    assert "包装正面" not in scanned and "袋子正面" not in scanned
+    # A real empty object, and a brief-only object, stay allowed.
+    assert unanswered_plan_refusal(stored, {}, "zh") == ""
+    assert unanswered_plan_refusal(stored, {"steps": []}, "zh") == ""
+    assert unanswered_plan_refusal(stored, {"prompt": ""}, "zh") == ""
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": _ISOLATION_BRIEF}]}, "zh") == ""
+    # The same brief with a trailing brace, and a bare extra brace, are not {}.
+    for raw in (_BRIEF_ONLY_BROKEN, "{}}"):
+        note = unanswered_plan_refusal(stored, {}, "zh", raw=raw)
+        assert note and note != scanned
+        assert "包装正面" not in note and "袋子正面" not in note
+    string_form = json.dumps("matte kraft-paper-like surface 3:4")
+    assert isinstance(json.loads(string_form), str)
+    assert unanswered_plan_refusal(stored, {}, "zh", raw=string_form) == scanned
+    assert unanswered_plan_refusal(
+        stored, {"steps": [{"text": "matte kraft-paper-like surface 3:4"}]}, "zh") == scanned
+
+
+async def test_unparsed_quote_plan_is_refused_and_not_approved(monkeypatch):
+    cases = (
+        _ISOLATION_QUOTE,
+        _BRIEF_ONLY_BROKEN,
+        "{}}",
+        json.dumps("matte kraft-paper-like surface 3:4"),
+    )
+    for raw in cases:
+        stored = _isolation_history()
+        calls = _tool_call("quote_plan", raw)
+        events, quoted = await _dispatch_calls(monkeypatch, stored, calls)
+        result = _tool_text(stored, _QUOTE_CALL)
+        assert result == unanswered_plan_refusal(_isolation_history(), {}, "zh", raw=raw)
+        assert _APPROVED_QUOTE not in result
+        assert '"start": true' not in result and '"ok": true' not in result
+        assert quoted == []
+        assert not any(_APPROVED_QUOTE in (getattr(e, "text", "") or "") for e in events)
+        assert calls[0]["function"]["arguments"] == raw
+
+
+async def test_object_form_refusal_and_empty_objects_still_hold(monkeypatch):
+    stored = _isolation_history()
+    body = {"steps": [{"text": "matte kraft-paper-like surface", "arguments": {"ratio": "3:4"}}]}
+    calls = _tool_call("quote_plan", json.dumps(body, ensure_ascii=False))
+    _events, quoted = await _dispatch_calls(monkeypatch, stored, calls)
+    result = _tool_text(stored, _QUOTE_CALL)
+    assert result == unanswered_plan_refusal(_isolation_history(), body, "zh")
+    assert _APPROVED_QUOTE not in result
+    assert quoted == []
+
+    image = {"prompt": "matte kraft-paper-like surface", "ratio": "3:4"}
+    stored = _isolation_history()
+    calls = _tool_call("generate_image", json.dumps(image, ensure_ascii=False), "g-bad")
+    _events, quoted = await _dispatch_calls(monkeypatch, stored, calls)
+    assert _tool_text(stored, "g-bad") == unanswered_plan_refusal(_isolation_history(), image, "zh")
+    assert quoted == []
+
+    for arguments in ('{"steps":[]}', "{}"):
+        stored = _isolation_history()
+        calls = _tool_call("quote_plan", arguments)
+        events, quoted = await _dispatch_calls(monkeypatch, stored, calls)
+        assert _tool_text(stored, _QUOTE_CALL) == _APPROVED_QUOTE
+        assert quoted == [[]]
+        assert any(e.t == "tool_result" and e.text == _APPROVED_QUOTE for e in events)
+
+    stored = _isolation_history()
+    calls = _tool_call("generate_image", "{}", "g-empty")
+    _events, _quoted = await _dispatch_calls(monkeypatch, stored, calls)
+    assert _tool_text(stored, "g-empty") == "ran"

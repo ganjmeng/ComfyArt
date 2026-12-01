@@ -503,14 +503,28 @@ _PLAN_BLOCK = {
     "zh": "[tool error] 用户没有回答时，获批的计划、报价和生成只能复述用户原话里的主体：品牌、克重、袋型、受众、调性。「包装图」或「包装画面」这种不点明交付面的泛称可以写。不要另造原话里没有的正面、背面或场景交付，也不要把被拒绝的说法改成另一种交付面，也不能补上原话里没有的画法或比例。请只按原话重写。这次调用没有执行，也没有排队。",
     "en": "[tool error] After an unanswered question, the approved plan, quote, and generation may only restate the brief subject: brand, weight, bag type, audience, and tone. Generic wording such as 包装图 or 包装画面 is allowed; that does not name a delivery face. Do not invent a front, back, or scene delivery the brief did not state, and do not turn a refused delivery into another delivery face. Do not add a material, drawing style, or ratio the brief did not state. Rewrite from the brief only. This call did not run and was not queued.",
 }
+# Not an empty object. Distinct from the rewrite hint above: this only says the
+# payload did not parse, so it cannot be approved as {}.
+_UNPARSED_ARGS = {
+    "zh": "[tool error] 这次调用的参数无法解析成对象，不能当作空参数放行。请按用户原话重写为可解析的对象。这次调用没有执行，也没有排队。",
+    "en": "[tool error] These arguments could not be parsed as an object, so they are not treated as empty. Rewrite them as a parseable object from the brief only. This call did not run and was not queued.",
+}
 
 
-def unanswered_plan_refusal(messages, args, lang: str = "en") -> str:
+def unanswered_plan_refusal(messages, args, lang: str = "en", *, raw: str | None = None) -> str:
     """Refusal for a plan, quote, or queued generation. Empty when the call may run.
-    The text does not repeat the card's names or ratios."""
-    if not plan_reuses_unanswered(messages, args):
-        return ""
-    return _PLAN_BLOCK["zh" if lang == "zh" else "en"]
+
+    ``args`` is the parsed object. ``raw`` is set only when that text did not
+    parse as an object: it is scanned with the same constraints, and if those
+    do not already match it is still refused. An unparseable payload is not
+    an empty quote. The text does not repeat the card's names or ratios.
+    """
+    scanned = raw if raw is not None else args
+    if plan_reuses_unanswered(messages, scanned):
+        return _PLAN_BLOCK["zh" if lang == "zh" else "en"]
+    if raw is not None and _unanswered_constraints(messages) is not None:
+        return _UNPARSED_ARGS["zh" if lang == "zh" else "en"]
+    return ""
 
 
 def _redact_free(text: str, phrases, allowed_ratios: set[str]) -> str:

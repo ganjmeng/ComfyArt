@@ -2421,12 +2421,18 @@ class LocalLlmProvider(AgentProvider):
             name = str(fn.get("name") or "")
             tc_id = str(tool_call.get("id") or "")
             raw_args = fn.get("arguments") or "{}"
+            # A failed parse used to become {}. After Skip that empty object is an
+            # allowed quote, so an unreadable quote_plan was approved. Keep the
+            # original text and refuse it below instead of treating it as {}.
+            malformed = False
             try:
                 args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
             except ValueError:
                 args = {}
+                malformed = True
             if not isinstance(args, dict):
                 args = {}
+                malformed = True
             model_args = dict(args)  # what the model sent, before the skill fills sizes and models
             run = loop.get("run")
             current_skill = getattr(run, "current_skill", "") if run is not None else ""
@@ -2484,10 +2490,16 @@ class LocalLlmProvider(AgentProvider):
             # After Skip, plan, quote, and a queued generation may use only the brief.
             # Refusal happens before a checklist, a quote card, or a paid queue.
             if not reject and guarded_unanswered_call(name):
-                blocked = unanswered_plan_refusal(messages, model_args, lang)
+                if malformed:
+                    raw_text = raw_args if isinstance(raw_args, str) else json.dumps(raw_args, ensure_ascii=False)
+                    blocked = unanswered_plan_refusal(messages, model_args, lang, raw=raw_text)
+                else:
+                    blocked = unanswered_plan_refusal(messages, model_args, lang)
                 if blocked:
                     reject = blocked
                     plan_blocked = True
+                    if malformed and isinstance(raw_args, str):
+                        fn["arguments"] = raw_args
             from .skill_output import is_single, single_image_skip
             base_gens = int(getattr(run, "single_image_gens", 0) or 0) if run is not None else 0
             # #979: single-image is per template (packaging eco is 1, gold is 3).
