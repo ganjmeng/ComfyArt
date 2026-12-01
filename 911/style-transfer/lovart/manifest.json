@@ -1,0 +1,90 @@
+{
+  "skill_rank": 14,
+  "skill_key": "style-transfer",
+  "lovart_skill_url": "https://www.lovart.ai/skills/pogiadDfAQ",
+  "lovart_title": "Adaptive Style Transfer Director",
+  "lovart_desc": "Analyze, transfer, and control reference styles",
+  "lovart_probe_project_url": "https://www.lovart.ai/canvas?projectId=2xn3me7qq4n4",
+  "lovart_transfer_project_url": "https://www.lovart.ai/canvas?projectId=2xn4ngpybwn4",
+  "captured_at": "2026-12-02T04:10:00+08:00",
+  "frozen_stage": "Turn 1 (0-credit no-image probe -> 50-item View image search results, 0 selected) + Turn 2 (17-credit direct single-image adaptive style transfer from style-ref-original.png onto new pour-over coffee subject + structured transfer debrief)",
+  "credits": {
+    "before_turn1_probe": 1319,
+    "after_turn1_probe": 1319,
+    "turn1_spent": 0,
+    "before_turn2_transfer": 1319,
+    "after_turn2_transfer": 1302,
+    "turn2_spent": 17,
+    "total_spent": 17
+  },
+  "probe_prompt": "帮我做一组风格迁移作品：把高反差银盐胶片慢门光影的视觉风格，迁移到一只静卧在窗台木桌上的橘猫与陶瓷手冲壶画面上。",
+  "transfer_prompt": "把这张风格参考图的视觉风格完整迁移到新主体：一台复古黄铜与磨砂黑配色的手冲咖啡壶和滤杯，放在窗边木桌上，旁边有一只陶土咖啡杯，保持纯视觉画面、不要添加任何文字。",
+  "style_ref_file": "style-ref-original.png",
+  "model": "GPT Image Sunburst",
+  "output_dimensions": "1344x2016 (2:3 vertical, matching reference orientation)",
+  "files": [
+    {
+      "file": "style-ref-original.png",
+      "bytes": 1565223,
+      "width": 864,
+      "height": 1152,
+      "sha256": "15d1991f6f50010f56fc76063b02fe774a847781b5271ceeaf220e6d7e2546e1"
+    },
+    {
+      "file": "lovart/01-skill-card.png",
+      "bytes": 800508,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "cb30bc59ee20d3147c1661ff096469b47196f5a7a0fd1a323d4c94f86011da40"
+    },
+    {
+      "file": "lovart/02-skill-card-more.png",
+      "bytes": 726272,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "5ff4da44079dd54ef44d50b2a690295f107d7c0549d2119d8ad99c362e13d826"
+    },
+    {
+      "file": "lovart/03-try-empty-project.png",
+      "bytes": 37332,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "d229ea4141a897b8e61d444fc947646a96bda94da1401ee870c5b73cdf96ce7b"
+    },
+    {
+      "file": "lovart/04-turn1-probe.png",
+      "bytes": 473833,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "15464072bc8d7fd88b3de1cc3ff41d31d10695226dba925ac2b557056a87091a"
+    },
+    {
+      "file": "lovart/05-turn1-probe-more.png",
+      "bytes": 331567,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "4632462f77d75e145339d8206f3576d1ea5062ebe717573f1e083bd274312ac4"
+    },
+    {
+      "file": "lovart/06-turn2-response.png",
+      "bytes": 1506534,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "a67c79e193775773b7b631d95fd39099a4db25e1930daaf1dc919a86f0b9f0ac"
+    },
+    {
+      "file": "lovart/07-turn2-more.png",
+      "bytes": 1489527,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "a846658c77ed067118061cc5283135f4237a3f52771bef3c51ab2234ad64a79d"
+    },
+    {
+      "file": "lovart/stage1-raw-1.png",
+      "bytes": 5394742,
+      "width": 1344,
+      "height": 2016,
+      "sha256": "6931a16e1d318a8cf6c957f47e913fb9868a55466719f2566c7f22a30e95a292"
+    }
+  ]
+}
