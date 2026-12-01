@@ -270,7 +270,8 @@ def pytest_sessionstart(session):
 # A test needs node when it carries a skipif whose reason names node / node_modules / npm / rolldown — exactly the
 # conditions node_ready() checks (the reason is how the test files express `needs_node`). When the gate sets
 # GATE_NODE_UNIT_JSON the final collection (after -k/-m deselection) is written there, so gate.sh can print the count
-# for the stage it actually selected instead of guessing from source.
+# for the stage it actually selected instead of guessing from source. Under pytest-xdist the controller does not
+# collect; workers write a private report and the controller publishes one authoritative file (see _gate_publish).
 NODE_SKIP_RE = re.compile(r"\bnode\b|node_modules|\bnpm\b|rolldown", re.IGNORECASE)
 
 
@@ -284,12 +285,105 @@ def node_unit_nodeids(items) -> list[str]:
     return out
 
 
-def pytest_collection_finish(session):
-    path = os.environ.get("GATE_NODE_UNIT_JSON")
-    if not path:
+def _gate_is_xdist_worker(config) -> bool:
+    """True inside a pytest-xdist worker. The controller does not collect under xdist 3
+    (it returns early from pytest_collection); each worker collects the full selection
+    and would otherwise race the same GATE_NODE_UNIT_JSON path."""
+    if os.environ.get("PYTEST_XDIST_WORKER"):
+        return True
+    return getattr(config, "workerinput", None) is not None
+
+
+def _gate_report(items) -> dict:
+    nodeids = node_unit_nodeids(items)
+    return {"ready": node_ready(), "total": len(nodeids), "collected": len(items), "items": nodeids}
+
+
+def _gate_atomic_write(path: str, text: str) -> None:
+    dest = Path(path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + f".{os.getpid()}.tmp")
+    tmp.write_text(text)
+    os.replace(tmp, dest)
+
+
+def _gate_emit_collected(config, n: int) -> None:
+    """One line, same shape gate.sh used to parse from `pytest --co`."""
+    if getattr(config, "_gate_collected_emitted", False):
         return
-    nodeids = node_unit_nodeids(session.items)
-    Path(path).write_text(json.dumps({"ready": node_ready(), "total": len(nodeids), "items": nodeids}))
+    config._gate_collected_emitted = True
+    line = f"{n} tests collected"
+    reporter = config.pluginmanager.getplugin("terminalreporter")
+    if reporter is not None:
+        reporter.write_line(line)
+    else:
+        sys.stdout.write(line + "\n")
+        sys.stdout.flush()
+
+
+def _gate_publish(config, items) -> None:
+    """Write the node-unit report for this process.
+
+    Single-process runs write GATE_NODE_UNIT_JSON directly. xdist workers write a private
+    sibling (`<path>.<workerid>`) and the controller copies one complete report onto the
+    shared path once collection has finished, so workers cannot clobber each other.
+    """
+    path = os.environ.get("GATE_NODE_UNIT_JSON")
+    gate = os.environ.get("GATE") == "1"
+    if not path and not gate:
+        return
+    payload = json.dumps(_gate_report(items))
+    if _gate_is_xdist_worker(config):
+        if path:
+            wid = os.environ.get("PYTEST_XDIST_WORKER") or "worker"
+            _gate_atomic_write(f"{path}.{wid}", payload)
+        return
+    if path:
+        _gate_atomic_write(path, payload)
+    if gate and not config.option.collectonly:
+        _gate_emit_collected(config, len(items))
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_collection_modifyitems(session, config, items):
+    # trylast: -k/-m deselection has already shrunk `items`. Under xdist this runs on each
+    # worker before pytest_collection_finish sends the ids to the controller.
+    _gate_publish(config, items)
+
+
+class _GateXdistReport:
+    """Controller-side publisher. Registered only when pytest-xdist's hook spec exists."""
+
+    def pytest_xdist_node_collection_finished(self, node, ids):
+        path = os.environ.get("GATE_NODE_UNIT_JSON")
+        gate = os.environ.get("GATE") == "1"
+        if not path and not gate:
+            return
+        if path:
+            src = Path(f"{path}.{node.gateway.id}")
+            if not src.is_file():
+                cands = sorted(Path(path).parent.glob(Path(path).name + ".gw*"))
+                src = cands[0] if cands else src
+            if src.is_file():
+                _gate_atomic_write(path, src.read_text())
+        if gate and not node.config.option.collectonly:
+            n = len(ids)
+            if path and Path(path).is_file():
+                try:
+                    n = int(json.loads(Path(path).read_text()).get("collected", n))
+                except (OSError, ValueError, TypeError):
+                    pass
+            _gate_emit_collected(node.config, n)
+
+
+def pytest_configure(config):
+    # Defining the xdist hook at module level breaks pytest when xdist is not installed
+    # (unknown hook). Register it only if xdist has already added the hook spec.
+    if _gate_is_xdist_worker(config):
+        return
+    if not hasattr(config.hook, "pytest_xdist_node_collection_finished"):
+        return
+    config.pluginmanager.register(_GateXdistReport(), "gate-xdist-report")
 
 
 # --- #712 no-spend: under scripts/gate.sh (GATE=1) paid keys are unset and outbound network is blocked ---
