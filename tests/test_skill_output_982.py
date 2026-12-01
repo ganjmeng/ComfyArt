@@ -97,7 +97,7 @@ VIDEO = {
     "product-tvc-advertisement-generator", "motion-poster-generator", "flash-cut-video",
     "anim-2d", "animated-poster", "logo-animation",
 }
-FOLLOW_REF = {"style-transfer", "person-swap"}
+FOLLOW_REF = {"person-swap"}
 MULTI_ASSET = {"creator-identity", "live-promo-decor"}
 TYPED = (SQUARE_1024 | TAOBAO | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS | PHONE
          | CRT | VIDEO | FOLLOW_REF | MULTI_ASSET)
@@ -189,10 +189,10 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert len(ids) == 49
     assert len(declared) == 42  # #911 multi-angle is interactive, not a static delivery row
     assert [sid for sid in ids if sid not in declared and sid != "universal-multi-angle-grid"] == PINNED_MISSING
-    assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
+    assert TYPED == set(declared) - {  # 8 existing + 3 (logo/character/style-transfer) + 32 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", LOGO, CHARACTER,
+        "packaging-design-director", LOGO, CHARACTER, "style-transfer",
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO
@@ -423,7 +423,7 @@ def _png(w: int, h: int) -> bytes:
 
 
 @pytest.mark.parametrize("sid,fallback", [
-    ("style-transfer", (1024, 1024, "1:1")),
+    ("style-transfer", None),
     ("person-swap", (1536, 2048, "3:4")),
 ])
 def test_follow_ref_skills_take_image_1_size(sid, fallback):
@@ -433,9 +433,16 @@ def test_follow_ref_skills_take_image_1_size(sid, fallback):
     assert (got["width"], got["height"], got["ratio"]) == (1536, 2048, "3:4")
     assert got["size_lock"] is True
     bare = apply_generate({"skill": sid, "prompt": "x"}, sid)
-    assert (bare["width"], bare["height"], bare["ratio"]) == fallback
+    if fallback is None:
+        # #1075: style-transfer is agent_plan + no_placeholder_quote.
+        assert "width" not in bare and "height" not in bare and "size_lock" not in bare
+    else:
+        assert (bare["width"], bare["height"], bare["ratio"]) == fallback
     hint = run_hint(sid)
-    assert "image 1" in hint
+    if sid == "style-transfer":
+        assert "skill='style-transfer'" in hint and "16:9" in hint
+    else:
+        assert "image 1" in hint
     if sid == "person-swap":
         assert "exactly 3 separate images" in hint
 
