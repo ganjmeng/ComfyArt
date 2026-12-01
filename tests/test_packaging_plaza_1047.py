@@ -831,6 +831,53 @@ def test_parenthetical_label_core_and_enumerated_description_are_refused():
     assert unanswered_plan_refusal(stored, {"prompt": _QUEUED_PROMPT, "ratio": "3:4"}, "zh")
 
 
+def test_english_card_aliases_and_slash_description_items_are_refused():
+    card = {
+        "questions": [{
+            "id": "style",
+            "prompt": "视觉与信息？",
+            "options": [
+                {"id": "A", "label": "自然手作", "description": "米白牛皮纸 / 手绘线稿插画"},
+                {"id": "B", "label": "信息", "description": "风味/冲煮/信息排版"},
+                {"id": "C", "label": "袋面", "description": "两张 3:4 袋面设计"},
+            ],
+        }],
+        "allow_skip": True,
+    }
+    stored = _delivery_history(result=_SKIP_8980)
+    stored[1]["tool_calls"][0]["function"]["arguments"] = json.dumps(card, ensure_ascii=False)
+    stored[2]["content"] = _SKIP_8980
+    kraft = {"steps": [{"text": "matte kraft-paper pouch, no ratio", "status": "pending"}]}
+    drawn = {"steps": [{"text": "a hand-drawn branch mark", "tool": "generate_image",
+                        "arguments": {"prompt": "hand-drawn"}}]}
+    image = {"prompt": "matte kraft-paper feel, a small hand-drawn mark", "skill": "packaging-design-director"}
+    assert unanswered_plan_refusal(stored, kraft, "zh")
+    assert unanswered_plan_refusal(stored, drawn, "zh")
+    assert unanswered_plan_refusal(stored, image, "zh")
+    assert unanswered_plan_refusal(stored, {"prompt": "手绘线稿插画"}, "zh")
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "风味", "status": "pending"}]}, "zh")
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "冲煮", "status": "pending"}]}, "zh")
+    assert unanswered_plan_refusal(stored, {"prompt": "冲煮"}, "zh")
+    bag = {"steps": [{"text": "按原话做栖木咖啡自立拉链袋的袋面设计", "status": "pending"}]}
+    assert unanswered_plan_refusal(stored, bag, "zh") == ""
+    assert unanswered_plan_refusal(stored, {"prompt": "栖木咖啡自立拉链袋的袋面设计"}, "zh") == ""
+    assert unanswered_plan_refusal(stored, {}, "zh") == ""
+    assert unanswered_plan_refusal(stored, {"prompt": ""}, "zh") == ""
+    # The English words are not a standing ban. They attach only when the card has the term.
+    plain = {
+        "questions": [{
+            "id": "scope",
+            "prompt": "交付？",
+            "options": [{"id": "A", "label": "正面主视觉"}],
+        }],
+        "allow_skip": True,
+    }
+    other = _delivery_history(result=_SKIP_8980)
+    other[1]["tool_calls"][0]["function"]["arguments"] = json.dumps(plain, ensure_ascii=False)
+    other[2]["content"] = _SKIP_8980
+    assert unanswered_plan_refusal(other, image, "zh") == ""
+
+
 def test_description_fragment_does_not_refuse_a_brief_only_bag_face_plan():
     stored = _delivery_history(result=_SKIP_8980)
     stored[2]["content"] = _SKIP_8980
