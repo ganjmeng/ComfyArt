@@ -153,12 +153,14 @@ def _add_flare_models(monkeypatch) -> None:
 
 async def test_fullapp_logo_default_is_four_1254_squares(app_url, mock_ws, local_agent,  # noqa: F811
                                                         ws_forward, monkeypatch, tmp_path):
+    # #1052: plaza Try opens an empty project with the skill chip in the composer (no SkillRunDialog)
+    # and runs agent-planned generation without hardcoded 4x1254 locks.
     _add_flare_models(monkeypatch)
     import test_e2e_comment_edit as ce
-    # Ratio-mode lock requires long side >= 1254; a 2k square is what flare/edit returns.
     monkeypatch.setattr(ce, "RESULT", _png(2048, 2048))
     _provider, state = local_agent
-    state["respond"] = _repeat_script(state, LOGO, 4, "logo material study")
+    state["respond"] = _still_script(state, LOGO, "brushed metal 3D logo material study",
+                                     extra={"ratio": "1:1"})
     logo = tmp_path / "logo-982.png"
     img = Image.new("RGB", (1024, 1024), (246, 246, 246))
     d = ImageDraw.Draw(img)
@@ -168,27 +170,23 @@ async def test_fullapp_logo_default_is_four_1254_squares(app_url, mock_ws, local
 
     async with pw.async_playwright() as p:
         browser, pg = await _open_skill(p, app_url, "en", LOGO, ws_forward,  # noqa: F811
-                                        dialog_ref=logo, dialog_text="brushed metal, neutral studio")
+                                        composer_name="Logo Material Explorer")
         try:
-            await _send_default(pg)
-            await _wait(lambda: len(mock_ws["submits"]) >= 4, timeout=150.0)
+            await pg.locator('[data-testid="chat-input"] input[type="file"]').set_input_files(str(logo))
+            await pg.get_by_test_id("chat-textarea").fill("brushed metal 3D material study")
+            await pg.get_by_test_id("chat-send").click()
+            await _wait(lambda: len(mock_ws["submits"]) >= 1, timeout=150.0)
             await _wait(lambda: state.get("wait"), timeout=150.0)
             gens = _gen_args(state)
-            assert len(gens) == 4, gens
-            for args in gens:
-                assert (args.get("width"), args.get("height"), args.get("ratio"), args.get("count")) == \
-                    (1254, 1254, "1:1", 1), args
-                assert args.get("size_lock") is True and args.get("skill") == LOGO
-                assert args.get("size_lock_mode") == "ratio"
+            assert len(gens) == 1, gens
+            args = gens[0]
+            assert (args.get("width"), args.get("height"), args.get("ratio"), args.get("count")) == \
+                (2048, 2048, "1:1", 1), args
+            assert args.get("size_lock") is True and args.get("skill") == LOGO
             base_refs = _refs(state.get("attached") or [])
-            assert base_refs and all(a.get("refs") == base_refs for a in gens), (base_refs, gens)
-            read = _last_tool_json(state["messages"], "output")
-            out = (read or {}).get("output") or {}
-            assert (out.get("width"), out.get("height"), out.get("ratio"), out.get("images")) == \
-                (1254, 1254, "1:1", 4), read
-            assert len(mock_ws["submits"]) == 4, mock_ws["submits"]
-            for body in (b for _m, b in mock_ws["submits"]):
-                _assert_provider_canvas(body, 1254, 1254)
+            assert base_refs and args.get("refs") == base_refs, (base_refs, args)
+            assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
+            _assert_provider_canvas(mock_ws["submits"][0][1], 2048, 2048)
         finally:
             await browser.close()
 
