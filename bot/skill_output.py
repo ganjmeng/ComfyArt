@@ -1287,7 +1287,8 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
     if sid in PRESET_PLAN_SKILLS:
         return _preset_hint(sid, preset_id, user_text)
     if row.get("agent_plan"):
-        return _agent_plan_hint(sid, row, user_text)
+        picked = user_ratio(sid, user_text) if user_text else None
+        return _agent_plan_hint(sid, row, picked)
     if sid in FOLLOW_REF_SIZES:
         # #911: the server sets width/height/ratio from image 1; the model must not pick one.
         size = "the size and ratio of image 1 (the server fills width, height and ratio; do not pass them)"
