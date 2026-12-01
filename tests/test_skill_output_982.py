@@ -259,11 +259,14 @@ def test_character_each_template_fills_and_states_its_own_canvas(pid):
 
 
 def test_character_without_a_template_uses_turnaround():
-    args = apply_generate({"skill": CHARACTER, "prompt": "a character"}, CHARACTER)
-    assert (args["width"], args["height"], args["ratio"], args["preset"]) == \
-        (*CHARACTER_EXPECTED["turnaround"][:3], "turnaround")
+    # #1054: plaza default path (no template selected) is agent-planned with no placeholder/turnaround lock.
+    bare = apply_generate({"skill": CHARACTER, "prompt": "a character"}, CHARACTER)
+    assert not bare.get("preset") and "width" not in bare and "height" not in bare and "size_lock" not in bare
+    planned = apply_generate({"skill": CHARACTER, "prompt": "a character", "ratio": "16:9"}, CHARACTER)
+    assert (planned["width"], planned["height"], planned["ratio"]) == (2048, 1152, "16:9")
+    assert not planned.get("preset")
     hint = run_hint(CHARACTER)
-    assert "template=turnaround" in hint and "skill default template" in hint
+    assert "no template selected" in hint and "quote_plan" in hint and "template=turnaround" not in hint
 
 
 @pytest.mark.parametrize("sid", sorted(SQUARE_1024))
