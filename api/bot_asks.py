@@ -22,6 +22,8 @@ _MAX_OPTIONS = 12
 # confirmation sentence. Restate the choice in the post-image completion
 # intro. Wait/no-generate prose only if the user explicitly asked to wait.
 # Do not say "continue with sensible defaults".
+# After Skip the approved plan may only restate the brief. Generic 包装图 /
+# 包装画面 does not name a delivery face.
 _SKIP_NOTE = (
     "user skipped this question; do NOT write a separate pre-generate "
     "confirmation (no Got it / 知道了 skip line before images). Immediately "
@@ -30,7 +32,11 @@ _SKIP_NOTE = (
     "quote/approval card to be confirmed first; do not skip that cost "
     "confirmation. Only if their own instructions asked you to wait or "
     "not generate yet, use the pinned wait sentences and do not generate "
-    "this turn — do not re-ask immediately"
+    "this turn — do not re-ask immediately. The approved plan may only "
+    "restate the brief subject (brand, weight, bag type, audience, tone); "
+    "generic wording such as 包装图 or 包装画面 is allowed and does not "
+    "name a delivery face, and the plan must not invent a front, back, or "
+    "scene delivery the brief did not state"
 )
 _ANSWER_NOTE = (
     "user answered; do NOT write a separate pre-generate confirmation "

@@ -497,9 +497,11 @@ def plan_reuses_unanswered(messages, args) -> bool:
     return any(token not in allowed_ratios for token in _ratio_tokens(blob))
 
 
+# Post-refusal rewrite hint. Tell the model to restate the brief. Do not list
+# near-synonym faces; the phrase matcher is not a denylist of those faces.
 _PLAN_BLOCK = {
-    "zh": "[tool error] 用户没有回答时，计划、报价和生成只能根据用户的原话，不能沿用未回答问题里的交付名称或画法，也不能写上原话里没有的比例。请按原话重写。这次调用没有执行，也没有排队。",
-    "en": "[tool error] After an unanswered question, the plan, quote, and generation may use only the user's own brief. Do not reuse that question's delivery or style wording, and do not add a ratio the brief did not state. Rewrite from the brief only. This call did not run and was not queued.",
+    "zh": "[tool error] 用户没有回答时，获批的计划、报价和生成只能复述用户原话里的主体：品牌、克重、袋型、受众、调性。「包装图」或「包装画面」这种不点明交付面的泛称可以写。不要另造原话里没有的正面、背面或场景交付，也不要把被拒绝的说法改成另一种交付面，也不能补上原话里没有的画法或比例。请只按原话重写。这次调用没有执行，也没有排队。",
+    "en": "[tool error] After an unanswered question, the approved plan, quote, and generation may only restate the brief subject: brand, weight, bag type, audience, and tone. Generic wording such as 包装图 or 包装画面 is allowed; that does not name a delivery face. Do not invent a front, back, or scene delivery the brief did not state, and do not turn a refused delivery into another delivery face. Do not add a material, drawing style, or ratio the brief did not state. Rewrite from the brief only. This call did not run and was not queued.",
 }
 
 

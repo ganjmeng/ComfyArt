@@ -878,6 +878,43 @@ def test_english_card_aliases_and_slash_description_items_are_refused():
     assert unanswered_plan_refusal(other, image, "zh") == ""
 
 
+def test_post_skip_guidance_restates_the_brief_and_allows_a_generic_picture():
+    """After Skip the model sees the tool-result note and, if a plan is refused,
+    the rewrite hint. Both say the approved plan only restates the brief.
+    包装图 / 包装画面 are generic and allowed. The hint does not name a
+    synonym face, and the matcher is not asked to refuse one."""
+    from ComfyArt.api import bot_asks
+    note = bot_asks.skip_note()
+    for word in ("brand", "weight", "bag type", "audience", "tone",
+                 "包装图", "包装画面", "delivery face", "front, back, or scene"):
+        assert word in note, word
+    assert "包装正面" not in note and "袋子正面" not in note
+
+    stored = _delivery_history(result=_SKIP_8980, plan=_PLAN_FROM_CARD)
+    stored[2]["content"] = _SKIP_8980
+    zh = unanswered_plan_refusal(stored, _PLAN_FROM_CARD, "zh")
+    en = unanswered_plan_refusal(stored, _PLAN_FROM_CARD, "en")
+    assert zh and en
+    for word in ("品牌", "克重", "袋型", "受众", "调性", "包装图", "包装画面", "交付面"):
+        assert word in zh, word
+    assert "不要另造原话里没有的正面、背面或场景交付" in zh
+    for word in ("brand", "weight", "bag type", "audience", "tone",
+                 "包装图", "包装画面", "delivery face", "front, back, or scene"):
+        assert word in en, word
+    for hint in (zh, en):
+        assert "包装正面" not in hint and "袋子正面" not in hint
+        assert "正面主视觉" not in hint
+    generic = {"steps": [{
+        "text": "按原话做栖木咖啡 250g 自立拉链袋的包装图，面向城市白领，温暖自然手作",
+        "status": "pending",
+    }]}
+    picture = {"steps": [{"text": "栖木咖啡的包装画面，温暖、自然、手作", "status": "pending"}]}
+    assert unanswered_plan_refusal(stored, generic, "zh") == ""
+    assert unanswered_plan_refusal(stored, picture, "zh") == ""
+    assert unanswered_plan_refusal(stored, {"steps": []}, "zh") == ""
+    assert unanswered_plan_refusal(stored, {}, "zh") == ""
+
+
 def test_description_fragment_does_not_refuse_a_brief_only_bag_face_plan():
     stored = _delivery_history(result=_SKIP_8980)
     stored[2]["content"] = _SKIP_8980
