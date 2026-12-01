@@ -71,8 +71,18 @@ _ASK_CHOICE_KEYS = ("questions", "options", "defaults", "recommended")
 # Keep in sync with bot/agent_loop.py. A compressed summary is not the user's brief.
 _SUMMARY_HEAD = "Earlier steps of this run (compressed):"
 _PLAN_TOOLS = ("update_plan", "quote_plan")
+# Visual generation tools that can be queued after an emptied quote. Not a skill branch.
+_GENERATION_TOOLS = (
+    "generate_image", "edit_image", "generate_video", "animate_image",
+    "style_transfer", "create_mockup", "image_to_3d",
+)
 _RATIO_TOKEN = re.compile(r"(?<![\d.])(\d{1,2})\s*[:：]\s*(\d{1,2})(?![\d.])")
 _PHRASE_SPLIT = re.compile(r"[\s+/／、，,；;：:（）()\[\]【】·・|]+")
+# Joiners between distinct option names. Whitespace and ":" stay, so a description
+# such as "两张 3:4 袋面设计" is not cut into a generic fragment like 袋面设计.
+_NAME_SPLIT = re.compile(r"\s*[+＋/／、·・|｜]\s*")
+_VARIANT = str.maketrans({"版": "面"})
+_CJK = re.compile(r"[\u3400-\u9fff]")
 # Whole option labels can be short. Pieces split out of a longer label are not,
 # so a two-character fragment does not veto an unrelated plan.
 _MIN_SEGMENT = 4
@@ -238,7 +248,13 @@ def hide_unanswered_ask_choices(messages):
 
 
 def _bare_tool(name) -> str:
-    return str(name or "").split(".")[-1]
+    name = re.sub(r"^mcp__\w+__", "", str(name or ""))
+    return name.split(".")[-1]
+
+
+def guarded_unanswered_call(name) -> bool:
+    """Plan, quote, and a later visual generation on the same path."""
+    return _bare_tool(name) in _PLAN_TOOLS or _bare_tool(name) in _GENERATION_TOOLS
 
 
 def _call_arguments(call):
@@ -282,27 +298,60 @@ def _squash(text: str) -> str:
     return _PHRASE_SPLIT.sub("", text or "")
 
 
+def _fold(text: str) -> str:
+    """Drop separators and treat 面/版 as the same character.
+
+    「背面信息版」 and 「背面信息面」 are one name. Order is handled separately.
+    """
+    return _squash(text).translate(_VARIANT)
+
+
 def _in_text(phrase: str, text: str) -> bool:
     if not phrase or not text:
         return False
     if phrase in text:
         return True
-    squashed = _squash(phrase)
-    return len(squashed) >= _MIN_SEGMENT and squashed in _squash(text)
+    folded_phrase = _fold(phrase)
+    folded_text = _fold(text)
+    if len(folded_phrase) < 2:
+        return False
+    if folded_phrase in folded_text:
+        return True
+    # 「场景/货架效果图」 and 「货架场景效果图」 use the same characters.
+    # Only a CJK name long enough to be a delivery, and only a window of that length.
+    if len(folded_phrase) < _MIN_SEGMENT or not _CJK.search(folded_phrase):
+        return False
+    n = len(folded_phrase)
+    if n > len(folded_text):
+        return False
+    target = sorted(folded_phrase)
+    for i in range(len(folded_text) - n + 1):
+        if sorted(folded_text[i:i + n]) == target:
+            return True
+    return False
 
 
 def _delivery_phrases(payload) -> list[str]:
-    """Option labels and descriptions on a card. Question stems are not delivery names."""
+    """Option labels and descriptions on a card. Question stems are not delivery names.
+
+    Labels split on + / 、 · into the names they join. A description is kept whole
+    and is not cut on spaces or ratio colons, so 「袋面设计」 inside 「两张 3:4 袋面设计」
+    is not itself a forbidden fragment.
+    """
     found = []
 
-    def add(text):
+    def add_whole(text):
         if type(text) is not str:
             return
         raw = text.strip()
-        if len(raw) < 2:
+        if len(raw) >= 2:
+            found.append(raw)
+
+    def add_label(text):
+        add_whole(text)
+        if type(text) is not str:
             return
-        found.append(raw)
-        for seg in _PHRASE_SPLIT.split(raw):
+        for seg in _NAME_SPLIT.split(text.strip()):
             seg = seg.strip()
             if len(seg) >= _MIN_SEGMENT:
                 found.append(seg)
@@ -314,10 +363,10 @@ def _delivery_phrases(payload) -> list[str]:
                 for opt in options:
                     if type(opt) is not dict:
                         continue
-                    add(opt.get("label"))
-                    add(opt.get("description"))
+                    add_label(opt.get("label"))
+                    add_whole(opt.get("description"))
                     if type(opt.get("recommended")) is str:
-                        add(opt.get("recommended"))
+                        add_label(opt.get("recommended"))
             for key, value in node.items():
                 if key == "options":
                     continue
@@ -387,8 +436,9 @@ def _string_values(value) -> str:
 
 
 def plan_reuses_unanswered(messages, args) -> bool:
-    """True when a plan or quote, after Skip or an unanswered card, reuses that
-    card's delivery names or states a ratio the user's brief did not."""
+    """True when a plan, quote, or queued generation, after Skip or an unanswered
+    card, reuses that card's delivery or style wording or states a ratio the
+    user's brief did not."""
     constraints = _unanswered_constraints(messages)
     if constraints is None:
         return False
@@ -400,13 +450,13 @@ def plan_reuses_unanswered(messages, args) -> bool:
 
 
 _PLAN_BLOCK = {
-    "zh": "[tool error] 用户没有回答时，计划和报价只能根据用户的原话，不能沿用未回答问题里的交付名称，也不能写上原话里没有的比例。请按原话重写。这次调用没有执行。",
-    "en": "[tool error] After an unanswered question, the plan and quote may use only the user's own brief. Do not reuse that question's delivery names, and do not add a ratio the brief did not state. Rewrite from the brief only. This call did not run.",
+    "zh": "[tool error] 用户没有回答时，计划、报价和生成只能根据用户的原话，不能沿用未回答问题里的交付名称或画法，也不能写上原话里没有的比例。请按原话重写。这次调用没有执行，也没有排队。",
+    "en": "[tool error] After an unanswered question, the plan, quote, and generation may use only the user's own brief. Do not reuse that question's delivery or style wording, and do not add a ratio the brief did not state. Rewrite from the brief only. This call did not run and was not queued.",
 }
 
 
 def unanswered_plan_refusal(messages, args, lang: str = "en") -> str:
-    """Refusal for update_plan / quote_plan. Empty when the call may run.
+    """Refusal for a plan, quote, or queued generation. Empty when the call may run.
     The text does not repeat the card's names or ratios."""
     if not plan_reuses_unanswered(messages, args):
         return ""
@@ -446,15 +496,16 @@ def _redact_content(content, phrases, allowed_ratios):
     return content
 
 
-def _blank_plan_call(call):
+def _blank_guarded_call(call, bare: str):
+    payload = '{"steps":[]}' if bare in _PLAN_TOOLS else "{}"
     out = dict(call)
     function = out.get("function")
     if type(function) is dict:
         new_fn = dict(function)
-        new_fn["arguments"] = '{"steps":[]}'
+        new_fn["arguments"] = payload
         out["function"] = new_fn
     else:
-        out["arguments"] = '{"steps":[]}'
+        out["arguments"] = payload
     return out
 
 
@@ -475,7 +526,7 @@ def _message_has_unanswered_ask(message, results) -> bool:
 def shield_unanswered_plan(messages):
     """Request copy after Skip or unanswered: the card's delivery names, and
     ratios the brief did not state, must not remain in that turn's free text
-    or in a later update_plan / quote_plan.
+    or in a later update_plan / quote_plan / visual generation.
 
     Stored history is not rewritten. ask_user arguments stay for
     hide_unanswered_ask_choices. An answered card and an open card are left
@@ -515,7 +566,7 @@ def shield_unanswered_plan(messages):
             new_calls = []
             calls_changed = False
             for call in calls:
-                if type(call) is not dict or _bare_tool(_tool_name(call)) not in _PLAN_TOOLS:
+                if type(call) is not dict or not guarded_unanswered_call(_tool_name(call)):
                     new_calls.append(call)
                     continue
                 blob = _string_values(_call_arguments(call))
@@ -523,7 +574,7 @@ def shield_unanswered_plan(messages):
                     raw = call.get("function") if type(call.get("function")) is dict else call
                     blob = str((raw or {}).get("arguments") or "")
                 if plan_reuses_unanswered(messages, blob):
-                    new_calls.append(_blank_plan_call(call))
+                    new_calls.append(_blank_guarded_call(call, _bare_tool(_tool_name(call))))
                     calls_changed = True
                 else:
                     new_calls.append(call)

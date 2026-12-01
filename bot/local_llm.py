@@ -18,6 +18,7 @@ from . import lms
 from .assistant_history import (
     assistant_history_message,
     hide_unanswered_ask_choices,
+    guarded_unanswered_call,
     shield_unanswered_plan,
     unanswered_plan_refusal,
 )
@@ -2480,9 +2481,9 @@ class LocalLlmProvider(AgentProvider):
             if not _known_tool(name):
                 from .run_budget import unknown_tool_message
                 reject = "[tool error] " + unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang)
-            # After Skip, update_plan / quote_plan may use only the brief. Refusal
-            # happens before any plan checklist or quote card is emitted.
-            if not reject and _tool_base(name) in ("update_plan", QUOTE_TOOL):
+            # After Skip, plan, quote, and a queued generation may use only the brief.
+            # Refusal happens before a checklist, a quote card, or a paid queue.
+            if not reject and guarded_unanswered_call(name):
                 blocked = unanswered_plan_refusal(messages, model_args, lang)
                 if blocked:
                     reject = blocked

@@ -695,11 +695,113 @@ def test_summary_of_a_skipped_ask_does_not_keep_a_later_plan_that_copied_the_car
 def test_dispatch_refuses_the_plan_before_emitting_a_checklist_or_quote_card():
     text = (ROOT / "bot/local_llm.py").read_text(encoding="utf-8")
     assert "unanswered_plan_refusal" in text
-    start = text.index('if not reject and _tool_base(name) in ("update_plan", QUOTE_TOOL):')
-    window = text[start:start + 900]
+    assert "guarded_unanswered_call" in text
+    start = text.index("if not reject and guarded_unanswered_call(name):")
+    window = text[start:start + 700]
     assert "plan_blocked = True" in window
     hold = text.index('elif any(it.get("plan_blocked") for it in parsed):')
     assert 'decision = "hold"' in text[hold:hold + 400]
     blocked = text.index('if it.get("plan_blocked"):')
     branch = text[blocked:text.index("else:", blocked)]
     assert "_emit_result" not in branch
+
+
+_QUEUED_PROMPT = (
+    'Product packaging design render: a stand-up coffee bean pouch with a zip-lock top, '
+    'matte kraft-paper feel with a warm natural handmade look. Front of the pouch: '
+    'a small hand-drawn tree-branch mark above the brand name "栖木咖啡".'
+)
+
+
+def test_skip_refuses_generate_image_that_reuses_an_unanswered_ratio_or_option_wording():
+    from ComfyArt.bot.assistant_history import guarded_unanswered_call
+    stored = _delivery_history(result=_SKIP_8980)
+    stored[2]["content"] = _SKIP_8980
+    assert guarded_unanswered_call("generate_image")
+    assert guarded_unanswered_call("edit_image")
+    assert not guarded_unanswered_call("ask_user")
+    ratio_call = {"prompt": _QUEUED_PROMPT, "ratio": "3:4", "skill": "packaging-design-director"}
+    wording_call = {"prompt": "自立拉链袋，米白牛皮纸，手绘线稿插画", "skill": "packaging-design-director"}
+    # The live card's option A is the style line; a sibling edit must not bypass either.
+    style = {
+        "questions": [{
+            "id": "style",
+            "prompt": "视觉方向？",
+            "options": [
+                {"id": "A", "label": "自然手作 · 米白牛皮纸 / 手绘线稿插画", "recommended": True},
+                {"id": "D", "label": "侧面/细节特写（3:4）"},
+            ],
+        }],
+        "allow_skip": True,
+    }
+    styled = _delivery_history(result=_SKIP_8980)
+    styled[1]["tool_calls"][0]["function"]["arguments"] = json.dumps(style, ensure_ascii=False)
+    styled[2]["content"] = _SKIP_8980
+    assert unanswered_plan_refusal(stored, ratio_call, "zh")
+    assert unanswered_plan_refusal(styled, wording_call, "zh")
+    assert unanswered_plan_refusal(styled, {"prompt": "细节", "ratio": "3:4"}, "zh")
+    assert unanswered_plan_refusal(styled, {
+        "prompt": "栖木咖啡 自立拉链袋 温暖 自然 手作",
+    }, "zh") == ""
+    note = unanswered_plan_refusal(styled, wording_call, "zh")
+    for leak in ("米白牛皮纸", "手绘", "kraft", "3:4"):
+        assert leak not in note
+    # Request copy must not keep the queued prompt for the next turn. Stored args stay.
+    queued = _delivery_history(result=_SKIP_8980)
+    queued[2]["content"] = _SKIP_8980
+    queued.append({"role": "assistant", "content": None, "tool_calls": [{
+        "id": "g1", "type": "function",
+        "function": {"name": "generate_image", "arguments": json.dumps(ratio_call, ensure_ascii=False)},
+    }]})
+    shown = shield_unanswered_plan(queued)
+    assert shown[-1]["tool_calls"][0]["id"] == "g1"
+    assert json.loads(shown[-1]["tool_calls"][0]["function"]["arguments"]) == {}
+    assert "kraft-paper" in queued[-1]["tool_calls"][0]["function"]["arguments"]
+    assert queued[-1]["tool_calls"][0]["id"] == "g1"
+
+
+def test_face_and_shelf_synonyms_are_refused_without_a_ratio():
+    card = {
+        "questions": [{
+            "id": "scope",
+            "prompt": "交付哪些？",
+            "options": [
+                {"id": "A", "label": "正面主视觉 + 背面信息面"},
+                {"id": "B", "label": "货架场景效果图"},
+            ],
+        }],
+        "allow_skip": True,
+    }
+    stored = _delivery_history(result=_SKIP_8980)
+    stored[1]["tool_calls"][0]["function"]["arguments"] = json.dumps(card, ensure_ascii=False)
+    stored[2]["content"] = _SKIP_8980
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "背面信息版", "status": "pending"}]}, "zh")
+    assert unanswered_plan_refusal(stored, {"prompt": "只写背面信息版"}, "zh")
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "场景/货架效果图", "status": "pending"}]}, "zh")
+    assert unanswered_plan_refusal(stored, {"prompt": "场景/货架效果图"}, "zh")
+    # The other order is the same name.
+    flipped = {
+        "questions": [{
+            "id": "scope",
+            "prompt": "交付哪些？",
+            "options": [{"id": "B", "label": "场景/货架效果图"}],
+        }],
+        "allow_skip": True,
+    }
+    other = _delivery_history(result=_SKIP_8980)
+    other[1]["tool_calls"][0]["function"]["arguments"] = json.dumps(flipped, ensure_ascii=False)
+    other[2]["content"] = _SKIP_8980
+    assert unanswered_plan_refusal(other, {"steps": [{"text": "货架场景效果图", "status": "pending"}]}, "zh")
+
+
+def test_description_fragment_does_not_refuse_a_brief_only_bag_face_plan():
+    stored = _delivery_history(result=_SKIP_8980)
+    stored[2]["content"] = _SKIP_8980
+    brief_plan = {"steps": [{
+        "text": "按栖木咖啡的原话做自立拉链袋的袋面设计，温暖、自然、手作",
+        "status": "pending",
+    }]}
+    brief_image = {"prompt": "栖木咖啡自立拉链袋的袋面，温暖自然手作，无现成素材"}
+    assert unanswered_plan_refusal(stored, brief_plan, "zh") == ""
+    assert unanswered_plan_refusal(stored, brief_image, "zh") == ""
+    assert unanswered_plan_refusal(stored, _PLAN_FROM_BRIEF, "zh") == ""
