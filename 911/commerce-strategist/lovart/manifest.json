@@ -1,0 +1,78 @@
+{
+  "skill_rank": 17,
+  "skill_key": "commerce-strategist",
+  "lovart_skill_id": "pwfbX8ld0k",
+  "lovart_skill_url": "https://www.lovart.ai/skills/pwfbX8ld0k",
+  "lovart_project_url": "https://www.lovart.ai/canvas?projectId=2xnnecmeplog",
+  "captured_at": "2026-12-02T07:43:00+08:00",
+  "credits": {
+    "before": 1236,
+    "after": 1221,
+    "turn1_spent": 0,
+    "turn2_spent": 15,
+    "total_spent": 15,
+    "cap": 45
+  },
+  "turn1_behavior": "0_credit_category_and_market_lock_plus_5_routes_A_to_E_plus_3_question_zero_preselect_card",
+  "turn2_answers": "A / A / A (Route A suspended insulation + 1 Product Lock anchor first + single final per route)",
+  "turn2_behavior": "single_2048x2048_product_lock_anchor_plus_5point_selfcheck_plus_anchor_confirm_card_with_thumbnail",
+  "model_shown": "GPT Image 2",
+  "output_spec": "1:1 square / 2048x2048 PNG / 1 Product Lock anchor",
+  "locked_prompt": "请为原创品牌「MORA Atelier」的手工双层隔热高硼硅玻璃手冲分享壶套装（450ml，琥珀灰渐变杯身 + 可拆卸胡桃木隔热环，定价 ¥268）制定电商视觉策略：面向 25–38 岁注重居家仪式感的咖啡爱好者，主攻天猫旗舰店与小红书电商转化；核心卖点为双层防烫悬空视觉、手工吹制断水不滴漏壶嘴与胡桃木防滑环，目前无现成产品图。请先给出你的电商视觉策划与下一步方案。",
+  "files": {
+    "01-skill-card.png": {
+      "bytes": 320089,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "7c8f61958cf96be7c6860304ab9a74272c63c9c4a3590e85a9464d0ca52e8b39"
+    },
+    "02-skill-card-more.png": {
+      "bytes": 352308,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "1c67c16121075057167709eec7c08804ce1db07315f94c65496db21e48bf7cfc"
+    },
+    "03-try-empty-project.png": {
+      "bytes": 40248,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "1a9c725c466d22cbf073089a57d670e3bf99319129c4bb9887703fb63e5f4424"
+    },
+    "04-turn1-response.png": {
+      "bytes": 120759,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "6e093c516b8ed725008d973a269869def50ab739a7759c21a51f3d7286ef1747"
+    },
+    "05-turn1-more.png": {
+      "bytes": 166655,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "aa58259fafaab4dfe3bb78003df3c327317d3b5a4c31c105d90f890466fb7b4a"
+    },
+    "05b-turn1-bottom.png": {
+      "bytes": 166971,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "51c9dd84e7ebd5b2e79ead9e0cee052e9b6a469ca834c45f360b0782fdf70c78"
+    },
+    "06-turn2-anchor-and-chat.png": {
+      "bytes": 666901,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "5a03869e5fa537aa8604b5891c5d6acef82bf267e14c0a02bda80283ceb69a0c"
+    },
+    "07-turn2-followup-card.png": {
+      "bytes": 673384,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "fd264191599aae3da9968d9f74906fdb11e2af5f3df6246fb5dc671c588abf6d"
+    },
+    "stage1-raw-1.png": {
+      "bytes": 4746443,
+      "width": 2048,
+      "height": 2048,
+      "sha256": "e7860c62c074f66f37698b6daad22b3330f6ecde2e59ab4d68bc53c7371da0ac"
+    }
+  }
+}
