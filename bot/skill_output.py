@@ -154,9 +154,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "naive-illustration": _out(1024, 1024, "1:1", 1,
         ("naive-illustration", "稚拙手绘插画", "Naive Illustration"),
         refs="uploaded refs"),
-    "commerce-strategist": _out(1024, 1024, "1:1", 1,
-        ("commerce-strategist", "电商视觉策略师", "Commerce Visual Strategist"),
-        refs="optional ref assets"),
     "promo-ecommerce": _out(1024, 1024, "1:1", 1,
         ("promo-ecommerce", "电商促销主视觉", "E-commerce Promo Key Visual"),
         refs="product image"),
@@ -326,6 +323,19 @@ OUTPUTS: dict[str, dict] = {
     # Lovart's measured 1254×1254 (product confirmed 2K). Dead presets are gone
     # (#981). Ratio-locked because flare/edit cannot hit exact 1254 pixels.
     # #1052: agent-planned plaza default path (no hardcoded 4x1254 lock or fixed material list).
+    # #1081: plaza default path (two-stage strategy lock + single-image Product Lock anchor,
+    # agent_plan + no_template_default + no_placeholder_quote + always_confirm).
+    "commerce-strategist": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "optional ref assets",
+        "names": ("commerce-strategist", "电商视觉策略师", "Commerce Visual Strategist"),
+    },
     "logo-material-explorer": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,

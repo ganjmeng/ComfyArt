@@ -121,8 +121,9 @@ def test_dialog_agent_handoff_and_social_fashion_ugc_regression():
     assert "ugc-feed" in presets and "ugc-story" in presets
     assert "Fashion UGC" in social or "fashion UGC" in social.lower()
     assert "candid" in social.lower() or "off-duty" in social.lower()
-    # commerce-strategist text-required path for e2e dialog→Agent
-    assert "sellPoints" in _entries()["commerce-strategist"]
+    # #1081: commerce-strategist uses REF_CARD_INPUTS_687 + plazaComposerDefault: true
+    assert "REF_CARD_INPUTS_687" in _entries()["commerce-strategist"]
+    assert "plazaComposerDefault: true" in _entries()["commerce-strategist"]
 
 
 def test_no_lovart_string_in_src_skills():
