@@ -11,7 +11,7 @@ from bot.skill_output import (
     USER_RATIOS,
     apply_generate,
     run_hint,
-    skill_output_for_prompt,
+    agent_visible_output,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,7 +50,7 @@ def test_poster_agent_plan_contract_and_ratios():
     assert "2:3" in USER_RATIOS[SID]
 
     # Prompt-facing output contract stays ratio-neutral without a template.
-    out = skill_output_for_prompt(SID)
+    out = agent_visible_output(row)
     assert out is not None and out.get("agent_plan") is True
     assert "ratio" not in out
 
