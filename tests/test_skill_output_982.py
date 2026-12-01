@@ -199,32 +199,34 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
 
 
 def test_logo_default_is_four_1254_square_material_studies():
-    assert LOGO_MATERIAL_SIZE_982 == 1254
-    assert (OUTPUTS[LOGO]["width"], OUTPUTS[LOGO]["height"],
-            OUTPUTS[LOGO]["ratio"], OUTPUTS[LOGO]["images"]) == LOGO_SIZE
-    assert OUTPUTS[LOGO]["names"] == (LOGO, "徽标材质探索器", "Logo Material Explorer")
-    assert tuple(OUTPUTS[LOGO]["materials"]) == LOGO_MATERIALS_982
-    assert OUTPUTS[LOGO]["lock"] == "ratio"
-    # Per-call count stays 1; four calls make the set. 1254 selects the 2k tier.
+    # #1052: logo-material-explorer moved to agent_plan + no_placeholder_quote + always_confirm
+    # (no hardcoded 4x1254 lock or fixed 4-material list).
+    row = OUTPUTS[LOGO]
+    assert row["agent_plan"] is True
+    assert row["no_placeholder_quote"] is True
+    assert row["always_confirm"] is True
+    assert row["confirm_ttl_s"] == 600
+    assert "materials" not in row and "lock" not in row
+    assert row["names"] == (LOGO, "标志材质探索器", "徽标材质探索器", "Logo Material Explorer")
+    assert (row["width"], row["height"], row["ratio"], row["images"]) == (2048, 2048, "1:1", 1)
+    # Explicit ratio maps through ratio_pixels and preserves refs; missing ratio stays placeholder-free.
     args = apply_generate({"skill": LOGO, "prompt": "brushed metal logo",
-                           "refs": ["shape:logo"], "count": 1}, LOGO)
-    assert (args["width"], args["height"], args["ratio"], args["count"]) == (
-        LOGO_MATERIAL_SIZE_982, LOGO_MATERIAL_SIZE_982, "1:1", 1)
+                           "refs": ["shape:logo"], "ratio": "1:1", "count": 1}, LOGO)
+    assert (args["width"], args["height"], args["ratio"], args["count"]) == (2048, 2048, "1:1", 1)
     assert args["size_lock"] is True and args["skill"] == LOGO
-    assert args["size_lock_mode"] == "ratio"
+    assert "size_lock_mode" not in args
     assert args["refs"] == ["shape:logo"]
     again = apply_generate(dict(args))
-    assert (again["width"], again["height"], again["ratio"], again["count"]) == (
-        LOGO_MATERIAL_SIZE_982, LOGO_MATERIAL_SIZE_982, "1:1", 1)
+    assert (again["width"], again["height"], again["ratio"], again["count"]) == (2048, 2048, "1:1", 1)
+    bare = apply_generate({"skill": LOGO, "prompt": "logo study", "refs": ["shape:logo"]}, LOGO)
+    assert "width" not in bare and "height" not in bare and "size_lock" not in bare
     hint = run_hint("Logo Material Explorer")
     assert "exactly once" not in hint
-    assert f"width={LOGO_MATERIAL_SIZE_982} height={LOGO_MATERIAL_SIZE_982} ratio=1:1" in hint
+    assert "1254" not in hint and "exactly 4 separate images" not in hint
     assert "skill='logo-material-explorer'" in hint and "count=1" in hint
-    assert "exactly 4 separate images" in hint
-    for mat in LOGO_MATERIALS_982:
-        assert mat in hint
+    assert "16:9" in hint and "1:1" in hint
     assert is_single(LOGO) is False
-    assert accepted_image_counts(LOGO) == (4, 4)
+    assert accepted_image_counts(LOGO) is None
     assert single_image_skip("generate_image", LOGO, "en", 1) is None
 
 

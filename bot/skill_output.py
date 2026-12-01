@@ -325,10 +325,15 @@ OUTPUTS: dict[str, dict] = {
     # #996 / #982: 4 separate 1:1 material studies of the same uploaded logo at
     # Lovart's measured 1254×1254 (product confirmed 2K). Dead presets are gone
     # (#981). Ratio-locked because flare/edit cannot hit exact 1254 pixels.
+    # #1052: agent-planned plaza default path (no hardcoded 4x1254 lock or fixed material list).
     "logo-material-explorer": {
-        "width": LOGO_MATERIAL_SIZE_982, "height": LOGO_MATERIAL_SIZE_982, "ratio": "1:1",
-        "images": 4, "lock": RATIO_LOCK, "materials": LOGO_MATERIALS_982,
-        "names": ("logo-material-explorer", "徽标材质探索器", "Logo Material Explorer"),
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("logo-material-explorer", "标志材质探索器", "徽标材质探索器", "Logo Material Explorer"),
     },
     # #982: eight templates, eight plans (collection entry).
     # #1054: no template selected is the plaza default path (agent_plan + no_placeholder_quote + always_confirm).
@@ -1288,6 +1293,9 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
         return _video_hint(sid, row)
     if sid in PRESET_PLAN_SKILLS:
         return _preset_hint(sid, preset_id, user_text)
+    if row.get("agent_plan"):
+        picked = user_ratio(sid, user_text) if user_text else None
+        return _agent_plan_hint(sid, row, picked)
     if sid in FOLLOW_REF_SIZES:
         # #911: the server sets width/height/ratio from image 1; the model must not pick one.
         size = "the size and ratio of image 1 (the server fills width, height and ratio; do not pass them)"
@@ -1314,16 +1322,6 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
             f"Deliver {lo} poster when the brief is clear, or {hi} distinct art directions when it is open. "
             f"Either count is valid; do not treat {hi} as a failure. "
             "Do not call list_models, expand_image, or create_frame. Do not outpaint."
-            + refs
-        )
-    if sid == "logo-material-explorer":
-        mats = ", ".join(row["materials"])
-        return (
-            f"Output lock: deliver exactly {int(row['images'])} separate images, each {size}, count=1, "
-            f"skill={sid!r}. Call generate_image {int(row['images'])} times, one material per call "
-            f"(default: {mats}; materials named in Additional Details replace these), with a different "
-            "prompt each time. Pass the uploaded logo shape id in refs (ref_modes content) on every call; "
-            "keep the mark geometry identical. Never merge the materials into one grid. Do not use another size."
             + refs
         )
     if sid == "taobao-product":
