@@ -78,9 +78,10 @@ def test_agent_plan_contract_and_agent_visible_output():
     assert brief not in hint_brief
     assert "The user named ratio" not in hint_brief
 
-    # user_text with an explicit ratio picks only that ratio token
+    # user_text with a ratio mention also never injects raw prose into ratio=...
     hint_ratio = run_hint("Meta广告创意", user_text="请出 4:5 Feed 主视觉")
-    assert "ratio=4:5" in hint_ratio
+    assert "请出" not in hint_ratio
+    assert "4:5" in hint_ratio
 
 
 def test_apply_generate_anchor_moodboard_master_and_no_placeholder():
