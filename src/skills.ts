@@ -561,7 +561,7 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
   'crt-interface': { width: 2048, height: 1536, ratio: '4:3', images: 1, refs: 'uploaded refs' },
   'product-tvc-advertisement-generator': { width: 2048, height: 1152, ratio: '16:9', images: 1, refs: 'product image (always pass it)', media: 'video' },
   'motion-poster-generator': { width: 1536, height: 2048, ratio: '3:4', images: 1, refs: 'source_image (the static artwork)', media: 'video', provisional: 'still ratio pending visual review; current 3:4' },
-  'flash-cut-video': { width: 2048, height: 1152, ratio: '16:9', images: 1, refs: 'landscape 16:9 screenshot', media: 'video' },
+  'flash-cut-video': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'landscape 16:9 screenshot', media: 'video' },
   'anim-2d': { width: 2048, height: 1152, ratio: '16:9', images: 1, refs: 'primary visual', media: 'video', provisional: 'still ratio pending visual review; current 16:9' },
   'animated-poster': { width: 1536, height: 2048, ratio: '3:4', images: 1, refs: 'source artwork', media: 'video', provisional: 'still ratio pending visual review; current 3:4' },
   'logo-animation': { width: 2048, height: 1152, ratio: '16:9', images: 1, refs: 'logo image (image 1)', media: 'video', provisional: 'still ratio pending visual review; current 16:9' },

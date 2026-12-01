@@ -101,3 +101,12 @@ def test_flash_cut_backend_agent_plan_contract_and_zero_model_pin():
     # Zero per-skill model pin in api/auto_models.json.
     auto_models = (ROOT / "api" / "auto_models.json").read_text(encoding="utf-8")
     assert SID not in auto_models
+
+    # Frontend SKILL_OUTPUT['flash-cut-video'] stays synced with backend agent_plan contract.
+    skills_ts = (ROOT / "src" / "skills.ts").read_text(encoding="utf-8")
+    m_out = re.search(r"'flash-cut-video':\s*\{[^\n]+\}", skills_ts)
+    assert m_out, "SKILL_OUTPUT['flash-cut-video'] not found"
+    row_ts = m_out.group(0)
+    assert "agent_plan: true" in row_ts
+    assert "no_placeholder_quote: true" in row_ts
+    assert "ratio_pixels: AGENT_PLAN_RATIO_PIXELS" in row_ts
