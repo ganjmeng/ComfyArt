@@ -131,3 +131,44 @@ async def test_offline_quote_plan():
     assert q is not None and q.ask is True
     assert len(q.lines) == 1
     assert q.total == 0.09
+
+
+def test_stage1_serial_anchor_and_mandatory_direction_picker_gate():
+    """#1058 rework: anchor must precede direction board (serial, never parallel),
+    and direction board delivery must stop at ask_user before Stage 2 quote_plan."""
+    import re
+    ts = (ROOT / "src/skills.ts").read_text(encoding="utf-8")
+    m = re.search(r"id:\s*'meta-ads-creative-director'.*?instructions:\s*'((?:\\.|[^'])*)'", ts, re.S)
+    assert m, "missing meta-ads-creative-director instructions"
+    low = m.group(1).lower()
+    assert "never generate the product anchor and the direction board in the same parallel batch" in low
+    assert "wait for generation to finish and obtain its canvas shape id before planning the direction board" in low
+    assert "passing the product anchor shape id in refs" in low
+    assert "stop after the direction board delivers" in low
+    assert "never emit a stage 2 quote_plan in the same turn as the direction board" in low
+
+
+def test_photorealistic_product_anchor_not_hijacked_by_recraft_logo_route():
+    """#1058 P1: photorealistic studio product photo mentioning a subtle brand logo must
+    stay on the general photorealistic text_to_image route, while real logo tasks still use recraft-v3."""
+    from ComfyArt.api import auto_models
+    from ComfyArt.api.wavespeed import load_config
+
+    cfg = load_config()
+    anchor_prompt = (
+        "Photorealistic commercial studio product photography of a matte mist-blue stainless steel "
+        "portable cold-brew coffee tumbler with subtle AEROBREW logo printed on the lower body, "
+        "soft studio lighting, neutral backdrop."
+    )
+    choice = auto_models.choose("text_to_image", anchor_prompt, None, cfg)
+    assert choice["model"] != "recraft-ai/recraft-v3", choice
+    assert choice["category"] != "logo", choice
+
+    zh_anchor = "棚拍产品实拍图：磨砂雾蓝不锈钢便携冷萃咖啡杯，杯身底部印有极简 AEROBREW 品牌logo，干净浅灰棚拍光影"
+    choice_zh = auto_models.choose("text_to_image", zh_anchor, None, cfg)
+    assert choice_zh["model"] != "recraft-ai/recraft-v3", choice_zh
+    assert choice_zh["category"] != "logo", choice_zh
+
+    real_logo = auto_models.choose("text_to_image", "Minimal logo for a tea brand", None, cfg)
+    assert real_logo["model"] == "recraft-ai/recraft-v3", real_logo
+    assert real_logo["category"] == "logo", real_logo
