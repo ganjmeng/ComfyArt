@@ -256,8 +256,8 @@
       "source": "reference",
       "kind": "template",
       "title": {
-        "zh": "真人角色设定与参考板",
-        "en": "Realistic Human Character Design & Reference Sheets"
+        "zh": "角色设定表",
+        "en": "Character Sheet Design"
       },
       "assetDir": "character",
       "templates": [
@@ -636,7 +636,7 @@
       "source": "reference",
       "kind": "example",
       "title": {
-        "zh": "徽标材质探索器",
+        "zh": "标志材质探索器",
         "en": "Logo Material Explorer"
       },
       "assetDir": "logo-material",
