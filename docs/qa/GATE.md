@@ -37,6 +37,7 @@ Fixed listeners are a serial bucket (`-n` omitted), ahead of either pool:
 - `tests/test_ui_controls_batch.py` serves Vite on **5210** (`tests/js/confirm-fixture.vite.ts`, `strictPort`).
 - `tests/test_svg826_canvas_tip.py` serves Vite on **8766**.
 - **5174** (`tests/js/provider-admin/vite.config.ts`) is included in the same list; no current test binds it.
+- `tests/test_e2e_auto_chain_707.py` drives the live page through `submit_command`'s 20s budget. It passes alone and times out when a second Chromium is running, so it stays in the serial bucket.
 
 Shared output paths checked for cross-file collisions: `docs/qa/707-local-canvas/` (`test_e2e_skill_canvas_707.py` only), `.tmp-svg826-public/` (the 8766 file, also serial), `tmp-940-shots/` (`test_user_bubble_chips_940.py` only, distinct filenames, one worker via `loadfile`). `docs/design/640/78/gold/before-after/cover.webp` is read by two tests, not written.
 

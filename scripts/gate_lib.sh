@@ -200,6 +200,18 @@ gate_list_port_files() {
   done
 }
 
+# Live-page tests that must finish inside mcp_commands' 20s command budget.
+# test_e2e_auto_chain_707.py passes in a few seconds alone and misses that budget when a
+# second headless Chromium is on the same host, so the gate runs it in the serial bucket.
+gate_list_quiet_browser_files() {
+  local dir=${1:?} name f
+  [ -d "$dir" ] || return 0
+  for name in test_e2e_auto_chain_707.py; do
+    f="$dir/$name"
+    [ -f "$f" ] && printf '%s\n' "$f"
+  done
+}
+
 # test_*.py files that reference playwright (Chromium). Routed off the wide unit worker pool.
 gate_list_playwright_files() {
   local dir=${1:?} f

@@ -449,6 +449,13 @@ def test_port_and_playwright_classification(tmp_path):
     assert "test_pure.py" not in names and "test_prefix.py" not in names
 
 
+def test_quiet_browser_file_is_serial():
+    out = _run("gate_list_quiet_browser_files", str(ROOT / "tests")).stdout.split()
+    assert [Path(p).name for p in out] == ["test_e2e_auto_chain_707.py"]
+    missing = _run("gate_list_quiet_browser_files", str(ROOT / "tests" / "nope"))
+    assert missing.returncode == 0 and missing.stdout == ""
+
+
 def test_repo_fixed_port_and_shared_path_audit():
     """9392 is the manual mock server, not a pytest file. The strictPort fixtures are one file each.
     Shared screenshot dirs the gate must not split across workers are single-owner; --dist loadfile

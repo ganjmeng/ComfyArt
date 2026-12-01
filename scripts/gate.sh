@@ -125,7 +125,7 @@ stage() { # name, -k expr  (#712: every stage also drops @pytest.mark.gate_skip 
     while IFS= read -r f; do
       [ -n "$f" ] || continue
       serial_set["$f"]=1
-    done < <(gate_list_port_files tests $SERIAL_PORTS)
+    done < <(gate_list_port_files tests $SERIAL_PORTS; gate_list_quiet_browser_files tests)
     local -a pw_files=() serial_files=() ignores=()
     # UNIT only: Playwright files must not ride the wide pool (that would be 4 Chromiums).
     if [ "$n" = UNIT ]; then
