@@ -81,6 +81,9 @@ _PHRASE_SPLIT = re.compile(r"[\s+/／、，,；;：:（）()\[\]【】·・|]+")
 # Joiners between distinct option names. Whitespace and ":" stay, so a description
 # such as "两张 3:4 袋面设计" is not cut into a generic fragment like 袋面设计.
 _NAME_SPLIT = re.compile(r"\s*[+＋/／、·・|｜]\s*")
+# Enumerated description items. Spaces and ratio colons are not splitters.
+_ENUM_SPLIT = re.compile(r"\s*[、，,]\s*")
+_PAREN = re.compile(r"（[^）]*）|\([^)]*\)")
 _VARIANT = str.maketrans({"版": "面"})
 _CJK = re.compile(r"[\u3400-\u9fff]")
 # Whole option labels can be short. Pieces split out of a longer label are not,
@@ -334,9 +337,11 @@ def _in_text(phrase: str, text: str) -> bool:
 def _delivery_phrases(payload) -> list[str]:
     """Option labels and descriptions on a card. Question stems are not delivery names.
 
-    Labels split on + / 、 · into the names they join. A description is kept whole
-    and is not cut on spaces or ratio colons, so 「袋面设计」 inside 「两张 3:4 袋面设计」
-    is not itself a forbidden fragment.
+    A parenthetical annotation is peeled off a label, so 「背面信息版（标签/说明）」
+    also yields the core name. Labels then split on + / 、 ·. A description is
+    not cut on spaces or ratio colons. Items it lists with 、 or a comma are
+    kept, so 「冲煮建议」 is visible inside 「风味描述、冲煮建议」, while 「袋面设计」
+    inside 「两张 3:4 袋面设计」 is not its own fragment.
     """
     found = []
 
@@ -347,12 +352,30 @@ def _delivery_phrases(payload) -> list[str]:
         if len(raw) >= 2:
             found.append(raw)
 
-    def add_label(text):
+    def add_core(text):
+        if type(text) is not str:
+            return
+        raw = text.strip()
+        if len(raw) < 2:
+            return
+        found.append(raw)
+        core = _PAREN.sub("", raw).strip()
+        if len(core) >= _MIN_SEGMENT:
+            found.append(core)
+        for seg in _NAME_SPLIT.split(core or raw):
+            seg = seg.strip()
+            if len(seg) >= _MIN_SEGMENT:
+                found.append(seg)
+
+    def add_description(text):
         add_whole(text)
         if type(text) is not str:
             return
-        for seg in _NAME_SPLIT.split(text.strip()):
-            seg = seg.strip()
+        parts = _ENUM_SPLIT.split(text.strip())
+        if len(parts) < 2:
+            return
+        for seg in parts:
+            seg = _PAREN.sub("", seg).strip()
             if len(seg) >= _MIN_SEGMENT:
                 found.append(seg)
 
@@ -363,10 +386,10 @@ def _delivery_phrases(payload) -> list[str]:
                 for opt in options:
                     if type(opt) is not dict:
                         continue
-                    add_label(opt.get("label"))
-                    add_whole(opt.get("description"))
+                    add_core(opt.get("label"))
+                    add_description(opt.get("description"))
                     if type(opt.get("recommended")) is str:
-                        add_label(opt.get("recommended"))
+                        add_core(opt.get("recommended"))
             for key, value in node.items():
                 if key == "options":
                     continue
