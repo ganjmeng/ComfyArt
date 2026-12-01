@@ -50,8 +50,15 @@ async def _check(pg, sid, lang):
         await back_to_skills_wall(pg)
         return None
     elif sid == "cover-design-director":
-        from tests.packaging_plaza_e2e import assert_plaza_composer, back_to_skills_wall
-        await assert_plaza_composer(pg, sid, lang)
+        # #1064 plaza default is composer chip + brief (no SkillRunDialog).
+        from tests.packaging_plaza_e2e import back_to_skills_wall
+        chip = pg.get_by_test_id("composer-skill-chip")
+        await chip.wait_for(timeout=20000)
+        text = await chip.inner_text()
+        want = "封面设计" if lang == "zh" else "Cover Design Director"
+        assert want in text, (lang, text)
+        await pg.locator(".ca-composer__input").wait_for(timeout=10000)
+        assert await pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]').count() == 0
         await back_to_skills_wall(pg)
         return None
     else:
