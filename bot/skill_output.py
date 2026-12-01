@@ -249,9 +249,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "motion-poster-generator": _out(1536, 2048, "3:4", 1,
         ("motion-poster-generator", "动态海报", "Motion Poster"),
         refs="source_image (the static artwork)", media="video"),
-    "flash-cut-video": _out(2048, 1152, "16:9", 1,
-        ("flash-cut-video", "截图闪剪视频", "Screenshot Flash-Cut Video"),
-        refs="landscape 16:9 screenshot", media="video"),
     # PROVISIONAL 982: still ratio pending visual review; current 16:9.
     "anim-2d": _out(2048, 1152, "16:9", 1,
         ("anim-2d", "2D动画转换器", "2D Animation Converter"),
@@ -367,6 +364,20 @@ OUTPUTS: dict[str, dict] = {
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
     # the row only declares the constraints the shared tools enforce.
+    # #1070 (#911 #12): agent-planned Screenshot -> Flash-Cut Video workflow
+    # (STEP 0 strict 16:9 frame gate -> Stage 1 4 experimental style stills + mandatory pick -> Stage 2 flash-cut clips).
+    "flash-cut-video": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "landscape 16:9 screenshot",
+        "media": "video",
+        "names": ("flash-cut-video", "截图闪剪视频", "Screenshot → Flash-Cut Video", "Screenshot Flash-Cut Video"),
+    },
     "packaging-design-director": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
@@ -1283,13 +1294,13 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
                     + ("This applies only to image/still calls, not the video contract. " if sid in VIDEO_SKILLS else ""))
     if sid in CALL_PLAN_SKILLS:
         return _calls_hint(sid, row)
+    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
+        picked = user_ratio(sid, user_text) if user_text else None
+        return _agent_plan_hint(sid, row, picked)
     if sid in VIDEO_SKILLS:
         return _video_hint(sid, row)
     if sid in PRESET_PLAN_SKILLS:
         return _preset_hint(sid, preset_id, user_text)
-    if row.get("agent_plan"):
-        picked = user_ratio(sid, user_text) if user_text else None
-        return _agent_plan_hint(sid, row, picked)
     if sid in FOLLOW_REF_SIZES:
         # #911: the server sets width/height/ratio from image 1; the model must not pick one.
         size = "the size and ratio of image 1 (the server fills width, height and ratio; do not pass them)"

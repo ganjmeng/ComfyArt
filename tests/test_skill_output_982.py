@@ -94,7 +94,7 @@ PACKS = {
 PHONE = {"mobile-app-visual-design"}
 CRT = {"crt-interface"}
 VIDEO = {
-    "product-tvc-advertisement-generator", "motion-poster-generator", "flash-cut-video",
+    "product-tvc-advertisement-generator", "motion-poster-generator",
     "anim-2d", "animated-poster", "logo-animation",
 }
 FOLLOW_REF = {"style-transfer", "person-swap"}
@@ -159,7 +159,6 @@ CALLS = {
 VIDEO_STILL = {
     "product-tvc-advertisement-generator": (2048, 1152, "16:9"),
     "motion-poster-generator": (1536, 2048, "3:4"),
-    "flash-cut-video": (2048, 1152, "16:9"),
     "anim-2d": (2048, 1152, "16:9"),
     "animated-poster": (1536, 2048, "3:4"),
     "logo-animation": (2048, 1152, "16:9"),
@@ -192,10 +191,10 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", LOGO, CHARACTER,
+        "packaging-design-director", "flash-cut-video", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
-    assert VIDEO_SKILLS == VIDEO
+    assert VIDEO_SKILLS == VIDEO | {"flash-cut-video"}
 
 
 def test_logo_default_is_four_1254_square_material_studies():
@@ -312,16 +311,24 @@ def test_poster_allows_one_or_two_images_at_3_to_4():
 
 
 def test_flash_cut_stays_16_9_2k_and_is_not_a_1_1_todo():
+    # #1070 (#911 #12): flash-cut-video moved to agent_plan + no_template_default + always_confirm.
     sid = "flash-cut-video"
-    assert (OUTPUTS[sid]["width"], OUTPUTS[sid]["height"], OUTPUTS[sid]["ratio"]) == (2048, 1152, "16:9")
-    assert OUTPUTS[sid]["media"] == "video"
-    args = apply_generate({"skill": sid, "prompt": "a still"}, sid)
+    row = OUTPUTS[sid]
+    assert (row["width"], row["height"], row["ratio"]) == (2048, 1152, "16:9")
+    assert row["media"] == "video"
+    assert row["agent_plan"] is True
+    assert row["no_template_default"] is True
+    assert row["no_placeholder_quote"] is True
+    assert row["always_confirm"] is True
+    assert row["confirm_ttl_s"] == 600
+    args = apply_generate({"skill": sid, "prompt": "a still", "ratio": "16:9"}, sid)
     assert (args["width"], args["height"], args["ratio"]) == (2048, 1152, "16:9")
     assert (args["width"], args["height"]) != (1024, 1024)
+    bare = apply_generate({"skill": sid, "prompt": "a still"}, sid)
+    assert "width" not in bare and "height" not in bare
     hint = run_hint(sid)
-    assert "16:9" in hint and "width=2048" in hint
-    # Must not fall back to a 1:1 TODO allowlist.
-    assert "TODO" not in hint and "1:1" not in hint
+    assert "16:9" in hint and "no template selected" in hint and "quote_plan" in hint
+    assert "TODO" not in hint
 
 
 def test_mobile_app_keeps_main_9_21_two_screens():
