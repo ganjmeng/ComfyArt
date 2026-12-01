@@ -353,7 +353,9 @@ def test_default_path_instructions_ask_from_the_brief_and_do_not_hardcode_a_temp
         assert "packaging_director" not in text, rel
 
 
-from ComfyArt.bot.assistant_history import hide_unanswered_ask_choices
+from ComfyArt.bot.assistant_history import (
+    hide_unanswered_ask_choices, shield_unanswered_plan, unanswered_plan_refusal,
+)
 from ComfyArt.bot.agent_loop import _summarize
 
 
@@ -494,3 +496,210 @@ def test_compress_summary_of_a_skipped_ask_does_not_keep_options_or_defaults():
                  "这次需要交付哪些图", "栖木咖啡的视觉方向"):
         assert leak not in text, leak
     assert "ask_user" in text
+
+
+# After Skip the plan and quote may use only the brief. The card below is shaped
+# like the unanswered delivery question: option A is a combined recommended
+# delivery, option B is a shelf shot with no ratio of its own.
+_BRIEF = "栖木咖啡 QIMU COFFEE，250g 中度烘焙咖啡豆，自立拉链袋，面向 25–35 岁城市白领，温暖、自然、手作；无现成素材"
+_ASK_DELIVERY = json.dumps({
+    "questions": [{
+        "id": "scope",
+        "prompt": "这次需要交付哪些图？",
+        "multi_select": True,
+        "defaults": ["A", "B"],
+        "options": [
+            {"id": "A", "label": "正面主视觉 + 背面信息面", "description": "两张 3:4 袋面设计",
+             "recommended": True},
+            {"id": "B", "label": "货架效果图", "description": "袋子放在货架上的效果",
+             "recommended": True},
+            {"id": "C", "label": "背面信息版", "description": "背面：风味描述、冲煮建议、条码区"},
+        ],
+    }],
+    "allow_skip": True,
+}, ensure_ascii=False)
+_PLAN_FROM_CARD = {
+    "steps": [
+        {"text": "确定包装方向：温暖自然手作、暖调大地色、正面主视觉", "status": "active"},
+        {"text": "生成正面主视觉（3:4）", "status": "pending"},
+        {"text": "生成背面信息版（3:4）", "status": "pending"},
+        {"text": "生成场景/货架效果图（4:3）", "status": "pending"},
+    ],
+}
+_PLAN_FROM_BRIEF = {
+    "steps": [
+        {"text": "按栖木咖啡的原话做温暖、自然、手作的自立拉链袋", "status": "active"},
+    ],
+}
+
+
+def _delivery_history(*, result: str | None, plan=None, quote=None, brief: str = _BRIEF,
+                      reasoning: str = ""):
+    assistant = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [{
+            "id": _ASK_ID,
+            "type": "function",
+            "function": {"name": "ask_user", "arguments": _ASK_DELIVERY},
+        }],
+    }
+    if reasoning:
+        assistant["reasoning_content"] = reasoning
+    messages = [{"role": "user", "content": brief}, assistant]
+    if result is not None:
+        messages.append({"role": "tool", "tool_call_id": _ASK_ID, "content": result})
+    if plan is not None or quote is not None:
+        calls = []
+        if plan is not None:
+            calls.append({
+                "id": "plan1", "type": "function",
+                "function": {"name": "update_plan", "arguments": json.dumps(plan, ensure_ascii=False)},
+            })
+        if quote is not None:
+            calls.append({
+                "id": "q1", "type": "function",
+                "function": {"name": "quote_plan", "arguments": json.dumps(quote, ensure_ascii=False)},
+            })
+        messages.append({"role": "assistant", "content": None, "tool_calls": calls})
+    return messages
+
+
+def test_skip_refuses_plan_and_quote_that_reuse_unanswered_delivery_names_or_ratios():
+    stored = _delivery_history(result=_SKIP_8980, plan=_PLAN_FROM_CARD, quote={
+        "steps": [{"text": "生成场景/货架效果图（4:3）", "tool": "generate_image",
+                   "arguments": {"prompt": "货架效果图", "ratio": "4:3"}}],
+    })
+    # Skip note in this history is the shared 8980 note; the card is the delivery card.
+    stored[2]["content"] = _SKIP_8980
+    assert unanswered_plan_refusal(stored, _PLAN_FROM_CARD, "zh")
+    assert unanswered_plan_refusal(stored, {
+        "steps": [{"text": "生成场景/货架效果图（4:3）", "status": "pending"}],
+    }, "zh")
+    # 4:3 is not in option B. It is still not in the brief.
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "4:3", "status": "pending"}]}, "zh")
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "货架效果图", "status": "pending"}]}, "zh")
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "生成正面主视觉（3:4）", "status": "pending"}]}, "zh")
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "生成背面信息版（3:4）", "status": "pending"}]}, "zh")
+    note = unanswered_plan_refusal(stored, _PLAN_FROM_CARD, "zh")
+    for leak in ("正面主视觉", "背面信息版", "货架效果图", "3:4", "4:3", "两张"):
+        assert leak not in note, leak
+    assert unanswered_plan_refusal(stored, _PLAN_FROM_BRIEF, "zh") == ""
+    assert unanswered_plan_refusal(stored, {}, "zh") == ""
+
+
+def test_output_lock_ratio_table_does_not_authorize_a_ratio_after_skip():
+    from ComfyArt.bot.skill_output import run_hint
+    hint = run_hint("packaging-design-director", _BRIEF)
+    brief = (
+        "Use the ComfyArt skill 'packaging-design-director' for this task: first call "
+        "the comfyart MCP tool skill with action='read' and "
+        "name='packaging-design-director', then follow those instructions.\n"
+        + hint + "\n\n" + _BRIEF
+    )
+    stored = _delivery_history(result=_SKIP_8980, brief=brief)
+    stored[2]["content"] = _SKIP_8980
+    assert "3:4" in hint and "4:3" in hint
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "3:4", "status": "pending"}]}, "zh")
+    assert unanswered_plan_refusal(stored, _PLAN_FROM_BRIEF, "zh") == ""
+
+
+def test_a_ratio_the_brief_states_is_allowed_and_the_card_name_is_not():
+    stored = _delivery_history(result=_SKIP_8980, brief=_BRIEF + "，要 3:4")
+    stored[2]["content"] = _SKIP_8980
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "按原话用 3:4", "status": "pending"}]}, "zh") == ""
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "货架效果图", "status": "pending"}]}, "zh")
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "4:3", "status": "pending"}]}, "zh")
+
+
+def test_timeout_also_refuses_a_plan_that_reuses_the_unanswered_card():
+    note = "the user did not answer; proceed conservatively or end the turn"
+    stored = _delivery_history(result=json.dumps({"status": "expired", "note": note}, ensure_ascii=False))
+    assert unanswered_plan_refusal(stored, {"steps": [{"text": "正面主视觉", "status": "pending"}]}, "en")
+
+
+def test_answered_card_does_not_refuse_the_selected_delivery():
+    result = json.dumps({
+        "status": "answered", "selected": ["A"], "other_text": "",
+        "answers": {"scope": {"selected": ["A"]}},
+        "note": "user answered",
+    }, ensure_ascii=False)
+    stored = _delivery_history(result=result, plan=_PLAN_FROM_CARD)
+    assert unanswered_plan_refusal(stored, _PLAN_FROM_CARD, "zh") == ""
+    assert shield_unanswered_plan(stored) is stored
+
+
+def test_open_card_does_not_refuse_a_plan():
+    stored = _delivery_history(result=None, plan=_PLAN_FROM_CARD)
+    assert unanswered_plan_refusal(stored, _PLAN_FROM_CARD, "zh") == ""
+    assert shield_unanswered_plan(stored) is stored
+
+
+def test_request_after_skip_drops_card_names_from_reasoning_and_from_plan_calls():
+    reasoning = "推荐正面主视觉和货架效果图，背面信息版用 3:4，场景用 4:3"
+    stored = _delivery_history(
+        result=_SKIP_8980, plan=_PLAN_FROM_CARD, quote={"steps": [{
+            "text": "生成场景/货架效果图（4:3）", "tool": "generate_image",
+            "arguments": {"prompt": "货架效果图", "ratio": "4:3"},
+        }]},
+        reasoning=reasoning,
+    )
+    stored[2]["content"] = _SKIP_8980
+    shown = hide_unanswered_ask_choices(shield_unanswered_plan(stored))
+    blob = json.dumps(shown, ensure_ascii=False)
+    for leak in ("正面主视觉", "背面信息版", "背面信息面", "货架效果图", "3:4", "4:3",
+                 "两张 3:4 袋面设计", "这次需要交付哪些图"):
+        assert leak not in blob, leak
+    assert stored[1]["reasoning_content"] == reasoning
+    assert "正面主视觉" in stored[3]["tool_calls"][0]["function"]["arguments"]
+    assert stored[2]["content"] == _SKIP_8980
+    assert stored[1]["tool_calls"][0]["id"] == _ASK_ID
+    assert shown[1]["tool_calls"][0]["id"] == _ASK_ID
+    assert shown[3]["tool_calls"][0]["id"] == "plan1"
+    assert shown[3]["tool_calls"][0]["function"]["arguments"] == '{"steps":[]}'
+    assert shown[3]["tool_calls"][1]["id"] == "q1"
+    assert json.loads(shown[3]["tool_calls"][1]["function"]["arguments"]) == {"steps": []}
+
+
+def test_request_keeps_a_plan_that_uses_only_the_brief():
+    stored = _delivery_history(result=_SKIP_8980, plan=_PLAN_FROM_BRIEF, quote={
+        "steps": [{"text": "按栖木咖啡的原话做温暖、自然、手作的自立拉链袋",
+                   "tool": "generate_image", "arguments": {"prompt": "栖木咖啡 自立拉链袋 温暖 自然 手作"}}],
+    })
+    stored[2]["content"] = _SKIP_8980
+    shown = shield_unanswered_plan(stored)
+    assert "自立拉链袋" in shown[-1]["tool_calls"][0]["function"]["arguments"]
+    assert "栖木咖啡" in shown[-1]["tool_calls"][1]["function"]["arguments"]
+    assert unanswered_plan_refusal(stored, _PLAN_FROM_BRIEF, "zh") == ""
+
+
+def test_hide_alone_still_does_not_strip_quote_plan():
+    # Request shielding is separate. hide_unanswered_ask_choices still leaves quote_plan.
+    stored, _ = _ask_history(result=_SKIP_8980)
+    stored.append({"role": "assistant", "content": None, "tool_calls": [{
+        "id": "q1", "type": "function",
+        "function": {"name": "quote_plan", "arguments": '{"steps": [{"text": "袋正面主视觉（1:1）"}]}'},
+    }]})
+    shown = hide_unanswered_ask_choices(stored)
+    assert "袋正面主视觉（1:1）" in shown[-1]["tool_calls"][0]["function"]["arguments"]
+
+
+def test_summary_of_a_skipped_ask_does_not_keep_a_later_plan_that_copied_the_card():
+    stored = _delivery_history(result=_SKIP_8980, plan=_PLAN_FROM_CARD)
+    stored[2]["content"] = _SKIP_8980
+    text = _summarize([stored[1:]])
+    for leak in ("正面主视觉", "货架效果图", "背面信息版", "3:4", "4:3"):
+        assert leak not in text, leak
+
+
+def test_dispatch_refuses_the_plan_before_emitting_a_checklist_or_quote_card():
+    text = (ROOT / "bot/local_llm.py").read_text(encoding="utf-8")
+    assert "unanswered_plan_refusal" in text
+    start = text.index('if not reject and _tool_base(name) in ("update_plan", QUOTE_TOOL):')
+    window = text[start:start + 900]
+    assert "plan_blocked = True" in window
+    hold = text.index('elif any(it.get("plan_blocked") for it in parsed):')
+    assert 'decision = "hold"' in text[hold:hold + 400]
+    blocked = text.index('if it.get("plan_blocked"):')
+    branch = text[blocked:text.index("else:", blocked)]
+    assert "_emit_result" not in branch

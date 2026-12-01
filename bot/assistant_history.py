@@ -65,8 +65,17 @@ def assistant_history_message(message: dict, content, tool_calls=None) -> dict:
     return row
 
 import json
+import re
 
 _ASK_CHOICE_KEYS = ("questions", "options", "defaults", "recommended")
+# Keep in sync with bot/agent_loop.py. A compressed summary is not the user's brief.
+_SUMMARY_HEAD = "Earlier steps of this run (compressed):"
+_PLAN_TOOLS = ("update_plan", "quote_plan")
+_RATIO_TOKEN = re.compile(r"(?<![\d.])(\d{1,2})\s*[:：]\s*(\d{1,2})(?![\d.])")
+_PHRASE_SPLIT = re.compile(r"[\s+/／、，,；;：:（）()\[\]【】·・|]+")
+# Whole option labels can be short. Pieces split out of a longer label are not,
+# so a two-character fragment does not veto an unrelated plan.
+_MIN_SEGMENT = 4
 
 
 def _tool_name(call) -> str:
@@ -225,4 +234,305 @@ def hide_unanswered_ask_choices(messages):
         row = dict(message)
         row["tool_calls"] = new_calls
         out.append(row)
+    return out if changed else messages
+
+
+def _bare_tool(name) -> str:
+    return str(name or "").split(".")[-1]
+
+
+def _call_arguments(call):
+    if type(call) is not dict:
+        return None
+    function = call.get("function")
+    raw = function.get("arguments") if type(function) is dict else call.get("arguments")
+    return _parse_json(raw)
+
+
+def _user_brief(messages) -> str:
+    """The user's own words. Skill-start text, the output lock, and a compressed
+    summary are not the brief, so a ratio table in that lock is not permission."""
+    from .skill_output import own_user_text
+    parts = []
+    for message in messages or []:
+        if type(message) is not dict or message.get("role") != "user":
+            continue
+        content = message.get("content")
+        chunks = []
+        if type(content) is str:
+            chunks = [content]
+        elif type(content) is list:
+            for part in content:
+                if type(part) is str:
+                    chunks.append(part)
+                elif type(part) is dict and type(part.get("text")) is str:
+                    chunks.append(part["text"])
+        for chunk in chunks:
+            if chunk.startswith(_SUMMARY_HEAD):
+                continue
+            parts.append(own_user_text(chunk))
+    return "\n".join(parts)
+
+
+def _ratio_tokens(text: str) -> set[str]:
+    return {f"{a}:{b}" for a, b in _RATIO_TOKEN.findall(text or "")}
+
+
+def _squash(text: str) -> str:
+    return _PHRASE_SPLIT.sub("", text or "")
+
+
+def _in_text(phrase: str, text: str) -> bool:
+    if not phrase or not text:
+        return False
+    if phrase in text:
+        return True
+    squashed = _squash(phrase)
+    return len(squashed) >= _MIN_SEGMENT and squashed in _squash(text)
+
+
+def _delivery_phrases(payload) -> list[str]:
+    """Option labels and descriptions on a card. Question stems are not delivery names."""
+    found = []
+
+    def add(text):
+        if type(text) is not str:
+            return
+        raw = text.strip()
+        if len(raw) < 2:
+            return
+        found.append(raw)
+        for seg in _PHRASE_SPLIT.split(raw):
+            seg = seg.strip()
+            if len(seg) >= _MIN_SEGMENT:
+                found.append(seg)
+
+    def walk(node):
+        if type(node) is dict:
+            options = node.get("options")
+            if type(options) is list:
+                for opt in options:
+                    if type(opt) is not dict:
+                        continue
+                    add(opt.get("label"))
+                    add(opt.get("description"))
+                    if type(opt.get("recommended")) is str:
+                        add(opt.get("recommended"))
+            for key, value in node.items():
+                if key == "options":
+                    continue
+                if key in ("questions", "recommended") or type(value) in (dict, list):
+                    walk(value)
+        elif type(node) is list:
+            for item in node:
+                walk(item)
+
+    walk(payload)
+    return found
+
+
+def _unanswered_payloads(messages) -> list[dict]:
+    results = _tool_results_by_id(messages)
+    found = []
+    if type(messages) is not list:
+        return found
+    for message in messages:
+        if type(message) is not dict or message.get("role") != "assistant":
+            continue
+        calls = message.get("tool_calls")
+        if type(calls) is not list:
+            continue
+        for call in calls:
+            if type(call) is not dict or not _is_ask_user(_tool_name(call)):
+                continue
+            if not ask_result_unanswered(results.get(call.get("id"))):
+                continue
+            parsed = _call_arguments(call)
+            if type(parsed) is dict:
+                found.append(parsed)
+    return found
+
+
+def _unanswered_constraints(messages):
+    """None when nothing was skipped. Otherwise phrases the brief did not use,
+    and the ratios the brief did state."""
+    payloads = _unanswered_payloads(messages)
+    if not payloads:
+        return None
+    brief = _user_brief(messages)
+    phrases = []
+    for payload in payloads:
+        for phrase in _delivery_phrases(payload):
+            if not _in_text(phrase, brief):
+                phrases.append(phrase)
+    phrases = sorted(set(phrases), key=len, reverse=True)
+    return phrases, _ratio_tokens(brief)
+
+
+def _string_values(value) -> str:
+    parts = []
+
+    def walk(node):
+        if type(node) is str:
+            parts.append(node)
+        elif type(node) is dict:
+            for item in node.values():
+                walk(item)
+        elif type(node) is list:
+            for item in node:
+                walk(item)
+
+    walk(value)
+    return "\n".join(parts)
+
+
+def plan_reuses_unanswered(messages, args) -> bool:
+    """True when a plan or quote, after Skip or an unanswered card, reuses that
+    card's delivery names or states a ratio the user's brief did not."""
+    constraints = _unanswered_constraints(messages)
+    if constraints is None:
+        return False
+    phrases, allowed_ratios = constraints
+    blob = _string_values(args) if type(args) is not str else args
+    if any(_in_text(phrase, blob) for phrase in phrases):
+        return True
+    return any(token not in allowed_ratios for token in _ratio_tokens(blob))
+
+
+_PLAN_BLOCK = {
+    "zh": "[tool error] 用户没有回答时，计划和报价只能根据用户的原话，不能沿用未回答问题里的交付名称，也不能写上原话里没有的比例。请按原话重写。这次调用没有执行。",
+    "en": "[tool error] After an unanswered question, the plan and quote may use only the user's own brief. Do not reuse that question's delivery names, and do not add a ratio the brief did not state. Rewrite from the brief only. This call did not run.",
+}
+
+
+def unanswered_plan_refusal(messages, args, lang: str = "en") -> str:
+    """Refusal for update_plan / quote_plan. Empty when the call may run.
+    The text does not repeat the card's names or ratios."""
+    if not plan_reuses_unanswered(messages, args):
+        return ""
+    return _PLAN_BLOCK["zh" if lang == "zh" else "en"]
+
+
+def _redact_free(text: str, phrases, allowed_ratios: set[str]) -> str:
+    if type(text) is not str or not text:
+        return text
+    for phrase in phrases:
+        if phrase and phrase in text:
+            text = text.replace(phrase, "")
+        else:
+            squashed = _squash(phrase)
+            if len(squashed) >= _MIN_SEGMENT and squashed in _squash(text):
+                text = text.replace(phrase, "")
+    def repl(match):
+        token = f"{match.group(1)}:{match.group(2)}"
+        return match.group(0) if token in allowed_ratios else ""
+    return _RATIO_TOKEN.sub(repl, text)
+
+
+def _redact_content(content, phrases, allowed_ratios):
+    if type(content) is str:
+        return _redact_free(content, phrases, allowed_ratios)
+    if type(content) is list:
+        changed = False
+        out = []
+        for part in content:
+            if type(part) is dict and type(part.get("text")) is str:
+                new_text = _redact_free(part["text"], phrases, allowed_ratios)
+                if new_text != part["text"]:
+                    changed = True
+                    part = {**part, "text": new_text}
+            out.append(part)
+        return out if changed else content
+    return content
+
+
+def _blank_plan_call(call):
+    out = dict(call)
+    function = out.get("function")
+    if type(function) is dict:
+        new_fn = dict(function)
+        new_fn["arguments"] = '{"steps":[]}'
+        out["function"] = new_fn
+    else:
+        out["arguments"] = '{"steps":[]}'
+    return out
+
+
+def _message_has_unanswered_ask(message, results) -> bool:
+    if type(message) is not dict or message.get("role") != "assistant":
+        return False
+    calls = message.get("tool_calls")
+    if type(calls) is not list:
+        return False
+    for call in calls:
+        if type(call) is not dict or not _is_ask_user(_tool_name(call)):
+            continue
+        if ask_result_unanswered(results.get(call.get("id"))):
+            return True
+    return False
+
+
+def shield_unanswered_plan(messages):
+    """Request copy after Skip or unanswered: the card's delivery names, and
+    ratios the brief did not state, must not remain in that turn's free text
+    or in a later update_plan / quote_plan.
+
+    Stored history is not rewritten. ask_user arguments stay for
+    hide_unanswered_ask_choices. An answered card and an open card are left
+    alone. A plan that uses only the brief is left alone.
+    """
+    constraints = _unanswered_constraints(messages)
+    if constraints is None or type(messages) is not list:
+        return messages
+    phrases, allowed_ratios = constraints
+    results = _tool_results_by_id(messages)
+    out = []
+    changed = False
+    armed = False
+    for message in messages:
+        if not armed and _message_has_unanswered_ask(message, results):
+            armed = True
+        if not armed or type(message) is not dict or message.get("role") != "assistant":
+            out.append(message)
+            continue
+        row = message
+        row_changed = False
+        content = _redact_content(message.get("content"), phrases, allowed_ratios)
+        if content != message.get("content"):
+            row = dict(message)
+            row["content"] = content
+            row_changed = True
+        reasoning = message.get("reasoning_content")
+        if type(reasoning) is str:
+            redacted = _redact_free(reasoning, phrases, allowed_ratios)
+            if redacted != reasoning:
+                if not row_changed:
+                    row = dict(message)
+                    row_changed = True
+                row["reasoning_content"] = redacted
+        calls = message.get("tool_calls")
+        if type(calls) is list and calls:
+            new_calls = []
+            calls_changed = False
+            for call in calls:
+                if type(call) is not dict or _bare_tool(_tool_name(call)) not in _PLAN_TOOLS:
+                    new_calls.append(call)
+                    continue
+                blob = _string_values(_call_arguments(call))
+                if not blob:
+                    raw = call.get("function") if type(call.get("function")) is dict else call
+                    blob = str((raw or {}).get("arguments") or "")
+                if plan_reuses_unanswered(messages, blob):
+                    new_calls.append(_blank_plan_call(call))
+                    calls_changed = True
+                else:
+                    new_calls.append(call)
+            if calls_changed:
+                if not row_changed:
+                    row = dict(message)
+                    row_changed = True
+                row["tool_calls"] = new_calls
+        out.append(row)
+        if row_changed:
+            changed = True
     return out if changed else messages
