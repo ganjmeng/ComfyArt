@@ -55,7 +55,7 @@ async def _check(pg, sid, lang):
         chip = pg.get_by_test_id("composer-skill-chip")
         await chip.wait_for(timeout=20000)
         text = await chip.inner_text()
-        want = "标志材质探索器" if lang == "zh" else "Logo Material Explorer"
+        want = "徽标材质探索器" if lang == "zh" else "Logo Material Explorer"
         assert want in text, (lang, text)
         await pg.locator(".ca-composer__input").wait_for(timeout=10000)
         assert await pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]').count() == 0
