@@ -1,0 +1,95 @@
+{
+  "skill_rank": 15,
+  "skill_key": "web-product-visual-design",
+  "lovart_skill_url": "https://www.lovart.ai/skills/pjo9VdVZok",
+  "lovart_title": "Web Product Visual Design",
+  "lovart_desc": "Establishes a unified, scalable visual direction for web products, then validates it across core pages and components.",
+  "lovart_project_url": "https://www.lovart.ai/canvas?projectId=2xnjb2o3hw5c",
+  "captured_at": "2026-12-02T07:00:00+08:00",
+  "frozen_stage": "Turn 1 (0-credit 3-question intake card, no preselect) -> A/A/A -> Turn 2 (45-credit 3x 2048x1152 visual direction boards + comparative trade-off prose + direction-selection card with thumbnails; stopped before Stage 2 final pages)",
+  "credits": {
+    "before_turn1": 1302,
+    "after_turn1": 1302,
+    "turn1_spent": 0,
+    "before_turn2": 1302,
+    "after_turn2": 1257,
+    "turn2_spent": 45,
+    "total_spent": 45
+  },
+  "prompt_turn1": "为原创硬件研发协作 Web 平台「TaktFlow 节拍流」设计一套桌面端 Web 产品视觉：面向硬件创业团队的结构、电子与供应链工程师，核心卖点是把打样时间轴、BOM 物料交期预警与设计图评审整合在同一个实时画布里；主标语「让硬件按时交付 / Ship Hardware On Time」，整体追求精密工业感、浅色高对比留白与克制的工程秩序美学，需要覆盖官网落地页主视觉与核心功能界面展示。",
+  "turn1_answers": "A/A/A (先出 3 个方向板再定稿（推荐） / 高清视觉稿图片 / 中文为主 + 关键英文术语)",
+  "model": "GPT Image Sunburst",
+  "output_dimensions": "3x 2048x1152 (16:9)",
+  "files": [
+    {
+      "file": "lovart/01-skill-card.png",
+      "bytes": 698147,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "b38936c46caca526446d48df0748a75bb67cbcd5264f4123e50bcd76949c22d9"
+    },
+    {
+      "file": "lovart/02-skill-card-more.png",
+      "bytes": 579905,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "677a6587c3b0fa8d9b37ecbec84dba09bcff8d1585816737726175a96ac62fb9"
+    },
+    {
+      "file": "lovart/03-try-empty-project.png",
+      "bytes": 40293,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "64bb8586fa50dac32f45c7f76e7cafe883882e4555bb33f2d9fd1e8e7576d88e"
+    },
+    {
+      "file": "lovart/04-turn1-questions.png",
+      "bytes": 97709,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "0c867c34f0cfcca90b22f3a693da8652a10fe59251742cc87dc87a572c8c83ae"
+    },
+    {
+      "file": "lovart/05-turn1-more.png",
+      "bytes": 92515,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "291c5cf3511eef0898b29eb540678019c57466c54270f3d5383c973cfe2964e1"
+    },
+    {
+      "file": "lovart/06-turn2-response.png",
+      "bytes": 403919,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "37c225da159ac0bd44ab0cdf9f9e2394cdc0395ac84b60eb71fa24ad46dc29c7"
+    },
+    {
+      "file": "lovart/07-turn2-more.png",
+      "bytes": 424040,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "75f1cf1576cd42c4035bfa3b170bf13d6f1ff35435ceccdfaf74f8bf1662d4bd"
+    },
+    {
+      "file": "lovart/stage1-dir-1.png",
+      "bytes": 2209245,
+      "width": 2048,
+      "height": 1152,
+      "sha256": "55f11abc0d7983f07ea0411b023e1f40a5ee7726962953490eb58f7a971e7e87"
+    },
+    {
+      "file": "lovart/stage1-dir-2.png",
+      "bytes": 2117120,
+      "width": 2048,
+      "height": 1152,
+      "sha256": "3b0576cba45ee54b528a209359264cf5f859ccd25e2990487b3537de1e08ddb9"
+    },
+    {
+      "file": "lovart/stage1-dir-3.png",
+      "bytes": 2189636,
+      "width": 2048,
+      "height": 1152,
+      "sha256": "9bc2f01e2b3c9768d9ff828de72daebcfdd87562f6d09148892a91bd0bdcfa5d"
+    }
+  ]
+}
