@@ -4,6 +4,8 @@
 # Env: GATE_ROOT (/workspace), GATE_MAIN (/workspace/ComfyArt, node_modules source),
 #      GATE_PY (/workspace/ca-venv/bin/python), GATE_PORTS ("9392", e2e mock ports),
 #      GATE=1 (caller-side gate mode: a missing node is fatal, same as --require-node)
+#      GATE_UNIT_WORKERS (default 4; 0 = serial), GATE_E2E_WORKERS (default 2, hard cap 2; 0 = serial)
+# pytest-xdist is optional: if `import xdist` fails, both pools stay serial.
 # #724: node-unit = the frontend unit tests that bundle src/ with rolldown and run it in node. The gate prints how
 # many of them the selected stages contain, and when node/node_modules is missing it prints SKIPPED <n> and fails:
 # a missing node is never a pass. --allow-missing-node is only for a deliberate Python-only local check.
@@ -25,6 +27,15 @@ S=${S:?usage: gate.sh <slug> [--require-node|--allow-missing-node]}
 ROOT=${GATE_ROOT:-/workspace}; MAIN=${GATE_MAIN:-$ROOT/ComfyArt}; PY=${GATE_PY:-$ROOT/ca-venv/bin/python}
 W=${GATE_WT:-$ROOT/wt_${S//-/}}
 LOGDIR=$(mktemp -d "/tmp/gate_${S//-/}_XXXX"); RC=0
+XDIST=0
+gate_xdist_available "$PY" && XDIST=1
+# Pure unit tests can use the wider pool. Playwright and the E2E stage share the capped pool
+# so a 15 GiB / 0-swap host never starts more than two headless Chromium processes.
+UNIT_WORKERS=$(gate_resolve_workers 4 0 "${GATE_UNIT_WORKERS-}" "$XDIST")
+E2E_WORKERS=$(gate_resolve_workers 2 2 "${GATE_E2E_WORKERS-}" "$XDIST")
+# Fixed listeners: mock WaveSpeed (9392 + sibling 8392), confirm-fixture vite (5210),
+# svg826 vite (8766), provider-admin vite (5174), plus whatever GATE_PORTS guards.
+SERIAL_PORTS="9392 8392 5210 8766 5174 ${GATE_PORTS:-9392}"
 fail() { RC=1; echo "$S GATE_FAIL: $*"; }
 archive() {
   [ "$RC" = 0 ] && return
@@ -74,38 +85,109 @@ fi
 npx tsc --noEmit -p . >"$LOGDIR/tsc.log" 2>&1 && echo "$S TSC_OK" || fail "tsc (see $LOGDIR/tsc.log)"
 
 stage() { # name, -k expr  (#712: every stage also drops @pytest.mark.gate_skip tests; each carries a reason + issue)
-  local n=$1 k=$2 co
-  # #724: the node-unit report counts the node tests the stage really selected; -u COMFYART_SKIP_NODE_TESTS keeps
-  # an inherited "skip the frontend tests" flag from turning a gate run green.
+  local n=$1 k=$2
+  local t0=$SECONDS
+  local log="$LOGDIR/$n.log"
+  local collect_ec=0 collect_log="" ec=0 jsons="" bucket_rc=0
+  : >"$log"
+  # One pytest process per bucket. Collection is part of that process (conftest writes the
+  # node-unit report + a "N tests collected" line); there is no second --co pass.
   # shellcheck disable=SC2086
-  env -u WAVESPEED_API_KEY -u KIE_API_KEY -u COMFYART_SKIP_NODE_TESTS GATE=1 $NODE_SKIP_ENV \
-    GATE_NODE_UNIT_JSON="$LOGDIR/$n.node-unit.json" \
-    "$PY" -m pytest -q -p no:cacheprovider --co tests -k "$k" -m "not gate_skip" >"$LOGDIR/$n.collect.log" 2>&1; co=$?
-  if [ "$co" != 0 ]; then   # no count on a broken collection (pytest's partial N would mislead)
-    echo "$S $n: collected=COLLECTION_ERROR collect_exit=$co"; gate_collect_err_tail "$LOGDIR/$n.collect.log"
-    fail "$n collection exit $co"; return
-  fi
-  local cnt; cnt=$(grep -oE '^[0-9]+(/[0-9]+)? tests? (collected|selected)' "$LOGDIR/$n.collect.log" | grep -oE '^[0-9]+' | head -1)
-  echo "$S $n: collected=${cnt:-?} collect_exit=$co"
-  if [ "$n" = UNIT ] && [ "$NODE_READY" = 1 ]; then
-    local nn
-    if nn=$(gate_node_unit_total "$LOGDIR/$n.node-unit.json") && [ "$nn" -gt 0 ]; then
-      gate_node_unit_ready "$LOGDIR/$n.node-unit.json" || fail "$n node-unit: conftest reports node not ready; $nn node tests would skip"
-      echo "$S $n node-unit: $nn tests (node $(node -v 2>/dev/null || echo '?'))"
-    else
-      fail "$n node-unit: no node tests counted although node is ready (report $LOGDIR/$n.node-unit.json)"
+  _run_one() {
+    local label=$1 wn=$2 json=$3
+    shift 3
+    local sub="$LOGDIR/$n.$label.log" xargs
+    xargs=$(gate_xdist_args "$wn")
+    env -u WAVESPEED_API_KEY -u KIE_API_KEY -u COMFYART_SKIP_NODE_TESTS GATE=1 no_proxy='*' \
+      ${NODE_SKIP_ENV:-} GATE_NODE_UNIT_JSON="$json" \
+      "$PY" -m pytest -q -rs -p no:cacheprovider $xargs "$@" -k "$k" -m "not gate_skip" >"$sub" 2>&1
+    local subec=$?
+    cat "$sub" >>"$log"
+    if gate_collection_failed "$sub" || [ "$subec" -eq 4 ]; then
+      collect_ec=$subec
+      collect_log=$sub
+      return 2
+    fi
+    if [ "$subec" -ne 0 ] && [ "$subec" -ne 5 ]; then
+      [ "$ec" -eq 0 ] && ec=$subec
+    fi
+    jsons="$jsons $json"
+    return 0
+  }
+  local primary=$UNIT_WORKERS
+  [ "$n" = E2E ] && primary=$E2E_WORKERS
+  if [ "$primary" -eq 0 ]; then
+    # Serial fallback (no xdist, or workers=0): one process, no extra collection split.
+    _run_one all 0 "$LOGDIR/$n.node-unit.json" tests || bucket_rc=$?
+  else
+    local -A serial_set=()
+    local f
+    while IFS= read -r f; do
+      [ -n "$f" ] || continue
+      serial_set["$f"]=1
+    done < <(gate_list_port_files tests $SERIAL_PORTS; gate_list_quiet_browser_files tests)
+    local -a pw_files=() serial_files=() ignores=()
+    # UNIT only: Playwright files must not ride the wide pool (that would be 4 Chromiums).
+    if [ "$n" = UNIT ]; then
+      while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        [ -n "${serial_set[$f]:-}" ] && continue
+        pw_files+=("$f")
+        ignores+=(--ignore="$f")
+      done < <(gate_list_playwright_files tests)
+    fi
+    if [ "${#serial_set[@]}" -gt 0 ]; then
+      while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        serial_files+=("$f")
+        ignores+=(--ignore="$f")
+      done < <(printf '%s\n' "${!serial_set[@]}" | sort)
+    fi
+    bucket_rc=0
+    _run_one pure "$primary" "$LOGDIR/$n.node-unit.pure.json" tests "${ignores[@]}" || bucket_rc=$?
+    if [ "$bucket_rc" -ne 2 ] && [ "$n" = UNIT ] && [ "${#pw_files[@]}" -gt 0 ]; then
+      bucket_rc=0
+      _run_one pw "$E2E_WORKERS" "$LOGDIR/$n.node-unit.pw.json" "${pw_files[@]}" || bucket_rc=$?
+    fi
+    if [ "$bucket_rc" -ne 2 ] && [ "${#serial_files[@]}" -gt 0 ]; then
+      bucket_rc=0
+      _run_one serial 0 "$LOGDIR/$n.node-unit.serial.json" "${serial_files[@]}" || bucket_rc=$?
     fi
   fi
-  local t0=$SECONDS
-  # #712 no-spend: paid keys unset, GATE=1 turns on the conftest socket guard (localhost only)
+  if [ "$bucket_rc" -eq 2 ]; then   # no count on a broken collection (pytest's partial N would mislead)
+    echo "$S $n: collected=COLLECTION_ERROR collect_exit=$collect_ec"; gate_collect_err_tail "$collect_log"
+    fail "$n collection exit $collect_ec"; return
+  fi
+  local cnt=""
   # shellcheck disable=SC2086
-  env -u WAVESPEED_API_KEY -u KIE_API_KEY -u COMFYART_SKIP_NODE_TESTS GATE=1 no_proxy='*' $NODE_SKIP_ENV \
-    "$PY" -m pytest -q -rs -p no:cacheprovider tests -k "$k" -m "not gate_skip" >"$LOGDIR/$n.log" 2>&1; local ec=$?
+  if [ -n "${jsons# }" ]; then
+    cnt=$(gate_collected_from_json $jsons) || cnt=""
+  fi
+  if [ -z "$cnt" ]; then
+    cnt=$(gate_collected_count "$log") || cnt=""
+  fi
+  if [ -z "$cnt" ] || [ "$cnt" = 0 ]; then
+    echo "$S $n: collected=COLLECTION_ERROR collect_exit=5"
+    fail "$n collected no tests"
+    return
+  fi
+  echo "$S $n: collected=${cnt:-?} collect_exit=0"
+  if [ "$n" = UNIT ] && [ "$NODE_READY" = 1 ]; then
+    local nn
+    # shellcheck disable=SC2086
+    if nn=$(gate_node_unit_total_sum $jsons) && [ "$nn" -gt 0 ]; then
+      # shellcheck disable=SC2086
+      gate_node_unit_ready_all $jsons || fail "$n node-unit: conftest reports node not ready; $nn node tests would skip"
+      echo "$S $n node-unit: $nn tests (node $(node -v 2>/dev/null || echo '?'))"
+    else
+      fail "$n node-unit: no node tests counted although node is ready (report $LOGDIR/$n.node-unit*.json)"
+    fi
+  fi
   echo "$S $n: duration=$((SECONDS - t0))s"
-  grep -E "^FAILED|^ERROR|passed|failed" "$LOGDIR/$n.log" | sed "s/^/$S $n: /"
+  grep -E "^FAILED|^ERROR|passed|failed" "$log" | sed "s/^/$S $n: /"
   echo "$S $n: exit=$ec"
   [ "$ec" = 0 ] || fail "$n pytest exit $ec"
-  gate_check_log_errors "$LOGDIR/$n.log" || fail "$n has error lines"
+  gate_check_log_errors "$log" || fail "$n has error lines"
 }
 stage UNIT "not e2e"  # #712: the whole unit suite, not only names containing "skill"
 npx vite build >"$LOGDIR/build.log" 2>&1 && echo "$S BUILD_OK(local, not committed)" || fail "vite build"
