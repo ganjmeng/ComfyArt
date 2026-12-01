@@ -71,3 +71,8 @@ def test_cover_apply_generate_multi_platform_ratios():
 
     g916 = apply_generate({"skill": SID, "prompt": "short video vertical cover", "ratio": "9:16"}, SID)
     assert (g916["width"], g916["height"], g916["ratio"]) == (1152, 2048, "9:16")
+
+
+def test_cover_has_no_per_skill_model_pin():
+    auto = json.loads((ROOT / "api/auto_models.json").read_text(encoding="utf-8"))
+    assert SID not in (auto.get("skills") or {})
