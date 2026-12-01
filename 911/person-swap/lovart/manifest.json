@@ -1,0 +1,79 @@
+{
+  "skill_rank": 16,
+  "skill_key": "person-swap",
+  "lovart_skill_id": "2nz4fasot3pc",
+  "lovart_skill_url": "https://www.lovart.ai/skills/2nz4fasot3pc",
+  "lovart_project_url": "https://www.lovart.ai/canvas?projectId=2xnl939be1vk",
+  "captured_at": "2026-12-02T07:25:00+08:00",
+  "credits": {
+    "before": 1257,
+    "after": 1236,
+    "spent": 21,
+    "cap": 45
+  },
+  "turn1_behavior": "direct_single_image_generation_no_question_card",
+  "model_shown": "GPT Image Sunburst",
+  "output_spec": "2K / 3:4 vertical / 1 image (1536x2048 PNG)",
+  "locked_inputs": [
+    "ref1-pose-scene.png",
+    "ref2-target-face.png",
+    "ref3-real-outfit.png"
+  ],
+  "locked_prompt": "请基于这三张参考图完成电商三图换人：图1作为摄影姿态与场景光影参考，图2作为目标模特面部与发型参考，图3作为实拍穿搭服装参考。请保持图1的站姿、构图、墙面背景与斜向阳光阴影完全不变，仅将人物替换为图2的模特、服装替换为图3的米白亚麻西装外套与浅卡其百褶长裤套装，生成一张高质感电商时尚大片，画面保持纯视觉、不要添加任何文字或水印。",
+  "files": {
+    "ref1-pose-scene.png": {
+      "bytes": 1042616,
+      "width": 864,
+      "height": 1152,
+      "sha256": "e8f2f1115480f39850af94c02c18f183ee8c8815455e7837a3e757f31bdf4ddf"
+    },
+    "ref2-target-face.png": {
+      "bytes": 1061953,
+      "width": 864,
+      "height": 1152,
+      "sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64"
+    },
+    "ref3-real-outfit.png": {
+      "bytes": 607835,
+      "width": 864,
+      "height": 1152,
+      "sha256": "d5e5e0fcfd6222327abc2083dc1bf0f00f963db80ff32e5422606946595fa789"
+    },
+    "lovart/01-skill-card.png": {
+      "bytes": 562594,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "e574c80570b812ec455381b6c8ea755e5e39595443b758a94cc35d992916ea4c"
+    },
+    "lovart/02-skill-card-more.png": {
+      "bytes": 787298,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "c3f14878c0886d4342e03ae5e524ddcf3288e595ce5e56f3f2b8800ceb092b4e"
+    },
+    "lovart/03-try-empty-project.png": {
+      "bytes": 39797,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "be858518bd1061ae946a1f259e7fc388f10bbe6b402d4eb05568b26a5e398d32"
+    },
+    "lovart/04-turn1-response.png": {
+      "bytes": 1125395,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "259646790ac017e88aa91860e22135ed683b3d5d36532bb3b87621fef424eace"
+    },
+    "lovart/05-turn1-more.png": {
+      "bytes": 1132538,
+      "width": 1920,
+      "height": 1072,
+      "sha256": "157f2f7622b85023692b9a9deb3fae22b04242812c9d77239a66e745235f4bbf"
+    },
+    "lovart/stage1-raw-1.png": {
+      "bytes": 4992971,
+      "width": 1536,
+      "height": 2048,
+      "sha256": "9e4e36847bac6689be2f1f6dad27ab1cccaf452108ad5abfa1f4065f0ffb4f53"
+    }
+  }
+}
