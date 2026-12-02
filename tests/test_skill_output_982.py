@@ -89,12 +89,12 @@ WIDE_16_9_SINGLE = {"banner-design-director", "web-product-visual-design",
 PORTRAIT_3_4 = {"poster-differentiated-compiler", "yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
 PACKS = {
-    "meta-ads-creative-director", "marketing-campaign-generator",  # #1068: rednote-cover-maker moved to agent_plan
+    "marketing-campaign-generator",
 }
 PHONE = {"mobile-app-visual-design"}
 CRT = {"crt-interface"}
 VIDEO = {
-    "product-tvc-advertisement-generator", "motion-poster-generator", "flash-cut-video",
+    "motion-poster-generator", "flash-cut-video",
     "anim-2d", "animated-poster", "logo-animation",
 }
 FOLLOW_REF = {"style-transfer", "person-swap"}
@@ -134,8 +134,6 @@ PROVISIONAL_CURRENT = {
 }
 
 CALLS = {
-    "meta-ads-creative-director": [
-        (1024, 1024, "1:1"), (1638, 2048, "4:5"), (1152, 2048, "9:16")],
     "marketing-campaign-generator": [
         (2048, 1152, "16:9"), (1638, 2048, "4:5"), (1152, 2048, "9:16")],
     # Design 6874380577: 9:19.5 is not enum-supported; 9:21 880x2048 is.
@@ -155,7 +153,6 @@ CALLS = {
         (2048, 1152, "16:9"), (2048, 1152, "16:9"), (2048, 1152, "16:9")],
 }
 VIDEO_STILL = {
-    "product-tvc-advertisement-generator": (2048, 1152, "16:9"),
     "motion-poster-generator": (1536, 2048, "3:4"),
     "flash-cut-video": (2048, 1152, "16:9"),
     "anim-2d": (2048, 1152, "16:9"),
@@ -190,10 +187,10 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "rednote-cover-maker", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "rednote-cover-maker", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
-    assert VIDEO_SKILLS == VIDEO
+    assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator"}
 
 
 def test_logo_default_is_four_1254_square_material_studies():
@@ -341,13 +338,13 @@ def test_character_and_rednote_sizes_are_unchanged_from_985():
         "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
         "name": "Editorial Fashion Sheet",
     }
-    # #1068: rednote-cover-maker moved to agent_plan (ratio_pixels keeps 3:4/4:5/9:16 2K convention).
+    # rednote/meta 4:5 and 9:16 stay on the #985 provider-2K convention.
     assert OUTPUTS["rednote-cover-maker"].get("agent_plan") is True
     assert OUTPUTS["rednote-cover-maker"]["ratio_pixels"]["3:4"] == (1536, 2048)
     assert OUTPUTS["rednote-cover-maker"]["ratio_pixels"]["4:5"] == (1638, 2048)
     assert OUTPUTS["rednote-cover-maker"]["ratio_pixels"]["9:16"] == (1152, 2048)
-    meta = [c for c in OUTPUTS["meta-ads-creative-director"]["calls"] if c["ratio"] in {"4:5", "9:16"}]
-    assert {(c["width"], c["height"], c["ratio"]) for c in meta} == {(1638, 2048, "4:5"), (1152, 2048, "9:16")}
+    # #1056: meta-ads-creative-director moved to agent_plan + AGENT_PLAN_RATIO_PIXELS.
+    assert OUTPUTS["meta-ads-creative-director"]["agent_plan"] is True
 
 
 @pytest.mark.parametrize("sid", sorted(WIDE_16_9_SINGLE))
