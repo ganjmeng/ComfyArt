@@ -35,7 +35,7 @@ pw = pytest.importorskip("playwright.async_api")
 
 LOGO = "logo-material-explorer"
 CHARACTER = "character-sheet-design"
-POSTER = "poster-differentiated-compiler"
+POSTER = "yingzao"  # #1062: poster-differentiated-compiler moved to agent_plan; yingzao keeps static 3:4 default
 BANNER = "banner-design-director"
 META = "meta-ads-creative-director"
 MOBILE = "mobile-app-visual-design"
