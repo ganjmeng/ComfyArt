@@ -255,9 +255,10 @@ async def test_fullapp_994_explicit_ratio_keeps_three_call_pack(
         real=so.user_ratio
         monkeypatch.setattr(so,'user_ratio',lambda skill,text: None if skill in so.TYPE_OUTPUTS_982 else real(skill,text))
     _,state=local_agent
-    state['respond']=_repeat_script(state,'meta-ads-creative-director',3,'a distinct product creative')
+    # #1056: meta-ads moved to agent_plan + plazaComposerDefault; rednote-cover-maker keeps the 3-call TYPE_OUTPUTS_982 pack
+    state['respond']=_repeat_script(state,'rednote-cover-maker',3,'a distinct product creative')
     async with async_playwright() as p:
-        browser,pg=await open_ratio_skill(p,app_url,'en','meta-ads-creative-director',ws_forward,'Use 4:5 for all three images, keep the reference',SUBJECT)
+        browser,pg=await open_ratio_skill(p,app_url,'en','rednote-cover-maker',ws_forward,'Use 4:5 for all three images, keep the reference',SUBJECT)
         try:
             await _send_default(pg)
             await _wait(lambda:len(mock_ws['submits'])==3,timeout=60)

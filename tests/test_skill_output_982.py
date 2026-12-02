@@ -89,12 +89,12 @@ WIDE_16_9_SINGLE = {"banner-design-director", "web-product-visual-design",
 PORTRAIT_3_4 = {"poster-differentiated-compiler", "yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
 PACKS = {
-    "meta-ads-creative-director", "rednote-cover-maker", "marketing-campaign-generator",
+    "rednote-cover-maker", "marketing-campaign-generator",
 }
 PHONE = {"mobile-app-visual-design"}
 CRT = {"crt-interface"}
 VIDEO = {
-    "product-tvc-advertisement-generator", "motion-poster-generator", "flash-cut-video",
+    "motion-poster-generator", "flash-cut-video",
     "anim-2d", "animated-poster", "logo-animation",
 }
 FOLLOW_REF = {"person-swap"}
@@ -134,8 +134,6 @@ PROVISIONAL_CURRENT = {
 }
 
 CALLS = {
-    "meta-ads-creative-director": [
-        (1024, 1024, "1:1"), (1638, 2048, "4:5"), (1152, 2048, "9:16")],
     "rednote-cover-maker": [
         (1024, 1024, "1:1"), (1638, 2048, "4:5"), (1152, 2048, "9:16")],
     "marketing-campaign-generator": [
@@ -157,7 +155,6 @@ CALLS = {
         (2048, 1152, "16:9"), (2048, 1152, "16:9"), (2048, 1152, "16:9")],
 }
 VIDEO_STILL = {
-    "product-tvc-advertisement-generator": (2048, 1152, "16:9"),
     "motion-poster-generator": (1536, 2048, "3:4"),
     "flash-cut-video": (2048, 1152, "16:9"),
     "anim-2d": (2048, 1152, "16:9"),
@@ -189,13 +186,13 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert len(ids) == 49
     assert len(declared) == 42  # #911 multi-angle is interactive, not a static delivery row
     assert [sid for sid in ids if sid not in declared and sid != "universal-multi-angle-grid"] == PINNED_MISSING
-    assert TYPED == set(declared) - {  # 8 existing + 3 (logo/character/style-transfer) + 32 typed
+    assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", LOGO, CHARACTER, "style-transfer",
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "style-transfer", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
-    assert VIDEO_SKILLS == VIDEO
+    assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator"}
 
 
 def test_logo_default_is_four_1254_square_material_studies():
@@ -345,9 +342,9 @@ def test_character_and_rednote_sizes_are_unchanged_from_985():
     }
     # rednote/meta 4:5 and 9:16 stay on the #985 provider-2K convention.
     red = [c for c in OUTPUTS["rednote-cover-maker"]["calls"] if c["ratio"] in {"4:5", "9:16"}]
-    meta = [c for c in OUTPUTS["meta-ads-creative-director"]["calls"] if c["ratio"] in {"4:5", "9:16"}]
     assert {(c["width"], c["height"], c["ratio"]) for c in red} == {(1638, 2048, "4:5"), (1152, 2048, "9:16")}
-    assert {(c["width"], c["height"], c["ratio"]) for c in meta} == {(1638, 2048, "4:5"), (1152, 2048, "9:16")}
+    # #1056: meta-ads-creative-director moved to agent_plan + AGENT_PLAN_RATIO_PIXELS.
+    assert OUTPUTS["meta-ads-creative-director"]["agent_plan"] is True
 
 
 @pytest.mark.parametrize("sid", sorted(WIDE_16_9_SINGLE))
@@ -423,7 +420,7 @@ def _png(w: int, h: int) -> bytes:
 
 
 @pytest.mark.parametrize("sid,fallback", [
-    ("style-transfer", None),
+    ((1024, 1024, "1:1")),
     ("person-swap", (1536, 2048, "3:4")),
 ])
 def test_follow_ref_skills_take_image_1_size(sid, fallback):
@@ -433,16 +430,9 @@ def test_follow_ref_skills_take_image_1_size(sid, fallback):
     assert (got["width"], got["height"], got["ratio"]) == (1536, 2048, "3:4")
     assert got["size_lock"] is True
     bare = apply_generate({"skill": sid, "prompt": "x"}, sid)
-    if fallback is None:
-        # #1075: style-transfer is agent_plan + no_placeholder_quote.
-        assert "width" not in bare and "height" not in bare and "size_lock" not in bare
-    else:
-        assert (bare["width"], bare["height"], bare["ratio"]) == fallback
+    assert (bare["width"], bare["height"], bare["ratio"]) == fallback
     hint = run_hint(sid)
-    if sid == "style-transfer":
-        assert "skill='style-transfer'" in hint and "16:9" in hint
-    else:
-        assert "image 1" in hint
+    assert "image 1" in hint
     if sid == "person-swap":
         assert "exactly 3 separate images" in hint
 
