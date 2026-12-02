@@ -790,7 +790,7 @@
   "rednote-cover-maker": {
     "description": {
       "zh": "专为小红书打造，提升点击、收藏与关注",
-      "en": "Made for RedNote: more clicks, saves and follows."
+      "en": "Built for clicks, saves, and follows"
     },
     "placeholders": {
       "user_requirement": {

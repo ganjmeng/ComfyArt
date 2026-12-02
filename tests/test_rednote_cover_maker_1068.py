@@ -34,6 +34,17 @@ def test_rednote_titles_aligned_across_locales_and_skills_748():
     assert s748["skills"][SID]["title"]["zh"] == zh["skills.socialMediaSet"]
     assert s748["skills"][SID]["title"]["en"] == en["skills.socialMediaSet"]
     assert en["skills.desc.rednote-cover-maker"] == "Built for clicks, saves, and follows"
+    copy = json.loads((ROOT / "src/data/copy-748.json").read_text(encoding="utf-8"))
+    assert copy[SID]["description"]["en"] == "Built for clicks, saves, and follows"
+
+
+def test_rednote_instructions_forbid_inventing_unprovided_amounts():
+    entry = _skill_entry()
+    m = re.search(r"instructions: '((?:\\.|[^'\\])*)'", entry)
+    assert m, "rednote-cover-maker instructions string did not parse"
+    instr = m.group(1).replace("\\n", "\n")
+    assert "Never invent specific prices, costs, or numbers the user did not provide" in instr
+    assert "成本不到5块" in instr
 
 
 def test_rednote_plaza_composer_default_and_two_turn_gates():
