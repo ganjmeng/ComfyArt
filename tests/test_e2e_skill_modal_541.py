@@ -54,11 +54,12 @@ async def test_geometry(app_url, lang):  # noqa: F811
 async def test_zoom_select_and_gating(app_url):  # noqa: F811
     async with pw.async_playwright() as p:
         browser, pg = await _open(p, app_url, "zh")
-        await _modal(pg, "product-tvc-advertisement-generator")
-        assert await pg.locator(".ca-skillrun__tile").count() == 7  # tiles follow presets[] (#748 raw: 7)
+        # #1060: product-tvc moved to plazaComposerDefault (0 presets); use brand-identity-director (6 templates)
+        await _modal(pg, "brand-identity-director")
+        assert await pg.locator(".ca-skillrun__tile").count() == 6
         ids = await pg.get_by_test_id("skill-run-preset").evaluate_all("bs => bs.map(b => b.dataset.preset)")
-        assert ids == ["beauty", "fashion", "foodbev", "electronics", "home", "outdoor", "software"]  # #784 product TVC categories
-        assert await pg.get_by_test_id("skill-run-meta").inner_text() == "7 个模板"
+        assert ids == ["geometric", "handmade", "tech", "beauty", "foodbev", "pet"]
+        assert await pg.get_by_test_id("skill-run-meta").inner_text() == "6 个模板"
         tile = pg.locator(".ca-skillrun__tile").nth(1)
         await tile.hover()
         z = tile.get_by_test_id("skill-run-zoom")
@@ -96,7 +97,7 @@ STAGE = """() => { const st = document.querySelector('[data-testid=skill-run-exa
           st: [a.x, a.y, a.width, a.height], img: [c.x, c.y, c.width, c.height], nat: [i.naturalWidth, i.naturalHeight]} }"""
 
 
-@pytest.mark.parametrize("skill,portrait", [("poster-differentiated-compiler", True), ("rednote-cover-maker", True), ("interior-architectural-visualization", True)])  # #569: character examples removed; #748: cover-design-director raw = 1 video (no still stage)
+@pytest.mark.parametrize("skill,portrait", [("rednote-cover-maker", True), ("interior-architectural-visualization", True)])  # #1062: poster-differentiated-compiler moved to plazaComposerDefault  # #569: character examples removed; #748: cover-design-director raw = 1 video (no still stage)
 async def test_example_stage_contain_no_crop(app_url, skill, portrait):  # noqa: F811
     """Lovart stage: whole image visible (contain), centered, on #f4f4f4 - portrait must not overflow/crop."""
     async with pw.async_playwright() as p:

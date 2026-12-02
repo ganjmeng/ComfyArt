@@ -298,21 +298,24 @@ async def test_fullapp_meta_ads_pack_submits_three_ratios(app_url, mock_ws,  # n
     ratios = ("1:1", "4:5", "9:16")
     state["respond"] = _pack_script(state, META, ratios)
 
+    # #1056: meta-ads moved to plazaComposerDefault + agent_plan (1:1 uses 2048x2048 AGENT_PLAN_RATIO_PIXELS)
     async with pw.async_playwright() as p:
         browser, pg = await _open_skill(p, app_url, "en", META, ws_forward,  # noqa: F811
-                                        dialog_ref=SUBJECT, dialog_text="a paid-social pack")
+                                        composer_name="Meta Ads Creative")
         try:
-            await _send_default(pg)
+            await pg.locator('[data-testid="chat-input"] input[type="file"]').set_input_files(str(SUBJECT))
+            await pg.get_by_test_id("chat-textarea").fill("a paid-social pack")
+            await pg.get_by_test_id("chat-send").click()
             await _wait(lambda: len(mock_ws["submits"]) >= 3, timeout=150.0)
             await _wait(lambda: state.get("wait"), timeout=150.0)
             gens = _gen_args(state)
             assert len(gens) == 3, gens
             assert [(a.get("width"), a.get("height"), a.get("ratio"), a.get("count")) for a in gens] == [
-                (1024, 1024, "1:1", 1), (1638, 2048, "4:5", 1), (1152, 2048, "9:16", 1)], gens
+                (2048, 2048, "1:1", 1), (1638, 2048, "4:5", 1), (1152, 2048, "9:16", 1)], gens
             assert all(a.get("size_lock") is True and a.get("skill") == META for a in gens)
             assert len(mock_ws["submits"]) == 3, mock_ws["submits"]
             for body, (w, h) in zip([b for _m, b in mock_ws["submits"]],
-                                    [(1024, 1024), (1638, 2048), (1152, 2048)]):
+                                    [(2048, 2048), (1638, 2048), (1152, 2048)]):
                 _assert_provider_canvas(body, w, h)
         finally:
             await browser.close()
