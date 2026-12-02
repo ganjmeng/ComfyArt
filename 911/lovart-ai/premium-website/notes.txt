@@ -1,0 +1,60 @@
+#33 premium-website / Premium Website Art Director（高端网站艺术总监）
+Lovart.ai 0-credit recon + Turn 1 (2026-12-03, Asia/Shanghai)
+
+- Site: https://www.lovart.ai/ only (never lovart.art)
+- Official plaza URL: https://www.lovart.ai/skills/2oz9rjetpce8
+- Lovart skill title: Premium Website Art Director (zh: 高端网站艺术总监; live UI was English, no Chinese title shown)
+- Author: Starter; tag: Web designer
+- Live stats: 448 uses / 180 saves on the detail page; search card showed 449 / 180
+- Description: Art-directs premium websites via a mandatory two-stage gate: a visual HTML prototype (direction boards/hero mockup) for explicit approval, then a production-ready build preserving the approved visual DNA.
+- skillKey (from agent reasoning; text was line-wrapped so a few characters at breaks could be misread): user-generated/deliver-client-brand-1787662205-48a31ef320b445a6808ea9f72b46d423
+- versionId was not visible in the UI (INDEX historical versionId: df5e12c0-3b79-4b5e-a025-e2c10c7df1e9)
+- Project: https://www.lovart.ai/canvas?projectId=2xqz50el1uyo
+- Project auto-title: 为KuroBrew设计极简暗调工业风高端咖啡器具网站视觉
+- Credits: 985 → 985 (0 spent). No question option, card Skip, Submit, Send, quote or confirm was clicked.
+- Input (pure text, no upload; typed into the chat composer after the skill chip, not the title field):
+  为高端精品咖啡器具品牌「KuroBrew」设计一套官方网站核心页面视觉（主打手冲温控壶与磨豆机系列），整体极简暗调工业质感，面向注重生活美学的城市精品咖啡爱好者。
+
+## Turn 1 flow
+1. Prompt submitted with the "Premium Website..." skill chip attached.
+2. Chat showed Thought / Skill ready / Thought / "1 web pages" / "View image search results".
+3. A "View image search results" dialog opened automatically (~15 dark / industrial kettle and coffee photos, unchecked multi-select checkboxes). Footer: "0 selected", Skip enabled, Send disabled. No free-text field.
+4. Dialog Skip was clicked with 0 selected (never Send). Chat logged "Skip selecting images". Credits stayed 985.
+5. The Question card then appeared. No separate visible intro paragraph was printed in the chat (only collapsed Thought / Skill ready / 1 web pages rows, the skipped image-search row, and the card).
+
+## Question card (0 credits, unanswered)
+Header: Question. Pager "1 of 3 ‹ ›" (became "2 of 3" after scrolling inside the card). All three questions sit in one scrolling list.
+Footer: `Skip` + `Next` while Q1 is in view; once scrolled to the last question the right button reads `Submit` and stays greyed (disabled) because nothing is selected.
+Nothing is pre-selected. The page does not label single- vs multi-select; the agent's reasoning described each question as mutually exclusive choices plus a free-text 「其它」 row.
+Grey highlights on some rows in the screenshots are hover, not selection.
+
+Q1: 这套 KuroBrew 官网核心页面要做到什么范围?
+- A 单页长滚动首页
+- B 首页 + 产品详情
+- C 完整多页站点
+- D free-text, placeholder: 其它范围(请说明需哪些页面)...
+
+Q2: 视觉方向你想怎么看?
+- A 先给 2-3 个方向
+- B 直接给 1 个方向
+- C free-text, placeholder: 其它(请说明)...
+
+Q3: 页面文案用什么语言?
+- A 英文为主
+- B 中英双语
+- C 中文为主
+- D free-text, placeholder: 其它(请说明)...
+
+Stopped after the unanswered Question card. No paid generation.
+
+## Files
+- 01-skill-card.png — cropped search-result card (Premium Website Art Director / Starter)
+- 02-skill-modal.png — official skill page at /skills/2oz9rjetpce8
+- 03-canvas-entry.png — new canvas with "Premium Website..." chip, balance 985
+- 04-image-search-top.png / 04-image-search-mid.png / 04-image-search-bottom.png — the 0-selected image-search dialog before Skip
+- 05-turn1-top.png / 05-turn1-mid.png / 05-turn1-bottom.png — unanswered Question card (scroll inside the card)
+- notes.txt
+- misroute-brand-official-website/ — first attempt opened the WRONG skill (Brand Official Website Visual Creative Director / craft-cinematic-tech-sites, project 2xqyp9lrz4e8, also 985 → 985). Do not use as the #33 baseline.
+
+## Not this skill
+Do not confuse with Product Website Designer, or with Brand Official Website Visual Creative Director (craft-cinematic-tech-sites). Official INDEX maps premium-website to deliver-client-brand-… / itemId 2oz9rjetpce8 / title Premium Website Art Director.

@@ -1,0 +1,19 @@
+2026-12-03 05:51 Asia/Shanghai — first #33 attempt accidentally opened the WRONG Lovart skill.
+
+Wrong skill (do not use as #33 baseline):
+- Title: Brand Official Website Visual Creative Director
+- Author: JcyLodant (screenshot showed JoyLodant typo in one report)
+- Uses/saves at capture: 383 / 155
+- skillKey: user-generated/craft-cinematic-tech-sites-1707063765-32aaae3fc4f94621b6f17792e9df08ec/a15d7616-...
+- Project: https://www.lovart.ai/canvas?projectId=2xqyp9lrz4e8
+- Credits: 985 -> 985 (0 spent; no option/submit clicked)
+
+Official #33 premium-website mapping (lovart-inputs/raw/INDEX.md + popularity-20261113):
+- Title: Premium Website Art Director / 高端网站艺术总监
+- skillKey prefix: deliver-client-brand-...
+- itemId / URL: https://www.lovart.ai/skills/2oz9rjetpce8
+- versionId: df5e12c0-3b79-4b5e-a025-e2c10c7df1e9
+- Historical stats (2026-11-05): 426 tries, 137 favorites
+- Cover: https://a.lovart.ai/artifacts/user/xDokFVafesFDOmRR.webp
+
+These six PNGs are the misroute capture only. Correct shots go in the parent lovart/ folder after recapture.
