@@ -1,0 +1,52 @@
+#32 game-art / Game Art & Marketing Visual Design
+Lovart.ai 0-credit recon + Turn 1 (2026-12-03, Asia/Shanghai)
+
+- Site: https://www.lovart.ai/ only (never lovart.art)
+- Lovart skill title: Game Art & Marketing Visual Design (cover also shows 游戏美术与运营视觉设计)
+- Author: shuaige Yan; tags: 游戏美术 / 二次元 / 视觉设计 / 游戏UI / 美术运营设计 / 休闲游戏 / 游戏logo
+- skillKey: user-generated/game-visual-design-1789826679-aec2dca739db479d887cddeb83633527/f2916e41-5d2d-43e3-aa9a-f6cbb20e2e8a
+- Project: https://www.lovart.ai/canvas?projectId=2xqo0fwlojy8
+- Credits: 1034 → 1034 (Turn 1 only; no quote, no confirm, no generation)
+- Input (pure text, no upload): 为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。
+
+## Flow stated by Lovart (before the card)
+先按「新角色上线」流程：定视觉基调（Style Bible）→ 出角色立绘锚点 → 再基于同一锚点出各尺寸主视觉，保证「星穹剑姬」在每张物料上是同一个人、同一套装。
+若有游戏 Logo 源文件、已有角色立绘或世界观参考图，可一并作为锚点使用。
+明确声明：活动名、日期、slogan 不会替用户编造。
+
+## Turn 1 question card (0 credits)
+Label: Question. Pager 1 of 3 (scrolls to 2 of 3). Buttons: Skip + Submit (Submit greyed while unanswered).
+No option was pre-selected on first paint (see 04-turn1-top.png and 04-turn1-mid.png).
+Note: 04-turn1-bottom.png was taken after closing an "Upgrade to unlock Image 2.6" banner; Q3-B appears highlighted there from a stale click, but nothing was submitted (Submit still grey, balance still 1034). Treat top/mid as the unanswered baseline; do not read bottom as a Lovart pre-select.
+
+Q1 (single) 「星穹剑姬」这套上线物料的视觉基调走哪个方向？（决定色板、材质与光影）
+- A 星辉圣殿·白金紫
+- B 深渊星海·蓝银
+- C 赤霄陨火·暖金
+- D free-text, placeholder 「其它方向（描述你想给的色板/材质/氛围）...」
+
+Q2 (multi-select) 这一组「版本上线主视觉与宣传资产」要交付哪些物料？
+- A 角色立绘锚点（全身·透明底）
+- B 开屏主视觉 9:16（1080×1920）
+- C 横版宣传 Banner 16:9
+- D 社媒方图 1:1
+- E free-text, placeholder 「其它，请直接输入...」
+
+Q3 (single) 主视觉上必须出现的文字信息有哪些？（活动名、日期、slogan 我不会替你编）
+- A 仅角色名「星穹剑姬」+「全新限定 即将上线」
+- B 角色名 + 稀有度标识 + 上线日期
+- C 只出角色名，其余文字留空位
+- D free-text, placeholder 「其它（直接写：活动名 / 副标 / 上线时间 / slogan）...」
+
+Every question offers free-text. Q3-B's date is part of the option text; there is no separate date field.
+
+## Files
+- 01-skill-card.png
+- 02-skill-modal.png
+- 03-canvas-entry.png
+- 04-turn1-top.png
+- 04-turn1-mid.png
+- 04-turn1-bottom.png
+- notes.txt
+
+Stopped after unanswered Turn 1. No paid generation.
