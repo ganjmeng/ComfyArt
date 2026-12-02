@@ -1688,6 +1688,19 @@ def _call_price_params(args: dict) -> dict:
     return {k: v for k, v in (args or {}).items() if not str(k).startswith("_")}
 
 
+def _resolve_active_skill(run, messages) -> str:
+    """Skill already on the run, else the one the first user turn named (#705 / #1064).
+
+    Imported locally: bot/agent_loop.py late-imports this module, so a top-level
+    import here would be a cycle in some import orders.
+    """
+    skill = (getattr(run, "current_skill", None) if run is not None else None) or ""
+    if skill:
+        return str(skill)
+    from .agent_loop import current_skill_from_messages
+    return current_skill_from_messages(messages) or ""
+
+
 class LocalLlmProvider(AgentProvider):
     id = "local-llm"
     label = "Local LLM"
@@ -2564,7 +2577,7 @@ class LocalLlmProvider(AgentProvider):
                     st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
                     steps.append(st)
             try:
-                active_skill = (loop.get('run').current_skill if loop.get('run') is not None else None) or current_skill_from_messages(messages)
+                active_skill = _resolve_active_skill(loop.get('run'), messages)
                 quote = await self._quote_steps(steps if isinstance(steps, list) else [], lang, active_skill=active_skill)
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
@@ -2876,7 +2889,7 @@ class LocalLlmProvider(AgentProvider):
         step = self._implicit_step({"name": tool, "args": fb_args}, lang)
         step["model"] = target
         try:
-            active_skill = (run.current_skill if run is not None else None) or current_skill_from_messages(messages)
+            active_skill = _resolve_active_skill(run, messages)
             quote = await self._quote_steps([step], lang, active_skill=active_skill)
         except Exception:
             _log.exception("[ComfyArt/local-llm] fallback quote failed")

@@ -132,3 +132,62 @@ def test_ask_user_auto_enables_allow_other_when_option_invites_input():
         }]
     })
     assert spec["questions"][0]["allow_other"] is True
+
+
+def test_quote_path_resolves_skill_from_messages_when_run_skill_is_empty():
+    """#1065: _dispatch_tools must resolve the skill from messages when run.current_skill is
+    None, so current_skill_from_messages actually runs (no NameError) and always_confirm
+    still forces a generate_video / generate_image quote card.
+    """
+    import asyncio
+
+    from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
+    from ComfyArt.bot.providers import TurnHandle, TurnRequest
+
+    messages = [{
+        "role": "user",
+        "content": "Use the ComfyArt skill 'cover-design-director' for this task\nDesign a cover",
+    }]
+    turn = TurnRequest(chat_id="c-cover-quote-1065", user_text="Design a cover",
+                       lang="zh", mcp_endpoint="http://x/mcp", model="m")
+    provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
+    run = provider._paid_run_context(turn, window=270_000, lang="zh", policy=provider._run_policy())
+    run.current_skill = None
+    seen = {}
+
+    async def pricer(model, inputs):
+        return 0.10
+
+    async def models_for(feature):
+        return [("bytedance/seedance-2.0/image-to-video", 0.10)]
+
+    async def confirm(spec, turn, handle, **_kw):
+        seen["spec"] = spec
+        return "cancel"
+
+    async def emit(ev):
+        return None
+
+    provider._price_one = pricer
+    provider._models_for = models_for
+    provider._confirm_plan = confirm
+
+    async def run_tool(name):
+        loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run}
+        tool_calls = [{
+            "id": "t1",
+            "function": {"name": name, "arguments": '{"prompt": "cover", "duration": 5}'},
+        }]
+        seen.clear()
+        result = await provider._dispatch_tools(
+            tool_calls, session=None, turn=turn, emit=emit, handle=TurnHandle(),
+            messages=messages, done=[], lang="zh", skill_cache={}, loop=loop,
+            gate=_PlanGate(turn.chat_id), usage=None, llm_model="m")
+        err = getattr(result, "error", "") or ""
+        assert "NameError" not in err, err
+        spec = seen.get("spec") or {}
+        assert spec.get("kind") == "plan_quote", (spec, err)
+        return spec
+
+    asyncio.run(run_tool("generate_video"))
+    asyncio.run(run_tool("generate_image"))
