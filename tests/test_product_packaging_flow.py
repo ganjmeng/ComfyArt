@@ -506,13 +506,13 @@ def test_self_check_still_reports_a_failed_set(lang, goal, warn):
 # read e8c4a855:<path> from history and compared bytes; they are now literal sha256 values
 # computed once from those same pinned bytes. A one-byte edit still fails.
 PINNED_SHA256 = {
-    "api/auto_models.json": "83326120c35bc7c73aba3f6c7c12011f5e9d8eacebf01b8c00a4548b0751f2ae",
+    "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "075c8318bc4805f065294c3f0412a925203ecd40fa882d4e9fec0489ede71c45",  # #1066 mobile-app-visual-design + #1062 poster-differentiated-compiler agent_plan
+    "bot/skill_output.py": "577a3acff8a9e6fa46abb66db1fc209f81eea3a4fdd44b90772344ea8ab80437",  # #1066 mobile-app-visual-design + #1062 poster + #1064 cover-design-director agent_plan
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "1a9b4f7eda7e915adf83df42ff31ccf3c27e83253d9636ba5c85aead447993b6",
+    "bot/self_check.py": "fa934f65df3be663fae75474310c65e26d448570746a7d7d71bc8b4ed2c4ff90",
 }
 
 
@@ -615,8 +615,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "473ffe04753ab6822046493f0f5db62845d7e2793b3162b8574ff826daceaed0",  # #1066 mobile-app-visual-design + #1062 poster
-    "src/locales/en.json": "e7f641c0c5eeaf83771613d8f2412894c2e5be34c6dba68fa82f1e5c3a4babd9",  # #1066 mobile-app-visual-design + #1062 poster
+    "src/locales/zh.json": "d7e0d64dab549e4973f6d9a513ed8a3bd828a07e897fc183ec9f19c536c715ec",  # #1066 mobile-app-visual-design + #1062 poster + #1064 cover
+    "src/locales/en.json": "8f643ef0b08f8a3bd51b5d825f92017494cac97646ee5fadeb3b57bee1d03b88",  # #1066 mobile-app-visual-design + #1062 poster + #1064 cover
 }
 
 

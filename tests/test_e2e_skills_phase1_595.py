@@ -131,18 +131,17 @@ async def test_multi_angle_upload_reaches_handoff_ref_691(app_url):  # noqa: F81
 
 
 async def test_thumbnail_right_pane_upload_then_additional(app_url):  # noqa: F811
-    """#657: thumbnail right pane = Upload + Additional only, no preset UI (#691)."""
+    """#657 / #1064: cover-design-director plaza default is composer chip + brief, no SkillRunDialog."""
     async with pw.async_playwright() as p:
         from test_e2e_skill_cards_494 import _open
-        from test_e2e_skill_modal_541 import _modal
         browser, pg = await _open(p, app_url, "en")  # skills wall (thumbnail is not a home quick-start card)
-        dlg = await _modal(pg, "cover-design-director")
-        assert await dlg.get_attribute("data-skill") == "cover-design-director"
-        right = dlg.locator(".ca-skillrun__right")
-        await right.locator('[data-testid="skill-run-field"]').first.wait_for()
-        fields = await right.locator('[data-testid="skill-run-field"]').evaluate_all(
-            "els => els.map(e => [e.dataset.key, e.dataset.type])")
-        assert fields == [["user_image", "image"], ["user_requirement", "textarea"]], fields  # #748 Final raw example form
+        await pg.set_viewport_size({"width": 1280, "height": 960})
+        await pg.locator('[data-skill="cover-design-director"] .ca-swall__cover').click()
+        chip = pg.get_by_test_id("composer-skill-chip")
+        await chip.wait_for(timeout=20000)
+        text = await chip.inner_text()
+        assert "Cover Design Director" in text, text
+        await pg.locator(".ca-composer__input").wait_for(timeout=10000)
+        assert await pg.get_by_test_id("skill-run-dialog").count() == 0
         assert await pg.get_by_test_id("skill-run-preset").count() == 0
-        assert await dlg.locator('[data-testid="skill-run-preset-chips"], [data-testid="skill-run-current"]').count() == 0
         await browser.close()
