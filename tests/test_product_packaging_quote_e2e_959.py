@@ -204,7 +204,7 @@ def local_agent(monkeypatch):
     real_quote = provider._quote_steps
     real_route = LocalLlmProvider._quote_route
 
-    async def quote_capture(steps, lang):
+    async def quote_capture(steps, lang, *, active_skill=None):
         quote = await real_quote(steps, lang)
         state["quote"] = quote
         return quote

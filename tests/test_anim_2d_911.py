@@ -243,7 +243,7 @@ def test_zero_hardcode_invariants():
     for preset in re.findall(r"P\('[^']*', '[^']*', '[^']*', '([^']*)'", entry):
         assert preset.startswith("Style: ") and "source video" in preset
         assert not re.search(r"\d{3,4}\s*[x×]\s*\d{3,4}", preset) and "from the still" not in preset
-    # api/auto_models.json is not part of this change.
+    # api/auto_models.json is not part of this skill change; pin follows merged main (#1064 unpin).
     import hashlib
     assert hashlib.sha256((ROOT / "api" / "auto_models.json").read_bytes()).hexdigest() == (
-        "83326120c35bc7c73aba3f6c7c12011f5e9d8eacebf01b8c00a4548b0751f2ae")
+        "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944")  # inherit main@6f844b16 (cover-design-director unpinned)
