@@ -70,12 +70,12 @@ def test_no_explicit_ratio_defaults_are_unchanged(sid):
 
 @pytest.mark.parametrize('text', ['Use 7:5', '要9:19.5', '比例0:5'])
 def test_unsupported_numeric_ratio_has_explicit_bilingual_refusal(text):
-    out = apply_generate({'skill': 'banner-design-director'}, user_text=text)
+    out = apply_generate({'skill': 'web-product-visual-design'}, user_text=text)
     refusal = out[RATIO_REFUSAL_994]
     assert refusal['submitted'] is False and refusal['kind'] == 'userRatioUnsupported'
     assert '未提交' in refusal['error'] and 'nothing submitted' in refusal['error']
     assert '4:5' in refusal['error'] and '21:9' in refusal['error']
-    assert 'Do not generate' in run_hint('banner-design-director', text)
+    assert 'Do not generate' in run_hint('web-product-visual-design', text)
     assert apply_generate(out)[RATIO_REFUSAL_994] == refusal
     # New authoritative user turn clears a stale refusal/marker.
     assert RATIO_REFUSAL_994 not in apply_generate(out, user_text='Use 4:5')
@@ -95,7 +95,7 @@ def test_typed_explicit_ratio_beats_reference_but_default_still_follows_it():
 @pytest.mark.parametrize('text,expected', [('不要16:9，要21:9', '21:9'), ('not 16:9, use 4:5', '4:5'),
     ('Use square format', '1:1'), ('portrait orientation please', '9:16'), ('横版', '16:9'), ('Use 8:10', '4:5')])
 def test_cn_en_ratio_recognition(text, expected):
-    assert apply_generate({'skill': 'banner-design-director'}, user_text=text)['ratio'] == expected
+    assert apply_generate({'skill': 'web-product-visual-design'}, user_text=text)['ratio'] == expected
 
 
 CATALOG = json.loads((Path(__file__).parent / 'fixtures/wavespeed_catalog_subset.json').read_text())
@@ -142,5 +142,5 @@ async def test_other_provider_supported_extreme_ratios_are_not_blanket_rejected(
 
 
 def test_orientation_subject_nouns_are_not_explicit_ratio_requests():
-    args={'skill':'banner-design-director'}
+    args={'skill':'web-product-visual-design'}
     assert apply_generate(args,user_text='A portrait photo with squares in a landscape')['ratio']=='16:9'

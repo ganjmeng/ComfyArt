@@ -13,7 +13,7 @@ Covered:
   logo-material-explorer: 4x1254x1254 (1:1), 2k tier, logo ref preserved.
   character-sheet-design (expression): 1x2048x1152 (16:9), preset=expression.
   poster-differentiated-compiler: 1x1024x1360 (3:4), poster's instruction default.
-  banner-design-director: 1x1824x1024 (16:9), the wide type default.
+  web-product-visual-design: 1x2048x1152 (16:9), the wide type default (banner-design-director is agent_plan since #1095).
   meta-ads-creative-director: 3 calls (1:1/4:5/9:16), the multi-ratio pack.
 """
 from __future__ import annotations
@@ -36,7 +36,7 @@ pw = pytest.importorskip("playwright.async_api")
 LOGO = "logo-material-explorer"
 CHARACTER = "character-sheet-design"
 POSTER = "poster-differentiated-compiler"
-BANNER = "banner-design-director"
+BANNER = "web-product-visual-design"  # #1095: banner-design-director moved to agent_plan; this typed wide skill keeps the static 16:9 default
 META = "meta-ads-creative-director"
 MOBILE = "mobile-app-visual-design"
 SUBJECT = Path(__file__).parent / "fixtures" / "ma_subject_691.png"
@@ -273,7 +273,8 @@ async def test_fullapp_banner_default_is_16to9_2048x1152(app_url, mock_ws,  # no
 
     async with pw.async_playwright() as p:
         browser, pg = await _open_skill(p, app_url, "en", BANNER, ws_forward,  # noqa: F811
-                                        dialog_ref=SUBJECT, dialog_text="a wide campaign banner")
+                                        dialog_ref=SUBJECT, dialog_text="a wide campaign banner",
+                                        composer_name="Web Product Visual Design")
         try:
             await _send_default(pg)
             await _wait(lambda: len(mock_ws["submits"]) >= 1, timeout=150.0)

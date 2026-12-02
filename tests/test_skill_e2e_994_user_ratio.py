@@ -186,7 +186,7 @@ async def test_fullapp_994_explicit_refusal_no_silent_submit(
         # identity/no-op again. SAME DOM assertion below must turn red.
         monkeypatch.setattr(llm, 'ratio_refusal_display', lambda text, lang: None)
     _, state = local_agent
-    state['respond'] = script(state, 'banner-design-director', model=model, refusal=True)
+    state['respond'] = script(state, 'web-product-visual-design', model=model, refusal=True)
     if unsupported_schema:
         text = ('请用1:2，模型google/nano-banana-2.1/text-to-image；不要将上传图作为参考图。' if lang=='zh' else
                 'Use 1:2 with google/nano-banana-2.1/text-to-image; do not use the uploaded image as a reference.')
@@ -199,7 +199,7 @@ async def test_fullapp_994_explicit_refusal_no_silent_submit(
     assert expected
     out = Path(os.environ['CA994_SHOTS']) if os.environ.get('CA994_SHOTS') else None
     async with async_playwright() as p:
-        browser, pg = await open_ratio_skill(p, app_url, lang, 'banner-design-director', ws_forward, text, SUBJECT)
+        browser, pg = await open_ratio_skill(p, app_url, lang, 'web-product-visual-design', ws_forward, text, SUBJECT)
         try:
             responses = []
             async def record_response(response):

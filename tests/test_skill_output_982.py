@@ -78,13 +78,13 @@ SQUARE_1024 = {
 # #996: still 1:1 1024, but 4 images (main / carousel / lifestyle / detail).
 TAOBAO = {"taobao-product"}
 WIDE_16_9 = {
-    "banner-design-director", "ppt-visual", "web-product-visual-design",
+    "ppt-visual", "web-product-visual-design",
     "product-website", "premium-website", "restaurant-website",
     "interior-architectural-visualization",
 }
 # The three non-provisional wide skills are one image; the four website/PPT
 # skills are provisional multi-page sets and are covered by CALLS.
-WIDE_16_9_SINGLE = {"banner-design-director", "web-product-visual-design",
+WIDE_16_9_SINGLE = {"web-product-visual-design",
                     "interior-architectural-visualization"}
 PORTRAIT_3_4 = {"poster-differentiated-compiler", "yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
@@ -189,7 +189,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "banner-design-director", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator"}
