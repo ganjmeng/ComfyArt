@@ -528,8 +528,8 @@ def test_shot_never_reaches_the_request_for_other_skills(relay, skill):
 # api/* from that commit; they are now literal sha256 values computed once from the same
 # pinned bytes. A one-byte edit still fails.
 PINNED_SHA256 = {
-    "api/auto_models.json": "83326120c35bc7c73aba3f6c7c12011f5e9d8eacebf01b8c00a4548b0751f2ae",
-    "api/skill_size.py": "5a587e37956e472a41b3b142ca4d416994239ab6e2efa996ec45a0694cc2ee5d",
+    "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
+    "api/skill_size.py": "5a587e37956e472a41b3b142ca4d416994239ab6e2efa996ec45a0694cc2ee5d",  # #1091: before-after left EXACT_SKILLS for agent_plan 2K
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
 }

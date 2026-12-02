@@ -474,7 +474,7 @@ def test_agent_loop_plan_gate_submits_all_four_with_the_real_anchor(monkeypatch)
     real_quote = rig.p._quote_steps
     real_route = LocalLlmProvider._quote_route
 
-    async def quote_capture(steps, lang):
+    async def quote_capture(steps, lang, *, active_skill=None):
         quote = await real_quote(steps, lang)
         captured["quote"] = quote
         return quote

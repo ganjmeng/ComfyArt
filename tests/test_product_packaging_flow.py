@@ -506,13 +506,13 @@ def test_self_check_still_reports_a_failed_set(lang, goal, warn):
 # read e8c4a855:<path> from history and compared bytes; they are now literal sha256 values
 # computed once from those same pinned bytes. A one-byte edit still fails.
 PINNED_SHA256 = {
-    "api/auto_models.json": "83326120c35bc7c73aba3f6c7c12011f5e9d8eacebf01b8c00a4548b0751f2ae",
-    "api/skill_size.py": "5a587e37956e472a41b3b142ca4d416994239ab6e2efa996ec45a0694cc2ee5d",
+    "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
+    "api/skill_size.py": "5a587e37956e472a41b3b142ca4d416994239ab6e2efa996ec45a0694cc2ee5d",  # #1091: before-after left EXACT_SKILLS for agent_plan 2K
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "951a44d138644c1380f45ced34bd006dd437d001419af76213ee37d13305b14b",  # #1062 + #1091: poster + before-after agent_plan 2K
+    "bot/skill_output.py": "0d41ed76282210b312aa6691db980b34b5aa7188f3cfcfb858017e76839cb43a",  # #1052/#1054/#1062/#1064/#1091: agent_plan + poster + cover + before-after 2K
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "1a9b4f7eda7e915adf83df42ff31ccf3c27e83253d9636ba5c85aead447993b6",
+    "bot/self_check.py": "fa934f65df3be663fae75474310c65e26d448570746a7d7d71bc8b4ed2c4ff90",
 }
 
 
@@ -615,8 +615,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "2c7cb690b757be76253a0023f5bfd4fe0c80513483df6ec6681e57554adf9681",  # #1052/#1054: 标志材质探索器 + 角色设定表
-    "src/locales/en.json": "b6e71e3b2be86b207288934af796ff011b9721c5d62c70615056326797ff6e9a",  # #1047/#1054: Packaging Design + Character Sheet Design
+    "src/locales/zh.json": "f4f7a711b8adccc2dfd7d129ac5b7c64391cf42fc3bd624398a953ae9f95d2d9",
+    "src/locales/en.json": "ead1a81f5abde62e0f8c94db76f1ef75fed01e507915d6225a81ae01e4142018",
 }
 
 
