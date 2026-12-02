@@ -510,9 +510,9 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "577a3acff8a9e6fa46abb66db1fc209f81eea3a4fdd44b90772344ea8ab80437",  # #1066 mobile-app-visual-design + #1062 poster + #1064 cover-design-director agent_plan
+    "bot/skill_output.py": "b43ed0740666af94a8934feb69ca22eebdf3be81e83fd53c341ad462e7953dc3",  # #1067 staged_ask/ask_allow_other + #1066 mobile-app-visual-design + #1062 poster + #1064 cover-design-director agent_plan
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "fa934f65df3be663fae75474310c65e26d448570746a7d7d71bc8b4ed2c4ff90",
+    "bot/self_check.py": "0966d7d3e807f2672656437ff234273c2c31d450fc7c4af73a0fc08ea45c5e24",  # #1067 confirmed-plan goal + in-flight jobs
 }
 
 
@@ -615,7 +615,7 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "d7e0d64dab549e4973f6d9a513ed8a3bd828a07e897fc183ec9f19c536c715ec",  # #1066 mobile-app-visual-design + #1062 poster + #1064 cover
+    "src/locales/zh.json": "9e9c96ed95fa7204d18e6b05db42143c6e9f2d4bbec9ad017c3d2626ca57f40f",  # #1067 plaza desc sync + #1066 mobile-app-visual-design + #1062 poster + #1064 cover
     "src/locales/en.json": "8f643ef0b08f8a3bd51b5d825f92017494cac97646ee5fadeb3b57bee1d03b88",  # #1066 mobile-app-visual-design + #1062 poster + #1064 cover
 }
 

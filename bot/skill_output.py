@@ -412,6 +412,10 @@ OUTPUTS: dict[str, dict] = {
         "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
         "always_confirm": True,
         "confirm_ttl_s": 600,
+        # #1067: Turn 2 is a second zero-cost ask_user (IA + 5-state confirmation) before quote_plan,
+        # and every card keeps the free-text row with no recommended marker.
+        "staged_ask": True,
+        "ask_allow_other": True,
         "refs": "uploaded refs and confirmed direction board on follow-up screens",
         "names": ("mobile-app-visual-design", "移动应用视觉设计", "移动端应用视觉设计", "Mobile APP Visual Design"),
     },
@@ -1450,6 +1454,24 @@ def single_image_skip(tool: str, skill: object, lang: str, generated: int,
     )
 
 
+_RECOMMENDED_MARKS = ("（推荐）", "(推荐)", "【推荐】", "（Recommended）", "(Recommended)", "(recommended)")
+
+
+def strip_recommended_marks(text: str) -> str:
+    """#1067: drop （推荐） / (Recommended) steering markers from a live option label/description."""
+    out = str(text or "")
+    for mark in _RECOMMENDED_MARKS:
+        out = out.replace(mark, "")
+    out = re.sub(r"^\s*(?:推荐[:：]|Recommended:\s*)", "", out)
+    return re.sub(r"\s{2,}", " ", out).strip()
+
+
+def staged_ask(skill: object) -> bool:
+    """#1067: the skill runs a second zero-cost ask_user (e.g. IA + 5 states) before quote_plan."""
+    row = output_of(skill)
+    return bool(row and row.get("staged_ask"))
+
+
 def strip_ask_preselect(args: dict, skill: str | None) -> dict:
     """Enforce zero pre-selection on ask_user cards for generic agent_plan skills.
 
@@ -1472,9 +1494,29 @@ def strip_ask_preselect(args: dict, skill: str | None) -> dict:
             for o in opts
         ]
 
+    open_card = bool(row.get("ask_allow_other"))
+    if open_card:
+        _base_clean = _clean_options
+
+        def _clean_options(opts):  # noqa: F811 - #1067: also drop （推荐）/(Recommended) markers
+            opts = _base_clean(opts)
+            if not isinstance(opts, list):
+                return opts
+            out_opts = []
+            for o in opts:
+                if isinstance(o, dict):
+                    o = dict(o)
+                    for key in ("label", "description"):
+                        if isinstance(o.get(key), str):
+                            o[key] = strip_recommended_marks(o[key])
+                out_opts.append(o)
+            return out_opts
+
     out = {k: v for k, v in args.items() if k not in ("defaults", "recommended")}
     if "options" in out:
         out["options"] = _clean_options(out["options"])
+        if open_card:
+            out["allow_other"] = True
     if isinstance(out.get("questions"), list):
         cleaned_qs = []
         for q in out["questions"]:
@@ -1482,6 +1524,9 @@ def strip_ask_preselect(args: dict, skill: str | None) -> dict:
                 cq = {k: v for k, v in q.items() if k not in ("defaults", "recommended")}
                 if "options" in cq:
                     cq["options"] = _clean_options(cq["options"])
+                if open_card:
+                    cq["allow_other"] = True
+                    cq.pop("preselect", None)
                 cleaned_qs.append(cq)
             else:
                 cleaned_qs.append(q)
