@@ -30,9 +30,9 @@ BOT_SEND = ROOT / "api/bot_send.py"
 PORTRAIT_SHOTS_708_CONST_SHA256 = "97edb7c18215e4a283b86633908872f3b3c4146d9bb748d71c0d3510798cfc8b"
 CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485261625c0627fe"
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
-OTHER_SKILL_ENTRIES_SHA256 = "f088dd000ad53f7802bec2675b815cb40d0343da3127c413fadc12b40895488a"
+OTHER_SKILL_ENTRIES_SHA256 = "d83735b9aa73f2190ff84ce045e467fb24d6220b88cbb5ab87ba20fe02e30527"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "aeb2d68e954dae034a31f06be1e75b1bbe5b3e75a85e7682577c05291d167577"
+UNCHANGED_SKILL_ENTRIES_SHA256 = "c496d6cc863efc36febdc2103d9a2b596f6ac3335b453f53064fc8b037796011"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -125,7 +125,7 @@ def test_rule6_and_708_detached_from_clothing_swap_only():
     # Other skill entries stay byte-identical to the branch base.
     # before-after is rewritten by #905/#908 (Rule 2 wording + typography/camera);
     # locked in tests/test_before_after_905.py and tests/test_ref_orientation_905.py.
-    assert _entries_sha256(SKILLS, [sid for sid in OTHER_SKILL_IDS if sid != "before-after"]) == OTHER_SKILL_ENTRIES_SHA256
+    assert _entries_sha256(SKILLS, [sid for sid in OTHER_SKILL_IDS if sid not in {"before-after", "studio-model"}]) == OTHER_SKILL_ENTRIES_SHA256
 
 
 def test_card_skeleton_is_one_live_upper_body_question():
@@ -638,7 +638,9 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 # Other locked entries are byte-identical to main 81eae891; this digest is that set without packaging.
                 "packaging-design-director",
                 # #1060: product TVC prompt & plaza default tuned separately.
-                "meta-ads-creative-director", "product-tvc-advertisement-generator", "poster-differentiated-compiler", "cover-design-director"}
+                "meta-ads-creative-director", "product-tvc-advertisement-generator", "poster-differentiated-compiler", "cover-design-director",
+                # #1101: studio-model plaza + two-step zero-hardcoding rewrite.
+                "studio-model"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
 
