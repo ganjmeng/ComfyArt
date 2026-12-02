@@ -421,5 +421,5 @@ def _known_low_price(monkeypatch):
     # #1060: product-tvc-advertisement-generator now sets always_confirm; these #142 tests
     # exercise paid caps and reference guards, not the confirm card.
     from ComfyArt.bot import plan_quote as _pq
-    monkeypatch.setattr(_pq, "_forces_quote_card", lambda prepared: False)
-    monkeypatch.setattr(_pq, "_always_confirm", lambda prepared: False)
+    monkeypatch.setattr(_pq, "_forces_quote_card", lambda prepared, active_skill=None: False)
+    monkeypatch.setattr(_pq, "_always_confirm", lambda prepared, active_skill=None: False)

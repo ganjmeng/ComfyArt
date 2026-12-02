@@ -21,7 +21,7 @@ AUTO_MODELS = ROOT / "api/auto_models.json"
 # #935: literal hashes of the base bytes; no git object is opened.
 PORTRAIT_SHOTS_708_CONST_SHA256 = "97edb7c18215e4a283b86633908872f3b3c4146d9bb748d71c0d3510798cfc8b"
 STUDIO_MODEL_TAIL_SHA256 = "ae5a43e7574fd1939edcb7217d8f434e07ffc094cd3d14d217e0f1b3b7090cf2"
-AUTO_MODELS_SHA256 = "83326120c35bc7c73aba3f6c7c12011f5e9d8eacebf01b8c00a4548b0751f2ae"
+AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"  # shared lock; #1064 dropped cover-design-director pin
 
 STUDIO_EXAMPLES = "examples: ex643('studio-model', [1, 2], '9ca3c35db7868e9fe73fb98bf85058c8fa2e048e')"
 STUDIO_VIDEO = "video: pinned('805/reuse/studio-model', '44a5caa051ad8c4bd51152afba8ef853e9c77fd8', 'cover.mp4')"
@@ -344,14 +344,6 @@ EXPECTED_PRODUCT_TO_PACKAGING_PIN = {
     "en": "the product-to-packaging skill is pinned to GPT Image 2.6 Sunburst (text-to-image with no reference, edit when a reference is given)",
 }
 
-EXPECTED_COVER_DESIGN_DIRECTOR_PIN = {
-    "feature": "text_to_image",
-    "model": SUNBURST_T2I,
-    "edit_model": SUNBURST_EDIT,
-    "zh": "cover-design-director 技能固定用 GPT Image 2.6 Sunburst（无参考文生，有参考编辑）",
-    "en": "the cover-design-director skill is pinned to GPT Image 2.6 Sunburst (text-to-image with no reference, edit when a reference is given)",
-}
-
 EXPECTED_YOUTUBE_CHANNEL_BANNER_PIN = {
     "feature": "text_to_image",
     "model": SUNBURST_T2I,
@@ -557,9 +549,7 @@ def test_pins_and_auto_models_unchanged():
     assert ours_auto["skills"]["product-to-packaging"] == EXPECTED_PRODUCT_TO_PACKAGING_PIN
     assert ours_auto["skills"]["product-to-packaging"]["model"] == SUNBURST_T2I
     assert ours_auto["skills"]["product-to-packaging"]["edit_model"] == SUNBURST_EDIT
-    assert ours_auto["skills"]["cover-design-director"] == EXPECTED_COVER_DESIGN_DIRECTOR_PIN
-    assert ours_auto["skills"]["cover-design-director"]["model"] == SUNBURST_T2I
-    assert ours_auto["skills"]["cover-design-director"]["edit_model"] == SUNBURST_EDIT
+    assert "cover-design-director" not in ours_auto["skills"]  # #1064: unpinned to auto model selection
     assert ours_auto["skills"]["youtube-channel-banner"] == EXPECTED_YOUTUBE_CHANNEL_BANNER_PIN
     assert ours_auto["skills"]["youtube-channel-banner"]["model"] == SUNBURST_T2I
     assert ours_auto["skills"]["youtube-channel-banner"]["edit_model"] == SUNBURST_EDIT
