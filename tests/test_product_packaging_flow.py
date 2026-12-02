@@ -105,7 +105,15 @@ def no_paid_keys(monkeypatch):
 def _instructions() -> str:
     m = re.search(r"\{ id: 'product-to-packaging', name: t\('skills.productToPackaging'\), instructions: '((?:\\.|[^'\\])*)'", SKILLS)
     assert m, "product-to-packaging instructions did not parse"
-    return m.group(1).replace("\\n", "\n").replace("\\'", "'").replace("\\\\", "\\")
+    return (
+        m.group(1)
+        .replace("\\\\", "\0")
+        .replace("\\n", "\n")
+        .replace("\\'", "'")
+        .replace('\\"', '"')
+        .replace("\\t", "\t")
+        .replace("\0", "\\")
+    )
 
 
 def _with_lang(lang: str | None, goal_text: str, fn):
@@ -287,36 +295,32 @@ def test_no_reference_brand_name_in_shared_ask_and_bot_files():
 
 # --- skill text ----------------------------------------------------------------------------------
 
-def test_skill_text_carries_the_card_and_default_4():
+def test_skill_text_is_zero_hardcode_anchor_then_extend():
+    """#1106: instructions are concise principles, not a 4.4KB verbatim card script."""
     instr = _instructions()
-    for qid, prompt, placeholder in zip(IDS, (FALLBACK_Q1, LOVART_Q2, LOVART_Q3), PLACEHOLDERS["zh"]):
-        assert f'id "{qid}"' in instr and prompt in instr and placeholder in instr, qid
-    assert "这款产品 is only the fallback when it cannot be identified" in instr
-    assert "as is for a dropper bottle" not in instr
-    assert 'prompt "这瓶滴管产品具体是什么' not in instr
-    for label in LOVART_Q3_OPTS:  # the reference wording, as the example for a dropper bottle
-        assert f'label:"{label}"' in instr, label
-    assert "exactly four options in this order: A 核心三件, B 延伸件, C 变体家族, D 技术件" in instr
-    assert "a box or pouch has no 瓶标 or 多香型" in instr
-    assert "round-robin in A-D order" in instr and "pk_scope skipped or not answered: A." in instr
-    assert "image_plan" in instr and "This image shows:" in instr
-    assert LOVART_Q1_OPTS[0] in instr and LOVART_Q2_OPTS[0] in instr  # examples of live options
-    assert instr.index('id "pk_product"') < instr.index('id "pk_color"') < instr.index('id "pk_scope"')
-    assert "page_count 3, so the header is 1 of 3" in instr
-    assert "min_selections 1, max_selections 4" in instr
-    assert "Do not set defaults or recommended" in instr and "none is marked 推荐" in instr
-    assert "default 4 images" in instr and "one generate_image call per image with count 1" in instr
-    assert "Image 1 is the anchor" in instr and "image 1 3:4, images 2-4 4:3" in instr
+    assert "ask_user" in instr
+    assert "allow_other: true" in instr
+    assert "zero-preselection" in instr
+    assert "Do not re-ask" in instr
+    assert "quote_plan" in instr
+    assert "3:4 anchor hero" in instr or "anchor hero image" in instr
+    assert 'ref_modes: ["content"]' in instr
+    assert "shape id" in instr
+    assert "skill ratio table" in instr
     assert 'skill: "product-to-packaging"' in instr
-    for needle in ("recommended: true", '"recommended"', "defaults: ["):
-        assert needle not in instr
-    # The original lines 1)-4) are kept as they were on main.
-    for line in ("1) Intake: require productImage; optional packNotes.",
-                 "2) Deliver: structure/dieline logic, front hero, and shelf row when asked (box/bottle/pouch presets).",
-                 "3) Identity: keep product silhouette and label cues honest to the upload.",
-                 "4) Cross-link: this starts from product truth; brief-only packaging stays on packaging."):
-        assert line in instr
-    assert "5) Refs: pass product shape id in refs on every generate_image call." not in instr
+    assert "plain text" in instr
+    assert "Do not send another ask_user card" in instr
+    # Old hardcoded stems, typo, hash, page_count, and fixed pixels are gone.
+    for needle in (
+        "e304e2fa", "page_count 3", "结构的构图纸",
+        FALLBACK_Q1, LOVART_Q1, LOVART_Q2, LOVART_Q3,
+        *LOVART_Q3_OPTS, LOVART_Q1_OPTS[0], LOVART_Q2_OPTS[0],
+        *PLACEHOLDERS["zh"],
+        "id \"pk_product\"", "id \"pk_color\"", "id \"pk_scope\"",
+        "1536", "2048",
+        "GPT Image", "Sunburst",
+    ):
+        assert needle not in instr, needle
 
 
 def test_default_output_is_4_images_anchor_then_extensions():
@@ -510,7 +514,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "aa81b695c2c4bc20ba2837211fef27d13b86ffb3d14728d4c54598dbaeedc775",  # #1052/#1054/#1062/#1064: agent_plan + poster + cover plaza default
+    "bot/skill_output.py": "4be40c76b990008d96b51187ee32505b15687d63010804b16657ce3b2fb69ef5",  # #1052/#1054/#1062/#1064/#1106: agent_plan + product-to-packaging
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "fa934f65df3be663fae75474310c65e26d448570746a7d7d71bc8b4ed2c4ff90",
 }
@@ -833,7 +837,10 @@ def test_more_than_three_scopes_without_a_keep_the_anchor_free():
                                             "标注尺寸的结构的构图纸; 平面刀版稿"]
 
 
-def test_skill_text_puts_a_on_the_anchor_for_all_four():
+def test_skill_text_does_not_hardcode_scope_to_image_assignment():
+    """#1106: scope-to-image assignment is planned from the user's selection, not a verbatim script."""
     instr = _instructions()
-    assert "More than three scopes with A among them: image 1, the anchor, is A" in instr
-    assert "A+B+C+D is A / B / C / D" in instr
+    assert "selected extension view boards" in instr
+    assert "More than three scopes with A among them: image 1, the anchor, is A" not in instr
+    assert "A+B+C+D is A / B / C / D" not in instr
+    assert "round-robin in A-D order" not in instr
