@@ -76,7 +76,7 @@ SQUARE_1024 = {
     "naive-illustration", "commerce-strategist", "promo-ecommerce",
 }
 # #996: still 1:1 1024, but 4 images (main / carousel / lifestyle / detail).
-TAOBAO = {"taobao-product"}
+TAOBAO = set()  # #1089: taobao-product moved to agent_plan (2K)
 WIDE_16_9 = {
     "banner-design-director", "ppt-visual", "web-product-visual-design",
     "product-website", "premium-website", "restaurant-website",
@@ -189,7 +189,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "taobao-product", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator"}
@@ -277,19 +277,20 @@ def test_accepted_square_skills_are_1024(sid):
 
 
 def test_taobao_product_is_four_1024_squares():
+    # #1089 (#911 #20): taobao-product moved from hardcoded 4x1024 to dynamic 2K agent_plan.
     sid = "taobao-product"
-    assert (OUTPUTS[sid]["width"], OUTPUTS[sid]["height"],
-            OUTPUTS[sid]["ratio"], OUTPUTS[sid]["images"]) == (1024, 1024, "1:1", 4)
-    args = apply_generate({"skill": sid, "prompt": "main image"}, sid)
-    assert (args["width"], args["height"], args["ratio"], args["count"]) == (1024, 1024, "1:1", 1)
+    row = OUTPUTS[sid]
+    assert (row["width"], row["height"], row["ratio"], row["images"]) == (2048, 2048, "1:1", 1)
+    assert row["agent_plan"] is True
+    assert row["no_template_default"] is True
+    assert row["no_placeholder_quote"] is True
+    assert row["always_confirm"] is True
+    args = apply_generate({"skill": sid, "prompt": "main image", "ratio": "1:1"}, sid)
+    assert (args["width"], args["height"], args["ratio"], args["count"]) == (2048, 2048, "1:1", 1)
     assert args["size_lock"] is True and args["skill"] == sid
-    assert is_single(sid) is False
-    assert accepted_image_counts(sid) == (4, 4)
-    assert single_image_skip("generate_image", sid, "en", 1) is None
     hint = run_hint(sid)
-    assert "exactly once" not in hint
-    assert "exactly 4 separate 1:1 images" in hint
-    assert "width=1024 height=1024 ratio=1:1" in hint
+    assert "no template selected" in hint
+    assert "exactly 4 separate 1:1 images" not in hint
 
 
 def test_poster_allows_one_or_two_images_at_3_to_4():

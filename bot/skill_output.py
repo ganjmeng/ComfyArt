@@ -160,9 +160,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "promo-ecommerce": _out(1024, 1024, "1:1", 1,
         ("promo-ecommerce", "电商促销主视觉", "E-commerce Promo Key Visual"),
         refs="product image"),
-    "taobao-product": _out(1024, 1024, "1:1", 4,
-        ("taobao-product", "淘宝商品视觉", "Taobao Product Visuals"),
-        refs="product image (main image is 1:1)"),
     # --- wide 16:9 (provider 2K: 2048x1152) ---
     "banner-design-director": _out(2048, 1152, "16:9", 1,
         ("banner-design-director", "横幅设计", "Banner Design"),
@@ -386,6 +383,18 @@ OUTPUTS: dict[str, dict] = {
         "media": "video",
         "names": ("product-tvc-advertisement-generator", "产品广告片", "Product TVC Advertisement",
                   "Product Commercial", "电商产品图", "E-commerce Product Images"),
+    },
+    # #1089 (#911 #20): agent-planned Taobao product visuals workflow
+    # (Turn 1 zero-preselect alignment -> 2K studio product anchor -> serial refs visual direction board / requested count -> zero-preselect direction card).
+    "taobao-product": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("taobao-product", "淘宝商品视觉", "Taobao Product Visuals"),
     },
     "packaging-design-director": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
@@ -1339,14 +1348,6 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
             f"Deliver {lo} poster when the brief is clear, or {hi} distinct art directions when it is open. "
             f"Either count is valid; do not treat {hi} as a failure. "
             "Do not call list_models, expand_image, or create_frame. Do not outpaint."
-            + refs
-        )
-    if sid == "taobao-product":
-        return (
-            f"Output lock: deliver exactly {int(row['images'])} separate 1:1 images, each {size}, count=1, "
-            f"skill={sid!r}. Call generate_image {int(row['images'])} times, one module per call "
-            "(main image, carousel frame, lifestyle scene, detail-page benefit block), with a different "
-            "prompt each time. Pass product shape ids in refs (ref_modes content) on every call."
             + refs
         )
     if int(row["images"]) == 1:
