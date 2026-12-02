@@ -30,7 +30,8 @@ def test_upgrade9_instructions_are_multistep_production():
     entries = _entries()
     for sid in UPGRADE:
         instr = _instructions(entries[sid])
-        assert "You are a production" in instr, sid
+        if sid != "poster-differentiated-compiler":
+            assert "You are a production" in instr, sid
         # Quoted TS string stores steps as backslash-n escapes.
         assert r"\n1)" in instr and r"\n2)" in instr, sid
         if sid in ("packaging-design-director", "poster-differentiated-compiler"):

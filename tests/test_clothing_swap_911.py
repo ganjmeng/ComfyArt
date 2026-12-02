@@ -41,7 +41,7 @@ SHARED_CONST_SHA256 = {
 ALL_SKILL_IDS = [
     "poster-differentiated-compiler", "rednote-cover-maker", "brand-identity-director",
     "packaging-design-director", "cover-design-director", "banner-design-director",
-    "character-sheet-design", "product-tvc-advertisement-generator", "poster-differentiated-compiler", "motion-poster-generator",
+    "character-sheet-design", "product-tvc-advertisement-generator", "motion-poster-generator",
     "universal-multi-angle-grid", "logo-material-explorer", "meta-ads-creative-director",
     "mobile-app-visual-design", "web-product-visual-design", "marketing-campaign-generator",
     "flash-cut-video", "style-transfer", "person-swap", "commerce-strategist", "lifestyle-scene",
