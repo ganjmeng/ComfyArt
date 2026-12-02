@@ -86,7 +86,7 @@ WIDE_16_9 = {
 # skills are provisional multi-page sets and are covered by CALLS.
 WIDE_16_9_SINGLE = {"web-product-visual-design",
                     "interior-architectural-visualization"}
-PORTRAIT_3_4 = {"poster-differentiated-compiler", "yingzao"}
+PORTRAIT_3_4 = {"yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
 PACKS = {
     "rednote-cover-maker", "marketing-campaign-generator",
@@ -189,7 +189,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "banner-design-director", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "poster-differentiated-compiler", "banner-design-director", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator"}
@@ -293,22 +293,19 @@ def test_taobao_product_is_four_1024_squares():
 
 
 def test_poster_allows_one_or_two_images_at_3_to_4():
+    # #1062: poster moved to general agent_plan + no_placeholder_quote + always_confirm
+    # (no hardcoded 3:4 default); Stage 1 16:9 board and Stage 2 user-selected ratio (e.g. 2:3)
+    # resolve via AGENT_PLAN_RATIO_PIXELS.
     sid = "poster-differentiated-compiler"
     row = OUTPUTS[sid]
-    assert (row["width"], row["height"], row["ratio"]) == (1536, 2048, "3:4")
-    assert row["images"] == 1 and row["images_min"] == 1 and row["images_max"] == 2
-    assert accepted_image_counts(sid) == (1, 2)
-    assert is_single(sid) is False
-    # A 1-poster run is valid (clear brief); a 2-poster run is also valid (open brief).
-    assert single_image_skip("generate_image", sid, "en", 0) is None
-    assert single_image_skip("generate_image", sid, "en", 1) is None
-    assert single_image_skip("generate_image", sid, "en", 2) is None
-    args = apply_generate({"skill": sid, "prompt": "a poster"}, sid)
-    assert (args["width"], args["height"], args["ratio"], args["count"]) == (1536, 2048, "3:4", 1)
+    assert row.get("agent_plan") is True and row.get("no_placeholder_quote") is True
+    assert row.get("always_confirm") is True
+    args_169 = apply_generate({"skill": sid, "prompt": "a board", "ratio": "16:9"}, sid)
+    assert (args_169["width"], args_169["height"], args_169["ratio"]) == (2048, 1152, "16:9")
+    args_23 = apply_generate({"skill": sid, "prompt": "a poster", "ratio": "2:3"}, sid)
+    assert (args_23["width"], args_23["height"], args_23["ratio"]) == (1366, 2048, "2:3")
     hint = run_hint(sid)
-    assert "exactly once" not in hint and "exactly 1" not in hint
-    assert "width=1536 height=2048 ratio=3:4" in hint
-    assert "1 poster" in hint and "2 distinct art directions" in hint
+    assert "width=1536 height=2048 ratio=3:4" not in hint
 
 
 def test_flash_cut_stays_16_9_2k_and_is_not_a_1_1_todo():
@@ -505,9 +502,9 @@ def test_pinned_skills_keep_their_pin_owned_size(sid):
 
 
 def test_explicit_size_wins_only_for_a_custom_floor():
-    # A declared contract wins over a model-invented size (poster must stay 3:4).
-    poster = apply_generate({"skill": "poster-differentiated-compiler", "prompt": "x",
-                             "width": 1536, "height": 1024, "ratio": "1:1"}, "poster-differentiated-compiler")
+    # A declared contract wins over a model-invented size (yingzao must stay 3:4).
+    poster = apply_generate({"skill": "yingzao", "prompt": "x",
+                             "width": 1536, "height": 1024, "ratio": "1:1"}, "yingzao")
     assert (poster["width"], poster["height"], poster["ratio"]) == (1536, 2048, "3:4")
     # A custom skill has no contract: explicit pixels and a tier are honored.
     explicit = apply_generate({"prompt": "x", "width": 1536, "height": 1024}, "my-custom-skill")

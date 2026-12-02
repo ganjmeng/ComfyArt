@@ -35,7 +35,7 @@ pw = pytest.importorskip("playwright.async_api")
 
 LOGO = "logo-material-explorer"
 CHARACTER = "character-sheet-design"
-POSTER = "poster-differentiated-compiler"
+POSTER = "yingzao"  # #1062: poster-differentiated-compiler moved to agent_plan; yingzao keeps static 3:4 default
 BANNER = "web-product-visual-design"  # #1095: banner-design-director moved to agent_plan; this typed wide skill keeps the static 16:9 default
 META = "meta-ads-creative-director"
 MOBILE = "mobile-app-visual-design"

@@ -19,11 +19,11 @@ pytestmark = pytest.mark.skipif(not any((ROOT / "dist").glob("*")), reason="need
 async def test_dialog_from_data_and_handoff(app_url, lang):  # noqa: F811
     async with pw.async_playwright() as p:
         browser, pg = await _open(p, app_url, lang)
-        # #569: poster is an effect skill (upload + note, no presets); preset/required handoff runs on brand.
-        await pg.locator('[data-skill="poster-differentiated-compiler"] .ca-swall__cover').click()
+        # #569 / #1062 / #1095: interior is an effect skill (upload + note, no presets); poster now opens plaza composer directly.
+        await pg.locator('[data-skill="interior-architectural-visualization"] .ca-swall__cover').click()
         dlg = pg.get_by_test_id("skill-run-dialog")
         await dlg.wait_for()
-        assert await dlg.get_attribute("data-skill") == "poster-differentiated-compiler"
+        assert await dlg.get_attribute("data-skill") == "interior-architectural-visualization"
         keys = await dlg.get_by_test_id("skill-run-field").evaluate_all("fs => fs.map(f => f.dataset.key)")
         assert keys == ["user_image", "user_requirement"]  # #748 Final example form (raw)
         assert await pg.get_by_test_id("skill-run-preset").count() == 0
@@ -68,13 +68,13 @@ async def test_dialog_from_data_and_handoff(app_url, lang):  # noqa: F811
 async def test_title_and_hover_try_open_same_dialog(app_url):  # noqa: F811
     async with pw.async_playwright() as p:
         browser, pg = await _open(p, app_url, "zh")
-        card = pg.locator('[data-skill="poster-differentiated-compiler"]')
+        card = pg.locator('[data-skill="interior-architectural-visualization"]')
         await card.hover()
         await card.get_by_test_id("skills-card-try").click()
-        assert await pg.get_by_test_id("skill-run-dialog").get_attribute("data-skill") == "poster-differentiated-compiler"
+        assert await pg.get_by_test_id("skill-run-dialog").get_attribute("data-skill") == "interior-architectural-visualization"
         await pg.keyboard.press("Escape")
         await card.locator(".ca-swall__title").click()
-        assert await pg.get_by_test_id("skill-run-dialog").get_attribute("data-skill") == "poster-differentiated-compiler"
+        assert await pg.get_by_test_id("skill-run-dialog").get_attribute("data-skill") == "interior-architectural-visualization"
         await browser.close()
 
 
@@ -92,8 +92,8 @@ async def test_other_skill_has_other_fields(app_url):  # noqa: F811
 async def test_detail_opens_edit_form(app_url):  # noqa: F811
     async with pw.async_playwright() as p:
         browser, pg = await _open(p, app_url, "zh")
-        await pg.locator('[data-skill="poster-differentiated-compiler"] .ca-swall__cover').click()
-        # #687 P0: builtin poster no longer exposes 「详情」 → editor (SKILL.md).
+        await pg.locator('[data-skill="interior-architectural-visualization"] .ca-swall__cover').click()
+        # #687 P0 / #1095: builtin interior no longer exposes 「详情」 → editor (SKILL.md).
         await pg.get_by_test_id("skill-run-dialog").wait_for()
         assert await pg.get_by_test_id("skill-run-detail").count() == 0
         assert await pg.get_by_test_id("skill-form").count() == 0
@@ -104,7 +104,7 @@ async def test_builtin_has_no_detail_editor_687(app_url):  # noqa: F811
     async with pw.async_playwright() as p:
         for lang in ("zh", "en"):
             browser, pg = await _open(p, app_url, lang)
-            for sid in ("poster-differentiated-compiler", "product-tvc-advertisement-generator", "packaging-design-director"):
+            for sid in ("interior-architectural-visualization", "product-tvc-advertisement-generator", "packaging-design-director"):
                 await pg.locator(f'[data-skill="{sid}"] .ca-swall__cover').click()
                 if sid == "product-tvc-advertisement-generator":
                     # #1060 plaza default: composer chip + brief, not SkillRunDialog.
