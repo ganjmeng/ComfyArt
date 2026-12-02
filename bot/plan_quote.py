@@ -614,40 +614,43 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
                       currency, quote_key)
 
 
-def _forces_quote_card(prepared: list[dict]) -> bool:
-    """This skill must always show the existing plan_quote card before a paid generate."""
+def _forces_quote_card(prepared: list[dict], active_skill: Optional[str] = None) -> bool:
+    """This skill must always show the existing plan_quote card before any paid generate."""
     from ..api.multi_angle import SKILL, applies
     from .skill_output import resolve
     for step in prepared:
-        if step.get("tool") != "generate_image":
+        tool = step.get("tool")
+        if tool not in PAID_TOOLS:
             continue
         args = step.get("arguments") if isinstance(step.get("arguments"), dict) else {}
-        named = resolve(args.get("skill")) or str(args.get("skill") or "")
-        if named == SKILL or applies(args):
-            return True
-        if _skill_row_flag(args, "always_confirm"):
+        if tool == "generate_image":
+            named = resolve(args.get("skill") or active_skill) or str(args.get("skill") or active_skill or "")
+            if named == SKILL or applies(args):
+                return True
+        if _skill_row_flag(args, "always_confirm", active_skill=active_skill):
             return True
     return False
 
 
-def _skill_row_flag(args: dict, key: str) -> object:
+def _skill_row_flag(args: dict, key: str, *, active_skill: Optional[str] = None) -> object:
     """A declarative field of the call's skill output row (bot/skill_output.OUTPUTS)."""
     from .skill_output import output_of
-    row = output_of(args.get("skill")) if isinstance(args, dict) else None
+    skill_name = (args.get("skill") if isinstance(args, dict) else None) or active_skill
+    row = output_of(skill_name) if skill_name else None
     return (row or {}).get(key)
 
 
-def _always_confirm(prepared: list[dict]) -> bool:
-    return any(step.get("tool") == "generate_image"
-               and _skill_row_flag(step.get("arguments") or {}, "always_confirm")
+def _always_confirm(prepared: list[dict], active_skill: Optional[str] = None) -> bool:
+    return any(step.get("tool") in PAID_TOOLS
+               and _skill_row_flag(step.get("arguments") or {}, "always_confirm", active_skill=active_skill)
                for step in prepared)
 
 
-def _confirm_ttl(prepared: list[dict]) -> float:
+def _confirm_ttl(prepared: list[dict], active_skill: Optional[str] = None) -> float:
     """Shortest declared confirm lifetime among the quoted skills. 0 = none declared."""
     ttls = []
     for step in prepared:
-        raw = _skill_row_flag(step.get("arguments") or {}, "confirm_ttl_s")
+        raw = _skill_row_flag(step.get("arguments") or {}, "confirm_ttl_s", active_skill=active_skill)
         if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw > 0:
             ttls.append(float(raw))
     return min(ttls) if ttls else 0.0
@@ -682,7 +685,8 @@ def _needs_ask(total: float, threshold: float, unknown_price: bool) -> bool:
 
 
 async def build_quote(steps: object, lang: str, *, threshold: float,
-                      pricer: Pricer, models_for: ModelsFor, router: Optional[Router] = None) -> Optional[Quote]:
+                      pricer: Pricer, models_for: ModelsFor, router: Optional[Router] = None,
+                      active_skill: Optional[str] = None) -> Optional[Quote]:
     """A quote for 2+ steps. #418: a single step gets a quote only when it needs asking
     (unknown price, threshold 0, or spend >= threshold); otherwise None (no card, run as before).
     #904: a known 0-credit plan never asks, and a blocked step makes no paid call."""
@@ -773,9 +777,9 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
     # A blocked/refused step has units 0 (it makes no paid call), so it must not force one.
     unknown_price = any(ln.unpriced and ln.units > 0 for ln in lines)
     ask = _needs_ask(total, threshold, unknown_price)
-    if _forces_quote_card(prepared) and any(ln.units > 0 for ln in lines):
+    if _forces_quote_card(prepared, active_skill=active_skill) and any(ln.units > 0 for ln in lines):
         ask = True
-    always = _always_confirm(prepared)
+    always = _always_confirm(prepared, active_skill=active_skill)
     if len(lines) == 1 and not ask and not lines[0].unpriced:
         # #904: a known 0-credit (or under-line) single call runs as before. A single refusal
         # line keeps the quote object it had before #904 (the line names the reason, #956).
@@ -823,5 +827,5 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         currency=priced_currency or "USD",
         quote_id=(priced_keys[0] if priced_keys and all(key == priced_keys[0] for key in priced_keys)
                   else "|".join(priced_keys) if priced_keys else ""),
-        confirm_ttl_s=_confirm_ttl(prepared),
+        confirm_ttl_s=_confirm_ttl(prepared, active_skill=active_skill),
     )

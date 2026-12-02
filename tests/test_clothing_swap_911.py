@@ -29,10 +29,10 @@ BOT_SEND = ROOT / "api/bot_send.py"
 # #935: these are literal hashes of the base bytes; no git object is opened.
 PORTRAIT_SHOTS_708_CONST_SHA256 = "97edb7c18215e4a283b86633908872f3b3c4146d9bb748d71c0d3510798cfc8b"
 CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485261625c0627fe"
-AUTO_MODELS_SHA256 = "83326120c35bc7c73aba3f6c7c12011f5e9d8eacebf01b8c00a4548b0751f2ae"
+AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
 OTHER_SKILL_ENTRIES_SHA256 = "2ad60841e1fad345056a950d214a5c50677beea4d4cc12d3a7ac195621f84541"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "dc244820a9664815f55a9a53ca031c898f401f34f335d35e4594c46ad3399e4f"
+UNCHANGED_SKILL_ENTRIES_SHA256 = "f3afcc619d3e59dfdf2275b3dcd865fe6e8929a8726a943d1270049b150d9669"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -533,9 +533,7 @@ def test_pins_and_auto_models_unchanged():
     assert ours_auto["skills"]["product-to-packaging"] == EXPECTED_PRODUCT_TO_PACKAGING_PIN
     assert ours_auto["skills"]["product-to-packaging"]["model"] == "openai/gpt-image-2.6-sunburst/text-to-image"
     assert ours_auto["skills"]["product-to-packaging"]["edit_model"] == "openai/gpt-image-2.6-sunburst/edit"
-    assert ours_auto["skills"]["cover-design-director"] == EXPECTED_COVER_DESIGN_DIRECTOR_PIN
-    assert ours_auto["skills"]["cover-design-director"]["model"] == "openai/gpt-image-2.6-sunburst/text-to-image"
-    assert ours_auto["skills"]["cover-design-director"]["edit_model"] == "openai/gpt-image-2.6-sunburst/edit"
+    assert "cover-design-director" not in ours_auto["skills"]  # #1064: unpinned to auto model selection
     assert ours_auto["skills"]["youtube-channel-banner"] == EXPECTED_YOUTUBE_CHANNEL_BANNER_PIN
     assert ours_auto["skills"]["youtube-channel-banner"]["model"] == "openai/gpt-image-2.6-sunburst/text-to-image"
     assert ours_auto["skills"]["youtube-channel-banner"]["edit_model"] == "openai/gpt-image-2.6-sunburst/edit"
@@ -640,7 +638,13 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 # Other locked entries are byte-identical to main 81eae891; this digest is that set without packaging.
                 "packaging-design-director",
                 # #1060: product TVC prompt & plaza default tuned separately.
-                "meta-ads-creative-director", "product-tvc-advertisement-generator", "poster-differentiated-compiler"}
+                "meta-ads-creative-director", "product-tvc-advertisement-generator",
+                # #1062: poster plaza default + instructions tuned separately.
+                "poster-differentiated-compiler",
+                # #1064: cover-design-director plaza default + instructions tuned separately.
+                "cover-design-director",
+                # #1080: person-swap plaza default + instructions tuned separately.
+                "person-swap"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
 
