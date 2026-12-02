@@ -89,12 +89,12 @@ WIDE_16_9_SINGLE = {"banner-design-director", "web-product-visual-design",
 PORTRAIT_3_4 = {"poster-differentiated-compiler", "yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
 PACKS = {
-    "meta-ads-creative-director", "rednote-cover-maker", "marketing-campaign-generator",
+    "rednote-cover-maker", "marketing-campaign-generator",
 }
-PHONE: set[str] = set()  # #1066: mobile-app-visual-design moved to agent_plan
+PHONE = set()
 CRT = {"crt-interface"}
 VIDEO = {
-    "product-tvc-advertisement-generator", "motion-poster-generator", "flash-cut-video",
+    "motion-poster-generator", "flash-cut-video",
     "anim-2d", "animated-poster", "logo-animation",
 }
 FOLLOW_REF = {"style-transfer", "person-swap"}
@@ -134,8 +134,6 @@ PROVISIONAL_CURRENT = {
 }
 
 CALLS = {
-    "meta-ads-creative-director": [
-        (1024, 1024, "1:1"), (1638, 2048, "4:5"), (1152, 2048, "9:16")],
     "rednote-cover-maker": [
         (1024, 1024, "1:1"), (1638, 2048, "4:5"), (1152, 2048, "9:16")],
     "marketing-campaign-generator": [
@@ -154,7 +152,6 @@ CALLS = {
         (2048, 1152, "16:9"), (2048, 1152, "16:9"), (2048, 1152, "16:9")],
 }
 VIDEO_STILL = {
-    "product-tvc-advertisement-generator": (2048, 1152, "16:9"),
     "motion-poster-generator": (1536, 2048, "3:4"),
     "flash-cut-video": (2048, 1152, "16:9"),
     "anim-2d": (2048, 1152, "16:9"),
@@ -189,10 +186,10 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "mobile-app-visual-design", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
-    assert VIDEO_SKILLS == VIDEO
+    assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator"}
 
 
 def test_logo_default_is_four_1254_square_material_studies():
@@ -325,11 +322,11 @@ def test_flash_cut_stays_16_9_2k_and_is_not_a_1_1_todo():
 
 
 def test_mobile_app_keeps_main_9_21_two_screens():
-    # #1066: mobile-app-visual-design moved to agent_plan (16:9 direction boards default, 9:21 still in ratio_pixels).
-    sid = "mobile-app-visual-design"
-    assert OUTPUTS[sid].get("agent_plan") is True
-    assert OUTPUTS[sid]["ratio_pixels"]["9:21"] == (880, 2048)
-    assert OUTPUTS[sid]["ratio_pixels"]["16:9"] == (2048, 1152)
+    """#1066: mobile-app-visual-design uses staged agent_plan with 16:9 direction board default and 9:21 phone ratio in ratio_pixels."""
+    row = OUTPUTS["mobile-app-visual-design"]
+    assert row["agent_plan"] is True
+    assert (row["width"], row["height"], row["ratio"]) == (2048, 1152, "16:9")
+    assert row["ratio_pixels"]["9:21"] == (880, 2048)
 
 
 def test_character_and_rednote_sizes_are_unchanged_from_985():
@@ -343,9 +340,9 @@ def test_character_and_rednote_sizes_are_unchanged_from_985():
     }
     # rednote/meta 4:5 and 9:16 stay on the #985 provider-2K convention.
     red = [c for c in OUTPUTS["rednote-cover-maker"]["calls"] if c["ratio"] in {"4:5", "9:16"}]
-    meta = [c for c in OUTPUTS["meta-ads-creative-director"]["calls"] if c["ratio"] in {"4:5", "9:16"}]
     assert {(c["width"], c["height"], c["ratio"]) for c in red} == {(1638, 2048, "4:5"), (1152, 2048, "9:16")}
-    assert {(c["width"], c["height"], c["ratio"]) for c in meta} == {(1638, 2048, "4:5"), (1152, 2048, "9:16")}
+    # #1056: meta-ads-creative-director moved to agent_plan + AGENT_PLAN_RATIO_PIXELS.
+    assert OUTPUTS["meta-ads-creative-director"]["agent_plan"] is True
 
 
 @pytest.mark.parametrize("sid", sorted(WIDE_16_9_SINGLE))
@@ -471,8 +468,10 @@ def test_typed_defaults_never_fall_below_the_main_card():
             assert item["width"] >= cw and item["height"] >= ch, (sid, item, (cw, ch))
             checked += 1
     assert checked >= 40
-    # #1066: mobile-app-visual-design is agent_plan and preserves 9:21 880x2048 in ratio_pixels.
-    assert OUTPUTS["mobile-app-visual-design"].get("agent_plan") is True
+    # The one design exception is the enum-supported phone frame.
+    assert (OUTPUTS["mobile-app-visual-design"]["width"],
+            OUTPUTS["mobile-app-visual-design"]["height"],
+            OUTPUTS["mobile-app-visual-design"]["ratio"]) == (2048, 1152, "16:9")
     assert OUTPUTS["mobile-app-visual-design"]["ratio_pixels"]["9:21"] == (880, 2048)
 
 

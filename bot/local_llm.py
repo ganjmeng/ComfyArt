@@ -2446,6 +2446,9 @@ class LocalLlmProvider(AgentProvider):
                 preview, early_refuse = bind_generate(run, args, consume=False)
                 if not early_refuse:
                     args = preview
+            if _tool_base(name) == "ask_user" and current_skill:
+                from .skill_output import strip_ask_preselect
+                args = strip_ask_preselect(args, current_skill)
             fn["arguments"] = json.dumps(args, ensure_ascii=False)
             key = _call_key(name, args)
             loop["repeat"] = loop["repeat"] + 1 if key == loop["last_key"] else 1

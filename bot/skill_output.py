@@ -210,12 +210,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("yingzao", "营造·在地编辑海报", "Yingzao Local Editorial Poster"),
         refs="photo (image 1); no invented architecture"),
     # --- multi-ratio packs (3 calls, 1 image each) ---
-    "meta-ads-creative-director": _out(1024, 1024, "1:1", 3,
-        ("meta-ads-creative-director", "Meta广告创意", "Meta Ads Creative"),
-        refs="product/person refs, same on every call",
-        calls=[_call(1024, 1024, "1:1", "feed 1:1"),
-               _call(1638, 2048, "4:5", "feed 4:5"),
-               _call(1152, 2048, "9:16", "story/reel 9:16")]),
     "rednote-cover-maker": _out(1024, 1024, "1:1", 3,
         ("rednote-cover-maker", "小红书封面制作器", "RedNote Cover Maker"),
         refs="product/person refs, same on every call",
@@ -234,9 +228,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("crt-interface", "CRT 复古界面", "CRT Retro Interface"),
         refs="uploaded refs"),
     # --- video skills: still/image-call default only; film uses generate_video/animate_image ---
-    "product-tvc-advertisement-generator": _out(2048, 1152, "16:9", 1,
-        ("product-tvc-advertisement-generator", "产品广告片", "Product Commercial"),
-        refs="product image (always pass it)", media="video"),
     # PROVISIONAL 982: still ratio pending visual review; current 3:4.
     "motion-poster-generator": _out(1536, 2048, "3:4", 1,
         ("motion-poster-generator", "动态海报", "Motion Poster"),
@@ -365,6 +356,29 @@ OUTPUTS: dict[str, dict] = {
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
     # the row only declares the constraints the shared tools enforce.
+    # #1056 (#911 #6): agent-planned Meta paid-social creative workflow (no fixed 3-call pack / pixel lock).
+    "meta-ads-creative-director": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("meta-ads-creative-director", "Meta广告创意", "Meta Ads Creative", "Meta 投放创意"),
+    },
+    # #1060 (#911 #7): agent-planned Product TVC workflow (Product Truth Gate -> anchor -> scene/cast -> storyboard/video).
+    "product-tvc-advertisement-generator": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "media": "video",
+        "names": ("product-tvc-advertisement-generator", "产品广告片", "Product TVC Advertisement",
+                  "Product Commercial", "电商产品图", "E-commerce Product Images"),
+    },
     # #1066: mobile-app-visual-design uses staged agent planning (0-cost spec gate
     # + 5-state confirmation -> Stage 1 16:9 visual direction boards -> Stage 2 deepening)
     # with no hardcoded 2-call 9:21 lock and no per-skill model pin.
@@ -1281,9 +1295,6 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
             "No final before the composition answer. No fixed output count; no repeated paid calls on resume."
         )
     row = OUTPUTS[sid]
-    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
-        picked = user_ratio(sid, user_text) if user_text else None
-        return _agent_plan_hint(sid, row, picked)
     if sid in TYPE_OUTPUTS_982:
         requested = requested_ratio_994(user_text)
         if requested:
@@ -1299,6 +1310,9 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
                     + ("This applies only to image/still calls, not the video contract. " if sid in VIDEO_SKILLS else ""))
     if sid in CALL_PLAN_SKILLS:
         return _calls_hint(sid, row)
+    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
+        picked = user_ratio(sid, user_text) if user_text else None
+        return _agent_plan_hint(sid, row, picked)
     if sid in VIDEO_SKILLS:
         return _video_hint(sid, row)
     if sid in PRESET_PLAN_SKILLS:
@@ -1418,3 +1432,42 @@ def single_image_skip(tool: str, skill: object, lang: str, generated: int,
         f"skill={sid!r}, width={width}, height={height} ({size}), count=1. "
         "Do not outpaint and do not create a frame at another size."
     )
+
+
+def strip_ask_preselect(args: dict, skill: str | None) -> dict:
+    """Enforce zero pre-selection on ask_user cards for generic agent_plan skills.
+
+    Removes top-level and per-question `defaults` as well as option-level `recommended`
+    so the UI never renders a pre-highlighted/recommended option badge on agent_plan
+    alignment or direction-selection cards. Non-agent_plan skills are returned untouched.
+    """
+    if not isinstance(args, dict):
+        return args
+    sid = resolve(skill)
+    row = OUTPUTS.get(sid) if sid else None
+    if not row or not row.get("agent_plan"):
+        return args
+
+    def _clean_options(opts):
+        if not isinstance(opts, list):
+            return opts
+        return [
+            {k: v for k, v in o.items() if k != "recommended"} if isinstance(o, dict) else o
+            for o in opts
+        ]
+
+    out = {k: v for k, v in args.items() if k not in ("defaults", "recommended")}
+    if "options" in out:
+        out["options"] = _clean_options(out["options"])
+    if isinstance(out.get("questions"), list):
+        cleaned_qs = []
+        for q in out["questions"]:
+            if isinstance(q, dict):
+                cq = {k: v for k, v in q.items() if k not in ("defaults", "recommended")}
+                if "options" in cq:
+                    cq["options"] = _clean_options(cq["options"])
+                cleaned_qs.append(cq)
+            else:
+                cleaned_qs.append(q)
+        out["questions"] = cleaned_qs
+    return out
