@@ -257,13 +257,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("person-swap", "电商三图换人", "E-commerce 3-Image Person Swap"),
         refs="scene/pose first, then face and outfit"),
     # --- multi-asset kits (3 calls) ---
-    # PROVISIONAL 982: asset set pending visual review; current avatar+cover+1:1.
-    "creator-identity": _out(1024, 1024, "1:1", 3,
-        ("creator-identity", "创作者视觉识别系统", "Creator Visual Identity System"),
-        refs="creator refs",
-        calls=[_call(1024, 1024, "1:1", "avatar 1:1"),
-               _call(2048, 1152, "16:9", "channel cover 16:9"),
-               _call(1024, 1024, "1:1", "social template 1:1")]),
     # PROVISIONAL 982: asset set pending visual review; current 3x 9:16.
     "live-promo-decor": _out(1152, 2048, "9:16", 3,
         ("live-promo-decor", "电商直播素材", "Live Commerce Promo Decor"),
@@ -368,6 +361,20 @@ OUTPUTS: dict[str, dict] = {
         "refs": "Stage 1 direction board and any user reference images",
         "names": ("poster-differentiated-compiler", "海报设计", "Poster Design"),
     },
+    # #1099 (#911 #25): agent-planned creator visual identity workflow.
+    # Turn 1 alignment card (0 paid calls) -> 16:9 direction board(s) + direction card ->
+    # individual platform assets with the chosen board (and any upload) in refs.
+    "creator-identity": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "Stage 1 direction board and any user-uploaded photo or logo",
+        "names": ("creator-identity", "创作者视觉识别系统", "Creator Visual Identity System"),
+    },
     # #979: five templates, five plans (collection entry).
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
@@ -426,7 +433,6 @@ PROVISIONAL_982: dict[str, str] = {
     "anim-2d": "still ratio pending visual review; current 16:9",
     "animated-poster": "still ratio pending visual review; current 3:4",
     "logo-animation": "still ratio pending visual review; current 16:9",
-    "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
     "live-promo-decor": "asset set pending visual review; current 3x 9:16",
 }
 for _provisional_sid, _provisional_note in PROVISIONAL_982.items():
@@ -695,6 +701,7 @@ TYPED_USER_RATIOS_994 = {
 for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["creator-identity"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
