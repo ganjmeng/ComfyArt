@@ -172,6 +172,22 @@ def _parse_option(raw: dict, i: int, seen_ids: set[str]) -> dict:
     return option
 
 
+_FREE_TEXT_INVITE = re.compile(
+    r"输入框|自己写|自定义输入|自行填写|手动输入|自由输入|填写文案"
+    r"|type your own|enter your own|custom input|write your own",
+    re.I,
+)
+
+
+def _invites_free_text(prompt: str, options: list[dict]) -> bool:
+    if _FREE_TEXT_INVITE.search(prompt or ""):
+        return True
+    return any(
+        _FREE_TEXT_INVITE.search(f"{o.get('label', '')} {o.get('description', '')}")
+        for o in options
+    )
+
+
 def _parse_question(raw: dict, index: int) -> dict:
     if not isinstance(raw, dict):
         raise ValueError(f"questions[{index}] must be an object")
@@ -204,6 +220,8 @@ def _parse_question(raw: dict, index: int) -> dict:
             )
         seen = set()
         options = [_parse_option(o, i, seen) for i, o in enumerate(raw_options)]
+        if not allow_other and _invites_free_text(prompt, options):
+            allow_other = True
     min_selections = int(raw.get("min_selections") or (0 if not options else 1))
     max_selections = int(raw.get("max_selections") or (0 if not options else 1))
     if options and max_selections <= 1 and wants_multi(raw.get("multi_select"), prompt):
