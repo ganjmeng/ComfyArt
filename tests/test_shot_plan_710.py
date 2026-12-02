@@ -19,6 +19,20 @@ ZH = "电商同场景角色姿势裂变"
 EN = "Same-Scene Pose Fission"
 
 
+@pytest.fixture(autouse=True)
+def _legacy_plan_skill(monkeypatch):
+    """This file covers the #710 server plan-card path for a non-agent_plan skill.
+
+    pose-fission itself is now agent_plan (#1113/#1117). Clear that flag here so
+    the legacy card + bind_generate contract stays tested without changing
+    production OUTPUTS for other modules.
+    """
+    from ComfyArt.bot import skill_output
+    row = dict(skill_output.OUTPUTS["pose-fission"])
+    row["agent_plan"] = False
+    monkeypatch.setitem(skill_output.OUTPUTS, "pose-fission", row)
+
+
 def setup_function():
     shot_plan.internal_calls = 0
     ACTIVE_TURNS.clear()

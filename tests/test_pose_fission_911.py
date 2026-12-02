@@ -216,11 +216,68 @@ def test_generate_refs_lock_identity_and_vary_only_pose_angle_composition():
     assert "authentic skin texture" in instr
 
 
-def test_server_shot_plan_gate_is_not_touched_by_this_card():
-    # The #710 server plan card (bot/shot_plan.py) is a separate contract; this card does not edit it.
+def test_agent_plan_bypasses_shot_plan_bind_generate_when_unconfirmed():
+    """#1117: pose-fission is on the agent_plan path, so the #710 server card must
+    not intercept. bind_generate must not refuse (and must not rewrite the prompt)
+    when run.shot_confirmed is False.
+    """
     from ComfyArt.bot import shot_plan
-    assert shot_plan.is_plan_skill(SID)
+    assert OUTPUTS[SID]["agent_plan"] is True
+    assert shot_plan.is_agent_plan_skill(SID)
+    assert shot_plan.is_agent_plan_skill("电商同场景角色姿势裂变")
+    assert shot_plan.is_agent_plan_skill("Same-Scene Pose Fission")
+    assert not shot_plan.is_plan_skill(SID)
+    assert not shot_plan.is_plan_skill("电商同场景角色姿势裂变")
+    assert not shot_plan.is_plan_skill("Same-Scene Pose Fission")
     assert shot_plan.SKILL_ID == SID
+
+    run = type("R", (), {})()
+    run.plan_gate_active = True
+    run.shot_confirmed = False
+    run.current_skill = SID
+    run.shots = []
+    run.shot_cursor = 0
+    args = {"prompt": "a new pose for this model", "skill": SID}
+    bound, refuse = shot_plan.bind_generate(run, args, consume=True)
+    assert refuse is None
+    assert bound["prompt"] == "a new pose for this model"
+    assert bound.get("skill") == SID
+    assert run.shot_cursor == 0
+
+    # Skill only on the run (args omit skill) still bypasses.
+    bound2, refuse2 = shot_plan.bind_generate(run, {"prompt": "another pose"}, consume=True)
+    assert refuse2 is None
+    assert bound2["prompt"] == "another pose"
+    assert run.shot_cursor == 0
+
+
+def test_run_plan_card_skips_agent_plan_pose_fission():
+    """#1117: run_plan_card must not open the #710 card or arm the generate gate."""
+    import asyncio
+    from types import SimpleNamespace
+    from ComfyArt.bot import shot_plan
+
+    async def _run():
+        ctx = SimpleNamespace(
+            current_skill=SID,
+            plan_gate_active=False,
+            shot_confirmed=False,
+        )
+        turn = SimpleNamespace(
+            goal_text="帮我做 4 张同场景姿势裂变",
+            user_text="帮我做 4 张同场景姿势裂变",
+            run_mode="",
+            chat_id="c-1117",
+        )
+        handle = SimpleNamespace(stop_requested=False)
+        messages = []
+        result = await shot_plan.run_plan_card(ctx, turn, handle, messages)
+        assert result is None
+        assert ctx.plan_gate_active is False
+        assert ctx.shot_confirmed is False
+        assert messages == []
+
+    asyncio.run(_run())
 
 
 def test_apply_generate_maps_ratio_table_and_skips_placeholder():
