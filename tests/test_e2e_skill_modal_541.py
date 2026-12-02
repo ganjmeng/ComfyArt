@@ -97,7 +97,7 @@ STAGE = """() => { const st = document.querySelector('[data-testid=skill-run-exa
           st: [a.x, a.y, a.width, a.height], img: [c.x, c.y, c.width, c.height], nat: [i.naturalWidth, i.naturalHeight]} }"""
 
 
-@pytest.mark.parametrize("skill,portrait", [("rednote-cover-maker", True), ("interior-architectural-visualization", True)])  # #1062: poster-differentiated-compiler moved to plazaComposerDefault  # #569: character examples removed; #748: cover-design-director raw = 1 video (no still stage)
+@pytest.mark.parametrize("skill,portrait", [("photo-split-poster", True), ("interior-architectural-visualization", True)])  # #1062/#1069: poster-differentiated-compiler & rednote-cover-maker moved to plazaComposerDefault  # #569: character examples removed; #748: cover-design-director raw = 1 video (no still stage)
 async def test_example_stage_contain_no_crop(app_url, skill, portrait):  # noqa: F811
     """Lovart stage: whole image visible (contain), centered, on #f4f4f4 - portrait must not overflow/crop."""
     async with pw.async_playwright() as p:
