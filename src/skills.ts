@@ -435,8 +435,13 @@ export interface SkillOutput extends SkillOutputStage {
   materials?: readonly string[]
   /** No template selected: the agent plans count and ratios from the brief; ratio_pixels lists the canvases. */
   agent_plan?: boolean
+  /** #1047: no template selected is an agent-planned path (count/ratios from the brief). */
+  no_template_default?: boolean
   /** #1047: do not write the row placeholder width/height/ratio/images into a real quote. */
   no_placeholder_quote?: boolean
+  /** Force a confirmation quote card before generation. */
+  always_confirm?: boolean
+  confirm_ttl_s?: number
   ratio_pixels?: Record<string, [number, number]>
 }
 /** #979: industry templates only — 3×1024×1024 direction proposals, then 1×2048×1152 guideline board. */
@@ -449,6 +454,11 @@ export const AGENT_PLAN_RATIO_PIXELS: Record<string, [number, number]> = {
   '1:1': [2048, 2048], '16:9': [2048, 1152], '9:16': [1152, 2048],
   '3:4': [1536, 2048], '4:3': [2048, 1536], '4:5': [1638, 2048],
   '2:3': [1366, 2048], '3:2': [2048, 1366],
+}
+/** #1116: official LinkedIn 4:1 banner is 1584×396; 4:3 / 16:9 direction boards use the 2K table. */
+export const LINKEDIN_BANNER_RATIO_PIXELS: Record<string, [number, number]> = {
+  ...AGENT_PLAN_RATIO_PIXELS,
+  '4:1': [1584, 396],
 }
 /** #979: packaging multi-SKU t3 = 3×1536×2048 (3:4) + 1×2048×1152 (16:9). */
 export const PACKAGING_PLAYFUL_STAGES_979: SkillOutputStage[] = [
@@ -488,7 +498,18 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
   // #911: interactive staged output; no static size/count lock.
   'pose-fission': { width: 1536, height: 2048, ratio: '3:4', images: 4 },
   'game-art': { width: 1024, height: 1824, ratio: '9:16', images: 1 },
-  'linkedin-banner': { width: 1584, height: 396, images: 1 },
+  // #1116 (#911 #37): plaza default path. Agent-planned 4:1 LinkedIn banner
+  // (direction board then a single final). Official 4:1 is 1584×396; 4:3 / 16:9
+  // boards use AGENT_PLAN_RATIO_PIXELS. Count and canvas follow the brief.
+  'linkedin-banner': {
+    width: 1584, height: 396, ratio: '4:1', images: 1,
+    agent_plan: true,
+    no_template_default: true,
+    no_placeholder_quote: true,
+    always_confirm: true,
+    confirm_ttl_s: 600,
+    ratio_pixels: LINKEDIN_BANNER_RATIO_PIXELS,
+  },
   'clothing-swap': { width: 1536, height: 2048, ratio: '3:4', images: 1 },
   // #982: no presets on the UI (applyRaw748 example branch) and no output contract;
   // the default path submitted no size and the provider picked the pixels. Minimal
@@ -826,8 +847,8 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     video: pinned('805/reuse/live-promo-decor', 'b2ec2a5c7aeb294257087216057de4bb4105d944', 'cover.mp4'), /* #805 hover */
     presets: [P('bg', '直播背景', 'Live background', 'Style: live-stream background decor, product-safe center, high contrast edges.'), P('price', '价签贴片', 'Price tag', 'Style: live price-tag overlay, bold numerals in quotes, stream-safe contrast.'), P('badge', '角标装饰', 'Corner badge', 'Style: live corner badge / sticker pack, stackable, readable on video.')],
     inputs: NEARMISS_INPUTS },
-  { id: 'linkedin-banner', name: t('skills.linkedinBanner'), instructions: 'You are a production LinkedIn banner designer. Ship one 1584x396 professional banner — not YouTube channel art and not a square post.\n1) One image: call generate_image exactly once with skill "linkedin-banner", width 1584, height 396, count 1. Do not pass model. Do not pass 1:1 or 16:9. A model that cannot submit those pixels is refused before any image is made; it is not swapped and the banner is not stretched. Do not call list_models. Do not call expand_image. Do not call create_frame. Do not outpaint.\n2) The canvas matches the banner: 1584 by 396. The generator card is the frame. The deliverable is only this banner strip — do not draw LinkedIn page chrome (navigation, feed, or the avatar circle) into the image.\n3) Copy: a two-level title in quotes — a main headline, with a job subtitle directly under it (a role · field line). Short professional lines, large, high contrast, real words. No gibberish. Invent original lines of similar length. Do not copy gold headlines such as "Turning Data Into Decisions", "Signals to Strategy", "Where Capital Meets Conviction", or "Investing in a Brighter Tomorrow".\n4) Safe area (#708 framing for this wide banner, not a portrait): on a personal banner the left quarter is covered by the profile photo, so leave the avatar safe area EMPTY — no face, no avatar circle, and no critical type or graphics there. Put the two-level title in the right two thirds. Keep type off the extreme edges. Do not draw a face into the safe area. A person, if any, must stay far smaller than the safe area and must not be a frontal-centered hero.\n5) Refs: pass refs in refs on that single generate_image call.',
-    category: 'social', cover: cover643('linkedin-banner'), examples: ex643('linkedin-banner', [1]),
+  { id: 'linkedin-banner', name: t('skills.linkedinBanner'), instructions: 'You are a production LinkedIn banner designer. Deliver a professional personal or company profile banner — not YouTube channel art and not a square post.\n1) Turn 1 — 0-cost alignment: before any generation, send one zero-preselection ask_user card (allow_other: true on every question; never set defaults or recommended flags) only for missing text hierarchy, whether to use a personal portrait, and the core goal. Never re-ask details already given. Do not hardcode question stems, option labels, page numbers, pixel sizes, internal ids, or banned gold headlines.\n2) Stage 1 — Direction board: after the user confirms, submit a quote_plan for one multi-direction selection board with A/B/C three 4:1 previews (skill=\"linkedin-banner\"; ratio from the skill ratio table, never a hardcoded pixel size). After the board is delivered, immediately send one zero-preselection ask_user card (allow_other: true) so the user can pick a direction, then STOP and wait. Do not auto-generate the final.\n3) Stage 2 — Final: after the user selects a direction, submit a quote_plan for one 4:1 final banner (skill=\"linkedin-banner\"; ratio from the skill ratio table — do not hardcode width, height, or pixels). On a personal banner the lower-left is covered by the profile photo, so leave the avatar safe area EMPTY — no face, no avatar circle, and no critical type or graphics there. Place a high-contrast, typo-free two-level title in the right two thirds (headline + role/field subtitle when the brief has them; use the user\'s wording verbatim; invent original lines of similar length only when the user did not supply copy). The deliverable is only this banner strip — do not draw LinkedIn page chrome (navigation, feed, or the avatar circle) into the image. Keep type off the extreme edges. If a personal portrait is requested, pass its shape id in refs (ref_modes: [\"content\"]) and keep any person far smaller than the safe area, never a frontal-centered hero.\n4) Closure: finish in plain text. Do not send another ask_user card.',
+    category: 'social', plazaComposerDefault: true, cover: cover643('linkedin-banner'), examples: ex643('linkedin-banner', [1]),
     // #805: featured is the reviewed 1904×556 layout still (sha ef9d950e). Not a 1584×396 generation sample; cover and examples stay.
     featured: [pinned('805/reuse/linkedin-banner', 'b6e408ace4835f14282a32d4e19c79e143cb4f53', 'featured.png')],
     video: pinned('805/reuse/linkedin-banner', 'b2ec2a5c7aeb294257087216057de4bb4105d944', 'cover.mp4'), /* #805 hover */

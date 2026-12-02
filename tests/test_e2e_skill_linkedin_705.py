@@ -31,7 +31,7 @@ def test_prompt_names_the_skill_for_the_read() -> None:
 
 
 async def test_linkedin_banner_chain_happy_path(monkeypatch, store):  # noqa: F811
-    script = [calls(READ), calls(("generate_image", {"prompt": "1584x396 LinkedIn banner", "width": 1584, "height": 396})),
+    script = [calls(READ), calls(("generate_image", {"prompt": "1584x396 LinkedIn banner", "width": 1584, "height": 396, "ratio": "4:1"})),
               calls(("wait_generation", {"ids": ["job2"]})), reply("Done")]
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
     res, _ = await r.send(compose_provider_text("Banner for a data engineer", skill_name=SKILL))
@@ -56,7 +56,7 @@ async def test_read_without_id_gets_autofilled_then_images_are_produced(monkeypa
     """#705 root cause: deepseek's first call is skill {"action":"read"} with no id/name. In a run started from a
     skill the server fills the run's skill, logs it once, and the chain goes on to produce the image."""
     script = [calls(("skill", {"action": "read"})),
-              calls(("generate_image", {"prompt": "1584x396 LinkedIn banner", "width": 1584, "height": 396})),
+              calls(("generate_image", {"prompt": "1584x396 LinkedIn banner", "width": 1584, "height": 396, "ratio": "4:1"})),
               calls(("wait_generation", {"ids": ["job2"]})), reply("Done")]
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
     with caplog.at_level("INFO"):

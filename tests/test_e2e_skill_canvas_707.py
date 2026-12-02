@@ -153,7 +153,7 @@ async def _until(fn, timeout=25.0):
 def _auto_banner_args() -> dict:
     """The args the linkedin auto path sends to the page. Not a hand-built card."""
     decision = linkedin_decision(
-        {"prompt": "local auto banner", "skill": "linkedin-banner", "width": 1584, "height": 396},
+        {"prompt": "local auto banner", "skill": "linkedin-banner", "width": 1584, "height": 396, "ratio": "4:1"},
         FIXTURE, wavespeed.load_config())
     assert "block" not in decision
     args = decision["args"]

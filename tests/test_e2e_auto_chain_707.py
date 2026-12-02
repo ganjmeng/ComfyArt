@@ -31,6 +31,7 @@ LOCAL_LLM_FIXTURE = {
     "arguments": {
         "prompt": "LinkedIn banner. Headline in quotes: Data systems.",
         "skill": "linkedin-banner",
+        "ratio": "4:1",
     },
 }
 
@@ -66,7 +67,7 @@ async def test_skill_tool_auto_picks_then_page_prefs_gate_the_mock(app_url, mock
     from ComfyArt.api import mcp_commands
     from server import PromptServer
 
-    assert set(LOCAL_LLM_FIXTURE["arguments"]) == {"prompt", "skill"}
+    assert set(LOCAL_LLM_FIXTURE["arguments"]) == {"prompt", "skill", "ratio"}  # #1116: 4:1 fills official 1584×396
     write_settings(**{"enable-mcp": True})
     sockets: list = []
     original = PromptServer.instance.send_sync

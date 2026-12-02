@@ -121,8 +121,13 @@ def test_reference_bytes_without_refs_arg_do_not_change_size():
 def test_other_fixed_size_skills_ignore_reference_orientation():
     out = _gen("make it", COVER, skill="game-art")
     assert (out["width"], out["height"]) == (1024, 1824)
+    # #1116: _gen defaults to ratio 16:9, which is now a valid direction-board
+    # canvas (2048×1152). A named 4:1 maps to the official LinkedIn pixels.
+    # A reference still does not change the size (linkedin is not follow-ref).
     out = _gen("make it", COVER, skill="linkedin-banner")
-    assert (out["width"], out["height"]) == (1584, 396)
+    assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
+    out = _gen("make it", COVER, skill="linkedin-banner", ratio="4:1")
+    assert (out["width"], out["height"], out["ratio"]) == (1584, 396, "4:1")
 
 
 def test_output_lock_line_follows_reference_card():

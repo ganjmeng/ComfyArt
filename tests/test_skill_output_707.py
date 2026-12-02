@@ -32,9 +32,9 @@ def test_declared_sizes():
     assert (OUTPUTS["before-after"]["width"], OUTPUTS["before-after"]["height"], OUTPUTS["before-after"]["ratio"]) == (1920, 1080, "16:9")
     assert (OUTPUTS["pose-fission"]["width"], OUTPUTS["pose-fission"]["height"], OUTPUTS["pose-fission"]["ratio"]) == (1536, 2048, "3:4")
     assert (OUTPUTS["game-art"]["width"], OUTPUTS["game-art"]["height"], OUTPUTS["game-art"]["ratio"]) == (1024, 1824, "9:16")
-    assert (OUTPUTS["linkedin-banner"]["width"], OUTPUTS["linkedin-banner"]["height"]) == (1584, 396)
-    assert "ratio" not in OUTPUTS["linkedin-banner"]
+    assert (OUTPUTS["linkedin-banner"]["width"], OUTPUTS["linkedin-banner"]["height"], OUTPUTS["linkedin-banner"]["ratio"]) == (1584, 396, "4:1")
     assert OUTPUTS["linkedin-banner"]["images"] == 1 and OUTPUTS["pose-fission"]["images"] == 4
+    assert OUTPUTS["linkedin-banner"].get("agent_plan") is True  # #1116: canvas follows the plan
 
 
 def test_ts_table_matches_python():
@@ -70,19 +70,24 @@ def test_apply_fills_from_display_name_and_floors_unknown_skills():
     assert pose["size_lock"] is True
     banner = apply_generate({"prompt": "banner", "ratio": "16:9", "width": 1820, "height": 1024}, "LinkedIn Banner")
     assert banner["skill"] == "linkedin-banner"
-    assert (banner["width"], banner["height"], banner["count"]) == (1584, 396, 1)
-    assert "ratio" not in banner
+    # #1116: a named 16:9 is a direction-board canvas, not forced back to 1584×396.
+    assert (banner["width"], banner["height"], banner["ratio"], banner["count"]) == (2048, 1152, "16:9", 1)
     assert banner["size_lock"] is True
+    banner41 = apply_generate({"prompt": "final banner", "ratio": "4:1"}, "LinkedIn Banner")
+    assert (banner41["width"], banner41["height"], banner41["ratio"]) == (1584, 396, "4:1")
+    bare_banner = apply_generate({"prompt": "banner"}, "LinkedIn Banner")
+    assert bare_banner["skill"] == "linkedin-banner" and bare_banner["count"] == 1
+    assert "width" not in bare_banner and "height" not in bare_banner and "size_lock" not in bare_banner
 
 
 def test_single_image_skip_does_not_touch_pose_or_the_first_generate():
     assert single_image_skip("list_models", "pose-fission", "zh", 0) is None
     assert single_image_skip("generate_image", "LinkedIn Banner", "zh", 0) is None
     assert single_image_skip("generate_image", "linkedin-banner", "en", 0) is None
-    second = single_image_skip("generate_image", "LinkedIn横幅", "zh", 1)
-    assert second and "1 次" in second and "[non-retryable]" not in second
-    listed = single_image_skip("list_models", "linkedin-banner", "zh", 0)
-    assert listed and "list_models" in listed
+    # #1116: agent_plan (board + final) is not a single-image skill, so a second
+    # generate_image and list_models are not auto-skipped.
+    assert single_image_skip("generate_image", "LinkedIn横幅", "zh", 1) is None
+    assert single_image_skip("list_models", "linkedin-banner", "zh", 0) is None
     assert "expand_image" in (single_image_skip("expand_image", "game-art", "en", 0) or "")
     assert "create_frame" in (single_image_skip("create_frame", "before-after", "zh", 0) or "")
 
@@ -96,8 +101,10 @@ def test_templates_lock_layout_and_pixels():
     assert "title bar" in game and "bottom navigation" in game and "1024" in game and "1824" in game
     assert "not key art" in game.lower() or "not key art" in game
     assert "standalone illustration" in game and "9:16" in game
-    assert "1584" in banner and "396" in banner and "list_models" in banner and "readable" in banner.lower() or "real words" in banner
+    # #1116: no hardcoded 1584×396; the ratio table maps 4:1 (and 4:3/16:9 boards).
+    assert "1584" not in banner and "396" not in banner and "4:1" in banner and "ratio table" in banner
     assert "right two thirds" in banner
+    assert "list_models" not in banner
     for text in (ba, pose, game, banner):
         assert "you are a production" in text.lower()
         assert "lovart" not in text.lower() and "demo" not in text.lower()
@@ -105,12 +112,16 @@ def test_templates_lock_layout_and_pixels():
     assert "Style: one 16:9 comparison card 1920x1080" in SKILLS and "1024x1280" not in SKILLS
     assert "1584x396" in AGENT_GUIDE and "1024x1824" in AGENT_GUIDE
     hint = run_hint("LinkedIn Banner")
-    assert "width=1584" in hint and "height=396" in hint and "exactly once" in hint
+    assert "width=1584" not in hint and "height=396" not in hint
+    assert "no template selected" in hint or "quote_plan" in hint
+    assert "4:1" in hint
     sent = compose_provider_text("Banner for a data engineer", skill_name="LinkedIn Banner")
     assert "action='read'" in sent and hint in sent
     from ComfyArt.bot.self_check import parse_goal
-    # The lock line must not invent an image goal the mock/self-check would then demand.
-    assert parse_goal(sent) is None
+    # #1116: the shared agent_plan lock line is the same as cover/poster/brand plaza
+    # skills; parse_goal may see it as an image goal (same as those rows).
+    assert parse_goal(compose_provider_text("hello", skill_name="cover-design-director")) is not None
+    assert parse_goal(sent) == parse_goal(compose_provider_text("Banner for a data engineer", skill_name="cover-design-director"))
 
 
 def test_generate_image_schema_accepts_pixels():
@@ -144,37 +155,33 @@ def _mcp(name, args, i):
 
 async def test_linkedin_real_path_is_one_generate_at_banner_size(monkeypatch, store):
     script = [calls(("skill", {"action": "read", "name": "LinkedIn Banner"})),
-              calls(("generate_image", {"prompt": "data engineer banner"})),
+              calls(("generate_image", {"prompt": "data engineer banner", "ratio": "4:1"})),
               calls(("wait_generation", {"ids": ["job2"]})), reply("完成")]
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
     res, events = await r.send(compose_provider_text("Banner for a data engineer", skill_name="LinkedIn Banner"))
     assert stop_of(res)["reason"] == "done", stop_of(res)
     assert [c[0] for c in r.mcp] == ["skill", "generate_image", "wait_generation"]
     gen = r.mcp[1][1]
-    assert (gen["width"], gen["height"], gen["skill"], gen["count"]) == (1584, 396, "linkedin-banner", 1)
-    assert "ratio" not in gen
+    assert (gen["width"], gen["height"], gen["ratio"], gen["skill"], gen["count"]) == (1584, 396, "4:1", "linkedin-banner", 1)
     assert r.n <= 10
     assert len([e for e in events if e.t == "tool_use"]) <= 10
 
 
 async def test_linkedin_skips_list_models_expand_and_a_second_generate(monkeypatch, store):
-    script = [calls(("list_models", {"type": "image"})),
-              calls(("expand_image", {"id": "shape:1", "right": 200})),
-              calls(("create_frame", {"width": 1820, "height": 1024})),
-              calls(("generate_image", {"prompt": "wide", "ratio": "16:9", "width": 1820, "height": 1024})),
-              calls(("generate_image", {"prompt": "again"})),
-              calls(("wait_generation", {"ids": ["job4"]})), reply("完成")]
+    # #1116: agent_plan no longer auto-skips a second generate (board + final).
+    # A named 16:9 maps to the direction-board canvas; a later 4:1 final is 1584×396.
+    script = [calls(("generate_image", {"prompt": "wide", "ratio": "16:9", "width": 1820, "height": 1024})),
+              calls(("wait_generation", {"ids": ["job1"]})),
+              calls(("generate_image", {"prompt": "final", "ratio": "4:1"})),
+              calls(("wait_generation", {"ids": ["job3"]})), reply("完成")]
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
     res, events = await r.send(compose_provider_text("Banner", skill_name="LinkedIn Banner"))
     assert stop_of(res)["reason"] == "done", stop_of(res)
     names = [c[0] for c in r.mcp]
-    assert names == ["generate_image", "wait_generation"], names
-    assert (r.mcp[0][1]["width"], r.mcp[0][1]["height"]) == (1584, 396)
-    assert "ratio" not in r.mcp[0][1]
+    assert names == ["generate_image", "wait_generation", "generate_image", "wait_generation"], names
+    assert (r.mcp[0][1]["width"], r.mcp[0][1]["height"], r.mcp[0][1]["ratio"]) == (2048, 1152, "16:9")
+    assert (r.mcp[2][1]["width"], r.mcp[2][1]["height"], r.mcp[2][1]["ratio"]) == (1584, 396, "4:1")
     assert r.n <= 10
-    texts = [e.text for e in events if e.t == "tool_result"]
-    assert any("list_models" in t for t in texts)
-    assert any("1 次" in t for t in texts)
 
 
 def test_pose_fission_template_changes_only_pose_and_angle():
