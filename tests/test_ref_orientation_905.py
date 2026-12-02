@@ -119,8 +119,9 @@ def test_reference_bytes_without_refs_arg_do_not_change_size():
 
 
 def test_other_fixed_size_skills_ignore_reference_orientation():
+    # #1121: game-art is agent_plan; the reference orientation (4:5) still does not set its ratio.
     out = _gen("make it", COVER, skill="game-art")
-    assert (out["width"], out["height"]) == (1024, 1824)
+    assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
     out = _gen("make it", COVER, skill="linkedin-banner")
     assert (out["width"], out["height"]) == (1584, 396)
 
@@ -128,7 +129,7 @@ def test_other_fixed_size_skills_ignore_reference_orientation():
 def test_output_lock_line_follows_reference_card():
     assert "width=1024 height=1280 ratio=4:5" in run_hint("before-after", "make a card", COVER)
     assert "width=1920 height=1080 ratio=16:9" in run_hint("before-after", "ratio 16:9", COVER)
-    assert "4:5" not in run_hint("game-art", "make it", COVER)
+    assert "ratio=4:5" not in run_hint("game-art", "make it", COVER)
 
 
 def _put_input(name: str, data: bytes) -> str:

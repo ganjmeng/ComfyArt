@@ -510,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "aa81b695c2c4bc20ba2837211fef27d13b86ffb3d14728d4c54598dbaeedc775",  # #1052/#1054/#1062/#1064: agent_plan + poster + cover plaza default
+    "bot/skill_output.py": "5cefef3d980058183fcd8bc8f6b58ae2c1b347002c350cc36991548f03ea253d",  # #1052/#1054/#1062/#1064/#1121: agent_plan + poster + cover + game-art plaza default
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "fa934f65df3be663fae75474310c65e26d448570746a7d7d71bc8b4ed2c4ff90",
 }
@@ -616,7 +616,7 @@ LOCALE_EXTRAS = {
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
     "src/locales/zh.json": "f4f7a711b8adccc2dfd7d129ac5b7c64391cf42fc3bd624398a953ae9f95d2d9",
-    "src/locales/en.json": "ead1a81f5abde62e0f8c94db76f1ef75fed01e507915d6225a81ae01e4142018",
+    "src/locales/en.json": "3f441099c9b3a4e028769b017928b384ded5b3bf69a977d7f9619e81ba93d431",  # #1121: skills.gameArt = Game Art & Marketing Visual Design
 }
 
 

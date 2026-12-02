@@ -294,9 +294,18 @@ OUTPUTS: dict[str, dict] = {
         "width": 1536, "height": 2048, "ratio": "3:4", "images": 4,
         "names": ("pose-fission", "电商同场景角色姿势裂变", "Same-Scene Pose Fission"),
     },
+    # #1121 (#911 #32): agent-planned plaza default path. Style Bible -> character/subject
+    # anchor -> anchor-driven cross-ratio promo visuals; count and ratios come from the brief.
     "game-art": {
-        "width": 1024, "height": 1824, "ratio": "9:16", "images": 1,
-        "names": ("game-art", "游戏美术与运营视觉设计", "Game Art & Ops Visuals"),
+        "width": 1152, "height": 2048, "ratio": "9:16", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("game-art", "游戏美术与运营视觉设计", "Game Art & Marketing Visual Design",
+                  "Game Art & Ops Visuals"),
     },
     "linkedin-banner": {
         "width": 1584, "height": 396, "images": 1,
@@ -710,6 +719,7 @@ for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["game-art"] = dict(AGENT_PLAN_RATIO_PIXELS)  # #1121: same table as ratio_pixels
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
