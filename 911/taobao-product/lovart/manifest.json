@@ -1,0 +1,39 @@
+{
+  "skill_rank": 20,
+  "skill_id": "taobao-product",
+  "lovart_skill_key": "2pckfj3t4lq8",
+  "lovart_title": "Taobao Product Visuals",
+  "lovart_url": "https://www.lovart.ai/skills/2pckfj3t4lq8",
+  "lovart_project_url": "https://www.lovart.ai/canvas?projectId=2xnv92jx27ls",
+  "captured_at_utc8": "2026-12-02 09:40 Asia/Shanghai",
+  "credits": {
+    "start": 1285,
+    "after_turn1": 1285,
+    "after_turn2": 1219,
+    "spent_turn1": 0,
+    "spent_turn2": 66,
+    "breakdown_turn2": {
+      "product_anchor": 15,
+      "direction_board_A": 17,
+      "direction_board_B": 17,
+      "direction_board_C": 17
+    },
+    "total_spent": 66
+  },
+  "locked_turn1_prompt": "请为原创家居品牌 雾栖（WUQI） 的云朵无线感应小夜灯（奶白色亲肤磨砂硅胶灯罩 + 浅胡桃木实木底座，115×90×78mm，底部 Type-C 充电口）制作淘宝商品主视觉：核心卖点为「轻拍三档调光 · 2700K 护眼柔光 · 满电续航 30 天」，用于淘宝/天猫商品 1:1 主图展示，要求产品主体居中醒目、卖点标签克制清晰、有真实温暖居家质感。暂无现成产品图。",
+  "locked_turn2_answers": {
+    "Q1": "A. 1 张首图主视觉",
+    "Q2": "A. 25–35 岁都市青年 / 独居租房"
+  },
+  "outputs_turn2": [
+    {"file": "turn2-raw-1.png", "role": "product_anchor", "model": "GPT Image Sunburst", "dimensions": "2048x2048", "credits": 15},
+    {"file": "turn2-raw-2.png", "role": "direction_board_A_深夜一寸暖光", "model": "GPT Image Sunburst", "dimensions": "2048x2048", "credits": 17},
+    {"file": "turn2-raw-3.png", "role": "direction_board_B_白日留白原木", "model": "GPT Image Sunburst", "dimensions": "2048x2048", "credits": 17},
+    {"file": "turn2-raw-4.png", "role": "direction_board_C_夜色对比轮廓", "model": "GPT Image Sunburst", "dimensions": "2048x2048", "credits": 17}
+  ],
+  "turn2_followup_card": {
+    "prompt": "已生成三套视觉方向版，请选一套进入终稿。",
+    "options": ["A. 方向 A｜深夜一寸暖光", "B. 方向 B｜白日留白原木", "C. 方向 C｜夜色对比轮廓", "D. 其他（请说明调整方向）..."],
+    "clicked": false
+  }
+}
