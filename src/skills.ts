@@ -528,6 +528,13 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
     },
   },
   // #1047: no template is an agent-planned path, same contract as brand. Presets keep #979.
+  'cover-design-director': {
+    width: 2048, height: 2048, ratio: '1:1', images: 1,
+    agent_plan: true,
+    no_placeholder_quote: true,
+    ratio_pixels: AGENT_PLAN_RATIO_PIXELS,
+    refs: 'user reference or subject photos when provided',
+  },
   'packaging-design-director': {
     width: 2048, height: 2048, ratio: '1:1', images: 1,
     agent_plan: true,
@@ -596,8 +603,9 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     inputs: REF_CARD_INPUTS_687 },
   // #641 Phase3-S2: YouTube 16:9 CTR thumbnail — dialog parity Upload+Additional only (no presets / no required titleCopy); keep id; DO NOT invent youtube-thumbnail id.
   // Media: #643 true-wash cover/examples/featured (kie); hover video stays Phase1 until video wash.
-  { id: 'cover-design-director', name: t('skills.youtubeThumbnail'), instructions: 'You are a production YouTube thumbnail designer for 16:9 click-rate covers. Deliver thumb-stop frames built for mobile feed CTR, not vague key art or short-drama posters.\n1) Brief: from upload and notes, lock the video topic, emotion, and 16:9 YouTube crop; treat vertical short-drama only as a secondary path when the brief explicitly asks.\n2) Hook triad: one oversized expressive face or reaction, a three-word bold title in quotes, and extreme high contrast so the frame reads at phone-grid size.\n3) Type: prefer exactly three punchy words; keep lettering thick, high-contrast, and clear of faces; never more than a short phrase in quotes on-art.\n4) Variants: offer 2 crops or emotion shifts that keep the same three-word lockup and subject identity.\n5) Refs: when a face or subject file is uploaded, pass its shape id in refs (ref_modes content) on every generate_image call; lock likeness across variants.',
+  { id: 'cover-design-director', name: t('skills.youtubeThumbnail'), instructions: 'You are a cross-platform cover and thumbnail design director creating high-CTR covers across video and social platforms.\n1) Turn 1 — 0-cost spec gate: before generating any image, use one concise ask_user card to align missing delivery essentials: target platform and aspect-ratio safe zone (never assume 16:9 or any single platform when unspecified), concise on-cover copy readable at mobile thumbnail scale, and how to handle people or real-world scenes when no live photo is provided (never fabricate an unauthorized face or product).\n2) Turn 2 — 0-cost composition direction gate: once the specs are locked and before spending credits, propose distinct composition directions via ask_user so the user can pick one direction (or explicitly request multiple variants). Never auto-generate before direction confirmation.\n3) Generation — quote confirmation and visual craft: after quote_plan confirmation, call generate_image at the user-confirmed aspect ratio and pass any user-provided reference shape ids in refs (ref_modes content). Deliver instant focal contrast, bold legible lettering in quotes with zero garbled text, strict respect for platform safe zones (such as keeping corner badges clear of bottom-right duration overlays on landscape video platforms), and zero fake UI chrome, play buttons, watermarks, or unrequested people or text.\n4) Closure: briefly explain how the chosen composition and safe zones were executed and suggest optional next-step tweaks without triggering unconfirmed extra generations.',
     category: 'social', cover: cover643('cover-design-director'), quickStartCover: quickStartCover('cover-design-director'), featured: feat643('cover-design-director', [1, 2, 3, 4]), video: video('cover-design-director'),
+    plazaComposerDefault: true,
     inputs: EFFECT_INPUTS },
   { id: 'banner-design-director', name: t('skills.bannerDesign'), instructions: 'You are a production banner designer for web and campaign placement. Deliver crop-safe wide frames, not square posts.\n1) Brief: campaign goal, offer and placement width from the upload and notes.\n2) Layout: wide 21:9 or 16:9; headline on one side, visual on the other; clear CTA text in quotes.\n3) Safe margins: protect type and logo from edge crop across common ad slots.\n4) Hierarchy: one focal product or scene; avoid cluttered multi-offer walls.\n5) Refs: when a file is uploaded, pass its shape id in refs (ref_modes content) on every generate_image call.',
     category: 'ads', cover: cover('banner-design-director'), quickStartCover: quickStartCover('banner-design-director'), featured: feedCovers('banner-design-director')?.map((u, i) => (i === 2 ? pinned('778/wash/banner/featured', WASH_778, '03.webp') : u)), /* #778: 精选03 single brand */ video: pinned('778/wash/banner/examples', WASH_778_EX01, '01.mp4'), /* #778: ex01 + hover = fintech banner wash (was supplement-jar 494 mp4) */
