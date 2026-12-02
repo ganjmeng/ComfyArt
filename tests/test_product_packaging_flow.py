@@ -506,13 +506,13 @@ def test_self_check_still_reports_a_failed_set(lang, goal, warn):
 # read e8c4a855:<path> from history and compared bytes; they are now literal sha256 values
 # computed once from those same pinned bytes. A one-byte edit still fails.
 PINNED_SHA256 = {
-    "api/auto_models.json": "83326120c35bc7c73aba3f6c7c12011f5e9d8eacebf01b8c00a4548b0751f2ae",
+    "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "2600cadc8cfa168f483d16ab03dd1fb508004ab7beb7208878b1535d420fb85a",  # #1062 + #1086: poster + promo-ecommerce agent_plan
+    "bot/skill_output.py": "5476ca34b4fc67f91231c89289768ed9d15bdc4713102595d13f8df58ae844df",  # #1062/#1064 + #1086: poster + cover + promo-ecommerce agent_plan
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "1a9b4f7eda7e915adf83df42ff31ccf3c27e83253d9636ba5c85aead447993b6",
+    "bot/self_check.py": "fa934f65df3be663fae75474310c65e26d448570746a7d7d71bc8b4ed2c4ff90",
 }
 
 
@@ -615,8 +615,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "c98724c794f96c500f280fb2bb1b0880837729630884cb9e687e65551f2af050",  # #1062 + #1086: poster desc + promo-ecommerce desc
-    "src/locales/en.json": "6469d91502fa0fafb869e39a9be7749fa8c34758e4634f033ebcd0278c2d8a54",  # #1062 + #1086: poster desc + promo-ecommerce desc
+    "src/locales/zh.json": "a845955c98ac64db27f1285952ca92c5689b0a9476739bbe20be952f43702e63",  # #1064 + this skill locales
+    "src/locales/en.json": "fba1d26d91156b79d8ca49cfcf40e819cb3f47c52bb5fb6a49ad696f8b0466d7",  # #1064 + this skill locales
 }
 
 

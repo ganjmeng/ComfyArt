@@ -11,10 +11,18 @@ _CN_NUM = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6,
 _EN_NUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
            "seven": 7, "eight": 8, "nine": 9, "ten": 10, "a couple of": 2, "several": 3}
 _KINDS = {
-    "image": (r"张|幅|图|图片|图像|海报|插画|照片", r"images?|pictures?|photos?|posters?|illustrations?|renders?"),
+    "image": (r"张|幅|封面图|封面|缩略图|图|图片|图像|海报|插画|照片",
+              r"images?|pictures?|photos?|posters?|illustrations?|renders?|covers?|thumbnails?"),
     "video": (r"个视频|段视频|条视频|视频", r"videos?|clips?|animations?"),
     "text": (r"条文案|段文案|个文案|文案|标语", r"captions?|slogans?|copies|copy|headlines?"),
 }
+_VIDEO_ACTION = re.compile(
+    r"(?:生成|做成|制作|创作|转成|转为|变成|导出|剪|拍|出|做)\s*(?:一?[个段条支份])?\s*(?:视频|短片|动画)"
+    r"|动起来"
+    r"|\b(?:generate|create|make|render|produce|turn\b.{0,30}\binto|animate\b.{0,30}\binto)\s+"
+    r"(?:an?\s+)?(?:[\w-]+\s+){0,2}(?:videos?|clips?|animations?)\b",
+    re.I,
+)
 _GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
 _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
 
@@ -85,7 +93,12 @@ def parse_goal(text: str) -> Optional[Goal]:
     t = text or ""
     if not _GEN_VERB.search(t):
         return None
+    has_image = bool(re.search(_KINDS["image"][0], t) or re.search(rf"\b(?:{_KINDS['image'][1]})\b", t, re.I))
+    has_video = bool(re.search(_KINDS["video"][0], t) or re.search(rf"\b(?:{_KINDS['video'][1]})\b", t, re.I))
+    video_action = bool(_VIDEO_ACTION.search(t))
     for kind, (zh, en) in _KINDS.items():
+        if kind == "video" and has_image and not video_action:
+            continue  # e.g. "为一段视频做封面图" / "thumbnail for one video": deliverable is the image
         m = re.search(rf"(\d+|[一两二三四五六七八九十]{{1,2}})\s*(?:张|幅|个|段|条|组)?\s*(?:{zh})", t)
         if m and _num(m.group(1)):
             return Goal(kind, _num(m.group(1)))
@@ -93,10 +106,13 @@ def parse_goal(text: str) -> Optional[Goal]:
                       rf"(?:[\w-]+\s+){{0,3}}?(?:{en})\b", t, re.I)
         if m and _num(m.group(1)):
             return Goal(kind, _num(m.group(1)))
-    for kind in ("video", "image"):  # "让选中的图动起来做成视频": the deliverable is the video
-        zh, en = _KINDS[kind]
-        if re.search(zh, t) or re.search(rf"\b(?:{en})\b", t, re.I):
-            return Goal(kind, 1)
+    if has_video and has_image:
+        # "让选中的图动起来做成视频" -> video; "为一期原创视频做封面图" -> image
+        return Goal("video", 1) if video_action else Goal("image", 1)
+    if has_video:
+        return Goal("video", 1)
+    if has_image:
+        return Goal("image", 1)
     return None
 
 

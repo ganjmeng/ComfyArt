@@ -249,29 +249,29 @@ def test_ratio_only_2k_fill_does_not_change_other_skills():
 
 
 def test_cover_design_director_ratio_only_fills_2k_aspect_ratio():
-    """Ratio-only cover-design-director (no width/height/resolution) fills 2k.
+    """#1064: no per-skill auto_models pin, so _pipeline does not inject a Sunburst id.
 
-    The submitted Sunburst payload is resolution 2k + aspect_ratio 16:9, not
-    exact pixels (Lovart review-assets 98af4eee used 16:9 at 2k). The skill is
-    not in _PIN_KEEPS_SIZE. This fill is the same ratio-only path as studio-model.
+    The skill stays in _RATIO_ONLY_2K_SKILLS (the 2k fill still runs when a pin
+    choice is present). Without a pin, apply_generate keeps the 16:9 canvas at
+    2048×1152 and no model / edit_resolution is added.
     """
+    import json
+    from pathlib import Path
     from ComfyArt.api.mcp_tools import canvas
 
     assert "cover-design-director" not in canvas._PIN_KEEPS_SIZE
     assert canvas._PIN_KEEPS_SIZE == frozenset({"clothing-swap", "studio-model"})
     assert "cover-design-director" in canvas._RATIO_ONLY_2K_SKILLS
+    auto = json.loads((Path(__file__).resolve().parents[1] / "api/auto_models.json").read_text(encoding="utf-8"))
+    assert "cover-design-director" not in (auto.get("skills") or {})
 
-    for refk, model_key, model_id in (
-        ("none", "model", SUNBURST_T2I),
-        ("refs", "edit_model", SUNBURST_EDIT),
-        ("base", "edit_model", SUNBURST_EDIT),
-    ):
-        _, got = _pipeline("cover-design-director", refk, {"ratio": "16:9"})
-        assert got[model_key] == model_id
-        assert got["edit_resolution"] == "2k"
-        assert got["ratio"] == "16:9"
-        assert "width" not in got and "height" not in got
-        assert_sunburst_2k(got, "16:9")
+    for refk in ("none", "refs", "base"):
+        category, got = _pipeline("cover-design-director", refk, {"ratio": "16:9"})
+        assert category != "skill", (refk, category, got)
+        assert got.get("ratio") == "16:9"
+        assert (got.get("width"), got.get("height")) == (2048, 1152)
+        assert "model" not in got and "edit_model" not in got
+        assert "edit_resolution" not in got
 
 
 def test_product_to_packaging_ratio_only_fills_2k_both_ratios():
