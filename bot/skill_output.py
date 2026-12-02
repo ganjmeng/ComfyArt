@@ -157,9 +157,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "commerce-strategist": _out(1024, 1024, "1:1", 1,
         ("commerce-strategist", "电商视觉策略师", "Commerce Visual Strategist"),
         refs="optional ref assets"),
-    "promo-ecommerce": _out(1024, 1024, "1:1", 1,
-        ("promo-ecommerce", "电商促销主视觉", "E-commerce Promo Key Visual"),
-        refs="product image"),
     "taobao-product": _out(1024, 1024, "1:1", 4,
         ("taobao-product", "淘宝商品视觉", "Taobao Product Visuals"),
         refs="product image (main image is 1:1)"),
@@ -373,6 +370,19 @@ OUTPUTS: dict[str, dict] = {
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
     # the row only declares the constraints the shared tools enforce.
+    # #1086 (#911 #19): agent-planned e-commerce promotional branding workflow
+    # (Turn 1 zero-preselect alignment -> 2K core promo KV -> optional multi-ratio/chrome extension).
+    "promo-ecommerce": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("promo-ecommerce", "电商促销主视觉", "E-commerce Promo Key Visual",
+                  "Ecommerce Promotional Branding", "电商大促视觉"),
+    },
     "packaging-design-director": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
