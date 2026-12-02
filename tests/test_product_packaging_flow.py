@@ -506,13 +506,13 @@ def test_self_check_still_reports_a_failed_set(lang, goal, warn):
 # read e8c4a855:<path> from history and compared bytes; they are now literal sha256 values
 # computed once from those same pinned bytes. A one-byte edit still fails.
 PINNED_SHA256 = {
-    "api/auto_models.json": "83326120c35bc7c73aba3f6c7c12011f5e9d8eacebf01b8c00a4548b0751f2ae",
+    "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "84b3086314e1aaff99b58035660468dc818c77e002ae3aee5f612f7047dfe8ac",  # #1099: creator-identity moved to agent_plan
+    "bot/skill_output.py": "ef5458b580f7d75bc0097df64c8eb58bb101e6f2c123feb95b3496e92de27e44",  # #1052/#1054/#1062/#1064/#1099: agent_plan + poster + cover + creator-identity plaza default
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "1a9b4f7eda7e915adf83df42ff31ccf3c27e83253d9636ba5c85aead447993b6",
+    "bot/self_check.py": "fa934f65df3be663fae75474310c65e26d448570746a7d7d71bc8b4ed2c4ff90",
 }
 
 
@@ -615,8 +615,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "2c7cb690b757be76253a0023f5bfd4fe0c80513483df6ec6681e57554adf9681",  # #1052/#1054: 标志材质探索器 + 角色设定表
-    "src/locales/en.json": "b6e71e3b2be86b207288934af796ff011b9721c5d62c70615056326797ff6e9a",  # #1047/#1054: Packaging Design + Character Sheet Design
+    "src/locales/zh.json": "f4f7a711b8adccc2dfd7d129ac5b7c64391cf42fc3bd624398a953ae9f95d2d9",
+    "src/locales/en.json": "ead1a81f5abde62e0f8c94db76f1ef75fed01e507915d6225a81ae01e4142018",
 }
 
 

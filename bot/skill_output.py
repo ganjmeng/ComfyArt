@@ -375,6 +375,20 @@ OUTPUTS: dict[str, dict] = {
         "refs": "Stage 1 direction board and any user-uploaded photo or logo",
         "names": ("creator-identity", "创作者视觉识别系统", "Creator Visual Identity System"),
     },
+    # #1064: plaza default path (no template selected). Cross-platform cover/thumbnail
+    # workflow: 0-cost spec gate -> 0-cost composition direction gate -> confirmed generation.
+    "cover-design-director": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "user reference or subject photos when provided",
+        "names": ("cover-design-director", "封面设计", "Cover Design Director",
+                  "YouTube 缩略图", "YouTube Thumbnail"),
+    },
     # #979: five templates, five plans (collection entry).
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
@@ -702,6 +716,7 @@ for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["creator-identity"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
