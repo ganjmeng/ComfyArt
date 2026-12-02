@@ -237,10 +237,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "flash-cut-video": _out(2048, 1152, "16:9", 1,
         ("flash-cut-video", "截图闪剪视频", "Screenshot Flash-Cut Video"),
         refs="landscape 16:9 screenshot", media="video"),
-    # PROVISIONAL 982: still ratio pending visual review; current 16:9.
-    "anim-2d": _out(2048, 1152, "16:9", 1,
-        ("anim-2d", "2D动画转换器", "2D Animation Converter"),
-        refs="primary visual", media="video"),
     # PROVISIONAL 982: still ratio pending visual review; current 3:4.
     "animated-poster": _out(1536, 2048, "3:4", 1,
         ("animated-poster", "动态海报生成器", "Animated Poster Generator"),
@@ -395,6 +391,21 @@ OUTPUTS: dict[str, dict] = {
         "names": ("product-tvc-advertisement-generator", "产品广告片", "Product TVC Advertisement",
                   "Product Commercial", "电商产品图", "E-commerce Product Images"),
     },
+    # #1097 (#911 #24): agent-planned live-action video -> flat 2D cel-shaded cartoon conversion.
+    # Turn 1 (no source video yet) is one zero-preselect ask_user card and zero paid calls; the paid
+    # step is a quoted generate_video that passes the source video shape id in reference_videos.
+    # The film's ratio and duration follow the source video, so there is no fixed pixel lock here.
+    "anim-2d": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "media": "video",
+        "names": ("anim-2d", "2D动画转换器", "2D Animation Converter"),
+    },
     "packaging-design-director": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
@@ -423,7 +434,6 @@ PROVISIONAL_982: dict[str, str] = {
     "premium-website": "page count pending visual review; current 2",
     "restaurant-website": "page count pending visual review; current 3",
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
-    "anim-2d": "still ratio pending visual review; current 16:9",
     "animated-poster": "still ratio pending visual review; current 3:4",
     "logo-animation": "still ratio pending visual review; current 16:9",
     "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
@@ -460,6 +470,9 @@ CALL_PLAN_SKILLS = frozenset(sid for sid, row in OUTPUTS.items() if row.get("cal
 # #982: the six video skills. Their image call is a still/storyboard only; the
 # film itself is generate_video / animate_image, so they are never single-image.
 VIDEO_SKILLS = frozenset(sid for sid, row in OUTPUTS.items() if row.get("media") == "video")
+# #1097: video skills whose deliverable is converted from the user's own uploaded video
+# (generate_video + reference_videos), never from a generated still.
+SOURCE_VIDEO_SKILLS = frozenset({"anim-2d"})
 
 
 def call_plan(sid: str, ratio: object = "", width: object = 0, height: object = 0) -> dict:
@@ -1221,6 +1234,16 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None) -> str:
     override = ""
     if picked:
         override = f" The user named ratio {picked}, so use ratio={picked} on every image."
+    if sid in SOURCE_VIDEO_SKILLS:
+        return (
+            "Output lock: no template selected. The deliverable is one video converted from the user's own source "
+            "video, so no still/storyboard image is generated. Without an uploaded source video, ask one "
+            "zero-preselect ask_user card (free-text allowed) and make no paid call. With it, quote the paid step "
+            "with quote_plan, wait for Start, then call generate_video with "
+            f"skill={sid!r} and reference_videos=[the source video shape id], and start the prompt by naming "
+            "<Video 1> as the base footage and motion source. The video's own ratio and duration follow the "
+            "source video, so pass no size or ratio lock for it."
+        )
     return (
         "Output lock: no template selected. Plan the images from the skill brief and the user's answers; "
         "the number of images and each image's ratio follow that plan. "

@@ -95,7 +95,7 @@ PHONE = {"mobile-app-visual-design"}
 CRT = {"crt-interface"}
 VIDEO = {
     "motion-poster-generator", "flash-cut-video",
-    "anim-2d", "animated-poster", "logo-animation",
+    "animated-poster", "logo-animation",
 }
 FOLLOW_REF = {"style-transfer", "person-swap"}
 MULTI_ASSET = {"creator-identity", "live-promo-decor"}
@@ -112,7 +112,6 @@ PROVISIONAL = {
     "premium-website": "page count pending visual review; current 2",
     "restaurant-website": "page count pending visual review; current 3",
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
-    "anim-2d": "still ratio pending visual review; current 16:9",
     "animated-poster": "still ratio pending visual review; current 3:4",
     "logo-animation": "still ratio pending visual review; current 16:9",
     "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
@@ -126,7 +125,6 @@ PROVISIONAL_CURRENT = {
     "premium-website": (2048, 1152, "16:9", 2),
     "restaurant-website": (2048, 1152, "16:9", 3),
     "motion-poster-generator": (1536, 2048, "3:4", 1),
-    "anim-2d": (2048, 1152, "16:9", 1),
     "animated-poster": (1536, 2048, "3:4", 1),
     "logo-animation": (2048, 1152, "16:9", 1),
     "creator-identity": (1024, 1024, "1:1", 3),
@@ -157,7 +155,6 @@ CALLS = {
 VIDEO_STILL = {
     "motion-poster-generator": (1536, 2048, "3:4"),
     "flash-cut-video": (2048, 1152, "16:9"),
-    "anim-2d": (2048, 1152, "16:9"),
     "animated-poster": (1536, 2048, "3:4"),
     "logo-animation": (2048, 1152, "16:9"),
 }
@@ -189,10 +186,10 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "poster-differentiated-compiler", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "poster-differentiated-compiler", "anim-2d", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
-    assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator"}
+    assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "anim-2d"}
 
 
 def test_logo_default_is_four_1254_square_material_studies():
@@ -519,7 +516,7 @@ def test_explicit_size_wins_only_for_a_custom_floor():
 def test_provisional_rows_are_explicit_not_final():
     """Design 6874380577: these values are TODO, not a product contract."""
     assert set(PROVISIONAL) == set(PROVISIONAL_CURRENT)
-    assert len(PROVISIONAL) == 12
+    assert len(PROVISIONAL) == 11  # #1097: anim-2d left the provisional table (agent_plan row)
     for sid, note in PROVISIONAL.items():
         row = OUTPUTS[sid]
         assert row.get("provisional") == note, sid
