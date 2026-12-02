@@ -372,6 +372,10 @@ async def _bind_open_project(pg):
     return project, bound
 
 
+# #1115: clothing-swap plaza default opens the composer (chip + brief) instead of SkillRunDialog.
+PLAZA_COMPOSER_1115 = {"clothing-swap"}
+
+
 async def _open_skill(p, app_url, lang, sid, sockets, dialog_ref=None, dialog_text=None,
                       preset_id=None, composer_name=None):  # noqa: F811
     try:
@@ -391,24 +395,37 @@ async def _open_skill(p, app_url, lang, sid, sockets, dialog_ref=None, dialog_te
     await card.scroll_into_view_if_needed()
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
-    dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
-    await dlg.wait_for(timeout=15000)
-    if preset_id is not None:
-        tile = dlg.locator(f'[data-testid="skill-run-preset"][data-preset="{preset_id}"]')
-        await tile.scroll_into_view_if_needed()
-        await tile.click()
-    # Default input: the dialog's one upload field when the skill needs one base photo.
-    if dialog_ref is not None:
-        await dlg.locator('input[type="file"]').first.set_input_files(str(dialog_ref))
-    if dialog_text is not None:
-        await dlg.locator('textarea').first.fill(dialog_text)
-    if dialog_ref is not None or dialog_text is not None:
-        await pg.wait_for_function(
-            "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
-            " return b && !b.disabled && !b.getAttribute('data-missing'); }"
-        )
-    await dlg.get_by_test_id("skill-run-go").click()
-    await pg.locator(".ca-composer__input").wait_for(timeout=20000)
+    if sid in PLAZA_COMPOSER_1115:
+        # #1115: plaza default is composer chip + brief (no SkillRunDialog).
+        await pg.locator(".ca-composer__input").wait_for(timeout=20000)
+        assert await pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]').count() == 0
+        if dialog_ref is not None:
+            await pg.locator('.ca-composer__foot input[type="file"]').set_input_files(str(dialog_ref))
+            await pg.wait_for_function(
+                "() => document.querySelectorAll('.ca-composer__chips [data-testid=user-ref-chip]').length === 1",
+                timeout=30000,
+            )
+        if dialog_text is not None:
+            await pg.locator(".ca-composer__input").fill(dialog_text)
+    else:
+        dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
+        await dlg.wait_for(timeout=15000)
+        if preset_id is not None:
+            tile = dlg.locator(f'[data-testid="skill-run-preset"][data-preset="{preset_id}"]')
+            await tile.scroll_into_view_if_needed()
+            await tile.click()
+        # Default input: the dialog's one upload field when the skill needs one base photo.
+        if dialog_ref is not None:
+            await dlg.locator('input[type="file"]').first.set_input_files(str(dialog_ref))
+        if dialog_text is not None:
+            await dlg.locator('textarea').first.fill(dialog_text)
+        if dialog_ref is not None or dialog_text is not None:
+            await pg.wait_for_function(
+                "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
+                " return b && !b.disabled && !b.getAttribute('data-missing'); }"
+            )
+        await dlg.get_by_test_id("skill-run-go").click()
+        await pg.locator(".ca-composer__input").wait_for(timeout=20000)
     label_key = {
         "clothing-swap": "skills.clothingSwap",
         "universal-multi-angle-grid": "skills.multiAngleImageGenerator",
@@ -577,8 +594,8 @@ async def test_fullapp_clothing_swap_default_refs_card_one_sunburst_submit(
     async with pw.async_playwright() as p:
         browser, pg = await _open_skill(p, app_url, lang, "clothing-swap", ws_forward)
         try:
-            # The skill needs person image 1 + garment image 2; the dialog field holds one file,
-            # so both references are attached in the composer in that order.
+            # The skill needs person image 1 + garment image 2; plaza default opens the composer
+            # (no SkillRunDialog), so both references are attached in the composer in that order.
             await pg.locator('.ca-composer__foot input[type="file"]').set_input_files([str(PERSON), str(GARMENT)])
             await pg.wait_for_function(
                 "() => document.querySelectorAll('.ca-composer__chips [data-testid=user-ref-chip]').length === 2",
@@ -683,7 +700,7 @@ async def test_fullapp_clothing_swap_default_refs_card_one_sunburst_submit(
 
 async def test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_first(
         app_url, mock_ws, local_agent, ws_forward):  # noqa: F811
-    """Upload the person in the skill dialog, add the garment in the composer: person must stay image 1."""
+    """#1115 plaza default has no SkillRunDialog: attach the person first in the composer, then the garment; person must stay image 1."""
     _provider, state = local_agent
     state["respond"] = _clothing_script(state, "zh")
 
@@ -697,7 +714,7 @@ async def test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_f
             )
             chips = [t.strip() for t in await pg.locator(
                 '.ca-composer__chips [data-testid="user-ref-chip"]').all_inner_texts()]
-            assert chips == ["image-1", "image-2"], chips   # composer: image-1 is the dialog person
+            assert chips == ["image-1", "image-2"], chips   # composer: image-1 is the first-attached person
             await _send_default(pg)
             card = pg.locator('[data-testid="question-dock"] .ca-q')
             await card.wait_for(timeout=40000)
@@ -708,7 +725,7 @@ async def test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_f
                 "composer_chips": chips, "sent_user_bubble": bubble,
                 "attached": [{"n": r["n"], "name": r["name"]} for r in _attached(state.get("messages") or [])],
             })
-            # Loose (dialog) refs are numbered image-1 first, so they must be sent first too:
+            # First-attached person is numbered image-1, so they must be sent first too:
             # the person stays image 1, the garment image 2 (the skill's dual-ref order).
             assert len(bubble) == 2 and bubble[0].endswith("person_911_3x4.jpg"), bubble
             assert bubble[1] == "garment_911.jpg", bubble

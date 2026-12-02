@@ -435,8 +435,13 @@ export interface SkillOutput extends SkillOutputStage {
   materials?: readonly string[]
   /** No template selected: the agent plans count and ratios from the brief; ratio_pixels lists the canvases. */
   agent_plan?: boolean
+  /** When no template selected is an agent-planned path (count/ratios from the brief). */
+  no_template_default?: boolean
   /** #1047: do not write the row placeholder width/height/ratio/images into a real quote. */
   no_placeholder_quote?: boolean
+  /** Force a confirmation quote card before generation. */
+  always_confirm?: boolean
+  confirm_ttl_s?: number
   ratio_pixels?: Record<string, [number, number]>
 }
 /** #979: industry templates only — 3×1024×1024 direction proposals, then 1×2048×1152 guideline board. */
@@ -489,7 +494,16 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
   'pose-fission': { width: 1536, height: 2048, ratio: '3:4', images: 4 },
   'game-art': { width: 1024, height: 1824, ratio: '9:16', images: 1 },
   'linkedin-banner': { width: 1584, height: 396, images: 1 },
-  'clothing-swap': { width: 1536, height: 2048, ratio: '3:4', images: 1 },
+  // #1115: agent-planned plaza default; size still follows image 1 (FOLLOW_REF_SIZES), fallback 3:4.
+  'clothing-swap': {
+    width: 1536, height: 2048, ratio: '3:4', images: 1,
+    agent_plan: true,
+    no_template_default: true,
+    no_placeholder_quote: true,
+    always_confirm: true,
+    confirm_ttl_s: 600,
+    ratio_pixels: AGENT_PLAN_RATIO_PIXELS,
+  },
   // #982: no presets on the UI (applyRaw748 example branch) and no output contract;
   // the default path submitted no size and the provider picked the pixels. Minimal
   // product default: one 1:1 1024x1024 brushed-metal study; Additional Details may
@@ -847,11 +861,12 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     video: pinned('805/reuse/restaurant-website', 'b2ec2a5c7aeb294257087216057de4bb4105d944', 'cover.mp4'), /* #805 hover */
     presets: [P('mood', '氛围首屏', 'Mood hero', 'Style: restaurant site mood hero, hospitality photography, sparse headline in quotes.'), P('menu', '菜单模块', 'Menu module', 'Style: restaurant menu module visual, readable dishes, coherent with hero.')],
     inputs: NEARMISS_INPUTS },
-  { id: 'clothing-swap', name: t('skills.clothingSwap'), instructions: 'You are a production AI clothing-swap artist. Keep the person; swap garments from a dual ref (person + clothing) — not a triple-ref person-swap.\n1) Intake: require an uploaded person ref (image 1) + a garment ref (image 2).\n2) Ask once: before any generate_image, call ask_user exactly once with ONE question about how to replace the upper-body garment. Generate the options live from what the person in image 1 is wearing; do not hard-code option labels. Include a free-text other row (allow_other). Nothing is preselected: do not set defaults or recommended. Never ask gender, ethnicity, or angle. Write the question, every option, and the free-text placeholder in the UI language when the user typed no text; in the language of the user when they typed text. Use question id "upper_body_swap". page_count 1.\n3) Lock: keep the person, pose, composition, background, and all other clothing from image 1; only the chosen upper-body garment changes.\n4) Prompt: describe only the garment swap. Garment description comes only from image 2. Do not invent or write angle, shot-size, or background words. Do not change pose or framing. Do not transcribe or spell out any text, letters, or words printed on the garment. Instead, say the T-shirt pattern is kept as in image 2, written in the prompt language (for example "T 恤图案照第二张图保留" or "Keep the T-shirt pattern as shown in image 2"). Preserving the lighting of the original photo (for example "consistent lighting with the original photo") is allowed.\n5) Deliver: one try-on still with fabric truth and clean edges. Output aspect follows image 1 (the person photo); the server reads its size and sets width, height and ratio, so do not pass them. Call generate_image exactly once with skill: "clothing-swap", refs in order [person image 1, garment image 2], count=1.\n6) Division: outfit swap on a fixed person — leave scene+face+outfit triple swap to person-swap.',
+  { id: 'clothing-swap', name: t('skills.clothingSwap'), instructions: 'You are a production AI clothing-swap artist. Keep the person; swap garments from a dual ref (person + clothing) — not a triple-ref person-swap.\n1) Intake: require an uploaded person ref (image 1) + a garment ref (image 2). If either is missing, prompt at 0 cost for the missing photo; do not call generate_image, quote_plan, or ask_user until both refs are on the canvas.\n2) Ask once: before any generate_image or quote_plan, call ask_user exactly once with ONE question about how to replace the upper-body garment. Generate the options live from what the person in image 1 is wearing; do not hard-code option labels, question ids, or page counts. Include a free-text other row (allow_other). Nothing is preselected: do not set defaults or recommended. Never ask gender, ethnicity, or angle. Write the question, every option, and the free-text placeholder in the UI language when the user typed no text; in the language of the user when they typed text.\n3) Lock: keep the person, pose, composition, background, and all other clothing from image 1; strictly lock the face, bottoms, accessories, and lighting; only the chosen upper-body garment changes.\n4) Prompt: describe only the garment swap. Garment description comes only from image 2. Do not invent or write angle, shot-size, or background words. Do not change pose or framing. Do not transcribe or spell out any text, letters, or words printed on the garment. Instead, say the T-shirt pattern is kept as in image 2, written in the prompt language (for example "T 恤图案照第二张图保留" or "Keep the T-shirt pattern as shown in image 2"). Preserving the lighting of the original photo (for example "consistent lighting with the original photo") is allowed. The finished image must contain no extra text, captions, or watermarks.\n5) Deliver: after the user confirms, present a quote_plan and generate one try-on still with fabric truth and clean edges. Output aspect follows image 1 (the person photo); the server reads its size and sets width, height and ratio, so do not pass them. Call generate_image exactly once with skill: "clothing-swap", refs in order [person image 1, garment image 2], ref_modes: ["content"], count=1. Then close in plain text with no extra ask_user card.\n6) Division: outfit swap on a fixed person — leave scene+face+outfit triple swap to person-swap.',
     category: 'ecommerce', cover: cover643('clothing-swap'), examples: ex643('clothing-swap', [1, 2]),
     // #805: homepage featured reuses washed example 02 @ WASH_643 (1776×2368, sha a2a5f482). Same bytes, no new wash file; cover and examples stay.
     featured: [pinned('643/wash/clothing-swap/examples', WASH_643, '02.webp')],
     presets: [P('casual', '日常换装', 'Casual', 'Style: AI clothing swap casual look, person locked, garment from ref, clean edges.'), P('formal', '正装换装', 'Formal', 'Style: AI clothing swap formal look, person locked, fabric honest.'), P('street', '街头换装', 'Street', 'Style: AI clothing swap streetwear look, person locked, outfit from ref.')],
+    plazaComposerDefault: true,
     inputs: NEARMISS_INPUTS },
   { id: 'interior-architectural-visualization', name: t('skills.interiorArchitecturalVisualization'), instructions: 'Produce photoreal interior or architecture renders: eye-level wide shot, natural light, accurate materials, 16:9. Add a detail vignette at 4:3.',
     cover: cover687('interior-architectural-visualization'), quickStartCover: quickStartCover('interior-architectural-visualization'), featured: feat687('interior-architectural-visualization', [1, 2]), video: video687('interior-architectural-visualization'),

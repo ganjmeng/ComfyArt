@@ -277,14 +277,21 @@ def test_qa2_other_708_skills_match_fixed_snapshot():
         entry = _skill_entry(SKILLS, sid)
         assert "+ PORTRAIT_SHOTS_708 +" in entry, sid
         assert hashlib.sha256(entry.encode()).hexdigest() == expected_sha, sid
-    # #911 (#919): clothing-swap no longer appends 708 and declares the 3:4 canvas.
+    # #911 (#919) / #1115: clothing-swap no longer appends 708; 3:4 remains the follow-ref fallback
+    # under the agent_plan plaza contract.
     assert "clothing-swap" not in appenders
     assert "+ PORTRAIT_SHOTS_708 +" not in _skill_entry(SKILLS, "clothing-swap")
     from ComfyArt.bot.skill_output import OUTPUTS
     row = OUTPUTS["clothing-swap"]
     assert (row["width"], row["height"], row["ratio"], row["images"]) == (1536, 2048, "3:4", 1)
+    assert row.get("agent_plan") is True
     block = re.search(r"export const SKILL_OUTPUT[\s\S]*?\n\}", SKILLS).group(0)
-    assert "'clothing-swap': { width: 1536, height: 2048, ratio: '3:4', images: 1 }" in block
+    m = re.search(r"'clothing-swap': \{([\s\S]*?)\n  \},", block)
+    assert m, "clothing-swap SKILL_OUTPUT object not found"
+    body = m.group(1)
+    assert "width: 1536" in body and "height: 2048" in body
+    assert "ratio: '3:4'" in body and "images: 1" in body
+    assert "agent_plan: true" in body
 
 
 def test_qa3_ai_model_asks_card_before_generating():

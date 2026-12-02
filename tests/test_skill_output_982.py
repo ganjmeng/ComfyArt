@@ -191,6 +191,11 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
         "linkedin-banner", "clothing-swap", "brand-identity-director",
         "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "poster-differentiated-compiler", "cover-design-director", LOGO, CHARACTER,
     }
+    # #1115: clothing-swap stays a declared follow-ref row, now on the agent_plan plaza contract.
+    cs = OUTPUTS["clothing-swap"]
+    assert cs["agent_plan"] is cs["no_template_default"] is cs["no_placeholder_quote"] is cs["always_confirm"] is True
+    assert cs["confirm_ttl_s"] == 600
+    assert (cs["width"], cs["height"], cs["ratio"], cs["images"]) == (1536, 2048, "3:4", 1)
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator"}
 
@@ -419,6 +424,7 @@ def _png(w: int, h: int) -> bytes:
 @pytest.mark.parametrize("sid,fallback", [
     ("style-transfer", (1024, 1024, "1:1")),
     ("person-swap", (1536, 2048, "3:4")),
+    ("clothing-swap", (1536, 2048, "3:4")),  # #1115: still follows image 1; 3:4 fallback
 ])
 def test_follow_ref_skills_take_image_1_size(sid, fallback):
     assert sid in FOLLOW_REF_SIZES

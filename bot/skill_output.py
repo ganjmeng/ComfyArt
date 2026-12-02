@@ -302,10 +302,17 @@ OUTPUTS: dict[str, dict] = {
         "width": 1584, "height": 396, "images": 1,
         "names": ("linkedin-banner", "LinkedIn横幅", "LinkedIn Banner"),
     },
-    # #911: clothing-swap follows the person photo (image 1); see FOLLOW_REF_SIZES.
-    # This row is only the fallback when image 1's size cannot be read.
+    # #911 / #1115: clothing-swap follows the person photo (image 1); see FOLLOW_REF_SIZES.
+    # This row is the fallback when image 1's size cannot be read (default 3:4).
+    # Agent-planned plaza path: quote_plan confirm + dual refs; size still follows image 1.
     "clothing-swap": {
         "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
         "names": ("clothing-swap", "AI服装换装", "AI Clothing Swap"),
     },
     # #996 / #982: 4 separate 1:1 material studies of the same uploaded logo at
@@ -710,6 +717,7 @@ for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["clothing-swap"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
@@ -988,6 +996,10 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         asked_ratio = str(args.get("ratio") or "").strip()
         if call:
             width, height, ratio = call["width"], call["height"], call.get("ratio")
+        elif sid in FOLLOW_REF_SIZES:
+            # Follow-ref skills (clothing-swap) keep the declared fallback when image 1
+            # is missing or unreadable. Do not honor a model-invented ratio via agent_plan.
+            width, height, ratio = int(row["width"]), int(row["height"]), row.get("ratio")
         elif agent is not None and asked_ratio in (agent.get("ratio_pixels") or {}):
             # Agent-planned path: each call names its ratio from the declared table.
             width, height = agent["ratio_pixels"][asked_ratio]
@@ -1325,19 +1337,19 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
                     "User ratio overrides typed default, call-plan and reference ratios; never substitute a default. "
                     "The selected provider schema must support it; otherwise refuse with alternatives, do not switch models. "
                     + ("This applies only to image/still calls, not the video contract. " if sid in VIDEO_SKILLS else ""))
-    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
+    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS and sid not in FOLLOW_REF_SIZES:
         picked = user_ratio(sid, user_text) if user_text else None
         return _agent_plan_hint(sid, row, picked)
     if sid in CALL_PLAN_SKILLS:
         return _calls_hint(sid, row)
-    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
+    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS and sid not in FOLLOW_REF_SIZES:
         picked = user_ratio(sid, user_text) if user_text else None
         return _agent_plan_hint(sid, row, picked)
     if sid in VIDEO_SKILLS:
         return _video_hint(sid, row)
     if sid in PRESET_PLAN_SKILLS:
         return _preset_hint(sid, preset_id, user_text)
-    if row.get("agent_plan"):
+    if row.get("agent_plan") and sid not in FOLLOW_REF_SIZES:
         picked = user_ratio(sid, user_text) if user_text else None
         return _agent_plan_hint(sid, row, picked)
     if sid in FOLLOW_REF_SIZES:
