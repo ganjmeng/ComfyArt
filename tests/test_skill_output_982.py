@@ -72,7 +72,7 @@ CHARACTER_EXPECTED = {
 
 # Product HOLD 6874283882: 8 accepted 1:1, 25 typed. Total 33 unpinned students.
 SQUARE_1024 = {
-    "logo-abstract", "lifestyle-scene", "crayon-sketch", "fabric-collage",
+    "logo-abstract", "crayon-sketch", "fabric-collage",
     "naive-illustration", "commerce-strategist", "promo-ecommerce",
 }
 # #996: still 1:1 1024, but 4 images (main / carousel / lifestyle / detail).
@@ -192,7 +192,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", LOGO, CHARACTER,
+        "packaging-design-director", LOGO, CHARACTER, "lifestyle-scene",
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO

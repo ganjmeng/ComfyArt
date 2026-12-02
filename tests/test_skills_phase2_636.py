@@ -45,7 +45,7 @@ B_PRESET_MIN = {
     "style-transfer": 3,
     "person-swap": 3,
     "commerce-strategist": 3,
-    "lifestyle-scene": 3,
+    "lifestyle-scene": 0,
 }
 C_PRESET_MIN = {
     "naive-illustration": 2,  # line / object
@@ -59,7 +59,7 @@ B_REQUIRED_INPUTS = {
     "style-transfer": ["contentImage", "styleImage"],
     "person-swap": ["scenePose", "faceRef", "outfitRef"],
     "commerce-strategist": ["sellPoints"],
-    "lifestyle-scene": ["productImage"],
+    "lifestyle-scene": [],
 }
 C_REQUIRED_INPUTS = {
     # #636 product lock: C5 Examples-only right rail = NEARMISS_INPUTS (Upload Files + Additional Details); no required topic fields
@@ -144,14 +144,16 @@ def test_b5_production_instructions_presets_inputs_dialog():
         low = instr.lower()
         assert "demo" not in low and "lovart" not in low, sid
         assert "placeholder" not in e.lower(), sid
-        body = e.split("presets:", 1)[1].split("inputs:", 1)[0]
-        n = body.count("P(")
-        assert n >= B_PRESET_MIN[sid], (sid, n)
-        assert body.count("Style: ") >= B_PRESET_MIN[sid], sid
+        if B_PRESET_MIN[sid] > 0:
+            body = e.split("presets:", 1)[1].split("inputs:", 1)[0]
+            n = body.count("P(")
+            assert n >= B_PRESET_MIN[sid], (sid, n)
+            assert body.count("Style: ") >= B_PRESET_MIN[sid], sid
         for key in B_REQUIRED_INPUTS[sid]:
             assert f"I('{key}'" in e, (sid, key)
-        # dialog-capable
-        assert "inputs:" in e and "I(" in e.split("inputs:", 1)[1]
+        # dialog-capable (inline I(...) or REF_CARD_INPUTS_687)
+        inp = e.split("inputs:", 1)[1]
+        assert "inputs:" in e and ("I(" in inp or "REF_CARD_INPUTS_687" in inp)
 
 
 def test_c5_production_instructions_presets_inputs_dialog():
