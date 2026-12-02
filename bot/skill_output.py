@@ -196,12 +196,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("interior-architectural-visualization", "室内与建筑可视化", "Interior & Architectural Visualization"),
         refs="uploaded refs; eye-level wide shot, detail vignette is 4:3"),
     # --- portrait 3:4 (product: 1024x1360 / 2k) ---
-    # #996: ratio stays 3:4; count is 1 when the brief is clear, or 2 art directions
-    # when it is open. Either delivered count is valid (images_min/images_max).
-    "poster-differentiated-compiler": _out(1536, 2048, "3:4", 1,
-        ("poster-differentiated-compiler", "海报设计", "Poster Design"),
-        refs="uploaded refs; instruction says default 3:4",
-        images_min=1, images_max=2),
     # PROVISIONAL 982: 4:5 vs 3:4 pending visual review; current 4:5.
     "photo-split-poster": _out(1638, 2048, "4:5", 1,
         ("photo-split-poster", "照片对半抽象海报", "Photo Split Abstract Poster"),
@@ -289,6 +283,7 @@ FALLBACK_OUTPUT_982: dict[str, int | str] = {"width": 1024, "height": 1024, "rat
 AGENT_PLAN_RATIO_PIXELS: dict[str, tuple[int, int]] = {
     "1:1": (2048, 2048), "16:9": (2048, 1152), "9:16": (1152, 2048),
     "3:4": (1536, 2048), "4:3": (2048, 1536), "4:5": (1638, 2048),
+    "2:3": (1366, 2048), "3:2": (2048, 1366),
 }
 OUTPUTS: dict[str, dict] = {
     # #1091 (#911 #21): agent-planned plaza default path (serial anchors + comparison still, 2K table).
@@ -366,6 +361,19 @@ OUTPUTS: dict[str, dict] = {
                           "width": 1024, "height": 1024, "ratio": "1:1", **row}
                     for pid, row in BRAND_PRESETS_979.items()},
         "names": ("brand-identity-director", "品牌识别", "Brand Identity", "品牌视觉识别", "Logo System"),
+    },
+    # #1062: plaza default path (no template selected). Multi-stage poster workflow:
+    # 0-cost inquiry gate -> Stage 1 visual direction board -> Stage 2 final key visual.
+    "poster-differentiated-compiler": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "Stage 1 direction board and any user reference images",
+        "names": ("poster-differentiated-compiler", "海报设计", "Poster Design"),
     },
     # #979: five templates, five plans (collection entry).
     # #1047: no template selected is the plaza default path. The skill brief and the
@@ -694,6 +702,7 @@ TYPED_USER_RATIOS_994 = {
 }
 for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
@@ -1308,6 +1317,9 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
                     "User ratio overrides typed default, call-plan and reference ratios; never substitute a default. "
                     "The selected provider schema must support it; otherwise refuse with alternatives, do not switch models. "
                     + ("This applies only to image/still calls, not the video contract. " if sid in VIDEO_SKILLS else ""))
+    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
+        picked = user_ratio(sid, user_text) if user_text else None
+        return _agent_plan_hint(sid, row, picked)
     if sid in CALL_PLAN_SKILLS:
         return _calls_hint(sid, row)
     if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
@@ -1337,17 +1349,6 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
             if row.get("ratio"):
                 size += f" ratio={row['ratio']}"
     refs = f" Refs: {row['refs']}." if row.get("refs") else ""
-    if sid == "poster-differentiated-compiler":
-        # #996: do not say "exactly 1" — a clear brief is 1, an open brief is 2.
-        lo = int(row.get("images_min", 1))
-        hi = int(row.get("images_max", 2))
-        return (
-            f"Output lock: each poster is {size}, count=1, skill={sid!r}. "
-            f"Deliver {lo} poster when the brief is clear, or {hi} distinct art directions when it is open. "
-            f"Either count is valid; do not treat {hi} as a failure. "
-            "Do not call list_models, expand_image, or create_frame. Do not outpaint."
-            + refs
-        )
     if sid == "taobao-product":
         return (
             f"Output lock: deliver exactly {int(row['images'])} separate 1:1 images, each {size}, count=1, "
