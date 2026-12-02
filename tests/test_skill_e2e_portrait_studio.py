@@ -42,8 +42,8 @@ def built_dist():
     if not index.is_file():
         pytest.fail("dist/index.html is missing: run `npx vite build` (local build, not committed) before this e2e")
     bundle = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in (ROOT / "dist").rglob("*.js"))
-    if "ps_shots" not in bundle:
-        pytest.fail("dist/ is stale (no portrait-studio card in skills): run `npx vite build` (local, not committed)")
+    if "portrait-studio" not in bundle or "zero-preselection" not in bundle:
+        pytest.fail("dist/ is stale (no #1108 portrait-studio instruction): run `npx vite build` (local, not committed)")
 
 
 @pytest.fixture(autouse=True)
