@@ -114,7 +114,7 @@ def test_defaults_and_required(got):
     assert got["multiDefaults"] == {"user_image": "", "user_requirement": ""}
     assert got["multiMissing"] == []
     assert got["multiRun"] == {"skill": "universal-multi-angle-grid", "mode": "agent", "ask": "Additional Details: Product 500ml bottle"}
-    assert got["dialog"] == [True, True, False, True]  # old personal skill: no dialog, main's direct start
+    assert got["dialog"] == [False, True, False, True]  # #1062 poster plaza default + old personal skill: no dialog
 
 
 @needs_node
