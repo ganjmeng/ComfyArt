@@ -529,7 +529,7 @@ def test_shot_never_reaches_the_request_for_other_skills(relay, skill):
 # pinned bytes. A one-byte edit still fails.
 PINNED_SHA256 = {
     "api/auto_models.json": "83326120c35bc7c73aba3f6c7c12011f5e9d8eacebf01b8c00a4548b0751f2ae",
-    "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
+    "api/skill_size.py": "5a587e37956e472a41b3b142ca4d416994239ab6e2efa996ec45a0694cc2ee5d",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
 }
@@ -544,10 +544,11 @@ def test_pins_sizes_and_model_tables_match_pinned_sha256(path):
 def test_skill_output_keeps_follow_ref_and_905_user_ratio():
     """#926 locked skill_output.py to main; #905/#908 also lives in this file.
 
-    Keep clothing-swap FOLLOW_REF_SIZES from main, plus before-after USER_RATIOS.
-    Full wording/size locks live in test_clothing_swap_911 / test_before_after_905.
+    Keep clothing-swap FOLLOW_REF_SIZES from main. #1091: before-after left USER_RATIOS
+    for the agent-plan 2K table. Full wording/size locks live in test_clothing_swap_911 /
+    test_before_after_905 / test_before_after_911.
     """
     from ComfyArt.bot import skill_output as so
     assert "clothing-swap" in so.FOLLOW_REF_SIZES
-    assert "before-after" in so.USER_RATIOS
+    assert "before-after" not in so.USER_RATIOS
     assert so.follows_ref("clothing-swap") and not so.follows_ref("before-after")

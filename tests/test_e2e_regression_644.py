@@ -17,6 +17,7 @@ import pytest
 from conftest import write_settings
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401  (fixtures)
 from test_skills_hide_673 import HIDDEN, MAIN_ORDER_40
+from tests.packaging_plaza_e2e import back_to_skills_wall
 
 pw = pytest.importorskip("playwright.async_api")
 ROOT = Path(__file__).resolve().parent.parent
@@ -119,6 +120,15 @@ async def test_live_home_and_skills_regression_20(app_url, lang, theme):  # noqa
                 await card.scroll_into_view_if_needed()
                 await card.hover()
                 await card.get_by_test_id("skills-card-try").click()
+                if sid == "before-after":
+                    # #1091: before-after plaza default opens composer chip + brief (no SkillRunDialog).
+                    chip = pg.get_by_test_id("composer-skill-chip")
+                    await chip.wait_for(timeout=20000)
+                    assert "前后对比视觉" in await chip.inner_text()
+                    assert await pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]').count() == 0
+                    await _shot(pg, f"skill-composer-{sid}-{lang}-{theme}")
+                    await back_to_skills_wall(pg)
+                    continue
                 dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
                 await dlg.wait_for(timeout=10000)
                 await _assert_template_label(pg, dlg, lang)

@@ -345,6 +345,11 @@ def test_character_and_rednote_sizes_are_unchanged_from_985():
     assert {(c["width"], c["height"], c["ratio"]) for c in red} == {(1638, 2048, "4:5"), (1152, 2048, "9:16")}
     # #1056: meta-ads-creative-director moved to agent_plan + AGENT_PLAN_RATIO_PIXELS.
     assert OUTPUTS["meta-ads-creative-director"]["agent_plan"] is True
+    # #1091: before-after moved to agent_plan + AGENT_PLAN_RATIO_PIXELS (2K).
+    assert OUTPUTS["before-after"]["agent_plan"] is True
+    assert OUTPUTS["before-after"]["no_placeholder_quote"] is True
+    assert (OUTPUTS["before-after"]["width"], OUTPUTS["before-after"]["height"],
+            OUTPUTS["before-after"]["ratio"]) == (2048, 1152, "16:9")
 
 
 @pytest.mark.parametrize("sid", sorted(WIDE_16_9_SINGLE))

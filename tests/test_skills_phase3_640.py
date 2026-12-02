@@ -112,7 +112,12 @@ def test_new_skills_cut2_skeleton_categories_and_website_chip_sources():
         assert f"category: '{cat}'" in e, sid
         assert "instructions:" in e and "inputs:" in e, sid
         assert "name: t(" in e, sid
-        assert "presets:" in e, sid
+        if sid == "before-after":
+            # #1091: plaza default, no hardcoded beauty/home/fitness presets.
+            assert "plazaComposerDefault: true" in e, sid
+            assert "presets:" not in e, sid
+        else:
+            assert "presets:" in e, sid
         BATCH1_EX = {
             "taobao-product", "before-after", "product-website", "linkedin-banner", "clothing-swap",
         }

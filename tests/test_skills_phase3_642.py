@@ -59,10 +59,17 @@ def test_new19_present_production_copy_dialog_inputs():
         assert "demo" not in low, sid
         assert "inputs:" in e, sid
         # #642 field parity: gold dialogs are Upload Files + Additional Details only
-        assert "inputs: NEARMISS_INPUTS" in e, sid
+        # #1091: before-after plaza default uses REF_CARD_INPUTS_687 and no hardcoded presets.
+        if sid == "before-after":
+            assert "inputs: REF_CARD_INPUTS_687" in e, sid
+            assert "plazaComposerDefault: true" in e, sid
+            assert "presets:" not in e, sid
+            assert len(re.findall(r"\bP\('", e)) == 0, sid
+        else:
+            assert "inputs: NEARMISS_INPUTS" in e, sid
+            assert "presets:" in e, sid
+            assert len(re.findall(r"\bP\('", e)) >= 2, sid
         assert "presetChips" not in e, sid
-        assert "presets:" in e, sid
-        assert len(re.findall(r"\bP\('", e)) >= 2, sid
         # #643 cover pins; batch1 examples wired, featured stays empty.
         # #805 hover: eight-slot pin, plus studio-model and animated-poster on their own commits.
         BATCH1_EX = {

@@ -732,7 +732,7 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
                 quoted_snapshot = snap
     if unregistered_model(action, clean):
         clean = {k: v for k, v in clean.items() if k not in ("model", "auto_model")}
-    # Use the live/cached WaveSpeed catalog so exact-size skills (before-after, …)
+    # Use the live/cached WaveSpeed catalog so exact-size skills (linkedin-banner, …)
     # take the same skill_size path as generate_image. Tests and a warmed Full App
     # fill wavespeed.cached_models(); callers may also pass catalog= explicitly.
     if catalog is None:
@@ -860,7 +860,7 @@ SPECS: dict[str, dict] = {
         "prompt: detailed English description (put exact text to render in quotes). "
         + IMAGE_PROMPT_RULES + " ratio like 1:1, "
         "3:4, 16:9. width and height are pixels when a skill declares an exact canvas "
-        "(linkedin-banner 1584x396, before-after 1920x1080, game-art 1024x1824, pose-fission 1536x2048); "
+        "(linkedin-banner 1584x396, game-art 1024x1824, pose-fission 1536x2048); agent-planned skills (before-after and others) pass a ratio from their Output lock table and the server fills 2K pixels; "
         "pass them so the result is not the skill's type default. Known unpinned skills carry a typed "
         "default (16:9 1824x1024, 3:4 1024x1360, 1024x1024, ...); a custom/unknown skill with no "
         "canvas gets a neutral 1024x1024 (1:1) floor by the server. Never submit a skill run with no size. "
