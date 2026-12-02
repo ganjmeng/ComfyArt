@@ -176,11 +176,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "web-product-visual-design": _out(2048, 1152, "16:9", 1,
         ("web-product-visual-design", "Web产品视觉设计", "Web Product Visual Design"),
         refs="uploaded refs; pass every one"),
-    "product-website": _out(2048, 1152, "16:9", 3,
-        ("product-website", "产品网站设计师", "Product Website Designer"),
-        refs="uploaded refs; pass every one",
-        calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "spec grid"),
-               _call(2048, 1152, "16:9", "supporting section")]),
     "premium-website": _out(2048, 1152, "16:9", 2,
         ("premium-website", "高端网站艺术总监", "Premium Website Art Director"),
         refs="uploaded refs; pass every one",
@@ -382,6 +377,19 @@ OUTPUTS: dict[str, dict] = {
         "names": ("cover-design-director", "封面设计", "Cover Design Director",
                   "YouTube 缩略图", "YouTube Thumbnail"),
     },
+    # #1103 (#911 #26): plaza default path. 0-cost inquiry -> product anchor (when no upload)
+    # -> section visuals that pass the anchor shape id in refs; default 16:9 via the ratio table.
+    "product-website": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "product anchor or uploaded product photo shape id (ref_modes content)",
+        "names": ("product-website", "产品网站设计师", "Product Website Designer"),
+    },
     # #979: five templates, five plans (collection entry).
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
@@ -433,7 +441,6 @@ PROVISIONAL_982: dict[str, str] = {
     "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
     "marketing-campaign-generator": "pack pending visual review; current 16:9+4:5+9:16",
     "ppt-visual": "page count pending visual review; current 3",
-    "product-website": "page count pending visual review; current 3",
     "premium-website": "page count pending visual review; current 2",
     "restaurant-website": "page count pending visual review; current 3",
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
@@ -710,6 +717,7 @@ for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["product-website"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
