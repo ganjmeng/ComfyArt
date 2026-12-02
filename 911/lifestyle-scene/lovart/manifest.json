@@ -1,0 +1,31 @@
+{
+  "skill_rank": 18,
+  "skill_id": "lifestyle-scene",
+  "lovart_skill_key": "pofwo5s4kE",
+  "lovart_title": "E-commerce Lifestyle Scene Designer",
+  "lovart_url": "https://www.lovart.ai/skills/pofwo5s4kE",
+  "lovart_project_url": "https://www.lovart.ai/canvas?projectId=2xnooovsxhq8",
+  "captured_at_utc8": "2026-12-02 08:00 Asia/Shanghai",
+  "credits": {
+    "start": 1221,
+    "after_turn1": 1221,
+    "after_turn2": 1204,
+    "spent_turn1": 0,
+    "spent_turn2": 17,
+    "total_spent": 17
+  },
+  "shared_original_input": "/workspace/design-911-lifestyle-scene/product-original.png",
+  "locked_turn1_prompt": "请为这款原创「KAIRO Studio」奶油白哑光陶瓷超声波香薰加湿器（圆润鹅卵石造型 + 浅原木出雾环 + 隐藏暖黄底灯）打造电商生活场景视觉：面向注重居家氛围感的都市年轻人群，用于小红书与电商详情页种草，希望突出真实自然的清晨卧室床头或午后原木茶几使用氛围，保持产品本体造型与比例不变、画面纯视觉无文字无水印。",
+  "locked_turn2_answers": {
+    "Q1": "A 清晨卧室床头",
+    "Q2": ["A 哑光陶瓷的细颗粒釉面", "B 浅原木环顶部的出雾", "C 底部那圈隐藏暖黄光"],
+    "Q3": "A 直接出成品图"
+  },
+  "output": {
+    "count": 1,
+    "model": "GPT Image Sunburst",
+    "dimensions": "1536x2048",
+    "aspect_ratio": "3:4",
+    "file": "turn2-raw-1.png"
+  }
+}
