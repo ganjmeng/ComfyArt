@@ -82,7 +82,8 @@ async def test_other_skill_has_other_fields(app_url):  # noqa: F811
     async with pw.async_playwright() as p:
         browser, pg = await _open(p, app_url, "en")
         assert await pg.locator('[data-skill="custom-workflow"]').count() == 0  # card removed (no Lovart card)
-        await pg.locator('[data-skill="product-tvc-advertisement-generator"] .ca-swall__cover').click()
+        # #1060: product-tvc is plazaComposerDefault; use brand-identity-director for dialog field check
+        await pg.locator('[data-skill="brand-identity-director"] .ca-swall__cover').click()
         keys = await pg.get_by_test_id("skill-run-field").evaluate_all("fs => fs.map(f => f.dataset.key)")
         assert keys and "note" not in keys  # product has its own fields, not poster's (#687: brand now = Upload + Additional)
         await browser.close()
@@ -105,6 +106,19 @@ async def test_builtin_has_no_detail_editor_687(app_url):  # noqa: F811
             browser, pg = await _open(p, app_url, lang)
             for sid in ("poster-differentiated-compiler", "product-tvc-advertisement-generator", "packaging-design-director"):
                 await pg.locator(f'[data-skill="{sid}"] .ca-swall__cover').click()
+                if sid == "product-tvc-advertisement-generator":
+                    # #1060 plaza default: composer chip + brief, not SkillRunDialog.
+                    from tests.packaging_plaza_e2e import back_to_skills_wall
+                    chip = pg.get_by_test_id("composer-skill-chip")
+                    await chip.wait_for(timeout=20000)
+                    want = "产品广告片" if lang == "zh" else "Product TVC Advertisement"
+                    assert want in (await chip.inner_text()), lang
+                    await pg.locator(".ca-composer__input").wait_for(timeout=10000)
+                    assert await pg.get_by_test_id("skill-run-dialog").count() == 0
+                    assert await pg.get_by_test_id("skill-run-detail").count() == 0
+                    assert await pg.get_by_test_id("skill-form").count() == 0
+                    await back_to_skills_wall(pg)
+                    continue
                 if sid == "packaging-design-director":
                     # #1047 plaza default: composer chip + brief, not SkillRunDialog.
                     # Home 精选 is the only click that can pass a template; packaging cards have no data-preset.
