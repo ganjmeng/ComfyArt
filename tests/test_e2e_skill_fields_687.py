@@ -49,7 +49,7 @@ async def _check(pg, sid, lang):
         await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
         return None
-    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "lifestyle-scene"):
+    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "poster-differentiated-compiler", "lifestyle-scene"):
         # #1052 / #1054 / #1056 / #1060 plaza default is composer chip + brief (no SkillRunDialog).
         from tests.packaging_plaza_e2e import back_to_skills_wall
         chip = pg.get_by_test_id("composer-skill-chip")
@@ -60,6 +60,7 @@ async def _check(pg, sid, lang):
             "character-sheet-design": ("角色设定表", "Character Sheet Design"),
             "meta-ads-creative-director": ("Meta广告创意", "Meta Ads Creative"),
             "product-tvc-advertisement-generator": ("产品广告片", "Product TVC Advertisement"),
+            "poster-differentiated-compiler": ("海报设计", "Poster Design"),
             "lifestyle-scene": ('电商生活场景设计师', 'E-commerce Lifestyle Scene Designer'),
         }
         want = wants[sid][0 if lang == "zh" else 1]
