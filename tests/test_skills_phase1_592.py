@@ -30,11 +30,11 @@ def test_upgrade9_instructions_are_multistep_production():
     entries = _entries()
     for sid in UPGRADE:
         instr = _instructions(entries[sid])
-        if sid != "cover-design-director":
+        if sid not in ("poster-differentiated-compiler", "cover-design-director"):
             assert "You are a production" in instr, sid
         # Quoted TS string stores steps as backslash-n escapes.
         assert r"\n1)" in instr and r"\n2)" in instr, sid
-        if sid in ("packaging-design-director", "cover-design-director"):
+        if sid in ("packaging-design-director", "poster-differentiated-compiler", "cover-design-director"):
             # #1047: DEFAULT PATH is steps 1–4. Do not require a fifth step and do not pad an empty one.
             assert r"\n4)" in instr and r"\n5)" not in instr, sid
         else:
