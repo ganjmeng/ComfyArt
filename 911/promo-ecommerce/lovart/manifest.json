@@ -1,0 +1,31 @@
+{
+  "skill_rank": 19,
+  "skill_id": "promo-ecommerce",
+  "lovart_skill_key": "2q1txsahwp34",
+  "lovart_title": "Ecommerce Promotional Branding",
+  "lovart_url": "https://www.lovart.ai/skills/2q1txsahwp34",
+  "lovart_project_url": "https://www.lovart.ai/canvas?projectId=2xnq5gwez7r4",
+  "captured_at_utc8": "2026-12-02 08:16 Asia/Shanghai",
+  "credits": {
+    "start": 1304,
+    "after_turn1": 1304,
+    "after_turn2": 1285,
+    "spent_turn1": 0,
+    "spent_turn2": 19,
+    "total_spent": 19
+  },
+  "locked_turn1_prompt": "请为原创护肤品牌 SOLVÉA 的柑橘雪松洁颜油（150ml 琥珀色磨砂玻璃泵头瓶）设计「618 夏日净肤季」电商大促主视觉：核心促销钩子为「限时直降 ¥60 · 买正装赠 30ml 旅行装」，辅助卖点「一泵乳化 · 敏感肌可用」，用于电商旗舰店大促首屏与主图投放，要求中文促销文案层级清晰、商业氛围强且产品主体醒目。暂无现成产品图。",
+  "locked_turn2_answers": {
+    "Q1": "A 柑橘雪松 一泵乳化",
+    "Q2": "A 暖琥珀净澈",
+    "Q3": "B 仅 1:1 方形主图",
+    "Q4": "A 静物＋原料"
+  },
+  "output": {
+    "count": 1,
+    "model": "GPT Image Sunburst",
+    "dimensions": "2048x2048",
+    "aspect_ratio": "1:1",
+    "file": "turn2-raw-1.png"
+  }
+}
