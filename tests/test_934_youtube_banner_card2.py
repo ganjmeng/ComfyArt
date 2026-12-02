@@ -304,20 +304,16 @@ def test_card2_structure_is_the_repeatable_mock_contract(monkeypatch) -> None:
 
 
 def test_skill_instructions_describe_card2_thumbnails_and_pagination() -> None:
-    import re
-    from pathlib import Path
-    src = (Path(__file__).resolve().parents[1] / "src/skills.ts").read_text(encoding="utf-8")
-    m = re.search(
-        r"\{ id: 'youtube-channel-banner', name: t\('skills.youtubeChannelBanner'\), instructions: '((?:\\.|[^'\\])*)'",
-        src,
-    )
-    assert m, "youtube-channel-banner instructions did not parse"
-    instr = m.group(1).replace("\\n", "\n").replace("\\'", "'").replace("\\\\", "\\")
-    assert "One question per page" in instr  # card 2 only
-    assert "the same full board image" in instr
-    assert "do not crop" in instr.lower() or "not a crop" in instr
-    assert "选择板顶部/中部/底部：理由" in instr
-    assert "page 1 and page 2, page_count 2, so the header is 1 of 2" in instr
-    assert "all page 1, page_count 3, so the header is 1 of 3" in instr
-    assert "do not paginate with 下一步" in instr  # card 1 scrolling card
+    """#1105: instructions no longer hardcode card-2 pagination, thumbnails, or stems."""
+    from test_youtube_banner_flow import _instructions
+
+    instr = _instructions()
+    assert "Direction board" in instr
+    assert "quote_plan" in instr and "compose_banner_text" in instr
+    assert "text rendering method" in instr
+    assert "STOP and wait" in instr
+    assert "page 1 and page 2, page_count 2, so the header is 1 of 2" not in instr
+    assert "all page 1, page_count 3, so the header is 1 of 3" not in instr
+    assert "page_count 3" not in instr and "page 2" not in instr
+    assert "选择板顶部/中部/底部：理由" not in instr
     assert "page 1 / 2 / 3" not in instr

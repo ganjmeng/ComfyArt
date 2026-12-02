@@ -139,74 +139,43 @@ def test_other_skill_cards_are_untouched():
 
 
 def test_skill_text_matches_card_skeleton_and_flow():
+    """#1105: instructions describe the two-stage flow without hardcoded stems, pages, or vendor names."""
     instr = _instructions()
-    for qid, prompt, labels, placeholder in CARD1 + CARD2:
-        assert f'id "{qid}"' in instr and prompt in instr and placeholder in instr, qid
-        for label in labels or []:
-            assert f'label:"{label}"' in instr, label
-    assert "page_count 3, so the header is 1 of 3" in instr
-    assert "page_count 2, so the header is 1 of 2" in instr
-    assert instr.index('id "yt_delivery"') < instr.index('id "yt_banner_text"') < instr.index('id "yt_brand_assets"') \
-        < instr.index('banner_stage "board"') < instr.index('id "yt_direction"') < instr.index('id "yt_text_mode"') \
-        < instr.index('banner_stage "base"') < instr.index("compose_banner_text") < instr.index('banner_stage "direct"')
-    assert "Do not set defaults or recommended" in instr and "nothing is preselected" in instr
-    assert 'skill: "youtube-channel-banner"' in instr
+    assert "ask_user" in instr and "allow_other: true" in instr
+    assert "quote_plan" in instr and "compose_banner_text" in instr
+    assert 'skill="youtube-channel-banner"' in instr or 'skill: "youtube-channel-banner"' in instr
+    assert instr.index('banner_stage "board"') < instr.index('banner_stage "base"') < instr.index("compose_banner_text") \
+        < instr.index('banner_stage "direct"')
     assert "never put the banner copy or any quoted text in this prompt" in instr
     assert "no compositing and no fallback" in instr
-    for needle in ("recommended: true", '"recommended"', "defaults: ["):
-        assert needle not in instr
-    # Card text is not in English-only wording, and the old one-shot brief is gone.
+    assert "2560×1440" in instr
+    assert "Close in plain text" in instr and "no extra ask_user card" in instr
+    for needle in ("recommended: true", '"recommended"', "defaults: [",
+                   "page_count 3", "page_count 2", "page 2",
+                   "GPT Image 2.6 Sunburst", "d7672d03", "2048×1152", "2048x1152",
+                   "这次横幅想怎么交付", "yt_banner_text"):
+        assert needle not in instr, needle
     assert "1) Brief: channel name, niche and series identity" not in instr
-    assert 'Put "（推荐）" at the start of the description' in instr
     assert 'Append "（推荐）" to the label' not in instr
-    assert "yt_shorten_copy" in instr and "dry-runs the 2560×1440 text layout" in instr
-    assert "pass channel_name, tagline and schedule" in instr
 
 
 def test_skill_locks_card1_banner_text_punctuation_rule():
-    """#945: live card-1 copy options use · and /; rolling the instruction back fails this test."""
+    """#1105: instructions no longer hardcode card-1 punctuation or option labels."""
     instr = _instructions()
-    assert "join two descriptive phrases with a middle dot · instead of 和/与/、" in instr
-    assert "「品牌叙事·视觉实验」" in instr
-    assert "每周X/Y更新" in instr
-    assert "「每周二/五更新」" in instr
-    assert 'Join the lines with " ＋ "' in instr
-    assert "word for word, punctuation included" in instr
-    # The overlapping user-phrase · form is only the forbidden example, not the agent-authored model.
-    assert "e.g. 「品牌叙事·视觉实验」" in instr
-    assert "e.g. 「AI 绘画教程·创意工作流」" not in instr
-    # Spaced or 周五 forms are not the locked punctuation for agent-written descriptions (product 6840756336).
-    assert "AI 绘画教程 · 创意工作流" not in instr
-    assert "每周二 / 周五更新" not in instr
-    assert "每周二 / 五更新" not in instr
-    # Options stay live from the user's words — do not hard-code a full A/B/C label list.
+    assert "Do not hardcode question stems, option labels, page numbers, or pixel sizes" in instr
+    assert "join two descriptive phrases with a middle dot · instead of 和/与/、" not in instr
+    assert "「品牌叙事·视觉实验」" not in instr
     assert 'label:"Loomi Studio ＋ AI 绘画教程·创意工作流 ＋ 每周二/五更新"' not in instr
-    # Pre-#945 wording that encouraged rewriting user text must not return.
     assert "from the full text down to the channel name only" not in instr
     assert "tightening their phrases into designed banner copy" not in instr
 
 
 def test_skill_locks_user_typed_banner_text_verbatim():
-    """#945: user-typed phrases are copied verbatim first; · applies only to agent-composed descriptions.
-
-    Deleting the verbatim-first precedence sentence must fail this test.
-    """
+    """#1105: verbatim card-option copy is no longer locked in the skill instruction."""
     instr = _instructions()
-    # Precedence sentence (mutation target) comes before the · join rule.
-    assert "Copy the user's original words verbatim first" in instr
-    assert instr.index("Copy the user's original words verbatim first") < instr.index(
-        "join two descriptive phrases with a middle dot ·"
-    )
-    assert (
-        "options A and B must reuse those exact characters, including 和, spaces and punctuation"
-    ) in instr
-    assert "do not tighten, rewrite or convert them to ·" in instr
-    assert "the user writes 「AI 绘画教程和创意工作流」 → the option keeps 「AI 绘画教程和创意工作流」" in instr
-    assert "forbidden: 「AI 绘画教程·创意工作流」" in instr
-    # Separator / schedule forms are only for descriptions the user did not write.
-    assert "Only when the agent composes a description the user did not write" in instr
-    assert "write a two-day schedule the agent writes itself as 每周X/Y更新" in instr
-    assert "applies to English equivalents the agent writes" in instr
+    assert "Copy the user's original words verbatim first" not in instr
+    assert "the user writes 「AI 绘画教程和创意工作流」 → the option keeps 「AI 绘画教程和创意工作流」" not in instr
+    assert "forbidden: 「AI 绘画教程·创意工作流」" not in instr
 
 
 USER_TYPED_TAGLINE = "AI 绘画教程和创意工作流"
