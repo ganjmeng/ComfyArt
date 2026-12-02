@@ -170,6 +170,27 @@ def _matches_packaging_text(row: dict | None, raw_prompt: str, text: str) -> boo
     return any(k.isascii() and _positive(k, text) for k in pkg_kws) and len(_CJK_RE.findall(raw)) >= 2
 
 
+
+_PRODUCT_PHOTO_SIGNALS = (
+    "product photography", "studio product", "product photo", "product shot",
+    "commercial photography", "photorealistic", "studio lighting",
+    "产品摄影", "产品实拍", "棚拍产品", "商业产品", "产品锚点", "写实产品",
+)
+_EXPLICIT_LOGO_TASK_SIGNALS = (
+    "logo design", "design a logo", "vector logo", "app icon", "flat vector",
+    "monogram", "emblem design", "brand mark design",
+    "设计logo", "logo设计", "图标设计", "矢量图", "矢量风格",
+)
+
+
+def _is_photorealistic_product_photo(text: str) -> bool:
+    """General guard (#1058): a photorealistic product studio shot that merely mentions a brand
+    logo/mark printed on the physical product is product photography, not a standalone logo/vector task."""
+    if any(_positive(k, text) for k in _EXPLICIT_LOGO_TASK_SIGNALS):
+        return False
+    return any(_positive(k, text) for k in _PRODUCT_PHOTO_SIGNALS)
+
+
 class UnregisteredModel(ValueError):
     """#712: the table names a model the catalog does not register, and no fallback is registered for it."""
 
@@ -358,7 +379,14 @@ def choose(feature: str, prompt: str, named: str | None, catalog: dict, masked: 
                     "reason": {"zh": f"{pkg_row['zh']}，{failed} 未登记，按登记的备选改用 {model}",
                                "en": f"{pkg_row['en']}; {failed} is not registered, so its registered fallback {model} was used"}}
         return {"model": pkg_row["model"], "auto": True, "category": cat_id, "reason": _tip_reason(pkg_row)}
-    cat = next((c for c in spec["categories"] if _matches(c, text)), None)
+    cat = next(
+        (
+            c for c in spec["categories"]
+            if _matches(c, text)
+            and not (feature == "text_to_image" and c.get("id") == "logo" and _is_photorealistic_product_photo(text))
+        ),
+        None,
+    )
     if cat and cat["model"] not in ids:
         # #712: only an explicitly registered fallback may stand in; otherwise registered() raises
         model, failed = registered(cat, ids, f"{feature}/{cat['id']}")

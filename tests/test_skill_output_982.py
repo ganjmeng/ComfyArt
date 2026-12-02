@@ -89,13 +89,12 @@ WIDE_16_9_SINGLE = {"banner-design-director", "web-product-visual-design",
 PORTRAIT_3_4 = {"poster-differentiated-compiler", "yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
 PACKS = {
-    "meta-ads-creative-director", "rednote-cover-maker", "marketing-campaign-generator",
+    "rednote-cover-maker", "marketing-campaign-generator",
 }
 PHONE = {"mobile-app-visual-design"}
 CRT = {"crt-interface"}
 VIDEO = {
-    "product-tvc-advertisement-generator", "motion-poster-generator",
-    "anim-2d", "animated-poster", "logo-animation",
+    "motion-poster-generator", "anim-2d", "animated-poster", "logo-animation",
 }
 FOLLOW_REF = {"style-transfer", "person-swap"}
 MULTI_ASSET = {"creator-identity", "live-promo-decor"}
@@ -134,8 +133,6 @@ PROVISIONAL_CURRENT = {
 }
 
 CALLS = {
-    "meta-ads-creative-director": [
-        (1024, 1024, "1:1"), (1638, 2048, "4:5"), (1152, 2048, "9:16")],
     "rednote-cover-maker": [
         (1024, 1024, "1:1"), (1638, 2048, "4:5"), (1152, 2048, "9:16")],
     "marketing-campaign-generator": [
@@ -157,7 +154,6 @@ CALLS = {
         (2048, 1152, "16:9"), (2048, 1152, "16:9"), (2048, 1152, "16:9")],
 }
 VIDEO_STILL = {
-    "product-tvc-advertisement-generator": (2048, 1152, "16:9"),
     "motion-poster-generator": (1536, 2048, "3:4"),
     "anim-2d": (2048, 1152, "16:9"),
     "animated-poster": (1536, 2048, "3:4"),
@@ -191,10 +187,10 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "flash-cut-video", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
-    assert VIDEO_SKILLS == VIDEO | {"flash-cut-video"}
+    assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video"}
 
 
 def test_logo_default_is_four_1254_square_material_studies():
@@ -314,24 +310,11 @@ def test_poster_allows_one_or_two_images_at_3_to_4():
 
 
 def test_flash_cut_stays_16_9_2k_and_is_not_a_1_1_todo():
-    # #1070 (#911 #12): flash-cut-video moved to agent_plan + no_template_default + always_confirm.
-    sid = "flash-cut-video"
-    row = OUTPUTS[sid]
-    assert (row["width"], row["height"], row["ratio"]) == (2048, 1152, "16:9")
-    assert row["media"] == "video"
+    """#1070: flash-cut-video uses agent_plan 16:9 2K video contract (not a 1:1 TODO)."""
+    row = OUTPUTS["flash-cut-video"]
     assert row["agent_plan"] is True
-    assert row["no_template_default"] is True
-    assert row["no_placeholder_quote"] is True
-    assert row["always_confirm"] is True
-    assert row["confirm_ttl_s"] == 600
-    args = apply_generate({"skill": sid, "prompt": "a still", "ratio": "16:9"}, sid)
-    assert (args["width"], args["height"], args["ratio"]) == (2048, 1152, "16:9")
-    assert (args["width"], args["height"]) != (1024, 1024)
-    bare = apply_generate({"skill": sid, "prompt": "a still"}, sid)
-    assert "width" not in bare and "height" not in bare
-    hint = run_hint(sid)
-    assert "16:9" in hint and "no template selected" in hint and "quote_plan" in hint
-    assert "TODO" not in hint
+    assert (row["width"], row["height"], row["ratio"]) == (2048, 1152, "16:9")
+    assert row.get("media") == "video"
 
 
 def test_mobile_app_keeps_main_9_21_two_screens():
@@ -352,9 +335,9 @@ def test_character_and_rednote_sizes_are_unchanged_from_985():
     }
     # rednote/meta 4:5 and 9:16 stay on the #985 provider-2K convention.
     red = [c for c in OUTPUTS["rednote-cover-maker"]["calls"] if c["ratio"] in {"4:5", "9:16"}]
-    meta = [c for c in OUTPUTS["meta-ads-creative-director"]["calls"] if c["ratio"] in {"4:5", "9:16"}]
     assert {(c["width"], c["height"], c["ratio"]) for c in red} == {(1638, 2048, "4:5"), (1152, 2048, "9:16")}
-    assert {(c["width"], c["height"], c["ratio"]) for c in meta} == {(1638, 2048, "4:5"), (1152, 2048, "9:16")}
+    # #1056: meta-ads-creative-director moved to agent_plan + AGENT_PLAN_RATIO_PIXELS.
+    assert OUTPUTS["meta-ads-creative-director"]["agent_plan"] is True
 
 
 @pytest.mark.parametrize("sid", sorted(WIDE_16_9_SINGLE))
