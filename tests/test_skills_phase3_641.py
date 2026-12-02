@@ -45,15 +45,19 @@ def test_thumbnail_dialog_parity_upload_additional():
 
 
 def test_thumbnail_instructions_yt_ctr_triad():
+    """#1064: two 0-cost gates + generation; no hard-coded YouTube CTR triad."""
     instr = _instructions(_entries()["cover-design-director"])
     low = instr.lower()
-    assert "you are a production" in low
-    assert "youtube" in low and "16:9" in low
-    assert ("expressive" in low) or ("face" in low) or ("reaction" in low)
-    assert ("three-word" in low) or ("three word" in low) or ("3-word" in low) or ("three punchy" in low)
-    assert "contrast" in low
-    assert r"\n1)" in instr and r"\n5)" in instr
+    assert "you are a cross-platform cover and thumbnail design director" in low
+    assert "high-ctr" in low
+    assert "0-cost spec gate" in low and "composition direction" in low
+    assert "never assume 16:9" in low
+    assert "generate_image" in low and "quote_plan" in low
+    assert r"\n1)" in instr and r"\n4)" in instr
     assert "lovart" not in low
+    assert "you are a production" not in low
+    assert "three-word" not in low and "three word" not in low
+    assert "oversized expressive face" not in low
 
 
 def test_thumbnail_inputs_media_and_effect_inputs():

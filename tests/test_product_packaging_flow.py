@@ -506,13 +506,13 @@ def test_self_check_still_reports_a_failed_set(lang, goal, warn):
 # read e8c4a855:<path> from history and compared bytes; they are now literal sha256 values
 # computed once from those same pinned bytes. A one-byte edit still fails.
 PINNED_SHA256 = {
-    "api/auto_models.json": "83326120c35bc7c73aba3f6c7c12011f5e9d8eacebf01b8c00a4548b0751f2ae",
+    "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "936fe55d9c08f98d98e51e4b70e8c3a45b1bd2d90799188876f70c434031d379",  # merged main@55ab1eb6 (#1063 poster) + this skill agent_plan
+    "bot/skill_output.py": "4a2fc3af72e9b1c2971061b0c90eeec950e7a0f012a9e67902653eae51c728ad",  # merged main@6f844b16 + this skill
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "1a9b4f7eda7e915adf83df42ff31ccf3c27e83253d9636ba5c85aead447993b6",
+    "bot/self_check.py": "fa934f65df3be663fae75474310c65e26d448570746a7d7d71bc8b4ed2c4ff90",
 }
 
 
@@ -615,8 +615,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "15c012a9f3510f710a061581f68feecf8b6ecd333dcc017b92cd1680d1de09a4",  # merged main@55ab1eb6 + this skill locales
-    "src/locales/en.json": "e30e4d6d478c45aa0ffbb76f6a3afe53241351683d3f844908b1c93ff5394bd4",  # merged main@55ab1eb6 + this skill locales
+    "src/locales/zh.json": "6d23a5c972dd773f0cdd20b90623c7bd382df1aff7ba9ed38b2f7663dbc2501b",  # merged main@6f844b16 + this skill
+    "src/locales/en.json": "247324d1129ff4fcc855c7885008f524b5b77d4087e9f7d652e2147ef2aac2ff",  # merged main@6f844b16 + this skill
 }
 
 

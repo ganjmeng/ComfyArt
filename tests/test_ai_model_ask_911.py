@@ -360,9 +360,7 @@ def test_auto_models_ai_model_is_sunburst_and_rest_matches_fixed_snapshot():
     assert ours["skills"]["product-to-packaging"] == snap["skills"]["product-to-packaging"]
     assert ours["skills"]["product-to-packaging"]["model"] == SUNBURST_T2I
     assert ours["skills"]["product-to-packaging"]["edit_model"] == SUNBURST_EDIT
-    assert ours["skills"]["cover-design-director"] == snap["skills"]["cover-design-director"]
-    assert ours["skills"]["cover-design-director"]["model"] == SUNBURST_T2I
-    assert ours["skills"]["cover-design-director"]["edit_model"] == SUNBURST_EDIT
+    assert "cover-design-director" not in ours["skills"]
     assert ours["skills"]["youtube-channel-banner"] == snap["skills"]["youtube-channel-banner"]
     assert ours["skills"]["youtube-channel-banner"]["model"] == SUNBURST_T2I
     assert ours["skills"]["youtube-channel-banner"]["edit_model"] == SUNBURST_EDIT
@@ -374,7 +372,7 @@ def test_auto_models_ai_model_is_sunburst_and_rest_matches_fixed_snapshot():
     ours_rest = dict(ours["skills"])
     snap_rest = dict(snap["skills"])
     for key in ("ai-model", "clothing-swap", "studio-model", "product-to-packaging", "cover-design-director", "youtube-channel-banner", "portrait-studio"):
-        ours_rest.pop(key)
+        ours_rest.pop(key, None)
         snap_rest.pop(key)
     assert ours_rest == snap_rest
     assert ours["skills"]["pose-fission"] == snap["skills"]["pose-fission"]
