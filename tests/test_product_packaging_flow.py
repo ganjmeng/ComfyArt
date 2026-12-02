@@ -512,7 +512,7 @@ PINNED_SHA256 = {
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
     "bot/skill_output.py": "aa81b695c2c4bc20ba2837211fef27d13b86ffb3d14728d4c54598dbaeedc775",  # #1052/#1054/#1062/#1064: agent_plan + poster + cover plaza default
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "1a9b4f7eda7e915adf83df42ff31ccf3c27e83253d9636ba5c85aead447993b6",
+    "bot/self_check.py": "fa934f65df3be663fae75474310c65e26d448570746a7d7d71bc8b4ed2c4ff90",
 }
 
 

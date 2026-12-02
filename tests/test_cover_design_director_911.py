@@ -76,3 +76,59 @@ def test_cover_apply_generate_multi_platform_ratios():
 def test_cover_has_no_per_skill_model_pin():
     auto = json.loads((ROOT / "api/auto_models.json").read_text(encoding="utf-8"))
     assert SID not in (auto.get("skills") or {})
+
+
+def test_cover_for_video_self_check_resolves_to_image():
+    from ComfyArt.bot.self_check import parse_goal
+    g_zh = parse_goal("为一期原创视频《3000元爆改18㎡老破小》做封面图，主标题3000元爆改18㎡")
+    assert g_zh is not None and (g_zh.kind, g_zh.count) == ("image", 1)
+    g_zh_num = parse_goal("为一段视频做封面图")
+    assert g_zh_num is not None and (g_zh_num.kind, g_zh_num.count) == ("image", 1)
+    g_en = parse_goal("Design a YouTube thumbnail for one video about tiny room makeover")
+    assert g_en is not None and (g_en.kind, g_en.count) == ("image", 1)
+    # Real video creation prompts still resolve to video
+    g_vid = parse_goal("让选中的图动起来做成视频")
+    assert g_vid is not None and (g_vid.kind, g_vid.count) == ("video", 1)
+
+
+def test_always_confirm_skill_forces_quote_card_for_generate_video():
+    import asyncio
+    from ComfyArt.bot.plan_quote import build_quote
+
+    async def pricer(model, inputs):
+        return 0.10
+
+    async def models_for(feature):
+        return [("bytedance/seedance-2.0/image-to-video", 0.10)]
+
+    # Active always_confirm skill covers generate_video even when step args omit skill
+    q_active = asyncio.run(build_quote(
+        [{"text": "生成视频", "tool": "generate_video", "model": "bytedance/seedance-2.0/image-to-video",
+          "arguments": {"prompt": "v", "duration": 5}}],
+        "zh", threshold=2.0, pricer=pricer, models_for=models_for, active_skill="cover-design-director",
+    ))
+    assert q_active is not None and q_active.ask is True
+
+    # Step-level skill on generate_video also forces confirm card
+    q_step = asyncio.run(build_quote(
+        [{"text": "生成视频", "tool": "generate_video", "model": "bytedance/seedance-2.0/image-to-video",
+          "arguments": {"prompt": "v", "duration": 5, "skill": "cover-design-director"}}],
+        "zh", threshold=2.0, pricer=pricer, models_for=models_for,
+    ))
+    assert q_step is not None and q_step.ask is True
+
+
+def test_ask_user_auto_enables_allow_other_when_option_invites_input():
+    from ComfyArt.api.bot_asks import validate_spec
+    spec = validate_spec({
+        "questions": [{
+            "id": "copy",
+            "prompt": "封面上要出现的文字（越短越好），可多选或自己写",
+            "options": [
+                {"id": "A", "label": "3000元爆改18㎡"},
+                {"id": "D", "label": "我自己写文案", "description": "在下方输入框填写"},
+            ],
+            "allow_other": False,
+        }]
+    })
+    assert spec["questions"][0]["allow_other"] is True

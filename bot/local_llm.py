@@ -2171,10 +2171,11 @@ class LocalLlmProvider(AgentProvider):
                          float(price) if isinstance(price, (int, float)) and not isinstance(price, bool) else None))
         return rows
 
-    async def _quote_steps(self, steps, lang: str):
+    async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None):
         from .plan_quote import build_quote
         return await build_quote(steps, lang, threshold=self._threshold(),
-                                 pricer=self._price_one, models_for=self._models_for, router=self._quote_route)
+                                 pricer=self._price_one, models_for=self._models_for, router=self._quote_route,
+                                 active_skill=active_skill)
 
     @staticmethod
     def _quote_route(tool: str, args: dict, position: int = 0):
@@ -2563,7 +2564,8 @@ class LocalLlmProvider(AgentProvider):
                     st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
                     steps.append(st)
             try:
-                quote = await self._quote_steps(steps if isinstance(steps, list) else [], lang)
+                active_skill = (loop.get('run').current_skill if loop.get('run') is not None else None) or current_skill_from_messages(messages)
+                quote = await self._quote_steps(steps if isinstance(steps, list) else [], lang, active_skill=active_skill)
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
                 quote_error = f"[error] {type(e).__name__}: {e}"
@@ -2608,7 +2610,7 @@ class LocalLlmProvider(AgentProvider):
                             all_steps = steps if isinstance(steps, list) else []
                             narrowed = False
                             try:
-                                fresh = await self._quote_steps(all_steps, lang)
+                                fresh = await self._quote_steps(all_steps, lang, active_skill=active_skill)
                                 if fresh is not None and sent and len(fresh.lines) == len(all_steps):
                                     # Line keys are the plan-gate keys, the same space the submitted set uses.
                                     rest = [st for st, ln in zip(all_steps, fresh.lines) if ln.key not in sent]
@@ -2619,7 +2621,7 @@ class LocalLlmProvider(AgentProvider):
                                         decision = "error"
                                         break
                                     if narrowed:
-                                        fresh = await self._quote_steps(rest, lang)
+                                        fresh = await self._quote_steps(rest, lang, active_skill=active_skill)
                             except Exception as e:
                                 _log.exception("[ComfyArt/local-llm] plan requote failed")
                                 quote_error = f"[error] {type(e).__name__}: {e}"
@@ -2874,7 +2876,8 @@ class LocalLlmProvider(AgentProvider):
         step = self._implicit_step({"name": tool, "args": fb_args}, lang)
         step["model"] = target
         try:
-            quote = await self._quote_steps([step], lang)
+            active_skill = (run.current_skill if run is not None else None) or current_skill_from_messages(messages)
+            quote = await self._quote_steps([step], lang, active_skill=active_skill)
         except Exception:
             _log.exception("[ComfyArt/local-llm] fallback quote failed")
             return False
