@@ -61,7 +61,7 @@ def test_every_field_is_bilingual_data(got):
         if sid in FINAL_IDS:  # #748 Final: required flags come from the raw, except product-signed optional overrides (#974/#693)
             assert any(req for _, _, req, *_ in fields) == any(row[2] for row in SPEC[sid]), sid
             continue
-        assert any(req for _, _, req, *_ in fields) == (sid not in EFFECT and sid not in NEARMISS and sid not in {"character-sheet-design", "rednote-cover-maker", "universal-multi-angle-grid", "meta-ads-creative-director", "marketing-campaign-generator", "web-product-visual-design", "mobile-app-visual-design"}), sid  # #687-1 reference-card fields optional  # #635 social optional refs; #691 multi-angle upload optional
+        assert any(req for _, _, req, *_ in fields) == (sid not in EFFECT and sid not in NEARMISS and sid not in {"character-sheet-design", "rednote-cover-maker", "universal-multi-angle-grid", "meta-ads-creative-director", "marketing-campaign-generator", "web-product-visual-design", "mobile-app-visual-design", "commerce-strategist"}), sid  # #687-1 reference-card fields optional  # #635 social optional refs; #691 multi-angle upload optional
         for key, typ, req, zh, en, ph in fields:
             assert typ in {"text", "textarea", "select", "image"} and zh and en, (sid, key)
             if req and typ in {"text", "textarea"}:
@@ -114,7 +114,7 @@ def test_defaults_and_required(got):
     assert got["multiDefaults"] == {"user_image": "", "user_requirement": ""}
     assert got["multiMissing"] == []
     assert got["multiRun"] == {"skill": "universal-multi-angle-grid", "mode": "agent", "ask": "Additional Details: Product 500ml bottle"}
-    assert got["dialog"] == [True, True, False, True]  # old personal skill: no dialog, main's direct start
+    assert got["dialog"] == [False, True, False, True]  # #1062 poster plaza default + old personal skill: no dialog
 
 
 @needs_node
