@@ -67,8 +67,8 @@ def test_new6_production_instructions_and_presets():
         if sid == "universal-multi-angle-grid":
             # #691/#687: reference-card parity → Upload + Additional only, no presets
             assert "presets:" not in head and "inputs: MULTI_ANGLE_INPUTS }" in e, sid
-        elif sid in ("logo-material-explorer", "web-product-visual-design"):
-            # #981 / #1078: example card, no dead presets; Upload + Additional only.
+        elif sid in ("logo-material-explorer", "meta-ads-creative-director", "web-product-visual-design"):
+            # #981/#1056: example card, no dead presets; Upload + Additional only.
             assert "presets:" not in head and "inputs: REF_CARD_INPUTS_687 }" in e, sid
         else:
             assert "presets:" in head, sid
@@ -78,8 +78,8 @@ def test_new6_production_instructions_and_presets():
         instr = re.search(r"instructions: '((?:\\'|[^'])*)'", e)
         assert instr, sid
         steps = instr.group(1)
-        if sid == "universal-multi-angle-grid":
-            # #1003: this skill is a 4-step setup → lineart preview → compositions → finals flow.
+        if sid in ("universal-multi-angle-grid", "meta-ads-creative-director"):
+            # #1003/#1056: 4-step workflow.
             assert "\\n1)" in steps and "\\n4)" in steps and "\\n5)" not in steps, sid
         else:
             assert "\\n1)" in steps and "\\n5)" in steps, sid
