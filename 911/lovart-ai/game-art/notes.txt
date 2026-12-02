@@ -50,3 +50,18 @@ Every question offers free-text. Q3-B's date is part of the option text; there i
 - notes.txt
 
 Stopped after unanswered Turn 1. No paid generation.
+
+## Turn 2 paid run (2026-12-03 Asia/Shanghai)
+- Project: https://www.lovart.ai/canvas?projectId=2xqo0fwlojy8
+- Credits: 1034 → 1019 (anchor, 15) → 1002 (9:16 splash, 17) → 985 (16:9 banner, 17). Total 49 credits (cap ≤ 80).
+- Submitted answers (verified in card markup before Submit; see 05b-turn2-answers-before-submit.png):
+  - Q1 = A 星辉圣殿·白金紫
+  - Q2 = A 角色立绘锚点（全身·透明底）+ B 开屏主视觉 9:16（1080×1920）+ C 横版宣传 Banner 16:9
+  - Q3 = A 仅角色名「星穹剑姬」+「全新限定 即将上线」
+- Flow: Lovart printed Style Bible + Asset Card in chat (skipped extra checkpoint cards), generated the 2:3 RGBA full-body anchor first (GPT Image Sunburst), then used the anchor as reference_image_urls for the 9:16 splash and 16:9 banner as two separate generations. Wrap-up listed the three assets and offered optional 1:1 / three-view / icons / logo but started none.
+- Originals:
+  - originals/turn2-01.png — 1344×2016 RGBA, character anchor
+  - originals/turn2-03.png — 1080×1920, 9:16 splash
+  - originals/turn2-02.png — 2048×1152, 16:9 banner
+  (filenames follow canvas markup order, not generation order)
+- Additional screenshots: 05-turn2-canvas-overview.png, 05b-turn2-answers-before-submit.png, 06-turn2-chat.png, 06b-turn2-chat-top-generating.png
