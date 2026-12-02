@@ -1202,12 +1202,24 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None) -> str:
     override = ""
     if picked:
         override = f" The user named ratio {picked}, so use ratio={picked} on every image."
-    return (
+    hint = (
         "Output lock: no template selected. Plan the images from the skill brief and the user's answers; "
         "the number of images and each image's ratio follow that plan. "
         f"Every generate_image passes skill={sid!r}, count=1 and one ratio from this table: {sizes}. "
         "Quote each paid step with quote_plan before it runs and wait for Start." + override
     )
+    if sid == "meta-ads-creative-director":
+        # Placement locks placement creatives only. With no product photo, Stage 1A
+        # stays a 1:1 studio identity-lock anchor and the quote states 1:1.
+        hint += (
+            " A placement answer locks the ratio of placement creatives only"
+            " (the Stage 1B direction board and later Stage 2 hero or extensions), not every output."
+            " The placement card must not say or imply that this choice decides the aspect ratio of every output,"
+            " including the Stage 1A product anchor."
+            " When no product photo is attached, Stage 1A is a 1:1 studio identity-lock product anchor;"
+            " its quote must state 1:1, and it stays 1:1 after a placement ratio is locked."
+        )
+    return hint
 
 
 def _calls_hint(sid: str, row: dict) -> str:
