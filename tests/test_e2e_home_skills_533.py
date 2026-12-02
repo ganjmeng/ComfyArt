@@ -49,8 +49,8 @@ async def test_home_skills_open_dialog(app_url, lang, theme):  # noqa: F811
         await pg.wait_for_timeout(300)
         await _shot(pg, f"home-quickstart-{lang}-{theme}")
 
-        # quick-start → dialog
-        await pg.get_by_test_id("home-skill-card").first.click()
+        # quick-start → dialog (#1060: product-tvc is plazaComposerDefault; pick a dialog quick-start card)
+        await pg.locator('[data-testid="home-skill-card"][data-skill="brand-identity-director"]').first.click()
         dlg = pg.get_by_test_id("skill-run-dialog")
         await dlg.wait_for()
         assert await dlg.count() == 1
