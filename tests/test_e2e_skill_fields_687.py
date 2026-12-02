@@ -49,8 +49,8 @@ async def _check(pg, sid, lang):
         await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
         return None
-    if sid in ("logo-material-explorer", "character-sheet-design", "cover-design-director"):
-        # #1052 / #1054 / #1064 plaza default is composer chip + brief (no SkillRunDialog).
+    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "cover-design-director"):
+        # #1052 / #1054 / #1056 / #1060 / #1064 plaza default is composer chip + brief (no SkillRunDialog).
         from tests.packaging_plaza_e2e import back_to_skills_wall
         chip = pg.get_by_test_id("composer-skill-chip")
         await chip.wait_for(timeout=20000)
@@ -58,6 +58,8 @@ async def _check(pg, sid, lang):
         wants = {
             "logo-material-explorer": ("标志材质探索器", "Logo Material Explorer"),
             "character-sheet-design": ("角色设定表", "Character Sheet Design"),
+            "meta-ads-creative-director": ("Meta广告创意", "Meta Ads Creative"),
+            "product-tvc-advertisement-generator": ("产品广告片", "Product TVC Advertisement"),
             "cover-design-director": ("封面设计", "Cover Design Director"),
         }
         want = wants[sid][0 if lang == "zh" else 1]

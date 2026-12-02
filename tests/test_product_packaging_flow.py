@@ -506,11 +506,11 @@ def test_self_check_still_reports_a_failed_set(lang, goal, warn):
 # read e8c4a855:<path> from history and compared bytes; they are now literal sha256 values
 # computed once from those same pinned bytes. A one-byte edit still fails.
 PINNED_SHA256 = {
-    "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
+    "api/auto_models.json": "83326120c35bc7c73aba3f6c7c12011f5e9d8eacebf01b8c00a4548b0751f2ae",
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "81fb6a1e19f185fccc2964dbf4b1b0dac68b1df74f3525035f510cc7c674931a",  # #1052/#1054: agent_plan + generic _agent_plan_hint + character-sheet-design plaza default
+    "bot/skill_output.py": "81f8d20bbb7abdfac8ab39be516b4c0d7cdfda89cd191310819d80555019bdf4",  # #1052/#1054: agent_plan + generic _agent_plan_hint + character-sheet-design plaza default
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "1a9b4f7eda7e915adf83df42ff31ccf3c27e83253d9636ba5c85aead447993b6",
 }
@@ -615,8 +615,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "5b811488aba0b48cb63506f1ee0baee833e9bef08266789978b0466f113e1129",  # #1052/#1054: 标志材质探索器 + 角色设定表
-    "src/locales/en.json": "0e3248d80ae2059f1892b6cca02b0cc7630775d6802d11caf30f9a8b1bc72b98",  # #1047/#1054: Packaging Design + Character Sheet Design
+    "src/locales/zh.json": "e8bcf0788d91e00ee46aef3af0bb7fbc9cf26e75f4f431a0e986b0c0ce44cd1d",  # #1052/#1054: 标志材质探索器 + 角色设定表
+    "src/locales/en.json": "ddad45ec33adaa5a9dcfe043fe4047ebe37f8b905f44de7e813ceea46fd40f4d",  # #1047/#1054: Packaging Design + Character Sheet Design
 }
 
 
