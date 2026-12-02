@@ -242,13 +242,13 @@ async def test_thumbnail_upgrade_skill_regression(app_url, fake_agent, lang, the
         assert "643/wash/thumbnail/" in src, src                    # live cover from the #643 wash pin
         await card.hover()
         await card.get_by_test_id("skills-card-try").click()
-        dlg = pg.locator('[data-testid="skill-run-dialog"][data-skill="cover-design-director"]')
-        await dlg.wait_for(timeout=10000)
-        assert await dlg.get_by_test_id("skill-run-example-thumb").count() == 0  # #748 raw highlights: 1 video → single stage, no thumb strip
-        assert await dlg.get_by_test_id("skill-run-example-stage-video").count() == 1
-        assert await dlg.get_by_test_id("skill-run-meta").count() == 0          # effect skill: no 'N templates' line
-        await _assert_template_label(pg, dlg, lang)
-        await pg.keyboard.press("Escape")
+        # #1064 plazaComposerDefault: Try goes to composer chip + brief, not SkillRunDialog.
+        chip = pg.get_by_test_id("composer-skill-chip")
+        await chip.wait_for(timeout=20000)
+        want = "封面设计" if lang == "zh" else "Cover Design Director"
+        assert want in await chip.inner_text(), await chip.inner_text()
+        await pg.locator(".ca-composer__input").wait_for(timeout=10000)
+        assert await pg.get_by_test_id("skill-run-dialog").count() == 0
         await browser.close()
         browser, pg = await _page(p, lang, theme)
         await pg.goto(app_url + f"?project=p644thumb{lang}&new=1&skill=cover-design-director&mode=agent")
