@@ -148,6 +148,64 @@ def test_stage1_serial_anchor_and_mandatory_direction_picker_gate():
     assert "never emit a stage 2 quote_plan in the same turn as the direction board" in low
 
 
+def test_placement_card_does_not_decide_every_output_ratio():
+    """Placement locks placement creatives only. Stage 1A stays a 1:1 studio anchor.
+
+    The first card / hint must not claim the placement choice decides every output
+    ratio. A 4:5 answer must not rewrite a 1:1 anchor call.
+    """
+    block = _skill_block(SID)
+    assert "决定出图比例" not in block
+    assert "target placements/aspect ratios" not in block
+    assert "placement creatives only" in block
+    assert "Stage 1B direction board and later Stage 2 hero or extensions" in block
+    assert "must not say or imply that this choice decides the aspect ratio of every output" in block
+    assert "including the Stage 1A product anchor" in block
+    assert "1:1 studio identity-lock product anchor" in block
+    assert "The quote must clearly state 1:1" in block
+    assert "do not retarget the anchor to that placement ratio" in block
+    assert "at the confirmed placement aspect ratio" in block
+    assert "without hardcoding fixed scripts, pixel sizes, or models" in block
+    assert "这套广告图主要投放" not in block
+    assert "IG/FB" not in block
+    assert "正面" not in block
+
+    hint = run_hint("Meta广告创意")
+    assert "决定出图比例" not in hint
+    assert "placement creatives only" in hint
+    assert "must not say or imply that this choice decides the aspect ratio of every output" in hint
+    assert "1:1 studio identity-lock product anchor" in hint
+    assert "its quote must state 1:1" in hint
+    assert "it stays 1:1 after a placement ratio is locked" in hint
+    assert "on every image" not in hint
+    assert "1024" not in hint
+
+    hint_45 = run_hint("Meta广告创意", user_text="IG/FB Feed 4:5 都市通勤")
+    assert "on every image" not in hint_45
+    assert "请出" not in hint_45
+    assert "1:1" in hint_45
+    assert "4:5" in hint_45
+
+    anchor = apply_generate(
+        {"skill": SID, "prompt": "studio identity-lock product anchor", "ratio": "1:1"},
+        SID,
+        user_text="IG/FB Feed 4:5",
+    )
+    assert (anchor["width"], anchor["height"], anchor["ratio"], anchor["count"]) == (2048, 2048, "1:1", 1)
+
+    board = apply_generate(
+        {"skill": SID, "prompt": "locked placement direction board", "ratio": "4:5", "refs": ["shape:anchor1"]},
+        SID,
+        user_text="IG/FB Feed 4:5",
+    )
+    assert (board["width"], board["height"], board["ratio"]) == (1638, 2048, "4:5")
+    assert board["refs"] == ["shape:anchor1"]
+
+    other = run_hint("Character Sheet Design")
+    assert "Stage 1A" not in other
+    assert "placement creatives only" not in other
+
+
 def test_photorealistic_product_anchor_not_hijacked_by_recraft_logo_route():
     """#1058 P1: photorealistic studio product photo mentioning a subtle brand logo must
     stay on the general photorealistic text_to_image route, while real logo tasks still use recraft-v3."""
