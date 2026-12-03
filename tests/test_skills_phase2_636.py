@@ -58,8 +58,8 @@ B_REQUIRED_INPUTS = {
     "flash-cut-video": ["screenshot"],
     "style-transfer": ["contentImage", "styleImage"],
     "person-swap": ["scenePose", "faceRef", "outfitRef"],
-    "commerce-strategist": 0,
-    "lifestyle-scene": 0,
+    "commerce-strategist": [],
+    "lifestyle-scene": [],
 }
 C_REQUIRED_INPUTS = {
     # #636 product lock: C5 Examples-only right rail = NEARMISS_INPUTS (Upload Files + Additional Details); no required topic fields

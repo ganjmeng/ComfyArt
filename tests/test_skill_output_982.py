@@ -73,7 +73,7 @@ CHARACTER_EXPECTED = {
 # Product HOLD 6874283882: 8 accepted 1:1, 25 typed. Total 33 unpinned students.
 SQUARE_1024 = {
     "logo-abstract", "crayon-sketch", "fabric-collage",
-    "naive-illustration", "commerce-strategist", "promo-ecommerce",
+    "naive-illustration", "promo-ecommerce",
 }
 # #996: still 1:1 1024, but 4 images (main / carousel / lifestyle / detail).
 TAOBAO = {"taobao-product"}
