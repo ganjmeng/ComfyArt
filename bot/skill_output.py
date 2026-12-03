@@ -204,12 +204,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("yingzao", "营造·在地编辑海报", "Yingzao Local Editorial Poster"),
         refs="photo (image 1); no invented architecture"),
     # --- multi-ratio packs (3 calls, 1 image each) ---
-    "rednote-cover-maker": _out(1024, 1024, "1:1", 3,
-        ("rednote-cover-maker", "小红书封面制作器", "RedNote Cover Maker"),
-        refs="product/person refs, same on every call",
-        calls=[_call(1024, 1024, "1:1", "feed 1:1"),
-               _call(1638, 2048, "4:5", "post 4:5"),
-               _call(1152, 2048, "9:16", "story 9:16")]),
     # PROVISIONAL 982: pack pending visual review; current 16:9+4:5+9:16.
     "marketing-campaign-generator": _out(2048, 1152, "16:9", 3,
         ("marketing-campaign-generator", "营销活动生成器", "Marketing Campaign Generator"),
@@ -217,14 +211,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         calls=[_call(2048, 1152, "16:9", "hero KV 16:9"),
                _call(1638, 2048, "4:5", "display 4:5"),
                _call(1152, 2048, "9:16", "social 9:16")]),
-    # --- 9:19.5 phone frames (2 calls) ---
-    # Design 6874380577: 9:19.5 is not in the model enum; 9:21 880x2048 (2K long
-    # edge) is the supported phone frame, so size lock does not false-alarm.
-    "mobile-app-visual-design": _out(880, 2048, "9:21", 2,
-        ("mobile-app-visual-design", "移动应用视觉设计", "Mobile APP Visual Design"),
-        refs="uploaded refs; phone-framed screens",
-        calls=[_call(880, 2048, "9:21", "home screen"),
-               _call(880, 2048, "9:21", "detail screen")]),
     # --- 4:3 ---
     "crt-interface": _out(2048, 1536, "4:3", 1,
         ("crt-interface", "CRT 复古界面", "CRT Retro Interface"),
@@ -234,9 +220,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "motion-poster-generator": _out(1536, 2048, "3:4", 1,
         ("motion-poster-generator", "动态海报", "Motion Poster"),
         refs="source_image (the static artwork)", media="video"),
-    "flash-cut-video": _out(2048, 1152, "16:9", 1,
-        ("flash-cut-video", "截图闪剪视频", "Screenshot Flash-Cut Video"),
-        refs="landscape 16:9 screenshot", media="video"),
     # PROVISIONAL 982: still ratio pending visual review; current 16:9.
     "anim-2d": _out(2048, 1152, "16:9", 1,
         ("anim-2d", "2D动画转换器", "2D Animation Converter"),
@@ -282,7 +265,7 @@ FALLBACK_OUTPUT_982: dict[str, int | str] = {"width": 1024, "height": 1024, "rat
 # Provider 2K canvases an agent-planned row may pick from, one per ratio.
 AGENT_PLAN_RATIO_PIXELS: dict[str, tuple[int, int]] = {
     "1:1": (2048, 2048), "16:9": (2048, 1152), "9:16": (1152, 2048),
-    "3:4": (1536, 2048), "4:3": (2048, 1536), "4:5": (1638, 2048),
+    "3:4": (1536, 2048), "4:3": (2048, 1536), "4:5": (1638, 2048), "9:21": (880, 2048),
     "2:3": (1366, 2048), "3:2": (2048, 1366),
 }
 OUTPUTS: dict[str, dict] = {
@@ -415,6 +398,51 @@ OUTPUTS: dict[str, dict] = {
         "media": "video",
         "names": ("product-tvc-advertisement-generator", "产品广告片", "Product TVC Advertisement",
                   "Product Commercial", "电商产品图", "E-commerce Product Images"),
+    },
+    # #1070 (#911 #12): agent-planned Screenshot -> Flash-Cut Video workflow
+    # (STEP 0 strict 16:9 frame gate -> Stage 1 4 experimental style stills + mandatory pick -> Stage 2 flash-cut clips).
+    "flash-cut-video": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "landscape 16:9 screenshot",
+        "media": "video",
+        "names": ("flash-cut-video", "截图闪剪视频", "Screenshot → Flash-Cut Video", "Screenshot Flash-Cut Video"),
+    },
+    # #1068: rednote-cover-maker uses two-turn 0-cost gates (ratio/hook -> visual direction)
+    # and confirmed agent_plan generation with no hardcoded 3-call multi-ratio pack or model pin.
+    "rednote-cover-maker": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "uploaded refs (product/person) when provided",
+        "names": ("rednote-cover-maker", "小红书封面制作器", "小红书封面制作", "RedNote Cover Maker"),
+    },
+    # #1066: mobile-app-visual-design uses staged agent planning (0-cost spec gate
+    # + 5-state confirmation -> Stage 1 16:9 visual direction boards -> Stage 2 deepening)
+    # with no hardcoded 2-call 9:21 lock and no per-skill model pin.
+    "mobile-app-visual-design": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        # #1067: Turn 2 is a second zero-cost ask_user (IA + 5-state confirmation) before quote_plan,
+        # and every card keeps the free-text row with no recommended marker.
+        "staged_ask": True,
+        "ask_allow_other": True,
+        "refs": "uploaded refs and confirmed direction board on follow-up screens",
+        "names": ("mobile-app-visual-design", "移动应用视觉设计", "移动端应用视觉设计", "Mobile APP Visual Design"),
     },
     "packaging-design-director": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
@@ -716,6 +744,8 @@ TYPED_USER_RATIOS_994 = {
 }
 for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 
@@ -1450,6 +1480,24 @@ def single_image_skip(tool: str, skill: object, lang: str, generated: int,
     )
 
 
+_RECOMMENDED_MARKS = ("（推荐）", "(推荐)", "【推荐】", "（Recommended）", "(Recommended)", "(recommended)")
+
+
+def strip_recommended_marks(text: str) -> str:
+    """#1067: drop （推荐） / (Recommended) steering markers from a live option label/description."""
+    out = str(text or "")
+    for mark in _RECOMMENDED_MARKS:
+        out = out.replace(mark, "")
+    out = re.sub(r"^\s*(?:推荐[:：]|Recommended:\s*)", "", out)
+    return re.sub(r"\s{2,}", " ", out).strip()
+
+
+def staged_ask(skill: object) -> bool:
+    """#1067: the skill runs a second zero-cost ask_user (e.g. IA + 5 states) before quote_plan."""
+    row = output_of(skill)
+    return bool(row and row.get("staged_ask"))
+
+
 def strip_ask_preselect(args: dict, skill: str | None) -> dict:
     """Enforce zero pre-selection on ask_user cards for generic agent_plan skills.
 
@@ -1472,9 +1520,29 @@ def strip_ask_preselect(args: dict, skill: str | None) -> dict:
             for o in opts
         ]
 
+    open_card = bool(row.get("ask_allow_other"))
+    if open_card:
+        _base_clean = _clean_options
+
+        def _clean_options(opts):  # noqa: F811 - #1067: also drop （推荐）/(Recommended) markers
+            opts = _base_clean(opts)
+            if not isinstance(opts, list):
+                return opts
+            out_opts = []
+            for o in opts:
+                if isinstance(o, dict):
+                    o = dict(o)
+                    for key in ("label", "description"):
+                        if isinstance(o.get(key), str):
+                            o[key] = strip_recommended_marks(o[key])
+                out_opts.append(o)
+            return out_opts
+
     out = {k: v for k, v in args.items() if k not in ("defaults", "recommended")}
     if "options" in out:
         out["options"] = _clean_options(out["options"])
+        if open_card:
+            out["allow_other"] = True
     if isinstance(out.get("questions"), list):
         cleaned_qs = []
         for q in out["questions"]:
@@ -1482,6 +1550,9 @@ def strip_ask_preselect(args: dict, skill: str | None) -> dict:
                 cq = {k: v for k, v in q.items() if k not in ("defaults", "recommended")}
                 if "options" in cq:
                     cq["options"] = _clean_options(cq["options"])
+                if open_card:
+                    cq["allow_other"] = True
+                    cq.pop("preselect", None)
                 cleaned_qs.append(cq)
             else:
                 cleaned_qs.append(q)
