@@ -33,8 +33,8 @@ AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f2
 # #1113: pose-fission left this set (agent_plan plaza default; locked in tests/test_pose_fission_911.py).
 OTHER_SKILL_ENTRIES_SHA256 = "c747c7ca3dd793feac0b802ee7cd3530c4c2b22f265c494e88204598b622760b"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, and #1113 pose-fission are excluded below.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "8815586d4284bf498081268d35373044b6a7fd3e4256fc82f706445b707e4f64"
+# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, and #1113 pose-fission are excluded below.
+UNCHANGED_SKILL_ENTRIES_SHA256 = "918a7e6c00291d29cfecc13d9eccf91eaf630fc8b4ceb4bb9959be3e3af0c09f"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -641,8 +641,8 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 # #1060: product TVC prompt & plaza default tuned separately.
                 "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler",
                 # #1113: pose-fission plaza default + agent_plan; locked in tests/test_pose_fission_911.py.
-                # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer: plaza + instructions tuned separately.
-                "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "cover-design-director",
+                # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product: plaza + instructions tuned separately.
+                "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "cover-design-director",
                 "pose-fission"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
