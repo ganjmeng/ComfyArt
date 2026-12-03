@@ -49,8 +49,8 @@ async def _check(pg, sid, lang):
         await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
         return None
-    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "cover-design-director", "anim-2d"):
-        # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1097 plaza default is composer chip + brief (no SkillRunDialog).
+    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "cover-design-director", "anim-2d", "marketing-campaign-generator"):
+        # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1073 / #1097 plaza default is composer chip + brief (no SkillRunDialog).
         from tests.packaging_plaza_e2e import back_to_skills_wall
         chip = pg.get_by_test_id("composer-skill-chip")
         await chip.wait_for(timeout=20000)
@@ -64,6 +64,7 @@ async def _check(pg, sid, lang):
             "rednote-cover-maker": ("小红书封面制作器", "RedNote Cover Maker"),
             "poster-differentiated-compiler": ("海报设计", "Poster Design"),
             "anim-2d": ("2D动画转换器", "2D Animation Converter"),  # src/locales skills.anim2d
+            "marketing-campaign-generator": ("营销活动生成器", "Marketing Campaign Generator"),
             "cover-design-director": ("封面设计", "Cover Design Director"),
         }
         want = wants[sid][0 if lang == "zh" else 1]
