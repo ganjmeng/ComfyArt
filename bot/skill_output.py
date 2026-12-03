@@ -149,9 +149,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "logo-abstract": _out(1024, 1024, "1:1", 1,
         ("logo-abstract", "极简几何抽象 Logo", "Minimal Geometric Abstract Logo"),
         refs="reference photo (image 1)"),
-    "lifestyle-scene": _out(1024, 1024, "1:1", 1,
-        ("lifestyle-scene", "电商生活场景设计师", "E-commerce Lifestyle Scene Designer"),
-        refs="product image (when provided)"),
     "crayon-sketch": _out(1024, 1024, "1:1", 1,
         ("crayon-sketch", "潦草蜡笔画风", "Rough Crayon Sketch"),
         refs="subject image (image 1)"),
@@ -282,6 +279,19 @@ OUTPUTS: dict[str, dict] = {
         "ask_allow_other": True,
         "refs": "optional ref assets",
         "names": ("commerce-strategist", "电商视觉策略师", "Commerce Visual Strategist"),
+    },
+    # #1084: plaza default path (two-stage reference analysis + zero-preselect ask_user +
+    # textless unified-lighting lifestyle scene, default 3:4 1536x2048, agent_plan).
+    "lifestyle-scene": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "product image (when provided)",
+        "names": ("lifestyle-scene", "电商生活场景设计师", "E-commerce Lifestyle Scene Designer"),
     },
     "logo-material-explorer": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
