@@ -49,8 +49,8 @@ async def _check(pg, sid, lang):
         await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
         return None
-    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "poster-differentiated-compiler", "cover-design-director", "taobao-product"):
-        # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 plaza default is composer chip + brief (no SkillRunDialog).
+    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "cover-design-director", "taobao-product"):
+        # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1089 plaza default is composer chip + brief (no SkillRunDialog).
         from tests.packaging_plaza_e2e import back_to_skills_wall
         chip = pg.get_by_test_id("composer-skill-chip")
         await chip.wait_for(timeout=20000)
@@ -60,6 +60,8 @@ async def _check(pg, sid, lang):
             "character-sheet-design": ("角色设定表", "Character Sheet Design"),
             "meta-ads-creative-director": ("Meta广告创意", "Meta Ads Creative"),
             "product-tvc-advertisement-generator": ("产品广告片", "Product TVC Advertisement"),
+            "mobile-app-visual-design": ("移动应用视觉设计", "Mobile APP Visual Design"),
+            "rednote-cover-maker": ("小红书封面制作器", "RedNote Cover Maker"),
             "poster-differentiated-compiler": ("海报设计", "Poster Design"),
             "cover-design-director": ("封面设计", "Cover Design Director"),
             "taobao-product": ("淘宝商品视觉", "Taobao Product Visuals"),

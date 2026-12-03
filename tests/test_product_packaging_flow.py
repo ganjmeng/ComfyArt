@@ -510,9 +510,9 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "e9416dd21a7c6371be9e3223c77c9a86b8e3f4bf99452c4916e6b792d6deb118",  # #1062/#1064 + #1089: poster + cover + taobao-product agent_plan
+    "bot/skill_output.py": "59e0e03e8884e8bebe1b3cdd81d25dedcf5a6c1a2074063bf3c4ad556610a8aa",  # merged main@4053e721 (#10+#11) + #1089 taobao-product agent_plan
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "fa934f65df3be663fae75474310c65e26d448570746a7d7d71bc8b4ed2c4ff90",
+    "bot/self_check.py": "0966d7d3e807f2672656437ff234273c2c31d450fc7c4af73a0fc08ea45c5e24",  # #1067 confirmed-plan goal + in-flight jobs
 }
 
 
@@ -615,8 +615,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "f4f7a711b8adccc2dfd7d129ac5b7c64391cf42fc3bd624398a953ae9f95d2d9",  # #1064 + this skill locales
-    "src/locales/en.json": "ead1a81f5abde62e0f8c94db76f1ef75fed01e507915d6225a81ae01e4142018",  # #1064 + this skill locales
+    "src/locales/zh.json": "98d9f9a1c7f450ff624a7e0a132f9629915363d625872abc9ea3a3358e9913c8",  # merged main@4053e721 (#10+#11); #1089 added no extra locale keys
+    "src/locales/en.json": "81193d1d8c617cb38414ba80d14d8907171b90a4690c9545c7c47d38e70c7ce1",  # merged main@4053e721 (#10+#11); #1089 added no extra locale keys
 }
 
 
