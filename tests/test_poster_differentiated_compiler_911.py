@@ -28,7 +28,9 @@ def test_poster_locales_and_plaza_composer_default():
 
     ts = (ROOT / "src/skills.ts").read_text(encoding="utf-8")
     start = ts.index("id: 'poster-differentiated-compiler'")
-    end = ts.index("id: 'brand-identity-director'", start)
+    # Bound to this skill only. The next catalog entry is rednote-cover-maker;
+    # #1068's two-turn gate mentions a default 3:4 ratio and must not be in this slice.
+    end = ts.index("\n  { id:", start)
     block = ts[start:end]
     assert "plazaComposerDefault: true" in block
     assert "default 3:4" not in block.lower()
