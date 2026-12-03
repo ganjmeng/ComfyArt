@@ -137,3 +137,32 @@ async def test_offline_single_image_quote_plan():
     assert q is not None and q.ask is True
     assert len(q.lines) == 1
     assert q.total == 0.09
+
+
+def test_ask_card_enforces_allow_other_and_no_preselect():
+    """#1082 pre-QA P0 guard: missing-ref ask_user cards for person-swap enforce allow_other=True and zero preselect."""
+    import json
+    from ComfyArt.api import bot_asks
+    from ComfyArt.bot import skill_output as so
+
+    assert so.OUTPUTS[SID]["ask_allow_other"] is True
+    raw = {
+        "questions": [
+            {
+                "id": "missing_role",
+                "prompt": "请补充缺失的参考图角色",
+                "allow_other": False,
+                "defaults": ["outfit"],
+                "options": [
+                    {"id": "outfit", "label": "补充图 3 穿搭图（推荐）"},
+                    {"id": "face", "label": "补充图 2 模特脸部图"},
+                ],
+            },
+        ]
+    }
+    out = so.strip_ask_preselect(raw, SID)
+    blob = json.dumps(out, ensure_ascii=False)
+    assert "推荐" not in blob and "Recommended" not in blob and "defaults" not in blob
+    assert all(q["allow_other"] is True for q in out["questions"])
+    spec = bot_asks.validate_spec(out)
+    assert all(q["allow_other"] is True and not q.get("defaults") for q in spec["questions"])
