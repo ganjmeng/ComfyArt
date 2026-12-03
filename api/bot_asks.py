@@ -45,6 +45,27 @@ _ANSWER_NOTE = (
     "turn"
 )
 
+# #1067: skills with staged zero-cost confirmations (OUTPUTS row ``staged_ask``, e.g.
+# mobile-app-visual-design: Turn 1 spec card -> Turn 2 IA + 5-state card -> quote_plan).
+# The generic notes above say "Immediately continue ... generation is expected", which made the
+# model skip the Turn 2 card and call quote_plan in the same turn. These notes keep the skill's
+# numbered steps in charge: the next zero-cost ask_user comes first, quote_plan only after it.
+_STAGED_TAIL = (
+    "This skill confirms in zero-cost stages: follow the active skill's numbered steps in order. "
+    "If the next skill step is another zero-cost confirmation (for example the content skeleton / "
+    "information architecture + 5-state confirmation), write that summary briefly and call ask_user "
+    "for it now (nothing preselected, allow_other true, no （推荐）/(Recommended) markers); do NOT call "
+    "quote_plan, generate_image or any other paid tool in this turn until the user has answered that "
+    "card. Only after the skill's last zero-cost confirmation is answered, continue to its quote_plan "
+    "step; a paid generate_image still requires the quote/approval card to be confirmed first. Do not "
+    "write a separate Got it / 知道了 line restating the choice. After images are delivered, restate "
+    "their selection in the completion intro and invite adjustments. Only if their own instructions "
+    "asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn"
+)
+_STAGED_ANSWER_NOTE = "user answered. " + _STAGED_TAIL
+_STAGED_SKIP_NOTE = ("user skipped this question; keep the skill's defaults for it and do not re-ask "
+                     "the same question. " + _STAGED_TAIL)
+
 
 log = logging.getLogger("comfyart.bot_asks")
 
@@ -1221,12 +1242,19 @@ def validate_answer(spec: dict, selected: list[str],
     )
 
 
-def skip_note() -> str:
-    return _SKIP_NOTE
+def _staged(skill: str | None) -> bool:
+    if not skill:
+        return False
+    from ..bot.skill_output import staged_ask
+    return staged_ask(skill)
 
 
-def answer_note() -> str:
-    return _ANSWER_NOTE
+def skip_note(skill: str | None = None) -> str:
+    return _STAGED_SKIP_NOTE if _staged(skill) else _SKIP_NOTE
+
+
+def answer_note(skill: str | None = None) -> str:
+    return _STAGED_ANSWER_NOTE if _staged(skill) else _ANSWER_NOTE
 
 
 def list_pending_for_chat(chat_id: str) -> list[PendingAsk]:

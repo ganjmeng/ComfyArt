@@ -323,16 +323,30 @@ async def test_fullapp_meta_ads_pack_submits_three_ratios(app_url, mock_ws,  # n
 
 async def test_fullapp_mobile_default_is_9to21_880x2048(app_url, mock_ws,  # noqa: F811
                                                         local_agent, ws_forward, monkeypatch):
-    """Design 6874380577: 9:19.5 is not enum-supported; 9:21 880x2048 must pass RATIOS."""
+    """#1066: plaza Try opens composer chip directly (no SkillRunDialog); agent_plan supports 9:21 880x2048."""
     _add_flare_models(monkeypatch)
     _provider, state = local_agent
-    state["respond"] = _still_script(state, MOBILE, "a phone home screen mockup")
+    state["respond"] = _still_script(state, MOBILE, "a phone home screen mockup", extra={"ratio": "9:21"})
 
     async with pw.async_playwright() as p:
-        browser, pg = await _open_skill(p, app_url, "en", MOBILE, ws_forward,  # noqa: F811
-                                        dialog_ref=SUBJECT, dialog_text="a phone home screen mockup")
+        browser = await p.chromium.launch()
+        ctx = await browser.new_context(viewport={"width": 1440, "height": 900}, locale="en-US")
+        await ctx.route_web_socket(re.compile(r"/ws(\?|$)"), lambda ws: ws_forward.append(ws))
+        pg = await ctx.new_page()
+        await pg.add_init_script("localStorage.setItem('comfyart.lang','en');localStorage.setItem('comfyart.theme','light')")
         try:
-            await _send_default(pg)
+            await pg.goto(app_url)
+            await pg.get_by_test_id("rail-skills").click()
+            await pg.get_by_test_id("skills-wall").wait_for(timeout=20000)
+            card = pg.locator(f'[data-testid="skills-wall"] [data-testid="skills-wall-card"][data-skill="{MOBILE}"]')
+            await card.scroll_into_view_if_needed()
+            await card.hover()
+            await card.get_by_test_id("skills-card-try").click()
+            chip = pg.get_by_test_id("composer-skill-chip")
+            await chip.wait_for(timeout=15000)
+            assert "Mobile APP Visual Design" in (await chip.inner_text())
+            await pg.get_by_test_id("chat-textarea").fill("a phone home screen mockup in 9:21")
+            await pg.get_by_test_id("chat-send").click()
             await _wait(lambda: len(mock_ws["submits"]) >= 1, timeout=150.0)
             await _wait(lambda: state.get("wait"), timeout=150.0)
             gens = _gen_args(state)
