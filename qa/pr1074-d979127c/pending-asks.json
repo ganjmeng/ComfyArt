@@ -1,0 +1,131 @@
+{
+  "asks": [
+    {
+      "id": "b27a502c11c2480693210cb50715ed28",
+      "chat_id": "93c9488c42ad476fa4f401c55b10358e",
+      "message_id": "5d26be001d3b487781728b6df71ca6b6",
+      "spec": {
+        "prompt": "这次「夜色开跑 / Run The Night」的主投放平台是哪个？（决定整套物料的版式与说服逻辑）",
+        "options": [
+          {
+            "id": "A",
+            "label": "小红书 + 抖音",
+            "description": "种草笔记封面 + 竖屏短视频封面，重氛围与穿搭感"
+          },
+          {
+            "id": "B",
+            "label": "微信生态",
+            "description": "朋友圈广告 + 公众号长图 + 小程序活动页"
+          },
+          {
+            "id": "C",
+            "label": "线下 + 电商",
+            "description": "城市夜跑快闪海报、地铁灯箱 + 天猫/京东详情页首屏"
+          },
+          {
+            "id": "D",
+            "label": "Instagram / 海外",
+            "description": "Feed 方图 + Reels 竖屏 + Stories，英文文案为主"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": true,
+        "allow_skip": true,
+        "kind": "question",
+        "questions": [
+          {
+            "id": "platform",
+            "prompt": "这次「夜色开跑 / Run The Night」的主投放平台是哪个？（决定整套物料的版式与说服逻辑）",
+            "options": [
+              {
+                "id": "A",
+                "label": "小红书 + 抖音",
+                "description": "种草笔记封面 + 竖屏短视频封面，重氛围与穿搭感"
+              },
+              {
+                "id": "B",
+                "label": "微信生态",
+                "description": "朋友圈广告 + 公众号长图 + 小程序活动页"
+              },
+              {
+                "id": "C",
+                "label": "线下 + 电商",
+                "description": "城市夜跑快闪海报、地铁灯箱 + 天猫/京东详情页首屏"
+              },
+              {
+                "id": "D",
+                "label": "Instagram / 海外",
+                "description": "Feed 方图 + Reels 竖屏 + Stories，英文文案为主"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "page": 1
+          },
+          {
+            "id": "truth",
+            "prompt": "目前没有实拍图，产品真实感怎么建立？",
+            "options": [
+              {
+                "id": "A",
+                "label": "先做产品真值锚定图",
+                "description": "先出一张多视角产品参考板，锁定廓形、细节、配色与面料，后续所有物料都以它为参考"
+              },
+              {
+                "id": "B",
+                "label": "直接生成，靠文字描述",
+                "description": "跳过锚定，直接按描述生成，速度快但各图一致性较弱"
+              },
+              {
+                "id": "C",
+                "label": "我稍后上传实拍图",
+                "description": "先做方向板，实拍图到位后再进入正式产出"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "page": 1
+          },
+          {
+            "id": "subject",
+            "prompt": "画面里的主角设定？",
+            "options": [
+              {
+                "id": "A",
+                "label": "单人夜跑者",
+                "description": "一位 25–30 岁都市跑者，贯穿全部物料，人物一致性强"
+              },
+              {
+                "id": "B",
+                "label": "双人跑团",
+                "description": "两位跑者结伴夜跑，强调社群与安全感"
+              },
+              {
+                "id": "C",
+                "label": "无人物，纯产品",
+                "description": "只拍夹克与反光细节，冷静克制的高级感"
+              },
+              {
+                "id": "D",
+                "label": "人物 + 城市空镜",
+                "description": "跑者剪影与城市夜景交替，氛围优先"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "page": 1
+          }
+        ],
+        "page_count": 1
+      },
+      "owner_id": "local",
+      "workspace_id": "local",
+      "project_id": "local",
+      "created_at": 1796285701.0443497
+    }
+  ]
+}

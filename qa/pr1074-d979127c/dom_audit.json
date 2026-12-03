@@ -1,0 +1,83 @@
+{
+  "inputs": [
+    {
+      "tag": "INPUT",
+      "type": "text",
+      "placeholder": "未命名",
+      "value": "",
+      "checked": false,
+      "disabled": false,
+      "visible": true
+    },
+    {
+      "tag": "INPUT",
+      "type": "text",
+      "placeholder": "其他（输入你的答案）…",
+      "value": "",
+      "checked": false,
+      "disabled": false,
+      "visible": true
+    },
+    {
+      "tag": "INPUT",
+      "type": "text",
+      "placeholder": "其他（输入你的答案）…",
+      "value": "",
+      "checked": false,
+      "disabled": false,
+      "visible": true
+    },
+    {
+      "tag": "INPUT",
+      "type": "text",
+      "placeholder": "其他（输入你的答案）…",
+      "value": "",
+      "checked": false,
+      "disabled": false,
+      "visible": true
+    },
+    {
+      "tag": "TEXTAREA",
+      "type": "textarea",
+      "placeholder": "请描述你的设计需求，\"/\"使用技能，\"@\"引用参考",
+      "value": "",
+      "checked": false,
+      "disabled": false,
+      "visible": true
+    },
+    {
+      "tag": "INPUT",
+      "type": "file",
+      "placeholder": "",
+      "value": "",
+      "checked": false,
+      "disabled": false,
+      "visible": false
+    },
+    {
+      "tag": "INPUT",
+      "type": "file",
+      "placeholder": "",
+      "value": "",
+      "checked": false,
+      "disabled": false,
+      "visible": false
+    },
+    {
+      "tag": "INPUT",
+      "type": "file",
+      "placeholder": "",
+      "value": "",
+      "checked": false,
+      "disabled": false,
+      "visible": false
+    }
+  ],
+  "selected": [
+    {
+      "cls": "ca-tab",
+      "text": "页面 1"
+    }
+  ],
+  "url": "http://127.0.0.1:8995/comfyart/?project=321fe4cb"
+}
