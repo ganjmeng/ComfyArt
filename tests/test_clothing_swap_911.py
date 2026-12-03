@@ -30,10 +30,10 @@ BOT_SEND = ROOT / "api/bot_send.py"
 PORTRAIT_SHOTS_708_CONST_SHA256 = "97edb7c18215e4a283b86633908872f3b3c4146d9bb748d71c0d3510798cfc8b"
 CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485261625c0627fe"
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
-OTHER_SKILL_ENTRIES_SHA256 = "c68fa092967ab0aa96035bd5496e090be103ad563997d79662ce707d2ba341db"
+OTHER_SKILL_ENTRIES_SHA256 = "08f5774b5542e9f35b35f6b551299af9b5520bf68a8314588609dd9201475058"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, and #1121 game-art are excluded below.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "761b7aaff7e43ce2e40d371a83e9c4e83261165cba2817c3d4734d561adae875"
+# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, and #1121 game-art are excluded below.
+UNCHANGED_SKILL_ENTRIES_SHA256 = "29043a1f9bd6c11793d1e41e7642b35a82a7db35fa622d586045e16a923f1301"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -642,8 +642,8 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 # #1060: product TVC prompt & plaza default tuned separately.
                 "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler",
                 # #1121: game-art agent_plan anchor chain + plaza default, locked in tests/test_game_art_911.py.
-                # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product: plaza + instructions tuned separately.
-                "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "cover-design-director",
+                # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap: plaza + instructions tuned separately.
+                "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "cover-design-director",
                 "game-art"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
