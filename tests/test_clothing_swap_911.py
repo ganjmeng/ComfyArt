@@ -32,8 +32,8 @@ CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
 OTHER_SKILL_ENTRIES_SHA256 = "d83735b9aa73f2190ff84ce045e467fb24d6220b88cbb5ab87ba20fe02e30527"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, and #1101 studio-model are excluded below.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "15b4bf9df442c2e991b109e90740ec12738502dd3996d39d791af40692c51119"
+# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, and #1101 studio-model are excluded below.
+UNCHANGED_SKILL_ENTRIES_SHA256 = "c8bc4a80e5e4b30d3af364d65f7609b090e3f9e0417738c61ed2a3a8e51aa55c"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -639,9 +639,11 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 # Other locked entries are byte-identical to main 81eae891; this digest is that set without packaging.
                 "packaging-design-director",
                 # #1060: product TVC prompt & plaza default tuned separately.
-                "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "cover-design-director",
-                # #1073 marketing, #1075 style-transfer, #1101 studio-model: plaza + instructions tuned separately.
-                "marketing-campaign-generator", "style-transfer", "studio-model"}
+                "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler",
+                # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product: plaza + instructions tuned separately.
+                "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "cover-design-director",
+                # #1101: studio-model plaza default + agent_plan instructions tuned separately.
+                "studio-model"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
 
