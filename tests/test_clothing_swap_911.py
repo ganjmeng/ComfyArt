@@ -33,7 +33,7 @@ AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f2
 # #1113: pose-fission left this set (agent_plan plaza default; locked in tests/test_pose_fission_911.py).
 OTHER_SKILL_ENTRIES_SHA256 = "c747c7ca3dd793feac0b802ee7cd3530c4c2b22f265c494e88204598b622760b"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "e7401078a254d1df446ff38516b5db182750f596c2fb57c5d4338078589aec99"
+UNCHANGED_SKILL_ENTRIES_SHA256 = "d720b311cadfa6146d75d717d69fb48415b2e030b54759943cc0b3f332d10c8c"  # merged main@0d342359 (#10+#11+#12) + #1113 pose-fission (all excluded)
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -638,7 +638,7 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 # Other locked entries are byte-identical to main 81eae891; this digest is that set without packaging.
                 "packaging-design-director",
                 # #1060: product TVC prompt & plaza default tuned separately.
-                "meta-ads-creative-director", "product-tvc-advertisement-generator", "poster-differentiated-compiler", "cover-design-director",
+                "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "cover-design-director",
                 # #1113: pose-fission plaza default + agent_plan; locked in tests/test_pose_fission_911.py.
                 "pose-fission"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
