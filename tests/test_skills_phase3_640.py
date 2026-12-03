@@ -116,6 +116,11 @@ def test_new_skills_cut2_skeleton_categories_and_website_chip_sources():
             # #1129: plaza default agent_plan — no hardcoded presets or question templates.
             assert "plazaComposerDefault: true" in e and "presets:" not in e, sid
             assert e.index("plazaComposerDefault: true") < e.index("inputs:")
+        elif sid == "logo-animation":
+            # #1127 plaza default: composer chip + REF_CARD, no intro/loop presets.
+            assert "plazaComposerDefault: true" in e and e.index("plazaComposerDefault: true") < e.index("inputs:")
+            assert "inputs: REF_CARD_INPUTS_687" in e
+            assert "presets:" not in e and "P('" not in e
         else:
             assert "presets:" in e, sid
         BATCH1_EX = {
