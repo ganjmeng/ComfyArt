@@ -58,11 +58,18 @@ def test_new19_present_production_copy_dialog_inputs():
         assert "lovart" not in low, sid
         assert "demo" not in low, sid
         assert "inputs:" in e, sid
-        # #642 field parity: gold dialogs are Upload Files + Additional Details only
-        assert "inputs: NEARMISS_INPUTS" in e, sid
         assert "presetChips" not in e, sid
-        assert "presets:" in e, sid
-        assert len(re.findall(r"\bP\('", e)) >= 2, sid
+        if sid == "restaurant-website":
+            # #1129: plaza direct entry uses the agent_plan reference-card inputs, no hardcoded presets.
+            assert "plazaComposerDefault: true" in e, sid
+            assert e.index("plazaComposerDefault: true") < e.index("inputs:")
+            assert "inputs: REF_CARD_INPUTS_687" in e, sid
+            assert "presets:" not in e and "P('" not in e, sid
+        else:
+            # #642 field parity: gold dialogs are Upload Files + Additional Details only
+            assert "inputs: NEARMISS_INPUTS" in e, sid
+            assert "presets:" in e, sid
+            assert len(re.findall(r"\bP\('", e)) >= 2, sid
         # #643 cover pins; batch1 examples wired, featured stays empty.
         # #805 hover: eight-slot pin, plus studio-model and animated-poster on their own commits.
         BATCH1_EX = {
