@@ -46,6 +46,11 @@ class SelfCheck:
     # portrait-studio without a reference photo) and no generation was attempted this turn: the turn
     # waits for the user, nothing to check yet.
     awaiting_input: bool = False
+    # #1067: paid jobs submitted this turn (ids returned by generate_image & co.) whose
+    # wait_generation never reported a terminal result, e.g. the run hit budget:exhausted
+    # between submit and wait. They are in flight, not missing, and must not be re-generated.
+    pending: int = 0
+    pending_ids: list = field(default_factory=list)
 
     @property
     def applies(self) -> bool:
@@ -61,7 +66,12 @@ class SelfCheck:
     def missing(self) -> int:
         if not self.goal:
             return 0
-        return max(0, self.goal.count - min(self.generated, self.placed))
+        return max(0, self.goal.count - min(self.generated, self.placed) - self.pending)
+
+    @property
+    def in_flight(self) -> bool:
+        """Not passed yet, but every outstanding deliverable is already submitted and generating."""
+        return bool(self.goal) and not self.passed and self.pending > 0 and self.missing == 0
 
     def to_dict(self) -> dict:
         if not self.goal:
@@ -70,9 +80,14 @@ class SelfCheck:
             return {"self_check": "skip", "reason": "user_cancelled"}
         if self.awaiting_input:
             return {"self_check": "skip", "reason": "awaiting_input"}
-        return {"self_check": "pass" if self.passed else "fail", "kind": self.goal.kind,
-                "expected": self.goal.count, "generated": self.generated, "placed": self.placed,
-                "missing": self.missing, "placed_ids": list(self.placed_ids)}
+        out = {"self_check": "pass" if self.passed else "pending" if self.in_flight else "fail",
+               "kind": self.goal.kind,
+               "expected": self.goal.count, "generated": self.generated, "placed": self.placed,
+               "missing": self.missing, "placed_ids": list(self.placed_ids)}
+        if self.pending:
+            out["pending"] = self.pending
+            out["pending_ids"] = list(self.pending_ids)
+        return out
 
 
 def _num(tok: str) -> int:
@@ -128,8 +143,14 @@ def _attempt_tools() -> frozenset:
 def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
-    from .local_llm import _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
+    from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
     goal = parse_goal(goal_text)
+    if goal:
+        planned = confirmed_plan_count(blocks, goal.kind)
+        if planned > goal.count:
+            # #1067: a confirmed quote_plan is the turn's deliverable list (agent_plan skills ask
+            # "设计一套…" with no number; the plan then fixes 3 boards).
+            goal = Goal(goal.kind, planned)
     sc = SelfCheck(goal)
     if not goal:
         return sc
@@ -137,11 +158,34 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
     text_out = 0
     asked_input = attempted = False
     attempt_tools = _attempt_tools()
+    submitted: list[str] = []   # job/shape ids from paid submits of the goal kind, in order
     for b in blocks or []:
         if not isinstance(b, dict) or b.get("type") != "tool_result":
             continue
         name = _tool_base(str(b.get("name") or ""))
         data = _json_obj(str(b.get("text") or ""))
+        if (name != "wait_generation" and name in attempt_tools and _SHAPE_TYPE.get(name) == goal.kind
+                and b.get("status") not in ("error", "cancelled") and isinstance(data, dict)
+                and not data.get("cancelled") and data.get("status") not in ("error", "declined", "cancelled")):
+            for sid in data.get("ids") or []:
+                if sid and str(sid) not in submitted:
+                    submitted.append(str(sid))
+        if name == "wait_generation":
+            results = data.get("results") if isinstance(data, dict) else None
+            if not isinstance(results, list) and b.get("status") in ("error", "cancelled"):
+                submitted.clear()  # the wait itself failed: nothing is known to be in flight
+            for r in results if isinstance(results, list) else []:
+                if not isinstance(r, dict) or r.get("status") == "running":
+                    continue
+                rid = str(r.get("id") or "")
+                done_ids = [rid] if rid else []
+                done_ids += [str(x) for x in _shape_ids(r.get("shapes"))]
+                hit = [i for i in dict.fromkeys(done_ids) if i in submitted]
+                if hit:
+                    for i in hit:
+                        submitted.remove(i)
+                elif submitted:
+                    submitted.pop(0)  # a terminal result without a matching id settles the oldest job
         if isinstance(data, dict) and name != "wait_generation" and \
                 (data.get("cancelled") is True or data.get("status") == "declined"):
             sc.cancelled = True
@@ -177,7 +221,48 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
     # Waiting for the user only when nothing was submitted this turn; a submit that produced too few
     # results, or a generation call that errored, still fails the check.
     sc.awaiting_input = asked_input and not attempted
+    still = [i for i in submitted if i not in ids]
+    sc.pending_ids = still
+    sc.pending = len(still)
     return sc
+
+
+def confirmed_plan_count(blocks: list[dict], kind: str) -> int:
+    """#1067: paid steps of the goal kind in the turn's last confirmed quote_plan (0 when none).
+
+    The plan is confirmed when its tool_result reports start/ok without a cancel. Steps are the
+    tool_use ``steps[].tool`` entries that produce the goal kind (generate_image -> image)."""
+    from .local_llm import _SHAPE_TYPE, _json_obj, _tool_base
+    uses: dict[str, dict] = {}
+    count = 0
+    for b in blocks or []:
+        if not isinstance(b, dict):
+            continue
+        if b.get("type") == "tool_use" and _tool_base(str(b.get("name") or "")) == "quote_plan":
+            uses[str(b.get("id") or "")] = b.get("input") if isinstance(b.get("input"), dict) else {}
+            continue
+        if b.get("type") != "tool_result" or _tool_base(str(b.get("name") or "")) != "quote_plan":
+            continue
+        if b.get("status") in ("error", "cancelled"):
+            continue
+        data = _json_obj(str(b.get("text") or ""))
+        if not isinstance(data, dict) or data.get("cancelled") or data.get("start") is False \
+                or not (data.get("start") or data.get("ok")):
+            continue
+        plan = uses.get(str(b.get("id") or "")) or (list(uses.values())[-1] if uses else {})
+        n = 0
+        for step in plan.get("steps") or []:
+            if not isinstance(step, dict):
+                continue
+            if _SHAPE_TYPE.get(_tool_base(str(step.get("tool") or ""))) != kind:
+                continue
+            args = step.get("arguments") if isinstance(step.get("arguments"), dict) else {}
+            try:
+                n += max(1, int(args.get("count") or 1))
+            except (TypeError, ValueError):
+                n += 1
+        count = n or count
+    return count
 
 
 _MISSING_TEXT = {
@@ -190,12 +275,25 @@ _KIND_LABEL = {"zh": {"image": "图", "video": "视频", "text": "文案"},
 _FAIL_TEXT = {"zh": "失败原因：{r}", "en": "Failure reason: {r}"}
 
 
+_PENDING_TEXT = {
+    "zh": "目标核对：要 {exp} {unit}{kind}，已提交 {sub} {unit}，其中 {pending} {unit}仍在生成，生成好后会自动出现在画布上，不会重复扣费。",
+    "en": "Goal check: {exp} {kind} requested, {sub} submitted, {pending} still generating; they will appear on "
+          "the canvas when ready, with no extra charge.",
+}
+_PENDING_SUFFIX = {"zh": "另有 {pending} {unit}已提交仍在生成。", "en": "{pending} more submitted and still generating."}
+
+
 def missing_note(sc: SelfCheck, lang: str) -> str:
     lk = "zh" if lang == "zh" else "en"
     assert sc.goal
     unit = {"image": "张", "video": "段", "text": "条"}[sc.goal.kind]
+    if sc.in_flight:
+        return _PENDING_TEXT[lk].format(exp=sc.goal.count, kind=_KIND_LABEL[lk][sc.goal.kind], unit=unit,
+                                        sub=min(sc.generated, sc.placed) + sc.pending, pending=sc.pending)
     text = _MISSING_TEXT[lk].format(exp=sc.goal.count, kind=_KIND_LABEL[lk][sc.goal.kind], unit=unit,
                                     gen=sc.generated, placed=sc.placed, miss=sc.missing)
+    if sc.pending:
+        text += " " + _PENDING_SUFFIX[lk].format(pending=sc.pending, unit=unit)
     if sc.failures:
         text += " " + _FAIL_TEXT[lk].format(r="; ".join(str(f.get("reason") or "") for f in sc.failures[:3]))
     return text
@@ -221,6 +319,12 @@ def apply_to_blocks(goal_text: str, blocks: list[dict], lang: str,
     sc = check(goal_text, blocks, canvas_ids)
     if not sc.applies or sc.passed:
         return blocks, sc.to_dict()
+    if sc.in_flight:
+        out = list(blocks)
+        if note:
+            out.append({"type": "notice", "level": "info", "text": missing_note(sc, lang),
+                        "self_check": sc.to_dict()})
+        return out, sc.to_dict()
     out = [({**b, "text": scrub_done_claims(str(b.get("text") or ""))} if b.get("type") == "text" else b)
            for b in blocks]
     if note:

@@ -85,6 +85,12 @@ _SELF_CHECK_NUDGE = {
     "en": "System check: the goal asks for {exp} {kind}; only {placed} are on the canvas. Generate the "
           "missing {miss} and place them on the canvas; do not reply with text only.",
 }
+# #1067: everything outstanding is already submitted; wait for it instead of generating again.
+_SELF_CHECK_WAIT_NUDGE = {
+    "zh": "系统核对：目标要求 {exp} 个{kind}，其中 {pending} 个已提交仍在生成（{ids}）。请调用 wait_generation 等这些结果落到画布，不要重新生成，也不要只回复文字。",
+    "en": "System check: the goal asks for {exp} {kind}; {pending} are already submitted and still generating "
+          "({ids}). Call wait_generation for them; do not generate them again and do not reply with text only.",
+}
 _PAID_DEDUPE_NOTE = {
     "zh": "（断点续跑：该付费调用此前已执行，复用已有结果，未重复扣费）",
     "en": "(resumed run: this paid call already ran; reusing its result, not charged again)",
@@ -996,9 +1002,15 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
                         messages.append(_assistant_history_message(message, content or ""))
-                        messages.append({"role": "user", "content": _SELF_CHECK_NUDGE[lk].format(
-                            exp=check.goal.count, kind=sc_mod._KIND_LABEL[lk][check.goal.kind],
-                            placed=check.placed, miss=check.missing)})
+                        if check.in_flight:
+                            nudge = _SELF_CHECK_WAIT_NUDGE[lk].format(
+                                exp=check.goal.count, kind=sc_mod._KIND_LABEL[lk][check.goal.kind],
+                                pending=check.pending, ids=", ".join(check.pending_ids))
+                        else:
+                            nudge = _SELF_CHECK_NUDGE[lk].format(
+                                exp=check.goal.count, kind=sc_mod._KIND_LABEL[lk][check.goal.kind],
+                                placed=check.placed, miss=check.missing)
+                        messages.append({"role": "user", "content": nudge})
                         ctx.budget.end_step()
                         ctx.checkpoint(messages)
                         await emit_budget()
