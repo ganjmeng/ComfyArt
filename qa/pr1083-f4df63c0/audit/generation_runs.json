@@ -1,0 +1,27 @@
+{
+ "runs": {
+  "07af66ea97374e10ac808f166747ad5b": {
+   "task_id": "07af66ea97374e10ac808f166747ad5b",
+   "provider": "wavespeed",
+   "model": "bytedance/seedream-v5.0-pro",
+   "feature": "text_to_image",
+   "quoted_usd": 0.081,
+   "submitted_at": 1796316908.0380478,
+   "status": "submitted",
+   "generation_succeeded": null
+  },
+  "d78d02a526c54522a03960ea627ef717": {
+   "task_id": "d78d02a526c54522a03960ea627ef717",
+   "provider": "wavespeed",
+   "model": "openai/gpt-image-2.6-flare/text-to-image",
+   "feature": "text_to_image",
+   "quoted_usd": 0.09,
+   "submitted_at": 1796317228.3366294,
+   "status": "completed",
+   "generation_succeeded": true,
+   "outputs": 1,
+   "finished_at": 1796317265.2523377
+  }
+ },
+ "failures": []
+}
