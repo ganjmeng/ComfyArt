@@ -128,3 +128,75 @@ HARD STOP after unanswered Turn 1 question card. No option selected, no custom i
 - /workspace/design-911-crayon-sketch/lovart/04-turn1-bottom.png
 - /workspace/design-911-crayon-sketch/lovart/notes.txt
 - originals/ (empty; no generated image)
+
+## TURN 2
+Captured: 2026-12-04 ~07:06–07:09 Asia/Shanghai (UTC+8)
+Site: https://www.lovart.ai/ only (never lovart.art)
+Account: Jingmeng Han (already signed in; not signed out or switched)
+Canvas (EXISTING, continued): https://www.lovart.ai/canvas?projectId=2xufxef2llvk
+
+### Pre-submit confirmation
+Waiting 3-question card from Turn 1 was still visible (Question 3 of 3 after scrolling the same card; Next was not clicked). Top-right credits showed 762. D custom inputs were left completely EMPTY (not focused, not typed).
+
+### Locked Product answers submitted (single Submit only)
+- Q1 (构图比例想按哪种来?): C — 3:4 绘本页感
+- Q2 (纸面底纹要哪一种?): A — 奶油米白细颗粒纸
+- Q3 (笔触色彩走哪套?): A — 黑线条 + 单一暖黄色块
+
+Submitted Q/A as shown in chat (verbatim):
+Q: 构图比例想按哪种来?
+A: 3:4 绘本页感
+Q: 纸面底纹要哪一种?
+A: 奶油米白细颗粒纸
+Q: 笔触色彩走哪套?
+A: 黑线条 + 单一暖黄色块
+
+### Credits
+- Before Submit / starting Turn 2: 762 (top right)
+- After Turn 2 finished: 745 (top right, next to Jingmeng Han / Share)
+- Delta: 762 → 745 (17 credits). Within PM pre-approved budget <= 30. Single Submit only. No regenerate, edit, upgrade, Agent Plus, or second card submit.
+
+### Model label (shown on screen)
+GPT Image Sunburst
+(status while running: "Generating images using GPT Image Sunburst"; after completion the chat shows the label "GPT Image Sunburst" above the result thumbnail)
+
+### User-facing Turn 2 reply (verbatim; thoughts/internal monologue omitted from this block)
+已确认的三个方向都记下了：3:4 绘本页感、奶油米白细颗粒纸、黑线条＋单一暖黄色块。开始画。
+
+画好了：
+
+按你确认的三项落地：
+
+构图：3:4 竖版，主体缩小偏下，四周大留白，走绘本翻页的呼吸感
+纸面：奶油米白细颗粒纸底即背景，原图的浅灰摄影背景与真实光影全部舍弃
+色彩：黑色潦草蜡笔线为唯一主色，仅一块平涂暖黄点缀，且与轮廓轻微错位做出套版漏印感
+
+人物身份锚点沿用原图：中分黑色中长波浪发、金色细圆框眼镜、正面半身取景，五官简化成点与短弧，不画皮肤与毛发纹理。
+
+需要我调整的话，常见的两个方向：暖黄色块换位置（脸侧 → 眼镜片或衣领），或者线条再潦草一点（加重飞白和断线）。也可以直接出 1:1 头像版供社交用。
+
+### Follow-up card?
+No new Question card appeared. No Skip/Next/Submit options card. The reply ends in prose suggestions only, plus 点赞 / 点踩. The "Upgrade to unlock Image 2.6 unlimited gens." banner remained in the composer (left untouched).
+
+### Generated original(s)
+One image only.
+
+- Artifact ID: 1eVHJE8itq7TJaKI
+- Full-res URL (no resize query): https://a.lovart.ai/artifacts/agent/1eVHJE8itq7TJaKI.png
+- Saved as: /workspace/design-911-crayon-sketch/lovart/originals/turn2-01.png
+- Pixel dimensions: 1536 × 2048 (3:4)
+- Format: PNG, 8-bit/color RGB, non-interlaced
+- File size: 5981068 bytes (5,981,068)
+
+On-canvas preview used a resized webp: https://a.lovart.ai/artifacts/agent/1eVHJE8itq7TJaKI.png?x-oss-process=image/resize,w_2048,m_lfit/format,webp (not saved as the original). Chat thumbnail used w_512 webp of the same artifact.
+
+### HARD STOP confirmation
+HARD STOP after Turn 2 completed. Did not answer any new card (none appeared). Did not click regenerate, edit, upscale, or Agent Plus. Did not submit a second card. Canvas zoom was changed only to "Zoom to fit" (36%) after capture of the chat screenshots, solely so 06-turn2-canvas.png would show the full generated image plus the top-right 745 credit balance.
+
+### New files
+- /workspace/design-911-crayon-sketch/lovart/05-turn2-selected.png
+- /workspace/design-911-crayon-sketch/lovart/06-turn2-canvas.png
+- /workspace/design-911-crayon-sketch/lovart/07-turn2-chat-top.png
+- /workspace/design-911-crayon-sketch/lovart/08-turn2-chat-bottom.png
+- /workspace/design-911-crayon-sketch/lovart/originals/turn2-01.png
+- notes.txt (this TURN 2 section appended)
