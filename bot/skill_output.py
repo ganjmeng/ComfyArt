@@ -149,9 +149,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "logo-abstract": _out(1024, 1024, "1:1", 1,
         ("logo-abstract", "极简几何抽象 Logo", "Minimal Geometric Abstract Logo"),
         refs="reference photo (image 1)"),
-    "lifestyle-scene": _out(1024, 1024, "1:1", 1,
-        ("lifestyle-scene", "电商生活场景设计师", "E-commerce Lifestyle Scene Designer"),
-        refs="product image (when provided)"),
     "fabric-collage": _out(1024, 1024, "1:1", 1,
         ("fabric-collage", "布艺拼贴画", "Fabric Collage"),
         refs="uploaded refs"),
@@ -215,10 +212,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "animated-poster": _out(1536, 2048, "3:4", 1,
         ("animated-poster", "动态海报生成器", "Animated Poster Generator"),
         refs="source artwork", media="video"),
-    # PROVISIONAL 982: still ratio pending visual review; current 16:9.
-    "logo-animation": _out(2048, 1152, "16:9", 1,
-        ("logo-animation", "LOGO动画视频", "Logo Animation Video"),
-        refs="logo image (image 1)", media="video"),
     # --- follow-ref (server reads image 1; see FOLLOW_REF_SIZES) ---
     # --- multi-asset kits (3 calls) ---
     # PROVISIONAL 982: asset set pending visual review; current avatar+cover+1:1.
@@ -283,6 +276,19 @@ OUTPUTS: dict[str, dict] = {
         "ask_allow_other": True,
         "refs": "optional ref assets",
         "names": ("commerce-strategist", "电商视觉策略师", "Commerce Visual Strategist"),
+    },
+    # #1084: plaza default path (two-stage reference analysis + zero-preselect ask_user +
+    # textless unified-lighting lifestyle scene, default 3:4 1536x2048, agent_plan).
+    "lifestyle-scene": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "product image (when provided)",
+        "names": ("lifestyle-scene", "电商生活场景设计师", "E-commerce Lifestyle Scene Designer"),
     },
     "logo-material-explorer": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
@@ -479,6 +485,22 @@ OUTPUTS: dict[str, dict] = {
         "media": "video",
         "names": ("flash-cut-video", "截图闪剪视频", "Screenshot → Flash-Cut Video", "Screenshot Flash-Cut Video"),
     },
+    # #1127 (#911 #38): plaza default is general agent_plan. Turn 1 0-cost intake
+    # (no logo required) -> Turn 2 storyboard + pacing confirm -> Turn 3 one 16:9
+    # static keyframe; video only after a later confirmed video quote_plan.
+    "logo-animation": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "media": "video",
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "refs": "confirmed 16:9 keyframe or logo image (image 1)",
+        "names": ("logo-animation", "LOGO动画视频", "Logo Animation Video"),
+    },
     # #1068: rednote-cover-maker uses two-turn 0-cost gates (ratio/hook -> visual direction)
     # and confirmed agent_plan generation with no hardcoded 3-call multi-ratio pack or model pin.
     "rednote-cover-maker": {
@@ -539,7 +561,6 @@ PROVISIONAL_982: dict[str, str] = {
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
     "anim-2d": "still ratio pending visual review; current 16:9",
     "animated-poster": "still ratio pending visual review; current 3:4",
-    "logo-animation": "still ratio pending visual review; current 16:9",
     "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
     "live-promo-decor": "asset set pending visual review; current 3x 9:16",
 }
@@ -816,6 +837,7 @@ USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"

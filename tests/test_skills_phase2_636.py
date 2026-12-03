@@ -45,7 +45,7 @@ B_PRESET_MIN = {
     "style-transfer": 0,
     "person-swap": 0,
     "commerce-strategist": 0,
-    "lifestyle-scene": 3,
+    "lifestyle-scene": 0,
 }
 C_PRESET_MIN = {
     "naive-illustration": 2,  # line / object
@@ -59,7 +59,7 @@ B_REQUIRED_INPUTS = {
     "style-transfer": ["contentImage", "styleImage"],
     "person-swap": ["scenePose", "faceRef", "outfitRef"],
     "commerce-strategist": [],
-    "lifestyle-scene": ["productImage"],
+    "lifestyle-scene": [],
 }
 C_REQUIRED_INPUTS = {
     # #636 product lock: C5 Examples-only right rail = NEARMISS_INPUTS (Upload Files + Additional Details); no required topic fields
