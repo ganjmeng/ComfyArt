@@ -615,8 +615,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "854b58b01676be26d0dc53fca960c07476a0b3a73f1db36b361fea4365540d77",  # merged main@3f1a7f91 (#16 person-swap) + #1081 commerce-strategist
-    "src/locales/en.json": "2779ea1ee3d01df1f25571020fd3da4b8f0e4ff8456b04addeaf6b9347eed621",  # merged main@3f1a7f91 (#16 person-swap) + #1081 commerce-strategist
+    "src/locales/zh.json": "eba8ef681ab5aebdb20066ac8decf526fe07b1ce31057cd6c82dcf559350c1f3",  # merged main@3f1a7f91 (#16 person-swap) + #1081 commerce-strategist
+    "src/locales/en.json": "ba38053ca15c07cc0b648bd5bc649a1caca1c0aa0212aeaaf727c73fb7e2200b",  # merged main@3f1a7f91 (#16 person-swap) + #1081 commerce-strategist
 }
 
 
