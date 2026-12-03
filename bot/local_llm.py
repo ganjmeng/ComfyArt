@@ -1688,8 +1688,13 @@ def _call_price_params(args: dict) -> dict:
     return {k: v for k, v in (args or {}).items() if not str(k).startswith("_")}
 
 
-def _resolve_active_skill(run, messages) -> str:
-    """Skill already on the run, else the one the first user turn named (#705 / #1064).
+def _resolve_active_skill(run, messages, chat_id: str = "") -> str:
+    """Skill already on the run, else the first user turn (#705 / #1064), else the
+    chat session's loaded skill (#1072 / #1067 context_from_chat).
+
+    A follow-up turn may upload an image without re-attaching the skill chip;
+    replayed history is display text, so current_skill_from_messages is empty.
+    The chat still has the earlier chip — always_confirm must still apply.
 
     Imported locally: bot/agent_loop.py late-imports this module, so a top-level
     import here would be a cycle in some import orders.
@@ -1697,8 +1702,10 @@ def _resolve_active_skill(run, messages) -> str:
     skill = (getattr(run, "current_skill", None) if run is not None else None) or ""
     if skill:
         return str(skill)
-    from .agent_loop import current_skill_from_messages
-    return current_skill_from_messages(messages) or ""
+    from .agent_loop import current_skill_from_chat, current_skill_from_messages
+    if not chat_id:
+        chat_id = (getattr(run, "chat_id", None) if run is not None else None) or ""
+    return current_skill_from_messages(messages) or current_skill_from_chat(str(chat_id or "")) or ""
 
 
 class LocalLlmProvider(AgentProvider):
@@ -2577,7 +2584,7 @@ class LocalLlmProvider(AgentProvider):
                     st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
                     steps.append(st)
             try:
-                active_skill = _resolve_active_skill(loop.get('run'), messages)
+                active_skill = _resolve_active_skill(loop.get('run'), messages, getattr(turn, 'chat_id', '') or '')
                 quote = await self._quote_steps(steps if isinstance(steps, list) else [], lang, active_skill=active_skill)
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
@@ -2889,7 +2896,7 @@ class LocalLlmProvider(AgentProvider):
         step = self._implicit_step({"name": tool, "args": fb_args}, lang)
         step["model"] = target
         try:
-            active_skill = _resolve_active_skill(run, messages)
+            active_skill = _resolve_active_skill(run, messages, getattr(turn, 'chat_id', '') or '')
             quote = await self._quote_steps([step], lang, active_skill=active_skill)
         except Exception:
             _log.exception("[ComfyArt/local-llm] fallback quote failed")
@@ -3063,8 +3070,9 @@ class LocalLlmProvider(AgentProvider):
                 gens: dict[str, dict] = {}
                 run_ctx = self._paid_run_context(turn, window=window, lang=lang, policy=policy)
                 # #979: same run-scoped skill/template the budget loop resolves from the first turn.
-                from .agent_loop import current_preset_from_messages, current_skill_from_messages
-                run_ctx.current_skill = current_skill_from_messages(messages)
+                from .agent_loop import current_preset_from_messages, current_skill_from_chat, current_skill_from_messages
+                run_ctx.current_skill = (current_skill_from_messages(messages)
+                                         or current_skill_from_chat(turn.chat_id))
                 run_ctx.current_preset = current_preset_from_messages(messages)
                 loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "run": run_ctx}
                 gate = _PlanGate(turn.chat_id)
