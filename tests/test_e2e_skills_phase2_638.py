@@ -79,7 +79,7 @@ async def test_commerce_strategist_dialog_to_agent_and_social_ugc(app_url):  # n
         # Phase2 B (#1081): commerce-strategist moved to plazaComposerDefault → direct blank canvas + Agent
         await pg.locator('[data-testid="skills-wall-card"][data-skill="commerce-strategist"]').click()
         await pg.wait_for_url(re.compile(r"[?&]skill=commerce-strategist"), timeout=10_000)
-        assert "mode=agent" in pg.url
+        assert "new=1" in pg.url
         dlg = pg.get_by_test_id("skill-run-dialog")
         assert await dlg.count() == 0
         # Back home → Examples-only dialog skill regression (#1069: rednote-cover-maker moved to plazaComposerDefault)
