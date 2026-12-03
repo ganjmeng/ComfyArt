@@ -32,7 +32,8 @@ CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
 OTHER_SKILL_ENTRIES_SHA256 = "f088dd000ad53f7802bec2675b815cb40d0343da3127c413fadc12b40895488a"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "774687359f4b61afb0b01d47e08e5d1088ef468fca80090aa9deb77eaf163f58"
+# Both #1066 mobile-app-visual-design and #1073 marketing-campaign-generator are excluded below.
+UNCHANGED_SKILL_ENTRIES_SHA256 = "9a5690df41a3824c3b01098aefe69a12bcca455b002eb6566c04ed00584223d4"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -639,8 +640,9 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 "packaging-design-director",
                 # #1060: product TVC prompt & plaza default tuned separately.
                 "meta-ads-creative-director", "product-tvc-advertisement-generator", "poster-differentiated-compiler",
+                # #1066/#1067: mobile-app-visual-design plaza default + staged instructions tuned separately.
                 # #1073: marketing-campaign-generator plaza default + instructions tuned separately.
-                "marketing-campaign-generator", "cover-design-director"}
+                "mobile-app-visual-design", "marketing-campaign-generator", "cover-design-director"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
 
