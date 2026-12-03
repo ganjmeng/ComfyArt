@@ -1,0 +1,185 @@
+"""#1123 premium-website contract tests (Refs #911).
+
+Plaza Try opens a blank canvas with the skill chip. The output row is an
+agent_plan (no hardcoded 2×16:9 pack). Turn 1 is one zero-preselection
+ask_user. Stage 1 anchors product truth; Stage 2 picks per-frame ratios.
+$0 offline. No paid API calls.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from ComfyArt.bot.skill_output import (
+    AGENT_PLAN_RATIO_PIXELS,
+    OUTPUTS,
+    TYPE_OUTPUTS_982,
+    USER_RATIOS,
+    agent_visible_output,
+    apply_generate,
+    run_hint,
+    strip_ask_preselect,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+SID = "premium-website"
+# Shared ratio table as of #1067. #1123 must not add a key.
+FROZEN_RATIO_PIXELS = {
+    "1:1": (2048, 2048), "16:9": (2048, 1152), "9:16": (1152, 2048),
+    "3:4": (1536, 2048), "4:3": (2048, 1536), "4:5": (1638, 2048), "9:21": (880, 2048),
+    "2:3": (1366, 2048), "3:2": (2048, 1366),
+}
+FROZEN_RATIO_PIXELS_TS = """export const AGENT_PLAN_RATIO_PIXELS: Record<string, [number, number]> = {
+  '1:1': [2048, 2048], '16:9': [2048, 1152], '9:16': [1152, 2048],
+  '3:4': [1536, 2048], '4:3': [2048, 1536], '4:5': [1638, 2048], '9:21': [880, 2048],
+  '2:3': [1366, 2048], '3:2': [2048, 1366],
+}"""
+
+
+def _skill_entry() -> str:
+    text = (ROOT / "src/skills.ts").read_text(encoding="utf-8")
+    m = re.search(rf"\{{\s*id:\s*'{SID}'.*?inputs:\s*\w+\s*\}},", text, re.S)
+    assert m, f"{SID} entry not found in src/skills.ts"
+    return m.group(0)
+
+
+def _output_block() -> str:
+    text = (ROOT / "src/skills.ts").read_text(encoding="utf-8")
+    m = re.search(rf"'{SID}': \{{.*?\n  \}},", text, re.S)
+    assert m, f"{SID} SKILL_OUTPUT block not found"
+    return m.group(0)
+
+
+def _instructions(entry: str) -> str:
+    m = re.search(r"instructions: '((?:\\.|[^'\\])*)'", entry)
+    assert m, "instructions string did not parse"
+    return m.group(1).replace("\\n", "\n").replace("\\t", "\t")
+
+
+def test_premium_website_titles_cover_examples_and_plaza_entry():
+    zh = json.loads((ROOT / "src/locales/zh.json").read_text(encoding="utf-8"))
+    en = json.loads((ROOT / "src/locales/en.json").read_text(encoding="utf-8"))
+    assert zh["skills.premiumWebsite"] == "高端网站艺术总监"
+    assert en["skills.premiumWebsite"] == "Premium Website Art Director"
+    assert zh["skills.desc.premium-website"] == "高端品牌站点艺术方向+首屏"
+    assert en["skills.desc.premium-website"] == "Premium brand site art direction + first screen"
+
+    entry = _skill_entry()
+    assert "plazaComposerDefault: true" in entry
+    assert entry.index("plazaComposerDefault: true") < entry.index("inputs:")
+    assert "inputs: NEARMISS_INPUTS" in entry
+    assert "cover: cover643('premium-website')" in entry
+    assert "examples: ex643('premium-website', [1, 2, 3, 4, 5, 6, 7], '4ccecac30c1cdf3e79826de5614edc5514e150a4')" in entry
+    assert "featured: [pinned('643/wash/premium-website/examples', '4ccecac30c1cdf3e79826de5614edc5514e150a4', '07.webp')]" in entry
+    assert entry.count("P('") == 2
+    assert "uploaded file" not in entry.lower()
+
+
+def test_premium_website_turn1_gate_and_anchor_first_prompt():
+    instr = _instructions(_skill_entry())
+    assert "You are a production premium website art director" in instr
+    assert "Before the card, in plain text" in instr
+    assert "product or brand truth anchor" in instr
+    assert "Reference images are welcome at any time" in instr
+    assert "Turn 1 intake gate (zero paid calls)" in instr
+    assert "do not call quote_plan or generate_image yet" in instr
+    assert "Call ask_user exactly once" in instr
+    assert "page scope, visual direction strategy, and copy language" in instr
+    assert "Do not bake fixed question text or fixed option labels" in instr
+    assert "allow_other: true on every question" in instr
+    assert "Nothing is preselected" in instr
+    assert "Do not invent prices, specs, or campaign lines" in instr
+    assert 'ref_modes: ["content"]' in instr
+    assert "quote_plan" in instr
+    assert "ratio_pixels" in instr
+    assert "16:9" in instr and "3:2" in instr and "4:5" in instr
+    assert "direction board or hero for explicit approval" in instr
+    assert "hero web visual frame and the key product or section visual frames in one stage" in instr
+    assert "Never promise an HTML builder jump" in instr
+    assert "Switch to Agent Plus" in instr
+    assert "short plain-text wrap-up" in instr
+    assert "Do not send a second ask_user card" in instr
+    assert "unapproved extra paid run" in instr
+    # The frozen KuroBrew answers and any baked option menu stay out of the prompt.
+    for baked in ("单页长滚动", "KuroBrew", "options: [", 'id: "scope"'):
+        assert baked not in instr, baked
+    assert "（推荐）" in instr  # named only as a mark the card must not use
+
+
+def test_premium_website_agent_plan_contract_both_sides():
+    assert SID not in TYPE_OUTPUTS_982
+    row = OUTPUTS[SID]
+    assert row["agent_plan"] is True
+    assert row["no_template_default"] is True
+    assert row["no_placeholder_quote"] is True
+    assert row["always_confirm"] is True
+    assert row["confirm_ttl_s"] == 600
+    assert row["ask_allow_other"] is True
+    assert row["ratio_pixels"] is AGENT_PLAN_RATIO_PIXELS
+    assert row["images"] == 1
+    assert "calls" not in row
+    assert "provisional" not in row
+    assert (row["width"], row["height"], row["ratio"]) == (2048, 2048, "1:1")
+    assert row["names"] == (SID, "高端网站艺术总监", "Premium Website Art Director")
+    assert AGENT_PLAN_RATIO_PIXELS == FROZEN_RATIO_PIXELS
+    assert SID in USER_RATIOS
+    assert USER_RATIOS[SID]["16:9"] == (2048, 1152)
+    assert USER_RATIOS[SID]["3:2"] == (2048, 1366)
+    assert USER_RATIOS[SID]["4:5"] == (1638, 2048)
+
+    block = _output_block()
+    for flag in (
+        "agent_plan: true",
+        "no_template_default: true",
+        "no_placeholder_quote: true",
+        "always_confirm: true",
+        "confirm_ttl_s: 600",
+        "ratio_pixels: AGENT_PLAN_RATIO_PIXELS",
+        "images: 1",
+    ):
+        assert flag in block, flag
+    assert "calls:" not in block
+    assert "1152" not in block
+    assert "provisional:" not in block
+    ts = (ROOT / "src/skills.ts").read_text(encoding="utf-8")
+    assert FROZEN_RATIO_PIXELS_TS in ts
+
+    visible = agent_visible_output(row)
+    assert visible is not None and visible.get("agent_plan") is True
+    assert "width" not in visible and "ratio" not in visible
+    assert set(visible["ratio_pixels"]) == set(FROZEN_RATIO_PIXELS)
+
+    auto = json.loads((ROOT / "api/auto_models.json").read_text(encoding="utf-8"))
+    assert SID not in (auto.get("skills") or {})
+
+
+def test_premium_website_ratios_and_zero_preselect_card():
+    hint = run_hint(SID, "为 KuroBrew 做一版高端官网视觉，没有产品实拍")
+    assert "deliver exactly 2" not in hint
+    assert "first-screen system" not in hint
+    assert "no template selected" in hint
+    assert "16:9" in hint and "3:2" in hint and "4:5" in hint
+
+    bare = apply_generate({"skill": SID, "prompt": "anchor"}, SID)
+    assert "width" not in bare and "height" not in bare and "size_lock" not in bare
+
+    for ratio, pixels in (("16:9", (2048, 1152)), ("3:2", (2048, 1366)), ("4:5", (1638, 2048))):
+        got = apply_generate({"skill": SID, "prompt": "frame", "ratio": ratio, "count": 2}, SID)
+        assert (got["width"], got["height"], got["ratio"], got["count"]) == (*pixels, ratio, 1)
+
+    cleaned = strip_ask_preselect({
+        "questions": [{
+            "id": "scope",
+            "prompt": "页面范围",
+            "defaults": ["A"],
+            "recommended": True,
+            "options": [{"id": "A", "label": "单页（推荐）", "recommended": True}],
+            "allow_other": False,
+        }],
+    }, SID)
+    q = cleaned["questions"][0]
+    assert "defaults" not in q and "recommended" not in q
+    assert q["allow_other"] is True
+    assert q["options"][0]["label"] == "单页"
+    assert "recommended" not in q["options"][0]

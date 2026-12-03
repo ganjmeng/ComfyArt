@@ -510,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "b43ed0740666af94a8934feb69ca22eebdf3be81e83fd53c341ad462e7953dc3",  # #1067 staged_ask/ask_allow_other + #1066 mobile-app-visual-design + #1062 poster + #1064 cover-design-director agent_plan
+    "bot/skill_output.py": "4f961e63e09dfbdb4c52328f6db9086d520edf1dc27d22a99d32da81ce9ff372",  # #1123 premium-website agent_plan + #1067 staged_ask/ask_allow_other
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "0966d7d3e807f2672656437ff234273c2c31d450fc7c4af73a0fc08ea45c5e24",  # #1067 confirmed-plan goal + in-flight jobs
 }

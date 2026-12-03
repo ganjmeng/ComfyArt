@@ -181,10 +181,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         refs="uploaded refs; pass every one",
         calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "spec grid"),
                _call(2048, 1152, "16:9", "supporting section")]),
-    "premium-website": _out(2048, 1152, "16:9", 2,
-        ("premium-website", "高端网站艺术总监", "Premium Website Art Director"),
-        refs="uploaded refs; pass every one",
-        calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "first-screen system")]),
     "restaurant-website": _out(2048, 1152, "16:9", 3,
         ("restaurant-website", "餐厅网站创建器", "Restaurant Website Builder"),
         refs="uploaded refs; pass every one",
@@ -419,6 +415,22 @@ OUTPUTS: dict[str, dict] = {
         "refs": "uploaded refs and confirmed direction board on follow-up screens",
         "names": ("mobile-app-visual-design", "移动应用视觉设计", "移动端应用视觉设计", "Mobile APP Visual Design"),
     },
+    # #1123 (#911 #33): premium-website plaza default. No hardcoded 2×16:9 pack.
+    # Turn 1 is one zero-cost ask_user. With no product photo, Stage 1 is one truth
+    # anchor; Stage 2 picks each frame from AGENT_PLAN_RATIO_PIXELS (16:9, 3:2, 4:5, ...).
+    "premium-website": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        # Server-side zero-preselection: every question keeps the free-text row and drops （推荐）.
+        "ask_allow_other": True,
+        "refs": "Stage 1 product or brand truth anchor, or the user product photo, on every later site visual",
+        "names": ("premium-website", "高端网站艺术总监", "Premium Website Art Director"),
+    },
     "packaging-design-director": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
@@ -444,7 +456,6 @@ PROVISIONAL_982: dict[str, str] = {
     "marketing-campaign-generator": "pack pending visual review; current 16:9+4:5+9:16",
     "ppt-visual": "page count pending visual review; current 3",
     "product-website": "page count pending visual review; current 3",
-    "premium-website": "page count pending visual review; current 2",
     "restaurant-website": "page count pending visual review; current 3",
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
     "anim-2d": "still ratio pending visual review; current 16:9",
@@ -721,6 +732,7 @@ for _sid_994 in TYPE_OUTPUTS_982:
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"

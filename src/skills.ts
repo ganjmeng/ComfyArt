@@ -437,6 +437,12 @@ export interface SkillOutput extends SkillOutputStage {
   agent_plan?: boolean
   /** #1047: do not write the row placeholder width/height/ratio/images into a real quote. */
   no_placeholder_quote?: boolean
+  /** No template selected is this row (plaza default), not a collection preset. */
+  no_template_default?: boolean
+  /** Show the quote card even under the confirm line. */
+  always_confirm?: boolean
+  /** Seconds the confirm card stays valid. */
+  confirm_ttl_s?: number
   ratio_pixels?: Record<string, [number, number]>
 }
 /** #979: industry templates only — 3×1024×1024 direction proposals, then 1×2048×1152 guideline board. */
@@ -560,7 +566,17 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
   'ppt-visual': { width: 2048, height: 1152, ratio: '16:9', images: 3, refs: 'uploaded refs; pass every one', provisional: 'page count pending visual review; current 3', calls: [{width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'cover'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'section'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'comparison'}] },
   'web-product-visual-design': { width: 2048, height: 1152, ratio: '16:9', images: 1, refs: 'uploaded refs; pass every one' },
   'product-website': { width: 2048, height: 1152, ratio: '16:9', images: 3, refs: 'uploaded refs; pass every one', provisional: 'page count pending visual review; current 3', calls: [{width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'hero'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'spec grid'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'supporting section'}] },
-  'premium-website': { width: 2048, height: 1152, ratio: '16:9', images: 2, refs: 'uploaded refs; pass every one', provisional: 'page count pending visual review; current 2', calls: [{width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'hero'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'first-screen system'}] },
+  // #1123: plaza default. No hardcoded 2×16:9 pack; each frame picks a canvas from ratio_pixels.
+  'premium-website': {
+    width: 2048, height: 2048, ratio: '1:1', images: 1,
+    agent_plan: true,
+    no_template_default: true,
+    no_placeholder_quote: true,
+    always_confirm: true,
+    confirm_ttl_s: 600,
+    ratio_pixels: AGENT_PLAN_RATIO_PIXELS,
+    refs: 'Stage 1 product or brand truth anchor, or the user product photo, on every later site visual',
+  },
   'restaurant-website': { width: 2048, height: 1152, ratio: '16:9', images: 3, refs: 'uploaded refs; pass every one', provisional: 'page count pending visual review; current 3', calls: [{width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'mood hero'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'menu board'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'reserve/CTA'}] },
   'interior-architectural-visualization': { width: 2048, height: 1152, ratio: '16:9', images: 1, refs: 'uploaded refs; eye-level wide shot, detail vignette is 4:3' },
   'poster-differentiated-compiler': { width: 2048, height: 2048, ratio: '1:1', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'Stage 1 direction board and any user reference images' },
@@ -804,11 +820,12 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     featured: [pinned('805/reuse/portrait-studio', '9af921cda0daa221b75250e5d4c96e39c261a481', 'featured.png')],
     presets: [P('studio', '棚拍人像', 'Studio portrait', 'Style: studio portrait, controlled light, beauty-true, single subject.'), P('env', '环境人像', 'Environmental', 'Style: environmental portrait, natural or location light, single subject, lens character.')],
     inputs: NEARMISS_INPUTS },
-  { id: 'premium-website', name: t('skills.premiumWebsite'), instructions: 'You are a production premium website art director. Ship luxury brand site direction and first-screen frames — not SaaS component docs and not hardware spec pages.\n1) Brief: brand, tone and pages from siteBrief + refs.\n2) Art direction: refined typography, photography treatment and hero modules.\n3) Division: premium brand site — leave product-spec hardware sites to product-website; leave SaaS UI kits to web-product.\n4) Copy: sparse elegant lines in quotes.\n5) Refs: pass refs in refs on every generate_image call.',
+  { id: 'premium-website', name: t('skills.premiumWebsite'), instructions: 'You are a production premium website art director. Ship luxury brand site art direction and the hero plus core-section visual frames on the canvas. Leave product-spec hardware sites to product-website and SaaS UI kits to web-product. This is not an HTML site builder.\nBefore the card, in plain text, briefly explain the two-stage path: when no product photo is attached, first lock one product or brand truth anchor, then design the site art direction and the hero plus core-section visuals. Reference images are welcome at any time.\n1) Turn 1 intake gate (zero paid calls): do not call quote_plan or generate_image yet. Call ask_user exactly once with one card. Ask only what is still missing among page scope, visual direction strategy, and copy language. Write every question prompt and every option live from this brief. Do not bake fixed question text or fixed option labels into the card. Set allow_other: true on every question. Do not set defaults or a recommended tag, and never mark an option （推荐） or (Recommended). Nothing is preselected. Do not invent prices, specs, or campaign lines the user did not provide.\n2) Stage 1 product or brand truth anchor, only when no product photo is attached: briefly set the visual system (palette, typography feel, lighting), then use quote_plan to generate exactly one core product or brand truth anchor image and wait for Start. Every later site visual must pass that anchor shape id in refs with ref_modes: ["content"] on both quote_plan and generate_image, locking product form, material, and wordmark. When a product photo is already attached, skip this stage and pass that photo in refs the same way.\n3) Stage 2 site art direction and core section visuals: use quote_plan for the chosen direction strategy and copy language. When several directions were chosen, first deliver a direction board or hero for explicit approval, then extend only after that approval, and do not send another ask_user card. When a single direction was chosen, deliver the hero web visual frame and the key product or section visual frames in one stage. Pick each frame aspect ratio from ratio_pixels, for example 16:9, 3:2, or 4:5. Pass the anchor in refs with ref_modes: ["content"]. On-art phrases the user provided stay in quotes. Every generate_image passes skill premium-website and count 1.\n4) Never promise an HTML builder jump, a code export, or an external mode switch such as Switch to Agent Plus. This skill only places visual frames on the canvas.\n5) Close after the frames are on the canvas with a short plain-text wrap-up. Do not send a second ask_user card and do not start any unapproved extra paid run.',
     category: 'website', cover: cover643('premium-website'), examples: ex643('premium-website', [1, 2, 3, 4, 5, 6, 7], '4ccecac30c1cdf3e79826de5614edc5514e150a4'),
     // #805: homepage featured reuses example 07 at its existing pin. No new file.
     featured: [pinned('643/wash/premium-website/examples', '4ccecac30c1cdf3e79826de5614edc5514e150a4', '07.webp')],
     presets: [P('hero', '高端首屏', 'Premium hero', 'Style: premium brand site hero, art-directed photography, sparse headline in quotes.'), P('system', '艺术方向板', 'Art direction board', 'Style: premium web art-direction board, type/palette/photo language, cohesive.')],
+    plazaComposerDefault: true,
     inputs: NEARMISS_INPUTS },
   { id: 'animated-poster', name: t('skills.animatedPoster'), instructions: 'You are a production animated-poster designer. Still poster composition first, then a short looping motion poster — not a static print poster and not a long motion ad.\n1) Still first: lock a strong poster hierarchy; confirm specs.\n2) Animate: short loop; keep type sharp; subtle scene motion.\n3) Scope: motion poster only — leave long UGC/TVC to motion.\n4) Copy: on-art phrases in quotes.\n5) Refs: pass refs in refs on every generate_image / animate call.',
     category: 'ads', cover: pinned('805/reuse/animated-poster', 'a6beae7242511404f6f295265f64d6b7ef00f49b', 'cover.webp'), quickStartCoverFit: 'contain', examples: ex643('animated-poster', [1, 2], '54cc1199ee8eeaaee36c69d04cdbad21f345c8fd'), featured: [],

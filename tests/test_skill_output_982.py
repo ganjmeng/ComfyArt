@@ -79,11 +79,12 @@ SQUARE_1024 = {
 TAOBAO = {"taobao-product"}
 WIDE_16_9 = {
     "banner-design-director", "ppt-visual", "web-product-visual-design",
-    "product-website", "premium-website", "restaurant-website",
+    "product-website", "restaurant-website",
     "interior-architectural-visualization",
 }
-# The three non-provisional wide skills are one image; the four website/PPT
-# skills are provisional multi-page sets and are covered by CALLS.
+# The three non-provisional wide skills are one image; the website/PPT
+# skills that stay provisional multi-page sets are covered by CALLS.
+# #1123: premium-website left this table for agent_plan.
 WIDE_16_9_SINGLE = {"banner-design-director", "web-product-visual-design",
                     "interior-architectural-visualization"}
 PORTRAIT_3_4 = {"yingzao"}
@@ -109,7 +110,6 @@ PROVISIONAL = {
     "marketing-campaign-generator": "pack pending visual review; current 16:9+4:5+9:16",
     "ppt-visual": "page count pending visual review; current 3",
     "product-website": "page count pending visual review; current 3",
-    "premium-website": "page count pending visual review; current 2",
     "restaurant-website": "page count pending visual review; current 3",
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
     "anim-2d": "still ratio pending visual review; current 16:9",
@@ -123,7 +123,6 @@ PROVISIONAL_CURRENT = {
     "marketing-campaign-generator": (2048, 1152, "16:9", 3),
     "ppt-visual": (2048, 1152, "16:9", 3),
     "product-website": (2048, 1152, "16:9", 3),
-    "premium-website": (2048, 1152, "16:9", 2),
     "restaurant-website": (2048, 1152, "16:9", 3),
     "motion-poster-generator": (1536, 2048, "3:4", 1),
     "anim-2d": (2048, 1152, "16:9", 1),
@@ -146,8 +145,6 @@ CALLS = {
         (2048, 1152, "16:9"), (2048, 1152, "16:9"), (2048, 1152, "16:9")],
     "product-website": [
         (2048, 1152, "16:9"), (2048, 1152, "16:9"), (2048, 1152, "16:9")],
-    "premium-website": [
-        (2048, 1152, "16:9"), (2048, 1152, "16:9")],
     "restaurant-website": [
         (2048, 1152, "16:9"), (2048, 1152, "16:9"), (2048, 1152, "16:9")],
 }
@@ -186,7 +183,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "poster-differentiated-compiler", "cover-design-director", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "poster-differentiated-compiler", "cover-design-director", "premium-website", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator"}
@@ -518,7 +515,7 @@ def test_explicit_size_wins_only_for_a_custom_floor():
 def test_provisional_rows_are_explicit_not_final():
     """Design 6874380577: these values are TODO, not a product contract."""
     assert set(PROVISIONAL) == set(PROVISIONAL_CURRENT)
-    assert len(PROVISIONAL) == 12
+    assert len(PROVISIONAL) == 11  # #1123: premium-website left the provisional 2×16:9 pack
     for sid, note in PROVISIONAL.items():
         row = OUTPUTS[sid]
         assert row.get("provisional") == note, sid
