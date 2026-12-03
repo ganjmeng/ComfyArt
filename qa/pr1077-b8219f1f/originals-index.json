@@ -1,0 +1,23 @@
+[
+  {
+    "src": "/tmp/qa1077-b8219f1f-data/output/wavespeed/ws_7cf2267e0789_0.png",
+    "dest": "/workspace/qa1077-b8219f1f-paid/originals/01-ws_7cf2267e0789_0.png",
+    "bytes": 7900955,
+    "pixels": "1664x2224 (PNG)",
+    "mtime": "2026-12-03 16:29:46 +0800"
+  },
+  {
+    "src": "/tmp/qa1077-b8219f1f-data/user/__comfyart/thumbs/2d4df882aa16b23f74489d54b2ae162907651ee4.webp",
+    "dest": "/workspace/qa1077-b8219f1f-paid/originals/02-2d4df882aa16b23f74489d54b2ae162907651ee4.webp",
+    "bytes": 46412,
+    "pixels": "384x512 (WEBP)",
+    "mtime": "2026-12-03 16:30:00 +0800"
+  },
+  {
+    "src": "/tmp/qa1077-b8219f1f-data/user/__comfyart/thumbs/174af4be07fcee1dbc656498b08f175ecb8504e6.webp",
+    "dest": "/workspace/qa1077-b8219f1f-paid/originals/03-174af4be07fcee1dbc656498b08f175ecb8504e6.webp",
+    "bytes": 367938,
+    "pixels": "766x1024 (WEBP)",
+    "mtime": "2026-12-03 16:30:00 +0800"
+  }
+]

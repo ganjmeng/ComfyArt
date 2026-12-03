@@ -1,0 +1,49 @@
+{
+  "skill": "style-transfer",
+  "pr": 1077,
+  "commit": "b8219f1f7a74fb74a691bf99cd9af74335fe6ce2",
+  "server_pid": 3443248,
+  "port": 8994,
+  "workspace_comfyart_untouched": "32f5fa0f2f4d312a55dc724f4f3eac6fec05591a",
+  "times_zone": "Asia/Shanghai (UTC+8)",
+  "balance_pre_usd": 11.307208,
+  "balance_post_usd": 11.203708,
+  "actual_spend_usd": 0.1035,
+  "quoted_credits": 11,
+  "quoted_usd": 0.11,
+  "cap_usd": 0.5,
+  "under_cap": true,
+  "chromium_closed": true,
+  "projects": {
+    "probe": "780a2979",
+    "main": "e39be92e"
+  },
+  "generation": {
+    "task_id": "7cf2267e078941e296c209e5f79ac78b",
+    "model": "openai/gpt-image-2.6-flare/edit",
+    "feature": "image_edit",
+    "refs": [
+      "shape:sc0f6XbB6mCgXrJRNXpdz"
+    ],
+    "ref_modes": [
+      "style"
+    ],
+    "requested_wh": "1536x2048",
+    "requested_ratio": "3:4",
+    "actual_wh": "1664x2224",
+    "actual_bytes": 7900955,
+    "original": "/workspace/qa1077-b8219f1f-paid/originals/01-ws_7cf2267e0789_0.png",
+    "cost_usd": 0.1035
+  },
+  "verdict_notes": {
+    "plaza_zh_en": "PASS",
+    "direct_canvas_no_presets": "PASS (03-canvas-entry.png caught boot splash; use 03b-probe-before-send.png / 04d-main-before-send.png for chip+blank canvas)",
+    "probe1": "PASS: ask_user, zero preselect, allow_other on style-ref question, no quote, $0",
+    "main_no_second_image": "PASS",
+    "quote_plan_always_confirm": "PASS: 1 still, GPT Image 2.6 Flare, 11 credits / $0.11 quote",
+    "output_3_4": "HOLD/note: requested 1536x2048 (3:4), actual 1664x2224 (~3:4, 1664/2224=0.7482)",
+    "wrapup": "PASS: structured recap of rules / new subject / excluded source / 3 refinement directions",
+    "hard_red_lines": "No crane, no dead branch, no text. Risograph dual-spot (indigo+ochre) on fibrous off-white paper is present. The large ochre circular 'moon/sun' from the style ref remains as a backdrop — possible 圆月源内容泄漏 for design/product visual judgment.",
+    "qa_process": "First driver false-positive STOPped on video because agent_runs system prompt mentions generate_video. Same quote was later confirmed after restoring the in-progress chat. One confirm, no second paid attempt."
+  }
+}

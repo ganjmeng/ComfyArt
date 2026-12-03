@@ -1,0 +1,187 @@
+[
+  {
+    "seq": 2,
+    "role": "assistant",
+    "name": "skill",
+    "input": {
+      "action": "read",
+      "name": "自适应风格迁移导演"
+    }
+  },
+  {
+    "seq": 2,
+    "role": "assistant",
+    "name": "get_canvas",
+    "input": {}
+  },
+  {
+    "seq": 2,
+    "role": "assistant",
+    "name": "ask_user",
+    "input": {
+      "questions": [
+        {
+          "id": "ref",
+          "prompt": "请提供风格参考图（把图片拖到画布或直接上传），或者用文字描述你想要的风格方向。",
+          "allow_other": true,
+          "placeholder": "例如：参考图已上传到画布 / 想要 1970 年代复古印刷海报风格，暖橙与墨绿，粗颗粒纸张质感"
+        },
+        {
+          "id": "ratio",
+          "prompt": "成图比例想用哪个？",
+          "options": [
+            {
+              "id": "A",
+              "label": "1:1 方图",
+              "description": "适合产品主图、社媒贴文"
+            },
+            {
+              "id": "B",
+              "label": "4:5 竖图",
+              "description": "适合小红书 / Instagram 竖版"
+            },
+            {
+              "id": "C",
+              "label": "16:9 横图",
+              "description": "适合横幅、详情页头图"
+            },
+            {
+              "id": "D",
+              "label": "3:4 竖图",
+              "description": "适合海报、杂志内页"
+            }
+          ],
+          "preselect": false
+        }
+      ]
+    }
+  },
+  {
+    "seq": 4,
+    "role": "assistant",
+    "name": "skill",
+    "input": {
+      "action": "read",
+      "name": "自适应风格迁移导演"
+    }
+  },
+  {
+    "seq": 4,
+    "role": "assistant",
+    "name": "view_canvas",
+    "input": {
+      "ids": [
+        "shape:sc0f6XbB6mCgXrJRNXpdz"
+      ]
+    }
+  },
+  {
+    "seq": 4,
+    "role": "assistant",
+    "name": "update_plan",
+    "input": {
+      "steps": [
+        {
+          "text": "分析参考图视觉规则（丝网印刷/点阵颗粒、米白纸底、赭金圆、深靛蓝主体）",
+          "status": "done"
+        },
+        {
+          "text": "报价并确认：单张 3:4 风格迁移图",
+          "status": "in_progress"
+        },
+        {
+          "text": "生成手冲咖啡壶+滤杯+陶土杯的纯视觉画面",
+          "status": "pending"
+        },
+        {
+          "text": "审图并交付风格规则复盘",
+          "status": "pending"
+        }
+      ]
+    }
+  },
+  {
+    "seq": 4,
+    "role": "assistant",
+    "name": "quote_plan",
+    "input": {}
+  },
+  {
+    "seq": 4,
+    "role": "assistant",
+    "name": "generate_image",
+    "input": {
+      "skill": "style-transfer",
+      "count": 1,
+      "ratio": "3:4",
+      "refs": [
+        "shape:sc0f6XbB6mCgXrJRNXpdz"
+      ],
+      "ref_modes": [
+        "style"
+      ],
+      "prompt": "A vintage pour-over coffee scene rendered in the exact visual language of a mid-century screen print / risograph poster. Subject: a vintage brass and matte black pour-over coffee kettle with a gooseneck spout, a matching brass-and-black dripper cone with a paper filter, standing on a wooden table by a window; beside it a small terracotta clay coffee cup. Style rules to transfer: warm off-white textured paper background with visible fibrous grain and tiny speckles; a large flat ochre-gold halftone dot circle behind the objects as a sun-like backdrop; the objects drawn with bold simplified geometric planes and crisp angular facets, in deep indigo blue with ochre-gold shading and stippled halftone gradients; heavy grainy ink texture, slightly misregistered screen-print edges, limited palette of off-white, ochre gold and deep indigo; flat graphic lighting, no photorealism, no glossy reflections; generous negative space, centered composition, vertical portrait framing. Purely visual image, absolutely no text, no letters, no numbers, no logos, no watermark.",
+      "width": 1536,
+      "height": 2048,
+      "_ref_ratio": "3:4",
+      "size_lock": true
+    }
+  },
+  {
+    "seq": 4,
+    "role": "assistant",
+    "name": "wait_generation",
+    "input": {
+      "ids": [
+        "shape:tjOWgX8UScLf0pItkfwp1"
+      ],
+      "timeout_s": 170
+    }
+  },
+  {
+    "seq": 4,
+    "role": "assistant",
+    "name": "view_canvas",
+    "input": {
+      "ids": [
+        "shape:LG_gfGVM2uSoqK6TPa3r-"
+      ],
+      "max_px": 1024
+    }
+  },
+  {
+    "seq": 4,
+    "role": "assistant",
+    "name": "update_plan",
+    "input": {
+      "steps": [
+        {
+          "status": "done",
+          "text": "分析参考图视觉规则（丝网印刷/点阵颗粒、米白纸底、赭金圆、深靛蓝主体）"
+        },
+        {
+          "status": "done",
+          "text": "报价并确认：单张 3:4 风格迁移图"
+        },
+        {
+          "status": "done",
+          "text": "生成手冲咖啡壶+滤杯+陶土杯的纯视觉画面"
+        },
+        {
+          "status": "done",
+          "text": "审图并交付风格规则复盘"
+        }
+      ]
+    }
+  },
+  {
+    "seq": 4,
+    "role": "assistant",
+    "name": "focus",
+    "input": {
+      "ids": [
+        "shape:LG_gfGVM2uSoqK6TPa3r-"
+      ]
+    }
+  }
+]

@@ -1,0 +1,17 @@
+{
+ "runs": {
+  "7cf2267e078941e296c209e5f79ac78b": {
+   "task_id": "7cf2267e078941e296c209e5f79ac78b",
+   "provider": "wavespeed",
+   "model": "openai/gpt-image-2.6-flare/edit",
+   "feature": "image_edit",
+   "quoted_usd": 0.1035,
+   "submitted_at": 1796286512.0634677,
+   "status": "completed",
+   "generation_succeeded": true,
+   "outputs": 1,
+   "finished_at": 1796286586.5600286
+  }
+ },
+ "failures": []
+}

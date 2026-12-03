@@ -1,0 +1,47 @@
+[
+  {
+    "seq": 1,
+    "run_id": "run-cafd0e2b473d497c",
+    "owner_id": "local",
+    "workspace_id": "local",
+    "kind": "paid_call",
+    "tool": "generate_image",
+    "amount_usd": 0.0,
+    "tokens": 0,
+    "reason": "generate_image at step 5",
+    "artifact_ids": "[\"shape:tjOWgX8UScLf0pItkfwp1\"]",
+    "status": "done",
+    "call_id": "s4:call_00_8ga9d0ZJEQ9ROgfCkGHc8157",
+    "created_at": 1796286508.5516946
+  },
+  {
+    "seq": 2,
+    "run_id": "ws:7cf2267e078941e296c209e5f79ac78b",
+    "owner_id": "local",
+    "workspace_id": "local",
+    "kind": "paid_call",
+    "tool": "image_edit",
+    "amount_usd": 0.1035,
+    "tokens": 0,
+    "reason": "openai/gpt-image-2.6-flare/edit",
+    "artifact_ids": "[]",
+    "status": "done",
+    "call_id": "ws:7cf2267e078941e296c209e5f79ac78b",
+    "created_at": 1796286512.0646665
+  },
+  {
+    "seq": 3,
+    "run_id": "run-cafd0e2b473d497c",
+    "owner_id": "local",
+    "workspace_id": "local",
+    "kind": "llm_tokens",
+    "tool": "",
+    "amount_usd": 0.0,
+    "tokens": 191743,
+    "reason": "turn done (tokens of this turn)",
+    "artifact_ids": "[]",
+    "status": "done",
+    "call_id": "",
+    "created_at": 1796286598.0792384
+  }
+]

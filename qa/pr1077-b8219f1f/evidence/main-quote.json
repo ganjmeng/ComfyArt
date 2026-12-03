@@ -1,0 +1,24 @@
+{
+  "text": "确认费用\n\n这次生成 11 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\n生成图像 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）\n11 积分\n总价\n11 积分\n取消\n继续生成",
+  "total_txt": "11 积分",
+  "credits": 11,
+  "usd": 0.11,
+  "ratios": [],
+  "dims": [],
+  "models": [
+    "GPT Image 2.6 Flare"
+  ],
+  "item_lines": [
+    "这次生成 11 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "生成图像 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+    "11 积分",
+    "11 积分"
+  ],
+  "image_count": 1,
+  "video_count": 0,
+  "ok_enabled": true,
+  "plans": [
+    {}
+  ],
+  "count_detail_n": 0
+}

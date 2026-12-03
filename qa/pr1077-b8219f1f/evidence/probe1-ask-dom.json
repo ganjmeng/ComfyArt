@@ -1,0 +1,185 @@
+{
+  "kind": "ask",
+  "dom": {
+    "present": true,
+    "text": "问题\n请提供风格参考图（把图片拖到画布或直接上传），或者用文字描述你想要的风格方向。\nA\n成图比例想用哪个？\nA\n1:1 方图\n适合产品主图、社媒贴文\nB\n4:5 竖图\n适合小红书 / Instagram 竖版\nC\n16:9 横图\n适合横幅、详情页头图\nD\n3:4 竖图\n适合海报、杂志内页\n跳过\n下一步\n↵",
+    "footer": "",
+    "submitText": "下一步\n↵",
+    "submitDisabled": false,
+    "blockCount": 2,
+    "blocks": [
+      {
+        "index": 0,
+        "prompt": "请提供风格参考图（把图片拖到画布或直接上传），或者用文字描述你想要的风格方向。",
+        "options": [],
+        "inputs": [
+          {
+            "value": "",
+            "placeholder": "例如：参考图已上传到画布 / 想要 1970 年代复古印刷海报风格，暖橙与墨绿，粗颗粒纸张质感",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "prompt": "成图比例想用哪个？",
+        "options": [
+          {
+            "text": "A\n1:1 方图\n适合产品主图、社媒贴文",
+            "ariaPressed": null,
+            "ariaSelected": null,
+            "ariaChecked": null,
+            "dataSelected": null,
+            "dataOn": null,
+            "className": "ca-q__opt",
+            "disabled": false,
+            "selected": false,
+            "hasRecommendedBadge": false,
+            "recommendedText": false,
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "rgb": [
+              0,
+              0,
+              0
+            ],
+            "images": []
+          },
+          {
+            "text": "B\n4:5 竖图\n适合小红书 / Instagram 竖版",
+            "ariaPressed": null,
+            "ariaSelected": null,
+            "ariaChecked": null,
+            "dataSelected": null,
+            "dataOn": null,
+            "className": "ca-q__opt",
+            "disabled": false,
+            "selected": false,
+            "hasRecommendedBadge": false,
+            "recommendedText": false,
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "rgb": [
+              0,
+              0,
+              0
+            ],
+            "images": []
+          },
+          {
+            "text": "C\n16:9 横图\n适合横幅、详情页头图",
+            "ariaPressed": null,
+            "ariaSelected": null,
+            "ariaChecked": null,
+            "dataSelected": null,
+            "dataOn": null,
+            "className": "ca-q__opt",
+            "disabled": false,
+            "selected": false,
+            "hasRecommendedBadge": false,
+            "recommendedText": false,
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "rgb": [
+              0,
+              0,
+              0
+            ],
+            "images": []
+          },
+          {
+            "text": "D\n3:4 竖图\n适合海报、杂志内页",
+            "ariaPressed": null,
+            "ariaSelected": null,
+            "ariaChecked": null,
+            "dataSelected": null,
+            "dataOn": null,
+            "className": "ca-q__opt",
+            "disabled": false,
+            "selected": false,
+            "hasRecommendedBadge": false,
+            "recommendedText": false,
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "rgb": [
+              0,
+              0,
+              0
+            ],
+            "images": []
+          }
+        ],
+        "inputs": []
+      }
+    ],
+    "anyPreselected": false,
+    "allowOtherVisible": true,
+    "allowOtherDisabledOnly": false,
+    "recommendedOptions": [],
+    "recommendedTextInCard": false,
+    "thumbnails": [],
+    "optionCount": 4
+  },
+  "pending": {
+    "asks": [
+      {
+        "id": "755cbdc2a8634a9692d50dc3cd8c487f",
+        "chat_id": "43e4b0ae39af45e79a5f22a9670e14db",
+        "message_id": "6d4f2ca4ca2e4b02ad46698af3ddf43e",
+        "spec": {
+          "prompt": "请提供风格参考图（把图片拖到画布或直接上传），或者用文字描述你想要的风格方向。",
+          "options": [],
+          "min_selections": 0,
+          "max_selections": 0,
+          "allow_other": true,
+          "allow_skip": true,
+          "kind": "question",
+          "questions": [
+            {
+              "id": "ref",
+              "prompt": "请提供风格参考图（把图片拖到画布或直接上传），或者用文字描述你想要的风格方向。",
+              "options": [],
+              "min_selections": 0,
+              "max_selections": 0,
+              "allow_other": true,
+              "page": 1,
+              "placeholder": "例如：参考图已上传到画布 / 想要 1970 年代复古印刷海报风格，暖橙与墨绿，粗颗粒纸张质感"
+            },
+            {
+              "id": "ratio",
+              "prompt": "成图比例想用哪个？",
+              "options": [
+                {
+                  "id": "A",
+                  "label": "1:1 方图",
+                  "description": "适合产品主图、社媒贴文"
+                },
+                {
+                  "id": "B",
+                  "label": "4:5 竖图",
+                  "description": "适合小红书 / Instagram 竖版"
+                },
+                {
+                  "id": "C",
+                  "label": "16:9 横图",
+                  "description": "适合横幅、详情页头图"
+                },
+                {
+                  "id": "D",
+                  "label": "3:4 竖图",
+                  "description": "适合海报、杂志内页"
+                }
+              ],
+              "min_selections": 1,
+              "max_selections": 1,
+              "allow_other": false,
+              "page": 1,
+              "preselect": false
+            }
+          ],
+          "page_count": 1
+        },
+        "owner_id": "local",
+        "workspace_id": "local",
+        "project_id": "local",
+        "created_at": 1796286277.2932615
+      }
+    ]
+  }
+}

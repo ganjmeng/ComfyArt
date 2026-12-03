@@ -1,0 +1,11 @@
+{
+  "queried_at": "2026-12-03 16:22:15 +0800",
+  "http_status": 200,
+  "response": {
+    "code": 200,
+    "message": "success",
+    "data": {
+      "balance": 11.307208
+    }
+  }
+}
