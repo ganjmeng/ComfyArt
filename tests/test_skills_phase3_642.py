@@ -58,18 +58,21 @@ def test_new19_present_production_copy_dialog_inputs():
         assert "lovart" not in low, sid
         assert "demo" not in low, sid
         assert "inputs:" in e, sid
-        # #642 field parity: gold dialogs are Upload Files + Additional Details only
-        # #1091: before-after plaza default uses REF_CARD_INPUTS_687 and no hardcoded presets.
+        assert "presetChips" not in e, sid
         if sid == "before-after":
+            assert "plazaComposerDefault: true" in e
+            assert "inputs: REF_CARD_INPUTS_687" in e
+            assert "presets:" not in e and "P('" not in e
+        elif sid == "logo-animation":
+            # #1127 plaza default: REF_CARD composer entry, no intro/loop presets.
+            assert "plazaComposerDefault: true" in e and e.index("plazaComposerDefault: true") < e.index("inputs:")
             assert "inputs: REF_CARD_INPUTS_687" in e, sid
-            assert "plazaComposerDefault: true" in e, sid
-            assert "presets:" not in e, sid
-            assert len(re.findall(r"\bP\('", e)) == 0, sid
+            assert "presets:" not in e and "P('" not in e, sid
         else:
+            # #642 field parity: gold dialogs are Upload Files + Additional Details only
             assert "inputs: NEARMISS_INPUTS" in e, sid
             assert "presets:" in e, sid
             assert len(re.findall(r"\bP\('", e)) >= 2, sid
-        assert "presetChips" not in e, sid
         # #643 cover pins; batch1 examples wired, featured stays empty.
         # #805 hover: eight-slot pin, plus studio-model and animated-poster on their own commits.
         BATCH1_EX = {

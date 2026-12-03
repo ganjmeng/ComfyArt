@@ -95,7 +95,7 @@ PLACEHOLDER = re.compile(r"\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}")
 def test_every_builtin_preset_is_delivered_and_every_variable_is_defined():
     r = report("en")
     rows = r["allPresets"]
-    assert len(rows) >= 96  # #1084 lifestyle-scene moved to plaza default (0 presets); every remaining builtin preset of every skill that still has presets
+    assert len(rows) >= 94  # #1084 lifestyle-scene + #1127 logo-animation + #1091 before-after moved to plaza default (0 presets)
     assert r["unresolved"] == []  # every {{x}} belongs to that template's own text inputs
     seen: set[str] = set()
     for row in rows:
