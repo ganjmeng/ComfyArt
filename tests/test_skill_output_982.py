@@ -94,7 +94,7 @@ CRT = {"crt-interface"}
 VIDEO = {
     "motion-poster-generator", "anim-2d", "animated-poster", "logo-animation",
 }
-FOLLOW_REF = {"person-swap"}
+FOLLOW_REF = set()
 MULTI_ASSET = {"creator-identity", "live-promo-decor"}
 TYPED = (SQUARE_1024 | TAOBAO | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS | PHONE
          | CRT | VIDEO | FOLLOW_REF | MULTI_ASSET)
@@ -176,7 +176,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "style-transfer", "cover-design-director", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "style-transfer", "person-swap", "cover-design-director", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video"}

@@ -232,19 +232,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("logo-animation", "LOGO动画视频", "Logo Animation Video"),
         refs="logo image (image 1)", media="video"),
     # --- follow-ref (server reads image 1; see FOLLOW_REF_SIZES) ---
-    # #1080 (#911 #16): single 3:4 (or image-1 aspect) editorial swap via generic agent_plan.
-    "person-swap": {
-        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
-        "refs": "scene/pose first, then face and outfit",
-        "agent_plan": True,
-        "no_template_default": True,
-        "no_placeholder_quote": True,
-        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
-        "always_confirm": True,
-        "confirm_ttl_s": 600,
-        "ask_allow_other": True,
-        "names": ("person-swap", "电商三图换人", "E-commerce 3-Image Person Swap"),
-    },
     # --- multi-asset kits (3 calls) ---
     # PROVISIONAL 982: asset set pending visual review; current avatar+cover+1:1.
     "creator-identity": _out(1024, 1024, "1:1", 3,
@@ -317,6 +304,19 @@ OUTPUTS: dict[str, dict] = {
         "confirm_ttl_s": 600,
         "names": ("style-transfer", "自适应风格迁移导演", "Adaptive Style Transfer Director"),
         "refs": "style reference image (and optional content image)",
+    },
+    # #1080 (#911 #16): single 3:4 (or image-1 aspect) editorial swap via generic agent_plan.
+    "person-swap": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "refs": "scene/pose first, then face and outfit",
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "names": ("person-swap", "电商三图换人", "E-commerce 3-Image Person Swap"),
     },
     # #1054: no template selected is the plaza default path (agent_plan + no_placeholder_quote + always_confirm).
     "character-sheet-design": {
@@ -763,6 +763,7 @@ TYPED_USER_RATIOS_994 = {
 for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["style-transfer"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["person-swap"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
