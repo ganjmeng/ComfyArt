@@ -92,7 +92,7 @@ def test_backend_agent_plan_contract_and_no_model_pin():
 def test_turn1_ask_card_enforces_allow_other_and_no_preselect():
     """#1074 QA P0: every question on marketing-campaign-generator ask_user cards gets allow_other=True."""
     import json
-    import bot_asks
+    from ComfyArt.api import bot_asks
 
     assert so.OUTPUTS[SID]["ask_allow_other"] is True
     raw = {
