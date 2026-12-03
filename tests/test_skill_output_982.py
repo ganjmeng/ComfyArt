@@ -88,9 +88,7 @@ WIDE_16_9_SINGLE = {"banner-design-director", "web-product-visual-design",
                     "interior-architectural-visualization"}
 PORTRAIT_3_4 = {"yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
-PACKS = {
-    "marketing-campaign-generator",
-}
+PACKS = set()
 PHONE = set()
 CRT = {"crt-interface"}
 VIDEO = {
@@ -105,7 +103,6 @@ TYPED = (SQUARE_1024 | TAOBAO | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS |
 # the test below says "this is what is provisional now", not "this is correct".
 PROVISIONAL = {
     "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
-    "marketing-campaign-generator": "pack pending visual review; current 16:9+4:5+9:16",
     "ppt-visual": "page count pending visual review; current 3",
     "product-website": "page count pending visual review; current 3",
     "premium-website": "page count pending visual review; current 2",
@@ -118,7 +115,6 @@ PROVISIONAL = {
 }
 PROVISIONAL_CURRENT = {
     "photo-split-poster": (1638, 2048, "4:5", 1),
-    "marketing-campaign-generator": (2048, 1152, "16:9", 3),
     "ppt-visual": (2048, 1152, "16:9", 3),
     "product-website": (2048, 1152, "16:9", 3),
     "premium-website": (2048, 1152, "16:9", 2),
@@ -131,8 +127,6 @@ PROVISIONAL_CURRENT = {
 }
 
 CALLS = {
-    "marketing-campaign-generator": [
-        (2048, 1152, "16:9"), (1638, 2048, "4:5"), (1152, 2048, "9:16")],
     "creator-identity": [
         (1024, 1024, "1:1"), (2048, 1152, "16:9"), (1024, 1024, "1:1")],
     "live-promo-decor": [
@@ -179,7 +173,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "cover-design-director", "motion-poster-generator", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "cover-design-director", "motion-poster-generator", "marketing-campaign-generator", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video", "motion-poster-generator"}
@@ -508,7 +502,7 @@ def test_explicit_size_wins_only_for_a_custom_floor():
 def test_provisional_rows_are_explicit_not_final():
     """Design 6874380577: these values are TODO, not a product contract."""
     assert set(PROVISIONAL) == set(PROVISIONAL_CURRENT)
-    assert len(PROVISIONAL) == 11  # #1125: motion-poster-generator left the provisional 3:4 lock
+    assert len(PROVISIONAL) == 10  # #1125 motion-poster-generator and #1073 marketing-campaign-generator left the provisional pack
     for sid, note in PROVISIONAL.items():
         row = OUTPUTS[sid]
         assert row.get("provisional") == note, sid
