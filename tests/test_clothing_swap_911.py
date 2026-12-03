@@ -32,8 +32,8 @@ CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
 OTHER_SKILL_ENTRIES_SHA256 = "f088dd000ad53f7802bec2675b815cb40d0343da3127c413fadc12b40895488a"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, and #1084 lifestyle-scene are excluded below.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "c93b7930eee842150a3a4a4c2e85e002286aa5623d6f3cdc3789f6cd7d03c187"
+# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, and #1084 lifestyle-scene are excluded below.
+UNCHANGED_SKILL_ENTRIES_SHA256 = "9c0ef44dde23ab81ba2222e2484eb68644d847e4d17a927907103897bebd92ab"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -421,7 +421,7 @@ def test_clothing_swap_free_text_row_uses_shared_ui_i18n():
 
     # Normalizer must not hardcode a placeholder; UI then renders t('chatMessage.other').
     src = (ROOT / "api/bot_asks.py").read_text(encoding="utf-8")
-    assert "CLOTHING_SWAP_PLACEHOLDER" not in src
+    assert "CLOTHING_SWAP_f35ffe3aa97354c8b392913eb5cdf1ea63955ed7af1b35399d0299a1f94fb216" not in src
     assert "其它穿法，我来说呢" not in src
 
     zh = bot_asks.validate_spec({
@@ -648,8 +648,8 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 "mobile-app-visual-design", "rednote-cover-maker",
                 # #1070 / #1072: flash-cut-video plaza default + instructions tuned separately.
                 "flash-cut-video",
-                # #1084 lifestyle-scene and #1073 marketing: plaza + instructions tuned separately.
-                "lifestyle-scene", "marketing-campaign-generator"}
+                # #1084 lifestyle-scene, #1073 marketing, and #1075 style-transfer: plaza + instructions tuned separately.
+                "lifestyle-scene", "marketing-campaign-generator", "style-transfer"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
 

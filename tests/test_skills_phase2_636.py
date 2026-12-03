@@ -42,7 +42,7 @@ C_CATEGORY = {
 }
 B_PRESET_MIN = {
     "flash-cut-video": 3,
-    "style-transfer": 3,
+    "style-transfer": 0,
     "person-swap": 3,
     "commerce-strategist": 3,
     "lifestyle-scene": 0,
@@ -180,7 +180,7 @@ def test_b5_lock_specific_guards():
     assert "strategy" in cs and ("board" in cs or "confirm" in cs)
     ls = _instructions(e["lifestyle-scene"]).lower()
     assert "textless" in ls
-    assert "P('illustration'" in e["style-transfer"] and "P('photo'" in e["style-transfer"] and "P('graphic'" in e["style-transfer"]
+    assert "plazaComposerDefault: true" in e["style-transfer"] and "P('" not in e["style-transfer"]
     assert "P('3c'" in e["commerce-strategist"] and "P('beauty'" in e["commerce-strategist"] and "P('food'" in e["commerce-strategist"]
     assert "P('clean'" in e["flash-cut-video"] and "P('neon'" in e["flash-cut-video"] and "P('soft'" in e["flash-cut-video"]
 
