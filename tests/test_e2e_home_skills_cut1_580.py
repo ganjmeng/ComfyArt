@@ -155,8 +155,8 @@ async def test_cut1_example_tile_opens_dialog(app_url):  # noqa: F811
         browser = await p.chromium.launch()
         pg = await (await browser.new_context(viewport={"width": 1280, "height": 800})).new_page()
         await pg.goto(app_url)
-        # #1060: first featured card (product-tvc) is plazaComposerDefault; pick a dialog-type example tile
-        card = pg.locator('[data-testid="home-featured-card"][data-skill="rednote-cover-maker"]:not([data-preset])').first
+        # #1060 + #1069: product-tvc & rednote-cover-maker are plazaComposerDefault; pick a dialog-type example tile
+        card = pg.locator('[data-testid="home-featured-card"][data-skill="photo-split-poster"]:not([data-preset])').first
         await card.wait_for()
         skill = await card.get_attribute("data-skill")
         await card.click()
