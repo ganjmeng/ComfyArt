@@ -74,8 +74,9 @@ def test_ask_card_enforces_allow_other_and_no_preselect():
     import json
     from ComfyArt.api import bot_asks
     from ComfyArt.bot import skill_output as so
+    sid = "commerce-strategist"
 
-    assert so.OUTPUTS[SID]["ask_allow_other"] is True
+    assert so.OUTPUTS[sid]["ask_allow_other"] is True
     raw = {
         "questions": [
             {
@@ -99,7 +100,7 @@ def test_ask_card_enforces_allow_other_and_no_preselect():
             },
         ]
     }
-    out = so.strip_ask_preselect(raw, SID)
+    out = so.strip_ask_preselect(raw, sid)
     blob = json.dumps(out, ensure_ascii=False)
     assert "推荐" not in blob and "Recommended" not in blob and "defaults" not in blob
     assert all(q["allow_other"] is True for q in out["questions"])
