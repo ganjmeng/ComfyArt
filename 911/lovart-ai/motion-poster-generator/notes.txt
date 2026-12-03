@@ -52,3 +52,32 @@ Q3. 动态海报需要声音吗？
 - 03-canvas-entry.png (1920×1072)
 - 05-turn1-top.png / 05-turn1-mid.png / 05-turn1-bottom.png (1920×1072)
 - No 04-image-search-*.png (dialog did not appear)
+
+## Turn 2 (2026-12-03 12:56–13:06 Asia/Shanghai)
+Project: https://www.lovart.ai/canvas?projectId=2xry4fc3ilfk
+Credits: 1002 → 987 (15 spent on 1 static 9:16 GPT Image Sunburst). Cap 50 not exceeded.
+Case: B — 1 static key visual generated, then paused on a motion-control Question card. No video. No Agent Plus / quote / upgrade card. No Stage 2 / animate / Retry / Submit clicks after the card appeared.
+KuroBrew 2xqz50el1uyo was left untouched.
+
+Locked Turn 1 answers submitted (all A):
+- Q1 A 我来先出静态主视觉
+- Q2 A 9:16 · 约6秒
+- Q3 A 静音版本
+
+Note: first Submit hung on "Outputting..." after a WebSocket invalid-frame-header error (~3 min, credits stayed 1002). A same-URL reload dropped the uncommitted submit (History still only had the Turn 1 prompt). Selections were made again and Submit clicked once more; that run succeeded.
+
+Turn 2 visible assistant text (after Q/A recap): Thoughts + "Skill file read" + "GPT Image Sunburst" + thumbnail, then:
+
+静态主视觉已出：冷调液态金属主体 + 高对比压缩无衬线标题组，9:16 竖版。
+
+在把它做成 6 秒动态海报之前，有三处画面关系需要先确认——这张图是压平的单张图，标题笔画和金属形体存在刻意的前后咬合，如果不确认清楚就直接让元素独立运动，很容易出现撕裂、字体变形或主体结构漂移。
+
+Question card (1 of 3, nothing pre-selected; footer Skip+Next, Skip+Submit disabled once scrolled to Q3):
+Q1 主标题「PULSE 09 · WINTER LIVE」与液态金属主体有前后遮挡，动态中标题应如何处理？
+  A 完全固定（最稳） / B 允许金属光泽扫过标题 / C 标题做入场动效 / D 不确定 / E 其它，请直接输入...
+Q2 液态金属主体是画面焦点，“流动”又是核心风格词。允许它动到什么程度？
+  A 仅光泽与反射流动（最安全） / B 允许液珠缓慢下垄、冰棱微生长 / C 允许整体形体缓慢融流重塑 / D 不确定 / E 其它...
+Q3 背景的冷雾、扫描线与胶片颗粒，要不要动？
+  A 保持静止 / B 允许极缓慢随呼吸节律浮动 / C 不确定 / D 其它...
+
+Original: originals/turn2-01.png 1152×2048 RGB PNG (source oIWPBKDl5VCy0BhX.png). No mp4.
