@@ -295,6 +295,8 @@ OUTPUTS: dict[str, dict] = {
     },
     # #982: eight templates, eight plans (collection entry).
     # #1078: plaza default is general agent_plan (no_template_default + no_placeholder_quote + always_confirm).
+    # ask_allow_other matches #13 marketing-campaign-generator and #33 premium-website:
+    # every ask_user question keeps a free-text row and drops preselect / recommended marks.
     "web-product-visual-design": {
         "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
         "agent_plan": True,
@@ -303,6 +305,7 @@ OUTPUTS: dict[str, dict] = {
         "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
         "always_confirm": True,
         "confirm_ttl_s": 600,
+        "ask_allow_other": True,
         "names": ("web-product-visual-design", "Web 产品视觉设计", "Web产品视觉设计", "Web Product Visual Design"),
         "refs": "uploaded refs; pass every one",
     },

@@ -110,3 +110,50 @@ def test_instructions_two_stage_no_preselect_and_zero_hardcoding():
     # Zero forbidden hardcoding / model names / competitor mentions
     for banned in ("lovart", "uploaded file", "seedream", "nano-banana", "flux", "gpt-image", "taktflow"):
         assert banned not in low, f"forbidden token {banned!r} in instructions"
+
+
+def test_ask_allow_other_strips_preselect_on_every_question():
+    """Every web-product-visual-design ask_user question is open: allow_other and zero preselection."""
+    import json
+
+    from ComfyArt.api import bot_asks
+
+    assert skill_output.OUTPUTS[SID]["ask_allow_other"] is True
+    raw = {
+        "questions": [
+            {
+                "id": "pacing",
+                "prompt": "这轮先对齐到哪一步？",
+                "allow_other": False,
+                "defaults": ["boards"],
+                "options": [
+                    {"id": "boards", "label": "先出方向板（推荐）"},
+                    {"id": "finals", "label": "直接出落地页"},
+                ],
+            },
+            {
+                "id": "format",
+                "prompt": "交付物形态？",
+                "allow_other": False,
+                "options": [
+                    {"id": "landing", "label": "核心落地页"},
+                    {"id": "system", "label": "组件体系"},
+                ],
+            },
+            {
+                "id": "copy",
+                "prompt": "界面文案语言？",
+                "options": [
+                    {"id": "zh", "label": "中文 (Recommended)"},
+                    {"id": "en", "label": "英文"},
+                ],
+            },
+        ]
+    }
+    out = skill_output.strip_ask_preselect(raw, SID)
+    blob = json.dumps(out, ensure_ascii=False)
+    assert "推荐" not in blob and "Recommended" not in blob and "defaults" not in blob
+    assert all(q["allow_other"] is True for q in out["questions"])
+    assert all("preselect" not in q and "defaults" not in q for q in out["questions"])
+    spec = bot_asks.validate_spec(out)
+    assert all(q["allow_other"] is True and not q.get("defaults") for q in spec["questions"])
