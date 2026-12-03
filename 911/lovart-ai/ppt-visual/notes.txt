@@ -85,3 +85,86 @@ Saved files (under /workspace/design-911-ppt-visual/lovart/)
 - 04-turn1-bottom.png       (remaining Q3 options + Q4 + disabled Submit + Skip, credit 745)
 - 04b-turn1-mid.png         (Q2 D placeholder + Q3 title and options, disabled Submit, credit 745)
 - notes.txt
+
+## TURN 2
+Timestamp (Asia/Shanghai): 2026-12-04 07:53:15 CST
+Canvas URL: https://www.lovart.ai/canvas?projectId=2xuqusl9z1mo
+Account: Jingmeng Han (signed-in; not signed out / not switched)
+projectId: 2xuqusl9z1mo
+
+Exact submitted Q/A (verbatim)
+- Question 1 (`视觉风格方向选哪一种?`): selected A (`Neo Editorial Studio（推荐）`); D custom field left EMPTY
+- Question 2 (`配色基调?`): selected B (`午夜深蓝 + 钴蓝`); D custom field left EMPTY
+- Question 3 (`页数范围与页面构成?`): did NOT pick A/B/C; D custom textarea:
+  `仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图`
+- Question 4 (`核心参数对比页的数据怎么处理?`): selected A (`我用合理占位参数`); D custom field left EMPTY
+
+Submitted answers as later rendered in the chat card:
+Q: 视觉风格方向选哪一种?
+A: Neo Editorial Studio（推荐）
+Q: 配色基调?
+A: 午夜深蓝 + 钴蓝
+Q: 页数范围与页面构成?
+A: 仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图
+Q: 核心参数对比页的数据怎么处理?
+A: 我用合理占位参数
+
+Credits
+- Before (unanswered card / pre-submit): 745
+- After Turn 2 finished (Code ready / Switch to Agent Plus gate): 730
+- Delta: -15
+- Budget: <= 30 credits (from 745) — within budget
+
+Model label shown on screen
+- GPT Image Sunburst
+
+Verbatim user-facing Turn 2 reply text (in on-screen order; tool-trace labels included when shown in the chat; internal Thought bodies omitted)
+风格闸门已过：Neo Editorial Studio · midnight-cobalt。这一轮只做 16:9 封面主视觉定调，我先加载这套风格包的版式规则和共用运行壳。
+
+风格与配色已锁定：neo-editorial-studio · midnight-cobalt，本轮只出 1 页 16:9 封面（N01 版式）。先按流程读取生图提示词规范，同时准备封面所需的产品主图。
+
+风格已确认（neo-editorial-studio · midnight-cobalt， explicit-user-choice ）。封面需要一个产品主视觉，先生成右侧竖幅的声学硬件主图，比例对齐版式窗格。
+
+GPT Image Sunburst
+[generated image in chat, alt: AURA·K 声学柱产品主视觉]
+
+Reference analysis done
+
+封面主视觉已就位（产品形态与午夜钴蓝光影已登记为锚点）。现在把这一页 N01 封面的完整设计交给搭建环节。
+
+Code ready
+Switch to Agent Plus
+Better quality for web design. Switch now to keep the same credit cost as Agent mode, for a limited time.
+Switch and continue
+
+Follow-up card / gate
+- New follow-up question card: no
+- `Code ready` / `Switch to Agent Plus` gate: YES — appeared after the user-facing line “封面主视觉已就位…交给搭建环节。”
+- Banner copy: “Better quality for web design. Switch now to keep the same credit cost as Agent mode, for a limited time.”
+- Visible button: “Switch and continue” (NOT clicked)
+- Also visible (not clicked): “Upgrade to unlock Image 2.6 unlimited gens.”
+
+Generated original(s)
+- Count: 1
+- Artifact ID: guG9qSk9uDHA1odj
+- Full-res URL (resize query stripped): https://a.lovart.ai/artifacts/agent/guG9qSk9uDHA1odj.png
+  (on-page src had `?x-oss-process=image/resize,w_2048,m_lfit/format,webp` / `w_512`; downloaded without the query)
+- Saved path: /workspace/design-911-ppt-visual/lovart/originals/turn2-01.png
+- Pixel dimensions: 1536 × 2048 (PNG, RGB)
+- File size: 3242866 bytes (3,242,866)
+- Placed on canvas (Page 1) and in the Reference panel; chat thumbnail also shown
+
+HARD STOP confirmation
+- Clicked Submit ONCE only, then waited until streaming/image generation finished and the turn stopped at the `Code ready` / `Switch to Agent Plus` gate.
+- DID NOT click “Switch to Agent Plus”, “Switch and continue”, “Upgrade”, “Regenerate”, “Edit”, “Upscale”, or any second Submit / Skip / Next.
+- Did not sign out or switch accounts.
+- Canvas left open at https://www.lovart.ai/canvas?projectId=2xuqusl9z1mo
+- Ending credits: 730 (delta -15).
+
+New files (under /workspace/design-911-ppt-visual/lovart/)
+- 05-turn2-selected.png     (pre-submit: Q3 D custom text + Q4 A selected + enabled Submit + credit 745)
+- 07-turn2-chat-top.png     (submitted Q/A + top of Turn 2 reply + credit 730)
+- 08-turn2-chat-bottom.png  (bottom of Turn 2 reply, GPT Image Sunburst thumb, Code ready / Agent Plus banner + credit 730)
+- 06-turn2-canvas.png       (full canvas with generated cover hero at 50% zoom so the 3:4 image fits; official “Zoom to fit” was 70% and overflowed vertically; credit 730)
+- originals/turn2-01.png    (full-res original 1536×2048)
+- notes.txt                 (this TURN 2 section appended)
