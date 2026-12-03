@@ -108,3 +108,43 @@ Q2. 制作节奏怎么安排？
 
 ## Verbatim published Turn 2 reply
 See turn2-reply.txt (full text also in the parent report).
+
+## Turn 3 — static wordmark still (2026-12-03 19:55–20:02 Asia/Shanghai)
+Same canvas: https://www.lovart.ai/canvas?projectId=2xs7x8qo1kw0
+Credits: 987 → 972 (15 spent, under the ≤25 cap). No Upgrade / Agent Plus / video / second paid step.
+Locked answers submitted once (see 09-turn3-answers-before-submit.png):
+- Q1 = B 字标＋声波同心环符号
+- Q2 = A 先出字标静帧，确认后再做动效
+(Q2-B 字标＋5 秒动效一次做完 was not selected.)
+
+Composer banner “Upgrade to unlock Image 2.6 unlimited gens.” was dismissed with X only before Submit. No image-search dialog.
+
+### Generated still (one image only, no video)
+- Visible title: AURA·K 冷银字标定帧参考
+- Model: GPT Image Sunburst
+- Artifact: https://a.lovart.ai/artifacts/agent/VNHUQiGbbkA9PGmV.png
+- Local original: originals/turn3-01.png
+- Pixels: 2048 × 1152, 8-bit RGBA PNG (exactly 16:9), 2,796,728 bytes
+- Look: cold-silver geometric sans “AURA·K” on deep charcoal, wide letter-spacing, thin strokes; the interpunct「·」sits inside one ultra-thin concentric ring; volumetric top light and a faint floor reflection; no tagline, no watermark.
+
+### Verbatim Turn 3 published reply
+字标静帧已出：
+
+按方向 B 落的：全大写几何无衬线、细笔画、宽字距，「·」外圈一道极细同心声波环；冷银拉丝金属 + 深炭黑暗房 + 磨砂地面弱倒影，画面只有 AURA·K 一行字，无标语无水印。
+
+这一版会直接作为 5 秒动效落版的保真基准——字形、字距、声波环结构、底色和金属光影方向都会被锁死，动效只在它之上做构建与消散。
+
+### Follow-up confirmation card (UNANSWERED — frozen here)
+Prompt: 这版字标可以定稿吗？
+- A 就按这版做 5 秒动效
+- B 微调后再做动效
+- C 换个方向重出一版
+- D 其它，请直接说明...
+Footer: Skip (enabled, not clicked) + Submit (disabled, not clicked).
+
+### Additional files
+- 09-turn3-answers-before-submit.png
+- 10-turn3-canvas.png
+- 11-turn3-chat-top.png / 11-turn3-chat-mid.png / 11-turn3-chat-mid2.png / 11-turn3-chat-mid3.png / 11-turn3-chat-bottom.png
+- originals/turn3-01.png
+- turn3-reply.txt (full thought transcript + card copy)
