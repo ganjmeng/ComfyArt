@@ -25,9 +25,9 @@ from test_skill_param_guard_e2e_956_957 import _bind_open_project
 
 
 async def open_ratio_skill(p, app_url, lang, sid, sockets, text, reference=None):
-    """Official actual app flow, supporting BOTH text and textarea skill notes.
-    The older911 helper assumes textarea and its fixed skill-label map lacks
-    these three typed skills; do not alter that unrelated shared fixture."""
+    """Official actual app flow: legacy skill-run-dialog *or* plaza-direct composer chip.
+    The older911 helper assumes a dialog and a fixed skill-label map; do not alter that
+    unrelated shared fixture."""
     browser = await p.chromium.launch()
     try:
         ctx = await browser.new_context(viewport={'width':1280,'height':900}, locale='zh-CN' if lang=='zh' else 'en-US')
@@ -41,11 +41,19 @@ async def open_ratio_skill(p, app_url, lang, sid, sockets, text, reference=None)
         await tile.scroll_into_view_if_needed(); await tile.hover()
         await tile.get_by_test_id('skills-card-try').click()
         dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
-        await dlg.wait_for(timeout=15000)
-        if reference:
-            await dlg.locator('input[type=file]').first.set_input_files(str(reference))
-        await dlg.locator('textarea, input[data-type="text"]').first.fill(text)
-        await dlg.get_by_test_id('skill-run-go').click()
+        chip = pg.get_by_test_id('composer-skill-chip')
+        # plazaComposerDefault skips the run dialog and lands on the composer chip.
+        await dlg.or_(chip).first.wait_for(timeout=20000)
+        if await dlg.count():
+            if reference:
+                await dlg.locator('input[type=file]').first.set_input_files(str(reference))
+            await dlg.locator('textarea, input[data-type="text"]').first.fill(text)
+            await dlg.get_by_test_id('skill-run-go').click()
+        else:
+            await pg.locator('.ca-composer__input').wait_for(timeout=20000)
+            if reference:
+                await pg.locator('.ca-composer input[type=file]').first.set_input_files(str(reference))
+            await pg.locator('.ca-composer__input').fill(text)
         await pg.locator('.ca-composer__input').wait_for(timeout=20000)
         await pg.get_by_test_id('composer-skill-chip').wait_for(timeout=15000)
         await pg.locator('.ca-composer__mode[data-agent="local-llm"]').wait_for(timeout=20000)
@@ -113,7 +121,7 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
     monkeypatch.setattr(ce, 'RESULT', _png(output['width'], output['height']))
     if rollback:
         real = so.user_ratio
-        monkeypatch.setattr(so, 'user_ratio', lambda skill, value: None if skill in so.TYPE_OUTPUTS_982 else real(skill, value))
+        monkeypatch.setattr(so, 'user_ratio', lambda skill, value: None if skill in so.TYPE_OUTPUTS_982 or skill == sid else real(skill, value))
     _, state = local_agent
     state['respond'] = script(state, sid)
     out = Path(os.environ['CA994_SHOTS']) if os.environ.get('CA994_SHOTS') else None
@@ -186,7 +194,7 @@ async def test_fullapp_994_explicit_refusal_no_silent_submit(
         # identity/no-op again. SAME DOM assertion below must turn red.
         monkeypatch.setattr(llm, 'ratio_refusal_display', lambda text, lang: None)
     _, state = local_agent
-    state['respond'] = script(state, 'web-product-visual-design', model=model, refusal=True)
+    state['respond'] = script(state, 'ppt-visual', model=model, refusal=True)
     if unsupported_schema:
         text = ('请用1:2，模型google/nano-banana-2.1/text-to-image；不要将上传图作为参考图。' if lang=='zh' else
                 'Use 1:2 with google/nano-banana-2.1/text-to-image; do not use the uploaded image as a reference.')
@@ -199,7 +207,7 @@ async def test_fullapp_994_explicit_refusal_no_silent_submit(
     assert expected
     out = Path(os.environ['CA994_SHOTS']) if os.environ.get('CA994_SHOTS') else None
     async with async_playwright() as p:
-        browser, pg = await open_ratio_skill(p, app_url, lang, 'web-product-visual-design', ws_forward, text, SUBJECT)
+        browser, pg = await open_ratio_skill(p, app_url, lang, 'ppt-visual', ws_forward, text, SUBJECT)
         try:
             responses = []
             async def record_response(response):
