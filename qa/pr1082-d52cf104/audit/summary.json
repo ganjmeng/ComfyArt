@@ -1,0 +1,36 @@
+{
+  "port": 8994,
+  "server_pid": 3603569,
+  "balance_before": 10.933708,
+  "locked_prompt": "请基于这三张参考图完成电商三图换人：图1作为摄影姿态与场景光影参考，图2作为目标模特面部与发型参考，图3作为实拍穿搭服装参考。请保持图1的站姿、构图、墙面背景与斜向阳光阴影完全不变，仅将人物替换为图2的模特、服装替换为图3的米白亚麻西装外套与浅卡其百褶长裤套装，生成一张高质感电商时尚大片，画面保持纯视觉、不要添加任何文字或水印。",
+  "entry_check": {
+    "url": "http://127.0.0.1:8994/comfyart/?project=c83321fb",
+    "legacy_dialog_count": 0,
+    "preset_count": 0,
+    "has_skill_chip": true
+  },
+  "quote_found": true,
+  "ask_found": false,
+  "originals": [
+    {
+      "name": "ws_569d7bc3003c_0.png",
+      "width": 1792,
+      "height": 2400,
+      "bytes": 6282003
+    },
+    {
+      "name": "ws_21ab8ba8e81c_0.png",
+      "width": 1792,
+      "height": 2400,
+      "bytes": 6242879
+    }
+  ],
+  "balance_after": 10.755508,
+  "delta_usd": 0.0,
+  "final_chat_id": "be9910e9e40d47948ffbaafb99b5c11f",
+  "quote_credits": 6,
+  "turn1_done": false,
+  "balance_initial": 10.933708,
+  "skill_run_delta_usd": 0.0594,
+  "total_delta_usd": 0.1782
+}

@@ -1,0 +1,39 @@
+{
+ "runs": {
+  "569d7bc3003c48229885d67ab88cd2b5": {
+   "task_id": "569d7bc3003c48229885d67ab88cd2b5",
+   "provider": "wavespeed",
+   "model": "google/nano-banana-2.1/edit",
+   "feature": "image_edit",
+   "quoted_usd": 0.0594,
+   "submitted_at": 1796302436.0100715,
+   "status": "completed",
+   "generation_succeeded": true,
+   "outputs": 1,
+   "finished_at": 1796302491.529289
+  },
+  "2c0c534ab9994635812d55d022953439": {
+   "task_id": "2c0c534ab9994635812d55d022953439",
+   "provider": "wavespeed",
+   "model": "google/nano-banana-2.1/edit",
+   "feature": "image_edit",
+   "quoted_usd": 0.0594,
+   "submitted_at": 1796302515.9308405,
+   "status": "submitted",
+   "generation_succeeded": null
+  },
+  "21ab8ba8e81c476f894af6bb16f35961": {
+   "task_id": "21ab8ba8e81c476f894af6bb16f35961",
+   "provider": "wavespeed",
+   "model": "google/nano-banana-2.1/edit",
+   "feature": "image_edit",
+   "quoted_usd": 0.0594,
+   "submitted_at": 1796302649.7911124,
+   "status": "completed",
+   "generation_succeeded": true,
+   "outputs": 1,
+   "finished_at": 1796302705.1132615
+  }
+ },
+ "failures": []
+}
