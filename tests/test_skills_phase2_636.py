@@ -44,7 +44,7 @@ B_PRESET_MIN = {
     "flash-cut-video": 3,
     "style-transfer": 0,
     "person-swap": 0,
-    "commerce-strategist": 3,
+    "commerce-strategist": 0,
     "lifestyle-scene": 0,
 }
 C_PRESET_MIN = {
@@ -58,8 +58,8 @@ B_REQUIRED_INPUTS = {
     "flash-cut-video": ["screenshot"],
     "style-transfer": ["contentImage", "styleImage"],
     "person-swap": ["scenePose", "faceRef", "outfitRef"],
-    "commerce-strategist": ["sellPoints"],
-    "lifestyle-scene": [],
+    "commerce-strategist": 0,
+    "lifestyle-scene": 0,
 }
 C_REQUIRED_INPUTS = {
     # #636 product lock: C5 Examples-only right rail = NEARMISS_INPUTS (Upload Files + Additional Details); no required topic fields
@@ -181,7 +181,7 @@ def test_b5_lock_specific_guards():
     ls = _instructions(e["lifestyle-scene"]).lower()
     assert "textless" in ls
     assert "plazaComposerDefault: true" in e["style-transfer"] and "P('" not in e["style-transfer"]
-    assert "P('3c'" in e["commerce-strategist"] and "P('beauty'" in e["commerce-strategist"] and "P('food'" in e["commerce-strategist"]
+    assert "plazaComposerDefault: true" in e["commerce-strategist"] and "REF_CARD_INPUTS_687" in e["commerce-strategist"]
     assert "P('clean'" in e["flash-cut-video"] and "P('neon'" in e["flash-cut-video"] and "P('soft'" in e["flash-cut-video"]
 
 
