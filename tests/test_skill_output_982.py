@@ -92,7 +92,7 @@ CRT = {"crt-interface"}
 VIDEO = {
     "anim-2d", "animated-poster", "logo-animation",
 }
-FOLLOW_REF = {"person-swap"}
+FOLLOW_REF = set()
 MULTI_ASSET = {"creator-identity", "live-promo-decor"}
 TYPED = (SQUARE_1024 | TAOBAO | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS | PHONE
          | CRT | VIDEO | FOLLOW_REF | MULTI_ASSET)
@@ -171,7 +171,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "motion-poster-generator", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "cover-design-director", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "motion-poster-generator", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "cover-design-director", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video", "motion-poster-generator"}
@@ -406,11 +406,16 @@ def test_follow_ref_skills_take_image_1_size(sid, fallback):
     assert (got["width"], got["height"], got["ratio"]) == (1536, 2048, "3:4")
     assert got["size_lock"] is True
     bare = apply_generate({"skill": sid, "prompt": "x"}, sid)
-    assert (bare["width"], bare["height"], bare["ratio"]) == fallback
-    hint = run_hint(sid)
-    assert "image 1" in hint
     if sid == "person-swap":
-        assert "exactly 3 separate images" in hint
+        assert "width" not in bare and "height" not in bare
+    else:
+        assert (bare["width"], bare["height"], bare["ratio"]) == fallback
+    hint = run_hint(sid)
+    if sid == "person-swap":
+        assert "exactly 3 separate images" not in hint
+        assert "skill='person-swap'" in hint
+    else:
+        assert "image 1" in hint
 
 
 def test_pixels_for_ratio_uses_provider_2k_output():
