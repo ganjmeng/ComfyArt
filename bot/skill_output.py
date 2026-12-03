@@ -203,14 +203,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "yingzao": _out(1536, 2048, "3:4", 1,
         ("yingzao", "营造·在地编辑海报", "Yingzao Local Editorial Poster"),
         refs="photo (image 1); no invented architecture"),
-    # --- multi-ratio packs (3 calls, 1 image each) ---
-    # PROVISIONAL 982: pack pending visual review; current 16:9+4:5+9:16.
-    "marketing-campaign-generator": _out(2048, 1152, "16:9", 3,
-        ("marketing-campaign-generator", "营销活动生成器", "Marketing Campaign Generator"),
-        refs="brand/product refs, same on every call",
-        calls=[_call(2048, 1152, "16:9", "hero KV 16:9"),
-               _call(1638, 2048, "4:5", "display 4:5"),
-               _call(1152, 2048, "9:16", "social 9:16")]),
     # --- 4:3 ---
     "crt-interface": _out(2048, 1536, "4:3", 1,
         ("crt-interface", "CRT 复古界面", "CRT Retro Interface"),
@@ -392,6 +384,20 @@ OUTPUTS: dict[str, dict] = {
         "names": ("product-tvc-advertisement-generator", "产品广告片", "Product TVC Advertisement",
                   "Product Commercial", "电商产品图", "E-commerce Product Images"),
     },
+    # #1073 (#911 #13): agent-planned platform-native marketing campaign workflow
+    # (Turn 1 0-cost intake -> Turn 2 product truth anchor + review -> Turn 3 differentiated direction boards + pick -> Turn 4 production).
+    "marketing-campaign-generator": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "refs": "brand/product refs, same on every call",
+        "names": ("marketing-campaign-generator", "营销活动生成器", "营销战役生成器", "Marketing Campaign Generator"),
+    },
     # #1070 (#911 #12): agent-planned Screenshot -> Flash-Cut Video workflow
     # (STEP 0 strict 16:9 frame gate -> Stage 1 4 experimental style stills + mandatory pick -> Stage 2 flash-cut clips).
     "flash-cut-video": {
@@ -471,7 +477,6 @@ OUTPUTS.update(TYPE_OUTPUTS_982)
 # has a deterministic default, but run_hint and the skill read say so.
 PROVISIONAL_982: dict[str, str] = {
     "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
-    "marketing-campaign-generator": "pack pending visual review; current 16:9+4:5+9:16",
     "ppt-visual": "page count pending visual review; current 3",
     "product-website": "page count pending visual review; current 3",
     "premium-website": "page count pending visual review; current 2",
