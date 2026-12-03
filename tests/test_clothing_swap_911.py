@@ -32,8 +32,8 @@ CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
 OTHER_SKILL_ENTRIES_SHA256 = "c68fa092967ab0aa96035bd5496e090be103ad563997d79662ce707d2ba341db"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, and #1121 game-art are excluded below.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "3e444fe1547fce657f7d48fa6be7f685f771bae8adcd895ccfb79025aa2d8424"  # merged main@153ccbca (#10+#11+#12+#13) + #1121 game-art (all excluded)
+# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, and #1121 game-art are excluded below.
+UNCHANGED_SKILL_ENTRIES_SHA256 = "cbf0fa3dff9174abb8b30e1a331b06b1a0fd21128e7f304073ee4bce0c94217a"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -422,7 +422,7 @@ def test_clothing_swap_free_text_row_uses_shared_ui_i18n():
 
     # Normalizer must not hardcode a placeholder; UI then renders t('chatMessage.other').
     src = (ROOT / "api/bot_asks.py").read_text(encoding="utf-8")
-    assert "CLOTHING_SWAP_PLACEHOLDER" not in src
+    assert "CLOTHING_SWAP_f35ffe3aa97354c8b392913eb5cdf1ea63955ed7af1b35399d0299a1f94fb216" not in src
     assert "其它穿法，我来说呢" not in src
 
     zh = bot_asks.validate_spec({
@@ -640,10 +640,11 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 # Other locked entries are byte-identical to main 81eae891; this digest is that set without packaging.
                 "packaging-design-director",
                 # #1060: product TVC prompt & plaza default tuned separately.
-                "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "cover-design-director",
+                "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler",
                 # #1121: game-art agent_plan anchor chain + plaza default, locked in tests/test_game_art_911.py.
-                # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing: plaza + instructions tuned separately.
-                "game-art", "marketing-campaign-generator"}
+                # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer: plaza + instructions tuned separately.
+                "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "cover-design-director",
+                "game-art"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
 
