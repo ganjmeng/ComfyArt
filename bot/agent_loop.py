@@ -176,6 +176,24 @@ def current_skill_from_messages(messages: list) -> str:
     return ""
 
 
+def current_skill_from_chat(chat_id: str) -> str:
+    """#1072 / #1067: skill loaded on this chat (composer chip or start line).
+
+    Follow-up turns often have no re-attached skill chip, and replayed history
+    uses display text (no "Use the ComfyArt skill …" line). The chat session
+    still has the chip on the earlier user message; reuse the same lookup
+    ask_user already uses (`context_from_chat` + `resolve`).
+    """
+    if not chat_id:
+        return ""
+    try:
+        from ..api.skill_param_guard import context_from_chat
+        from .skill_output import resolve
+        return resolve(context_from_chat(chat_id).skill) or ""
+    except Exception:  # noqa: BLE001 — lookup must never break a turn
+        return ""
+
+
 def current_preset_from_messages(messages: list) -> str:
     """#979: the template the skill run was started from, from the Output-lock line the
     client already received. No template / no lock → '' (the skill's default template)."""
@@ -800,7 +818,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                              state=ctx.state(messages))
             store.acquire_lease(run_id, lease_owner, policy["lease_s"])
     ctx.messages = messages
-    ctx.current_skill = ctx.current_skill or current_skill_from_messages(messages)
+    ctx.current_skill = (ctx.current_skill or current_skill_from_messages(messages)
+                             or current_skill_from_chat(getattr(turn, "chat_id", "") or ""))
     ctx.current_preset = ctx.current_preset or current_preset_from_messages(messages)
     ctx.pricer = getattr(provider, "_price_call", None)
     ctx.confirmer = getattr(provider, "_confirm_paid_over_quote", None)

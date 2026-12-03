@@ -216,9 +216,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "motion-poster-generator": _out(1536, 2048, "3:4", 1,
         ("motion-poster-generator", "动态海报", "Motion Poster"),
         refs="source_image (the static artwork)", media="video"),
-    "flash-cut-video": _out(2048, 1152, "16:9", 1,
-        ("flash-cut-video", "截图闪剪视频", "Screenshot Flash-Cut Video"),
-        refs="landscape 16:9 screenshot", media="video"),
     # PROVISIONAL 982: still ratio pending visual review; current 16:9.
     "anim-2d": _out(2048, 1152, "16:9", 1,
         ("anim-2d", "2D动画转换器", "2D Animation Converter"),
@@ -390,6 +387,20 @@ OUTPUTS: dict[str, dict] = {
         "media": "video",
         "names": ("product-tvc-advertisement-generator", "产品广告片", "Product TVC Advertisement",
                   "Product Commercial", "电商产品图", "E-commerce Product Images"),
+    },
+    # #1070 (#911 #12): agent-planned Screenshot -> Flash-Cut Video workflow
+    # (STEP 0 strict 16:9 frame gate -> Stage 1 4 experimental style stills + mandatory pick -> Stage 2 flash-cut clips).
+    "flash-cut-video": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "landscape 16:9 screenshot",
+        "media": "video",
+        "names": ("flash-cut-video", "截图闪剪视频", "Screenshot → Flash-Cut Video", "Screenshot Flash-Cut Video"),
     },
     # #1068: rednote-cover-maker uses two-turn 0-cost gates (ratio/hook -> visual direction)
     # and confirmed agent_plan generation with no hardcoded 3-call multi-ratio pack or model pin.
