@@ -85,11 +85,11 @@ async def test_commerce_strategist_dialog_to_agent_and_social_ugc(app_url):  # n
         await pg.get_by_test_id("skill-run-go").click()
         await pg.wait_for_url(re.compile(r"[?&]skill=commerce-strategist"), timeout=10_000)
         assert "mode=agent" in pg.url
-        # Back home → social Fashion UGC presets regression
+        # Back home → Examples-only dialog skill regression (#1069: rednote-cover-maker moved to plazaComposerDefault)
         await pg.goto(app_url + "?view=skills")
-        await pg.locator('[data-testid="skills-wall-card"][data-skill="rednote-cover-maker"]').click()
+        await pg.locator('[data-testid="skills-wall-card"][data-skill="photo-split-poster"]').click()
         await dlg.wait_for()
-        assert await dlg.get_attribute("data-skill") == "rednote-cover-maker"
+        assert await dlg.get_attribute("data-skill") == "photo-split-poster"
         # #636 product lock: Examples-only (presets lack media) → no 「当前模板」 select
         assert await pg.get_by_test_id("skill-run-preset-select").count() == 0
         assert await pg.get_by_test_id("skill-run-current").count() == 0
