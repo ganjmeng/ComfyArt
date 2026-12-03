@@ -70,3 +70,41 @@ Skill modal / description also states default duration is 8 seconds, while the b
 - No 04-image-search-*.png (dialog did not appear)
 
 Stopped after the unanswered Question card. No paid generation.
+
+#38 logo-animation — Lovart.ai Turn 2 (wordmark plan only, no generation)
+Executed: 2026-12-03 16:40–16:46 Asia/Shanghai
+Project (unchanged): https://www.lovart.ai/canvas?projectId=2xs7x8qo1kw0
+Project title: AURA·K 极简声学耳机 5 秒 LOGO 动画
+Credits: 987 → 987 (zero spent). Cap ≤25 observed. No Upgrade / Agent Plus / video / second paid step.
+No image-search dialog (no 06b-image-search.png). No paid-credit confirmation card.
+No static wordmark / storyboard still / canvas image was generated, so no originals/turn2-*.png.
+Stopped on the unanswered Turn 2 Question card (1 of 2). Did NOT click Skip, Submit, Confirm, Generate, or any video button.
+
+## Turn 2 answers submitted (locked)
+Q1 B — 先帮我设计一版字标
+Q2 A — 只有 AURA·K 字标
+Q3 C — 静音版
+Composer Image 2.6 upgrade banner was dismissed with X only (never Upgrade). No Limited-offer modal.
+
+## Follow-up Question card (UNANSWERED — do not submit)
+Header: Question · 1 of 2. Submit disabled until a selection. Skip enabled, not clicked.
+Q1. AURA·K 字标走哪个方向？
+- A  A 纯字标（几何无衬线大写）
+- B  B 字标＋声波同心环符号
+- C  C 断笔字标
+- D  placeholder: 其它（描述你想要的字标感觉）...
+Q2. 制作节奏怎么安排？
+- A  先出字标静帧，确认后再做动效
+- B  字标＋5 秒动效一次做完
+- C  placeholder: 其它，请直接输入...
+
+## Files
+- 06-turn2-answers-before-submit.png (1920×749) — stitched full Question card showing Q1-B, Q2-A, Q3-C and Submit, credits 987, taken immediately before the single Submit click
+- 07-turn2-canvas.png (1920×1072) — full canvas after Turn 2; empty artboard, header credits 987, plan ending + unanswered follow-up card
+- 08-turn2-chat-top.png through 08-turn2-chat-mid.png … mid6.png and 08-turn2-chat-bottom.png (all 1920×1072) — scrolled so every word of the Turn 2 reply and every follow-up option is visible
+- No 06b-image-search.png
+- No originals/turn2-*.png (nothing generated)
+- turn2-reply.txt — verbatim published Turn 2 assistant text + follow-up card
+
+## Verbatim published Turn 2 reply
+See turn2-reply.txt (full text also in the parent report).
