@@ -1,0 +1,49 @@
+[07:33:19] Opening plaza (zh & en)...
+[07:33:34] Submitted Turn 1 SOLA Hearth prompt...
+[07:33:34] waiting... streaming=False seen_streaming=False kind=None
+[07:33:44] Turn 1 card kind=ask preselected=[] otherInputs=4
+[07:33:44] Question buckets (4):
+[07:33:44]   Q1: [0]A 柴火炭烤海鲜 // [1]B 手工酸种面包与自然酒 // [2]C 安福路街角小酒馆氛围 // [3]D 主厨与开放式厨房
+[07:33:44]   Q2: [4]A 炭火暗调·高级餐厅 // [5]B 地中海白昼·明亮清爽 // [6]C 黄昏暖调·微醺感 // [7]D 胶片质感·纪实随性
+[07:33:44]   Q3: [8]A 在线订座按钮 // [9]B 季节菜单入口 // [10]C 地址与营业时间 // [11]D 品牌标语与简介 // [12]E 自然酒单入口
+[07:33:44]   Q4: [13]A 中文为主 // [14]B 英文为主 // [15]C 中英并置
+[07:33:46] Turn 1 selected: [(1, 'A | 柴火炭烤海鲜 | 以炭火烤炉、整条烤鱼与海鲜拼盘为主角'), (2, 'A | 炭火暗调·高级餐厅 | 深色背景、暖橙火光、克制的留白'), (3, 'A | 在线订座按钮 | 首屏主 CTA：立即订座'), (4, 'A | 中文为主 | 如「炭火 · 海 · 自然酒」')]
+[07:33:46] Clicked: 提交
+↵
+[07:33:52] Turn 2 card kind=ask preselected=[] otherInputs=2
+[07:33:52] Question buckets (2):
+[07:33:52]   Q1: [0]A 仅按钮，不写规则 // [1]B 写营业时段与提前订座提示 // [2]C 写团体/包场说明
+[07:33:52]   Q2: [3]A 首屏不放菜单 // [4]B 一行当季菜单提示 // [5]C 季节菜单入口条
+[07:33:53] Turn 2 selected: [(1, 'A | 仅按钮，不写规则 | 首屏只放「立即订座」按钮，不写具体规则'), (2, 'A | 首屏不放菜单 | 首屏不出现菜单，季节菜单单独成页')]
+[07:33:54] Clicked: 提交
+↵
+[07:33:57] waiting... streaming=True seen_streaming=True kind=None
+[07:34:12] waiting... streaming=True seen_streaming=True kind=quote
+[07:34:27] waiting... streaming=True seen_streaming=True kind=quote
+[07:34:42] waiting... streaming=True seen_streaming=True kind=quote
+[07:34:57] waiting... streaming=True seen_streaming=True kind=quote
+[07:35:12] waiting... streaming=True seen_streaming=True kind=quote
+[07:35:27] waiting... streaming=True seen_streaming=True kind=quote
+[07:35:42] waiting... streaming=True seen_streaming=True kind=quote
+[07:35:58] waiting... streaming=True seen_streaming=True kind=quote
+[07:36:13] waiting... streaming=True seen_streaming=True kind=quote
+[07:36:28] Turn 3 card kind=quote preselected=None otherInputs=None
+[07:36:28] Quote card text:
+确认费用
+
+这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？
+
+SOLA Hearth 官网首屏主视觉（16:9，炭火暗调·炭烤海鲜） · Auto · GPT Image 2.6 Flare（海报/带字）
+9 积分
+总价
+9 积分
+取消
+继续生成
+[07:36:28] Clicked: 继续生成
+[07:36:33] Clicked 继续生成 ONCE! Waiting for single 16:9 hero image...
+[07:36:33] waiting... streaming=True seen_streaming=True kind=None
+[07:36:48] waiting... streaming=True seen_streaming=True kind=None
+[07:37:03] waiting... streaming=True seen_streaming=True kind=None
+[07:37:18] waiting... streaming=True seen_streaming=True kind=None
+[07:37:29] ALL DONE CLEANLY! Single 16:9 hero generated and stopped.
+[07:37:29] Browser closed cleanly.
