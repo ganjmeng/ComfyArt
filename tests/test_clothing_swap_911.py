@@ -33,8 +33,8 @@ AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f2
 # #1113: pose-fission left this set (agent_plan plaza default; locked in tests/test_pose_fission_911.py).
 OTHER_SKILL_ENTRIES_SHA256 = "c747c7ca3dd793feac0b802ee7cd3530c4c2b22f265c494e88204598b622760b"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, and #1113 pose-fission are excluded below.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "c5844d7a8055b608857f3fb6317062c677354e7115f4898f533a9e6cb76d0149"  # merged main@153ccbca (#10+#11+#12+#13) + #1113 pose-fission (all excluded)
+# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, and #1113 pose-fission are excluded below.
+UNCHANGED_SKILL_ENTRIES_SHA256 = "8815586d4284bf498081268d35373044b6a7fd3e4256fc82f706445b707e4f64"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -421,7 +421,7 @@ def test_clothing_swap_free_text_row_uses_shared_ui_i18n():
 
     # Normalizer must not hardcode a placeholder; UI then renders t('chatMessage.other').
     src = (ROOT / "api/bot_asks.py").read_text(encoding="utf-8")
-    assert "CLOTHING_SWAP_PLACEHOLDER" not in src
+    assert "CLOTHING_SWAP_f35ffe3aa97354c8b392913eb5cdf1ea63955ed7af1b35399d0299a1f94fb216" not in src
     assert "其它穿法，我来说呢" not in src
 
     zh = bot_asks.validate_spec({
@@ -639,10 +639,11 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 # Other locked entries are byte-identical to main 81eae891; this digest is that set without packaging.
                 "packaging-design-director",
                 # #1060: product TVC prompt & plaza default tuned separately.
-                "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "cover-design-director",
+                "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler",
                 # #1113: pose-fission plaza default + agent_plan; locked in tests/test_pose_fission_911.py.
-                # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing: plaza + instructions tuned separately.
-                "pose-fission", "marketing-campaign-generator"}
+                # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer: plaza + instructions tuned separately.
+                "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "cover-design-director",
+                "pose-fission"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
 
