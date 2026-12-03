@@ -510,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "4407e6a79f747bbb386d5d6568009ccbc626ba35fe69c622f48b5f4086380def",  # merged main@153ccbca (#13 marketing) + #1093 logo-abstract agent_plan
+    "bot/skill_output.py": "50f1e7d1aa85018fca4dae856cf00b02636b60a4aef905ee63fda15443496d11",  # main@083025a0 style-transfer + #1093 logo-abstract agent_plan
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
 }
@@ -615,8 +615,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "f97e7150ae14273f9437a75260f56c95d43c488e08ac55f7ece4527b1460bb61",  # main@0d342359 + #1073 marketing + #1072 flash-cut locales
-    "src/locales/en.json": "86ca0464c940686d3fb5ceb1a5bf8e84c26322a12f4fb150793736fd5f8ebd1d",  # main@0d342359 + #1073 marketing + #1072 flash-cut locales
+    "src/locales/zh.json": "86a65c4f48b57a7303b6d0666cf1fd9f201f3a69e3063fcf3a49adf04453410b",
+    "src/locales/en.json": "78086bcfcfdf2bb76298dba384e098c6fdba728d6a7f5b69396d274ca1902e51",
 }
 
 
