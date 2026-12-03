@@ -43,7 +43,7 @@ C_CATEGORY = {
 B_PRESET_MIN = {
     "flash-cut-video": 3,
     "style-transfer": 0,
-    "person-swap": 3,
+    "person-swap": 0,
     "commerce-strategist": 0,
     "lifestyle-scene": 3,
 }

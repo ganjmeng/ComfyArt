@@ -1779,7 +1779,7 @@
   "skills.fabricCollage": "Fabric Collage",
   "skills.desc.flash-cut-video": "Turn one 16:9 frame into 4 experimental style stills, then animate your pick into flash-cut clips",
   "skills.desc.style-transfer": "Analyze, transfer, and control reference styles",
-  "skills.desc.person-swap": "Keep pose/scene; swap person and outfit from three refs",
+  "skills.desc.person-swap": "3-image person & outfit swap: lock scene/pose from ref 1, model identity from ref 2, and outfit from ref 3 in one editorial still",
   "skills.desc.commerce-strategist": "Selling points into a confirmed visual strategy",
   "skills.desc.lifestyle-scene": "Textless immersive lifestyle scenes with the product",
   "skills.desc.naive-illustration": "Giant-object vs tiny-person naive illustration",
