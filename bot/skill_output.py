@@ -225,9 +225,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("logo-animation", "LOGO动画视频", "Logo Animation Video"),
         refs="logo image (image 1)", media="video"),
     # --- follow-ref (server reads image 1; see FOLLOW_REF_SIZES) ---
-    "style-transfer": _out(1024, 1024, "1:1", 1,
-        ("style-transfer", "自适应风格迁移导演", "Adaptive Style Transfer Director"),
-        refs="content image first, style image second"),
     "person-swap": _out(1536, 2048, "3:4", 3,
         ("person-swap", "电商三图换人", "E-commerce 3-Image Person Swap"),
         refs="scene/pose first, then face and outfit"),
@@ -297,6 +294,19 @@ OUTPUTS: dict[str, dict] = {
         "names": ("logo-material-explorer", "标志材质探索器", "徽标材质探索器", "Logo Material Explorer"),
     },
     # #982: eight templates, eight plans (collection entry).
+    # #1075: plaza default is general agent_plan (no_template_default + no_placeholder_quote + always_confirm);
+    # default follows ref orientation/ratio via FOLLOW_REF_SIZES, or explicit user ratio via USER_RATIOS / ratio_pixels.
+    "style-transfer": {
+        "width": 1024, "height": 1024, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("style-transfer", "自适应风格迁移导演", "Adaptive Style Transfer Director"),
+        "refs": "style reference image (and optional content image)",
+    },
     # #1054: no template selected is the plaza default path (agent_plan + no_placeholder_quote + always_confirm).
     "character-sheet-design": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
@@ -754,6 +764,7 @@ TYPED_USER_RATIOS_994 = {
 }
 for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["style-transfer"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
