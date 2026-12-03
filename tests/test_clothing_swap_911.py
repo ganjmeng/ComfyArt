@@ -32,7 +32,8 @@ CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
 OTHER_SKILL_ENTRIES_SHA256 = "ee0b48810e35d62037849fec27c3a4a4072664174df900cd3d960285020c230c"  # #1102: ai-model excluded
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "44ef360f62de65b123c41625062c11f1490f191ce86e8647ae1fc03a179762f1"  # merged main@0d342359 (#10+#11+#12) + #1102 ai-model (all excluded)
+# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, and #1102 ai-model are excluded below.
+UNCHANGED_SKILL_ENTRIES_SHA256 = "7b9988ad72ba994d520a2303c5f6c655e2dc96e89747a8967d089b8f9203fc98"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -639,8 +640,8 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 "packaging-design-director",
                 # #1060: product TVC prompt & plaza default tuned separately.
                 "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "cover-design-director",
-                # #1102: ai-model plaza default + zero-hardcode rewrite.
-                "ai-model"}
+                # #1073 / #1102: marketing-campaign-generator and ai-model plaza + instructions tuned separately.
+                "marketing-campaign-generator", "ai-model"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
 
