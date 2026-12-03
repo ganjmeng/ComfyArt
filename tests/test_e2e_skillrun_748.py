@@ -26,6 +26,16 @@ async def _open(p, app_url, sid, lang, theme):  # noqa: F811
     await card.scroll_into_view_if_needed()
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
+    if sid == "motion-poster-generator":
+        # #1125 plaza Try is composer chip + brief. #806 cover, featured, and both template
+        # videos stay on the skill; this click does not open SkillRunDialog.
+        chip = pg.get_by_test_id("composer-skill-chip")
+        await chip.wait_for(timeout=20000)
+        want = "动态海报" if lang == "zh" else "Motion Poster"
+        assert want in await chip.inner_text(), (lang, await chip.inner_text())
+        await pg.locator(".ca-composer__input").wait_for(timeout=10000)
+        assert await pg.get_by_test_id("skill-run-dialog").count() == 0
+        return browser, pg, None
     if sid == "packaging-design-director":
         # #1047 plaza Try is composer chip + brief. Home 精选 packaging cards have no data-preset,
         # so the real collection-looking click also goes to composer and does not open SkillRunDialog.
@@ -48,9 +58,9 @@ def _shot(name):
 async def test_skillrun_748(app_url, sid, lang, theme):  # noqa: F811
     async with pw.async_playwright() as p:
         browser, pg, dlg = await _open(p, app_url, sid, lang, theme)
-        if sid == "packaging-design-director":
-            # Real entries (plaza Try and home 精选) never open the template dialog, so there is
-            # no 当前模板 / tile / Start wiring to click. Do not fiber-open it. Motion is unchanged.
+        if sid in ("packaging-design-director", "motion-poster-generator"):
+            # Real plaza Try never opens the template dialog, so there is
+            # no 当前模板 / tile / Start wiring to click. Do not fiber-open it.
             assert dlg is None
             assert await pg.get_by_test_id("skill-run-dialog").count() == 0
             assert await pg.evaluate("localStorage.getItem('comfyart.skillTemplateUsage')") in (None, "{}")
