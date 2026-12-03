@@ -89,3 +89,46 @@ def test_backend_agent_plan_contract_and_no_model_pin():
 
     auto_models = (ROOT / "api/auto_models.json").read_text(encoding="utf-8")
     assert SID not in auto_models
+def test_turn1_ask_card_enforces_allow_other_and_no_preselect():
+    """#1074 QA P0: every question on marketing-campaign-generator ask_user cards gets allow_other=True."""
+    import json
+    import bot_asks
+
+    assert so.OUTPUTS[SID]["ask_allow_other"] is True
+    raw = {
+        "questions": [
+            {
+                "id": "platform",
+                "prompt": "主发平台是什么？",
+                "allow_other": False,
+                "defaults": ["xhs"],
+                "options": [
+                    {"id": "xhs", "label": "小红书为主（推荐）"},
+                    {"id": "douyin", "label": "抖音为主"},
+                ],
+            },
+            {
+                "id": "anchor",
+                "prompt": "是否有产品实拍图？",
+                "allow_other": False,
+                "options": [
+                    {"id": "gen", "label": "先立产品锚点"},
+                    {"id": "upload", "label": "上传实拍图"},
+                ],
+            },
+            {
+                "id": "subject",
+                "prompt": "主体表现方式？",
+                "options": [
+                    {"id": "single", "label": "单一主角 (Recommended)"},
+                    {"id": "scene", "label": "多场景"},
+                ],
+            },
+        ]
+    }
+    out = so.strip_ask_preselect(raw, SID)
+    blob = json.dumps(out, ensure_ascii=False)
+    assert "推荐" not in blob and "Recommended" not in blob and "defaults" not in blob
+    assert all(q["allow_other"] is True for q in out["questions"])
+    spec = bot_asks.validate_spec(out)
+    assert all(q["allow_other"] is True and not q.get("defaults") for q in spec["questions"])
