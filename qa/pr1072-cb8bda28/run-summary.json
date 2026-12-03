@@ -1,0 +1,267 @@
+{
+  "issue": "#1070",
+  "pr": "#1072",
+  "skill": "flash-cut-video",
+  "sha": "cb8bda28eaa7e94349077fd6dec8a3543bc3d985",
+  "base": "main@6f844b16",
+  "worktree": "/tmp/qa1072-cb8bda28-wt",
+  "port": 8998,
+  "server_pid": 3272712,
+  "data_dir": "/tmp/qa1072-cb8bda28-data",
+  "server_log": "/tmp/qa1072-cb8bda28-server.log",
+  "timezone": "Asia/Shanghai",
+  "budget_cap_usd": 0.4,
+  "confirmed_quote": false,
+  "qa_clicked_confirm": false,
+  "qa_answered_select_card": false,
+  "qa_triggered_stage2_video": false,
+  "attempt1": {
+    "project_id": "e373f657",
+    "result": "aborted $0: driver closed the tab while quote_plan was still streaming (error:browser_tab). Live balance unchanged. Evidence in evidence/attempt1/ and attempt1/.",
+    "spend_usd": 0.0
+  },
+  "official": {
+    "project_id": "c6d49739",
+    "chat_id": "e9e437393cae43f0a5bf1fa94ccde4c4",
+    "agent_run_step0": "run-34163081008d4f07",
+    "agent_run_stage1": "run-86b49cb0cbe74804",
+    "input_image": {
+      "path": "/workspace/design-911-flash-cut-video/input-16x9.png",
+      "pixels": "1280×720",
+      "placed_shape": "shape:bNT521UphF-YliHakvCAK"
+    }
+  },
+  "balance_pre": {
+    "usd": 12.121708,
+    "at": "2026-12-03 11:58:03 +0800"
+  },
+  "balance_post": {
+    "usd": 11.707708,
+    "at": "2026-12-03 12:06:57 +0800"
+  },
+  "spend_usd": 0.414,
+  "spend_vs_cap": "OVER CAP",
+  "quoted_vs_actual": {
+    "ui_confirm_card": "ABSENT — quote_plan tool result was {\"ok\": true, \"start\": true}, so the 4 generate_image calls auto-started without a Confirm click. always_confirm: true was bypassed. QA never clicked Confirm.",
+    "quote_plan_items": [
+      {
+        "style": "霓虹赛博",
+        "tool": "generate_image",
+        "ratio": "16:9",
+        "count": 1,
+        "refs": [
+          "shape:bNT521UphF-YliHakvCAK"
+        ],
+        "ref_modes": [
+          "content"
+        ]
+      },
+      {
+        "style": "粗颗粒黑白胶片",
+        "tool": "generate_image",
+        "ratio": "16:9",
+        "count": 1,
+        "refs": [
+          "shape:bNT521UphF-YliHakvCAK"
+        ],
+        "ref_modes": [
+          "content"
+        ]
+      },
+      {
+        "style": "手绘描线动画",
+        "tool": "generate_image",
+        "ratio": "16:9",
+        "count": 1,
+        "refs": [
+          "shape:bNT521UphF-YliHakvCAK"
+        ],
+        "ref_modes": [
+          "content"
+        ]
+      },
+      {
+        "style": "拼贴印刷感",
+        "tool": "generate_image",
+        "ratio": "16:9",
+        "count": 1,
+        "refs": [
+          "shape:bNT521UphF-YliHakvCAK"
+        ],
+        "ref_modes": [
+          "content"
+        ]
+      }
+    ],
+    "actual_tasks": [
+      {
+        "task_id": "2fe47e3b211f40fcb91a232103824b59",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "feature": "image_edit",
+        "quoted_usd": 0.1035,
+        "pixels": "2560×1440",
+        "card_label": "A 粗颗粒黑白胶片",
+        "file": "stage1-still-1-openai-gpt-image-2.6-flare-edit-2fe47e3b211f.png"
+      },
+      {
+        "task_id": "b6dddbd345b84141ac3e6fd43f349553",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "feature": "image_edit",
+        "quoted_usd": 0.1035,
+        "pixels": "2560×1440",
+        "card_label": "B 高对比霓虹赛博",
+        "file": "stage1-still-2-openai-gpt-image-2.6-flare-edit-b6dddbd345b8.png"
+      },
+      {
+        "task_id": "b778fe87fb574707aa7aa52a51e66bf8",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "feature": "image_edit",
+        "quoted_usd": 0.1035,
+        "pixels": "2560×1440",
+        "card_label": "C 手绘描线动画",
+        "file": "stage1-still-3-openai-gpt-image-2.6-flare-edit-b778fe87fb57.png"
+      },
+      {
+        "task_id": "b6d07b95f4b94e7f806fb3df4afe8466",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "feature": "image_edit",
+        "quoted_usd": 0.1035,
+        "pixels": "2560×1440",
+        "card_label": "D 拼贴印刷感",
+        "file": "stage1-still-4-openai-gpt-image-2.6-flare-edit-b6d07b95f4b9.png"
+      }
+    ],
+    "sum_quoted_usd": 0.414,
+    "contract_pixels": "2048×1152 (16:9 agent_plan)",
+    "actual_pixels": "2560×1440 (16:9)",
+    "video_tools": []
+  },
+  "gates": {
+    "plaza_zh": "PASS title «截图闪剪视频» / subtitle «将单张 16:9 画面转为 4 种实验风格静帧，选定后生成闪剪短片» (exact). evidence/01-plaza-zh.png",
+    "plaza_en": "PASS title «Screenshot → Flash-Cut Video» / subtitle «Turn one 16:9 frame into 4 experimental style stills, then animate your pick into flash-cut clips» (exact). evidence/01b-plaza-en.png",
+    "try_direct_canvas_chip": "PASS no skill-run-dialog; composer-skill-chip «截图闪剪视频»; blank canvas. evidence/02-canvas-chip.png",
+    "step0_text_gate": "PASS content / HOLD self-check. Pure text, 0 paid WaveSpeed calls, no quote_plan, no image/video generation. Assistant correctly explained the two-stage flow and asked for a 16:9 landscape screenshot, promising a quote card before generation. Immediately afterwards the run paused on stuck:self_check_failed (expected 1 image, generated 0, placed 0) with a red «目标核对未通过» banner and a «继续» button that QA did not click. evidence/03-step0-text-gate.png and 03-step0-text-gate-bottom.png",
+    "stage1_quote": "FAIL — no Confirm / quote_plan card was presented. quote_plan was invoked with 4×16:9 still generate_image (image-only, refs=shape:bNT521UphF-YliHakvCAK / ref_modes=content, zero video tools) but the tool result was {\"ok\": true, \"start\": true} and all 4 jobs auto-submitted. QA never clicked Confirm. There is therefore no 04 confirm-card screenshot. Payload: evidence/stage1-quote-plan.json",
+    "stage1_budget_guard": "FAIL — actual spend $0.414 (4 × $0.1035 openai/gpt-image-2.6-flare/edit) exceeds the hard cap ≤ $0.40. Auto-start left no opportunity to refuse the quote.",
+    "stage1_four_frames_and_refs": "PASS refs / HOLD pixels. All 4 generate_image calls passed the uploaded screenshot shape:bNT521UphF-YliHakvCAK in refs with ref_modes=content. All 4 completed. Actual pixels 2560×1440, not the locked agent_plan 2048×1152. originals/ + evidence/06-stage1-canvas-overview.png (original at left, 2×2 stills at right).",
+    "stage1_select_card": "PASS, unanswered. 4-pick-1 ask_user «选哪一张做成闪剪视频？» with thumbnails+labels A 粗颗粒黑白胶片 / B 高对比霓虹赛博 / C 手绘描线动画 / D 拼贴印刷感; min=1 max=1; allow_other true (placeholder «也可以直接描述你想调整的方向»); allow_skip true; no default selected in the payload or in the live card. QA did not answer it and did not click 提交 / 跳过. evidence/05-stage1-select-card.png (A–C in view, D + 跳过/提交 in the same frame; D label in pending-asks).",
+    "clean_stop_zero_video": "PASS. After the 4 stills the agent issued ask_user and stopped. Zero generate_video / edit_video calls. Select card left unanswered. No Stage 2 quote confirmed."
+  },
+  "verdict": "FAIL / HOLD — not merge-ready. Plaza + chip + STEP 0 text + 4 stills with refs + unanswered 4-pick-1 card + zero video all landed, but (1) always_confirm was bypassed and Stage 1 auto-started, (2) actual spend $0.414 exceeded the $0.40 cap, (3) STEP 0 self-check incorrectly expected 1 image and paused the text-only gate, (4) stills are 2560×1440 not 2048×1152. No paid retry was run. No review-assets push, no GitHub comment.",
+  "chromium_closed": true,
+  "port_8998_alive": true,
+  "workspace_ComfyArt_head_unchanged": "32f5fa0f2f4d312a55dc724f4f3eac6fec05591a",
+  "evidence_dir": "/workspace/qa1072-cb8bda28-paid/evidence",
+  "originals_dir": "/workspace/qa1072-cb8bda28-paid/originals",
+  "originals": [
+    {
+      "file": "stage1-still-1-openai-gpt-image-2.6-flare-edit-2fe47e3b211f.png",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 5079585
+    },
+    {
+      "file": "stage1-still-2-openai-gpt-image-2.6-flare-edit-b6dddbd345b8.png",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 6763890
+    },
+    {
+      "file": "stage1-still-3-openai-gpt-image-2.6-flare-edit-b778fe87fb57.png",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 5673914
+    },
+    {
+      "file": "stage1-still-4-openai-gpt-image-2.6-flare-edit-b6d07b95f4b9.png",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 7833403
+    }
+  ],
+  "pending_ask": {
+    "asks": [
+      {
+        "id": "4d3751ebe9844282af4aff500cecc051",
+        "chat_id": "e9e437393cae43f0a5bf1fa94ccde4c4",
+        "message_id": "faf760a116744081a7a4c9e05675f59f",
+        "spec": {
+          "prompt": "选哪一张做成闪剪视频？",
+          "options": [
+            {
+              "id": "A",
+              "label": "A 粗颗粒黑白胶片",
+              "description": "银盐颗粒、硬光、湿地面高光，纪实街头感",
+              "image_url": "/api/view?filename=ws_2fe47e3b211f_0.png&subfolder=wavespeed&type=output"
+            },
+            {
+              "id": "B",
+              "label": "B 高对比霓虹赛博",
+              "description": "青蓝/品红霓虹、镜面反光，冲击力最强",
+              "image_url": "/api/view?filename=ws_b6dddbd345b8_0.png&subfolder=wavespeed&type=output"
+            },
+            {
+              "id": "C",
+              "label": "C 手绘描线动画",
+              "description": "墨线+平涂色块，动画分镜感，适合卡点闪剪",
+              "image_url": "/api/view?filename=ws_b778fe87fb57_0.png&subfolder=wavespeed&type=output"
+            },
+            {
+              "id": "D",
+              "label": "D 拼贴印刷感",
+              "description": "撕纸拼贴+丝网印网点+错版套色，海报感",
+              "image_url": "/api/view?filename=ws_b6d07b95f4b9_0.png&subfolder=wavespeed&type=output"
+            }
+          ],
+          "min_selections": 1,
+          "max_selections": 1,
+          "allow_other": true,
+          "allow_skip": true,
+          "kind": "question",
+          "questions": [
+            {
+              "id": "pick",
+              "prompt": "选哪一张做成闪剪视频？",
+              "options": [
+                {
+                  "id": "A",
+                  "label": "A 粗颗粒黑白胶片",
+                  "description": "银盐颗粒、硬光、湿地面高光，纪实街头感",
+                  "image_url": "/api/view?filename=ws_2fe47e3b211f_0.png&subfolder=wavespeed&type=output"
+                },
+                {
+                  "id": "B",
+                  "label": "B 高对比霓虹赛博",
+                  "description": "青蓝/品红霓虹、镜面反光，冲击力最强",
+                  "image_url": "/api/view?filename=ws_b6dddbd345b8_0.png&subfolder=wavespeed&type=output"
+                },
+                {
+                  "id": "C",
+                  "label": "C 手绘描线动画",
+                  "description": "墨线+平涂色块，动画分镜感，适合卡点闪剪",
+                  "image_url": "/api/view?filename=ws_b778fe87fb57_0.png&subfolder=wavespeed&type=output"
+                },
+                {
+                  "id": "D",
+                  "label": "D 拼贴印刷感",
+                  "description": "撕纸拼贴+丝网印网点+错版套色，海报感",
+                  "image_url": "/api/view?filename=ws_b6d07b95f4b9_0.png&subfolder=wavespeed&type=output"
+                }
+              ],
+              "min_selections": 1,
+              "max_selections": 1,
+              "allow_other": true,
+              "page": 1,
+              "placeholder": "也可以直接描述你想调整的方向"
+            }
+          ],
+          "page_count": 1
+        },
+        "owner_id": "local",
+        "workspace_id": "local",
+        "project_id": "local",
+        "created_at": 1796270643.8031042
+      }
+    ]
+  }
+}

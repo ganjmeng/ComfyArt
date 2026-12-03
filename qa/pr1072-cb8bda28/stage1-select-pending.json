@@ -1,0 +1,85 @@
+{
+  "asks": [
+    {
+      "id": "4d3751ebe9844282af4aff500cecc051",
+      "chat_id": "e9e437393cae43f0a5bf1fa94ccde4c4",
+      "message_id": "faf760a116744081a7a4c9e05675f59f",
+      "spec": {
+        "prompt": "选哪一张做成闪剪视频？",
+        "options": [
+          {
+            "id": "A",
+            "label": "A 粗颗粒黑白胶片",
+            "description": "银盐颗粒、硬光、湿地面高光，纪实街头感",
+            "image_url": "/api/view?filename=ws_2fe47e3b211f_0.png&subfolder=wavespeed&type=output"
+          },
+          {
+            "id": "B",
+            "label": "B 高对比霓虹赛博",
+            "description": "青蓝/品红霓虹、镜面反光，冲击力最强",
+            "image_url": "/api/view?filename=ws_b6dddbd345b8_0.png&subfolder=wavespeed&type=output"
+          },
+          {
+            "id": "C",
+            "label": "C 手绘描线动画",
+            "description": "墨线+平涂色块，动画分镜感，适合卡点闪剪",
+            "image_url": "/api/view?filename=ws_b778fe87fb57_0.png&subfolder=wavespeed&type=output"
+          },
+          {
+            "id": "D",
+            "label": "D 拼贴印刷感",
+            "description": "撕纸拼贴+丝网印网点+错版套色，海报感",
+            "image_url": "/api/view?filename=ws_b6d07b95f4b9_0.png&subfolder=wavespeed&type=output"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": true,
+        "allow_skip": true,
+        "kind": "question",
+        "questions": [
+          {
+            "id": "pick",
+            "prompt": "选哪一张做成闪剪视频？",
+            "options": [
+              {
+                "id": "A",
+                "label": "A 粗颗粒黑白胶片",
+                "description": "银盐颗粒、硬光、湿地面高光，纪实街头感",
+                "image_url": "/api/view?filename=ws_2fe47e3b211f_0.png&subfolder=wavespeed&type=output"
+              },
+              {
+                "id": "B",
+                "label": "B 高对比霓虹赛博",
+                "description": "青蓝/品红霓虹、镜面反光，冲击力最强",
+                "image_url": "/api/view?filename=ws_b6dddbd345b8_0.png&subfolder=wavespeed&type=output"
+              },
+              {
+                "id": "C",
+                "label": "C 手绘描线动画",
+                "description": "墨线+平涂色块，动画分镜感，适合卡点闪剪",
+                "image_url": "/api/view?filename=ws_b778fe87fb57_0.png&subfolder=wavespeed&type=output"
+              },
+              {
+                "id": "D",
+                "label": "D 拼贴印刷感",
+                "description": "撕纸拼贴+丝网印网点+错版套色，海报感",
+                "image_url": "/api/view?filename=ws_b6d07b95f4b9_0.png&subfolder=wavespeed&type=output"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "page": 1,
+            "placeholder": "也可以直接描述你想调整的方向"
+          }
+        ],
+        "page_count": 1
+      },
+      "owner_id": "local",
+      "workspace_id": "local",
+      "project_id": "local",
+      "created_at": 1796270643.8031042
+    }
+  ]
+}
