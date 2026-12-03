@@ -82,8 +82,7 @@ def test_new_skills_cut2_skeleton_categories():
         assert f"category: '{cat}'" in e, sid
         assert "instructions:" in e and "inputs:" in e, sid
         assert "name: t(" in e, sid
-        if sid != "lifestyle-scene":  # #1084: plaza-direct has no template presets
-            assert "presets:" in e, sid
+        assert ("presets:" in e) or ("plazaComposerDefault: true" in e), sid
         head = e.split("inputs:", 1)[0]
         assert "demo" not in e.lower() and "placeholder.webp" not in e, sid
         if sid in PHASE2_B_WASHED:
