@@ -76,15 +76,12 @@ async def test_commerce_strategist_dialog_to_agent_and_social_ugc(app_url):  # n
         browser, pg = await _open_home(p, app_url, "en")
         await pg.goto(app_url + "?view=skills")
         await pg.get_by_test_id("skills-wall-card").first.wait_for()
-        # Phase2 B: commerce-strategist text field → Agent (AC ≥1 dialog→Agent)
+        # Phase2 B (#1081): commerce-strategist moved to plazaComposerDefault → direct blank canvas + Agent
         await pg.locator('[data-testid="skills-wall-card"][data-skill="commerce-strategist"]').click()
-        dlg = pg.get_by_test_id("skill-run-dialog")
-        await dlg.wait_for()
-        assert await dlg.get_attribute("data-skill") == "commerce-strategist"
-        await pg.locator('[data-testid="skill-run-field"][data-key="note"]').fill("3C earbuds — ANC, 30h battery, clear benefit ladder")
-        await pg.get_by_test_id("skill-run-go").click()
         await pg.wait_for_url(re.compile(r"[?&]skill=commerce-strategist"), timeout=10_000)
         assert "mode=agent" in pg.url
+        dlg = pg.get_by_test_id("skill-run-dialog")
+        assert await dlg.count() == 0
         # Back home → Examples-only dialog skill regression (#1069: rednote-cover-maker moved to plazaComposerDefault)
         await pg.goto(app_url + "?view=skills")
         await pg.locator('[data-testid="skills-wall-card"][data-skill="photo-split-poster"]').click()
