@@ -1,0 +1,87 @@
+Lovart.ai skill #42 ppt-visual (2n7npu8pocu8) — 0-credit modal + Turn 1 capture
+Timestamp (Asia/Shanghai): 2026-12-04 07:19:27 CST
+Account: Jingmeng Han (signed-in; not signed out / not switched)
+
+URLs
+- Skill URL: https://www.lovart.ai/skills/2n7npu8pocu8
+  (after modal load, address bar settled at https://www.lovart.ai/skills with the skill modal open)
+- Canvas URL: https://www.lovart.ai/canvas?projectId=2xuqusl9z1mo
+- projectId: 2xuqusl9z1mo
+- Auto-updated project title in canvas header: 为AURA·K新品发布会准备16:9高级感PPT视觉
+
+Live skill modal metadata (UI language: English; no ZH title/toggle visible on the live modal)
+- Live EN title: Senior‑Sense PPT Visual Director
+- Live ZH title: not shown (page was in English; no language switcher found on the modal)
+- Author: JcyLodant
+- tryCount: 265
+- favoriteCount: 223
+- Tags: Brand slides; product slides; promotional slides; courseware slides
+- Verbatim description/subtitle:
+  This is a modular web‑based PPT building tool. Its core workflow is completely decoupled from visual styles. You first plan content using semantic page types, and then select styles from a pluggable style library. It helps you rapidly produce well‑structured, stylistically consistent, and quality‑controlled horizontal HTML presentations.
+- Required inputs listed on modal: none (no required-input fields or input checklist shown; only title, description, author/stats, preview board, tags, and actions More / Bookmark / Try this skill)
+- Visible credit balance on modal: 745 (sidebar, next to Jingmeng Han)
+
+Credits
+- Before (modal): 745
+- After opening canvas (composer settled, skill chip attached): 745
+- After sending Turn 1 and after question card finished streaming: 745
+- Delta: 0
+
+Turn 1
+- Mode: text-only (no reference image uploaded)
+- Skill chip left attached and untouched: Senior‑Sense PPT Visual Director
+- Exact Turn 1 prompt sent once:
+  为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画
+
+Case: A (zero-preselect question card appeared; expected). Streaming stopped completely. No generation / no credit spend prompt. HARD STOP.
+
+User-facing intro text (verbatim, below collapsed tool traces Thought / Skill ready / Thought / Skill file read / Thought):
+已读取你选的这套 PPT 视觉指导流程。它的第一步是风格闸门——必须你先明确选定风格方向，我才能开始排页和画。正好和你要确认的四件事对上，我把它们一次问全，另外补一个「参数数据从哪来」的问题，避免我编造 AURA·K 的规格。
+
+Question card
+- Header: Question  |  1 of 4 (updates to 2 of 4 when the card is scrolled; prev chevron disabled on first view; next chevron present). All 4 questions live in one scrollable card (data-testid="agent-inline-questions-item" x4). Inspected by scrolling inside the card only.
+- Question count: 4
+- Selection model: single-choice per question (A/B/C option buttons + D custom textarea). Zero-preselect: no option selected/pressed/checked; all four custom textareas empty. Confirmed in DOM (no aria-pressed/aria-checked; custom values "").
+- Footer: When the card is at the top, buttons are Skip (enabled) and Next (enabled). After scrolling to later questions, Next is replaced by Submit, which is DISABLED (disabled attribute + disabled classes). Skip remains enabled.
+- HARD STOP actions taken: DID NOT select any option, DID NOT type in any custom field, DID NOT click Skip / Next / Submit / chevrons / Generate / Confirm / Upgrade / Agent Plus.
+
+Question 1: 视觉风格方向选哪一种?
+  A. Neo Editorial Studio（推荐）
+  B. Swiss International
+  C. Editorial E-Ink
+  D. custom textarea, placeholder: 其它方向，我来说明...
+  Preselected: none
+
+Question 2: 配色基调?
+  A. 象牙白 + 钴蓝
+  B. 午夜深蓝 + 钴蓝
+  C. 国际克莱因蓝 + 白
+  D. custom textarea, placeholder: 其它配色（可给出色号或感觉）...
+  Preselected: none
+
+Question 3: 页数范围与页面构成?
+  A. 精简 5 页
+  B. 标准 8 页
+  C. 完整 12 页
+  D. custom textarea, placeholder: 自定义页数，并指定哪几页是重点...
+  Preselected: none
+
+Question 4: 核心参数对比页的数据怎么处理?
+  A. 我用合理占位参数
+  B. 你现在提供真实参数
+  C. 只搭对比框架不留数字
+  D. custom textarea, placeholder: 其它，请直接输入...
+  Preselected: none
+
+HARD STOP confirmation
+- Ending credits MUST stay 745; observed ending credits = 745; delta = 0.
+- Question card left unanswered. No options chosen. No custom input typed. No Skip / Next / Submit click. No Generate / Confirm / Upgrade / Agent Plus click. No sign-out or account switch.
+- Canvas left open at https://www.lovart.ai/canvas?projectId=2xuqusl9z1mo
+
+Saved files (under /workspace/design-911-ppt-visual/lovart/)
+- 01-skill-modal.png
+- 02-canvas-initial.png
+- 03-turn1-top.png          (Turn 1 prompt + intro + top of unanswered card, Q1 and Q2 A–C, credit 745)
+- 04-turn1-bottom.png       (remaining Q3 options + Q4 + disabled Submit + Skip, credit 745)
+- 04b-turn1-mid.png         (Q2 D placeholder + Q3 title and options, disabled Submit, credit 745)
+- notes.txt
