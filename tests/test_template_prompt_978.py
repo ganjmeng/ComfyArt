@@ -168,30 +168,29 @@ def _png(w: int, h: int) -> bytes:
     return buf.getvalue()
 
 
-@needs_node
+# #1091: before-after dropped catalog templates (report()["beforeAfterTemplates"] == []).
+# A synthetic 16:9 template block still must not be read as user intent.
+_BEFORE_AFTER_16X9_TEMPLATE = "Generate 3 direction boards at 16:9, then 1 system board at 16:9."
+
+
 @pytest.mark.parametrize(("ratio", "size"), [("4:5", (1638, 2048)), ("1:1", (2048, 2048)), ("9:16", (1152, 2048))])
 def test_before_after_three_templates_never_override_a_named_table_ratio(ratio, size):
-    """QA 9-group matrix: 3 real templates x 3 named table ratios; template 16:9 must not win."""
+    """Named table ratios win; a leftover 16:9 template block is not user intent."""
     from ComfyArt.api.bot_send import compose_provider_text
     from ComfyArt.bot.skill_output import apply_generate, user_ratio
-    templates = report("en")["beforeAfterTemplates"]
-    assert len(templates) == 3
-    for tpl in templates:
-        assert "16:9" in tpl["prompt"]  # the polluted template really carries 16:9
-        provider = compose_provider_text(f"做成 {ratio} 的前后对比图", skill_name="before-after",
-                                         preset_prompt=tpl["prompt"])
-        assert provider.count("16:9") >= 1 and ratio in provider
-        assert user_ratio("before-after", provider) is None
-        args = apply_generate({"prompt": "before after", "ratio": ratio}, "before-after", user_text=provider)
-        assert (args["width"], args["height"], args["ratio"]) == (*size, ratio)
+    provider = compose_provider_text(f"做成 {ratio} 的前后对比图", skill_name="before-after",
+                                     preset_prompt=_BEFORE_AFTER_16X9_TEMPLATE)
+    assert provider.count("16:9") >= 1 and ratio in provider
+    assert user_ratio("before-after", provider) is None
+    args = apply_generate({"prompt": "before after", "ratio": ratio}, "before-after", user_text=provider)
+    assert (args["width"], args["height"], args["ratio"]) == (*size, ratio)
 
 
-@needs_node
 def test_before_after_reference_without_named_ratio_does_not_follow_the_template():
     from ComfyArt.api.bot_send import compose_provider_text
     from ComfyArt.bot.skill_output import apply_generate, user_ratio
-    template = report("en")["beforeAfterTemplates"][0]["prompt"]
-    provider = compose_provider_text("做一张前后对比图", skill_name="before-after", preset_prompt=template)
+    provider = compose_provider_text("做一张前后对比图", skill_name="before-after",
+                                     preset_prompt=_BEFORE_AFTER_16X9_TEMPLATE)
     assert user_ratio("before-after", provider) is None
     args = apply_generate({"prompt": "before after", "refs": ["/api/view?filename=ref.png&type=input"]},
                           "before-after", user_text=provider, ref_image=_png(1024, 1280))
