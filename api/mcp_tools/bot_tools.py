@@ -60,12 +60,28 @@ async def _await_ask(chat_id: str, state, spec: dict, *,
     return outcome
 
 
+def _active_skill(chat_id: str) -> str:
+    """#1067: the skill id of this chat's current skill run ('' when none or unknown)."""
+    try:
+        from ..skill_param_guard import context_from_chat
+        from ...bot.skill_output import resolve
+        return resolve(context_from_chat(chat_id).skill) or ""
+    except Exception:  # noqa: BLE001 - the note falls back to the generic copy
+        return ""
+
+
 async def ask_user(args: dict) -> dict:
     chat_id, state = bot_turn_state()
     if not chat_id:
         raise ValueError("ask_user is only available inside ComfyArt Agent chats")
     if state is None:
         raise ValueError("no active Agent turn for this chat")
+    skill = _active_skill(chat_id)
+    if skill:
+        # #1067: same card rules on every provider path (allow_other, no preselect / （推荐）).
+        from ...bot.skill_output import output_of, strip_ask_preselect
+        if (output_of(skill) or {}).get("ask_allow_other"):
+            args = strip_ask_preselect(args, skill)
     try:
         spec = bot_asks.validate_spec(args)
     except ValueError as e:
@@ -96,10 +112,10 @@ async def ask_user(args: dict) -> dict:
         ))
     )
     if skipped:
-        result["note"] = bot_asks.skip_note()
+        result["note"] = bot_asks.skip_note(skill)
         result["skipped"] = True
     else:
-        result["note"] = bot_asks.answer_note()
+        result["note"] = bot_asks.answer_note(skill)
     # product-to-packaging: images 2-4 follow the card's scope answer (skipped -> core three).
     from .. import product_packaging
     plan = product_packaging.record_card_answer(spec, answers)

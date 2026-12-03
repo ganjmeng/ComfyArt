@@ -32,7 +32,7 @@ CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
 OTHER_SKILL_ENTRIES_SHA256 = "c68fa092967ab0aa96035bd5496e090be103ad563997d79662ce707d2ba341db"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "0e8e8f6d936766d9c90f175d5fa295af093eeaa4cbae4d36a916d891eda605f3"
+UNCHANGED_SKILL_ENTRIES_SHA256 = "88ff60cf572f51e1556765fad6423167a0cd070b0388168461e3ce0382cd39dd"  # merged main@0d342359 (#10+#11+#12) + #1121 game-art (all excluded)
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -639,7 +639,7 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 # Other locked entries are byte-identical to main 81eae891; this digest is that set without packaging.
                 "packaging-design-director",
                 # #1060: product TVC prompt & plaza default tuned separately.
-                "meta-ads-creative-director", "product-tvc-advertisement-generator", "poster-differentiated-compiler", "cover-design-director",
+                "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "cover-design-director",
                 # #1121: game-art agent_plan anchor chain + plaza default, locked in tests/test_game_art_911.py.
                 "game-art"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256

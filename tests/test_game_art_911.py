@@ -147,9 +147,10 @@ def test_output_contract_and_user_ratios():
 
 
 def test_shared_ratio_table_not_expanded():
+    # #10 / #1067 added 9:21 for mobile-app; game-art must not add further keys.
     assert AGENT_PLAN_RATIO_PIXELS == {
         "1:1": (2048, 2048), "16:9": (2048, 1152), "9:16": (1152, 2048),
-        "3:4": (1536, 2048), "4:3": (2048, 1536), "4:5": (1638, 2048),
+        "3:4": (1536, 2048), "4:3": (2048, 1536), "4:5": (1638, 2048), "9:21": (880, 2048),
         "2:3": (1366, 2048), "3:2": (2048, 1366),
     }
 
