@@ -92,8 +92,7 @@ PACKS = set()
 PHONE = set()
 CRT = {"crt-interface"}
 VIDEO = {
-    "motion-poster-generator", "flash-cut-video",
-    "anim-2d", "animated-poster", "logo-animation",
+    "motion-poster-generator", "anim-2d", "animated-poster", "logo-animation",
 }
 FOLLOW_REF = {"style-transfer", "person-swap"}
 MULTI_ASSET = {"creator-identity", "live-promo-decor"}
@@ -145,7 +144,6 @@ CALLS = {
 }
 VIDEO_STILL = {
     "motion-poster-generator": (1536, 2048, "3:4"),
-    "flash-cut-video": (2048, 1152, "16:9"),
     "anim-2d": (2048, 1152, "16:9"),
     "animated-poster": (1536, 2048, "3:4"),
     "logo-animation": (2048, 1152, "16:9"),
@@ -178,10 +176,10 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "cover-design-director", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "cover-design-director", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
-    assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator"}
+    assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video"}
 
 
 def test_logo_default_is_four_1254_square_material_studies():
@@ -298,16 +296,11 @@ def test_poster_allows_one_or_two_images_at_3_to_4():
 
 
 def test_flash_cut_stays_16_9_2k_and_is_not_a_1_1_todo():
-    sid = "flash-cut-video"
-    assert (OUTPUTS[sid]["width"], OUTPUTS[sid]["height"], OUTPUTS[sid]["ratio"]) == (2048, 1152, "16:9")
-    assert OUTPUTS[sid]["media"] == "video"
-    args = apply_generate({"skill": sid, "prompt": "a still"}, sid)
-    assert (args["width"], args["height"], args["ratio"]) == (2048, 1152, "16:9")
-    assert (args["width"], args["height"]) != (1024, 1024)
-    hint = run_hint(sid)
-    assert "16:9" in hint and "width=2048" in hint
-    # Must not fall back to a 1:1 TODO allowlist.
-    assert "TODO" not in hint and "1:1" not in hint
+    """#1070: flash-cut-video uses agent_plan 16:9 2K video contract (not a 1:1 TODO)."""
+    row = OUTPUTS["flash-cut-video"]
+    assert row["agent_plan"] is True
+    assert (row["width"], row["height"], row["ratio"]) == (2048, 1152, "16:9")
+    assert row.get("media") == "video"
 
 
 def test_mobile_app_keeps_main_9_21_two_screens():
