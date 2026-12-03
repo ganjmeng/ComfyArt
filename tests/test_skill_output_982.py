@@ -94,7 +94,7 @@ CRT = {"crt-interface"}
 VIDEO = {
     "motion-poster-generator", "anim-2d", "animated-poster", "logo-animation",
 }
-FOLLOW_REF = {"style-transfer", "person-swap"}
+FOLLOW_REF = {"person-swap"}
 MULTI_ASSET = {"creator-identity", "live-promo-decor"}
 TYPED = (SQUARE_1024 | TAOBAO | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS | PHONE
          | CRT | VIDEO | FOLLOW_REF | MULTI_ASSET)
@@ -176,7 +176,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "cover-design-director", "taobao-product", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "cover-design-director", "taobao-product", "style-transfer", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video"}
@@ -403,7 +403,6 @@ def _png(w: int, h: int) -> bytes:
 
 
 @pytest.mark.parametrize("sid,fallback", [
-    ("style-transfer", (1024, 1024, "1:1")),
     ("person-swap", (1536, 2048, "3:4")),
 ])
 def test_follow_ref_skills_take_image_1_size(sid, fallback):
