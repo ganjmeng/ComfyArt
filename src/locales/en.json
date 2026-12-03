@@ -1778,7 +1778,7 @@
   "skills.crayonSketch": "Rough Crayon Sketch",
   "skills.fabricCollage": "Fabric Collage",
   "skills.desc.flash-cut-video": "Turn one 16:9 frame into 4 experimental style stills, then animate your pick into flash-cut clips",
-  "skills.desc.style-transfer": "Controllable style transfer that locks subject identity",
+  "skills.desc.style-transfer": "Analyze, transfer, and control reference styles",
   "skills.desc.person-swap": "Keep pose/scene; swap person and outfit from three refs",
   "skills.desc.commerce-strategist": "Selling points into a confirmed visual strategy",
   "skills.desc.lifestyle-scene": "Textless immersive lifestyle scenes with the product",

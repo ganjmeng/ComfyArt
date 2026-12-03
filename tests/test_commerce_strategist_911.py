@@ -67,3 +67,41 @@ def test_offline_single_image_anchor_spec():
     assert spec["always_confirm"] is True
     hint = so.run_hint("commerce-strategist")
     assert "commerce-strategist" in hint
+
+
+def test_ask_card_enforces_allow_other_and_no_preselect():
+    """#1083 pre-QA P0 guard: Turn 1/2 ask_user cards for commerce-strategist enforce allow_other=True and zero preselect."""
+    import json
+    from ComfyArt.api import bot_asks
+    from ComfyArt.bot import skill_output as so
+
+    assert so.OUTPUTS[SID]["ask_allow_other"] is True
+    raw = {
+        "questions": [
+            {
+                "id": "channel",
+                "prompt": "主投电商渠道？",
+                "allow_other": False,
+                "defaults": ["tmall"],
+                "options": [
+                    {"id": "tmall", "label": "天猫/淘宝（推荐）"},
+                    {"id": "jd", "label": "京东"},
+                ],
+            },
+            {
+                "id": "anchor",
+                "prompt": "是否已有产品实拍图？",
+                "allow_other": False,
+                "options": [
+                    {"id": "gen", "label": "先立单张真值锚点"},
+                    {"id": "upload", "label": "上传实拍图"},
+                ],
+            },
+        ]
+    }
+    out = so.strip_ask_preselect(raw, SID)
+    blob = json.dumps(out, ensure_ascii=False)
+    assert "推荐" not in blob and "Recommended" not in blob and "defaults" not in blob
+    assert all(q["allow_other"] is True for q in out["questions"])
+    spec = bot_asks.validate_spec(out)
+    assert all(q["allow_other"] is True and not q.get("defaults") for q in spec["questions"])

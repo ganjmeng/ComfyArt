@@ -49,8 +49,8 @@ async def _check(pg, sid, lang):
         await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
         return None
-    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "cover-design-director", "commerce-strategist", "marketing-campaign-generator"):
-        # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1073 / #1081 plaza default is composer chip + brief (no SkillRunDialog).
+    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "style-transfer", "commerce-strategist", "cover-design-director"):
+        # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1073 / #1075 / #1081 plaza default is composer chip + brief (no SkillRunDialog).
         from tests.packaging_plaza_e2e import back_to_skills_wall
         chip = pg.get_by_test_id("composer-skill-chip")
         await chip.wait_for(timeout=20000)
@@ -64,6 +64,7 @@ async def _check(pg, sid, lang):
             "rednote-cover-maker": ("小红书封面制作器", "RedNote Cover Maker"),
             "poster-differentiated-compiler": ("海报设计", "Poster Design"),
             "marketing-campaign-generator": ("营销活动生成器", "Marketing Campaign Generator"),
+            "style-transfer": ('自适应风格迁移导演', 'Adaptive Style Transfer Director'),
             "cover-design-director": ("封面设计", "Cover Design Director"),
             "commerce-strategist": ('电商视觉策略师', 'Commerce Visual Strategist'),
         }
