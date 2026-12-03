@@ -318,6 +318,14 @@ async def _wait_generation(args: dict) -> dict:
     product_packaging.record_wait(payload)
     from .. import multi_angle
     multi_angle.record_wait(payload)
+    # #1072: attach job_id / shape_id / prompt / label so ask_user options cannot
+    # be remapped by completion order or positional index.
+    try:
+        from ...bot.generation_bind import annotate_wait_generation_results, current_turn_blocks
+        if isinstance(payload, dict):
+            payload = annotate_wait_generation_results(payload, current_turn_blocks())
+    except Exception:  # noqa: BLE001 — annotation must never fail the wait
+        pass
     return payload
 
 

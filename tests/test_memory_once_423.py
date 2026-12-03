@@ -119,8 +119,8 @@ def test_block_carries_no_undo_payload():
 # #935: the origin/main locale bytes are pinned as a canonical-JSON sha256 per file.
 # The test still compares every non-memory key; only the source of the baseline changed.
 LOCALE_NORMALIZED_SHA256 = {
-    "src/locales/zh.json": "952c1354edc1c006e3245636ed02585b7089a7d9fde14c97569849bffb60e655",
-    "src/locales/en.json": "a47ce3b02ede96cb0bfdc28bd2bf9e69f631f921bff94a951544c3e92a931404",  # #1054: character-sheet-design title/desc sync
+    "src/locales/zh.json": "1383487763269aaf4e8e494bc01c7f994529ba72f29190e27b2f52dd31b2ff11",  # merged main@0d342359 + #1086 promo-ecommerce
+    "src/locales/en.json": "ae80acf165ce30f6b0969f21beac632b9a8714bd4c1c28afdac500c80b13a0f3",  # merged main@0d342359 + #1086 promo-ecommerce
 }
 
 
