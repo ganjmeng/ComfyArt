@@ -49,8 +49,8 @@ async def _check(pg, sid, lang):
         await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
         return None
-    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "logo-abstract", "cover-design-director", "marketing-campaign-generator", "style-transfer", "web-product-visual-design"):
-        # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1070 / #1073 / #1075 / #1078 / #1093 plaza default is composer chip + brief (no SkillRunDialog).
+    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "logo-abstract", "cover-design-director", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap"):
+        # plaza default is composer chip + brief (no SkillRunDialog); union of this PR and main (#1080 person-swap).
         from tests.packaging_plaza_e2e import back_to_skills_wall
         chip = pg.get_by_test_id("composer-skill-chip")
         await chip.wait_for(timeout=20000)
@@ -69,6 +69,7 @@ async def _check(pg, sid, lang):
             "style-transfer": ('自适应风格迁移导演', 'Adaptive Style Transfer Director'),
             "web-product-visual-design": ('Web 产品视觉设计', 'Web Product Visual Design'),
             "cover-design-director": ("封面设计", "Cover Design Director"),
+            "person-swap": ('电商三图换人', 'E-commerce 3-Image Person Swap'),
         }
         want = wants[sid][0 if lang == "zh" else 1]
         assert want in text, (lang, text)
