@@ -1,0 +1,19 @@
+{
+  "pr": 1085,
+  "tip": "66ab777e",
+  "port": 8996,
+  "balance_before": 10.584508,
+  "balance_after_t1": 10.584508,
+  "balance_after": 10.481008,
+  "delta_usd": 0.1035,
+  "clicked_quote": true,
+  "turn2_done": true,
+  "originals": [
+    {
+      "name": "ws_969f5eedeb30_0.png",
+      "width": 1664,
+      "height": 2224,
+      "bytes": 4815117
+    }
+  ]
+}
