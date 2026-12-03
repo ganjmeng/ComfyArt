@@ -102,7 +102,7 @@ def test_presets_and_inputs_schema():
         # #569: effect skills share EFFECT_INPUTS (upload + note, none required); character's Lovart fields are optional too.
         if sid == "cover-design-director":
             assert "inputs: EFFECT_INPUTS }" in e, sid
-        elif sid in REF9_687 or sid in ("poster-differentiated-compiler", "banner-design-director", "interior-architectural-visualization", "lifestyle-scene"):  # #687: 12 reference cards aligned
+        elif sid in REF9_687 or sid in ("poster-differentiated-compiler", "banner-design-director", "interior-architectural-visualization", "commerce-strategist", "lifestyle-scene"):  # #687: 12 reference cards aligned
             assert "inputs: REF_CARD_INPUTS_687 }" in e, sid  # #687-1: Upload Files + Additional Details (500), optional
         elif sid == "motion-poster-generator":
             assert "inputs: MOTION_POSTER_INPUTS }" in e and "inputs: MOTION_START_END_INPUTS" in e, sid  # #806: 海报动效 + 首尾帧动画
