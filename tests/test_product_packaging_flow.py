@@ -510,9 +510,9 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "1bd1dd17eb1edf15a77a2d49282c1b5cd01e1258d0db5b31e904447148e2886f",  # merged main@6f844b16 + this skill
+    "bot/skill_output.py": "724693d654ec595c07aef3219820a30cdd8aa96ba40708fe044132c3c72fb4e0",  # merged main@ce7e7b8d (#10) + #11 rednote-cover-maker
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "fa934f65df3be663fae75474310c65e26d448570746a7d7d71bc8b4ed2c4ff90",
+    "bot/self_check.py": "0966d7d3e807f2672656437ff234273c2c31d450fc7c4af73a0fc08ea45c5e24",  # #1067 confirmed-plan goal + in-flight jobs
 }
 
 
@@ -615,8 +615,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "2d4e39799d77efcafc4c71aba0c610273d570a3cc7f1a213222bce847cc8db97",  # merged main@6f844b16 + this skill
-    "src/locales/en.json": "dbea3d65c443c4bd4677cd1d497fef5b6c45efe395ec8110ee2cc3869f549f0f",  # merged main@6f844b16 + this skill
+    "src/locales/zh.json": "98d9f9a1c7f450ff624a7e0a132f9629915363d625872abc9ea3a3358e9913c8",  # merged main@ce7e7b8d (#10) + #11
+    "src/locales/en.json": "81193d1d8c617cb38414ba80d14d8907171b90a4690c9545c7c47d38e70c7ce1",  # merged main@ce7e7b8d (#10) + #11
 }
 
 

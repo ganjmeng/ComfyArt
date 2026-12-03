@@ -266,7 +266,7 @@
   "mobile-app-visual-design": {
     "description": {
       "zh": "为 iOS、Android 等平台建立移动端视觉体系",
-      "en": "Build mobile visual systems for iOS, Android and beyond."
+      "en": "Visual systems for iOS, Android, and more"
     },
     "placeholders": {
       "user_requirement": {
