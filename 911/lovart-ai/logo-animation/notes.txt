@@ -1,0 +1,72 @@
+#38 logo-animation — Lovart.ai 0-credit Turn 1
+Captured: 2026-12-03 14:13–14:19 Asia/Shanghai
+Official URL: https://www.lovart.ai/skills/2n7nm9kxghz4
+NEW canvas: https://www.lovart.ai/canvas?projectId=2xs7x8qo1kw0
+Project auto-title: AURA·K 极简声学耳机 5 秒 LOGO 动画
+Credits: 987 → 987 (zero spent). No A/B/C/D, question-card Skip, Next, Submit, confirm, or generate clicks.
+#33 KuroBrew project 2xqz50el1uyo and #34 PULSE 09 project 2xry4fc3ilfk were left untouched.
+
+## Live skill (confirmed official, not a misroute)
+- Live EN title: LOGO animation video
+  (matches Logo Animation / LOGO动画视频; official id in the URL is skillId=2n7nm9kxghz4)
+- Author: 奇点广告研究所
+- Uses / saves: 354 / 182
+- Description: Based on the provided logo, brand information, usage scenarios and output specifications, we will first clarify requirements, then deliver customized brand storyboard plans, production guidelines and sound design. After user confirmation, a 4–15 second logo animation video with synchronized background music and sound effects will be generated. The default duration is 8 seconds
+- Tags: Logo animation; Logo motion design; Logo reveal video; Brand motion identity; Logo intro animation; Logo stinger; Brand logo motion video; Motion logo storyboard; Corporate logo animation; Logo opening sequence
+- skillKey on card/modal: none visible
+- Internal path mentioned in Turn 1 Thought: user-generated/logo-5s-motion-video-1787063709-b40ea3f0305a489da736d7ca04dcc033/7cc2e8e7-8dfb-440e-b696-0208a7feaa2f
+
+## Prompt (composer only, no image upload)
+为极简声学耳机品牌「AURA·K」制作一段 5 秒品牌片头 LOGO 动画，整体风格偏深炭黑底与冷银金属光效，要求节奏利落、定帧清晰，适配横版发布片头与社媒展示。
+
+## Flow notes
+- Home had a Seedance 2.5 countdown banner with “Upgrade now” and no Skip/X; Upgrade was not clicked.
+- No Limited-offer modal appeared.
+- No image-search dialog on this Turn 1 (no 04-image-search-*.png).
+- No quote / confirm / Agent Plus card appeared.
+- After Thought / Skill ready / Thought / Canvas read / Thought, a short Chinese intro appeared above the Question card (verbatim below).
+- The intro explicitly flags that a source logo is required for faithful lockup, otherwise Lovart will first draft a wordmark; it also notes a stored preference of warm tones + blue brand color and states it will follow this brief’s 深炭黑底 + 冷银金属光 instead.
+
+## Turn 1 intro (verbatim)
+我先按片头动效的流程对齐几个关键点——其中最要紧的是 Logo 原图：最终落版必须严格还原你的原始字标，没有原图就只能由我先做一版字标稿。
+
+另外说明一下：你记录的偏好是暖色调＋蓝色品牌色，这次按你当前明确指定的深炭黑底＋冷银金属光来做，不沿用旧偏好。
+
+## Turn 1 Question card
+Header: Question · 1 of 3 (left chevron disabled; right chevron not clicked). All 3 questions in one scrollable card. Nothing pre-selected. Each question is a single-select A/B/C group plus a D custom textarea (empty). No extra description lines under the labels.
+Footer at the top of the card: Skip + Next. After scrolling to Q3: Skip (enabled) + Submit (disabled until a selection). Neither was clicked.
+
+Q1. AURA·K 的 Logo 素材怎么提供？
+- A 我上传 Logo 原图
+- B 先帮我设计一版字标
+- C 已有字标，我用文字描述
+- D free-text placeholder: 其它方式...
+
+Q2. 落版定格上出现哪些文字？
+- A 只有 AURA·K 字标
+- B AURA·K ＋ 极简声学
+- C AURA·K ＋ 英文标语
+- D free-text placeholder: 自定义文字内容...
+
+Q3. 声音怎么处理？
+- A 背景音乐＋同步音效（推荐）
+- B 只要音效，不要音乐
+- C 静音版
+- D free-text placeholder: 指定音乐风格或参考...
+
+Note for product/alignment: Lovart itself marks Q3-A with 「（推荐）」. Nothing is pre-selected. Our side historically strips recommended marks on ask_user cards; this is recorded as a left-baseline fact, not a capture defect.
+
+Skill modal / description also states default duration is 8 seconds, while the brief asked for 5 seconds. Turn 1 did not ask a duration question.
+
+## Files
+- 01-skill-card.png (316×313) — Skills search close-up of the exact card
+- 02-skill-modal.png (1920×1072) — official skill detail modal at /skills/2n7nm9kxghz4; header credits 987
+- 03-canvas-entry.png (1920×1072) — new canvas with “LOGO animation …” skill chip, credits 987, still Untitled
+- 05-turn1-top.png / 05-turn1-mid.png / 05-turn1-bottom.png (1920×1072) — unanswered Question card (scroll inside the card only)
+- 05-turn1-intro-card.png (800×700) / 05-turn1-top-card.png (742×408) / 05-turn1-bottom-card.png (742×408) — close-ups
+- originals/01-skill-card.png — same as 01-skill-card.png
+- originals/02-skill-modal-alt-eye.png (1920×1072) — alternate modal crop focusing the hero eye mark
+- notes.txt
+- No 04-image-search-*.png (dialog did not appear)
+
+Stopped after the unanswered Question card. No paid generation.
