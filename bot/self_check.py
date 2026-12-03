@@ -25,6 +25,17 @@ _VIDEO_ACTION = re.compile(
 )
 _GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
 _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
+# #1072: STEP 0 / material-gate replies ask the user to provide a reference image
+# without quoting or generating. That is a $0 waiting turn, not a missed delivery.
+_INPUT_REQUEST = re.compile(
+    r"(?:请|麻烦)?(?:将|把)?(?:那?[张幅])?.{0,24}(?:截图|图片|参考图|原图|素材|附件).{0,20}(?:上传|发我|发给我|发过来|提供|拖进|拖到|放到画布|放到|附上)"
+    r"|(?:上传|发我|发给我|提供|拖进|拖到|附上|放到画布).{0,24}(?:截图|图片|参考图|原图|16:9|素材|附件)"
+    r"|需要(?:你提供|一张|一幅).{0,40}(?:截图|图片|参考图|原图|16:9)"
+    r"|ask the user to attach"
+    r"|(?:please\s+)?(?:upload|attach|provide|send|drop|drag(?:\s+in)?)\b.{0,60}\b(?:image|screenshot|photo|reference|frame)s?\b"
+    r"|\b(?:need|needed|require|required)\b.{0,40}\b(?:an?\s+)?(?:image|screenshot|photo|reference|frame)s?\b",
+    re.I,
+)
 
 
 @dataclass
@@ -140,6 +151,40 @@ def _attempt_tools() -> frozenset:
     return _ATTEMPT_TOOLS | PAID_TOOLS
 
 
+def _quoted_or_generated(blocks: list[dict]) -> bool:
+    """True when this turn already called quote_plan or a paid generate tool."""
+    from .guide import PAID_TOOLS
+    from .local_llm import _tool_base
+    paid = set(PAID_TOOLS) | {"quote_plan", "wait_generation"}
+    for b in blocks or []:
+        if not isinstance(b, dict):
+            continue
+        if _tool_base(str(b.get("name") or "")) in paid:
+            return True
+    return False
+
+
+def _asks_for_required_input(blocks: list[dict]) -> bool:
+    """Assistant text (or an ask_user prompt) is requesting the user to provide input material."""
+    for b in blocks or []:
+        if not isinstance(b, dict):
+            continue
+        chunks = []
+        if b.get("type") == "text":
+            chunks.append(str(b.get("text") or ""))
+        name = str(b.get("name") or "")
+        if b.get("type") == "tool_use" and name.endswith("ask_user"):
+            inp = b.get("input") if isinstance(b.get("input"), dict) else {}
+            chunks.append(str(inp.get("prompt") or ""))
+            for q in inp.get("questions") or []:
+                if isinstance(q, dict):
+                    chunks.append(str(q.get("prompt") or ""))
+        for chunk in chunks:
+            if chunk and _INPUT_REQUEST.search(chunk):
+                return True
+    return False
+
+
 def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
@@ -221,6 +266,10 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
     # Waiting for the user only when nothing was submitted this turn; a submit that produced too few
     # results, or a generation call that errored, still fails the check.
     sc.awaiting_input = asked_input and not attempted
+    # #1072: a $0 waiting turn that only asks the user to upload/provide required
+    # input (0 quote_plan, 0 generate_*) must not report "要 1 张图，已生成 0 张".
+    if not sc.awaiting_input and not attempted and not _quoted_or_generated(blocks) and _asks_for_required_input(blocks):
+        sc.awaiting_input = True
     still = [i for i in submitted if i not in ids]
     sc.pending_ids = still
     sc.pending = len(still)
