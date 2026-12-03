@@ -91,7 +91,7 @@ PHOTO_SPLIT = {"photo-split-poster"}
 PACKS = {
     "rednote-cover-maker", "marketing-campaign-generator",
 }
-PHONE = {"mobile-app-visual-design"}
+PHONE = set()
 CRT = {"crt-interface"}
 VIDEO = {
     "motion-poster-generator", "flash-cut-video",
@@ -138,9 +138,6 @@ CALLS = {
         (1024, 1024, "1:1"), (1638, 2048, "4:5"), (1152, 2048, "9:16")],
     "marketing-campaign-generator": [
         (2048, 1152, "16:9"), (1638, 2048, "4:5"), (1152, 2048, "9:16")],
-    # Design 6874380577: 9:19.5 is not enum-supported; 9:21 880x2048 is.
-    "mobile-app-visual-design": [
-        (880, 2048, "9:21"), (880, 2048, "9:21")],
     "creator-identity": [
         (1024, 1024, "1:1"), (2048, 1152, "16:9"), (1024, 1024, "1:1")],
     "live-promo-decor": [
@@ -189,7 +186,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "poster-differentiated-compiler", "cover-design-director", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "poster-differentiated-compiler", "cover-design-director", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator"}
@@ -322,10 +319,11 @@ def test_flash_cut_stays_16_9_2k_and_is_not_a_1_1_todo():
 
 
 def test_mobile_app_keeps_main_9_21_two_screens():
-    sid = "mobile-app-visual-design"
-    assert (OUTPUTS[sid]["width"], OUTPUTS[sid]["height"],
-            OUTPUTS[sid]["ratio"], OUTPUTS[sid]["images"]) == (880, 2048, "9:21", 2)
-    assert accepted_image_counts(sid) == (2, 2)
+    """#1066: mobile-app-visual-design uses staged agent_plan with 16:9 direction board default and 9:21 phone ratio in ratio_pixels."""
+    row = OUTPUTS["mobile-app-visual-design"]
+    assert row["agent_plan"] is True
+    assert (row["width"], row["height"], row["ratio"]) == (2048, 1152, "16:9")
+    assert row["ratio_pixels"]["9:21"] == (880, 2048)
 
 
 def test_character_and_rednote_sizes_are_unchanged_from_985():
@@ -470,7 +468,8 @@ def test_typed_defaults_never_fall_below_the_main_card():
     # The one design exception is the enum-supported phone frame.
     assert (OUTPUTS["mobile-app-visual-design"]["width"],
             OUTPUTS["mobile-app-visual-design"]["height"],
-            OUTPUTS["mobile-app-visual-design"]["ratio"]) == (880, 2048, "9:21")
+            OUTPUTS["mobile-app-visual-design"]["ratio"]) == (2048, 1152, "16:9")
+    assert OUTPUTS["mobile-app-visual-design"]["ratio_pixels"]["9:21"] == (880, 2048)
 
 
 def test_mobile_ratio_is_enum_supported_and_aliases_the_old_wording():
