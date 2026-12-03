@@ -78,15 +78,15 @@ SQUARE_1024 = {
 # #996: still 1:1 1024, but 4 images (main / carousel / lifestyle / detail).
 TAOBAO = {"taobao-product"}
 WIDE_16_9 = {
-    "banner-design-director", "ppt-visual", "web-product-visual-design",
+    "banner-design-director", "ppt-visual",
     "premium-website", "restaurant-website",
     "interior-architectural-visualization",
 }
 # The three non-provisional wide skills are one image; the remaining website/PPT
 # skills are provisional multi-page sets and are covered by CALLS.
 # #1103: product-website moved to agent_plan OUTPUTS (default 16:9, no fixed 3-call pack).
-WIDE_16_9_SINGLE = {"banner-design-director", "web-product-visual-design",
-                    "interior-architectural-visualization"}
+# #1078: web-product-visual-design likewise left the typed wide-single set.
+WIDE_16_9_SINGLE = {"banner-design-director", "interior-architectural-visualization"}
 PORTRAIT_3_4 = {"yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
 PACKS = set()
@@ -173,7 +173,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "cover-design-director", "product-website", "style-transfer", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "cover-design-director", "product-website", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video"}
