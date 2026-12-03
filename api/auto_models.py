@@ -191,6 +191,37 @@ def _is_photorealistic_product_photo(text: str) -> bool:
     return any(_positive(k, text) for k in _PRODUCT_PHOTO_SIGNALS)
 
 
+# #1067: app / web UI design boards and multi-screen interface mockups. Their component lists
+# routinely mention "icon", "tab bar icons", "flat vector UI" or 图标, which used to send a UI
+# direction board to the logo/vector row (Recraft V3) and come back as a lifestyle photo with
+# garbled screen text. A UI task only goes to the logo row when it is itself a logo/app-icon brief.
+_UI_DESIGN_SIGNALS = (
+    "ui", "ux", "user interface", "app ui", "mobile app", "app screen", "app screens",
+    "ui screen", "ui screens", "screen mockup", "phone mockup", "iphone mockup", "iphone mockups",
+    "android mockup", "device mockup", "multi screen", "mockups", "wireframe", "wireframes",
+    "direction board", "visual direction board", "design system", "ui kit", "component library",
+    "dashboard ui", "web ui", "landing page", "app interface", "mobile interface", "interface design",
+    "tab bar", "navigation bar", "onboarding screen", "home screen", "empty state", "loading state",
+    "error state", "skeleton screen",
+    "界面", "用户界面", "手机界面", "移动端界面", "应用界面", "页面设计", "多屏", "方向板",
+    "视觉方向板", "线框", "原型图", "设计系统", "组件库", "五态", "空状态", "加载态", "骨架屏",
+)
+_UI_LOGO_TASK_SIGNALS = (
+    "logo design", "design a logo", "design the logo", "app icon design", "design an app icon",
+    "design the app icon", "icon set design", "design an icon set", "vector logo", "brand mark design",
+    "设计logo", "logo设计", "设计一个logo", "图标设计", "设计图标", "应用图标设计", "设计应用图标",
+    "设计一套图标", "标志设计", "设计标志",
+)
+
+
+def _is_ui_design_board(text: str) -> bool:
+    """General guard (#1067): UI / app-screen / direction-board / design-system prompts are not
+    logo or vector tasks just because their component list mentions icons or vector UI."""
+    if any(_positive(k, text) for k in _UI_LOGO_TASK_SIGNALS):
+        return False
+    return any(_positive(k, text) for k in _UI_DESIGN_SIGNALS)
+
+
 class UnregisteredModel(ValueError):
     """#712: the table names a model the catalog does not register, and no fallback is registered for it."""
 
@@ -383,7 +414,8 @@ def choose(feature: str, prompt: str, named: str | None, catalog: dict, masked: 
         (
             c for c in spec["categories"]
             if _matches(c, text)
-            and not (feature == "text_to_image" and c.get("id") == "logo" and _is_photorealistic_product_photo(text))
+            and not (feature == "text_to_image" and c.get("id") == "logo"
+                     and (_is_photorealistic_product_photo(text) or _is_ui_design_board(text)))
         ),
         None,
     )

@@ -56,7 +56,7 @@ zh/en below are OUR product rewrite (#751); TODO = generic copy. Single-form pro
 | logo-material-explorer | skill description | 为标志打造高级 3D 材质效果，图形保持不变 | Render your logo in premium 3D materials while keeping its shape intact. |
 | logo-material-explorer | form user_requirement placeholder | 还有其他要求吗？可补充尺寸、风格、文案等。 | Any other requirements? Add size, style, copy, etc. |
 | logo-material-explorer | form prompt (inputTemplate) | 将上传的标志渲染为高质感 3D 材质效果，严格保持原有图形与比例，干净背景，影棚光。 {{user_requirement}} | Render the uploaded logo in a premium 3D material, keeping its exact shape and proportions, on a clean background with studio lighting. {{user_requirement}} |
-| mobile-app-visual-design | skill description | 为 iOS、Android 等平台建立移动端视觉体系 | Build mobile visual systems for iOS, Android and beyond. |
+| mobile-app-visual-design | skill description | 为 iOS、Android 等平台建立移动端视觉体系 | Visual systems for iOS, Android, and more |
 | mobile-app-visual-design | form user_requirement placeholder | 还有其他要求吗？可补充尺寸、风格、文案等。 | Any other requirements? Add size, style, copy, etc. |
 | mobile-app-visual-design | form prompt (inputTemplate) | 设计一组移动应用界面视觉稿，风格统一，组件与配色一致，符合目标平台规范。 {{user_requirement}} | Design a set of mobile app screens with a consistent style, shared components and palette, following the target platform's guidelines. {{user_requirement}} |
 | web-product-visual-design | skill description | 为网页产品确立统一、可扩展的视觉方向，并在核心页面与组件中验证 | Set a unified, scalable visual direction for a web product and prove it on key pages and components. |
