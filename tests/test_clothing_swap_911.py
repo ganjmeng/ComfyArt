@@ -32,8 +32,8 @@ CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
 OTHER_SKILL_ENTRIES_SHA256 = "39d480fdbbfd23699c5ebe8c5db232e928916882aa85f1d00277a544aa98e061"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, and #1116 linkedin-banner are excluded below.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "ff1773de8637b6401f594460fa5dfae56a7705e89ae7295cdfb7967ae93c2f7b"
+# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, and #1116 linkedin-banner are excluded below.
+UNCHANGED_SKILL_ENTRIES_SHA256 = "5b83efd953184f12bee8635c9777c16bb95f9fdcb9e3bfc361a5d08f9bb10a83"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -641,8 +641,8 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 # #1060: product TVC prompt & plaza default tuned separately.
                 "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler",
                 # #1116: linkedin-banner plaza default + agent_plan; locked in tests/test_linkedin_banner_911.py.
-                # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer: plaza + instructions tuned separately.
-                "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "cover-design-director",
+                # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product: plaza + instructions tuned separately.
+                "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "cover-design-director",
                 "linkedin-banner"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
