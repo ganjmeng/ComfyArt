@@ -137,6 +137,13 @@ def _call(width: int, height: int, ratio: str, label: str) -> dict:
 # (QA HOLD 6874585151): 16:9 = 2048x1152, 3:4 = 1536x2048, 4:5 = 1638x2048,
 # 9:16 = 1152x2048, 4:3 = 2048x1536, 1:1 = 2048x2048 for character. The design
 # table's 1824x1024 was the old 1024-short-side convention.
+# Provider 2K canvases an agent-planned row may pick from, one per ratio.
+AGENT_PLAN_RATIO_PIXELS: dict[str, tuple[int, int]] = {
+    "1:1": (2048, 2048), "16:9": (2048, 1152), "9:16": (1152, 2048),
+    "3:4": (1536, 2048), "4:3": (2048, 1536), "4:5": (1638, 2048), "9:21": (880, 2048),
+    "2:3": (1366, 2048), "3:2": (2048, 1366),
+}
+
 TYPE_OUTPUTS_982: dict[str, dict] = {
     # --- accepted 1:1 (product: keep 1024x1024) ---
     "logo-abstract": _out(1024, 1024, "1:1", 1,
@@ -222,9 +229,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("logo-animation", "LOGO动画视频", "Logo Animation Video"),
         refs="logo image (image 1)", media="video"),
     # --- follow-ref (server reads image 1; see FOLLOW_REF_SIZES) ---
-    "person-swap": _out(1536, 2048, "3:4", 3,
-        ("person-swap", "电商三图换人", "E-commerce 3-Image Person Swap"),
-        refs="scene/pose first, then face and outfit"),
     # --- multi-asset kits (3 calls) ---
     # PROVISIONAL 982: asset set pending visual review; current avatar+cover+1:1.
     "creator-identity": _out(1024, 1024, "1:1", 3,
@@ -248,13 +252,8 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
 # SHORT side), never the old long-side interpretation that shrank wide/portrait
 # outputs; `size_lock` still makes a smaller provider file visible.
 FALLBACK_OUTPUT_982: dict[str, int | str] = {"width": 1024, "height": 1024, "ratio": "1:1"}
-# Provider 2K canvases an agent-planned row may pick from, one per ratio.
-AGENT_PLAN_RATIO_PIXELS: dict[str, tuple[int, int]] = {
-    "1:1": (2048, 2048), "16:9": (2048, 1152), "9:16": (1152, 2048),
-    "3:4": (1536, 2048), "4:3": (2048, 1536), "4:5": (1638, 2048), "9:21": (880, 2048),
-    "2:3": (1366, 2048), "3:2": (2048, 1366),
-}
 # Official LinkedIn 4:1 banner is 1584×396; direction boards may use 4:3 / 16:9 (2K table).
+# AGENT_PLAN_RATIO_PIXELS is defined once above TYPE_OUTPUTS_982 (main@3f1a7f91).
 LINKEDIN_BANNER_RATIO_PIXELS: dict[str, tuple[int, int]] = {
     **AGENT_PLAN_RATIO_PIXELS,
     "4:1": (1584, 396),
@@ -317,6 +316,19 @@ OUTPUTS: dict[str, dict] = {
         "confirm_ttl_s": 600,
         "names": ("style-transfer", "自适应风格迁移导演", "Adaptive Style Transfer Director"),
         "refs": "style reference image (and optional content image)",
+    },
+    # #1080 (#911 #16): single 3:4 (or image-1 aspect) editorial swap via generic agent_plan.
+    "person-swap": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "refs": "scene/pose first, then face and outfit",
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "names": ("person-swap", "电商三图换人", "E-commerce 3-Image Person Swap"),
     },
     # #1078: plaza default is general agent_plan (no_template_default + no_placeholder_quote + always_confirm).
     # ask_allow_other matches #13 marketing-campaign-generator and #33 premium-website:
@@ -778,6 +790,7 @@ TYPED_USER_RATIOS_994 = {
 for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["style-transfer"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["person-swap"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["web-product-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
@@ -1448,7 +1461,7 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
             + refs
         )
     if sid in FOLLOW_REF_SIZES:
-        # #982: person-swap is a 3-frame set, not the generic pose-fission wording.
+        # #982: multi-image follow-ref skill uses image 1's aspect per frame.
         return (
             f"Output lock: deliver exactly {int(row['images'])} separate images, each at the size and ratio "
             "of image 1 (the server fills width, height and ratio; do not pass them), count=1. "
