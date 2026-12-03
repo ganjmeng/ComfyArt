@@ -180,9 +180,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         refs="uploaded refs; pass every one",
         calls=[_call(2048, 1152, "16:9", "cover"), _call(2048, 1152, "16:9", "section"),
                _call(2048, 1152, "16:9", "comparison")]),
-    "web-product-visual-design": _out(2048, 1152, "16:9", 1,
-        ("web-product-visual-design", "Web产品视觉设计", "Web Product Visual Design"),
-        refs="uploaded refs; pass every one"),
     "product-website": _out(2048, 1152, "16:9", 3,
         ("product-website", "产品网站设计师", "Product Website Designer"),
         refs="uploaded refs; pass every one",
@@ -317,6 +314,21 @@ OUTPUTS: dict[str, dict] = {
         "confirm_ttl_s": 600,
         "ask_allow_other": True,
         "names": ("person-swap", "电商三图换人", "E-commerce 3-Image Person Swap"),
+    },
+    # #1078: plaza default is general agent_plan (no_template_default + no_placeholder_quote + always_confirm).
+    # ask_allow_other matches #13 marketing-campaign-generator and #33 premium-website:
+    # every ask_user question keeps a free-text row and drops preselect / recommended marks.
+    "web-product-visual-design": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "names": ("web-product-visual-design", "Web 产品视觉设计", "Web产品视觉设计", "Web Product Visual Design"),
+        "refs": "uploaded refs; pass every one",
     },
     # #1054: no template selected is the plaza default path (agent_plan + no_placeholder_quote + always_confirm).
     "character-sheet-design": {
@@ -764,6 +776,7 @@ for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["style-transfer"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["person-swap"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["web-product-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
