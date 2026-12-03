@@ -1,0 +1,334 @@
+Lovart.ai Turn 2 reply — verbatim (captured from chat DOM after streaming finished)
+Canvas: https://www.lovart.ai/canvas?projectId=2xt4opg4f5z4
+Date: 2026-12-04
+Thought bodies were later collapsed in the UI; text below is the full DOM innerText of the Turn 2 reply, from the user-answer echo through the new question card.
+
+================================================================================
+Q: SOLA Hearth 官网的整体视觉方向，你倾向哪一种？
+A: 柴火夜色琥珀（bar）
+Q: 字体与品牌色怎么处理？我记录过你惯用蓝色主色＋思源黑体＋大留白，但餐厅站通常靠暖色与衬线标题营造食欲感。
+A: 暖色系＋衬线标题（贴合餐厅调性）
+Q: 页面版块范围想要多完整？
+A: 完整版
+Thought
+
+The user selected the restaurant skill (already loaded) and wants a website visual solution for SOLA Hearth. The delivery form: a website / HTML page. Per the available skills, industry/website-template — the instruction says: if the user explicitly selected a skill and that selected skill is NOT industry/website-template, then forbidden to call website-template. The user selected the restaurant skill. So I must NOT call industry/website-template.
+
+So the path: canda/universal-html-design + canda/coding-protocol. Per GEN-MEDIA-ROUTING: 网页/HTML → 先加载 canda/coding-protocol，再按协议准备 brief 并调用 coding_agent.
+
+Wait — but is the deliverable a website or "官网视觉方案"? The user said "设计官网视觉方案" — official-website visual solution. The skill they chose is "Restaurant Website Creator" which generates restaurant brand showcase pages. So the deliverable is a website (HTML). Yes.
+
+Also the memory pending entries — user:239708 is confirmed aesthetic preference (warm tones, blue brand color, Source Han Sans, generous white space). But the user just chose warm serif direction, so we didn't use blue/Source Han Sans. Hmm, the memory says "a blue brand color" — the user chose amber/warm. Since the current message explicitly overrides, that's fine. Should I mention? The language policy says: "如果因当前消息中的明确要求而未采用某一类或某一维度的已确认记忆，需在回复中简短告知用户。" I already asked and they chose warm + serif. I should briefly note that I'm setting aside the blue/Source Han Sans default for this project per their choice. Good.
+
+Pending memories: user:1003661 (sci-fi character design), 742558 (e-commerce direct delivery), 619042-44 (clothing/beauty/personal brand). Are any needed for this task? Not really. The task doesn't need them. So don't ask about them ("用不到就不提，不为了问而问").
+
+Now, next steps per alignment flow:
+
+Complex files? None.
+Search needed? Yes — external references would help: Mediterranean fire-grill restaurant interior/food photography, natural wine, sourdough, charcoal-grilled seafood, Shanghai Anfu Road. Also the skill requires images bound via {{BIND:xxx}} — we need real food/ambience photography. Since no user-provided images, I should generate images with generate_media_v2 (hero, signature dishes, gallery, chef portraits) OR search for reference photos. For a website, using searched real photos could be risky (licensing), but the coding agent needs image URLs. Better approach: generate the imagery with the image model, since that gives us controllable, consistent brand visuals. That's the standard approach in universal-html-design: 主 agent 负责完整设计、生图与图片用法规划；coding_agent 只把设计实现成代码。
+
+Let me load canda/coding-protocol and canda/universal-html-design to know the exact process. Also I should read the image prompt-rewrite reference before generating images.
+
+Plan:
+
+Skill: canda/coding-protocol (and maybe universal-html-design). Actually GEN-MEDIA-ROUTING says: 网页/HTML → 先通过 Skill 加载 canda/coding-protocol，再按协议准备 brief 并调用 coding_agent. The user asked for 官网视觉方案 → website. Load coding-protocol.
+Possibly use structured_image_search for reference mood (fire-grill Mediterranean bistro, natural wine, sourdough) — helps ground the visual direction. The skill's design language benefits. Let me do a search for references and also generate images.
+
+Let me first load the coding-protocol skill to see what it requires (it may specify generating images and passing URLs).
+
+I'll call Skill for canda/coding-protocol. Can I call two skills in parallel? The instruction says call the selected skill first — already done. Let me call coding-protocol and universal-html-design... Actually universal-html-design says "只有用户明确要网页/HTML 时才加载" — the user said 官网 (official website), which is explicit enough for a web page deliverable. But coding-protocol is the one specified by GEN-MEDIA-ROUTING. Let me read coding-protocol first, then decide.
+
+Let me do: Skill(canda/coding-protocol) and in parallel structured_image_search for reference imagery? The search strategy: brand_creative or content_distribution? For restaurant ambience/food photography references — marketing_materials? Hmm. Let me use general for restaurant interior/fire-grill ambience photography, and maybe content_distribution for editorial food photography. Actually per canda/search-strategy I should be careful. Let me keep it simple: one call with 3-4 queries under search_strategy = "content_distribution" (social/editorial/food photography) — hmm, restaurant website visuals... I think "general" is safest for food/ambience photography references. But brand_creative covers brand identity/packaging. marketing_materials covers campaign/promotional design.
+
+Given the task is a restaurant brand website with appetite-driven photography, references I want:
+
+Mediterranean fire-grill restaurant interior with open flame / charcoal grill
+Grilled seafood whole fish plating dark moody
+Sourdough bread rustic loaf crumb
+Natural wine glass bottle on dark wood table
+Award-winning restaurant website design (for layout inspiration)
+
+I'll do two searches: one image strategy "general" for food/ambience photography, one "web_text"? No — mixing not allowed in same call. Let me do image search call with 4 queries (max 5), strategy general. And separately maybe a web_text search for 安福路 location context — Anfu Road Shanghai. That's a real landmark → [ALIGN-SEARCH] says use structured_image_search for real places. So include a query for 上海安福路 street scene.
+
+Let me batch: queries:
+
+id: "fire-grill-interior", query: "Mediterranean open fire grill restaurant interior amber lighting dark wood"
+id: "grilled-seafood", query: "charcoal grilled whole fish seafood plating dark moody food photography"
+id: "sourdough-natural-wine", query: "rustic sourdough loaf and natural wine glass dark table food photography"
+id: "anfu-road", query: "上海 安福路 街景 梧桐 小店", required_anchors: ["安福路"]
+
+Then curate_references with the chosen ones? The searched images become candidate references; user needs to select them into ref panel for them to count as formal references. Per ALIGN-SEARCH: 图搜结果可以作为候选参考图或一致性参考使用；只有用户选进对话或加入 ref 面板的搜索图才算正式参考。
+
+Hmm, this creates a step where I show search results and ask user to pick. That could be heavy. Alternative: generate all imagery myself with the image model — full control, consistent brand look, and no licensing issue. For a restaurant website, generating 8-12 images is a lot of calls though. Let me think about what's efficient and high quality.
+
+The coding-protocol skill likely defines how many images to generate and how to hand them over. Let me read it first before planning the image set. I'll read coding-protocol now, and simultaneously run the image search (independent).
+
+Actually the search results might not be needed if protocol says to generate. But searching for layout/ambience reference is cheap and improves grounding. However, to avoid wasted work, let me read coding-protocol first, then decide. But parallel is encouraged for independent calls. The search is fairly independent — references help either way. I'll do both in parallel.
+
+Wait: GEN-MEDIA-ROUTING says for image/video calls I must read references/image/prompt-rewrite.md via skill_file before constructing prompt. And "不得把读取与媒体调用放在同批并行请求中". Reading coding-protocol via Skill is separate.
+
+Let me call: Skill(canda/coding-protocol) + structured_image_search(general, 4 queries) in parallel.
+
+Skill ready
+Thought
+
+Now I need to design the restaurant website. Delivery: HTML page (官网视觉方案). The user asked for "设计官网视觉方案" — a website. Given the skill is Restaurant Website Creator (user-generated skill), and the coding protocol says: user-selected skill... hmm, the routing rule ① says skill description says deliverable is PPT/PPTX/slides → always coding. This is a restaurant website skill, not PPT. But the user's request is "设计官网视觉方案" for a restaurant — the skill generates "restaurant brand showcase pages". Deliverable is a webpage. So走 coding_agent.
+
+Actually wait — "官网视觉方案" could be interpreted as a visual design proposal (image). But the selected skill is "Restaurant Website Creator" which generates pages. And [CODE-ROLES] says 网页/官网 → coding_agent. The user explicitly selected a website-creation skill. So the deliverable is a runnable website page. Let me go with coding_agent HTML.
+
+Now per protocol: I must do the design upstream, generate ALL images myself with http(s) URLs, pin content, then hand a complete brief to coding_agent.
+
+Also per [GEN-MEDIA-ROUTING]: images → read references/image/prompt-rewrite.md first.
+
+Let me first read the image prompt rewrite guidance.
+
+Then plan images needed for a full-version restaurant site (bar preset: 柴火夜色琥珀 — 深棕黑 #0F0A08 + 琥珀金 #D4A574 + 暖白 #F0E8E0):
+
+Sections: Hero, Our Story, Signature Dishes, Menu (季节菜单 with tabs), Gallery, Chef team, Testimonials, Reservation, Visit Us, Footer.
+
+Images needed:
+
+Hero — full-width dark ambience: hearth/charcoal grill, amber glow. 16:9 or 21:9. Say 2560×1440-ish → generate at 16:9 2K.
+Our Story — asymmetric split image: chef grilling with wood fire / sourdough loaf tearing. Portrait 3:4.
+Signature dishes ×3 — 炭烤海鲜 (charcoal-grilled octopus/prawns), 手工酸种面包 (sourdough), 自然酒 (natural wine pour). Each 4:5 or 1:1.
+Gallery — masonry, maybe 4-6 images. Could reuse some. Let's generate 4 additional: dining room interior, counter seat, oyster/seafood plate, bread oven / fire detail, evening window light on Anfu Road.
+Chef portraits ×2 — circular avatars, 1:1.
+
+That's a lot of image calls. Limit: 每条回复最多发 5 个工具调用. So batch. Let me count total images: hero(1) + story(1) + signature(3) + gallery(4) + chef(2) = 11. Plus maybe a menu section background/texture? Not needed.
+
+Hmm, 11 images is a lot of credit. Let me trim:
+
+hero: 1 (essential)
+story: 1
+signature dishes: 3 (charcoal seafood, sourdough, natural wine) — these also serve the menu tabs
+gallery: 3 (interior ambience, counter/hearth detail, table setting with wine)
+chef: 2 → maybe 1 chef portrait + 1 sommelier/baker. Keep 2 for 主厨团队 section (完整版 includes 主厨团队). Could do 2.
+
+Total = 11. Alternatively reuse signature dish images in gallery to reduce. Let's plan 10: hero, story, 3 signatures, 3 gallery, 2 chefs = 11. Hmm.
+
+Let me reconsider: could reduce gallery to 3 and use story image + gallery images. Fine, 11 total. That's 3 batches of 4/4/3. Then coding_agent. Actually protocol says max 5 tool calls per reply, and 配图多就分批生成，最后一批完成后再调用 coding_agent.
+
+Also: should I generate a logo? "SOLA Hearth" wordmark — could be text in HTML with serif font, no image needed. Good, keep as type.
+
+Before generating, I should read the image prompt-rewrite reference. Let me do that now.
+
+Also consider: does the user need reference images from search? Not necessary — no real products/brands. The restaurant is fictional. External references could help for Mediterranean hearth-tavern aesthetics, but per ALIGN-SKIP this is fine to generate directly. I'll skip search to keep it efficient. Actually, hmm — [ALIGN-SEARCH] says 命中情形: 具体真人、用户未提供的具体品牌/产品、真实地点/地标、小众/流行术语. 上海安福路 is a real location/landmark — the Visit Us section might show a map/street. But we're not going to render a real map image necessarily; I could include a street-front photo. For realism of 安福路 (French Concession street, plane trees, old lane houses), a search could help. But it's a fictional restaurant; the storefront image can be generated with the description of 安福路 plane-tree lined street. I think it's acceptable. Let me consider whether to do a quick search for 安福路 street reference to make the storefront image believable. That would improve fidelity. But it adds a round trip and the user has to select images. Per skill guidance, search results only count as references if user selects them. I'll skip and generate directly — the street is generic enough (plane trees, shikumen facades).
+
+Memory: user has a confirmed aesthetic preference for warm-toned visuals + blue brand color + Source Han Sans + generous white space. They chose 暖色系＋衬线标题 in this task, overriding blue/Source Han Sans for headings. Body font: they didn't choose the 折中 option, they chose "暖色系＋衬线标题（贴合餐厅调性）" which says 正文用无衬线. Their confirmed memory prefers Source Han Sans for body — I can honor that as the body sans (generous white space too). That's a nice reconciliation: serif display (Cormorant/Playfair) + Source Han Sans body + generous whitespace. Warm palette per their taste. Good — no need to ask again.
+
+Also pending memories (sci-fi character design, e-commerce, apparel, beauty, personal branding) — irrelevant to this task, don't ask.
+
+Wait — one pending memory: [user:742558] agent_preference: "在电商产品/模特视觉素材生成任务中，用户倾向于直接交付单张成品图，而非先提供多张候选供挑选。" This is e-commerce/model visual tasks — not exactly this. Not needed. Don't ask.
+
+Now, seasonal menu content: 冬季季节菜单 (date is 2026-12-03, December → winter). Good detail: 季节菜单 = 冬季 (Dec 2026). Menu categories: 炭烤 / 面包 / 前菜 / 自然酒. Prices in RMB. Business info: 上海安福路 address — I should invent plausible: 安福路 XXX 号. Since facts must be traceable, I should either ask or use clearly placeholder-ish but plausible. Protocol: 缺关键事实就在交 brief 前问用户或据实补全. Hmm. Address/phone/hours/prices — I should ask briefly, or fill in reasonable invented values and flag them as 示意内容. For a 视觉方案 (visual proposal), placeholder content is standard. But [CODE-BRIEF] says 不编造 claim/价格/日期/联系方式. Risk: coding_agent might return Blocked if missing. Better: I supply concrete content myself in Pinned Content (I, the main agent, am authoring the design content — that's my job, and it comes from my design brief, which is "已确认/据实补全"). To be safe and respectful of the user, I'll ask one quick ask_human about whether to use my drafted placeholder menu prices/hours/address or if they have real ones. Hmm, that's another round trip.
+
+Let me weigh: the user gave a rich brief (concept, cuisine, location, features: 在线订座 + 季节菜单). They did not give prices/hours/phone. For a 视觉方案 these are placeholders. Asking one focused question is cheap and improves correctness. But the alignment spec says only ask what affects delivery correctness. Prices and hours do appear on screen. I'll ask a single compact question: 营业信息（地址门牌/营业时间/电话）用我拟的示意内容还是你提供真实的？Plus 季节菜单定价档位. Actually I can combine into one ask_human with 2 questions. That seems reasonable and low friction.
+
+Hmm, but I already asked 3 questions. Asking again risks feeling tedious. Alternative: proceed with clearly-labeled 示意 content and tell the user in the final summary that prices/hours/phone are placeholder and easily swapped. That's a common, accepted practice for a 视觉方案. The protocol says "缺关键事实就在交 brief 前问用户或据实补全" — 据实补全 is allowed. I'll补全 with plausible values and disclose them.
+
+But careful: phone number — inventing a real-looking phone could be an issue. Use a clearly fictional format like 021-5XXX placeholder? For visual fidelity, a formatted number is better: 「021 5240 8080」 looks real. I'd rather use 订座电话 with a plausible number and disclose as 示意. Or use 「+86 21 6288 0417」. Hmm. I'll note in the final message that these are placeholder.
+
+Actually, let me just do one quick ask_human with a single question covering the placeholder acceptance. That's honest and fast. Hmm... The system says prefer ask_human when a real directional choice exists. Whether to use real business data vs placeholder is a real choice affecting delivered facts. But it's minor and I can default sensibly + disclose. I'll go with default + disclose to keep momentum — the user asked for a 视觉方案, which implies concept content.
+
+Decision: proceed. Generate images, then coding_agent.
+
+Now let me read the image prompt-rewrite reference first.
+
+Let me also plan the design in detail:
+
+Palette (bar preset, 柴火夜色琥珀):
+
+--bg: #0F0A08 (深棕黑)
+--surface: #17110D
+--surface-alt: #1F1712
+--accent: #D4A574 (琥珀金)
+--accent-soft: rgba(212,165,116,0.12) / #2A1D14
+--text: #F0E8E0 (暖白)
+--text-secondary: #A89684
+--border: rgba(212,165,116,0.18)
+--overlay: rgba(15,10,8,0.55)
+深红点缀: #8B2635? Maybe ember red #B4472E for 炭火 accents — use sparingly for "ember" dots.
+
+Typography:
+
+Display: Playfair Display / Cormorant Garamond (serif) — for 中文标题用 Noto Serif SC / Source Han Serif. Since site is bilingual-ish (Chinese user, English brand name). Headline in Chinese: 「柴火之畔，海与麦的晚宴」. Use font stack: 'Cormorant Garamond', 'Noto Serif SC', serif for display; 'Source Han Sans SC', 'Noto Sans SC', -apple-system, sans-serif for body. Honor user's Source Han Sans preference for body.
+Letter-spaced uppercase labels in amber, 11-12px.
+
+Sections & order (完整版):
+
+Nav (fixed, translucent dark, 品牌字标 SOLA HEARTH + 季节菜单/招牌/画廊/访店/订座 button)
+Hero — 100vh full image, ember gradient overlay, 大字 「炉火不熄 · 山海入馔」? Let's craft: Brand: SOLA HEARTH, 中文副名「索拉炉畔小酒馆」? Hmm, keep 「SOLA Hearth」 + tagline: 「炭火、海味与酸种 — 安福路的夜间食堂」. English slogan: "Fire-cooked seafood, slow bread, natural wine." Buttons: 查看季节菜单 / 在线订座 Scroll cue + 底部信息条: 今日炭烧 / 营业时段 / 座位数
+Our Story — asymmetric split: left image (portrait 3:4 hearth/baker), right text with 引号装饰 + 三段: 炉火哲学、海鲜来源、酸种与自然酒。加三个小 label 数据（不开 statistics grid — skill says no stats grids; use 时间轴/短条目 instead）。Better: 手写感的分隔 + 三条 "17:00 生火 / 48小时发酵 / 无添加" as inline dotted list, not cards.
+Signature Dishes — 不等高大图卡片 3 张: 炭烤八爪鱼与蒜香海鲜 / 手工酸种面包 / 自然酒。hover 放大。
+Menu (季节菜单 · 冬季 Winter 2026) — tabs: 炭烤 / 海物 / 面包与沙拉 / 自然酒 / 甜品. Each 4-6 items, name + 描述 + dotted leader + 价格. 图文并列 (bar preset: 酒单列表竖排极简; but 完整版 menu with tabs). Include 季节限定标签.
+Gallery — masonry 4-5 图 + 一张复用 story。
+Our Chef / 团队 — 2 人: 主厨 林澈 (Chef Lin Che)? 与自然酒侍 / 面包师。圆形头像。Maybe 3 people for balance: 主厨、面包师、酒侍。That'd need 3 portraits → more images. Use 2 with wider layout, or 3 with 2 portraits + 1 reused? Better: 2 members, side by side, larger. Hmm, 主厨团队 with 2 circular avatars looks sparse but fine if designed as two-column with quotes. I'll do 2: 主厨 & 共同创始人/酒单主理人. Actually let me do 3 and generate 3 portraits? Image budget: hero1+story1+sig3+gallery3+chef3 = 11. I'll do chef 2 → 10 images.
+
+Let me settle at 10 images:
+
+hero-hearth-wide (16:9, 2K) — 开放式炭火炉 + 酒吧台 + 暖琥珀灯光
+story-portrait (3:4) — 主厨在炭火前翻烤八爪鱼，烟雾与火光
+sig-octopus (4:5) — 炭烤八爪鱼特写
+sig-sourdough (4:5) — 酸种面包切开、麦香蒸汽
+sig-wine (4:5) — 自然酒倒入杯中，琥珀光
+gallery-interior (3:2) — 用餐区夜景，砖墙与绿植窗
+gallery-shellfish (1:1) — 生蚝/贝类冰盘
+gallery-counter (3:4) — 吧台一隅 + 酒瓶 + 烛台 → for masonry variety
+chef-lin (1:1) — 主厨肖像，暗调暖光
+chef-somm (1:1) — 酒侍/共同主理人肖像
+
+Also Visit Us could use a storefront image (安福路门面夜景) — that'd be 11. Worth it for 到店信息. Let me include: 11. storefront (3:2) 安福路梧桐街区门面夜景。Then gallery can reuse sig + story crops. Total 11 images. Three batches: 4 + 4 + 3.
+
+Hmm, that's a lot of credits. The user is paying. Should I confirm image count? Protocol: 积分 — 不要因积分顾虑改走生图；权限与积分确认由系统弹窗处理. So system handles confirmation popup. Proceed.
+
+Let me reduce slightly to keep it tight: 10 images. Drop gallery-shellfish (reuse sig-octopus in gallery? different crop). Actually gallery needs distinct images to look like a gallery. Let me finalize 11 but be smart: gallery = interior + storefront + shellfish + counter = 4, plus reuse hero/story/sig for a 6-7 tile masonry. Fine.
+
+Final list (11):
+
+hero_hearth_16x9
+story_chef_fire_3x4
+sig_octopus_4x5
+sig_sourdough_4x5
+sig_natural_wine_4x5
+gal_dining_room_3x2
+gal_shellfish_ice_1x1
+gal_bar_counter_3x4
+gal_anfu_storefront_3x2
+chef_portrait_1x1
+sommelier_portrait_1x1
+
+Batches: 4, 4, 3. Then coding_agent.
+
+Now read the image prompt-rewrite reference before generating. Also need quality: medium (no explicit best-quality request). Resolution: 2K for hero maybe; the user didn't specify. Keep default (no resolution field) or 2K for hero to be crisp at full-bleed. Guidance says resolution only from explicit user requirement — "明确的输出分辨率要求填 resolution". User didn't. So leave resolution unset; aspect_ratio set per slot.
+
+tool_hint: user didn't specify a model → empty.
+
+Let me read the reference file now.
+
+Skill file read
+Thought
+
+Now I need to plan. Delivery: 一个餐厅官网页面（HTML），走 coding_agent。需要先生成所有配图（图片 URL），再写完整 brief 交给 coding_agent。
+
+用户选择：柴火夜色琥珀（bar 预设）+ 暖色系衬线标题 + 完整版版块。
+
+完整版版块：Hero + Our Story + Signature Dishes + Menu（季节菜单，tab）+ Gallery + Our Chef + Testimonials + Reservation（在线订座表单）+ Visit Us + Footer。
+
+需要的图片：
+
+Hero 主图：炭火烤海鲜 / 壁炉氛围，横版 16:9 或 21:9，全屏 100vh → 用 16:9 大图，比如 2K。
+Our Story 图：安福路店面外观/柴火烤炉，竖版 3:4 或 4:5。
+Signature Dishes：3-4 张特色菜图 — 炭烤海鲜（整鱼/章鱼）、手工酸种面包、自然酒。比例 4:5 或 3:4 不等高卡片。
+Menu 配图：菜单 tab 里的菜品小图，若干张（4-6 张，1:1）。
+Gallery：masonry 4-6 张（混合比例）。
+Chef：圆形头像 2 张（1:1）。
+Reservation / Visit Us 背景图：室内氛围 1 张。
+
+图片数量较多。每次回复最多 5 个工具调用。生图可以并行提交多个 generate_media_v2 调用。总共大概 15-18 张图，这太多。我应该精简：合理控制数量，避免过度消耗积分，但页面要完整。
+
+规划图片清单（尽量复用）：
+
+A. hero-hearth.jpg — 16:9，炭火烤整鱼+壁炉暖光，2K
+B. story-anfu.jpg — 4:5，安福路店面傍晚门头/室内一角
+C1. dish-octopus.jpg — 4:5 炭烤章鱼
+C2. dish-sourdough.jpg — 4:5 手工酸种面包
+C3. dish-naturwain.jpg — 4:5 自然酒倒酒/酒杯
+D. menu-tabs：可用一批 1:1 小图：前菜/主菜/面包甜点/酒单 — 4 张（可复用 C 系列的差异图）。为省积分，菜单 tab 里我用 4 张 1:1：meze、grilled fish、dessert、wine。
+E. gallery：4 张（不同比例：1:1、3:4、4:5、16:9 里选）— 氛围、食材特写、吧台、客人用餐。
+F. chef 头像 2 张 1:1。
+G. reservation 背景 1 张 16:9 或 3:2 室内夜景。
+
+总计：2 + 3 + 4 + 4 + 2 + 1 = 16 张。太多，分批发。每条回复最多 5 个工具调用。16 张图 = 4 批，加上 coding_agent 一轮 = 5 轮。这样很慢但可行。
+
+优化：减少到 ~12 张。
+
+Hero 1
+Story 1
+Signature dishes 3
+Menu 配图：复用 signature dishes + gallery 中的图，或者菜单用纯文字列表（skill 里 fine_dining 是纯文字，bar 是酒单列表）。用户选了 bar 预设但要求"季节菜单展示"。菜单 tab 图文并列更好看，但可以每项只用少量图。折中：菜单 4 个 tab，每个 tab 4-6 项，其中每个 tab 顶部配 1 张图 → 4 张 1:1。
+Gallery 4 张
+Chef 2 张
+Reservation 背景 1 张
+
+= 1+1+3+4+4+2+1 = 16。嗯。
+
+再压：Gallery 3 张，Chef 1 张主厨 + 1 张副手 → 保留 2 张（团队版块需要至少 2-3 人，但圆形头像可以用 2 张 + 第三个用文字卡）。实际上"主厨团队"版块，2 人够用（主厨 + 酒单经理）。
+
+最终 14 张：
+
+hero (16:9, 2K)
+story (4:5)
+dish-grilled-octopus (4:5)
+dish-sourdough (4:5)
+dish-natural-wine (4:5)
+menu-meze (1:1)
+menu-grill (1:1)
+menu-bread-dessert (1:1)
+menu-wine (1:1)
+gallery-ambience (3:4)
+gallery-ingredients (1:1)
+gallery-dining (4:3 或 3:2)
+chef-portrait-1 (1:1)
+chef-portrait-2 (1:1)
+reservation-bg (16:9 或 3:2)
+
+= 15 张。分 3 批，每批 5 张。然后第 4 轮调 coding_agent。这样在 4 条回复内完成。可以接受。
+
+其实可以把 reservation 背景省掉，用 hero 或 gallery 图。这样 14 张 = 3 批（5+5+4）。
+
+关于 shared_anchor：这些是不同的菜品/场景图，没有共享同一主体的强需求，但需要共享统一的视觉语言（琥珀暖光、柴火、暗调、胶片质感）。我会在每个 prompt 里写一致的风格描述。不需要先生成锚点图，因为主体各不相同（不同菜、不同人）。不过为了风格统一，可以先出 hero 图，再把它作为后续图的风格参考？规则说"多张最终图共享同一主体/产品/Logo 时，先获得或确认锚点"。这里不共享主体。风格一致性通过文字描述统一即可，但更强的做法是先生成 1 张定调图，后续用 reference_image_urls 带它做风格参考。这会串行化，变慢。
+
+折中：第一批生成 hero + story + 3 张 signature dishes（5 张并行），第二批生成时用 hero 的 URL 作为风格参考图传入（reference_image_urls），确保色调一致。这样能保证系列统一。嗯，但这会让每张图都受 hero 构图影响。描述为"仅继承光线与色调风格"即可。
+
+我觉得可行且提升质量。第二批和第三批传入 hero URL 作为 style reference。
+
+现在关于事实：地址上海安福路（用户给的），营业时间、电话、价格 — 用户没给。这些是会落画面的事实。按协议"缺关键事实就在交 brief 前问用户或据实补全"。我需要问吗？可以再问一次 ask_human，但已经问过 3 个问题。协议说缺关键事实要问。营业时间/电话/具体地址门牌号是会显示在 Visit Us 的。我可以问一次简短的：是否用示意信息（概念稿占位）还是有真实信息。
+
+另外菜单价格也需要。skill 要求菜单用 dotted leader 价格。价格属于概念稿示例内容 — 图片 rewrite 规则说"允许概念稿示例内容"，但 coding protocol 说"会落画面的价格、日期、URL、联系方式、claim、slogan/legal 必须来自用户/已确认/可信输入"。所以我应该问：价格和联系方式是用示意值还是用户提供。
+
+我再发一次 ask_human，合并 2 个问题：1）订座表单与联系信息（示意 vs 真实）；2）菜单价格与季节菜单内容（我来编写示意内容 vs 你提供）。也可以问 Hero 高度。保持 2-3 问。
+
+其实可以合理默认：这是"官网视觉方案"设计提案，用示意信息并在页面标注？不，页面不应显示"示意"字样。最好问一下。这符合 ALIGN 规则：影响交付正确性的事实。
+
+让我发一个精简的 ask_human（2 问）。
+
+问题1：订座与到店信息用哪种？
+
+用合理的示意信息（电话/营业时间/门牌号由我补一套自洽的占位数据）
+我来提供真实信息（输入框）
+只显示地址与"在线订座"入口，不放电话与营业时间
+
+问题2：季节菜单与价格？
+
+由我按地中海柴火+炭烤海鲜+酸种面包+自然酒编写一套季节菜单与示意价格（人民币）
+只做菜品名与描述，不放价格
+我提供真实菜单（输入框）
+
+好，问吧。同时我先不开始生图，因为菜单内容影响图片用途（菜品图）。不过 hero/story/dish 大图不受菜单文字影响。为了节省时间，我可以并行：先问，同时……不行，ask_human 阻塞。
+
+就先问吧。
+
+Question
+
+:
+1
+of
+2
+
+到店信息与在线订座的表单入口，页面上怎么落？
+
+A
+用自洽的示意信息
+B
+只放地址与订座表单
+C
+
+季节菜单部分的菜品与价格？
+
+A
+我编写整套季节菜单＋示意价格
+B
+只写菜品名与描述，不放价格
+C
+Skip
+Submit
