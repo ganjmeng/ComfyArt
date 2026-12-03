@@ -85,6 +85,12 @@ _SELF_CHECK_NUDGE = {
     "en": "System check: the goal asks for {exp} {kind}; only {placed} are on the canvas. Generate the "
           "missing {miss} and place them on the canvas; do not reply with text only.",
 }
+# #1067: everything outstanding is already submitted; wait for it instead of generating again.
+_SELF_CHECK_WAIT_NUDGE = {
+    "zh": "系统核对：目标要求 {exp} 个{kind}，其中 {pending} 个已提交仍在生成（{ids}）。请调用 wait_generation 等这些结果落到画布，不要重新生成，也不要只回复文字。",
+    "en": "System check: the goal asks for {exp} {kind}; {pending} are already submitted and still generating "
+          "({ids}). Call wait_generation for them; do not generate them again and do not reply with text only.",
+}
 _PAID_DEDUPE_NOTE = {
     "zh": "（断点续跑：该付费调用此前已执行，复用已有结果，未重复扣费）",
     "en": "(resumed run: this paid call already ran; reusing its result, not charged again)",
@@ -168,6 +174,24 @@ def current_skill_from_messages(messages: list) -> str:
         if hit:
             return hit.group(2).strip()
     return ""
+
+
+def current_skill_from_chat(chat_id: str) -> str:
+    """#1072 / #1067: skill loaded on this chat (composer chip or start line).
+
+    Follow-up turns often have no re-attached skill chip, and replayed history
+    uses display text (no "Use the ComfyArt skill …" line). The chat session
+    still has the chip on the earlier user message; reuse the same lookup
+    ask_user already uses (`context_from_chat` + `resolve`).
+    """
+    if not chat_id:
+        return ""
+    try:
+        from ..api.skill_param_guard import context_from_chat
+        from .skill_output import resolve
+        return resolve(context_from_chat(chat_id).skill) or ""
+    except Exception:  # noqa: BLE001 — lookup must never break a turn
+        return ""
 
 
 def current_preset_from_messages(messages: list) -> str:
@@ -794,7 +818,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                              state=ctx.state(messages))
             store.acquire_lease(run_id, lease_owner, policy["lease_s"])
     ctx.messages = messages
-    ctx.current_skill = ctx.current_skill or current_skill_from_messages(messages)
+    ctx.current_skill = (ctx.current_skill or current_skill_from_messages(messages)
+                             or current_skill_from_chat(getattr(turn, "chat_id", "") or ""))
     ctx.current_preset = ctx.current_preset or current_preset_from_messages(messages)
     ctx.pricer = getattr(provider, "_price_call", None)
     ctx.confirmer = getattr(provider, "_confirm_paid_over_quote", None)
@@ -996,9 +1021,15 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
                         messages.append(_assistant_history_message(message, content or ""))
-                        messages.append({"role": "user", "content": _SELF_CHECK_NUDGE[lk].format(
-                            exp=check.goal.count, kind=sc_mod._KIND_LABEL[lk][check.goal.kind],
-                            placed=check.placed, miss=check.missing)})
+                        if check.in_flight:
+                            nudge = _SELF_CHECK_WAIT_NUDGE[lk].format(
+                                exp=check.goal.count, kind=sc_mod._KIND_LABEL[lk][check.goal.kind],
+                                pending=check.pending, ids=", ".join(check.pending_ids))
+                        else:
+                            nudge = _SELF_CHECK_NUDGE[lk].format(
+                                exp=check.goal.count, kind=sc_mod._KIND_LABEL[lk][check.goal.kind],
+                                placed=check.placed, miss=check.missing)
+                        messages.append({"role": "user", "content": nudge})
                         ctx.budget.end_step()
                         ctx.checkpoint(messages)
                         await emit_budget()
