@@ -158,9 +158,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "naive-illustration": _out(1024, 1024, "1:1", 1,
         ("naive-illustration", "稚拙手绘插画", "Naive Illustration"),
         refs="uploaded refs"),
-    "promo-ecommerce": _out(1024, 1024, "1:1", 1,
-        ("promo-ecommerce", "电商促销主视觉", "E-commerce Promo Key Visual"),
-        refs="product image"),
     "taobao-product": _out(1024, 1024, "1:1", 4,
         ("taobao-product", "淘宝商品视觉", "Taobao Product Visuals"),
         refs="product image (main image is 1:1)"),
@@ -451,6 +448,19 @@ OUTPUTS: dict[str, dict] = {
         "ask_allow_other": True,
         "refs": "brand/product refs, same on every call",
         "names": ("marketing-campaign-generator", "营销活动生成器", "营销战役生成器", "Marketing Campaign Generator"),
+    },
+    # #1086 (#911 #19): agent-planned e-commerce promotional branding workflow
+    # (Turn 1 zero-preselect alignment -> 2K core promo KV -> optional multi-ratio/chrome extension).
+    "promo-ecommerce": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("promo-ecommerce", "电商促销主视觉", "E-commerce Promo Key Visual",
+                  "Ecommerce Promotional Branding", "电商大促视觉"),
     },
     # #1070 (#911 #12): agent-planned Screenshot -> Flash-Cut Video workflow
     # (STEP 0 strict 16:9 frame gate -> Stage 1 4 experimental style stills + mandatory pick -> Stage 2 flash-cut clips).
