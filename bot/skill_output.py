@@ -204,12 +204,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("yingzao", "营造·在地编辑海报", "Yingzao Local Editorial Poster"),
         refs="photo (image 1); no invented architecture"),
     # --- multi-ratio packs (3 calls, 1 image each) ---
-    "rednote-cover-maker": _out(1024, 1024, "1:1", 3,
-        ("rednote-cover-maker", "小红书封面制作器", "RedNote Cover Maker"),
-        refs="product/person refs, same on every call",
-        calls=[_call(1024, 1024, "1:1", "feed 1:1"),
-               _call(1638, 2048, "4:5", "post 4:5"),
-               _call(1152, 2048, "9:16", "story 9:16")]),
     # PROVISIONAL 982: pack pending visual review; current 16:9+4:5+9:16.
     "marketing-campaign-generator": _out(2048, 1152, "16:9", 3,
         ("marketing-campaign-generator", "营销活动生成器", "Marketing Campaign Generator"),
@@ -400,6 +394,19 @@ OUTPUTS: dict[str, dict] = {
         "media": "video",
         "names": ("product-tvc-advertisement-generator", "产品广告片", "Product TVC Advertisement",
                   "Product Commercial", "电商产品图", "E-commerce Product Images"),
+    },
+    # #1068: rednote-cover-maker uses two-turn 0-cost gates (ratio/hook -> visual direction)
+    # and confirmed agent_plan generation with no hardcoded 3-call multi-ratio pack or model pin.
+    "rednote-cover-maker": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "uploaded refs (product/person) when provided",
+        "names": ("rednote-cover-maker", "小红书封面制作器", "小红书封面制作", "RedNote Cover Maker"),
     },
     # #1066: mobile-app-visual-design uses staged agent planning (0-cost spec gate
     # + 5-state confirmation -> Stage 1 16:9 visual direction boards -> Stage 2 deepening)
@@ -718,6 +725,7 @@ TYPED_USER_RATIOS_994 = {
 }
 for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
