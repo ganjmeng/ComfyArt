@@ -1,0 +1,30 @@
+{
+  "url": "http://127.0.0.1:8997/comfyart/?project=b68c2f3d",
+  "pre_state": {
+    "submitDisabled": false,
+    "totalOpts": 16,
+    "preselected": [],
+    "otherInputs": 4
+  },
+  "picked": [
+    {
+      "q": 1,
+      "picked": "C | 柑橘雪松 净颜之夏 | 偏香调与品牌气质"
+    },
+    {
+      "q": 2,
+      "picked": "B | 雪松墨绿 + 琥珀金 | 高级克制，偏专柜质感"
+    },
+    {
+      "q": 3,
+      "picked": "A | 1:1 主图 | 搜索/主图投放"
+    },
+    {
+      "q": 4,
+      "picked": "A | 产品 + 柑橘雪松原料 | 柑橘、雪松枝、水珠环绕，成分可视化"
+    }
+  ],
+  "out_files": [
+    "/tmp/qa1087-95970f85-data/output/wavespeed/ws_cb7ab49725a8_0.png"
+  ]
+}
