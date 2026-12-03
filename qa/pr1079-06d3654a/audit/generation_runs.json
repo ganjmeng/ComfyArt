@@ -1,0 +1,41 @@
+{
+ "runs": {
+  "6c993920c5ed44b3a8f90659bd78a693": {
+   "task_id": "6c993920c5ed44b3a8f90659bd78a693",
+   "provider": "wavespeed",
+   "model": "openai/gpt-image-2.6-flare/text-to-image",
+   "feature": "text_to_image",
+   "quoted_usd": 0.09,
+   "submitted_at": 1796295187.6767929,
+   "status": "completed",
+   "generation_succeeded": true,
+   "outputs": 1,
+   "finished_at": 1796295317.675123
+  },
+  "fa51a5f439fd4e6f8956e09e687aebe7": {
+   "task_id": "fa51a5f439fd4e6f8956e09e687aebe7",
+   "provider": "wavespeed",
+   "model": "openai/gpt-image-2.6-flare/text-to-image",
+   "feature": "text_to_image",
+   "quoted_usd": 0.09,
+   "submitted_at": 1796295189.327832,
+   "status": "completed",
+   "generation_succeeded": true,
+   "outputs": 1,
+   "finished_at": 1796295312.917409
+  },
+  "c89910f5d0834946891ea1c0affcf427": {
+   "task_id": "c89910f5d0834946891ea1c0affcf427",
+   "provider": "wavespeed",
+   "model": "openai/gpt-image-2.6-flare/text-to-image",
+   "feature": "text_to_image",
+   "quoted_usd": 0.09,
+   "submitted_at": 1796295191.3287187,
+   "status": "completed",
+   "generation_succeeded": true,
+   "outputs": 1,
+   "finished_at": 1796295310.2953837
+  }
+ },
+ "failures": []
+}

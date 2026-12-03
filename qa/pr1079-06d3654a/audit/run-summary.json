@@ -1,0 +1,33 @@
+{
+  "project": "80e724aa",
+  "run_id": "run-db05da3efb554827",
+  "balance_pre": 11.203708,
+  "balance_post": 10.933708,
+  "actual_spend_usd": 0.27,
+  "budget_cap_usd": 0.5,
+  "originals": [
+    {
+      "file": "01-ws_6c993920c5ed_0.png",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 3266739,
+      "sha256": "791b56985bddd5d1c5fa13424da065bcb8afc41f70861b76e21da0924aaa16a2"
+    },
+    {
+      "file": "02-ws_c89910f5d083_0.png",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 2705174,
+      "sha256": "243617ebe4315db0189be0fd43284186146a01a202ef30354ca212c897564021"
+    },
+    {
+      "file": "03-ws_fa51a5f439fd_0.png",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 3252143,
+      "sha256": "182e6cdf3b0389009a7756c5fc45cee789c0dee5cd652854f8ccdd3e6f7cac72"
+    }
+  ],
+  "post_focus_hang": true,
+  "post_focus_hang_detail": "run-db05da3efb554827 stayed status=running at step 8 after focus (18:55:22) for >55min; critique prose and thumbnail select ask_user card never arrived"
+}

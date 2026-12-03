@@ -1,0 +1,164 @@
+{
+  "asks": [
+    {
+      "id": "a8fe2f1a564346a5b0187d8292780121",
+      "chat_id": "7ce50d608e4e4449a4f6a42b9fd1384a",
+      "message_id": "e45d709f5f71444ea534c48e431bb66e",
+      "spec": {
+        "prompt": "这次生成 27 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "方向板 A：三栏工程仪表盘式视觉系统板 · Auto · GPT Image 2.6 Flare（海报/带字）",
+            "price": "9 积分",
+            "source": "quote"
+          },
+          {
+            "text": "方向板 B：大留白主视觉 + 局部密集功能区 · Auto · GPT Image 2.6 Flare（海报/带字）",
+            "price": "9 积分",
+            "source": "quote"
+          },
+          {
+            "text": "方向板 C：无限画布优先 + 浮层面板 · Auto · GPT Image 2.6 Flare（海报/带字）",
+            "price": "9 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "27 积分",
+        "price_state": "quote",
+        "created_at": 1796294883.224993,
+        "expires_at": 1796295483.224993
+      },
+      "owner_id": "local",
+      "workspace_id": "local",
+      "project_id": "local",
+      "created_at": 1796294883.2344122
+    },
+    {
+      "id": "c17f471d312d4d18be85ab40db7bcfb0",
+      "chat_id": "a35425299f7d4fe084006ee1faea1188",
+      "message_id": "8c94169157f64574adc3136839cf5226",
+      "spec": {
+        "prompt": "界面节奏与信息密度，你更倾向哪种？",
+        "options": [
+          {
+            "id": "A",
+            "label": "高密度工程仪表盘",
+            "description": "多栏数据、密集时间轴与表格，信息优先，留白克制"
+          },
+          {
+            "id": "B",
+            "label": "中等密度·留白优先",
+            "description": "大留白、少量关键数据，营销感更强"
+          },
+          {
+            "id": "C",
+            "label": "分层混合",
+            "description": "落地页留白克制，产品界面高密度"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": true,
+        "allow_skip": true,
+        "kind": "question",
+        "questions": [
+          {
+            "id": "pacing",
+            "prompt": "界面节奏与信息密度，你更倾向哪种？",
+            "options": [
+              {
+                "id": "A",
+                "label": "高密度工程仪表盘",
+                "description": "多栏数据、密集时间轴与表格，信息优先，留白克制"
+              },
+              {
+                "id": "B",
+                "label": "中等密度·留白优先",
+                "description": "大留白、少量关键数据，营销感更强"
+              },
+              {
+                "id": "C",
+                "label": "分层混合",
+                "description": "落地页留白克制，产品界面高密度"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "page": 1
+          },
+          {
+            "id": "deliver",
+            "prompt": "这套视觉最终要交付成什么形式？",
+            "options": [
+              {
+                "id": "A",
+                "label": "官网落地页 + 核心功能界面",
+                "description": "落地页主视觉 1 张 + 产品界面 2–3 张"
+              },
+              {
+                "id": "B",
+                "label": "只要落地页主视觉",
+                "description": "单张 16:9 官网首屏"
+              },
+              {
+                "id": "C",
+                "label": "只要产品界面",
+                "description": "时间轴 / BOM 预警 / 评审画布"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "page": 1
+          },
+          {
+            "id": "copy",
+            "prompt": "界面文案语言怎么处理？",
+            "options": [
+              {
+                "id": "A",
+                "label": "英文为主，主标语中英并置",
+                "description": "符合你已记录的偏好"
+              },
+              {
+                "id": "B",
+                "label": "全中文界面",
+                "description": "标签也用中文"
+              },
+              {
+                "id": "C",
+                "label": "全英文",
+                "description": "含主标语"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "page": 1
+          }
+        ],
+        "page_count": 1
+      },
+      "owner_id": "local",
+      "workspace_id": "local",
+      "project_id": "local",
+      "created_at": 1796295164.7093897
+    }
+  ]
+}
