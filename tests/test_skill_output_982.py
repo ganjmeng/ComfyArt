@@ -78,14 +78,12 @@ SQUARE_1024 = {
 # #996: still 1:1 1024, but 4 images (main / carousel / lifestyle / detail).
 TAOBAO = {"taobao-product"}
 WIDE_16_9 = {
-    "banner-design-director", "ppt-visual", "web-product-visual-design",
-    "product-website", "premium-website", "restaurant-website",
+    "banner-design-director", "ppt-visual", "product-website", "premium-website", "restaurant-website",
     "interior-architectural-visualization",
 }
 # The three non-provisional wide skills are one image; the four website/PPT
 # skills are provisional multi-page sets and are covered by CALLS.
-WIDE_16_9_SINGLE = {"banner-design-director", "web-product-visual-design",
-                    "interior-architectural-visualization"}
+WIDE_16_9_SINGLE = {"banner-design-director", "interior-architectural-visualization"}
 PORTRAIT_3_4 = {"yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
 PACKS = set()
@@ -179,8 +177,8 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
         "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker",
         # #1062: poster plaza default + instructions tuned separately.
         "poster-differentiated-compiler",
-        # #1073 / #1093 / #1075: marketing-campaign-generator, logo-abstract and style-transfer moved to agent_plan.
-        "marketing-campaign-generator", "logo-abstract", "style-transfer", "cover-design-director", LOGO, CHARACTER,
+        # #1073 / #1093 / #1075 / #1078: marketing-campaign-generator, logo-abstract, style-transfer and web-product-visual-design moved to agent_plan.
+        "marketing-campaign-generator", "logo-abstract", "style-transfer", "web-product-visual-design", "cover-design-director", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video"}
