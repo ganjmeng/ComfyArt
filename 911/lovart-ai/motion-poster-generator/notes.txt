@@ -1,0 +1,54 @@
+#34 motion-poster-generator — Lovart.ai 0-credit Turn 1
+Captured: 2026-12-03 12:26–12:30 Asia/Shanghai
+Official URL: https://www.lovart.ai/skills/pdXmUU6k9O
+NEW canvas: https://www.lovart.ai/canvas?projectId=2xry4fc3ilfk
+Credits: 1002 → 1002 (zero spent). No A/B/C/D, question-card Skip, Next, Submit, confirm, or generate clicks.
+#33 KuroBrew project 2xqz50el1uyo was left untouched (Agent Plus card not clicked).
+
+## Live skill (confirmed official, not a misroute)
+- Live EN title: Motion Poster Generator
+  (this is the official motion-poster-generator / 动态海报 card at pdXmUU6k9O;
+   NOT Animated Poster Maker / 动态海报生成器 at /skills/2pd1riq0c8w0, which also appeared in search and was not used)
+- Author: LiamHustle01
+- Uses / saves: 572 / 249
+- Description: Animate posters with precise control
+- Tags: Motion Poster, Animated Poster, Campaign Animation, Social Motion
+- skillKey (plaza/feed): motion-poster-generator
+- skillKey in Turn 1 thought: industry/motion-poster-generator/b01db827-fee9-4f9e-88d4-ed75a7cf7c84
+
+## Prompt (composer only, no image upload)
+为独立电子音乐厂牌「PULSE 09」冬季演出季制作一张动态海报，主标题「PULSE 09 · WINTER LIVE」，副标题「2026.12.20 SHANGHAI」，冷调金属液态光影与高对比排版，适配竖版社媒宣发。
+
+## Flow notes
+- Home had a Seedance 2.5 top banner with Upgrade now and no Skip/X; left alone.
+- No image-search dialog on this Turn 1 (unlike #33).
+- No yellow upgrade banner and no quote / confirm / Agent Plus card on the new canvas.
+- After “Skill ready”, two expandable English Thought blocks were user-visible, then the Question card. No separate short Chinese intro above the card.
+- Thoughts (substance): this skill animates an existing static visual; no source was uploaded, so it must ask first. They also mention a confirmed memory of warm tones vs this prompt’s 冷调金属液态光影, and plan three ask_human questions.
+
+## Turn 1 Question card
+Header: Question · 1 of 3 (prev chevron disabled). All 3 questions in one scrollable card. Nothing pre-selected. Each question is single-select. Footer at the top of the card: Skip + Next. After scrolling to Q3: Skip (enabled) + Submit (disabled until a selection). Neither was clicked.
+
+Q1. 这张动态海报需要先有一张静态主视觉，你希望怎么来？
+- A 我来先出静态主视觉
+- B 我上传已有海报
+- C free-text placeholder: 其它方式（请说明）...
+
+Q2. 竖版社媒的具体规格与时长？
+- A 9:16 · 约6秒
+- B 9:16 · 约10秒
+- C 4:5 · 约8秒
+- D free-text placeholder: 其它规格（请说明比例与秒数）...
+
+Q3. 动态海报需要声音吗？
+- A 静音版本
+- B 极轻低频氛围
+- C 之后再决定
+- D free-text placeholder: 其它，请直接输入...
+
+## Files
+- 01-skill-card.png (300×297)
+- 02-skill-modal.png (1920×1072)
+- 03-canvas-entry.png (1920×1072)
+- 05-turn1-top.png / 05-turn1-mid.png / 05-turn1-bottom.png (1920×1072)
+- No 04-image-search-*.png (dialog did not appear)
