@@ -58,3 +58,23 @@ Stopped after the unanswered Question card. No paid generation.
 
 ## Not this skill
 Do not confuse with Product Website Designer, or with Brand Official Website Visual Creative Director (craft-cinematic-tech-sites). Official INDEX maps premium-website to deliver-client-brand-… / itemId 2oz9rjetpce8 / title Premium Website Art Director.
+
+## Turn 2 (2026-12-03 ~12:18 Asia/Shanghai) — stage-1 product stills, stopped at Agent Plus
+Project: https://www.lovart.ai/canvas?projectId=2xqz50el1uyo
+Locked answers submitted once: Q1=A 单页长滚动首页 / Q2=B 直接给 1 个方向 / Q3=B 中英双语.
+No quote/generate-confirm card after Submit; GPT Image Sunburst generation started directly.
+
+Credits: header was 1085 at Submit (100 credits had been added since the 985 Turn 1 capture), then 1085 → 1070 (first image, 15) → 1053 → 1036 → 1002 (four images at 17 each). Total spent 83, 3 over the ≤80 cap. Did not click Switch and continue, Retry, Approve, or any Stage 2 control. No further spend after the five stills.
+
+Oops card (left untouched): "Oops! We couldn't run this request. This one's on us. This request will not consume any credits. Please try again." + Retry. Agent then said it typo'd an anchor URL and resent the four page-slot images.
+
+After the five stills, chat: "五张页面配图齐了（全部以锚点图为产品基准，壶与磨豆机全站同一套）。现在把设计做完并交给搭建环节，先出视觉原型给你看方向。" Then "Code ready" and a Switch to Agent Plus continue card (Better quality for web design. Switch now to keep the same credit cost as Agent mode, for a limited time. / Switch and continue). No HTML prototype rendered. STOPPED here per product stop-line.
+
+## Stage 1 originals (product photography, not page mockups)
+- originals/turn2-01.png — 2016×1344 dual-product anchor (kettle + grinder)
+- originals/turn2-02.png — 1600×2000 hero kettle, portrait
+- originals/turn2-03.png — 1600×2000 grinder, portrait (0.75 display)
+- originals/turn2-04.png — 2016×1344 temperature macro 92.5° / PID CONTROL
+- originals/turn2-05.png — 2048×1152 brew-scene editorial (kettle + dripper + carafe, grinder in back)
+
+UI shots: 06-turn2-reply-top/mid/bottom.png, 06-turn2-confirm-card.png, 07-turn2-canvas-overview.png (10% zoom, five stills in a row). confirm-card / reply-bottom / canvas-overview are the same end-state frame.
