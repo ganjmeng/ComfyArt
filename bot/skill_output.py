@@ -175,11 +175,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("premium-website", "高端网站艺术总监", "Premium Website Art Director"),
         refs="uploaded refs; pass every one",
         calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "first-screen system")]),
-    # TODO(design 6874380577): confirm 16:9 vs 4:3; current 16:9 with the
-    # instruction's 4:3 detail vignette left to the agent.
-    "interior-architectural-visualization": _out(2048, 1152, "16:9", 1,
-        ("interior-architectural-visualization", "室内与建筑可视化", "Interior & Architectural Visualization"),
-        refs="uploaded refs; eye-level wide shot, detail vignette is 4:3"),
     # --- portrait 3:4 (product: 1024x1360 / 2k) ---
     # PROVISIONAL 982: 4:5 vs 3:4 pending visual review; current 4:5.
     "photo-split-poster": _out(1638, 2048, "4:5", 1,
@@ -348,6 +343,21 @@ OUTPUTS: dict[str, dict] = {
         "ask_allow_other": True,
         "refs": "uploaded refs; pass every one",
         "names": ("restaurant-website", "餐厅网站创建器", "Restaurant Website Builder"),
+    },
+    # #1137 (#911 #44): plaza default is general agent_plan (no_template_default + no_placeholder_quote + always_confirm).
+    # One 16:9 living-room hero; pixels come from AGENT_PLAN_RATIO_PIXELS. No 4:3 detail vignette and no 3-image set.
+    "interior-architectural-visualization": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "media": "image",
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "refs": "optional reference image; pass it in refs when provided, otherwise generate from the text alone",
+        "names": ("interior-architectural-visualization", "室内与建筑可视化", "Interior & Architectural Visualization"),
     },
     # #1054: no template selected is the plaza default path (agent_plan + no_placeholder_quote + always_confirm).
     "character-sheet-design": {
@@ -854,6 +864,7 @@ USER_RATIOS["person-swap"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["crayon-sketch"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["web-product-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["restaurant-website"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["interior-architectural-visualization"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
