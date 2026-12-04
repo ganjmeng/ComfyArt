@@ -156,10 +156,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "naive-illustration": _out(1024, 1024, "1:1", 1,
         ("naive-illustration", "稚拙手绘插画", "Naive Illustration"),
         refs="uploaded refs"),
-    "taobao-product": _out(1024, 1024, "1:1", 4,
-        ("taobao-product", "淘宝商品视觉", "Taobao Product Visuals"),
-        refs="product image (main image is 1:1)"),
-    # --- wide 16:9 (provider 2K: 2048x1152) ---
     "banner-design-director": _out(2048, 1152, "16:9", 1,
         ("banner-design-director", "横幅设计", "Banner Design"),
         refs="uploaded refs; pass every one"),
@@ -448,6 +444,18 @@ OUTPUTS: dict[str, dict] = {
         "media": "video",
         "names": ("product-tvc-advertisement-generator", "产品广告片", "Product TVC Advertisement",
                   "Product Commercial", "电商产品图", "E-commerce Product Images"),
+    },
+    # #1089 (#911 #20): agent-planned Taobao product visuals workflow
+    # (Turn 1 zero-preselect alignment -> 2K studio product anchor -> serial refs visual direction board / requested count -> zero-preselect direction card).
+    "taobao-product": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("taobao-product", "淘宝商品视觉", "Taobao Product Visuals"),
     },
     # #1073 (#911 #13): agent-planned platform-native marketing campaign workflow
     # (Turn 1 0-cost intake -> Turn 2 product truth anchor + review -> Turn 3 differentiated direction boards + pick -> Turn 4 production).
@@ -1507,14 +1515,6 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
             if row.get("ratio"):
                 size += f" ratio={row['ratio']}"
     refs = f" Refs: {row['refs']}." if row.get("refs") else ""
-    if sid == "taobao-product":
-        return (
-            f"Output lock: deliver exactly {int(row['images'])} separate 1:1 images, each {size}, count=1, "
-            f"skill={sid!r}. Call generate_image {int(row['images'])} times, one module per call "
-            "(main image, carousel frame, lifestyle scene, detail-page benefit block), with a different "
-            "prompt each time. Pass product shape ids in refs (ref_modes content) on every call."
-            + refs
-        )
     if int(row["images"]) == 1:
         return (
             f"Output lock: call generate_image exactly once with skill={sid!r}, {size}, count=1. "

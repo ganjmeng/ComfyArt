@@ -266,9 +266,13 @@ def test_every_choice_names_the_model_and_why():
     for item in CASES:
         got = predict(item)
         note = got["note"]
-        assert note.startswith(f"用了 {got['model']}"), note
-        assert f"Used {got['model']}" in note
-        assert got["reason"]["zh"] in note and got["reason"]["en"] in note
+        shown = auto_models.short_name(got["model"]) or got["model"]
+        assert note.startswith(f"用了 {shown}"), note
+        assert f"Used {shown}" in note
+        assert got["model"] not in note or shown == got["model"]
+        reason_zh = got["reason"]["zh"].replace(got["model"], shown)
+        reason_en = got["reason"]["en"].replace(got["model"], shown)
+        assert reason_zh in note and reason_en in note
         again = predict(item)
         assert again["model"] == got["model"] and again["category"] == got["category"]
 
