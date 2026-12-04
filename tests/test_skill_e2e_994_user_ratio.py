@@ -255,10 +255,11 @@ async def test_fullapp_994_explicit_ratio_keeps_three_call_pack(
         real=so.user_ratio
         monkeypatch.setattr(so,'user_ratio',lambda skill,text: None if skill in so.TYPE_OUTPUTS_982 else real(skill,text))
     _,state=local_agent
-    # #1056 + #1069: meta-ads & rednote-cover-maker moved to agent_plan + plazaComposerDefault; ppt-visual keeps the 3-call TYPE_OUTPUTS_982 pack (16:9 default)
-    state['respond']=_repeat_script(state,'ppt-visual',3,'a distinct product creative')
+    # #1056 + #1069 + #1133: meta-ads, rednote, and ppt-visual moved to agent_plan.
+    # product-website still keeps the 3-call TYPE_OUTPUTS_982 pack (16:9 default).
+    state['respond']=_repeat_script(state,'product-website',3,'a distinct product creative')
     async with async_playwright() as p:
-        browser,pg=await open_ratio_skill(p,app_url,'en','ppt-visual',ws_forward,'Use 4:5 for all three images, keep the reference',SUBJECT)
+        browser,pg=await open_ratio_skill(p,app_url,'en','product-website',ws_forward,'Use 4:5 for all three images, keep the reference',SUBJECT)
         try:
             await _send_default(pg)
             await _wait(lambda:len(mock_ws['submits'])==3,timeout=60)
