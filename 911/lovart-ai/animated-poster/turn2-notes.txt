@@ -1,0 +1,87 @@
+Lovart.ai skill #45 animated-poster — Turn 2
+Captured: 2026-12-04 ~13:02–13:08 UTC+8
+Viewport: box desktop browser screenshots at 1280×800
+Canvas left open; tab not closed; user not logged out. Did not click Continue, Skip, Next, Agent Plus, Upgrade, retry, or “Don’t ask again”.
+
+Canvas URL (reused existing tab/project only; did not start a new project):
+https://www.lovart.ai/canvas?projectId=2xvkwt9gh3i8
+Project title (top-left): 为「桐灯 TONG」香氛品牌制作竖版动态海报
+Login: already signed in. No login/sign-in/captcha wall.
+
+Credit balances
+- Starting credits (canvas header lightning icon, before filling/submitting): 800
+- After automatic still-image generation (no quote card for the still): 785
+- Ending credits (header after video quote appeared, unconfirmed): 785
+- Delta: -15
+- Floor 770 honored. Did not confirm any charge over 30 credits.
+
+Answers submitted (exactly once; Submit clicked once after all three were filled)
+Q1 (single-select) 标题「桐灯」与香氛瓶的构图层级，走哪一种？
+  A 中轴仪式版式  (only)
+
+Q2 (multi-select) 动效范围：这一版允许哪些元素动起来？
+  Checked: A 暖色光雾缓慢飘移, B 瓶身高光与反光流动, C 文字微光呼吸, and E custom.
+  Not checked: D 缓慢推镜.
+  E custom text (exact, no wording changes):
+  不要加品牌蓝；字体不要写死某一款；其余同意 6 秒无缝循环静音 MP4 + 首帧静封
+
+Q3 (single-select) 画幅比例（小红书封面）用哪个？
+  A 3:4 竖版  (only)
+
+The live submitted transcript in chat matched those answers (D not listed):
+"Q: 标题「桐灯」与香氛瓶的构图层级，走哪一种？ A: 中轴仪式版式 Q: 动效范围：这一版允许哪些元素动起来？ A: 暖色光雾缓慢飘移, 瓶身高光与反光流动, 文字微光呼吸, 不要加品牌蓝；字体不要写死某一款；其余同意 6 秒无缝循环静音 MP4 + 首帧静封 Q: 画幅比例（小红书封面）用哪个？ A: 3:4 竖版"
+
+Pre-Submit evidence
+- 05-turn2-selected.png is a COMPOSITE (not a single live viewport). The live card cannot show Q1+Q2+Q3 at once (scroll area shorter than the three questions). Composite is labeled as such and was assembled from live-card question-block crops plus the enabled Submit/Skip footer, with Submit not yet clicked. Starting credits 800 noted on the banner.
+- 05a-turn2-q1q2.png: live scrolled shot, header "1 of 3", Q1 fully visible (A selected) and Q2 A/B/C selected; Q2 D/E cut off at the bottom. Submit enabled (dark). Credits 800.
+- 05b-turn2-q3.png: live scrolled shot, header "2 of 3", Q2 B/C visible (selected), D not selected, E custom text visible and selected, Q3 fully visible with A 3:4 竖版 selected. Submit enabled. Credits 800.
+Turn 1 files 01–04 were not overwritten.
+
+After Submit
+- Question card closed. No quote/confirm appeared for the still image. Generation started automatically (allowed). One still-image run was allowed to finish. Did not start a second generation.
+- Chat status: “Generating images using GPT Image Sunburst”, then a “GPT Image Sunburst” row with a still thumbnail.
+- On-canvas result: a 3:4 vertical still poster (title 「桐灯」 over a glass fragrance bottle and warm fog). Chat thumbnail of the still also visible.
+- Visible model/vendor name for the still: GPT Image Sunburst.
+- Agent visible reply (paraphrase of confirmation): “明白，按你的确认走：中轴仪式版式、3:4、四项动效、6 秒无缝循环静音 MP4 + 首帧静封。这次不加品牌蓝，字体也不锁定具体某一款（与你既定的蓝色/思源黑体偏好不同，仅本版生效）。先出静帧锚点，再让它动起来。”
+
+Quote / confirm card (VIDEO) — NOT confirmed
+- After the still finished, a quote/plan card appeared in the left chat:
+    “I've put together a plan for you”
+    “Ready to generate with Seedance 2.0 Video Generation”
+    Button: “Continue + 126/video”
+    Link/text: “Don't ask again during this session”
+- Quoted amount: 126 credits per video (Continue + 126/video), model labeled Seedance 2.0 Video Generation.
+- 126 > 30 credit cap (and 785−126=659 would be below the 770 floor), so Continue was NOT clicked. Hard stop here.
+- No MP4 was generated.
+
+Upgrade / Agent Plus
+- Banner “Upgrade to unlock Image 2.6 unlimited gens.” was shown above the composer (and had also appeared earlier). Left unclicked. The X was also not clicked.
+- No separate “Agent Plus” button was observed on this turn. The Upgrade banner was left alone.
+
+Output files (originals)
+- Still cover/first frame (downloaded from the canvas artifact URL, unprocessed PNG, not the w_2048 webp preview):
+    /workspace/design-911-animated-poster/lovart/originals/Rs3FIhZJfiBn7gJO.png
+    Pixel size: 1536 × 2048 (read from the saved file; 3:4)
+    Bytes: 3148821
+    Format: PNG, 8-bit RGB
+    Source URL: https://a.lovart.ai/artifacts/agent/Rs3FIhZJfiBn7gJO.png
+    On-screen model name: GPT Image Sunburst
+    Agent planned output_name (from Thought, not used as the saved filename): 桐灯·一室暖光 静帧海报
+- MP4: none. Video quote was not confirmed, so no video file exists to download. No pixel size/bytes claimed.
+
+Unexpected / other
+- After Submit, the chat moved from a right-side column to a left sidebar; the still appeared on the canvas (zoom shown as 71%).
+- The agent’s visible reply described the selection as “四项动效”. The submitted multi-select was A+B+C plus the E custom note (not a fourth motion). D 缓慢推镜 was not selected; later Thought text correctly said there would be no camera push.
+- A red spellcheck underline appeared under “MP4” in the Q2 E field on the live card; the typed text itself was exact.
+- 06-turn2-canvas.png and 08-turn2-chat-bottom.png were saved from the same 1280×800 desktop view, because the still on the canvas and the unclicked Seedance 2.0 quote card were visible together. 07 is a separate scrolled shot of the chat top (user prompt, Turn 1 preamble, start of the submitted Q/A).
+- Browser left on the canvas/result page with the unclicked “Continue + 126/video” quote still visible. Tab not closed. User not logged out.
+
+Saved files
+- /workspace/design-911-animated-poster/lovart/05-turn2-selected.png  (COMPOSITE, 765×1010)
+- /workspace/design-911-animated-poster/lovart/05a-turn2-q1q2.png     (1280×800)
+- /workspace/design-911-animated-poster/lovart/05b-turn2-q3.png       (1280×800)
+- /workspace/design-911-animated-poster/lovart/06-turn2-canvas.png    (1280×800)
+- /workspace/design-911-animated-poster/lovart/07-turn2-chat-top.png  (1280×800)
+- /workspace/design-911-animated-poster/lovart/08-turn2-chat-bottom.png (1280×800)
+- /workspace/design-911-animated-poster/lovart/originals/Rs3FIhZJfiBn7gJO.png  (1536×2048, 3148821 bytes)
+- /workspace/design-911-animated-poster/lovart/turn2-notes.txt
