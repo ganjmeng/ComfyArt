@@ -135,6 +135,8 @@ def test_instructions_are_one_round_zero_preselect_and_one_hero():
     assert "胡桃" not in instr
     assert "no watermarks" in low
     assert "never name a model" in low
+    assert "closing line must not name a model, vendor, or path" in low
+    assert "delivered file size from the wait result" in low
     assert "ref_modes content" in low
     assert "4:3" not in instr and "detail vignette" not in low
     for banned in (
