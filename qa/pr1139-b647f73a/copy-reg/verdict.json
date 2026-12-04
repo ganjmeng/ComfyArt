@@ -1,0 +1,16 @@
+{
+  "tip": "b647f73abb9bc97efcd38393501211dbf4a90e2d",
+  "short_name": "GPT Image 2.6 Flare",
+  "frozen_done": "已生成完成：北岸一号起居厅主视角（16:9，2048×1152），使用 openai/gpt-image-2.6-flare/text-to-image，这是通用生图的默认模型。",
+  "scrubbed_done": "已生成完成：北岸一号起居厅主视角（16:9，2560×1440），使用 GPT Image 2.6 Flare，这是通用生图的默认模型。",
+  "delivered_pixels": [
+    2560,
+    1440
+  ],
+  "has_short_name": true,
+  "has_2560x1440": true,
+  "no_raw_owner_slug": true,
+  "no_planned_2048x1152": true,
+  "refusal_untouched": true,
+  "pass": true
+}
