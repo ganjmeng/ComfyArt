@@ -59,9 +59,9 @@ def test_new19_present_production_copy_dialog_inputs():
         assert "demo" not in low, sid
         assert "inputs:" in e, sid
         assert "presetChips" not in e, sid
-        if sid == "logo-animation":
-            # #1127 plaza default: REF_CARD composer entry, no intro/loop presets.
-            assert "plazaComposerDefault: true" in e and e.index("plazaComposerDefault: true") < e.index("inputs:")
+        if sid in ("logo-animation", "restaurant-website"):
+            # #1127 logo-animation + #1129 restaurant-website plaza default: REF_CARD composer entry, no hardcoded presets.
+            assert "plazaComposerDefault: true" in e and e.index("plazaComposerDefault: true") < e.index("inputs:"), sid
             assert "inputs: REF_CARD_INPUTS_687" in e, sid
             assert "presets:" not in e and "P('" not in e, sid
         else:
