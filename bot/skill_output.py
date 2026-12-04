@@ -206,13 +206,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     # --- follow-ref (server reads image 1; see FOLLOW_REF_SIZES) ---
     # --- multi-asset kits (3 calls) ---
     # PROVISIONAL 982: asset set pending visual review; current avatar+cover+1:1.
-    "creator-identity": _out(1024, 1024, "1:1", 3,
-        ("creator-identity", "创作者视觉识别系统", "Creator Visual Identity System"),
-        refs="creator refs",
-        calls=[_call(1024, 1024, "1:1", "avatar 1:1"),
-               _call(2048, 1152, "16:9", "channel cover 16:9"),
-               _call(1024, 1024, "1:1", "social template 1:1")]),
-    # PROVISIONAL 982: asset set pending visual review; current 3x 9:16.
     "live-promo-decor": _out(1152, 2048, "9:16", 3,
         ("live-promo-decor", "电商直播素材", "Live Commerce Promo Decor"),
         refs="product/stream refs",
@@ -408,6 +401,20 @@ OUTPUTS: dict[str, dict] = {
         "refs": "Stage 1 direction board and any user reference images",
         "names": ("poster-differentiated-compiler", "海报设计", "Poster Design"),
     },
+    # #1099 (#911 #25): agent-planned creator visual identity workflow.
+    # Turn 1 alignment card (0 paid calls) -> 16:9 direction board(s) + direction card ->
+    # individual platform assets with the chosen board (and any upload) in refs.
+    "creator-identity": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "Stage 1 direction board and any user-uploaded photo or logo",
+        "names": ("creator-identity", "创作者视觉识别系统", "Creator Visual Identity System"),
+    },
     # #1064: plaza default path (no template selected). Cross-platform cover/thumbnail
     # workflow: 0-cost spec gate -> 0-cost composition direction gate -> confirmed generation.
     "cover-design-director": {
@@ -581,7 +588,6 @@ PROVISIONAL_982: dict[str, str] = {
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
     "anim-2d": "still ratio pending visual review; current 16:9",
     "animated-poster": "still ratio pending visual review; current 3:4",
-    "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
     "live-promo-decor": "asset set pending visual review; current 3x 9:16",
 }
 for _provisional_sid, _provisional_note in PROVISIONAL_982.items():
@@ -858,6 +864,7 @@ USER_RATIOS["interior-architectural-visualization"] = dict(TYPED_USER_RATIOS_994
 USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["creator-identity"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
 

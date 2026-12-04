@@ -79,10 +79,9 @@ TAOBAO = {"taobao-product"}
 WIDE_16_9 = {
     "banner-design-director", "ppt-visual", "product-website", "premium-website",
 }
-# The non-provisional wide skill is one image; the website/PPT
+# The two non-provisional wide skills are one image; the website/PPT
 # skills that remain provisional multi-page sets are covered by CALLS.
 # #1129: restaurant-website left this table for a single 16:9 agent_plan hero.
-# #1137: interior-architectural-visualization left this table for a single 16:9 agent_plan hero.
 WIDE_16_9_SINGLE = {"banner-design-director"}
 PORTRAIT_3_4 = {"yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
@@ -93,7 +92,7 @@ VIDEO = {
     "motion-poster-generator", "anim-2d", "animated-poster",
 }
 FOLLOW_REF = set()
-MULTI_ASSET = {"creator-identity", "live-promo-decor"}
+MULTI_ASSET = {"live-promo-decor"}
 TYPED = (SQUARE_1024 | TAOBAO | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS | PHONE
          | CRT | VIDEO | FOLLOW_REF | MULTI_ASSET)
 
@@ -107,7 +106,6 @@ PROVISIONAL = {
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
     "anim-2d": "still ratio pending visual review; current 16:9",
     "animated-poster": "still ratio pending visual review; current 3:4",
-    "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
     "live-promo-decor": "asset set pending visual review; current 3x 9:16",
 }
 PROVISIONAL_CURRENT = {
@@ -118,13 +116,10 @@ PROVISIONAL_CURRENT = {
     "motion-poster-generator": (1536, 2048, "3:4", 1),
     "anim-2d": (2048, 1152, "16:9", 1),
     "animated-poster": (1536, 2048, "3:4", 1),
-    "creator-identity": (1024, 1024, "1:1", 3),
     "live-promo-decor": (1152, 2048, "9:16", 3),
 }
 
 CALLS = {
-    "creator-identity": [
-        (1024, 1024, "1:1"), (2048, 1152, "16:9"), (1024, 1024, "1:1")],
     "live-promo-decor": [
         (1152, 2048, "9:16"), (1152, 2048, "9:16"), (1152, 2048, "9:16")],
     "ppt-visual": [
@@ -164,11 +159,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert len(ids) == 49
     assert len(declared) == 43  # #911 multi-angle is interactive, not a static delivery row
     assert [sid for sid in ids if sid not in declared and sid != "universal-multi-angle-grid"] == PINNED_MISSING
-    assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
-        "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
-        "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", LOGO, CHARACTER,
-    }
+    assert TYPED == set(declared) - { "before-after", "universal-multi-angle-grid", "pose-fission", "game-art", "linkedin-banner", "clothing-swap", "brand-identity-director", "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "creator-identity", "crayon-sketch", "interior-architectural-visualization", LOGO, CHARACTER }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video", "logo-animation"}
 
@@ -284,6 +275,25 @@ def test_poster_allows_one_or_two_images_at_3_to_4():
     assert (args_23["width"], args_23["height"], args_23["ratio"]) == (1366, 2048, "2:3")
     hint = run_hint(sid)
     assert "width=1536 height=2048 ratio=3:4" not in hint
+
+
+def test_creator_identity_moved_to_agent_plan():
+    # #1099: creator-identity moved to agent_plan + no_placeholder_quote + always_confirm
+    # (no fixed 3-call avatar+cover+1:1 pack); Stage 1 16:9 board and Stage 2 platform ratios
+    # resolve via AGENT_PLAN_RATIO_PIXELS.
+    sid = "creator-identity"
+    row = OUTPUTS[sid]
+    assert row.get("agent_plan") is True and row.get("no_placeholder_quote") is True
+    assert row.get("always_confirm") is True
+    assert row.get("no_template_default") is True
+    assert "provisional" not in row and "calls" not in row
+    args_169 = apply_generate({"skill": sid, "prompt": "a board", "ratio": "16:9"}, sid)
+    assert (args_169["width"], args_169["height"], args_169["ratio"]) == (2048, 1152, "16:9")
+    args_11 = apply_generate({"skill": sid, "prompt": "an avatar", "ratio": "1:1"}, sid)
+    assert (args_11["width"], args_11["height"], args_11["ratio"]) == (2048, 2048, "1:1")
+    hint = run_hint(sid)
+    assert "width=1024 height=1024 ratio=1:1" not in hint
+    assert "exactly 3 separate images" not in hint
 
 
 def test_flash_cut_stays_16_9_2k_and_is_not_a_1_1_todo():
@@ -500,7 +510,7 @@ def test_explicit_size_wins_only_for_a_custom_floor():
 def test_provisional_rows_are_explicit_not_final():
     """Design 6874380577: these values are TODO, not a product contract."""
     assert set(PROVISIONAL) == set(PROVISIONAL_CURRENT)
-    assert len(PROVISIONAL) == 9  # #1127 logo-animation + #1129 restaurant-website left the provisional table for agent_plan
+    assert len(PROVISIONAL) == 14  # merged main@564865ea + #1099 creator-identity
     for sid, note in PROVISIONAL.items():
         row = OUTPUTS[sid]
         assert row.get("provisional") == note, sid
