@@ -89,3 +89,65 @@ Saved files (under /workspace/design-911-interior-arch-viz/lovart/)
 - 03-turn1-top.png             (Turn 1 prompt + traces + intro + top of unanswered card, Q1 A–D and Q2 A–C, credit 815, Skip + Next)
 - 04-turn1-bottom.png          (card scrolled to bottom: Q2 A–D + Q3 A–D including custom placeholders, disabled Submit + Skip, credit 815)
 - notes.txt
+
+======== Turn 2 — paid/credit run (question-card submit + single 16:9 generation) ========
+Timestamp (Asia/Shanghai): 2026-12-04 12:07:30 CST
+Account: Jingmeng Han (signed-in; not signed out / not switched)
+Canvas URL (unchanged): https://www.lovart.ai/canvas?projectId=2xvevk7tmlmo
+projectId: 2xvevk7tmlmo
+Skill still attached: Interior & Architectural Visualization (2q24865beubk)
+
+Credits
+- Before Submit (canvas header): 815
+- After stream/result settled (canvas header): 800
+- Delta: 15 (within cap ≤30; ending 800 ≥ 785)
+- No quote/confirm card asked for a spend; generation started automatically for 1 image. Spend did not exceed 30.
+
+Locked answers submitted once (verbatim)
+- Q1 = A — 人眼高度广角 24mm
+- Q2 = C — 温暖轻奢·橡木黄铜
+- Q3 = D custom textarea (exact text typed, nothing else):
+  仅先出 1 张 16:9 起居厅主透视（江景入画）定调，落地窗近景与建筑外观暂不出图
+- Did not click Skip. Did not click Next or the card chevrons; reached Q2/Q3 by scrolling inside the card only. Submit clicked exactly once after the pre-submit screenshot.
+
+Quote / confirm
+- None appeared. After Submit the agent streamed thoughts, read a skill file, then announced a single 16:9 living-room hero and began generation immediately.
+
+What appeared after Submit
+- User-facing confirmation: 已确认：1 张 16:9 起居厅主透视，人眼高度 24mm 广角，温暖轻奢·橡木黄铜，黄昏江景定调。落地窗近景与建筑外观留作后续，等这张锚点图定下来再延展。
+- Generation line: Generating images using GPT Image Sunburst
+- Model name shown: GPT Image Sunburst
+- ONE 16:9 living-room hero image finished (no Code ready / Switch to Agent Plus / Agent Plus gate).
+- Post-image agent summary described the completed 16:9 eye-level 24mm view, registered it as an anchor, flagged a possible material discrepancy (reference analysis read 「深色胡桃木地板」 vs the confirmed 橡木地板 direction), and asked whether to extend next with 落地窗黄昏近景 and 建筑外观·江畔黄昏. That follow-up was left unanswered.
+
+Generated image (original, not the resized webp preview)
+- Artifact URL: https://a.lovart.ai/artifacts/agent/jKikIEt6acArOXhq.png
+- Preview URLs seen in UI used x-oss-process=image/resize,w_512 or w_2048,m_lfit/format,webp; the original was downloaded without those query params.
+- Format: PNG (RGB)
+- Pixel dimensions: 2048 × 1152
+- Aspect ratio: 1.777778 (16:9)
+- File size: 3,417,703 bytes (3,337.6 KiB)
+- Saved as: /workspace/design-911-interior-arch-viz/lovart/originals/turn2-01.png
+- UI labels/alts seen: 「北岸一号·起居厅黄昏主视角参考图」 / 「北岸一号起居厅黄昏江景主透视」
+
+HARD STOP confirmation
+- HARD STOP immediately after the single 16:9 hero finished and the stream settled (credits 800).
+- DID NOT click Upgrade, Agent Plus, Switch to Agent Plus, regenerate, edit, upscale, retry, or Submit a second card.
+- DID NOT start a second generation. DID NOT answer the agent's offer to extend with two more views. DID NOT click Image Gen / Generator / the Reference-panel “+”.
+- DID NOT close the canvas tab. Site stayed on www.lovart.ai only. projectId remained 2xvevk7tmlmo.
+
+Unexpected / notable UI
+- On landing, earlier Thought traces were already expanded in the accessibility tree (not clicked to expand during Turn 2).
+- The question-card header index is scroll-linked: it showed “1 of 3” at the top of the card, “2 of 3” when scrolled to Q2/Q3, and “3 of 3” in the card’s accessible text at the bottom — without clicking the chevrons. Turn 1 had observed the header staying “1 of 3”; this update is from in-card scroll only.
+- The 440px-tall card cannot show all three questions at once, so 05-turn2-selected.png is a pre-Submit composite of the live card header (1 of 3), each filled question item, and the enabled Submit footer, assembled from screenshots taken before the Submit click.
+- After the image finished, a Reference panel appeared to the left of the canvas with the generated frame labeled as a spatial-consistency anchor for later views, plus an empty “+” slot. Left untouched.
+- A composer banner “Upgrade to unlock Image 2.6 unlimited gens.” was already present before Submit and remained after; it is not an Agent Plus / Code-ready gate. Not clicked.
+- Background network calls to /api/canva/agent-cashier/task/take/slot and support/startChat were observed after the result; credits stayed at 800 and no second image started.
+- Canvas zoom at hard stop: 71%. Project title unchanged: 上海滨江独立住宅「北岸一号」室内外可视化.
+
+Saved files (appended; Turn 1 files left untouched)
+- 05-turn2-selected.png       (filled card before Submit: Q1=A, Q2=C, Q3=D exact custom text, Submit enabled)
+- 06-turn2-canvas.png         (full canvas at hard stop: generated 16:9 hero on the board, Reference panel, chat result, credit 800)
+- 07-turn2-chat-top.png       (chat scrolled to submitted Q/A answers + start of result: 已确认…, GPT Image Sunburst, result thumb; credit 800)
+- 08-turn2-chat-bottom.png    (chat bottom: final summary + hero on canvas; credit 800; no Code ready / Agent Plus gate)
+- originals/turn2-01.png      (original 2048×1152 PNG)
