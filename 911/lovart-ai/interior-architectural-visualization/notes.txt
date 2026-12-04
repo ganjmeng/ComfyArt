@@ -1,0 +1,91 @@
+Lovart.ai skill #44 interior-architectural-visualization (2q24865beubk) — 0-credit modal + Turn 1 capture
+Timestamp (Asia/Shanghai): 2026-12-04 11:48:28 CST
+Account: Jingmeng Han (signed-in; not signed out / not switched)
+
+URLs
+- Skill URL: https://www.lovart.ai/skills/2q24865beubk
+  (after modal load, address bar settled at https://www.lovart.ai/skills with the skill modal open)
+- Canvas URL: https://www.lovart.ai/canvas?projectId=2xvevk7tmlmo
+- projectId: 2xvevk7tmlmo
+- Auto-updated project title in canvas header: 上海滨江独立住宅「北岸一号」室内外可视化
+
+Live skill modal metadata (UI language: English)
+- Live EN title: Interior & Architectural Visualization
+- Live ZH title: not shown (page was in English; no language switcher found on the modal)
+- Author: Gabriel Mbanefo
+- tryCount: 90
+- favoriteCount: 101
+- Tags: Interior; decoration
+- Verbatim description/subtitle:
+  Transform architectural and interior-design concepts into realistic, consistent visual presentations. Use whenever the user asks to visualize a space, room, building interior, exterior, floor plan, material study, furniture layout, lighting concept, or architectural render — including residential, office, restaurant, hotel, retail, studio, public, and commercial spaces. Trigger even if the request is vague or partial; gather the missing context through structured questions before generating.
+- Input area structure: none on the modal (no prompt textbox, no required-input fields, no input checklist)
+- Presets / upload slots: none. Preview board only: 4 example images titled “Interior & Architectural Visualization 01”–“04” (3 visible + 4th peeks at the right edge with a Next arrow; horizontal gallery, not an upload slot). Actions: More / Bookmark / Try this skill / Close.
+- Visible credit balance on modal: 815 (sidebar, next to Jingmeng Han)
+- Modal scroll: no vertical overflow; all modal content (title, description, author/stats, preview board, tags) fit in one viewport. 02-skill-modal-bottom.png is the same view after attempted scroll (unchanged except the gallery Next arrow became visible after hover).
+
+Credits
+- Before (modal): 815
+- After opening canvas (composer settled, skill chip attached): 815
+- After sending Turn 1 and after question card finished streaming: 815
+- Delta: 0
+
+Turn 1
+- Mode: text-only (no reference image uploaded)
+- Skill chip left attached and untouched: Interior & Architectural Visualization
+- Exact Turn 1 prompt sent once:
+  为上海滨江独立住宅「北岸一号」做一套室内与建筑可视化，呈现面向江景的起居厅与落地窗黄昏景，请先和我确认机位镜头、材质光线和画幅比例再开始画
+
+Case: zero-preselect question card appeared. Streaming stopped completely (no Outputting… / Thinking…). No generation / no credit spend prompt. HARD STOP.
+
+Tool traces shown above the intro (collapsed on screen; internal Thought bodies not expanded/clicked):
+- Thought (collapsed)
+- User-facing line: 我先读取你选中的这套室内/建筑可视化工作流，再和你对齐机位、材质光线与画幅。
+- Skill ready
+- Thought (collapsed)
+
+User-facing intro text (verbatim, below the traces):
+已读取你选中的可视化工作流。项目「北岸一号」的关键设定我先按你的描述锁定：上海滨江独栋住宅，核心场景是面向江景的起居厅 + 落地窗黄昏。
+
+我打算出一套 3 张共享同一空间锚点的图：① 起居厅主透视（江景入画）② 落地窗黄昏近景（材质与光层次）③ 建筑外观·江畔黄昏（体块与立面）。如果你想要的张数或构成不同，直接在下面最后一栏告诉我。
+
+先确认三件会直接影响画面正确性的事：
+
+Question card
+- Header: Question  |  1 of 3 (stayed “1 of 3” even after scrolling the card to later questions; prev chevron disabled on first view; next chevron present, not clicked). All 3 questions live in one scrollable card (data-testid="agent-inline-questions-item" x3). Inspected by scrolling inside the card only (no chevron / Next / Skip click).
+- Question count: 3
+- Selection model: single-choice per question (A/B/C option buttons + D custom textarea). Zero-preselect: no option selected/pressed/checked; all three custom textareas empty. Confirmed in DOM (no aria-pressed/aria-checked; custom values "").
+- Footer: When the card is at the top, buttons are Skip (enabled) and Next (enabled). After scrolling to later questions, Next is replaced by Submit, which is DISABLED (disabled attribute + disabled classes). Skip remains enabled.
+- HARD STOP actions taken: DID NOT select any option, DID NOT type in any custom field, DID NOT click Skip / Next / Submit / chevrons / Generate / Confirm / Upgrade / Agent Plus / Switch to Agent Plus.
+
+Question 1: 机位镜头方案，你想用哪一种？
+  A. 人眼高度广角 24mm
+  B. 低机位超广角 20mm
+  C. 转角斜45° 35mm
+  D. custom textarea, placeholder: 自定义机位，或说明三张分别用什么镜头...
+  Preselected: none
+
+Question 2: 材质与光线基调，走哪个方向？
+  A. 暖调侘寂·胡桃木
+  B. 现代极简·浅色石材
+  C. 温暖轻奢·橡木黄铜
+  D. custom textarea, placeholder: 其它材质光线组合...
+  Preselected: none
+
+Question 3: 画幅比例如何设定？
+  A. 4:5 竖版
+  B. 16:9 横版
+  C. 3:2 横版
+  D. custom textarea, placeholder: 混用：例如室内4:5、外观16:9...
+  Preselected: none
+
+HARD STOP confirmation
+- Ending credits MUST stay 815; observed ending credits = 815; delta = 0.
+- Question card left unanswered. No options chosen. No custom input typed. No Skip / Next / Submit click. No Generate / Confirm / Upgrade / Agent Plus / Switch to Agent Plus click. No sign-out or account switch.
+- Canvas left open at https://www.lovart.ai/canvas?projectId=2xvevk7tmlmo
+
+Saved files (under /workspace/design-911-interior-arch-viz/lovart/)
+- 01-skill-modal-top.png       (full viewport skill modal + sidebar credits 815)
+- 02-skill-modal-bottom.png    (same modal after attempted vertical scroll; no additional content; Next arrow on preview gallery visible)
+- 03-turn1-top.png             (Turn 1 prompt + traces + intro + top of unanswered card, Q1 A–D and Q2 A–C, credit 815, Skip + Next)
+- 04-turn1-bottom.png          (card scrolled to bottom: Q2 A–D + Q3 A–D including custom placeholders, disabled Submit + Skip, credit 815)
+- notes.txt
