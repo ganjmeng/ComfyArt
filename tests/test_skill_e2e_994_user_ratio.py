@@ -144,27 +144,38 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
                 card = pg.locator('[data-testid="chat-inline-planquote"]')
                 await card.wait_for(timeout=40000)
                 await card.get_by_test_id('chat-inline-confirm-ok').click()
-            await _wait(lambda: len(mock_ws['submits']) >= 1, timeout=60)
-            await _wait(lambda: state.get('wait'), timeout=60)
-            gens = _gen_args(state)
-            assert len(gens) == 1 and len(mock_ws['submits']) == 1
-            refs = _refs(state.get('attached') or [])
-            assert refs and gens[0]['refs'] == refs and gens[0]['count'] == 1
-            payload = mock_ws['submits'][0][1]
-            submitted_refs = payload.get('images') or ([payload['image']] if payload.get('image') else [])
-            assert len(submitted_refs) == len(refs) == 1, payload
-            assert payload.get('num_images', 1) == 1
-            # No pinned model table/routing mutation. Ref edits use the existing
-            # production Auto edit selection; record exactly which model ran.
-            assert mock_ws['submits'][0][0] in ce.FIXTURE
-            control = so.OUTPUTS[sid]['ratio'] == ratio
-            if rollback and not control:
-                with pytest.raises(AssertionError):
-                    assert_submitted_ratio(mock_ws['submits'][0], ratio)
-                assert gens[0]['ratio'] == so.OUTPUTS[sid]['ratio']
+            no_placeholder = bool((so.OUTPUTS.get(sid) or {}).get('no_placeholder_quote'))
+            if rollback and no_placeholder:
+                # Official #911 unit: an unspecified ratio must not write the
+                # row placeholder (banner 2048x1152 / 16:9) into a real quote.
+                await _wait(lambda: len(_gen_args(state)) >= 1, timeout=60)
+                gens = _gen_args(state)
+                assert gens, 'generate_image should still be attempted'
+                for g in gens:
+                    assert 'width' not in g and 'height' not in g and 'ratio' not in g, g
+                assert not mock_ws['submits'], mock_ws['submits']
             else:
-                assert_submitted_ratio(mock_ws['submits'][0], ratio)
-                assert (gens[0]['width'], gens[0]['height'], gens[0]['ratio']) == (w,h,ratio)
+                await _wait(lambda: len(mock_ws['submits']) >= 1, timeout=60)
+                await _wait(lambda: state.get('wait'), timeout=60)
+                gens = _gen_args(state)
+                assert len(gens) == 1 and len(mock_ws['submits']) == 1
+                refs = _refs(state.get('attached') or [])
+                assert refs and gens[0]['refs'] == refs and gens[0]['count'] == 1
+                payload = mock_ws['submits'][0][1]
+                submitted_refs = payload.get('images') or ([payload['image']] if payload.get('image') else [])
+                assert len(submitted_refs) == len(refs) == 1, payload
+                assert payload.get('num_images', 1) == 1
+                # No pinned model table/routing mutation. Ref edits use the existing
+                # production Auto edit selection; record exactly which model ran.
+                assert mock_ws['submits'][0][0] in ce.FIXTURE
+                control = so.OUTPUTS[sid]['ratio'] == ratio
+                if rollback and not control:
+                    with pytest.raises(AssertionError):
+                        assert_submitted_ratio(mock_ws['submits'][0], ratio)
+                    assert gens[0]['ratio'] == so.OUTPUTS[sid]['ratio']
+                else:
+                    assert_submitted_ratio(mock_ws['submits'][0], ratio)
+                    assert (gens[0]['width'], gens[0]['height'], gens[0]['ratio']) == (w,h,ratio)
             if out:
                 out.mkdir(parents=True,exist_ok=True)
                 await pg.evaluate('() => { const ed=window.__caEditor; ed.selectNone(); ed.zoomToFit({animation:{duration:0}}) }')
