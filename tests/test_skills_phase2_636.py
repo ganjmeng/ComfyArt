@@ -244,11 +244,14 @@ def test_ecommerce_phase2_ids_still_present_for_chips():
 
 
 def test_d_style4_still_skeleton_not_touched():
-    """C tip must not start D production fills. #1135 filled crt-interface."""
+    """C tip must not start D production fills. #1135 filled crt-interface; #1131 filled crayon-sketch."""
     e = _entries()
-    for sid in ("yingzao", "crayon-sketch", "fabric-collage"):
+    for sid in ("yingzao", "fabric-collage"):
         instr = _instructions(e[sid])
         # D remains short skeleton voice (no "You are a production")
         assert "You are a production" not in instr, sid
     crt = _instructions(e["crt-interface"])
     assert "You are a production" in crt and "plazaComposerDefault: true" in e["crt-interface"]
+    crayon = _instructions(e["crayon-sketch"])
+    assert "You are a production" in crayon
+    assert "plazaComposerDefault: true" in e["crayon-sketch"]

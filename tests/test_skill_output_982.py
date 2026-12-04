@@ -72,21 +72,27 @@ CHARACTER_EXPECTED = {
 
 # Product HOLD 6874283882: 8 accepted 1:1, 25 typed. Total 33 unpinned students.
 SQUARE_1024 = {
-    "logo-abstract", "crayon-sketch", "fabric-collage",
-    "naive-illustration",
+    "logo-abstract", "fabric-collage", "naive-illustration",
 }
 # #996: still 1:1 1024, but 4 images (main / carousel / lifestyle / detail).
-TAOBAO = {"taobao-product"}
+TAOBAO = {
+    "taobao-product",
+}
 WIDE_16_9 = {
-    "banner-design-director", "ppt-visual", "product-website", "premium-website",
-    "interior-architectural-visualization",
+    "banner-design-director", "ppt-visual", "product-website", "premium-website", "interior-architectural-visualization",
 }
 # The two non-provisional wide skills are one image; the website/PPT
 # skills that remain provisional multi-page sets are covered by CALLS.
 # #1129: restaurant-website left this table for a single 16:9 agent_plan hero.
-WIDE_16_9_SINGLE = {"banner-design-director", "interior-architectural-visualization"}
-PORTRAIT_3_4 = {"yingzao"}
-PHOTO_SPLIT = {"photo-split-poster"}
+WIDE_16_9_SINGLE = {
+    "banner-design-director", "interior-architectural-visualization",
+}
+PORTRAIT_3_4 = {
+    "yingzao",
+}
+PHOTO_SPLIT = {
+    "photo-split-poster",
+}
 PACKS = set()
 PHONE = set()
 # #1135: crt-interface left this table for a single 4:3 agent_plan hero.
@@ -94,7 +100,9 @@ VIDEO = {
     "motion-poster-generator", "anim-2d", "animated-poster",
 }
 FOLLOW_REF = set()
-MULTI_ASSET = {"creator-identity", "live-promo-decor"}
+MULTI_ASSET = {
+    "creator-identity", "live-promo-decor",
+}
 TYPED = (SQUARE_1024 | TAOBAO | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS | PHONE
          | VIDEO | FOLLOW_REF | MULTI_ASSET)
 
@@ -168,7 +176,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "crt-interface", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "crt-interface", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "crayon-sketch", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video", "logo-animation"}
