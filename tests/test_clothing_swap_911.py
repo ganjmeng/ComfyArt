@@ -32,8 +32,8 @@ CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
 OTHER_SKILL_ENTRIES_SHA256 = "2ad60841e1fad345056a950d214a5c50677beea4d4cc12d3a7ac195621f84541"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-# merged main@01ee342e + PR#1094: exclude PR-tuned skills and crayon-sketch.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "0" * 64
+# merged main@01ee342e + PR#1094: exclude PR-tuned skills, crayon-sketch, and #1137 interior-architectural-visualization.
+UNCHANGED_SKILL_ENTRIES_SHA256 = "33deba45ee440784d44a7be7e554c7781dc4df53a849e8223f73775df80bc738"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
