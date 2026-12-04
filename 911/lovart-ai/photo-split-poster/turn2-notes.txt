@@ -1,0 +1,104 @@
+Turn 2 notes — skill #46 photo-split-poster
+===========================================
+
+Canvas URL (reused existing tab/project only; did not open or use abandoned 2xvn6todyygw):
+https://www.lovart.ai/canvas?projectId=2xvncf5q41s0
+
+Credits
+-------
+Starting balance (on-screen before Submit): 785
+Ending balance (on-screen after both auto generations finished): 753
+Delta: -32
+
+Spend breakdown observed on the credit badge next to Share:
+- After Submit, no quote card. Agent planned, then first generation started automatically. Badge still 785 while "Generating images using GPT Image Sunburst" / canvas "Generating" placeholder was showing.
+- After the first image (left-half source still 江岸黄昏实景照) appeared: badge 770. First spend = 15.
+- Agent then ran "Analyzing references…" (no additional credit change observed; badge stayed 770).
+- Second generation also started automatically with no quote card: "Generating images using GPT Image Sunburst" while badge still 770.
+- After the finished 3:4 split poster appeared: badge 753. Second spend = 17.
+- Cumulative Turn 2 spend: 32. Floor 755 / cap 30 were breached by 2 credits.
+
+Quote / confirm cards
+---------------------
+No quote or confirm card appeared at any point in this turn. Both image generations started automatically after the single Submit. There was therefore no confirm step at which the second 17-credit charge could be refused. After the poster finished, hard-stop: no further generation was started, and the follow-up offer was left unanswered.
+
+Budget note (unexpected): the assigned hard cap was spend ≤30 and balance ≥755. The second auto-started generation took the balance from 770 to 753 (17 credits), making cumulative spend 32 and ending balance 2 below the floor. This was not confirmed by me; it ran with no quote UI.
+
+Exact answers submitted (one Submit click)
+------------------------------------------
+Q1 (stem 分割方式与画幅怎么定（左实景 / 右抽象的方向也要一起定）：)
+  chose A 竖版 3:4 · 左右对半 only.
+
+Q2 (stem 右半的抽象程度做到哪一档：)
+  chose D 其它 (custom). Did not pick A/B/C.
+  Exact custom text typed and submitted (no wording changes):
+  纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款
+
+Q3 (stem 左半那张「江岸黄昏实景」用什么来源：)
+  chose B 由我生成实景照 only.
+
+After Submit, the chat recap showed the same three answers, including the Q2 custom text verbatim.
+
+05 composite disclosure
+-----------------------
+05-turn2-selected.png IS a labeled composite. The live question card could not show Q1+Q2+Q3 selections at once (scrollable card; header flipped from "1 of 3" to "2 of 3" when Q3 was in view). Extra scrolled shots:
+- 05a-turn2-q1q2.png — stitched from two scrolled card shots so Q1 A and Q2 D custom text are both fully visible, Submit enabled (black).
+- 05b-turn2-q3.png — single scrolled card shot with Q2 D custom text and Q3 B 由我生成实景照 selected, Submit enabled.
+05 combines 05a and 05b with labels and a note that it is not a single live viewport.
+
+Outputs (sizes/dimensions read from the saved files with Pillow)
+----------------------------------------------------------------
+1) Left-half source still (on-screen alt / name: 江岸黄昏实景照)
+   Path: /workspace/design-911-photo-split-poster/lovart/originals/mEIVzUYDWb9mNgem.png
+   Filename: mEIVzUYDWb9mNgem.png
+   Pixel size (from file): 1152 x 2048
+   Format: PNG, RGB
+   Bytes (from file): 3137923
+   Artifact URL: https://a.lovart.ai/artifacts/agent/mEIVzUYDWb9mNgem.png
+   On-screen model name: GPT Image Sunburst
+   Note on bytes: the Cloudflare response for this URL included "cf-polished: ok, orig_size=3390147". The file actually saved and measured is 3137923 bytes, 1152x2048. Attempts to fetch an unpolished 3390147-byte copy (Cache-Control: no-transform, cf-polished/Polish off headers, wget) still returned the polished 3137923-byte body. A later ?x-oss-process=image/format,png response was 3315009 bytes and was not used, because that is a re-encoded object, not the raw artifact body first retrieved. Do not treat 3390147 as a measured file size.
+
+2) Finished split poster (on-screen delivery: 北岸一号·对半抽象主视觉海报，竖版 3:4，1200×1600)
+   Path: /workspace/design-911-photo-split-poster/lovart/originals/sDDpwye1JL3xmY8C.png
+   Filename: sDDpwye1JL3xmY8C.png
+   Pixel size (from file): 1200 x 1600
+   Format: PNG, RGB
+   Bytes (from file): 3107952
+   Artifact URL: https://a.lovart.ai/artifacts/agent/sDDpwye1JL3xmY8C.png
+   On-screen model name: GPT Image Sunburst
+   Visual (from the canvas and this file's on-screen preview): vertical 3:4, left half a riverside dusk photo, right half pure geometric color-block collage on a warm off-white ground, title 「北岸一号」 (with a smaller line under the title). Warm tone and large whitespace present. No brand-blue request was added.
+
+No MP4 or additional unique artifact URLs were found on the canvas (the large center image and the Reference thumbnail share mEIVzUYDWb9mNgem.png; the right-hand poster is sDDpwye1JL3xmY8C.png).
+
+Visible model / vendor names
+----------------------------
+- "GPT Image Sunburst" — shown in the chat at both generation steps ("Generating images using GPT Image Sunburst", then a GPT Image Sunburst label under each finished thumb).
+- "Upgrade to unlock Image 2.6 unlimited gens." — banner in the chat composer area (vendor/feature name Image 2.6). Left unclicked.
+- Thought text also mentioned Seedream / Nano Banana as possible models while planning; those names were not shown as the model that actually ran.
+
+Agent Plus / Upgrade
+--------------------
+- Upgrade banner ("Upgrade to unlock Image 2.6 unlimited gens.") was shown after the result and left unclicked. It is not a hard paywall gate over the result; the poster remained visible.
+- No "Agent Plus" label or gate was shown. The composer still has an "Agent" dropdown; it was not clicked.
+- No Skip was clicked. Submit was clicked once. Image Gen / retry / “Don’t ask again” were not clicked.
+
+Other unexpected
+----------------
+- Credit cap/floor breach as described above (auto second generation, no quote).
+- After Submit the agent produced a long English planning "Thought" stream before generating, including internal discussion of memory (brand blue / Source Han). The submitted Q2 custom text overrode that: the later Chinese delivery explicitly said 未引入品牌蓝 and 未锁定具体字体.
+- The source still is 1152×2048 (9:16), not 3:4. The poster is 1200×1600 (3:4), as confirmed in the agent's delivery text and in the file.
+- The agent offered a follow-up in the finished message: 需要我把右半的抽象再往"更冷静的构成主义"或"更柔和的色阶化"偏一版对照，或者补一版 16:9 大屏横版（沿用同一套取色与符号语言）都可以说. This was not answered and no extra generation was started.
+- Delivery copy included a line "离水 120 米，把每天傍晚都住成一幅画" that was not in the locked answers.
+- Browser left on the result/canvas page for projectId=2xvncf5q41s0. Did not log out. Did not close the tab. Abandoned canvas 2xvn6todyygw was never used. Turn 1 files 01–04 were not overwritten.
+
+Evidence paths
+--------------
+/workspace/design-911-photo-split-poster/lovart/05-turn2-selected.png  (composite)
+/workspace/design-911-photo-split-poster/lovart/05a-turn2-q1q2.png
+/workspace/design-911-photo-split-poster/lovart/05b-turn2-q3.png
+/workspace/design-911-photo-split-poster/lovart/06-turn2-canvas.png
+/workspace/design-911-photo-split-poster/lovart/07-turn2-chat-top.png
+/workspace/design-911-photo-split-poster/lovart/08-turn2-chat-bottom.png
+/workspace/design-911-photo-split-poster/lovart/originals/mEIVzUYDWb9mNgem.png
+/workspace/design-911-photo-split-poster/lovart/originals/sDDpwye1JL3xmY8C.png
+/workspace/design-911-photo-split-poster/lovart/turn2-notes.txt
