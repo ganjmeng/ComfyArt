@@ -72,7 +72,8 @@ CHARACTER_EXPECTED = {
 
 # Product HOLD 6874283882: 8 accepted 1:1, 25 typed. Total 33 unpinned students.
 SQUARE_1024 = {
-    "fabric-collage", "naive-illustration",
+    # #1094 keeps logo-abstract on the typed 1024 square row (not agent_plan).
+    "logo-abstract", "fabric-collage", "naive-illustration",
 }
 # #996: still 1:1 1024, but 4 images (main / carousel / lifestyle / detail).
 TAOBAO = {
