@@ -150,9 +150,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "logo-abstract": _out(1024, 1024, "1:1", 1,
         ("logo-abstract", "极简几何抽象 Logo", "Minimal Geometric Abstract Logo"),
         refs="reference photo (image 1)"),
-    "crayon-sketch": _out(1024, 1024, "1:1", 1,
-        ("crayon-sketch", "潦草蜡笔画风", "Rough Crayon Sketch"),
-        refs="subject image (image 1)"),
     "fabric-collage": _out(1024, 1024, "1:1", 1,
         ("fabric-collage", "布艺拼贴画", "Fabric Collage"),
         refs="uploaded refs"),
@@ -449,6 +446,22 @@ OUTPUTS: dict[str, dict] = {
         "ask_allow_other": True,
         "refs": "brand/product refs, same on every call",
         "names": ("marketing-campaign-generator", "营销活动生成器", "营销战役生成器", "Marketing Campaign Generator"),
+    },
+    # #1131 (#911 #41): plaza default is one picture-book crayon still.
+    # Turn 1 is a zero-preselect ask_user (ratio / paper / line color); then one confirmed image.
+    # Default canvas is 3:4; pixels come from AGENT_PLAN_RATIO_PIXELS, never a hardcoded pair.
+    "crayon-sketch": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "media": "image",
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "refs": "optional subject reference (image 1); pass it in refs when provided",
+        "names": ("crayon-sketch", "潦草蜡笔画风", "Rough Crayon Sketch"),
     },
     # #1086 (#911 #19): agent-planned e-commerce promotional branding workflow
     # (Turn 1 zero-preselect alignment -> 2K core promo KV -> optional multi-ratio/chrome extension).
@@ -834,6 +847,7 @@ for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["style-transfer"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["person-swap"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["crayon-sketch"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["web-product-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["restaurant-website"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
