@@ -504,13 +504,10 @@ def test_relay_and_price_survive_when_catalog_raises(relay, monkeypatch):
     assert SENT and SENT[-1][0] == "generate_image"
     assert (out.get("model_choice") or {}).get("model")
     SENT.clear()
-    # An unpinned exact-size skill without a catalog falls through to Auto, not a block.
+    # Official #911: unspecified-ratio game-art must not invent 1152x2048 / 9:16
+    # or submit, even if the catalog is down.
     out = _run("generate_image", prompt="skill canvas", skill="game-art")
-    assert SENT, out
-    assert out.get("submitted") is not False
-    assert "block" not in (out or {})
-    priced = str((out.get("model_choice") or {}).get("model") or "")
-    assert priced and priced != QWEN
+    assert not SENT and out.get("status") == "failed", out
 
 
 def test_relay_before_after_uses_exact_size_not_flare(relay):

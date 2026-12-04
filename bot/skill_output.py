@@ -1141,13 +1141,11 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             # Agent-planned path: each call names its ratio from the declared table.
             width, height = agent["ratio_pixels"][asked_ratio]
             ratio = asked_ratio
-        elif agent is not None and row.get("no_placeholder_quote") and sid != "game-art":
+        elif agent is not None and row.get("no_placeholder_quote"):
             # #1047: the row's placeholder width/height/ratio/images must not be
             # written into a real quote. Size comes only from a named table ratio
             # (or exact pixels the user stated). Keep any other size the call
             # already wrote; strip the placeholder if it is all that is there.
-            # game-art stays in EXACT_SKILLS: a bare MCP/auto entry still needs
-            # the declared 9:16 canvas so size-lock prefs can refuse cleanly.
             width = height = ratio = None
             pw, ph = int(row["width"]), int(row["height"])
             pr = str(row.get("ratio") or "")
