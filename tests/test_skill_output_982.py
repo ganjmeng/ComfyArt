@@ -494,7 +494,7 @@ def test_explicit_size_wins_only_for_a_custom_floor():
 def test_provisional_rows_are_explicit_not_final():
     """Design 6874380577: these values are TODO, not a product contract."""
     assert set(PROVISIONAL) == set(PROVISIONAL_CURRENT)
-    assert len(PROVISIONAL) == 15  # merged main@564865ea + #1103 product-website
+    assert len(PROVISIONAL) == 8  # #1103 product-website left the provisional table for agent_plan
     for sid, note in PROVISIONAL.items():
         row = OUTPUTS[sid]
         assert row.get("provisional") == note, sid
