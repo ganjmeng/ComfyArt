@@ -372,6 +372,11 @@ async def _bind_open_project(pg):
     return project, bound
 
 
+# #1113: skills whose plaza default opens the composer (chip + brief) instead of SkillRunDialog.
+PLAZA_COMPOSER_1113 = {"pose-fission"}
+PLAZA_BRIEF_1113 = "用这张模特图，同一场景做一组不同姿势的电商图。"
+
+
 async def _open_skill(p, app_url, lang, sid, sockets, dialog_ref=None, dialog_text=None,
                       preset_id=None, composer_name=None):  # noqa: F811
     try:
@@ -391,23 +396,36 @@ async def _open_skill(p, app_url, lang, sid, sockets, dialog_ref=None, dialog_te
     await card.scroll_into_view_if_needed()
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
-    dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
-    await dlg.wait_for(timeout=15000)
-    if preset_id is not None:
-        tile = dlg.locator(f'[data-testid="skill-run-preset"][data-preset="{preset_id}"]')
-        await tile.scroll_into_view_if_needed()
-        await tile.click()
-    # Default input: the dialog's one upload field when the skill needs one base photo.
-    if dialog_ref is not None:
-        await dlg.locator('input[type="file"]').first.set_input_files(str(dialog_ref))
-    if dialog_text is not None:
-        await dlg.locator('textarea').first.fill(dialog_text)
-    if dialog_ref is not None or dialog_text is not None:
-        await pg.wait_for_function(
-            "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
-            " return b && !b.disabled && !b.getAttribute('data-missing'); }"
-        )
-    await dlg.get_by_test_id("skill-run-go").click()
+    if sid in PLAZA_COMPOSER_1113:
+        # #1113: plaza default is composer chip + brief (no SkillRunDialog); the person photo is
+        # attached in the composer and a one-line brief is typed (no template selected).
+        await pg.locator(".ca-composer__input").wait_for(timeout=20000)
+        assert await pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]').count() == 0
+        if dialog_ref is not None:
+            await pg.locator('.ca-composer__foot input[type="file"]').set_input_files(str(dialog_ref))
+            await pg.wait_for_function(
+                "() => document.querySelectorAll('.ca-composer__chips [data-testid=user-ref-chip]').length === 1",
+                timeout=30000,
+            )
+        await pg.locator(".ca-composer__input").fill(dialog_text or PLAZA_BRIEF_1113)
+    else:
+        dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
+        await dlg.wait_for(timeout=15000)
+        if preset_id is not None:
+            tile = dlg.locator(f'[data-testid="skill-run-preset"][data-preset="{preset_id}"]')
+            await tile.scroll_into_view_if_needed()
+            await tile.click()
+        # Default input: the dialog's one upload field when the skill needs one base photo.
+        if dialog_ref is not None:
+            await dlg.locator('input[type="file"]').first.set_input_files(str(dialog_ref))
+        if dialog_text is not None:
+            await dlg.locator('textarea').first.fill(dialog_text)
+        if dialog_ref is not None or dialog_text is not None:
+            await pg.wait_for_function(
+                "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
+                " return b && !b.disabled && !b.getAttribute('data-missing'); }"
+            )
+        await dlg.get_by_test_id("skill-run-go").click()
     await pg.locator(".ca-composer__input").wait_for(timeout=20000)
     label_key = {
         "clothing-swap": "skills.clothingSwap",

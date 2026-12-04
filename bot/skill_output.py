@@ -232,8 +232,16 @@ OUTPUTS: dict[str, dict] = {
         "width": 1920, "height": 1080, "ratio": "16:9", "images": 1,
         "names": ("before-after", "前后对比视觉", "Before / After Visuals"),
     },
+    # #1113 (#911 #35): plaza default path. Agent-planned same-scene pose set; the shot count
+    # (default 4) and the canvas come from the brief. Default 3:4, pixels via AGENT_PLAN_RATIO_PIXELS.
     "pose-fission": {
-        "width": 1536, "height": 2048, "ratio": "3:4", "images": 4,
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
         "names": ("pose-fission", "电商同场景角色姿势裂变", "Same-Scene Pose Fission"),
     },
     "game-art": {
@@ -860,6 +868,7 @@ USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["pose-fission"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
