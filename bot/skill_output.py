@@ -228,8 +228,15 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
 # outputs; `size_lock` still makes a smaller provider file visible.
 FALLBACK_OUTPUT_982: dict[str, int | str] = {"width": 1024, "height": 1024, "ratio": "1:1"}
 OUTPUTS: dict[str, dict] = {
+    # #1091 (#911 #21): agent-planned plaza default path (serial anchors + comparison still, 2K table).
     "before-after": {
-        "width": 1920, "height": 1080, "ratio": "16:9", "images": 1,
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
         "names": ("before-after", "前后对比视觉", "Before / After Visuals"),
     },
     "pose-fission": {
@@ -823,11 +830,12 @@ def is_single(name: object, preset_id: object = "") -> bool:
 # One exact size per ratio. A ratio the chat model wrote is ignored; a ratio not in the table falls back.
 # #979: brand/packaging are default values too — a ratio the user wrote still wins over
 # the template's ratio (the plan's images/stage count is unchanged).
-# #905: a reference card sets the ratio only for before-after. Packaging/brand keep
-# their template ratio when the user names none (an upload is not a ratio request).
-REF_CARD_RATIO = frozenset({"before-after"})
+# #905: a reference card used to set the ratio for before-after via USER_RATIOS.
+# #1091: before-after is agent-planned; each call picks a ratio from AGENT_PLAN_RATIO_PIXELS
+# (anchors vs final comparison may differ). Packaging/brand keep their template ratio when
+# the user names none (an upload is not a ratio request).
+REF_CARD_RATIO = frozenset()
 USER_RATIOS: dict[str, dict[str, tuple[int, int]]] = {
-    "before-after": {"16:9": (1920, 1080), "4:5": (1024, 1280), "1:1": (1024, 1024), "9:16": (1080, 1920)},
     "brand-identity-director": {"1:1": (1024, 1024), "16:9": (2048, 1152),
                                 "4:5": (1024, 1280), "9:16": (1152, 2048)},
     "packaging-design-director": {"3:4": (1536, 2048), "16:9": (2048, 1152), "1:1": (1536, 1536),
@@ -1010,8 +1018,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     count stays 1: a multi-shot skill varies the prompt per call, not count.
     #905: user_text is given only where the user's own message is known (the chat
     loop); it sets or clears the USER_RATIO_KEY marker. Without it (the relay),
-    only a marker matching the table is kept. A before-after reference with no
-    user ratio follows the card inside it.
+    only a marker matching the table is kept. A before-after call names each ratio from the agent-plan table.
     #911: a FOLLOW_REF_SIZES skill takes image 1's ratio (ref_image bytes, or the
     marker a previous pass set); unreadable -> the declared fallback row.
     """
