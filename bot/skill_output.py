@@ -141,17 +141,15 @@ def _call(width: int, height: int, ratio: str, label: str) -> dict:
 AGENT_PLAN_RATIO_PIXELS: dict[str, tuple[int, int]] = {
     "1:1": (2048, 2048), "16:9": (2048, 1152), "9:16": (1152, 2048),
     "3:4": (1536, 2048), "4:3": (2048, 1536), "4:5": (1638, 2048), "9:21": (880, 2048),
-    "2:3": (1366, 2048), "3:2": (2048, 1366),
+    "2:3": (1366, 2048), "3:2": (2048, 1366), "21:9": (2048, 878),
 }
 
 TYPE_OUTPUTS_982: dict[str, dict] = {
+
     # --- accepted 1:1 (product: keep 1024x1024) ---
     "logo-abstract": _out(1024, 1024, "1:1", 1,
         ("logo-abstract", "极简几何抽象 Logo", "Minimal Geometric Abstract Logo"),
         refs="reference photo (image 1)"),
-    "lifestyle-scene": _out(1024, 1024, "1:1", 1,
-        ("lifestyle-scene", "电商生活场景设计师", "E-commerce Lifestyle Scene Designer"),
-        refs="product image (when provided)"),
     "crayon-sketch": _out(1024, 1024, "1:1", 1,
         ("crayon-sketch", "潦草蜡笔画风", "Rough Crayon Sketch"),
         refs="subject image (image 1)"),
@@ -161,17 +159,10 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "naive-illustration": _out(1024, 1024, "1:1", 1,
         ("naive-illustration", "稚拙手绘插画", "Naive Illustration"),
         refs="uploaded refs"),
-    "commerce-strategist": _out(1024, 1024, "1:1", 1,
-        ("commerce-strategist", "电商视觉策略师", "Commerce Visual Strategist"),
-        refs="optional ref assets"),
-    "promo-ecommerce": _out(1024, 1024, "1:1", 1,
-        ("promo-ecommerce", "电商促销主视觉", "E-commerce Promo Key Visual"),
-        refs="product image"),
     "taobao-product": _out(1024, 1024, "1:1", 4,
         ("taobao-product", "淘宝商品视觉", "Taobao Product Visuals"),
         refs="product image (main image is 1:1)"),
     # --- wide 16:9 (provider 2K: 2048x1152) ---
-    # PROVISIONAL 982: page counts pending visual review.
     "ppt-visual": _out(2048, 1152, "16:9", 3,
         ("ppt-visual", "高级感 PPT 视觉", "Premium PPT Visual"),
         refs="uploaded refs; pass every one",
@@ -221,10 +212,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "animated-poster": _out(1536, 2048, "3:4", 1,
         ("animated-poster", "动态海报生成器", "Animated Poster Generator"),
         refs="source artwork", media="video"),
-    # PROVISIONAL 982: still ratio pending visual review; current 16:9.
-    "logo-animation": _out(2048, 1152, "16:9", 1,
-        ("logo-animation", "LOGO动画视频", "Logo Animation Video"),
-        refs="logo image (image 1)", media="video"),
     # --- follow-ref (server reads image 1; see FOLLOW_REF_SIZES) ---
     # --- multi-asset kits (3 calls) ---
     # PROVISIONAL 982: asset set pending visual review; current avatar+cover+1:1.
@@ -276,6 +263,33 @@ OUTPUTS: dict[str, dict] = {
     # Lovart's measured 1254×1254 (product confirmed 2K). Dead presets are gone
     # (#981). Ratio-locked because flare/edit cannot hit exact 1254 pixels.
     # #1052: agent-planned plaza default path (no hardcoded 4x1254 lock or fixed material list).
+    # #1081: plaza default path (two-stage strategy lock + single-image Product Lock anchor,
+    # agent_plan + no_template_default + no_placeholder_quote + always_confirm).
+    "commerce-strategist": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "refs": "optional ref assets",
+        "names": ("commerce-strategist", "电商视觉策略师", "Commerce Visual Strategist"),
+    },
+    # #1084: plaza default path (two-stage reference analysis + zero-preselect ask_user +
+    # textless unified-lighting lifestyle scene, default 3:4 1536x2048, agent_plan).
+    "lifestyle-scene": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "product image (when provided)",
+        "names": ("lifestyle-scene", "电商生活场景设计师", "E-commerce Lifestyle Scene Designer"),
+    },
     "logo-material-explorer": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
@@ -442,6 +456,19 @@ OUTPUTS: dict[str, dict] = {
         "refs": "brand/product refs, same on every call",
         "names": ("marketing-campaign-generator", "营销活动生成器", "营销战役生成器", "Marketing Campaign Generator"),
     },
+    # #1086 (#911 #19): agent-planned e-commerce promotional branding workflow
+    # (Turn 1 zero-preselect alignment -> 2K core promo KV -> optional multi-ratio/chrome extension).
+    "promo-ecommerce": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("promo-ecommerce", "电商促销主视觉", "E-commerce Promo Key Visual",
+                  "Ecommerce Promotional Branding", "电商大促视觉"),
+    },
     # #1070 (#911 #12): agent-planned Screenshot -> Flash-Cut Video workflow
     # (STEP 0 strict 16:9 frame gate -> Stage 1 4 experimental style stills + mandatory pick -> Stage 2 flash-cut clips).
     "flash-cut-video": {
@@ -455,6 +482,22 @@ OUTPUTS: dict[str, dict] = {
         "refs": "landscape 16:9 screenshot",
         "media": "video",
         "names": ("flash-cut-video", "截图闪剪视频", "Screenshot → Flash-Cut Video", "Screenshot Flash-Cut Video"),
+    },
+    # #1127 (#911 #38): plaza default is general agent_plan. Turn 1 0-cost intake
+    # (no logo required) -> Turn 2 storyboard + pacing confirm -> Turn 3 one 16:9
+    # static keyframe; video only after a later confirmed video quote_plan.
+    "logo-animation": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "media": "video",
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "refs": "confirmed 16:9 keyframe or logo image (image 1)",
+        "names": ("logo-animation", "LOGO动画视频", "Logo Animation Video"),
     },
     # #1068: rednote-cover-maker uses two-turn 0-cost gates (ratio/hook -> visual direction)
     # and confirmed agent_plan generation with no hardcoded 3-call multi-ratio pack or model pin.
@@ -516,7 +559,6 @@ PROVISIONAL_982: dict[str, str] = {
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
     "anim-2d": "still ratio pending visual review; current 16:9",
     "animated-poster": "still ratio pending visual review; current 3:4",
-    "logo-animation": "still ratio pending visual review; current 16:9",
     "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
     "live-promo-decor": "asset set pending visual review; current 3x 9:16",
 }
@@ -793,6 +835,7 @@ USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
