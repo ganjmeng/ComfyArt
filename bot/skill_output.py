@@ -178,9 +178,7 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("premium-website", "高端网站艺术总监", "Premium Website Art Director"),
         refs="uploaded refs; pass every one",
         calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "first-screen system")]),
-    # TODO(design 6874380577): confirm 16:9 vs 4:3; current 16:9 with the
-    # instruction's 4:3 detail vignette left to the agent.
-        refs="uploaded refs; eye-level wide shot, detail vignette is 4:3"),
+    # #1137: interior-architectural-visualization left this table for a single 16:9 agent_plan hero in OUTPUTS.
     # --- portrait 3:4 (product: 1024x1360 / 2k) ---
     # PROVISIONAL 982: 4:5 vs 3:4 pending visual review; current 4:5.
     "photo-split-poster": _out(1638, 2048, "4:5", 1,
