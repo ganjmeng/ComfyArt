@@ -193,10 +193,7 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "yingzao": _out(1536, 2048, "3:4", 1,
         ("yingzao", "营造·在地编辑海报", "Yingzao Local Editorial Poster"),
         refs="photo (image 1); no invented architecture"),
-    # --- 4:3 ---
-    "crt-interface": _out(2048, 1536, "4:3", 1,
-        ("crt-interface", "CRT 复古界面", "CRT Retro Interface"),
-        refs="uploaded refs"),
+    # #1135: crt-interface left this table for a single 4:3 agent_plan hero in OUTPUTS.
     # --- video skills: still/image-call default only; film uses generate_video/animate_image ---
     # PROVISIONAL 982: still ratio pending visual review; current 3:4.
     "motion-poster-generator": _out(1536, 2048, "3:4", 1,
@@ -353,6 +350,21 @@ OUTPUTS: dict[str, dict] = {
         "ask_allow_other": True,
         "refs": "uploaded refs; pass every one",
         "names": ("restaurant-website", "餐厅网站创建器", "Restaurant Website Builder"),
+    },
+    # #1135 (#911 #43): plaza default is general agent_plan (no_template_default + no_placeholder_quote + always_confirm).
+    # One 4:3 hero; pixels come from AGENT_PLAN_RATIO_PIXELS. No 3-image or 5-image set and no video.
+    "crt-interface": {
+        "width": 2048, "height": 1536, "ratio": "4:3", "images": 1,
+        "media": "image",
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "refs": "optional person or product reference; mascot identity anchor only; pass via refs",
+        "names": ("crt-interface", "CRT 复古界面", "CRT Retro Interface"),
     },
     # #1054: no template selected is the plaza default path (agent_plan + no_placeholder_quote + always_confirm).
     "character-sheet-design": {
@@ -829,6 +841,7 @@ USER_RATIOS["style-transfer"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["person-swap"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["web-product-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["restaurant-website"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["crt-interface"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
