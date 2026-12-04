@@ -38,16 +38,16 @@ EFFECT = ("poster-differentiated-compiler", "banner-design-director", "interior-
 NEARMISS = ("naive-illustration", "logo-abstract", "photo-split-poster", "ppt-visual", "promo-ecommerce",
             "taobao-product", "before-after", "anim-2d", "creator-identity", "product-website", "studio-model",
             "youtube-channel-banner", "ai-model", "product-to-packaging", "game-art", "portrait-studio", "premium-website",
-            "animated-poster", "pose-fission", "live-promo-decor", "linkedin-banner", "logo-animation", "restaurant-website", "clothing-swap")  # #641 thumbnail dialog parity → EFFECT_INPUTS
+            "animated-poster", "pose-fission", "live-promo-decor", "linkedin-banner", "restaurant-website", "clothing-swap")  # #641 thumbnail dialog parity → EFFECT_INPUTS; #1127 logo-animation is plaza REF_CARD
 COUNTS = {
-          "flash-cut-video": 3, "style-transfer": 0, "person-swap": 0, "commerce-strategist": 3, "lifestyle-scene": 3,
+          "flash-cut-video": 3, "style-transfer": 0, "person-swap": 0, "commerce-strategist": 0, "lifestyle-scene": 0,
           "naive-illustration": 2, "logo-abstract": 2, "photo-split-poster": 2, "ppt-visual": 3, "promo-ecommerce": 2,
           "yingzao": 2, "crt-interface": 3, "crayon-sketch": 2, "fabric-collage": 2,  # #634 Phase2-S1
           # #640 Phase3-S1 NEW19
           "taobao-product": 3, "before-after": 3, "anim-2d": 2, "creator-identity": 3, "product-website": 2,
           "studio-model": 3, "youtube-channel-banner": 2, "ai-model": 3, "product-to-packaging": 3,
           "game-art": 3, "portrait-studio": 2, "premium-website": 2, "animated-poster": 2, "pose-fission": 3,
-          "live-promo-decor": 3, "linkedin-banner": 2, "logo-animation": 2, "restaurant-website": 2, "clothing-swap": 3}
+          "live-promo-decor": 3, "linkedin-banner": 2, "logo-animation": 0, "restaurant-website": 2, "clothing-swap": 3}
 COUNTS.update({sid: len(RAW_748[sid].get("templates", [])) for sid in FINAL_IDS})  # #748 Final: template cards = raw template count; example cards = 0
 
 
@@ -61,7 +61,7 @@ def test_every_field_is_bilingual_data(got):
         if sid in FINAL_IDS:  # #748 Final: required flags come from the raw, except product-signed optional overrides (#974/#693)
             assert any(req for _, _, req, *_ in fields) == any(row[2] for row in SPEC[sid]), sid
             continue
-        assert any(req for _, _, req, *_ in fields) == (sid not in EFFECT and sid not in NEARMISS and sid not in {"character-sheet-design", "rednote-cover-maker", "universal-multi-angle-grid", "meta-ads-creative-director", "marketing-campaign-generator", "web-product-visual-design", "mobile-app-visual-design", "style-transfer"}), sid  # #687-1 reference-card fields optional  # #635 social optional refs; #691 multi-angle upload optional
+        assert any(req for _, _, req, *_ in fields) == (sid not in EFFECT and sid not in NEARMISS and sid not in {"character-sheet-design", "rednote-cover-maker", "universal-multi-angle-grid", "meta-ads-creative-director", "marketing-campaign-generator", "web-product-visual-design", "mobile-app-visual-design", "style-transfer", "commerce-strategist", "lifestyle-scene", "logo-animation"}), sid  # #687-1 reference-card fields optional  # #635 social optional refs; #691 multi-angle upload optional; #1084 lifestyle + #1127 logo-animation plaza REF_CARD
         for key, typ, req, zh, en, ph in fields:
             assert typ in {"text", "textarea", "select", "image"} and zh and en, (sid, key)
             if req and typ in {"text", "textarea"}:
