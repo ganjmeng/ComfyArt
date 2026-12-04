@@ -435,8 +435,13 @@ export interface SkillOutput extends SkillOutputStage {
   materials?: readonly string[]
   /** No template selected: the agent plans count and ratios from the brief; ratio_pixels lists the canvases. */
   agent_plan?: boolean
+  /** #1047: no template selected is an agent-planned path (count/ratios from the brief). */
+  no_template_default?: boolean
   /** #1047: do not write the row placeholder width/height/ratio/images into a real quote. */
   no_placeholder_quote?: boolean
+  /** Force a confirmation quote card before generation. */
+  always_confirm?: boolean
+  confirm_ttl_s?: number
   ratio_pixels?: Record<string, [number, number]>
 }
 /** #979: industry templates only — 3×1024×1024 direction proposals, then 1×2048×1152 guideline board. */
@@ -582,7 +587,16 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
   'style-transfer': { width: 1024, height: 1024, ratio: '1:1', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'style reference image (and optional content image)' },
   'person-swap': { width: 1536, height: 2048, ratio: '3:4', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'scene/pose first, then face and outfit' },
   'creator-identity': { width: 1024, height: 1024, ratio: '1:1', images: 3, refs: 'creator refs', provisional: 'asset set pending visual review; current avatar+cover+1:1', calls: [{width: 1024, height: 1024, ratio: '1:1', images: 1, label: 'avatar 1:1'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'channel cover 16:9'}, {width: 1024, height: 1024, ratio: '1:1', images: 1, label: 'social template 1:1'}] },
-  'live-promo-decor': { width: 1152, height: 2048, ratio: '9:16', images: 3, refs: 'product/stream refs', provisional: 'asset set pending visual review; current 3x 9:16', calls: [{width: 1152, height: 2048, ratio: '9:16', images: 1, label: 'background 9:16'}, {width: 1152, height: 2048, ratio: '9:16', images: 1, label: 'price tag 9:16'}, {width: 1152, height: 2048, ratio: '9:16', images: 1, label: 'corner badge 9:16'}] },
+  // #1114 (#911 #36): agent-planned plaza default path (staged live-room decor kit; default 9:16).
+  'live-promo-decor': {
+    width: 1152, height: 2048, ratio: '9:16', images: 1,
+    agent_plan: true,
+    no_template_default: true,
+    no_placeholder_quote: true,
+    always_confirm: true,
+    confirm_ttl_s: 600,
+    ratio_pixels: AGENT_PLAN_RATIO_PIXELS,
+  },
 }
 
 export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
@@ -825,8 +839,10 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     category: 'ecommerce', cover: cover643('pose-fission'), examples: ex643('pose-fission', [1, 2, 3, 4], 'f699d4a67dc167f0cc11b736ac9fdbf34bb1ee32'), featured: [],
     presets: [P('stand', '站姿裂变', 'Standing set', 'Style: same-scene pose fission, one 3:4 still 1536x2048, standing angle only, person outfit scene and light locked.'), P('sit', '坐姿裂变', 'Seated set', 'Style: same-scene pose fission, one 3:4 still 1536x2048, seated angle only, identity and light locked.'), P('gesture', '手势裂变', 'Gesture set', 'Style: same-scene pose fission, one 3:4 still 1536x2048, gesture angle only, background locked.')],
     inputs: NEARMISS_INPUTS },
-  { id: 'live-promo-decor', name: t('skills.livePromoDecor'), instructions: 'You are a production live-commerce decor designer. Ship overlay packs (bg, stickers, price tags, badges) — not a big-promo KV hero.\n1) Brief: category, offer and overlay needs from liveBrief + refs.\n2) Pack: background, lower-thirds, price tags and corner badges that stack cleanly.\n3) Division: live decor kit — leave campaign KV heroes to promo-ecommerce.\n4) Copy: price/CTA text in quotes; high contrast on stream.\n5) Refs: pass refs in refs on every generate_image call.',
-    category: 'ecommerce', cover: cover643('live-promo-decor'), examples: ex643('live-promo-decor', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], '497c6feeb559cc2c053a28fc9b45b3b11b595037'),
+  { id: 'live-promo-decor', name: t('skills.livePromoDecor'), instructions: 'You are a production live-commerce decor designer. Ship a staged decor kit for a live room (background, top, side and bottom overlays or stickers) that stacks cleanly over video — not a big-promo KV hero (leave campaign heroes to promo-ecommerce).\n1) No product image — 0-cost upload prompt: if the user has not attached a product image, do not call generate_image or quote_plan. Prompt them at 0 cost to upload the featured product first, then stop and wait. Do not send an ask_user card until a product image is on the canvas.\n2) Turn 1 — 0-cost alignment: once a product image is present, review the brief and send one zero-preselection ask_user card (allow_other: true) only for essentials the user has not already given among deliverable scope, target platform, product presentation, and the real promo or bottom-banner items to show. Do not re-ask anything already stated. Do not set defaults or recommended — nothing is preselected. Derive live options from the brief; never bake fixed question stems, option labels, placeholders, page counts, pixel sizes, or internal commit ids into this skill.\n3) Copy rule — no invented numbers: use only prices, discounts, dates and promo wording the user actually provided. If no figure was given, never invent a price, a percentage, a discount strength or a countdown; use non-monetary promo wording (for example the sale name or a short call to action) instead. Quote any on-image text exactly as confirmed.\n4) Stage 1 — master preview: after the user confirms, quote_plan one 9:16 composite master preview of the live-room look (direction board layout or a single overview) at the confirmed aspect ratio (default 9:16 when the user did not specify one), mapped through the skill ratio table — do not hardcode width, height, or pixels. Pass skill: "live-promo-decor" and the product image shape id in refs (ref_modes: ["content"]). Then send one zero-preselection ask_user card (allow_other: true) to confirm the master and stop and wait.\n5) Stage 2 — split from the confirmed master: quote_plan again, then generate one independent image per piece (one generate_image call each, count 1): a text-free 9:16 pure background with a clean empty safe zone for the host and the product, plus separate top, side and bottom overlays or stickers. Every call must pass skill: "live-promo-decor" and must pass both the product image shape id and the confirmed master shape id in refs (ref_modes: ["content"]) so palette, style and product stay consistent. Keep the background free of text; put any copy only on the overlays, exactly as confirmed.\n6) Closure: finish in plain text and note that a transparent background for the overlays can be made with canvas background removal. Do not send another ask_user card.',
+    category: 'ecommerce',
+    plazaComposerDefault: true,
+    cover: cover643('live-promo-decor'), examples: ex643('live-promo-decor', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], '497c6feeb559cc2c053a28fc9b45b3b11b595037'),
     // #805: recropped fan-light sticker 387×350, sha 56c05f4c. Not the 322×260 clip. Cover and examples stay.
     featured: [pinned('805/reuse/live-promo-decor', 'e1eb48ba0d2d6511264725c29bd2beebd61816aa', 'featured.webp')],
     video: pinned('805/reuse/live-promo-decor', 'b2ec2a5c7aeb294257087216057de4bb4105d944', 'cover.mp4'), /* #805 hover */

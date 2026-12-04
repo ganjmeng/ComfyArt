@@ -213,12 +213,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
                _call(2048, 1152, "16:9", "channel cover 16:9"),
                _call(1024, 1024, "1:1", "social template 1:1")]),
     # PROVISIONAL 982: asset set pending visual review; current 3x 9:16.
-    "live-promo-decor": _out(1152, 2048, "9:16", 3,
-        ("live-promo-decor", "电商直播素材", "Live Commerce Promo Decor"),
-        refs="product/stream refs",
-        calls=[_call(1152, 2048, "9:16", "background 9:16"),
-               _call(1152, 2048, "9:16", "price tag 9:16"),
-               _call(1152, 2048, "9:16", "corner badge 9:16")]),
 }
 
 # #982: last-resort neutral floor for a custom/unknown skill that is neither in
@@ -568,6 +562,19 @@ OUTPUTS: dict[str, dict] = {
         "names": ("packaging-design-director", "包装设计", "Packaging Design",
                   "品牌包装设计系统", "Brand Packaging Design System"),
     },
+    # #1114 (#911 #36): plaza default path. Agent-planned staged live-room decor kit
+    # (master preview, then text-free 9:16 background + overlays); scope and ratios come
+    # from the brief. Default 9:16, pixels via AGENT_PLAN_RATIO_PIXELS.
+    "live-promo-decor": {
+        "width": 1152, "height": 2048, "ratio": "9:16", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("live-promo-decor", "电商直播素材", "Live Commerce Promo Decor"),
+    },
 }
 OUTPUTS.update(TYPE_OUTPUTS_982)
 # #982 design 6874380577: these values are PROVISIONAL and must be reviewed
@@ -582,7 +589,6 @@ PROVISIONAL_982: dict[str, str] = {
     "anim-2d": "still ratio pending visual review; current 16:9",
     "animated-poster": "still ratio pending visual review; current 3:4",
     "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
-    "live-promo-decor": "asset set pending visual review; current 3x 9:16",
 }
 for _provisional_sid, _provisional_note in PROVISIONAL_982.items():
     OUTPUTS[_provisional_sid]["provisional"] = _provisional_note
@@ -860,6 +866,7 @@ USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["live-promo-decor"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
