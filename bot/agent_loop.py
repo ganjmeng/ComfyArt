@@ -836,7 +836,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             ctx.blocks.append({"type": "tool_result", "name": ev.name, "text": ev.text[:_BLOCK_TEXT_CAP],
                                "status": status, "id": ev.id})
         elif ev.t == "delta":
-            ctx.blocks.append({"type": "text", "text": ev.text[:_BLOCK_TEXT_CAP]})
+            from .closing_copy import delivered_pixels_from_blocks, scrub_closing_copy
+            ev.text = scrub_closing_copy(ev.text[:_BLOCK_TEXT_CAP], delivered_pixels_from_blocks(ctx.blocks))
+            ctx.blocks.append({"type": "text", "text": ev.text})
         await emit(ev)
 
     async def emit_budget() -> None:
