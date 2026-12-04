@@ -25,9 +25,9 @@ from test_skill_param_guard_e2e_956_957 import _bind_open_project
 
 
 async def open_ratio_skill(p, app_url, lang, sid, sockets, text, reference=None):
-    """Official actual app flow, supporting BOTH text and textarea skill notes.
-    The older911 helper assumes textarea and its fixed skill-label map lacks
-    these three typed skills; do not alter that unrelated shared fixture."""
+    """Official actual app flow: legacy skill-run-dialog *or* plaza-direct composer chip.
+    The older911 helper assumes a dialog and a fixed skill-label map; do not alter that
+    unrelated shared fixture."""
     browser = await p.chromium.launch()
     try:
         ctx = await browser.new_context(viewport={'width':1280,'height':900}, locale='zh-CN' if lang=='zh' else 'en-US')
@@ -41,11 +41,19 @@ async def open_ratio_skill(p, app_url, lang, sid, sockets, text, reference=None)
         await tile.scroll_into_view_if_needed(); await tile.hover()
         await tile.get_by_test_id('skills-card-try').click()
         dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
-        await dlg.wait_for(timeout=15000)
-        if reference:
-            await dlg.locator('input[type=file]').first.set_input_files(str(reference))
-        await dlg.locator('textarea, input[data-type="text"]').first.fill(text)
-        await dlg.get_by_test_id('skill-run-go').click()
+        chip = pg.get_by_test_id('composer-skill-chip')
+        # plazaComposerDefault skips the run dialog and lands on the composer chip.
+        await dlg.or_(chip).first.wait_for(timeout=20000)
+        if await dlg.count():
+            if reference:
+                await dlg.locator('input[type=file]').first.set_input_files(str(reference))
+            await dlg.locator('textarea, input[data-type="text"]').first.fill(text)
+            await dlg.get_by_test_id('skill-run-go').click()
+        else:
+            await pg.locator('.ca-composer__input').wait_for(timeout=20000)
+            if reference:
+                await pg.locator('.ca-composer input[type=file]').first.set_input_files(str(reference))
+            await pg.locator('.ca-composer__input').fill(text)
         await pg.locator('.ca-composer__input').wait_for(timeout=20000)
         await pg.get_by_test_id('composer-skill-chip').wait_for(timeout=15000)
         await pg.locator('.ca-composer__mode[data-agent="local-llm"]').wait_for(timeout=20000)
@@ -78,20 +86,29 @@ def assert_submitted_ratio(submit, ratio):
 
 def script(state, sid, model=None, refusal=False):
     def respond(messages, n):
+        from ComfyArt.bot.skill_output import OUTPUTS
         refs = _attached(messages)
         if refs:
             state['attached'] = refs
         if n == 0:
             return _calls(('skill', {'action': 'read', 'name': sid}))
-        if n == 1:
-            # Deliberately omit ratio and dimensions. Only the USER'S actual
-            # turn, not the scripted model's guesses, can supply the override.
-            return _calls(('generate_image', {'skill': sid, 'prompt': 'A local ratio test design',
-                'refs': [] if model else _refs(state.get('attached') or []), **({'model': model} if model else {})}))
+        # Deliberately omit ratio and dimensions. Only the USER'S actual
+        # turn, not the scripted model's guesses, can supply the override.
+        gen_args = {'skill': sid, 'prompt': 'A local ratio test design',
+                    'refs': [] if model else _refs(state.get('attached') or []),
+                    **({'model': model} if model else {})}
+        always = bool((OUTPUTS.get(sid) or {}).get('always_confirm'))
+        step = 1
+        if always:
+            if n == 1:
+                return _calls(('quote_plan', {'steps': [{'tool': 'generate_image', 'arguments': dict(gen_args)}]}))
+            step = 2
+        if n == step:
+            return _calls(('generate_image', dict(gen_args)))
         if refusal:
             # Show the actual refusal/tool error, not an invented success reply.
             return _reply(str(messages[-1].get('content', '')))
-        if n == 2:
+        if n == step + 1:
             ids = (_last_tool_json(messages, 'ids') or {}).get('ids') or []
             return _calls(('wait_generation', {'ids': ids}))
         return _reply('Mock ratio test complete / 本地比例验证完成（非真实付费输出）')
@@ -113,7 +130,7 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
     monkeypatch.setattr(ce, 'RESULT', _png(output['width'], output['height']))
     if rollback:
         real = so.user_ratio
-        monkeypatch.setattr(so, 'user_ratio', lambda skill, value: None if skill in so.TYPE_OUTPUTS_982 else real(skill, value))
+        monkeypatch.setattr(so, 'user_ratio', lambda skill, value: None if skill in so.TYPE_OUTPUTS_982 or skill == sid else real(skill, value))
     _, state = local_agent
     state['respond'] = script(state, sid)
     out = Path(os.environ['CA994_SHOTS']) if os.environ.get('CA994_SHOTS') else None
@@ -123,27 +140,42 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
         try:
             await pg.set_viewport_size({'width': 1280, 'height': 900})
             await _send_default(pg)
-            await _wait(lambda: len(mock_ws['submits']) >= 1, timeout=60)
-            await _wait(lambda: state.get('wait'), timeout=60)
-            gens = _gen_args(state)
-            assert len(gens) == 1 and len(mock_ws['submits']) == 1
-            refs = _refs(state.get('attached') or [])
-            assert refs and gens[0]['refs'] == refs and gens[0]['count'] == 1
-            payload = mock_ws['submits'][0][1]
-            submitted_refs = payload.get('images') or ([payload['image']] if payload.get('image') else [])
-            assert len(submitted_refs) == len(refs) == 1, payload
-            assert payload.get('num_images', 1) == 1
-            # No pinned model table/routing mutation. Ref edits use the existing
-            # production Auto edit selection; record exactly which model ran.
-            assert mock_ws['submits'][0][0] in ce.FIXTURE
-            control = so.OUTPUTS[sid]['ratio'] == ratio
-            if rollback and not control:
-                with pytest.raises(AssertionError):
-                    assert_submitted_ratio(mock_ws['submits'][0], ratio)
-                assert gens[0]['ratio'] == so.OUTPUTS[sid]['ratio']
+            if (so.OUTPUTS.get(sid) or {}).get('always_confirm'):
+                card = pg.locator('[data-testid="chat-inline-planquote"]')
+                await card.wait_for(timeout=40000)
+                await card.get_by_test_id('chat-inline-confirm-ok').click()
+            no_placeholder = bool((so.OUTPUTS.get(sid) or {}).get('no_placeholder_quote'))
+            if rollback and no_placeholder:
+                # Official #911 unit: an unspecified ratio must not write the
+                # row placeholder (banner 2048x1152 / 16:9) into a real quote.
+                await _wait(lambda: len(_gen_args(state)) >= 1, timeout=60)
+                gens = _gen_args(state)
+                assert gens, 'generate_image should still be attempted'
+                for g in gens:
+                    assert 'width' not in g and 'height' not in g and 'ratio' not in g, g
+                assert not mock_ws['submits'], mock_ws['submits']
             else:
-                assert_submitted_ratio(mock_ws['submits'][0], ratio)
-                assert (gens[0]['width'], gens[0]['height'], gens[0]['ratio']) == (w,h,ratio)
+                await _wait(lambda: len(mock_ws['submits']) >= 1, timeout=60)
+                await _wait(lambda: state.get('wait'), timeout=60)
+                gens = _gen_args(state)
+                assert len(gens) == 1 and len(mock_ws['submits']) == 1
+                refs = _refs(state.get('attached') or [])
+                assert refs and gens[0]['refs'] == refs and gens[0]['count'] == 1
+                payload = mock_ws['submits'][0][1]
+                submitted_refs = payload.get('images') or ([payload['image']] if payload.get('image') else [])
+                assert len(submitted_refs) == len(refs) == 1, payload
+                assert payload.get('num_images', 1) == 1
+                # No pinned model table/routing mutation. Ref edits use the existing
+                # production Auto edit selection; record exactly which model ran.
+                assert mock_ws['submits'][0][0] in ce.FIXTURE
+                control = so.OUTPUTS[sid]['ratio'] == ratio
+                if rollback and not control:
+                    with pytest.raises(AssertionError):
+                        assert_submitted_ratio(mock_ws['submits'][0], ratio)
+                    assert gens[0]['ratio'] == so.OUTPUTS[sid]['ratio']
+                else:
+                    assert_submitted_ratio(mock_ws['submits'][0], ratio)
+                    assert (gens[0]['width'], gens[0]['height'], gens[0]['ratio']) == (w,h,ratio)
             if out:
                 out.mkdir(parents=True,exist_ok=True)
                 await pg.evaluate('() => { const ed=window.__caEditor; ed.selectNone(); ed.zoomToFit({animation:{duration:0}}) }')
@@ -186,7 +218,7 @@ async def test_fullapp_994_explicit_refusal_no_silent_submit(
         # identity/no-op again. SAME DOM assertion below must turn red.
         monkeypatch.setattr(llm, 'ratio_refusal_display', lambda text, lang: None)
     _, state = local_agent
-    state['respond'] = script(state, 'banner-design-director', model=model, refusal=True)
+    state['respond'] = script(state, 'ppt-visual', model=model, refusal=True)
     if unsupported_schema:
         text = ('请用1:2，模型google/nano-banana-2.1/text-to-image；不要将上传图作为参考图。' if lang=='zh' else
                 'Use 1:2 with google/nano-banana-2.1/text-to-image; do not use the uploaded image as a reference.')
@@ -199,7 +231,7 @@ async def test_fullapp_994_explicit_refusal_no_silent_submit(
     assert expected
     out = Path(os.environ['CA994_SHOTS']) if os.environ.get('CA994_SHOTS') else None
     async with async_playwright() as p:
-        browser, pg = await open_ratio_skill(p, app_url, lang, 'banner-design-director', ws_forward, text, SUBJECT)
+        browser, pg = await open_ratio_skill(p, app_url, lang, 'ppt-visual', ws_forward, text, SUBJECT)
         try:
             responses = []
             async def record_response(response):

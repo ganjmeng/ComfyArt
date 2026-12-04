@@ -141,7 +141,7 @@ def _call(width: int, height: int, ratio: str, label: str) -> dict:
 AGENT_PLAN_RATIO_PIXELS: dict[str, tuple[int, int]] = {
     "1:1": (2048, 2048), "16:9": (2048, 1152), "9:16": (1152, 2048),
     "3:4": (1536, 2048), "4:3": (2048, 1536), "4:5": (1638, 2048), "9:21": (880, 2048),
-    "2:3": (1366, 2048), "3:2": (2048, 1366),
+    "2:3": (1366, 2048), "3:2": (2048, 1366), "21:9": (2048, 878),
 }
 
 TYPE_OUTPUTS_982: dict[str, dict] = {
@@ -160,10 +160,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("taobao-product", "淘宝商品视觉", "Taobao Product Visuals"),
         refs="product image (main image is 1:1)"),
     # --- wide 16:9 (provider 2K: 2048x1152) ---
-    "banner-design-director": _out(2048, 1152, "16:9", 1,
-        ("banner-design-director", "横幅设计", "Banner Design"),
-        refs="uploaded refs; pass every one"),
-    # PROVISIONAL 982: page counts pending visual review.
     "ppt-visual": _out(2048, 1152, "16:9", 3,
         ("ppt-visual", "高级感 PPT 视觉", "Premium PPT Visual"),
         refs="uploaded refs; pass every one",
@@ -448,6 +444,20 @@ OUTPUTS: dict[str, dict] = {
         "media": "video",
         "names": ("product-tvc-advertisement-generator", "产品广告片", "Product TVC Advertisement",
                   "Product Commercial", "电商产品图", "E-commerce Product Images"),
+    },
+    # #1095 (#911 #23): agent-planned banner workflow. Turn 1 alignment card (0 paid calls) ->
+    # one multi-direction board + direction card -> final banner(s) at the confirmed placement ratio.
+    # Default stays the wide 16:9 canvas; 21:9 and the portrait/landscape board ratios come from the table.
+    "banner-design-director": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "Stage 1 direction board and any user-uploaded assets",
+        "names": ("banner-design-director", "横幅设计", "Banner Design"),
     },
     # #1073 (#911 #13): agent-planned platform-native marketing campaign workflow
     # (Turn 1 0-cost intake -> Turn 2 product truth anchor + review -> Turn 3 differentiated direction boards + pick -> Turn 4 production).
@@ -850,6 +860,7 @@ TYPED_USER_RATIOS_994 = {
 for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["style-transfer"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["banner-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["person-swap"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["crayon-sketch"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["web-product-visual-design"] = dict(TYPED_USER_RATIOS_994)
