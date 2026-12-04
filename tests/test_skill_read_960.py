@@ -48,15 +48,26 @@ def test_long_skill_page1_is_not_the_whole_text_and_says_how_to_continue() -> No
 
 @needs_node
 def test_youtube_card1_spec_is_whole_on_page1_not_in_the_dropped_tail() -> None:
-    """The QA failure had the card spec past `…[truncated]`; page 1 must carry all of card 1."""
-    assert report()["page1HasCard1"] is True
+    """Paging is now exercised on a still-long skill (portrait-studio). Card 1 ids
+    must sit on page 1, not in a dropped tail. youtube-channel-banner itself is
+    short: instructions only, no paged content, and no hardcoded card ids."""
+    r = report()
+    assert r["page1HasCard1"] is True
+    yt = r["ytShort"]
+    assert yt["hasContent"] is False
+    assert not yt.get("hasMore")
+    assert isinstance(yt["instructions"], str) and "Direction board" in yt["instructions"]
+    assert "yt_delivery" not in yt["instructions"]
+    assert "yt_banner_text" not in yt["instructions"]
+    assert "yt_brand_assets" not in yt["instructions"]
 
 
 @needs_node
 def test_pages_join_to_the_exact_full_text() -> None:
     r = report()
     assert r["pageCount"] >= 2
-    assert r["offsets"] == [0, 3000, 6000]
+    assert r["offsets"][0] == 0
+    assert r["offsets"] == list(range(0, r["total"], 3000))
     assert r["contentsMatch"] is True  # every page is the real slice, not a summary
     assert r["joinedIsWhole"] is True  # no gap, no duplicate: the entire skill text is reachable
     assert r["lastHasMore"] is False and r["lastNext"] is None
