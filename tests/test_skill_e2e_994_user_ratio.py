@@ -59,7 +59,9 @@ async def open_ratio_skill(p, app_url, lang, sid, sockets, text, reference=None)
 CASES = [
     ('banner-design-director', '21:9', 'zh', '请用21:9横幅，保留参考图'),
     ('photo-split-poster', '4:5', 'en', 'Use 4:5 for the photo split; keep the reference'),
-    ('logo-abstract', '4:5', 'zh', '要4:5，不要默认方图；保留参考图'),
+    # #1093: logo-abstract left TYPE_OUTPUTS_982 for plaza 2K agent_plan + no_placeholder_quote.
+    # A named table ratio is covered by tests/test_logo_abstract_911.py; user_text alone no longer
+    # fills pixels, so it is not a typed #994 skill-run-dialog case.
     ('naive-illustration', '9:16', 'en', 'Use 9:16, keep the reference'),
     ('photo-split-poster', '9:16', 'zh', '照片分割改用9:16，保留参考图'),
 ]
