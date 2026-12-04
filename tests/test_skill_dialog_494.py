@@ -42,7 +42,7 @@ NEARMISS = ("naive-illustration", "logo-abstract", "photo-split-poster", "ppt-vi
 COUNTS = {
           "flash-cut-video": 3, "style-transfer": 0, "person-swap": 0, "commerce-strategist": 0, "lifestyle-scene": 0,
           "naive-illustration": 2, "logo-abstract": 2, "photo-split-poster": 2, "ppt-visual": 3, "promo-ecommerce": 2,
-          "yingzao": 2, "crt-interface": 3, "crayon-sketch": 2, "fabric-collage": 2,  # #634 Phase2-S1
+          "yingzao": 2, "crt-interface": 3, "crayon-sketch": 0, "fabric-collage": 2,  # #634 Phase2-S1; #1131 crayon-sketch presets removed
           # #640 Phase3-S1 NEW19
           "taobao-product": 3, "before-after": 3, "anim-2d": 2, "creator-identity": 3, "product-website": 2,
           "studio-model": 3, "youtube-channel-banner": 2, "ai-model": 3, "product-to-packaging": 3,
@@ -61,7 +61,7 @@ def test_every_field_is_bilingual_data(got):
         if sid in FINAL_IDS:  # #748 Final: required flags come from the raw, except product-signed optional overrides (#974/#693)
             assert any(req for _, _, req, *_ in fields) == any(row[2] for row in SPEC[sid]), sid
             continue
-        assert any(req for _, _, req, *_ in fields) == (sid not in EFFECT and sid not in NEARMISS and sid not in {"character-sheet-design", "rednote-cover-maker", "universal-multi-angle-grid", "meta-ads-creative-director", "marketing-campaign-generator", "web-product-visual-design", "mobile-app-visual-design", "style-transfer", "commerce-strategist", "lifestyle-scene", "logo-animation", "restaurant-website", "animated-poster"}), sid  # #687-1 reference-card fields optional  # #635 social optional refs; #691 multi-angle upload optional; #1084 lifestyle + #1127 logo-animation + #1138 animated-poster plaza REF_CARD
+        assert any(req for _, _, req, *_ in fields) == (sid not in EFFECT and sid not in NEARMISS and sid not in {"character-sheet-design", "rednote-cover-maker", "universal-multi-angle-grid", "meta-ads-creative-director", "marketing-campaign-generator", "web-product-visual-design", "mobile-app-visual-design", "style-transfer", "commerce-strategist", "lifestyle-scene", "logo-animation", "restaurant-website", "animated-poster", "crayon-sketch"}), sid  # #687-1 reference-card fields optional; #1138 animated-poster + #1131 crayon-sketch plaza REF_CARD
         for key, typ, req, zh, en, ph in fields:
             assert typ in {"text", "textarea", "select", "image"} and zh and en, (sid, key)
             if req and typ in {"text", "textarea"}:
