@@ -1,0 +1,35 @@
+{
+  "skill": "interior-architectural-visualization",
+  "pr": 1139,
+  "tip": "72c799d70467b53d9bf05d2490660ef66956fe85",
+  "cap_usd": 0.35,
+  "pre_balance_usd": 9.742008,
+  "post_balance_usd": 9.652008,
+  "actual_spend_usd": 0.09,
+  "ui_credits": 9,
+  "task_id": "3127fd6d26e54361902247dc48e09581",
+  "run_id": "run-646c5b5c14784e81",
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "feature": "text_to_image",
+  "quoted_usd": 0.09,
+  "outputs": 1,
+  "raw_png": "ws_3127fd6d26e5_0.png",
+  "raw_size_px": [
+    2560,
+    1440
+  ],
+  "locked_size_px": [
+    2048,
+    1152
+  ],
+  "ratio": "16:9",
+  "left_baseline": "RA 1faf4d13 originals/turn2-01.png 2048x1152",
+  "verdict": "HOLD",
+  "hold_reasons": [
+    "close-out contains owner/slug openai/gpt-image-2.6-flare/text-to-image",
+    "close-out claims 2048x1152 but raw and canvas inspector are 2560x1440"
+  ],
+  "timezone": "Asia/Shanghai",
+  "started_at": "2026-12-04 15:27:01",
+  "finished_at": "2026-12-04 15:31:56"
+}
