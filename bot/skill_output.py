@@ -422,6 +422,18 @@ OUTPUTS: dict[str, dict] = {
         "names": ("cover-design-director", "封面设计", "Cover Design Director",
                   "YouTube 缩略图", "YouTube Thumbnail"),
     },
+    # #1102 / #911 #28: plaza default path. 0-cost identity/background/output gate,
+    # then a confirmed agent-planned 3:4 e-commerce detail-page base portrait.
+    "ai-model": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("ai-model", "AI模特定制生成", "AI Model Custom Generator"),
+    },
     # #979: five templates, five plans (collection entry).
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
@@ -860,6 +872,7 @@ USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["ai-model"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
@@ -1023,17 +1036,17 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         return fill_unpinned_fallback(args, raw)
     sid = named or resolve(current_skill)
     if not sid:
-        # #911 / #912: studio-model and ai-model are not in OUTPUTS (no
-        # declared canvas). Still pass skill= on generate_image so the call
-        # is attributable. Only in that skill's session, only when skill is
-        # omitted, and only when the call did not name an explicit model.
-        # Do not invent a size, do not use a generic skill_pin hook, and
-        # do not fill when the call already names a model.
+        # #911 / #912: studio-model is not in OUTPUTS (no declared canvas).
+        # Still pass skill= on generate_image so the call is attributable.
+        # Only in that skill's session, only when skill is omitted, and only
+        # when the call did not name an explicit model. Do not invent a size,
+        # do not use a generic skill_pin hook, and do not fill when the call
+        # already names a model. #1102: ai-model now has an OUTPUTS row.
         from ..api.auto_models import named_or_none
         cur_raw = str(current_skill or "").strip()
         cur = cur_raw.casefold()
         if (
-            cur in {"studio-model", "ai-model"}
+            cur in {"studio-model"}
             and not raw
             and not named_or_none(args.get("model"))
             and not named_or_none(args.get("edit_model"))
