@@ -75,18 +75,17 @@ def delivered_pixels_from_blocks(blocks: list[dict] | None) -> tuple[int, int] |
 
 
 def scrub_closing_copy(text: str, delivered: tuple[int, int] | None = None) -> str:
-    """Replace provider paths with the short pill name, and the Done line's pixels with the file."""
+    """Rewrite only the Done line. Other chat text keeps model ids it was written to show."""
     from ..api.auto_models import short_name
 
     def _name(match: re.Match[str]) -> str:
         return short_name(match.group(0)) or match.group(0)
 
-    cleaned = _MODEL_ID.sub(_name, str(text or ""))
-    if not delivered:
-        return cleaned
-    w, h = delivered
-
     def _line(match: re.Match[str]) -> str:
-        return _PIXELS.sub(f"{w}×{h}", match.group(0))
+        line = _MODEL_ID.sub(_name, match.group(0))
+        if delivered:
+            w, h = delivered
+            line = _PIXELS.sub(f"{w}×{h}", line)
+        return line
 
-    return _DONE_LINE.sub(_line, cleaned)
+    return _DONE_LINE.sub(_line, str(text or ""))

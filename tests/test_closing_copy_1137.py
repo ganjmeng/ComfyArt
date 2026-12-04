@@ -34,6 +34,14 @@ def test_done_line_uses_short_name_and_delivered_pixels():
     assert out.startswith("已生成完成：")
 
 
+def test_fallback_refusal_keeps_the_model_ids():
+    note = (
+        "没有同意换模型，所以没有改用 openai/gpt-image-2.6-flare/text-to-image，"
+        "也没有用 bytedance/seedream-v5.0-pro 再次提交。"
+    )
+    assert scrub_closing_copy(note, (2560, 1440)) == note
+
+
 def test_next_step_pixels_are_left_alone():
     text = QA_DONE + "\n下一步建议：可以按 2048×1152 的构图再延展一角。"
     out = scrub_closing_copy(text, (2560, 1440))
