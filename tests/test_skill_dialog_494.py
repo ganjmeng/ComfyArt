@@ -38,7 +38,7 @@ EFFECT = ("poster-differentiated-compiler", "banner-design-director", "interior-
 NEARMISS = ("naive-illustration", "logo-abstract", "photo-split-poster", "ppt-visual", "promo-ecommerce",
             "taobao-product", "before-after", "anim-2d", "creator-identity", "product-website", "studio-model",
             "youtube-channel-banner", "ai-model", "product-to-packaging", "game-art", "portrait-studio", "premium-website",
-            "animated-poster", "pose-fission", "live-promo-decor", "linkedin-banner", "restaurant-website", "clothing-swap")  # #641 thumbnail dialog parity → EFFECT_INPUTS; #1127 logo-animation is plaza REF_CARD
+            "animated-poster", "pose-fission", "live-promo-decor", "linkedin-banner", "clothing-swap")  # #641 thumbnail dialog parity → EFFECT_INPUTS; #1127 logo-animation and #1129 restaurant-website are plaza REF_CARD
 COUNTS = {
           "flash-cut-video": 3, "style-transfer": 0, "person-swap": 0, "commerce-strategist": 0, "lifestyle-scene": 0,
           "naive-illustration": 2, "logo-abstract": 2, "photo-split-poster": 2, "ppt-visual": 3, "promo-ecommerce": 2,
@@ -47,7 +47,7 @@ COUNTS = {
           "taobao-product": 3, "before-after": 3, "anim-2d": 2, "creator-identity": 3, "product-website": 2,
           "studio-model": 3, "youtube-channel-banner": 2, "ai-model": 3, "product-to-packaging": 3,
           "game-art": 3, "portrait-studio": 2, "premium-website": 2, "animated-poster": 2, "pose-fission": 3,
-          "live-promo-decor": 3, "linkedin-banner": 2, "logo-animation": 0, "restaurant-website": 2, "clothing-swap": 3}
+          "live-promo-decor": 3, "linkedin-banner": 2, "logo-animation": 0, "restaurant-website": 0, "clothing-swap": 3}
 COUNTS.update({sid: len(RAW_748[sid].get("templates", [])) for sid in FINAL_IDS})  # #748 Final: template cards = raw template count; example cards = 0
 
 
