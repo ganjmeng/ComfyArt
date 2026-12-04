@@ -79,13 +79,31 @@ def _shot(pg, name):
 
 
 def _refs(turn):
+    """Put the product image's shape id in refs (the runtime also accepts the
+    same image's URL / loose:N). Prefer canvas/chat shape ids over a URL, and
+    never invent loose:0 when a real id is already in the chat."""
     refs = []
     for a in getattr(turn, "attachments", None) or []:
         if isinstance(a, dict):
-            refs.append(str(a.get("url") or a.get("src") or a.get("id") or "").strip())
+            refs.append(str(a.get("id") or a.get("shape") or a.get("url") or a.get("src") or "").strip())
         elif a:
             refs.append(str(a))
     refs = [r for r in refs if r]
+    chat_id = getattr(turn, "chat_id", "") or ""
+    found: list[str] = []
+    if chat_id:
+        from ComfyArt.api import chat_store
+        from ComfyArt.api.bot_turns import refs_from_blocks
+        for msg in chat_store.list_messages(chat_id):
+            for r in refs_from_blocks(msg.get("blocks") or []):
+                rid = str(r.get("id") or "").strip()
+                if rid and rid not in found:
+                    found.append(rid)
+    shapes = [r for r in found if r.startswith("shape:")]
+    if shapes:
+        return shapes
+    if found:
+        return found
     return refs or ["loose:0"]
 
 
