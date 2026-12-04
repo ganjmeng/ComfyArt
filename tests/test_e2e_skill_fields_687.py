@@ -50,7 +50,7 @@ async def _check(pg, sid, lang):
         await back_to_skills_wall(pg)
         return None
     if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "taobao-product", "logo-animation", "cover-design-director", "interior-architectural-visualization"):
-        # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1073 / #1075 / #1078 / #1080 / #1081 / #1084 / #1127 plaza default is composer chip + brief (no SkillRunDialog).
+        # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1073 / #1075 / #1078 / #1080 / #1081 / #1084 / #1127 / #1137 plaza default is composer chip + brief (no SkillRunDialog).
         from tests.packaging_plaza_e2e import back_to_skills_wall
         chip = pg.get_by_test_id("composer-skill-chip")
         await chip.wait_for(timeout=20000)
@@ -69,6 +69,7 @@ async def _check(pg, sid, lang):
             "cover-design-director": ("封面设计", "Cover Design Director"),
             "taobao-product": ("淘宝商品视觉", "Taobao Product Visuals"),
             "logo-animation": ("LOGO动画视频", "Logo Animation Video"),
+            "interior-architectural-visualization": ("室内与建筑可视化", "Interior & Architectural Visualization"),
             "lifestyle-scene": ('电商生活场景设计师', 'E-commerce Lifestyle Scene Designer'),
             "person-swap": ('电商三图换人', 'E-commerce 3-Image Person Swap'),
             "commerce-strategist": ('电商视觉策略师', 'Commerce Visual Strategist'),
