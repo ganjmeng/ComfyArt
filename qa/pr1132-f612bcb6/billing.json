@@ -1,0 +1,84 @@
+{
+  "tip": "f612bcb6b9cecf5e8dd2f4f570f8cba5712ef84f",
+  "pr": 1132,
+  "skill": "crayon-sketch",
+  "live_balance": {
+    "before_usd": 9.845508,
+    "after_usd": 9.742008,
+    "delta_usd": 0.1035
+  },
+  "generation_runs": {
+    "runs": {
+      "dd721c67a4dd470a8588bc02830b2ec2": {
+        "task_id": "dd721c67a4dd470a8588bc02830b2ec2",
+        "provider": "wavespeed",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "feature": "image_edit",
+        "quoted_usd": 0.1035,
+        "submitted_at": 1796360815.5071034,
+        "status": "completed",
+        "generation_succeeded": true,
+        "outputs": 1,
+        "finished_at": 1796360937.2292438
+      }
+    },
+    "failures": []
+  },
+  "agent_runs_slim": [
+    {
+      "id": "run-4c0a9faf479f44cb",
+      "project_id": "81667da4",
+      "chat_id": "54c8d7bd6b1f435b9da63f31a7927a0f",
+      "status": "done",
+      "mode": "interactive",
+      "goal": "把主体改成手绘潦草蜡笔画风，先和我确认构图比例、纸面底纹和笔触色彩再开始画",
+      "step": 8,
+      "stop_reason": "done"
+    }
+  ],
+  "agent_usage_events": [
+    {
+      "seq": 1,
+      "run_id": "run-4c0a9faf479f44cb",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.0,
+      "tokens": 0,
+      "reason": "generate_image at step 4",
+      "status": "done",
+      "call_id": "s3:call_00_3IbZHDg62UPSde8xm7sC0705"
+    },
+    {
+      "seq": 2,
+      "run_id": "ws:dd721c67a4dd470a8588bc02830b2ec2",
+      "kind": "paid_call",
+      "tool": "image_edit",
+      "amount_usd": 0.1035,
+      "tokens": 0,
+      "reason": "openai/gpt-image-2.6-flare/edit",
+      "status": "done",
+      "call_id": "ws:dd721c67a4dd470a8588bc02830b2ec2"
+    },
+    {
+      "seq": 3,
+      "run_id": "run-4c0a9faf479f44cb",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.0,
+      "tokens": 150073,
+      "reason": "turn done (tokens of this turn)",
+      "status": "done",
+      "call_id": ""
+    }
+  ],
+  "raw_output": {
+    "file": "ws_dd721c67a4dd_0.png",
+    "pixels": [
+      1664,
+      2224
+    ],
+    "bytes": 6960346
+  },
+  "cap_usd": 0.35,
+  "left_baseline": "RA 33accc66 911/lovart-ai/crayon-sketch/originals/turn2-01.png 1536x2048"
+}
