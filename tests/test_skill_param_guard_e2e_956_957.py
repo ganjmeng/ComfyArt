@@ -128,6 +128,7 @@ async def _open_skill(p, app_url, lang, sid, sockets):  # noqa: F811
     else:
         await pg.locator(".ca-composer__input").wait_for(timeout=20000)
         await pg.locator(".ca-composer input[type=file]").first.set_input_files(str(UPLOAD))
+        await pg.get_by_test_id("composer-capsule").first.wait_for(timeout=15000)
         await chip.wait_for(timeout=15000)
         await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
     box = pg.locator(".ca-composer__input")
