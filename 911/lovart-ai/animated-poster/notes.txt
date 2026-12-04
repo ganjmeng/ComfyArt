@@ -1,0 +1,97 @@
+Lovart.ai skill #45 animated-poster — Turn 1 zero-credit baseline
+Captured: 2026-12-04 ~12:51–12:54 UTC+8
+Viewport: box desktop browser screenshots at 1280×800
+Login: already signed in as Jingmeng Han. No login/sign-in/captcha wall. Did not log out.
+
+URLs
+- Requested skill URL (opened directly): https://www.lovart.ai/skills/2pd1riq0c8w0
+- Skill page after redirect (modal open): https://www.lovart.ai/skills?skillId=2pd1riq0c8w0
+  (address bar later showed https://www.lovart.ai/skills while the Animated Poster Maker modal remained open)
+- Canvas / project URL: https://www.lovart.ai/canvas?projectId=2xvkwt9gh3i8
+- Auto-renamed project title (visible in top-left textbox): 为「桐灯 TONG」香氛品牌制作竖版动态海报
+
+Skill metadata (from skill modal, before starting)
+- Title: Animated Poster Maker
+- Author: Starter (badge/avatar labeled "Starter")
+- tryCount: 88 (people/user icon)
+- favoriteCount: 85 (bookmark icon)
+- Tags: Animated Poster (single visible tag chip under the gallery)
+- Description (visible on modal): Turn a written concept, reference image, static poster, photograph, illustration, or brand assets into one finished animated poster — establish a strong static composition first, then add restrained, purposeful motion (one primary motion + up to two supporting) through subject movement, depth/camera, typography reveals, and light/material effects. Use whenever the user wants an animated / motion / looping / cinemagraph-style poster, event visual, title card, social cover, exhibition graphic, music artwork, or editorial motion poster, even if they don't say "poster" (e.g. "make this poster move", "animate this cover", "looping motion graphic of this design"). Do not use for narrative short films, talking-head videos, complex character animation, or random image movement.
+- Modal UI: NO prompt box, NO upload control, NO presets. Preview gallery only, plus title/description/stats, More (…), Bookmark, "Try this skill", and Close.
+- Gallery: 4 preview clips (Animated Poster Maker 01–04), each with an Unmute control; Next/Prev arrows to scroll. Visible examples included Midnight Jazz saxophone poster, FORM & COLOR exhibition poster, jellyfish-over-city, and a figure on a mountain at sunset. Tag "Animated Poster" under the gallery. Modal did not need vertical scroll; a second distinct view was obtained by advancing the gallery horizontally to show the 4th preview.
+
+Credit balances
+- Starting credits (read on skill modal page, sidebar bottom-left, diamond icon + "800"; also 800 on canvas header lightning icon before sending the prompt): 800
+- Ending credits (read on canvas header after question card appeared, lightning icon + "800"): 800
+- Delta: 0 (unchanged). No generation, no quote confirm, no paid click. Did not click Agent Plus, Upgrade, or any paid confirm.
+
+Turn 1 prompt
+- Started the skill via the modal's "Try this skill" button (no image/file uploaded).
+- Composer already had a skill chip "Animated Poster Maker". The EXACT prompt was inserted as plain text after that chip, character-for-character:
+  为原创香氛品牌「桐灯 TONG」做一张竖版动态海报：主视觉是一支玻璃香氛瓶，背后是缓慢飘动的暖色光雾，标题「桐灯」，副题「一室暖光」，用于小红书封面循环。请先和我确认构图层级、动效范围和画幅比例，先不要出图。
+- Sent with the composer up-arrow. Hard-stopped when the ask-user / Question card appeared. No answers filled. Submit not clicked. Next/Skip not clicked. No quote confirmed. No generation started after the card.
+
+Chat / agent behavior before the card
+- Status briefly showed "Outputting...", then two collapsed "Thought" rows and "Skill ready".
+- Thought traces existed in the accessibility tree (English planning: load skill, then ask_human; do not generate; design three confirmation questions). On the visible canvas they were collapsed to the labels "Thought" / "Skill ready" / "Thought". They were not expanded for the saved screenshots.
+- After thoughts, a visible Chinese preamble (not a question) appeared above the card:
+
+先不动手，把三件事跟你对齐。以下是我会带的默认前提，你不用逐条回，只在有出入时说一声：
+- 时长/形式：6 秒无缝循环，静音 MP4，另附一张静帧封面（首帧可直接当小红书静态封面）。GIF 只在你要时再导。
+- 风格基座：沿用你一贯的暖色调 + 大留白，标题用思源黑体系；「品牌蓝」按你的既定偏好只作极小面积点缀（细分隔线或小字角标），不与暖光抢主色——不想要蓝就在下面"其它"里说一句。
+- 文案：只用「桐灯」+「一室暖光」，不擅自加标语、香型、容量、价格等信息。
+三个需要你定的点：
+
+Question card transcript (faithful to visible UI; option descriptions drafted in Thought were NOT shown on the buttons)
+
+Card header: "Question" with pager "1 of 3" (left chevron disabled, right chevron present). All three questions live in one vertically scrollable card. No answers selected at hard stop.
+
+Q1 (single-select, visible in 03-turn1-top.png)
+Stem: 标题「桐灯」与香氛瓶的构图层级，走哪一种？
+- A 中轴仪式版式
+- B 瓶上字下
+- C 瓶右字左
+- D custom/other text input, placeholder: 其它构图思路（说说你的想法）...
+
+Q2 (labeled Multi-select; start visible in 03, remainder in 04)
+Stem: 动效范围：这一版允许哪些元素动起来？ (Multi-select)
+- A 暖色光雾缓慢飘移
+- B 瓶身高光与反光流动
+- C 文字微光呼吸
+- D 缓慢推镜
+- E custom/other text input, placeholder: 其它，请直接输入...
+
+Q3 (single-select, visible after scrolling the card in 04-turn1-bottom.png)
+Stem: 画幅比例（小红书封面）用哪个？
+- A 3:4 竖版
+- B 9:16 全屏竖版
+- C 1:1 方形
+- D custom/other text input, placeholder: 其它比例或具体像素尺寸...
+
+Submit / Next / Skip
+- No answers were selected. Did not click Submit, Next, or Skip.
+- When the card is scrolled such that later questions are not yet at the footer, the footer shows "Skip" (enabled, outlined) and "Next" (visually enabled, filled/dark). Next was not disabled in the DOM (disabled=false).
+- After scrolling to the bottom of the card (Q3 visible), the footer shows "Skip" (enabled, outlined) and "Submit" (visually disabled / greyed out, not clickable in appearance). So Submit is disabled until answers are provided. There is no separate enabled Submit on this unanswered card.
+- Did not click the "1 of 3" chevrons.
+
+Quote / generation / model
+- No quote or credit-cost confirm appeared.
+- Agent did not start generating images/video after the question card. Hard stop honored.
+- No model name or vendor path visible in the UI (no GPT / Claude / Gemini / etc.). Composer shows mode "Agent" with a dropdown (not opened). An "Upgrade to unlock Image 2.6 unlimited gens." banner sits above the composer; it was not clicked (X also not required).
+
+Unexpected / other
+- Opening /skills/2pd1riq0c8w0 redirected to /skills?skillId=2pd1riq0c8w0 with the skill modal.
+- "Try this skill" opened a new canvas tab (projectId=2xvkwt9gh3i8) and auto-named the project.
+- Skill chip remained in the sent user bubble together with the exact prompt.
+- Collapsed Thought traces and Skill ready are visible in the chat transcript above the preamble.
+- Preamble cites standing aesthetic preferences (warm tone, white space, Source Han Sans, brand blue as a tiny accent) that were not in this Turn 1 prompt.
+- Question option buttons show short labels only; longer descriptions from the agent's planning (e.g. “小红书标准封面，推荐”) are not rendered on the card.
+- All three questions are in one scrollable card despite a "1 of 3" header; Next vs Submit depends on scroll position in the card footer.
+- Browser left on the canvas/question-card page. Tab not closed. User not logged out. No credits spent.
+
+Saved files (all 1280×800 PNG)
+- /workspace/design-911-animated-poster/lovart/01-skill-modal-top.png
+- /workspace/design-911-animated-poster/lovart/02-skill-modal-bottom.png
+- /workspace/design-911-animated-poster/lovart/03-turn1-top.png
+- /workspace/design-911-animated-poster/lovart/04-turn1-bottom.png
+- /workspace/design-911-animated-poster/lovart/notes.txt
