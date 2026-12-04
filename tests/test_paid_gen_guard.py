@@ -351,6 +351,30 @@ async def test_base_or_attached_image_line_counts_as_reference(monkeypatch, subm
     assert len(_paid(submits)) == 1
 
 
+def test_passes_ref_accepts_attached_url_as_the_product_shape():
+    """generate_image refs may be a shape id or that same image's URL."""
+    text = compose_provider_text("做电商主图", skill_name="product-tvc-advertisement-generator", lines=[
+        "[Attached image 1: shape id shape:abc — /view?x. Use the shape id with edit tools or as a generation ref.]"])
+    aliases = paid_guard.product_ref_aliases(text)
+    assert aliases == {"shape:abc": {"/view?x"}}
+    assert paid_guard.passes_ref("generate_image", {"refs": ["shape:abc"]}, ["shape:abc"], aliases)
+    assert paid_guard.passes_ref("generate_image", {"refs": ["/view?x"]}, ["shape:abc"], aliases)
+    assert paid_guard.passes_ref("generate_image", {"base": "/view?x"}, ["shape:abc"], aliases)
+    assert not paid_guard.passes_ref("generate_image", {"refs": ["/view?other"]}, ["shape:abc"], aliases)
+    assert not paid_guard.passes_ref("generate_image", {"refs": []}, ["shape:abc"], aliases)
+    assert not paid_guard.passes_ref("generate_image", {"prompt": "p"}, ["shape:abc"], aliases)
+
+
+async def test_product_image_url_in_refs_is_not_blocked(monkeypatch, submits):
+    text = compose_provider_text("做电商主图", skill_name="product-tvc-advertisement-generator", lines=[
+        "[Attached image 1: shape id shape:abc — /view?x. Use the shape id with edit tools or as a generation ref.]"])
+    steps = [("generate_image", {"prompt": "p", "refs": ["/view?x"]}),
+             ("generate_image", {"prompt": "p", "refs": ["/view?other"]})]
+    await _local(monkeypatch, steps, user_text=text)
+    assert len(_paid(submits)) == 1
+    assert _paid(submits)[0][1].get("refs") == ["/view?x"]
+
+
 async def test_no_block_without_product_reference(monkeypatch, submits):
     assert paid_guard.product_refs("画一张极简咖啡海报") == []
     assert paid_guard.product_refs("把这张图背景换成海边（图片 id: shape:src）") == []
