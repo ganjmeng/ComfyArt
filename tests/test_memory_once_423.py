@@ -120,7 +120,7 @@ def test_block_carries_no_undo_payload():
 # The test still compares every non-memory key; only the source of the baseline changed.
 LOCALE_NORMALIZED_SHA256 = {
     "src/locales/zh.json": "4ea1305062a8db5807c75bb065582ad5c22f9bd3ae00f736dcc77727d27e6344",
-    "src/locales/en.json": "61cc971feaf4010ee5a8249446a63681128a48ad045bfdab55ef4f3bf0cad030",
+    "src/locales/en.json": "af4604192ae20e9e2212baf8c08d0965b0a6a6c78d4366186abe02b8b7755b16",
 }
 
 

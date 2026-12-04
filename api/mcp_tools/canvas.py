@@ -179,11 +179,22 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         catalog = None
         if action == "generate_image" and args.get("skill") in EXACT_SKILLS:
             from .. import wavespeed
+            from ..skill_size import linkedin_decision, pixels_of
             try:
                 catalog = await wavespeed.catalog()
             except Exception as e:  # catalog down must not block Auto / pin
                 log.warning("WaveSpeed catalog unavailable; skipping exact-size routing: %s", e)
                 catalog = None
+            # Official #911: after apply_generate strips a placeholder canvas,
+            # an unspecified-ratio exact skill has no pixels. Do not fall through
+            # to a sizeless Auto submit just because the catalog is down.
+            # linkedin_decision already refuses this before it reads the catalog.
+            # A missing catalog with usable pixels still skips exact-size routing
+            # (select_model must not treat catalog as {}).
+            if catalog is None and pixels_of(args) is None:
+                decision = linkedin_decision(args, {}, load_config())
+                if decision.get("block"):
+                    return decision["block"]
         choice = select_model(action, args, catalog=catalog, cfg=load_config())
         if choice and choice.get("block"):
             return choice["block"]

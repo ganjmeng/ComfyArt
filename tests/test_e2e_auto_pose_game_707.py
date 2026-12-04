@@ -22,7 +22,7 @@ pw = pytest.importorskip("playwright.async_api")
 
 FLARE = "openai/gpt-image-2.5-flare/text-to-image"
 CASES = (
-    ("game-art", 1024, 1824, (32, 128, 72),
+    ("game-art", 1152, 2048, (32, 128, 72),
      "One portrait mobile game UI screen, title bar, list, button, bottom nav. Not key art."),
 )
 
@@ -110,6 +110,15 @@ async def test_exact_skill_auto_entry_respects_prefs(app_url, mock_ws, monkeypat
                 [auto, enabled],
             )
 
+        # Official #911: a bare prompt+skill call must not invent 1152x2048 / 9:16.
+        bare = await call()
+        bare_text = bare["result"]["content"][0]["text"]
+        assert mock_ws["submits"] == []
+        assert "没有可用的宽高" in bare_text and "没有提交" in bare_text
+        assert "1152" not in bare_text and "2048" not in bare_text
+
+        # Size-lock prefs still apply once the agent names a table ratio.
+        arguments["ratio"] = "9:16"
         await prefs(False, listed)
         disabled = await call()
         text = disabled["result"]["content"][0]["text"]
