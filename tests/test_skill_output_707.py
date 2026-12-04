@@ -153,11 +153,21 @@ def _mcp(name, args, i):
     return json.dumps({"id": f"shape:{i}"})
 
 
+
+def _approve_quotes(monkeypatch, rig):
+    """#1116 always_confirm: unattended production _confirm_plan would end as
+    awaiting_confirm:not_approved. These tests cover the approved generate path."""
+    async def yes(spec, turn, handle, **_kw):
+        return "start"
+    monkeypatch.setattr(rig.p, "_confirm_plan", yes)
+
+
 async def test_linkedin_real_path_is_one_generate_at_banner_size(monkeypatch, store):
     script = [calls(("skill", {"action": "read", "name": "LinkedIn Banner"})),
               calls(("generate_image", {"prompt": "data engineer banner", "ratio": "4:1"})),
               calls(("wait_generation", {"ids": ["job2"]})), reply("完成")]
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
+    _approve_quotes(monkeypatch, r)
     res, events = await r.send(compose_provider_text("Banner for a data engineer", skill_name="LinkedIn Banner"))
     assert stop_of(res)["reason"] == "done", stop_of(res)
     assert [c[0] for c in r.mcp] == ["skill", "generate_image", "wait_generation"]
@@ -175,6 +185,7 @@ async def test_linkedin_skips_list_models_expand_and_a_second_generate(monkeypat
               calls(("generate_image", {"prompt": "final", "ratio": "4:1"})),
               calls(("wait_generation", {"ids": ["job3"]})), reply("完成")]
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
+    _approve_quotes(monkeypatch, r)
     res, events = await r.send(compose_provider_text("Banner", skill_name="LinkedIn Banner"))
     assert stop_of(res)["reason"] == "done", stop_of(res)
     names = [c[0] for c in r.mcp]

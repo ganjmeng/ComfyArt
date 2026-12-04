@@ -30,10 +30,19 @@ def test_prompt_names_the_skill_for_the_read() -> None:
     assert "action='read'" in text and f"name={SKILL!r}" in text
 
 
+
+def _approve_quotes(monkeypatch, rig):
+    """#1116 always_confirm: approve the plan quote so the generate path can finish."""
+    async def yes(spec, turn, handle, **_kw):
+        return "start"
+    monkeypatch.setattr(rig.p, "_confirm_plan", yes)
+
+
 async def test_linkedin_banner_chain_happy_path(monkeypatch, store):  # noqa: F811
     script = [calls(READ), calls(("generate_image", {"prompt": "1584x396 LinkedIn banner", "width": 1584, "height": 396, "ratio": "4:1"})),
               calls(("wait_generation", {"ids": ["job2"]})), reply("Done")]
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
+    _approve_quotes(monkeypatch, r)
     res, _ = await r.send(compose_provider_text("Banner for a data engineer", skill_name=SKILL))
     assert stop_of(res)["reason"] == "done", stop_of(res)
     assert [c[0] for c in r.mcp] == ["skill", "generate_image", "wait_generation"]
@@ -59,6 +68,7 @@ async def test_read_without_id_gets_autofilled_then_images_are_produced(monkeypa
               calls(("generate_image", {"prompt": "1584x396 LinkedIn banner", "width": 1584, "height": 396, "ratio": "4:1"})),
               calls(("wait_generation", {"ids": ["job2"]})), reply("Done")]
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
+    _approve_quotes(monkeypatch, r)
     with caplog.at_level("INFO"):
         res, _ = await r.send(compose_provider_text("Banner for a data engineer", skill_name=SKILL))
     assert stop_of(res)["reason"] == "done", stop_of(res)
@@ -83,8 +93,9 @@ async def test_budget_cap_every_step_new_image_never_finishes(monkeypatch, store
     def script(m, n):
         return calls(("generate_image", {"prompt": f"v{n}"})) if n % 2 == 0 else calls(("get_canvas", {"n": n}))
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
+    _approve_quotes(monkeypatch, r)
     res, _ = await r.send(compose_provider_text("Banner", skill_name=SKILL))
     s = stop_of(res)
     assert (s["reason"], s["sub"]) == ("stuck", "budget"), s
-    # #707: a single-image skill submits once. Later generate_image calls are not sent.
-    assert len([c for c in r.mcp if c[0] == "generate_image"]) == 1
+    # #1116: agent_plan is not a single-image skip; the run still stops on the budget.
+    assert len([c for c in r.mcp if c[0] == "generate_image"]) >= 1

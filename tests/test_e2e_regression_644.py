@@ -35,7 +35,9 @@ DROPPED_13 = [
     "app-listing-kit", "ip-logo", "magazine-postcard", "poster-differentiated-compiler", "talking-collage", "brand-identity-director", "anime-official-site",
     "cinematic-snapshot", "zhixian-poster", "cartoon-ip-extend", "culture-creative", "new-chinese-mobile", "portfolio-site",
 ]
-LR4 = ["taobao-product", "before-after", "linkedin-banner", "clothing-swap"]
+LR4 = ["taobao-product", "before-after", "clothing-swap"]
+# #1116: plazaComposerDefault — Try opens the composer, not SkillRunDialog.
+LR4_PLAZA = ["linkedin-banner"]
 COMBOS = [("zh", "light"), ("en", "dark"), ("zh", "dark"), ("en", "light")]
 HIDDEN_SEL = ",".join(f'[data-skill="{h}"]' for h in HIDDEN) or '[data-skill="__no_hidden__"]'
 PAID = ("wavespeed", "kie", "/send", "/generate", "/prompt")  # any non-GET to these = an agent turn or a paid submit
@@ -82,7 +84,7 @@ async def _shot(pg, name, full=False):
 
 @pytest.mark.parametrize("lang,theme", COMBOS)
 async def test_live_home_and_skills_regression_20(app_url, lang, theme):  # noqa: F811
-    """4 shots per combo (home featured, home full, Skills, Skills full) = 16, plus the 4 L/R skills' dialogs in zh-light."""
+    """4 shots per combo (home featured, home full, Skills, Skills full) = 16, plus the L/R dialog skills and plaza composer in zh-light."""
     async with pw.async_playwright() as p:
         browser, pg = await _page(p, lang, theme)
         errors: list[str] = []
@@ -125,6 +127,18 @@ async def test_live_home_and_skills_regression_20(app_url, lang, theme):  # noqa
                 await _shot(pg, f"skill-dialog-{sid}-{lang}-{theme}")
                 await pg.keyboard.press("Escape")
                 await dlg.wait_for(state="detached")
+            for sid in LR4_PLAZA:
+                card = pg.locator(f'[data-testid="skills-wall"] [data-testid="skills-wall-card"][data-skill="{sid}"]')
+                await card.scroll_into_view_if_needed()
+                await card.hover()
+                await card.get_by_test_id("skills-card-try").click()
+                chip = pg.get_by_test_id("composer-skill-chip")
+                await chip.wait_for(timeout=20000)
+                want = "LinkedIn横幅" if lang == "zh" else "LinkedIn Banner"
+                assert want in await chip.inner_text(), await chip.inner_text()
+                await pg.locator(".ca-composer__input").wait_for(timeout=10000)
+                assert await pg.get_by_test_id("skill-run-dialog").count() == 0
+                await _shot(pg, f"skill-composer-{sid}-{lang}-{theme}")
         assert not errors, errors
         await browser.close()
 
