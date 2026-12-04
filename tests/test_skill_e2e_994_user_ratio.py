@@ -86,20 +86,29 @@ def assert_submitted_ratio(submit, ratio):
 
 def script(state, sid, model=None, refusal=False):
     def respond(messages, n):
+        from ComfyArt.bot.skill_output import OUTPUTS
         refs = _attached(messages)
         if refs:
             state['attached'] = refs
         if n == 0:
             return _calls(('skill', {'action': 'read', 'name': sid}))
-        if n == 1:
-            # Deliberately omit ratio and dimensions. Only the USER'S actual
-            # turn, not the scripted model's guesses, can supply the override.
-            return _calls(('generate_image', {'skill': sid, 'prompt': 'A local ratio test design',
-                'refs': [] if model else _refs(state.get('attached') or []), **({'model': model} if model else {})}))
+        # Deliberately omit ratio and dimensions. Only the USER'S actual
+        # turn, not the scripted model's guesses, can supply the override.
+        gen_args = {'skill': sid, 'prompt': 'A local ratio test design',
+                    'refs': [] if model else _refs(state.get('attached') or []),
+                    **({'model': model} if model else {})}
+        always = bool((OUTPUTS.get(sid) or {}).get('always_confirm'))
+        step = 1
+        if always:
+            if n == 1:
+                return _calls(('quote_plan', {'steps': [{'tool': 'generate_image', 'arguments': dict(gen_args)}]}))
+            step = 2
+        if n == step:
+            return _calls(('generate_image', dict(gen_args)))
         if refusal:
             # Show the actual refusal/tool error, not an invented success reply.
             return _reply(str(messages[-1].get('content', '')))
-        if n == 2:
+        if n == step + 1:
             ids = (_last_tool_json(messages, 'ids') or {}).get('ids') or []
             return _calls(('wait_generation', {'ids': ids}))
         return _reply('Mock ratio test complete / 本地比例验证完成（非真实付费输出）')
@@ -131,6 +140,10 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
         try:
             await pg.set_viewport_size({'width': 1280, 'height': 900})
             await _send_default(pg)
+            if (so.OUTPUTS.get(sid) or {}).get('always_confirm'):
+                card = pg.locator('[data-testid="chat-inline-planquote"]')
+                await card.wait_for(timeout=40000)
+                await card.get_by_test_id('chat-inline-confirm-ok').click()
             await _wait(lambda: len(mock_ws['submits']) >= 1, timeout=60)
             await _wait(lambda: state.get('wait'), timeout=60)
             gens = _gen_args(state)
