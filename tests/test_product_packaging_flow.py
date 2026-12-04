@@ -510,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "5a587e37956e472a41b3b142ca4d416994239ab6e2efa996ec45a0694cc2ee5d",  # #1091: before-after left EXACT_SKILLS for agent_plan 2K
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "79f8daadd6ed3a24741b32c764d4d309e9f1d88325da8f23fd79c92b2e67cf0d",  # merged main@01ee342e + #1091 before-after
+    "bot/skill_output.py": "b5df129e967193b2e295d47c97fd9ca096d25bbde1e8924fc77803e34efc86ce",  # merged main@fde80194 + this branch
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
 }
