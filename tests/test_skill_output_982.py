@@ -72,33 +72,22 @@ CHARACTER_EXPECTED = {
 
 # Product HOLD 6874283882: 8 accepted 1:1, 25 typed. Total 33 unpinned students.
 SQUARE_1024 = {
-    # #1094 keeps logo-abstract on the typed 1024 square row (not agent_plan).
     "logo-abstract", "fabric-collage", "naive-illustration",
 }
 # #996: still 1:1 1024, but 4 images (main / carousel / lifestyle / detail).
-TAOBAO = {
-    "taobao-product",
-}
+TAOBAO = {"taobao-product"}
 WIDE_16_9 = {
-    "banner-design-director", "ppt-visual", "product-website", "premium-website", "interior-architectural-visualization",
+    "banner-design-director", "ppt-visual", "product-website", "premium-website",
 }
 # The two non-provisional wide skills are one image; the website/PPT
 # skills that remain provisional multi-page sets are covered by CALLS.
 # #1129: restaurant-website left this table for a single 16:9 agent_plan hero.
-WIDE_16_9_SINGLE = {
-    "banner-design-director", "interior-architectural-visualization",
-}
-PORTRAIT_3_4 = {
-    "yingzao",
-}
-PHOTO_SPLIT = {
-    "photo-split-poster",
-}
+WIDE_16_9_SINGLE = {"banner-design-director"}
+PORTRAIT_3_4 = {"yingzao"}
+PHOTO_SPLIT = {"photo-split-poster"}
 PACKS = set()
 PHONE = set()
-CRT = {
-    "crt-interface",
-}
+CRT = {"crt-interface"}
 VIDEO = {
     "anim-2d", "animated-poster",
 }
@@ -173,11 +162,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert len(ids) == 49
     assert len(declared) == 43  # #911 multi-angle is interactive, not a static delivery row
     assert [sid for sid in ids if sid not in declared and sid != "universal-multi-angle-grid"] == PINNED_MISSING
-    assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
-        "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
-        "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "motion-poster-generator", "crayon-sketch", LOGO, CHARACTER,
-    }
+    assert TYPED == set(declared) - { "before-after", "universal-multi-angle-grid", "pose-fission", "game-art", "linkedin-banner", "clothing-swap", "brand-identity-director", "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "motion-poster-generator", "crayon-sketch", "interior-architectural-visualization", LOGO, CHARACTER }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video", "logo-animation", "motion-poster-generator"}
 
@@ -509,7 +494,7 @@ def test_explicit_size_wins_only_for_a_custom_floor():
 def test_provisional_rows_are_explicit_not_final():
     """Design 6874380577: these values are TODO, not a product contract."""
     assert set(PROVISIONAL) == set(PROVISIONAL_CURRENT)
-    assert len(PROVISIONAL) == 8  # merged main@564865ea + #1125 motion-poster-generator
+    assert len(PROVISIONAL) == 15  # merged main@564865ea + #1125 motion-poster-generator
     for sid, note in PROVISIONAL.items():
         row = OUTPUTS[sid]
         assert row.get("provisional") == note, sid

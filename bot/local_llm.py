@@ -3111,6 +3111,15 @@ class LocalLlmProvider(AgentProvider):
                     if reasoning.strip():
                         await emit(BotEvent(t="thinking", text=reasoning.strip()))
                     if content:
+                        from .closing_copy import delivered_pixels_from_blob, scrub_closing_copy
+                        delivered = None
+                        for prior in reversed(messages):
+                            if prior.get("role") != "tool":
+                                continue
+                            delivered = delivered_pixels_from_blob(str(prior.get("content") or ""))
+                            if delivered:
+                                break
+                        content = scrub_closing_copy(content, delivered)
                         await emit(BotEvent(t="delta", text=content))
                     if not tool_calls:
                         return TurnResult(usage=usage)
