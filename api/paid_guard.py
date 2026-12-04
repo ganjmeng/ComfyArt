@@ -153,7 +153,9 @@ _SHAPE_ID_RE = re.compile(r"shape:[A-Za-z0-9_\-]+")
 _PRODUCT_RE = re.compile(r"产品|商品|电商|\bproducts?\b", re.I)
 REF_FIELDS = {
     "generate_image": ("refs", "base"),
-    "generate_video": ("first_frame", "last_frame", "reference_images"),
+    # #1097: a source video the user named by id and passed in reference_videos (<Video 1>) is a
+    # valid reference for the turn; it must not be refused for not being an image field.
+    "generate_video": ("first_frame", "last_frame", "reference_images", "reference_videos"),
 }
 
 
