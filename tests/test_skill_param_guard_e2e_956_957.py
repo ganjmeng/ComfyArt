@@ -111,17 +111,25 @@ async def _open_skill(p, app_url, lang, sid, sockets):  # noqa: F811
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
     dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
-    await dlg.wait_for(timeout=15000)
-    await dlg.locator('input[type="file"]').first.set_input_files(str(UPLOAD))
-    await pg.wait_for_function(
-        "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
-        " return b && !b.disabled && !b.getAttribute('data-missing'); }"
-    )
-    await dlg.get_by_test_id("skill-run-go").click()
-    await pg.locator(".ca-composer__input").wait_for(timeout=20000)
-    await pg.locator(".lm-loader").wait_for(state="hidden", timeout=30_000)
-    # #725: the skill dialog lands ask+ref+skill as a composer draft; it is not auto-sent.
-    await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
+    chip = pg.get_by_test_id("composer-skill-chip")
+    # plazaComposerDefault skills skip SkillRunDialog and land on the composer chip.
+    await dlg.or_(chip).first.wait_for(timeout=15000)
+    if await dlg.count():
+        await dlg.locator('input[type="file"]').first.set_input_files(str(UPLOAD))
+        await pg.wait_for_function(
+            "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
+            " return b && !b.disabled && !b.getAttribute('data-missing'); }"
+        )
+        await dlg.get_by_test_id("skill-run-go").click()
+        await pg.locator(".ca-composer__input").wait_for(timeout=20000)
+        await pg.locator(".lm-loader").wait_for(state="hidden", timeout=30_000)
+        # #725: the skill dialog lands ask+ref+skill as a composer draft; it is not auto-sent.
+        await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
+    else:
+        await pg.locator(".ca-composer__input").wait_for(timeout=20000)
+        await pg.locator(".ca-composer input[type=file]").first.set_input_files(str(UPLOAD))
+        await chip.wait_for(timeout=15000)
+        await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
     box = pg.locator(".ca-composer__input")
     await box.click()
     await box.press("Enter")
