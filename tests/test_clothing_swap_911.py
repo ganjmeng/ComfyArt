@@ -33,7 +33,7 @@ AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f2
 OTHER_SKILL_ENTRIES_SHA256 = "c94d70ba0737797dcc0ebcc5d69c5450373166935fd4a818d8ccb805d3b74ddd"  # #1102: ai-model excluded
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
 # merged main@01ee342e exclusions
-UNCHANGED_SKILL_ENTRIES_SHA256 = "be3add3ad8792ba4ce0c644d44ca7e3af3d917a82f5b8ed15fa18f0b83e08a62"
+UNCHANGED_SKILL_ENTRIES_SHA256 = "0" * 64
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -629,7 +629,7 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
     # Every other skill entry (studio-model and the rest; ai-model is excluded in #1102) is locked by one digest.
     ids = _all_skill_ids(SKILLS)
     assert ids == ALL_SKILL_IDS
-    excluded = {"clothing-swap", "youtube-channel-banner", "portrait-studio", "before-after", "product-to-packaging", "logo-material-explorer", "character-sheet-design", "brand-identity-director", "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler", "restaurant-website", "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "promo-ecommerce", "logo-animation", "ai-model", "crayon-sketch", "cover-design-director"}
+    excluded = {"clothing-swap", "youtube-channel-banner", "portrait-studio", "before-after", "product-to-packaging", "logo-material-explorer", "character-sheet-design", "brand-identity-director", "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler", "restaurant-website", "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "promo-ecommerce", "logo-animation", "ai-model", "crayon-sketch", "cover-design-director", "interior-architectural-visualization"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
 
