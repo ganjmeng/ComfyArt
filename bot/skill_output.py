@@ -145,6 +145,7 @@ AGENT_PLAN_RATIO_PIXELS: dict[str, tuple[int, int]] = {
 }
 
 TYPE_OUTPUTS_982: dict[str, dict] = {
+
     # --- accepted 1:1 (product: keep 1024x1024) ---
     "logo-abstract": _out(1024, 1024, "1:1", 1,
         ("logo-abstract", "极简几何抽象 Logo", "Minimal Geometric Abstract Logo"),
@@ -165,6 +166,7 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "banner-design-director": _out(2048, 1152, "16:9", 1,
         ("banner-design-director", "横幅设计", "Banner Design"),
         refs="uploaded refs; pass every one"),
+    # PROVISIONAL 982: page counts pending visual review.
     "product-website": _out(2048, 1152, "16:9", 3,
         ("product-website", "产品网站设计师", "Product Website Designer"),
         refs="uploaded refs; pass every one",
@@ -174,11 +176,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("premium-website", "高端网站艺术总监", "Premium Website Art Director"),
         refs="uploaded refs; pass every one",
         calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "first-screen system")]),
-    "restaurant-website": _out(2048, 1152, "16:9", 3,
-        ("restaurant-website", "餐厅网站创建器", "Restaurant Website Builder"),
-        refs="uploaded refs; pass every one",
-        calls=[_call(2048, 1152, "16:9", "mood hero"), _call(2048, 1152, "16:9", "menu board"),
-               _call(2048, 1152, "16:9", "reserve/CTA")]),
     # TODO(design 6874380577): confirm 16:9 vs 4:3; current 16:9 with the
     # instruction's 4:3 detail vignette left to the agent.
     "interior-architectural-visualization": _out(2048, 1152, "16:9", 1,
@@ -352,6 +349,21 @@ OUTPUTS: dict[str, dict] = {
         "ask_allow_other": True,
         "names": ("web-product-visual-design", "Web 产品视觉设计", "Web产品视觉设计", "Web Product Visual Design"),
         "refs": "uploaded refs; pass every one",
+    },
+    # #1129 (#911 #40): plaza default is general agent_plan (no_template_default + no_placeholder_quote + always_confirm).
+    # One 16:9 hero anchor; pixels come from AGENT_PLAN_RATIO_PIXELS. No 3-call pack and no video.
+    "restaurant-website": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "media": "image",
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "refs": "uploaded refs; pass every one",
+        "names": ("restaurant-website", "餐厅网站创建器", "Restaurant Website Builder"),
     },
     # #1054: no template selected is the plaza default path (agent_plan + no_placeholder_quote + always_confirm).
     "character-sheet-design": {
@@ -552,7 +564,6 @@ PROVISIONAL_982: dict[str, str] = {
     "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
     "product-website": "page count pending visual review; current 3",
     "premium-website": "page count pending visual review; current 2",
-    "restaurant-website": "page count pending visual review; current 3",
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
     "anim-2d": "still ratio pending visual review; current 16:9",
     "animated-poster": "still ratio pending visual review; current 3:4",
@@ -827,6 +838,7 @@ for _sid_994 in TYPE_OUTPUTS_982:
 USER_RATIOS["style-transfer"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["person-swap"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["web-product-visual-design"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["restaurant-website"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
