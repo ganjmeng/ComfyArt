@@ -86,7 +86,26 @@ def _refs(turn):
         elif a:
             refs.append(str(a))
     refs = [r for r in refs if r]
-    return refs or ["loose:0"]
+    if refs:
+        return refs
+    # Plaza composer uploads live on the chat message as loose:N / shape blocks,
+    # not always on turn.attachments. Prefer those real ids over a fake loose:0.
+    chat_id = str(getattr(turn, "chat_id", "") or "")
+    if chat_id:
+        from ComfyArt.api import chat_store
+        from ComfyArt.api.bot_turns import loose_src_map, refs_from_blocks
+        loose = [k for k in loose_src_map(chat_id) if k]
+        if loose:
+            return loose
+        found = []
+        for msg in chat_store.list_messages(chat_id) or []:
+            for row in refs_from_blocks(msg.get("blocks") or []):
+                rid = str(row.get("id") or row.get("src") or "").strip()
+                if rid and rid not in found:
+                    found.append(rid)
+        if found:
+            return found
+    return ["loose:0"]
 
 
 async def _open_skill(p, app_url, lang, sid, sockets):  # noqa: F811

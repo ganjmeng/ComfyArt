@@ -34,6 +34,13 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        # #956 / #957: missing skill/shot/refs must return structured
+        # missingSkillParams before loose-ref resolution can fail as prose.
+        if action == "generate_image":
+            from ..skill_param_guard import preflight
+            blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
+            if blocked_params is not None:
+                return blocked_params
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
