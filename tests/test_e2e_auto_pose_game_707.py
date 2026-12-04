@@ -22,7 +22,7 @@ pw = pytest.importorskip("playwright.async_api")
 
 FLARE = "openai/gpt-image-2.5-flare/text-to-image"
 CASES = (
-    ("game-art", 1024, 1824, (32, 128, 72),
+    ("game-art", 1152, 2048, (32, 128, 72),
      "One portrait mobile game UI screen, title bar, list, button, bottom nav. Not key art."),
 )
 
