@@ -227,6 +227,12 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
 # SHORT side), never the old long-side interpretation that shrank wide/portrait
 # outputs; `size_lock` still makes a smaller provider file visible.
 FALLBACK_OUTPUT_982: dict[str, int | str] = {"width": 1024, "height": 1024, "ratio": "1:1"}
+# Official LinkedIn 4:1 banner is 1584×396; direction boards may use 4:3 / 16:9 (2K table).
+# AGENT_PLAN_RATIO_PIXELS is defined once above TYPE_OUTPUTS_982 (main@3f1a7f91).
+LINKEDIN_BANNER_RATIO_PIXELS: dict[str, tuple[int, int]] = {
+    **AGENT_PLAN_RATIO_PIXELS,
+    "4:1": (1584, 396),
+}
 OUTPUTS: dict[str, dict] = {
     "before-after": {
         "width": 1920, "height": 1080, "ratio": "16:9", "images": 1,
@@ -240,8 +246,17 @@ OUTPUTS: dict[str, dict] = {
         "width": 1024, "height": 1824, "ratio": "9:16", "images": 1,
         "names": ("game-art", "游戏美术与运营视觉设计", "Game Art & Ops Visuals"),
     },
+    # #1116 (#911 #37): plaza default path. Agent-planned 4:1 LinkedIn banner
+    # (direction board then a single final). Official 4:1 is 1584×396; 4:3 / 16:9
+    # boards use AGENT_PLAN_RATIO_PIXELS. Count and canvas follow the brief.
     "linkedin-banner": {
-        "width": 1584, "height": 396, "images": 1,
+        "width": 1584, "height": 396, "ratio": "4:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": LINKEDIN_BANNER_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
         "names": ("linkedin-banner", "LinkedIn横幅", "LinkedIn Banner"),
     },
     # #911: clothing-swap follows the person photo (image 1); see FOLLOW_REF_SIZES.
@@ -860,6 +875,8 @@ USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["linkedin-banner"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["linkedin-banner"]["4:1"] = (1584, 396)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"

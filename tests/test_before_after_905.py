@@ -133,8 +133,11 @@ def test_905_relay_keeps_a_valid_user_marker_only():
 def test_905_other_exact_skills_ignore_user_ratio():
     g = apply_generate({"skill": "game-art", "ratio": "16:9"}, user_text="横版 16:9")
     assert (g["width"], g["height"], g["ratio"]) == (1024, 1824, "9:16") and "_user_ratio" not in g
+    # #1116: linkedin-banner now hangs USER_RATIOS, so a user-named 1:1 is honored.
     lb = apply_generate({"skill": "linkedin-banner", "_user_ratio": "1:1"}, user_text="1:1")
-    assert (lb["width"], lb["height"]) == (1584, 396) and "ratio" not in lb and "_user_ratio" not in lb
+    assert (lb["width"], lb["height"], lb["ratio"]) == (1024, 1024, "1:1")
+    lb41 = apply_generate({"skill": "linkedin-banner"}, user_text="4:1")
+    assert (lb41["width"], lb41["height"], lb41["ratio"]) == (1584, 396, "4:1")
     p = apply_generate({"skill": "pose-fission"}, user_text="4:5")
     assert (p["width"], p["height"], p["ratio"]) == (1536, 2048, "3:4")
 

@@ -254,11 +254,19 @@ async def test_skip_generates_the_current_plan(monkeypatch, store):  # noqa: F81
     assert "confirmed the shot plan" not in seen
 
 
+
+def _approve_quotes(monkeypatch, rig):
+    async def yes(spec, turn, handle, **_kw):
+        return "start"
+    monkeypatch.setattr(rig.p, "_confirm_plan", yes)
+
+
 async def test_single_image_skill_has_no_card_and_internal_plan(monkeypatch, store):  # noqa: F811
     h = TurnHandle()
     _live(h)
     before = shot_plan.internal_calls
     rig = Rig(monkeypatch, _script(1), store=store, prices={"generate_image": 0.001})
+    _approve_quotes(monkeypatch, rig)
     res, _ = await rig.send(compose_provider_text("Banner for a data engineer", skill_name="LinkedIn Banner"), goal="一张横幅", handle=h)
     assert stop_of(res)["reason"] == "done", stop_of(res)
     assert not bot_asks.PENDING

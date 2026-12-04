@@ -434,7 +434,8 @@ def test_pixels_for_ratio_uses_provider_2k_output():
 def test_typed_defaults_never_fall_below_the_main_card():
     """HOLD: the floor must not shrink what main already delivered at 1K."""
     card = {"1:1": (1024, 1024), "16:9": (1824, 1024), "3:4": (1024, 1360),
-            "4:5": (1024, 1280), "9:16": (1024, 1824), "4:3": (1360, 1024)}
+            "4:5": (1024, 1280), "9:16": (1024, 1824), "4:3": (1360, 1024),
+            "4:1": (1024, 256)}  # #1116: official LinkedIn 4:1 1584×396 stays above this 1K floor
     checked = 0
     for sid, row in OUTPUTS.items():
         if sid in PINNED_MISSING or row.get("ratio") == "9:21":
