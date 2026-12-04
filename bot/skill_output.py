@@ -568,6 +568,18 @@ OUTPUTS: dict[str, dict] = {
         "names": ("packaging-design-director", "包装设计", "Packaging Design",
                   "品牌包装设计系统", "Brand Packaging Design System"),
     },
+    # #1108 (#911 #31): plaza default path. Agent-planned studio portraits; shot count
+    # and framing come from the brief. Default 3:4, pixels via AGENT_PLAN_RATIO_PIXELS.
+    "portrait-studio": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("portrait-studio", "摄影级人像生图工具", "Portrait Studio Generator"),
+    },
 }
 OUTPUTS.update(TYPE_OUTPUTS_982)
 # #982 design 6874380577: these values are PROVISIONAL and must be reviewed
@@ -860,6 +872,7 @@ USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["portrait-studio"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
