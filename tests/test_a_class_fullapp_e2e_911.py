@@ -60,7 +60,7 @@ def built_dist():
     if not index.is_file():
         pytest.fail("dist/index.html is missing: run `npx vite build` (local build, not committed) before this e2e")
     bundle = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in (ROOT / "dist").rglob("*.js"))
-    for needle in ("question-plan-line", "question-dock", "composer-capsule", "upper_body_swap", "skill-run-dialog"):
+    for needle in ("question-plan-line", "question-dock", "composer-capsule", "clothing-swap", "skill-run-dialog"):
         if needle not in bundle:
             pytest.fail(f"dist/ is stale (no {needle}): run `npx vite build` (local, not committed)")
 

@@ -1478,19 +1478,19 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
                     "User ratio overrides typed default, call-plan and reference ratios; never substitute a default. "
                     "The selected provider schema must support it; otherwise refuse with alternatives, do not switch models. "
                     + ("This applies only to image/still calls, not the video contract. " if sid in VIDEO_SKILLS else ""))
-    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS and sid not in FOLLOW_REF_SIZES:
+    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS and sid != "clothing-swap":
         picked = user_ratio(sid, user_text) if user_text else None
         return _agent_plan_hint(sid, row, picked)
     if sid in CALL_PLAN_SKILLS:
         return _calls_hint(sid, row)
-    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS and sid not in FOLLOW_REF_SIZES:
+    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS and sid != "clothing-swap":
         picked = user_ratio(sid, user_text) if user_text else None
         return _agent_plan_hint(sid, row, picked)
     if sid in VIDEO_SKILLS:
         return _video_hint(sid, row)
     if sid in PRESET_PLAN_SKILLS:
         return _preset_hint(sid, preset_id, user_text)
-    if row.get("agent_plan") and sid not in FOLLOW_REF_SIZES:
+    if row.get("agent_plan") and sid != "clothing-swap":
         picked = user_ratio(sid, user_text) if user_text else None
         return _agent_plan_hint(sid, row, picked)
     if sid in FOLLOW_REF_SIZES:
