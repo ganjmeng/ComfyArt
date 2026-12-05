@@ -1,0 +1,3 @@
+6:ws = {'status': 'completed', 'submits': [('alibaba/qwen-image-3.0/text-to-image', {})], 'polls': 0, 'uploads': 0, ...}
+20:E       AssertionError: assert 200 == 409
+29:1 failed in 0.47s
