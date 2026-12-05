@@ -683,6 +683,67 @@ async def test_server_fills_table_placeholders_and_overwrites_the_model():
     assert "模型写的" not in blob
 
 
+def test_messy_option_labels_still_get_the_server_line():
+    """A stray space, a recommend mark, or a different order still matches the table."""
+    from ComfyArt.bot.skill_output import fill_table_other_lines
+
+    raw = {"questions": [{
+        "id": "color",
+        "prompt": "磷光配色？",
+        "placeholder": "模型写的配色",
+        "options": [
+            {"id": "b", "label": "极客01（推荐）"},
+            {"id": "c", "label": " 复古01 "},
+            {"id": "a", "label": "经　典"},
+        ],
+    }, {
+        "id": "ratio",
+        "prompt": "画幅？",
+        "placeholder": "模型写的比例",
+        "options": [
+            {"id": "r4", "label": "16:9(Recommended)"},
+            {"id": "r1", "label": "3:4"},
+            {"id": "r3", "label": "9:16"},
+            {"id": "r2", "label": "4:3 "},
+        ],
+    }, {
+        "id": "count",
+        "prompt": "几张？",
+        "placeholder": "模型写的张数",
+        "options": [
+            {"id": "n5", "label": "5 张一套"},
+            {"id": "n1", "label": "1 张主视觉"},
+            {"id": "n3", "label": "(推荐)3 张一套"},
+        ],
+    }]}
+    out = fill_table_other_lines(raw, SID)
+    by_id = {q["id"]: q for q in out["questions"]}
+    assert by_id["color"]["placeholder"] == _PALETTE_OTHER
+    assert by_id["ratio"]["placeholder"] == _RATIO_OTHER
+    assert by_id["count"]["placeholder"] == _COUNT_OTHER
+
+
+def test_model_placeholder_hint_is_fully_replaced():
+    """A model line like 占位提示：…请选择 does not survive a table match."""
+    from ComfyArt.bot.skill_output import fill_table_other_lines
+
+    seeded = "占位提示：粉黛 / 极客02请选择"
+    raw = {"questions": [{
+        "id": "color",
+        "prompt": "磷光配色？",
+        "placeholder": seeded,
+        "options": [
+            {"id": "c", "label": "复古01"},
+            {"id": "a", "label": "经典"},
+            {"id": "b", "label": "极客01"},
+        ],
+    }]}
+    out = fill_table_other_lines(raw, SID)
+    placeholder = out["questions"][0]["placeholder"]
+    assert placeholder == _PALETTE_OTHER
+    assert "占位提示" not in placeholder and "请选择" not in placeholder
+
+
 async def test_skill_without_count_table_confirmed_three_matches_main():
     """No COUNT_TABLE: a confirmed count of 3 does not split the model's count=3."""
     sid = "yingzao"

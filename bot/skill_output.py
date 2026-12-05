@@ -2212,10 +2212,19 @@ def _question_labels(question: dict) -> list[str]:
 def fill_table_other_lines(args: dict, skill: object) -> dict:
     """Overwrite other-row placeholders that a structural table already defines.
 
-    The model does not write those lines. A question whose options are not a
+    The model does not write those lines. Labels are matched as a set after
+    stripping whitespace (including full-width spaces) and recommend markers,
+    so order, a stray space, or （推荐） still hits. A match always overwrites
+    the placeholder with the server line. A question whose options are not a
     table's option rows, such as brief-derived modules, is left as written.
-    Each filled line is written once.
     """
+    def _option_key(text: str) -> str:
+        cleaned = strip_recommended_marks(text).replace("\u3000", "")
+        return re.sub(r"\s+", "", cleaned)
+
+    def _option_keys(labels) -> set[str]:
+        return {key for key in (_option_key(label) for label in labels) if key}
+
     if not isinstance(args, dict):
         return args
     sid = resolve(skill or "")
@@ -2233,8 +2242,8 @@ def fill_table_other_lines(args: dict, skill: object) -> dict:
         if not isinstance(question, dict):
             filled.append(question)
             continue
-        labels = _question_labels(question)
-        match = next((table for table in tables if table["options"] == labels), None)
+        got = _option_keys(_question_labels(question))
+        match = next((table for table in tables if _option_keys(table["options"]) == got and got), None)
         if match is None:
             filled.append(question)
             continue
