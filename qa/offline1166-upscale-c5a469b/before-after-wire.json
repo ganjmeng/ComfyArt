@@ -1,0 +1,120 @@
+{
+  "before": [
+    {
+      "revision": "9db927553255a86a232e4efd698da977db7cac9e",
+      "source_pixels": [
+        512,
+        512
+      ],
+      "selected_tier": "2k",
+      "selected_long_edge": 2048,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:45471/cdn/up.png",
+            "target_resolution": "4k"
+          }
+        ]
+      ],
+      "test_passed": false
+    },
+    {
+      "revision": "9db927553255a86a232e4efd698da977db7cac9e",
+      "source_pixels": [
+        512,
+        512
+      ],
+      "selected_tier": "4k",
+      "selected_long_edge": 4096,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:36411/cdn/up.png",
+            "target_resolution": "2k"
+          }
+        ]
+      ],
+      "test_passed": false
+    },
+    {
+      "revision": "9db927553255a86a232e4efd698da977db7cac9e",
+      "source_pixels": [
+        512,
+        512
+      ],
+      "selected_tier": "8k",
+      "selected_long_edge": 8192,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:39025/cdn/up.png",
+            "target_resolution": "2k"
+          }
+        ]
+      ],
+      "test_passed": false
+    }
+  ],
+  "after": [
+    {
+      "revision": "c5a469babbd7bc63c1463d68ade7e854fa94bea9",
+      "source_pixels": [
+        512,
+        512
+      ],
+      "selected_tier": "2k",
+      "selected_long_edge": 2048,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:45735/cdn/up.png",
+            "target_resolution": "2k"
+          }
+        ]
+      ],
+      "test_passed": true
+    },
+    {
+      "revision": "c5a469babbd7bc63c1463d68ade7e854fa94bea9",
+      "source_pixels": [
+        512,
+        512
+      ],
+      "selected_tier": "4k",
+      "selected_long_edge": 4096,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:45629/cdn/up.png",
+            "target_resolution": "4k"
+          }
+        ]
+      ],
+      "test_passed": true
+    },
+    {
+      "revision": "c5a469babbd7bc63c1463d68ade7e854fa94bea9",
+      "source_pixels": [
+        512,
+        512
+      ],
+      "selected_tier": "8k",
+      "selected_long_edge": 8192,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:40223/cdn/up.png",
+            "target_resolution": "8k"
+          }
+        ]
+      ],
+      "test_passed": true
+    }
+  ]
+}

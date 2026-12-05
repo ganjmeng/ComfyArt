@@ -1,0 +1,12 @@
+ dist/assets/{App-DKb75vkm.js => App-DNIGV6fS.js}   |   4 +-
+ .../{HomeApp-vxiqbM5O.js => HomeApp-Cp1SZf63.js}   |   2 +-
+ ...Admin-DaGB-Yy5.js => ProviderAdmin-xPJsJtTN.js} | 154 ++++++++++-----------
+ .../{index-DH8DBI_x.js => index-DZxXdlNh.js}       |   4 +-
+ dist/index.html                                    |   2 +-
+ 5 files changed, 83 insertions(+), 83 deletions(-)
+c5a469babbd7bc63c1463d68ade7e854fa94bea9
+a624577ec5d5479d21c874515417ab46241da293
+fe52feb851210ff7adb417607dfb40cce7e6c12801a097b3675b2a08f4f592cf  publish/before-4k.png
+fe52feb851210ff7adb417607dfb40cce7e6c12801a097b3675b2a08f4f592cf  publish/after-4k.png
+
+Repeat npm run build reconstructed the exact committed dist tree.

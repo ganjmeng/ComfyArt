@@ -1,0 +1,35 @@
+3 tests collected
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_________________ test_b_home_upscale_opens_its_panel[2k-2048] _________________
+tests/test_e2e_to3d_panel_570.py:145: in test_b_home_upscale_opens_its_panel
+    assert (model, payload.get("target_resolution")) == ("wavespeed-ai/image-upscaler", resolution)
+E   AssertionError: assert ('wavespeed-a...scaler', '4k') == ('wavespeed-a...scaler', '2k')
+E     
+E     At index 1 diff: '4k' != '2k'
+E     Use -v to get more diff
+----------------------------- Captured stdout call -----------------------------
+UPSCALE_PANEL_HEIGHT 158
+_________________ test_b_home_upscale_opens_its_panel[4k-4096] _________________
+tests/test_e2e_to3d_panel_570.py:145: in test_b_home_upscale_opens_its_panel
+    assert (model, payload.get("target_resolution")) == ("wavespeed-ai/image-upscaler", resolution)
+E   AssertionError: assert ('wavespeed-a...scaler', '2k') == ('wavespeed-a...scaler', '4k')
+E     
+E     At index 1 diff: '2k' != '4k'
+E     Use -v to get more diff
+----------------------------- Captured stdout call -----------------------------
+UPSCALE_PANEL_HEIGHT 158
+_________________ test_b_home_upscale_opens_its_panel[8k-8192] _________________
+tests/test_e2e_to3d_panel_570.py:145: in test_b_home_upscale_opens_its_panel
+    assert (model, payload.get("target_resolution")) == ("wavespeed-ai/image-upscaler", resolution)
+E   AssertionError: assert ('wavespeed-a...scaler', '2k') == ('wavespeed-a...scaler', '8k')
+E     
+E     At index 1 diff: '2k' != '8k'
+E     Use -v to get more diff
+----------------------------- Captured stdout call -----------------------------
+UPSCALE_PANEL_HEIGHT 158
+=========================== short test summary info ============================
+FAILED tests/test_e2e_to3d_panel_570.py::test_b_home_upscale_opens_its_panel[2k-2048]
+FAILED tests/test_e2e_to3d_panel_570.py::test_b_home_upscale_opens_its_panel[4k-4096]
+FAILED tests/test_e2e_to3d_panel_570.py::test_b_home_upscale_opens_its_panel[8k-8192]
+3 failed in 21.40s
