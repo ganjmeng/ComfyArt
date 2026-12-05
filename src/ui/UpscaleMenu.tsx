@@ -82,7 +82,7 @@ const STYLES: [string, string][] = [
   [t('common.illustration'), 'artistic illustration'],
   [t('common.3d'), '3D render'],
 ]
-const TARGETS: [string, number][] = [['2K', 2048], ['4K', 4096], ['8K', 8192]]
+const TARGETS: [actions.UpscaleResolution, number][] = [['2k', 2048], ['4k', 4096], ['8k', 8192]]
 
 /** asPanel (#570 home handoff): the same controls inside the ToolPanel at the image's right — mode as the shared Seg, resolution as the app's Pick dropdown, height follows content, 取消 / 立即使用 ⚡n. */
 export function UpscaleMenu({ editor, shape, w, h, onDone, onError, asPanel }: { editor: Editor; shape: TLImageShape; w: number; h: number; onDone: () => void; onError: (msg: string) => void; asPanel?: boolean }) {
@@ -91,7 +91,7 @@ export function UpscaleMenu({ editor, shape, w, h, onDone, onError, asPanel }: {
   const [strength, setStrength] = useState(30)
   const long = Math.max(w, h)
   const usable = TARGETS.filter(([, target]) => target > long)
-  const [pick, setPick] = useState(usable[0]?.[0] ?? '')
+  const [pick, setPick] = useState<actions.UpscaleResolution | ''>(usable[0]?.[0] ?? '')
   const [credits, setCredits] = useState<number | null>(null)
   useEffect(() => {
     if (!asPanel) return
@@ -99,10 +99,11 @@ export function UpscaleMenu({ editor, shape, w, h, onDone, onError, asPanel }: {
     void estimateCost({ feature: 'upscale_image' }).then((e) => { if (live && e?.price != null) setCredits(uiCredits(e.price)) }).catch(() => undefined)
     return () => { live = false }
   }, [asPanel])
-  const go = (k: number) => {
+  const go = (resolution: actions.UpscaleResolution, target: number) => {
     onDone()
-    if (detail) actions.creativeUpscale(editor, shape, k, style, strength / 100, onError)
-    else actions.upscale(editor, shape, k, onError)
+    const factor = target / long
+    if (detail) actions.creativeUpscale(editor, shape, factor, style, strength / 100, onError, resolution)
+    else actions.upscale(editor, shape, factor, onError, resolution)
   }
   const detailControls = detail && (
     <>
@@ -120,17 +121,18 @@ export function UpscaleMenu({ editor, shape, w, h, onDone, onError, asPanel }: {
     </>
   )
   if (asPanel) {
-    const target = TARGETS.find(([label]) => label === pick)?.[1]
+    const selected = TARGETS.find(([resolution]) => resolution === pick)
+    const target = selected?.[1]
     const reset = () => { setDetail(false); setStyle(''); setStrength(30); setPick(usable[0]?.[0] ?? '') }
     return (
-      <ToolPanel tool="upscale" title={t('common.upscale')} credits={credits} onReset={reset} onCancel={onDone} onUse={target ? () => go(target / long) : undefined}>
+      <ToolPanel tool="upscale" title={t('common.upscale')} credits={credits} onReset={reset} onCancel={onDone} onUse={selected ? () => go(...selected) : undefined}>
         <div className="ca-menu ca-upscale">
           <Seg label={t('toolPanel.mode')} attr="data-mode" value={detail ? 'detail' : 'faithful'} onPick={(id) => setDetail(id === 'detail')}
             options={[{ id: 'faithful', label: t('toolPanel.faithful') }, { id: 'detail', label: t('toolPanel.enhance') }]} />
           {detailControls}
           <div className="ca-toolpanel__res" data-res-pick title={t('toolPanel.resolution')}>
-            <Pick value={pick} label={pick ? `${pick} ${Math.round(w * (target ?? 0) / long)}×${Math.round(h * (target ?? 0) / long)}` : t('toolPanel.resolution')} onPick={setPick}
-              options={TARGETS.filter(([, tg]) => tg > long).map(([label, tg]) => [label, `${label} ${Math.round(w * tg / long)}×${Math.round(h * tg / long)}`] as [string, string])} />
+            <Pick value={pick} label={pick ? `${pick.toUpperCase()} ${Math.round(w * (target ?? 0) / long)}×${Math.round(h * (target ?? 0) / long)}` : t('toolPanel.resolution')} onPick={setPick}
+              options={usable.map(([resolution, edge]) => [resolution, `${resolution.toUpperCase()} ${Math.round(w * edge / long)}×${Math.round(h * edge / long)}`])} />
           </div>
         </div>
       </ToolPanel>
@@ -139,11 +141,11 @@ export function UpscaleMenu({ editor, shape, w, h, onDone, onError, asPanel }: {
   return (
     <div className="ca-menu ca-upscale">
       {modes}
-      {TARGETS.map(([label, target]) => {
+      {TARGETS.map(([resolution, target]) => {
         const k = target / long
         return (
-          <button key={label} type="button" className="ca-menu__item" disabled={target <= long} onClick={() => go(k)}>
-            <span className="ca-menu__grow">{label}</span><span className="ca-menu__key">{Math.round(w * k)}×{Math.round(h * k)}</span>
+          <button key={resolution} type="button" className="ca-menu__item" disabled={target <= long} onClick={() => go(resolution, target)}>
+            <span className="ca-menu__grow">{resolution.toUpperCase()}</span><span className="ca-menu__key">{Math.round(w * k)}×{Math.round(h * k)}</span>
           </button>
         )
       })}

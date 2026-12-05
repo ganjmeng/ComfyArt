@@ -110,11 +110,14 @@ def _body(kind: str, n: int) -> str:
 
 async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str | BaseException] | None, submits: list,
                     *, quote_id: str = "", quote_count: int = 1, quote_steps: list[dict] | None = None,
-                    gate=None, handle=None, session=None):
+                    gate=None, handle=None, session=None, trace=None):
     """Dispatch against the supplied MCP session, or stub MCP results with ``outcomes``."""
     results: dict[str, str] = {}
+    messages, done = [], []
 
     async def emit(ev):
+        if trace is not None:
+            trace.events.append(ev)
         if getattr(ev, "t", "") == "tool_result" and getattr(ev, "name", "") == "generate_image":
             results[str(getattr(ev, "id", ""))] = str(getattr(ev, "text", "") or "")
         if ev.t == "notify":
@@ -165,10 +168,13 @@ async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str |
         }})
     await provider._dispatch_tools(
         tool_calls, session=session, turn=turn, emit=emit, handle=handle or TurnHandle(),
-        messages=[], done=[], lang="zh", skill_cache={},
+        messages=messages, done=done, lang="zh", skill_cache={},
         loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
         gate=gate or _PlanGate(turn.chat_id), usage=None, llm_model="m",
     )
+    if trace is not None:
+        trace.messages = messages
+        trace.done = done
     return results
 
 
@@ -395,6 +401,51 @@ async def test_noninteractive_quote_result_does_not_create_an_approval():
 
     assert run.confirmed_image_quote is None and run.count_table_sent == {}
     assert [row["prompt"] for row in submits] == ["frame A", "frame B"]
+
+
+@pytest.mark.parametrize("approval", ["prior-message", "same-message"])
+async def test_strict_quote_scope_refusal_is_not_counted_as_completed(monkeypatch, approval):
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn, run = _run(provider, "c-1160-strict-scope", PPT)
+    gate = _PlanGate(turn.chat_id)
+    submits = []
+    quote = {"quote_id": "quote-a", "quote_steps": [{
+        "tool": "generate_image", "arguments": {"skill": PPT, "prompt": "A", "count": 1},
+    }]}
+    monkeypatch.setitem(ACTIVE_TURNS, turn.chat_id, SimpleNamespace(blocks=[]))
+
+    async def price(model, inputs):
+        return 0.07
+
+    async def confirm(spec, *args, **kwargs):
+        spec["confirmation_id"] = "approved-a"
+        return "start"
+
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_threshold", lambda: 0)
+    monkeypatch.setattr(provider, "_quote_route", lambda *args: ("test/image-model", {}))
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+
+    if approval == "prior-message":
+        await _dispatch(provider, turn, run, [], [], submits, gate=gate, **quote)
+        assert gate.strict
+        quote = {}
+
+    trace = SimpleNamespace(events=[])
+    results = await _dispatch(provider, turn, run, [
+        {"id": "unapproved", "prompt": "B"}, {"id": "approved", "prompt": "A"},
+    ], ["ok"], submits, gate=gate, trace=trace, **quote)
+
+    refusal = results["unapproved"]
+    assert refusal == _PLAN_REFUSE["zh"]
+    assert [(ev.t, ev.is_error) for ev in trace.events if ev.id == "unapproved"] == [
+        ("tool_use", False), ("tool_result", True),
+    ]
+    assert {"role": "tool", "tool_call_id": "unapproved", "content": refusal} in trace.messages
+    assert '"submitted": true' in results["approved"]
+    assert [row["prompt"] for row in submits] == ["A"]
+    assert run.count_table_sent == {"approved-a": 1} and len(run.paid) == 1
+    assert trace.done == (["生成图像"] if approval == "prior-message" else ["生成图像", "确认费用"])
 
 
 @pytest.mark.parametrize("choice", ["start", "cancel"])

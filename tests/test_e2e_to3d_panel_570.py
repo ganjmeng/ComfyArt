@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401
+from test_e2e_comment_edit import SOURCE, app_url, mock_ws  # noqa: F401
 from test_e2e_home_tools_537 import _PNG
 
 pw = pytest.importorskip("playwright.async_api")
@@ -97,12 +97,13 @@ async def test_a_home_to3d_opens_panel_not_more(app_url):  # noqa: F811
         await browser.close()
 
 
-async def test_b_home_upscale_opens_its_panel(app_url, mock_ws):  # noqa: F811
+@pytest.mark.parametrize(("resolution", "edge"), [("2k", 2048), ("4k", 4096), ("8k", 8192)])
+async def test_b_home_upscale_opens_its_panel(app_url, mock_ws, resolution, edge):  # noqa: F811
     """Acceptance 6550945029 + design 6551032261: home → upscale opens its own panel at the image's right
     (title, segmented mode + resolution, 取消 / 立即使用; review 5725811299) — not the toolbar dropdown, never ⋯."""
     async with pw.async_playwright() as p:
         browser, pg = await _open(p, app_url)
-        await _launch(pg, "upscale")
+        await _launch(pg, "upscale", SOURCE)  # 512×512, so 4× and 4K describe different choices.
         panel = pg.locator(f"{PANEL}[data-tool='upscale']")
         await panel.wait_for(timeout=15000)
         assert await pg.locator(".ca-pop .ca-upscale").count() == 0 and await pg.locator(MORE_POP).count() == 0
@@ -124,19 +125,25 @@ async def test_b_home_upscale_opens_its_panel(app_url, mock_ws):  # noqa: F811
         menu = pg.locator(".ca-pick__menu")
         await menu.wait_for()
         assert await menu.locator(".ca-menu__item").all_inner_texts() == ["2K 2048×2048", "4K 4096×4096", "8K 8192×8192"]
-        await menu.get_by_text("4K 4096×4096", exact=True).click()
-        assert (await pick.inner_text()).startswith("4K")
+        selected = f"{resolution.upper()} {edge}×{edge}"
+        await menu.get_by_text(selected, exact=True).click()
+        assert (await pick.inner_text()).strip() == selected
         assert await panel.count() == 1
         box = await panel.bounding_box()
         print("UPSCALE_PANEL_HEIGHT", box["height"])
         assert box["height"] <= 160, box  # head + mode + resolution + footer, no filler
+        await _shot(pg, f"upscale-{resolution}-zh-light")
         before = len(mock_ws["submits"])
         await panel.get_by_role("button", name="立即使用").click()
         for _ in range(50):
             if len(mock_ws["submits"]) > before:
                 break
             await asyncio.sleep(0.2)
-        assert len(mock_ws["submits"]) > before and await panel.count() == 0
+        submitted = mock_ws["submits"][before:]
+        assert len(submitted) == 1 and await panel.count() == 0
+        model, payload = submitted[0]
+        assert (model, payload.get("target_resolution")) == ("wavespeed-ai/image-upscaler", resolution)
+        assert "target_megapixels" not in payload  # the default model accepts a tier, not a megapixel count
         await browser.close()
 
 

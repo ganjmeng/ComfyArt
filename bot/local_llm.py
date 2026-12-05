@@ -3157,7 +3157,7 @@ class LocalLlmProvider(AgentProvider):
                     it["name"], it["args"], it.get("model_args")):
                 lk = "zh" if lang == "zh" else "en"
                 chunks[i] = await self._emit_result(
-                    it, _PLAN_REFUSE[lk], emit=emit, done=done, lang=lang, is_error=True)
+                    it, _PLAN_REFUSE[lk], emit=emit, done=done, lang=lang, is_error=True, count_done=False)
                 continue
             # #1144: a failed submit already spent this quote. Say so instead of the
             # generic single-image skip, and do not send the call.
@@ -3393,7 +3393,7 @@ class LocalLlmProvider(AgentProvider):
                 continue  # #419: stopped before this step was submitted: skip it, no row, no charge, no placeholder
             if name in PAID_TOOLS and gate.blocks(name, it["args"], it.get("model_args")):
                 chunks[i] = await self._emit_result(
-                    it, _PLAN_REFUSE[lang_key], emit=emit, done=done, lang=lang, is_error=True)
+                    it, _PLAN_REFUSE[lang_key], emit=emit, done=done, lang=lang, is_error=True, count_done=False)
                 continue
             if it.get("refuse"):
                 chunks[i] = await self._emit_result(
