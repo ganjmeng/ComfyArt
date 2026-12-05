@@ -57,7 +57,7 @@ def test_config_is_the_single_source():
     from ComfyArt.bot import local_llm
     from ComfyArt.bot.llm_call_guard import LLM_CALL_CONFIG
     assert LLM_CALL_CONFIG == {
-        "chat_max_tokens": 16384,
+        "chat_max_tokens": 32768,
         "summary_max_tokens": 1024,
         "route_max_tokens": 2048,
         "max_attempts": 3,
@@ -95,7 +95,7 @@ def test_prepare_keeps_a_lower_explicit_cap_and_reads_the_env(monkeypatch):
     monkeypatch.setenv("COMFYART_LLM_MAX_ATTEMPTS", "4")
     assert max_attempts() == 4
     monkeypatch.setenv("COMFYART_LLM_MAX_TOKENS_CHAT", "nope")
-    assert conversation_max_tokens() == 16384
+    assert conversation_max_tokens() == 32768
     monkeypatch.setenv("COMFYART_LLM_MAX_TOKENS_CHAT", "999999")
     assert conversation_max_tokens() == 131072
 
@@ -396,7 +396,8 @@ async def test_overflow_and_timeout_share_one_attempt_cap(ledger, monkeypatch):
     assert all(body["max_tokens"] == conversation_max_tokens() for body in bodies)
 
 
-def test_chat_cap_fits_four_question_ask_user_plus_quote_plan():
+def _largest_tool_payload():
+    """4 questions x 12 options plus one quote_plan, padded to about 14.9k tokens."""
     from ComfyArt.api.bot_asks import validate_spec
     from ComfyArt.bot.local_llm import count_tokens
 
@@ -429,16 +430,73 @@ def test_chat_cap_fits_four_question_ask_user_plus_quote_plan():
     quote = {"steps": [
         {"text": "主图", "tool": "generate_image", "model": "wavespeed-ai/z-image/turbo",
          "arguments": {"prompt": "产品主图，白底，正面，保留标签文字", "ratio": "1:1", "count": 1}},
-        {"text": "场景", "tool": "generate_image", "model": "wavespeed-ai/z-image/turbo",
-         "arguments": {"prompt": "同一产品放在木质桌面，自然光，不要改包装文字", "ratio": "3:4", "count": 1}},
     ]}
-    payload = json.dumps({
-        "tool_calls": [
-            {"function": {"name": "ask_user", "arguments": json.dumps(ask, ensure_ascii=False)}},
-            {"function": {"name": "quote_plan", "arguments": json.dumps(quote, ensure_ascii=False)}},
-        ]
-    }, ensure_ascii=False)
-    assert count_tokens(payload) <= conversation_max_tokens()
+
+    def dump():
+        return json.dumps({
+            "tool_calls": [
+                {"function": {"name": "ask_user", "arguments": json.dumps(ask, ensure_ascii=False)}},
+                {"function": {"name": "quote_plan", "arguments": json.dumps(quote, ensure_ascii=False)}},
+            ]
+        }, ensure_ascii=False)
+
+    # CJK counts as one token. Pad until the legal args are about 14.9k tokens.
+    while count_tokens(dump()) < 14_900:
+        quote["steps"][0]["arguments"]["prompt"] += "景"
+    payload = dump()
+    return ask, quote, payload, count_tokens(payload)
+
+
+def test_chat_cap_fits_four_question_ask_user_plus_quote_plan():
+    _ask, _quote, _payload, tool_tokens = _largest_tool_payload()
+    assert 14_500 <= tool_tokens <= 15_500
+    assert tool_tokens <= conversation_max_tokens()
+
+
+async def test_large_tools_plus_reasoning_does_not_hit_length(ledger, monkeypatch):
+    """~14.9k tool args plus ~17k reasoning tokens still fit in the chat cap.
+
+    There is no separate reasoning budget. The fake model stops normally.
+    """
+    monkeypatch.delenv("COMFYART_LLM_USD_GATE", raising=False)
+    ask, quote, _payload, tool_tokens = _largest_tool_payload()
+    reasoning_tokens = 17_000
+    assert tool_tokens + reasoning_tokens <= conversation_max_tokens()
+    bodies = []
+
+    async def fake(session, method, url, *, headers, json_body=None, timeout=120):
+        bodies.append(json_body)
+        return {
+            "choices": [{
+                "finish_reason": "tool_calls",
+                "message": {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [
+                        {"id": "ask", "type": "function", "function": {
+                            "name": "ask_user", "arguments": json.dumps(ask, ensure_ascii=False)}},
+                        {"id": "quote", "type": "function", "function": {
+                            "name": "quote_plan", "arguments": json.dumps(quote, ensure_ascii=False)}},
+                    ],
+                },
+            }],
+            "usage": {
+                "prompt_tokens": 100,
+                "completion_tokens": tool_tokens + reasoning_tokens,
+                "completion_tokens_details": {"reasoning_tokens": reasoning_tokens},
+            },
+        }
+
+    provider = LocalLlmProvider(base_url=lambda: "https://llm.wavespeed.ai/v1")
+    provider._request_json = fake
+    data = await provider._llm_request(None, WAVESPEED, _user_body(), lambda _event: _async_none(), TurnHandle())
+    assert len(bodies) == 1
+    assert bodies[0]["max_tokens"] == 32768
+    assert "budget_tokens" not in json.dumps(bodies[0])
+    assert data["choices"][0]["finish_reason"] != "length"
+    usage = data["usage"]
+    assert usage["completion_tokens_details"]["reasoning_tokens"] == reasoning_tokens
+    assert usage["completion_tokens"] <= bodies[0]["max_tokens"]
 
 
 async def test_retry_cap_is_shared_and_logged(ledger, monkeypatch, caplog):

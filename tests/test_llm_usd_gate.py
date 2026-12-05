@@ -1344,19 +1344,19 @@ async def test_summary_retry_and_overflow_each_preflight(tmp_path, monkeypatch):
 
     async def once(session, method, url, *, headers, json_body=None, timeout=120):
         over_calls.append(json_body["max_tokens"])
-        if len(over_calls) == 1:
-            raise asyncio.TimeoutError()
-        return _usage(0, 1)
+        raise asyncio.TimeoutError()
 
     over_path = tmp_path / "retry-block.json"
     over = _provider(once, over_path, _zero_bound)
     token = provider_admin._llm_lock.set(_route())
     try:
-        await over._llm_request(None, URL, _text(max_tokens=25000), _emit, TurnHandle())
+        # 25000 is under the 32768 chat cap, so it is kept. The retry cannot reserve it again.
+        with pytest.raises(LlmBudgetBlocked) as blocked:
+            await over._llm_request(None, URL, _text(max_tokens=25000), _emit, TurnHandle())
     finally:
         provider_admin._llm_lock.reset(token)
-    from ComfyArt.bot.llm_call_guard import conversation_max_tokens
-    assert over_calls == [conversation_max_tokens(), conversation_max_tokens()]
+    assert blocked.value.code == "over_budget"
+    assert over_calls == [25000]
 
     overflow_calls = []
 
@@ -1390,14 +1390,14 @@ async def test_summary_retry_and_overflow_each_preflight(tmp_path, monkeypatch):
     blocked_fit = _provider(overflow_once, blocked_path, _zero_bound)
     token = provider_admin._llm_lock.set(_route())
     try:
-        with pytest.raises(LlmHttpError):
+        with pytest.raises(LlmBudgetBlocked):
             await blocked_fit._llm_request_fit(
                 None, URL, _text(max_tokens=25000), _emit, TurnHandle(),
                 model="deepseek-flash", window=1_000_000, refit=lambda messages, new_window: messages)
     finally:
         provider_admin._llm_lock.reset(token)
-    from ComfyArt.bot.llm_call_guard import conversation_max_tokens as chat_cap
-    assert blocked_calls == [chat_cap(), chat_cap()]
+    # 25000 is under the chat cap, so it is kept. A second reservation does not fit the $0.05 scope.
+    assert blocked_calls == [25000]
 
 
 async def test_ordinary_mcp_function_tools_are_not_unbounded_tools(tmp_path):

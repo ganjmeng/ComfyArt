@@ -18,9 +18,10 @@ _log = logging.getLogger("comfyart.llm_call_guard")
 # Single config for every chat POST. Call sites read this dict (via the
 # helpers below) and do not write the numbers themselves. DeepSeek reasoning
 # counts toward chat_max_tokens; it is not a second budget.
-# chat_max_tokens fits a 4-question ask_user (12 options each) plus quote_plan.
+# chat_max_tokens fits a 4-question ask_user (12 options, ~14.9k tokens) plus
+# quote_plan, and still has room for DeepSeek reasoning (~17k) inside the same cap.
 LLM_CALL_CONFIG = {
-    "chat_max_tokens": 16_384,
+    "chat_max_tokens": 32_768,
     "summary_max_tokens": 1_024,
     "route_max_tokens": 2_048,
     "max_attempts": 3,
