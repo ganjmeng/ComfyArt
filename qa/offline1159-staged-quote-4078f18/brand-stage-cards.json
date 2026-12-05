@@ -1,0 +1,81 @@
+{
+  "revision": "4078f1821b635170fcb46fbcfe44adfbf1c04c78",
+  "stages": [
+    {
+      "stage": 1,
+      "submits_before_Start": 0,
+      "card_text": "确认费用\n\n这次生成 1 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n总价\n1 积分\n取消\n继续生成",
+      "quote_spec": {
+        "lines": [
+          {
+            "text": "生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+            "price": "1 积分",
+            "source": "quote"
+          }
+        ],
+        "total": "1 积分",
+        "total_label": "总价"
+      },
+      "Start_status": 202
+    },
+    {
+      "stage": 2,
+      "submits_before_Start": 1,
+      "card_text": "确认费用\n\n这次生成 3 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n生成图像 · Auto · GPT Image 2.6 Flare（海报/带字）\n1 积分\n总价\n3 积分\n取消\n继续生成",
+      "quote_spec": {
+        "lines": [
+          {
+            "text": "生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+            "price": "1 积分",
+            "source": "quote"
+          },
+          {
+            "text": "生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+            "price": "1 积分",
+            "source": "quote"
+          },
+          {
+            "text": "生成图像 · Auto · GPT Image 2.6 Flare（海报/带字）",
+            "price": "1 积分",
+            "source": "quote"
+          }
+        ],
+        "total": "3 积分",
+        "total_label": "总价"
+      },
+      "Start_status": 202
+    },
+    {
+      "stage": 3,
+      "submits_before_Start": 4,
+      "card_text": "确认费用\n\n这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n总价\n4 积分\n取消\n继续生成",
+      "quote_spec": {
+        "lines": [
+          {
+            "text": "生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+            "price": "1 积分",
+            "source": "quote"
+          },
+          {
+            "text": "生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+            "price": "1 积分",
+            "source": "quote"
+          },
+          {
+            "text": "生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+            "price": "1 积分",
+            "source": "quote"
+          },
+          {
+            "text": "生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+            "price": "1 积分",
+            "source": "quote"
+          }
+        ],
+        "total": "4 积分",
+        "total_label": "总价"
+      },
+      "Start_status": 202
+    }
+  ]
+}
