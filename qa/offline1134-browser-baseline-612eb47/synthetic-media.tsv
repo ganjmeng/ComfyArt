@@ -1,0 +1,5 @@
+test	84de8f33	612eb47	observation
+tests/test_e2e_regression_644.py::test_thumbnail_upgrade_skill_regression[zh-light]	pass	pass	Passed all existing assertions with the synthetic media route enabled
+tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-en-dark]	pass	pass	Passed all existing assertions with the synthetic media route enabled
+tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[en-dark]	pass	pass	Passed all existing assertions with the synthetic media route enabled
+tests/test_e2e_skill_modal_541.py::test_example_stage_contain_no_crop[yingzao-True]	pass	pass	Passed all existing assertions with the synthetic media route enabled

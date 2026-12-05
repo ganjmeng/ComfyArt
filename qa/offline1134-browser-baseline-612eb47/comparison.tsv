@@ -1,0 +1,17 @@
+test	84de8f33	612eb47	observation
+tests/test_e2e_regression_644.py::test_thumbnail_upgrade_skill_regression[zh-light]	failure	failure	No loaded thumbnail img; first media src is 494/wash/videos/thumbnail.mp4
+tests/test_e2e_regression_644.py::test_thumbnail_upgrade_skill_regression[en-dark]	failure	failure	No loaded thumbnail img; first media src is 494/wash/videos/thumbnail.mp4
+tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-zh-light]	failure	failure	Motion template video currentTime is 0
+tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-en-light]	failure	failure	Motion template video currentTime is 0
+tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-zh-dark]	failure	failure	Motion template video currentTime is 0
+tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-en-dark]	failure	failure	Motion template video currentTime is 0
+tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[zh-light]	failure	failure	style-transfer placeholder count is 1
+tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[zh-dark]	failure	failure	style-transfer placeholder count is 1
+tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[en-light]	failure	failure	style-transfer placeholder count is 1
+tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[en-dark]	failure	failure	style-transfer placeholder count is 1
+tests/test_e2e_skill_modal_541.py::test_example_stage_contain_no_crop[yingzao-True]	failure	failure	Yíngzào stage image has no naturalWidth; 60000 ms timeout
+tests/test_skill_e2e_940_geometry.py::test_fullapp_940_cross_question_ink_and_native_thumb[en]	failure	failure	348.84375 <= (347 + 1) failed
+tests/test_e2e_skill_paused_continue_709.py::test_budget_exhausted_plain_reason_primary_continue_keeps_images	error	error	file:// setup navigation ERR_BLOCKED_BY_ADMINISTRATOR
+tests/test_e2e_skill_paused_continue_709.py::test_stuck_plain_reason_and_primary_continue_resumes_same_run	error	error	file:// setup navigation ERR_BLOCKED_BY_ADMINISTRATOR
+tests/test_e2e_skill_paused_continue_709.py::test_stuck_timeout_shows_still_generating_copy_without_continue	error	error	file:// setup navigation ERR_BLOCKED_BY_ADMINISTRATOR
+tests/test_e2e_skill_paused_continue_709.py::test_hard_cap_unified_title_plain_body_primary_continue	error	error	file:// setup navigation ERR_BLOCKED_BY_ADMINISTRATOR
