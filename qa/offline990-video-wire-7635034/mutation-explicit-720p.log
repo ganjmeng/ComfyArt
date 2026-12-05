@@ -1,0 +1,27 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______ test_agent_and_canvas_defaults_quote_and_submit_the_model_default _______
+
+seed = {'status': 'completed', 'submits': [('bytedance/seedance-2.0/image-to-video', {'image': 'https://x/a.png', 'aspect_ratio': '16:9', 'duration': 5, 'prompt': 'p'})], 'polls': 0, 'uploads': 0, ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8bb96e4a70>
+
+    async def test_agent_and_canvas_defaults_quote_and_submit_the_model_default(seed, monkeypatch):
+        # no resolution clicked: agent sends videoResolution('', resolutions, defaults.resolution), the canvas the written-back
+        # chip value (same function), and a job without one is priced at what WaveSpeed runs: the schema default, 720p
+        seed["prices"][SEED] = per_tier
+        monkeypatch.setattr(wavespeed, "confirm_usd", lambda: 100.0)
+        for res in ("720p", "1K", None):
+            job = {**JOB, **({"resolution": res} if res else {})}
+            await wavespeed.submit(job)
+            assert seed["quotes"][-1]["input"]["resolution"] == "720p"
+            sent = seed["submits"][-1][1]
+            # If no tier was requested, an omitted wire field uses the schema default verified below.
+            if res is not None or "resolution" in sent:
+>               assert sent["resolution"] == "720p"
+                       ^^^^^^^^^^^^^^^^^^
+E               KeyError: 'resolution'
+
+tests/test_video_quote_tier.py:138: KeyError
+=========================== short test summary info ============================
+FAILED tests/test_video_quote_tier.py::test_agent_and_canvas_defaults_quote_and_submit_the_model_default
+1 failed in 0.53s

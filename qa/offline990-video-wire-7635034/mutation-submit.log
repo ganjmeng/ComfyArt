@@ -1,0 +1,34 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______________ test_quote_tier_equals_submitted_tier[1080p-1080p] ______________
+
+seed = {'status': 'completed', 'submits': [('bytedance/seedance-2.0/image-to-video', {'image': 'https://x/a.png', 'resolution': '1080p', 'prompt': 'p'})], 'polls': 0, 'uploads': 0, ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fdcbbae62d0>
+res = '1080p', tier = '1080p'
+
+    @pytest.mark.parametrize("res,tier", [("1K", "720p"), ("768p", "720p"), ("480p", "480p"), ("1080p", "1080p")])
+    async def test_quote_tier_equals_submitted_tier(seed, monkeypatch, res, tier):
+        seed["prices"][SEED] = per_tier
+        job = {**JOB, "resolution": res, "duration": 7, "ratio": "9:16"}
+        expected = {"resolution": tier, "duration": 10, "aspect_ratio": "9:16"}
+        price, src = await wavespeed.quote(SEED, job)
+        quote = seed["quotes"][-1]
+        assert src == "quote" and quote["model_id"] == SEED
+        assert {key: value for key, value in quote["input"].items() if key in expected} == expected
+        assert price == pytest.approx(TABLE[tier] * 10)
+        monkeypatch.setattr(wavespeed, "confirm_usd", lambda: 100.0)
+        await wavespeed.submit(job)
+        model, sent = seed["submits"][-1]
+        assert model == SEED
+>       assert {key: value for key, value in sent.items() if key in expected} == expected
+E       AssertionError: assert {'resolution': '1080p'} == {'resolution'...atio': '9:16'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Right contains 2 more items:
+E         {'aspect_ratio': '9:16', 'duration': 10}
+E         Use -v to get more diff
+
+tests/test_video_quote_tier.py:64: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_video_quote_tier.py::test_quote_tier_equals_submitted_tier[1080p-1080p]
+1 failed in 0.44s
