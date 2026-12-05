@@ -611,14 +611,49 @@ async def test_expensive_music_reuses_confirmation(ws):
     assert ws["submits"][0][1] == {"prompt": "epic", "music_length_ms": 30000}
 
 
-async def test_3d_single_and_multiview(ws):
-    img = _input_png()
-    task = await wavespeed.submit({"feature": "image_to_3d", "image": img})
-    await wavespeed.submit({"feature": "image_to_3d", "model": "tripo3d/h3.1/multiview-to-3d", "images": [img, _input_png("b.png")]})
+MULTIVIEW_3D = "tripo3d/h3.1/multiview-to-3d"
+VIEW_NAMES = ("front", "left", "back", "right")
+
+
+def _assert_multiview_uploads(images, uploads, expected_views):
+    assert [uploads.get(url) for url in images] == expected_views, (
+        "3D POST must reference the front, left, back and right views in order"
+    )
+
+
+@pytest.mark.parametrize("duplicate_view", [False, True], ids=["distinct-views", "duplicate-back-view"])
+async def test_3d_single_and_multiview(ws, monkeypatch, duplicate_view):
+    # Each source has different pixels so that missing or substituted views cannot pass as correct.
+    expected_views = [_png(width, 8) for width in (8, 9, 10, 11)]
+    sources = [
+        _input_file(f"{view}.png", data) for view, data in zip(VIEW_NAMES, expected_views, strict=True)
+    ]
+    if duplicate_view:
+        build_payload = wavespeed.build_payload
+
+        async def duplicate_back(session, schema, inputs, model):
+            payload = await build_payload(session, schema, inputs, model)
+            if model == MULTIVIEW_3D:
+                # Keep all four uploads and positions, but reuse the front for the back.
+                payload["images"][2] = payload["images"][0]
+            return payload
+
+        monkeypatch.setattr(wavespeed, "build_payload", duplicate_back)
+
+    task = await wavespeed.submit({"feature": "image_to_3d", "image": sources[0]})
+    multiview_task = await wavespeed.submit({"feature": "image_to_3d", "model": MULTIVIEW_3D, "images": sources})
     (m1, p1), (m2, p2) = ws["submits"]
     assert m1 == "wavespeed-ai/trellis-2/image-to-3d" and set(p1) == {"image"}
-    assert m2 == "tripo3d/h3.1/multiview-to-3d" and len(p2["images"]) == 2
+    assert ws["upload_bodies"][p1["image"]] == expected_views[0]
+    assert m2 == MULTIVIEW_3D and set(p2) == {"images"} and len(p2["images"]) == 4
     assert (await wavespeed.poll(task))[f"ws:{task}"]["status"]["completed"] is True
+    assert (await wavespeed.poll(multiview_task))[f"ws:{multiview_task}"]["status"]["completed"] is True
+    if duplicate_view:
+        assert p2["images"][2] == p2["images"][0]
+        with pytest.raises(AssertionError, match="3D POST must reference"):
+            _assert_multiview_uploads(p2["images"], ws["upload_bodies"], expected_views)
+    else:
+        _assert_multiview_uploads(p2["images"], ws["upload_bodies"], expected_views)
 
 
 async def test_transcribe_route(ws, bot_client, fresh_user_dir):

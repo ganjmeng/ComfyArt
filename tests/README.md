@@ -32,3 +32,5 @@ The storyboard flow in `test_storyboard_flow.py` uses clips whose first and last
 The four-image product packaging browser test compares the quoted model with the model received on the mock server's submit route, matched by prompt. The alternate-route case changes one HTTP path and keeps the payload and mock images the same. Its quote-to-submit assertion detects the changed model even though the four results still reach the canvas.
 
 The clothing swap browser tests match each URL in the provider POST to the bytes of the original person or garment file. Reversing only the outgoing references keeps the composer order, model, output geometry and single canvas result intact. The provider reference assertion detects the swapped roles.
+
+The WaveSpeed 3D test matches the four multiview POST references to distinct front, left, back and right fixture files by uploaded bytes. A second case reuses the front URL in the back slot while preserving all uploads, the route, the four-element request and task completion. The same assertion detects the missing back view.
