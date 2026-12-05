@@ -9,7 +9,10 @@ from concurrent.futures import ThreadPoolExecutor
 import os
 import shutil
 import subprocess
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 
 import pytest
 
@@ -25,7 +28,7 @@ SHOT = os.environ.get("SHOT_DIR")
 
 
 @pytest.fixture(scope="module")
-def page(tmp_path_factory):
+def bundle(tmp_path_factory):
     d = tmp_path_factory.mktemp("paused709")
     subprocess.run([str(ROOT / "node_modules/.bin/rolldown"), "-c", "tests/js/runstop/rolldown.config.mjs"], cwd=ROOT,
                    check=True, capture_output=True, env={**os.environ, "OUT": str(d / "app.js")})
@@ -33,13 +36,27 @@ def page(tmp_path_factory):
     (d / "index.html").write_text(f"<!doctype html><meta charset=utf-8><style>{css}</style><div id=root></div>"
         "<script>window.WebSocket = class { constructor() {} send() {} close() {} addEventListener() {} }</script>"
         "<script src=app.js></script>")
+    handler = partial(SimpleHTTPRequestHandler, directory=str(d))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+@pytest.fixture(scope="module")
+def page(bundle):
     with pw.sync_playwright() as p:
         try:
             b = p.chromium.launch()
         except Exception as e:  # browsers not installed
             pytest.skip(f"no chromium: {e}")
         pg = b.new_page(viewport={"width": 412, "height": 360}, device_scale_factor=2)
-        pg.goto((d / "index.html").as_uri())
+        pg.route("**/*", lambda route: route.continue_() if route.request.url.startswith(f"{bundle}/") else route.abort())
+        pg.goto(f"{bundle}/index.html")
         pg.wait_for_function("window.__ready === true")
         yield pg
         b.close()
