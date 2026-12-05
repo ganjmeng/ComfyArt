@@ -1018,14 +1018,26 @@ def _fail_sentence(charge: str, lang: str) -> str:
 
 
 def _approved_image_row(run, args: dict, model_args: dict | None, chat_id: str, units: int) -> dict | None:
+    if not run.confirmed_image_rows:
+        return None
     key, raw_key = _quote_call_keys("generate_image", args, model_args, chat_id)
-    for row in run.confirmed_image_rows or []:
+    for row in run.confirmed_image_rows:
         if (tuple(row.get("key") or ()) == key
                 or (raw_key is not None and tuple(row.get("raw_key") or ()) == raw_key)):
             remaining = row.get("remaining")
             if type(remaining) is int and remaining >= units:
                 return row
     return None
+
+
+def _image_attempt_key(run, args: dict, model_args: dict | None, chat_id: str) -> str:
+    approved = _approved_image_row(run, args, model_args, chat_id, 0)
+    if approved is None:
+        return _frame_fingerprint(args)
+    tool, model, arguments = approved["key"]
+    fields = json.loads(arguments)
+    fields.pop("count", None)  # A change in quantity does not make a failed frame a new frame.
+    return "quoted:" + json.dumps(canon_key(tool, fields, model), ensure_ascii=False)
 
 
 def quote_resubmit_block(run, args: dict, lang: str, *, model_args: dict | None = None,
@@ -1040,7 +1052,10 @@ def quote_resubmit_block(run, args: dict, lang: str, *, model_args: dict | None 
     key, count = confirmed_quote_budget(run)
     row = run.quote_submit_charge.get(key or _UNQUOTED_ATTEMPTS) or {}
     frames = row.get("frames") or {}
-    frame_charge = frames.get(_frame_fingerprint(args if frame_args is None else frame_args))
+    quoted_args = args if frame_args is None else frame_args
+    frame_charge = frames.get(_image_attempt_key(run, quoted_args, model_args, chat_id))
+    # Keep older checkpoints fail-closed when they only saved the broad frame identity.
+    frame_charge = frame_charge or frames.get(_frame_fingerprint(quoted_args))
     if frame_charge:
         return _fail_sentence(frame_charge, lang)
     if not count:
@@ -1074,7 +1089,7 @@ def reserve_image_attempt(run, args: dict, frame_args: dict, model_args: dict | 
             line["remaining"] -= units
         run.count_table_sent[key] = run.count_table_sent.get(key, 0) + units
     row = _charge_book(run, key or _UNQUOTED_ATTEMPTS)
-    row["frames"][_frame_fingerprint(frame_args)] = "pending"
+    row["frames"][_image_attempt_key(run, frame_args, model_args, chat_id)] = "pending"
     if is_single(args.get("skill"), args.get("preset")):
         run.single_image_gens += 1
         row["single_image"] = True
@@ -1157,13 +1172,14 @@ def _book_submit_failure(text: str, charge: str, args: dict | None) -> None:
         feature=str((args or {}).get("skill") or ""), possibly_billed=possibly)
 
 
-def note_submit_outcome(run, args: dict | None, text: str) -> str | None:
+def note_submit_outcome(run, args: dict, text: str, *, model_args: dict | None = None,
+                        chat_id: str = "") -> str | None:
     """Remember a noTaskId / timeout / 5xx so the next generate_image is not sent again."""
     if run is None:
         return None
     key, _ = confirmed_quote_budget(run)
     row = _charge_book(run, key or _UNQUOTED_ATTEMPTS)
-    fingerprint = _frame_fingerprint(args)
+    fingerprint = _image_attempt_key(run, args, model_args, chat_id)
     charge = _submit_charge(text)
     if charge is None:
         data = _payload_of(text) or {}
@@ -2810,7 +2826,8 @@ class LocalLlmProvider(AgentProvider):
         except _NET_ERRORS as e:
             result_text = f"[error] {type(e).__name__}: {e}"
             tool_failed = True
-        submit_charge = (note_submit_outcome(run, item.get("quote_args", args), result_text)
+        submit_charge = (note_submit_outcome(run, item.get("quote_args", args), result_text,
+                                             model_args=item.get("model_args"), chat_id=turn.chat_id)
                          if name == "generate_image" else None)
         # #706: quote-only / model refusal / empty generate_image — say why, do not look like a submit.
         user_notice = ""
