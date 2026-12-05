@@ -142,42 +142,79 @@ def test_instructions_are_one_round_zero_preselect_and_one_hero():
         assert banned not in low, banned
 
 
+def _marked_table(instr: str, name: str) -> list[tuple[str, str]]:
+    body = re.search(rf"{name}\n(.*?)\nEND_{name}", instr, re.S)
+    assert body, name
+    rows = []
+    for line in body.group(1).splitlines():
+        role, value = [part.strip() for part in line.split("|", 1)]
+        rows.append((role, value))
+    return rows
+
+
+def _question_rules(instr: str) -> str:
+    body = re.search(r"BEGIN_QUESTION_RULES\n(.*?)\nEND_QUESTION_RULES", instr, re.S)
+    assert body, "question rules missing"
+    return body.group(1)
+
+
 def test_turn1_card_template_is_four_structural_questions():
-    """The skill text states the card shape. It does not freeze stems or the brief's modules."""
+    """Option constants live only in the structural tables. Question rules cite those tables."""
     instr = _instructions()
     low = instr.lower()
+    rules = _question_rules(instr)
+    rules_low = rules.lower()
     assert "exactly 4 questions" in low
     assert "questions[]" in low
     assert "allow_other true on every question" in low
     assert "nothing is preselected" in low
     assert "recommended" in low
     assert "do not write the option labels into the question prompt text" in low
-    assert low.count("multi_select false") == 3
-    assert low.count("multi_select true") == 1
-    assert "question 2 is interface information modules, multi-select, the only multi-select" in low
-    assert "question 1 is phosphor color, single-select" in low
-    assert "question 3 is image count, single-select" in low
-    assert "question 4 is aspect ratio, single-select" in low
+    assert rules_low.count("multi_select false") == 3
+    assert rules_low.count("multi_select true") == 1
+    assert "question 2 is interface information modules, multi-select, the only multi-select" in rules_low
+    assert "question 1 is phosphor color, single-select" in rules_low
+    assert "question 3 is image count, single-select" in rules_low
+    assert "question 4 is aspect ratio, single-select" in rules_low
+    assert "PALETTE_TABLE" in rules and "COUNT_TABLE" in rules and "RATIO_TABLE" in rules
+    assert "do not list 5 palettes as options" in rules_low
+    assert "do not copy palette names into this question rule" in rules_low
+    assert "do not copy those count labels into this question rule" in rules_low
+    assert "do not copy those ratios into this question rule" in rules_low
 
-    color = re.search(r"lists only these 3 built-in names: ([^.]+)\.", instr).group(1)
-    for name in ("经典", "极客01", "复古01"):
-        assert name in color, name
-    for name in ("粉黛", "极客02", "复古02", "游戏01", "游戏02"):
-        assert name not in color, name
-        assert name in instr, name
-    assert "自定义 2–5 色" in instr
-    assert "do not list 5 palettes as options" in low
+    palette = _marked_table(instr, "PALETTE_TABLE")
+    palette_options = [value for role, value in palette if role == "option"]
+    palette_placeholder = [value for role, value in palette if role == "placeholder"]
+    assert palette_options == ["经典", "极客01", "复古01"]
+    assert palette[:3] == [("option", name) for name in palette_options]
+    assert palette_placeholder == ["粉黛", "极客02", "复古02", "游戏01", "游戏02", "自定义 2–5 色"]
+    palette_names = palette_options + palette_placeholder
+    outside_palette = re.sub(r"PALETTE_TABLE\n.*?\nEND_PALETTE_TABLE", "", instr, count=1, flags=re.S)
+    for name in palette_names:
+        assert instr.count(name) == 1, name
+        assert name not in outside_palette, name
+        assert name not in rules, name
 
-    options = re.findall(r"Its options are exactly ([^.]+)\.", instr)
-    assert len(options) == 2
-    count, ratio = options
+    counts = _marked_table(instr, "COUNT_TABLE")
+    assert [value for role, value in counts if role == "option"] == ["1 张主视觉", "3 张一套", "5 张一套"]
+    outside_counts = re.sub(r"COUNT_TABLE\n.*?\nEND_COUNT_TABLE", "", instr, count=1, flags=re.S)
     for label in ("1 张主视觉", "3 张一套", "5 张一套"):
-        assert label in count, label
-    for label in ("3:4", "4:3", "9:16", "16:9"):
-        assert label in ratio, label
-    assert "1:1" not in ratio and "21:9" not in ratio
-    assert "do not add 1:1 or 21:9 as their own options" in low
-    assert "1:1 and 21:9 appear only as examples" in low
+        assert instr.count(label) == 1, label
+        assert label not in outside_counts, label
+        assert label not in rules, label
+
+    ratios = _marked_table(instr, "RATIO_TABLE")
+    ratio_options = [value for role, value in ratios if role.startswith("option")]
+    ratio_placeholder = [value for role, value in ratios if role == "placeholder"]
+    assert ratio_options == ["3:4", "4:3", "9:16", "16:9"]
+    assert [value for role, value in ratios if role == "option default"] == ["4:3"]
+    assert ratio_placeholder == ["1:1", "21:9"]
+    assert "1:1" not in ratio_options and "21:9" not in ratio_options
+    outside_ratios = re.sub(r"RATIO_TABLE\n.*?\nEND_RATIO_TABLE", "", instr, count=1, flags=re.S)
+    for token in ("3:4", "4:3", "9:16", "16:9", "1:1", "21:9"):
+        assert instr.count(token) == 1, token
+        assert token not in outside_ratios, token
+        assert token not in rules, token
 
     for banned in (
         "PULSE-84", "PULSE", "波形", "音序器", "示波", "振荡", "ADSR",
