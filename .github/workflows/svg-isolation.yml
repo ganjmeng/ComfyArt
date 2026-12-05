@@ -1,0 +1,48 @@
+name: SVG worker isolation
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/svg-isolation.yml
+      - api/svg_*.py
+      - api/thumbs.py
+      - api/wavespeed.py
+      - requirements.txt
+      - requirements-test.txt
+      - tests/conftest.py
+      - tests/fixtures/svg826/**
+      - tests/test_svg_826.py
+      - tests/test_thumbs.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  strict-svg:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    env:
+      COMFYART_SKIP_NODE_TESTS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-test.txt
+      - name: Install runtime and test requirements
+        run: python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: Verify production isolation and fail-closed behavior
+        run: |
+          uname -r
+          python -m pytest -q --tb=short \
+            tests/test_svg_826.py::test_isolation_failure_does_not_parse_or_render \
+            tests/test_svg_826.py::test_isolated_path_preview_requires_real_net_and_file_sandbox \
+            tests/test_svg_826.py::test_download_saves_svg_and_png_and_rejects_script \
+            tests/test_svg_826.py::test_thumb_rejects_script_and_download_keeps_safe_failure \
+            tests/test_thumbs.py::test_svg_thumb_is_a_png_and_unreadable_files_are_not_found
