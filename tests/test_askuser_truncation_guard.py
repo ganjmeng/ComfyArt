@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+import pathlib
 
 import pytest
 
@@ -174,9 +175,9 @@ def test_recovery_retry_sentence_is_only_for_parsed_specs(monkeypatch):
     assert "same turn" not in bot_asks.ask_user_recovery_text(parsed=False)
 
 
-def test_empty_ledger_worst_case_has_no_builtin_overrun(ledger):
+def test_cold_ledger_worst_case_uses_the_measured_overrun_floor(ledger):
     cap = conversation_max_tokens()
-    assert guard.worst_case_usd(cap) == round(cap * FLASH_OUTPUT_USD_PER_MILLION / 1_000_000, 6)
+    assert guard.worst_case_usd(cap) == round(cap * guard._OVERRUN_FLOOR * FLASH_OUTPUT_USD_PER_MILLION / 1_000_000, 6)
 
 
 async def test_unterminated_tool_args_stop_without_retry_or_ask_user(ledger, store, monkeypatch, caplog):
@@ -185,7 +186,7 @@ async def test_unterminated_tool_args_stop_without_retry_or_ask_user(ledger, sto
     blob = _blob()
     assert blob not in truncated_text("zh")
     cap = conversation_max_tokens()
-    assert guard.worst_case_usd(cap) == round(cap * FLASH_OUTPUT_USD_PER_MILLION / 1_000_000, 6)
+    assert guard.worst_case_usd(cap) == round(cap * guard._OVERRUN_FLOOR * FLASH_OUTPUT_USD_PER_MILLION / 1_000_000, 6)
     http = _Http([_tool_message(_unterminated(blob))], execute_tools=False)
     provider = _provider(monkeypatch, http)
     result, events = await _send(provider)
@@ -320,3 +321,63 @@ async def test_completion_over_max_tokens_is_logged_and_booked(ledger, store, mo
     assert "exceeded requested max_tokens" in caplog.text
     assert str(COMPLETION_TOKENS) in caplog.text
     assert "booking the returned amount" in caplog.text
+
+
+def _body_with_prompt_tokens(tokens: int) -> dict:
+    return {
+        "model": "m",
+        "max_tokens": conversation_max_tokens(),
+        "messages": [{"role": "user", "content": "word " * (tokens * 4 // 5 + 1)}],
+    }
+
+
+def test_record_unknown_prices_the_prompt_and_covers_the_runaway_bill(ledger):
+    """Unknown calls use prompt + cap x the overrun factor, not output-at-cap alone."""
+    cap = conversation_max_tokens()
+    cap_only = round(cap * FLASH_OUTPUT_USD_PER_MILLION / 1_000_000, 6)
+    row = guard.record_unknown(
+        "http://127.0.0.1:9/v1/chat/completions", _body_with_prompt_tokens(58_760), "timeout")
+    assert row["worst_case_usd"] >= ACTUAL_USD
+    assert row["worst_case_usd"] > cap_only
+    prompt_tokens = 30_000
+    sized = guard.record_unknown(
+        "http://127.0.0.1:9/v1/chat/completions", _body_with_prompt_tokens(prompt_tokens), "timeout")
+    floor = (prompt_tokens * 0.8 * FLASH_INPUT_USD_PER_MILLION
+             + cap * guard._OVERRUN_FLOOR * FLASH_OUTPUT_USD_PER_MILLION) / 1_000_000
+    assert sized["worst_case_usd"] >= floor
+    small = guard.record_unknown(
+        "http://127.0.0.1:9/v1/chat/completions", _body_with_prompt_tokens(1_000), "timeout")
+    assert sized["worst_case_usd"] > small["worst_case_usd"]
+
+
+_PLAN_FIXTURE = json.loads(
+    (pathlib.Path(__file__).resolve().parent / "askuser_fixtures" / "runaway_update_plan_response.json").read_text())
+_PLAN_SENTENCE = _PLAN_FIXTURE["_meta"]["repeat_sentence"]
+_PLAN_USAGE = _PLAN_FIXTURE["_meta"]["usage"]
+
+
+async def test_update_plan_unterminated_args_do_not_retry_or_store_the_blob(ledger, store, monkeypatch):
+    """A non-ask_user tool with unterminated arguments takes the same truncation path."""
+    http = _Http([json.loads(json.dumps(_PLAN_FIXTURE["response"]))], execute_tools=False)
+    provider = _provider(monkeypatch, http)
+    result, events = await _send(provider)
+    assert len(http.chat) == 1
+    assert http.tools == []
+    assert not any(event.t == "tool_use" for event in events)
+    assert result.error == truncated_text("zh")
+    assert result.run is not None
+    assert result.run["stop"]["sub"] == "output_truncated"
+    state = store.get_run(result.run["run_id"])["state"]
+    flat = _flat(state)
+    assert flat.count(_PLAN_SENTENCE) <= 3
+    arguments = [
+        (call.get("function") or {}).get("arguments")
+        for message in state["messages_compact"]
+        for call in (message.get("tool_calls") or [])
+    ]
+    assert arguments == [TRUNCATED_TOOL_ARGUMENTS]
+    row = guard.calls()[-1]
+    assert row["completion_tokens"] == _PLAN_USAGE["completion_tokens"]
+    assert row["prompt_tokens"] == _PLAN_USAGE["prompt_tokens"]
+    assert row["cost_usd"] == pytest.approx(_PLAN_USAGE["cost"])
+    assert row["worst_case_usd"] >= ACTUAL_USD

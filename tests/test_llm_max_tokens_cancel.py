@@ -553,7 +553,7 @@ async def test_agent_loop_length_reaches_the_ledger(ledger, monkeypatch):
     assert result.run["stop"]["sub"] == "output_truncated"
     assert result.run["stop"]["code"] == "error:output_truncated"
     assert len(bodies) == 1
-    cap_amount = worst_case_usd(bodies[0]["max_tokens"])
+    cap_amount = worst_case_usd(bodies[0]["max_tokens"], guard.prompt_tokens_of(bodies[0]))
     row = guard.calls()[-1]
     assert row["status"] == "unknown"
     assert row["possibly_billed"] is True

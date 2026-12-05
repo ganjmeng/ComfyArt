@@ -221,13 +221,19 @@ def _as_float(value: Any) -> Optional[float]:
     return float(value)
 
 
+# Smallest whole ratio at which a completion has come back above the request
+# (five tokens returned for every four asked for). Ledger rows can only raise it.
+_OVERRUN_FLOOR = 5 / 4
+
+
 def _observed_overrun_factor(extra_completion: Optional[int] = None, extra_cap: Optional[int] = None) -> float:
     """Largest completion/max_tokens ratio seen when completion exceeded the request.
 
-    1 until an overrun is recorded. The ratio comes from the ledger (and from
-    the call being priced, which is not stored yet). No fixed multiplier.
+    Starts at the measured floor, not 1: a cold ledger has not yet recorded a
+    ratio, and the provider is not assumed to stop at max_tokens. A later row,
+    or the call being priced, can only raise the factor. No dollar amount.
     """
-    factor = 1.0
+    factor = _OVERRUN_FLOOR
     for row in calls():
         if not isinstance(row, dict):
             continue
@@ -243,10 +249,10 @@ def _observed_overrun_factor(extra_completion: Optional[int] = None, extra_cap: 
 def worst_case_usd(max_tokens: int, prompt_tokens: int = 0, *, completion_tokens: Optional[int] = None) -> float:
     """Prompt-token cost plus output-at-cap cost times the observed overrun factor.
 
-    The factor is 1 until a completion comes back above the requested cap.
-    The provider is not assumed to stop at ``max_tokens``: a completion that
-    already exceeded the request becomes the output base, and the same ratio
-    scales it. Never zero for a positive cap.
+    The factor is the measured floor until a completion comes back above the
+    requested cap, and a recorded overrun can only raise it. A completion that
+    already exceeded the request is priced at least at that size times the same
+    ratio. Never zero for a positive cap.
     """
     cap = max(0, int(max_tokens))
     prompt = max(0, int(prompt_tokens or 0))
@@ -447,9 +453,55 @@ def record_response(url: str, body: Any, data: Any) -> dict:
     })
 
 
+def _message_text(value: Any) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        parts = []
+        for item in value:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict):
+                text = item.get("text") if isinstance(item.get("text"), str) else item.get("content")
+                if isinstance(text, str):
+                    parts.append(text)
+        return "\n".join(parts)
+    return ""
+
+
+def prompt_tokens_of(body: Any) -> int:
+    """Prompt tokens implied by a chat body when the supplier sent no usage.
+
+    Same character rule as the chat window counter: CJK is one token, other
+    text is four characters per token. The 0.8 slack in the runaway check is
+    room for this estimate to land a little under a hand count.
+    """
+    if not isinstance(body, dict):
+        return 0
+    from .local_llm import count_tokens
+    total = 0
+    for message in body.get("messages") or []:
+        if not isinstance(message, dict):
+            continue
+        total += count_tokens(_message_text(message.get("content")))
+        for call in message.get("tool_calls") or []:
+            if not isinstance(call, dict):
+                continue
+            function = call.get("function") if isinstance(call.get("function"), dict) else {}
+            raw = function.get("arguments") if isinstance(function, dict) else call.get("arguments")
+            if isinstance(raw, str):
+                total += count_tokens(raw)
+    return total
+
+
 def record_unknown(url: str, body: Any, reason: str) -> dict:
-    """Timeout, cancel, or a body with no usage. Amount is the output-cap worst case, not $0."""
+    """Timeout, cancel, or a body with no usage. Amount is the output-cap worst case, not $0.
+
+    The provider did not return a prompt count. The estimate still prices the
+    prompt that was sent, plus the cap times the observed overrun factor.
+    """
     cap = _max_tokens_of(body)
+    prompt = prompt_tokens_of(body)
     return _append({
         "model": _model_of(body),
         "host": _host(url),
@@ -461,7 +513,7 @@ def record_unknown(url: str, body: Any, reason: str) -> dict:
         "reasoning_tokens": None,
         "cost_usd": None,
         "cost_source": None,
-        "worst_case_usd": worst_case_usd(cap),
+        "worst_case_usd": worst_case_usd(cap, prompt),
         "note": "未知、可能已计费",
         "reason": reason,
     })
