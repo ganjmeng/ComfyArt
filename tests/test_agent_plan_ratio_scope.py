@@ -160,7 +160,7 @@ _FIRST_FRAME_EN = (
 
 
 @pytest.mark.parametrize("sid", U2_U6)
-@pytest.mark.parametrize("text", (_FIRST_FRAME_EN, "第一帧用 3:2"))
+@pytest.mark.parametrize("text", (_FIRST_FRAME_EN, "第一帧用 3:2", "首帧用 3:2", "首图 3:2"))
 def test_first_frame_binding_keeps_the_model_ratio(sid, text):
     hint = run_hint(sid, text)
     assert "only for that frame" in hint
@@ -173,13 +173,39 @@ def test_first_frame_binding_keeps_the_model_ratio(sid, text):
     )
 
 
+_WHOLE_LINE_LABELS = ("3:4 竖版", "3:4｜竖版", "画幅：3:4 竖版")
+
+
 @pytest.mark.parametrize("sid", GENERIC)
-def test_space_separated_card_label_portrait_overrides_model(sid):
+@pytest.mark.parametrize("text", _WHOLE_LINE_LABELS)
+def test_whole_line_card_label_portrait_overrides_model(sid, text):
     out = apply_generate(
-        {"skill": sid, "prompt": "frame", "ratio": "9:16"}, sid, user_text="3:4 竖版",
+        {"skill": sid, "prompt": "frame", "ratio": "9:16"}, sid, user_text=text,
     )
     assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
     assert (out["width"], out["height"]) == (OUTPUTS[sid].get("ratio_pixels") or AGENT_PLAN_RATIO_PIXELS)["3:4"]
+
+
+@pytest.mark.parametrize("sid", GENERIC)
+def test_ratio_inside_a_sentence_does_not_override_the_model(sid):
+    out = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": "9:16"},
+        sid, user_text="做一张 3:4 竖版的图",
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (
+        (OUTPUTS[sid].get("ratio_pixels") or AGENT_PLAN_RATIO_PIXELS)["9:16"] + ("9:16",)
+    )
+
+
+@pytest.mark.parametrize("sid", GENERIC)
+def test_duration_card_label_is_enforced(sid):
+    out = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": "9:16"},
+        sid, user_text="4:5 · 约8秒",
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (
+        (OUTPUTS[sid].get("ratio_pixels") or AGENT_PLAN_RATIO_PIXELS)["4:5"] + ("4:5",)
+    )
 
 
 @pytest.mark.parametrize("sid", SINGLE_IMAGE)
@@ -207,6 +233,15 @@ def test_u4_single_image_agent_plan_matches_main_contracts(sid):
 
     hint = run_hint(sid, "我要 B站 16:9 横版封面" if sid == "cover-design-director" else "Use 16:9 widescreen")
     assert "ratio=16:9" in hint
+    # Narrowed U4: a bare "16:9" in a sentence does not override the model's 4:5.
+    asked = "请按 16:9 出图"
+    asked_hint = run_hint(sid, asked)
+    assert "every image" in asked_hint
+    assert "one specific image only" not in asked_hint
+    kept = apply_generate(
+        {"skill": sid, "prompt": "one image", "ratio": "4:5"}, sid, user_text=asked,
+    )
+    assert (kept["width"], kept["height"], kept["ratio"]) == (1638, 2048, "4:5")
 
     if sid == "style-transfer":
         import io
@@ -389,6 +424,32 @@ def test_u2_u6_cover_skills_once_registered_as_agent_plan(sid, monkeypatch):
         {"skill": sid, "prompt": "frame"}, sid, user_text=vertical + "\n3:4",
     )
     assert (chosen["width"], chosen["height"], chosen["ratio"]) == (1536, 2048, "3:4")
+
+
+@pytest.mark.parametrize("sid", ["animated-poster", "motion-poster-generator"])
+@pytest.mark.parametrize("text", _WHOLE_LINE_LABELS)
+def test_pr_skills_whole_line_label_is_3_4(sid, text, monkeypatch):
+    """#1140 animated-poster and #1126 motion-poster, once registered as agent_plan."""
+    outputs = dict(OUTPUTS)
+    outputs[sid] = _as_agent_plan(sid)
+    monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
+    out = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": "9:16"}, sid, user_text=text,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
+
+
+def test_motion_poster_duration_label_is_4_5(monkeypatch):
+    """#1126: ``4:5 · 约8秒`` stays a label and is enforced."""
+    sid = "motion-poster-generator"
+    outputs = dict(OUTPUTS)
+    outputs[sid] = _as_agent_plan(sid)
+    monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
+    out = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": "9:16"},
+        sid, user_text="4:5 · 约8秒",
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (1638, 2048, "4:5")
 
 
 def test_u6_direction_word_does_not_preselect_the_first_card():

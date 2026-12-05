@@ -983,7 +983,7 @@ _CARD_LABEL_RE = re.compile(r"\s*[·・•]")
 # A ratio sitting next to one of these is bound to that frame only.
 # "一张" is not a frame binding; "第N张" / "第一张" / "first image" are.
 _FRAME_BIND_RE = re.compile(
-    r"首屏|第\s*\d+\s*[张帧]|第\s*[一二三四五六七八九十两]+\s*[张帧]"
+    r"首屏|首帧|首图|第\s*\d+\s*[张帧]|第\s*[一二三四五六七八九十两]+\s*[张帧]"
     r"|(?<![A-Za-z])hero(?![A-Za-z])"
     r"|(?<![A-Za-z])first\s+(?:image|frame)(?![A-Za-z])"
     r"|(?<![A-Za-z])frame\s+\d+\b",
@@ -991,10 +991,11 @@ _FRAME_BIND_RE = re.compile(
 )
 # Wide enough for "The first frame is a 3:2", not the later "every later frame".
 _FRAME_BIND_WINDOW = 24
-# A card label may separate the ratio with a middle dot or with a space
-# and a direction word: "3:4 · 竖版" or "3:4 竖版". The ratio is at the
-# start of that label, not mid-sentence.
-_LABEL_DIRECTION_RE = re.compile(r"^\s+(?:横版|竖版|方图|正方形)")
+# A whole-line card label: optional short header (画幅：), the ratio, a
+# separator, a direction word, then the end of the line. A ratio inside a
+# sentence ("做一张 3:4 竖版的图") is not a label.
+_LABEL_HEADER_RE = re.compile(r"\s*\S{1,16}\s*[:：]\s*")
+_LABEL_TAIL_RE = re.compile(r"(?:\s+|[·・•｜|]\s*)(?:横版|竖版|方图|正方形)\s*")
 
 
 def is_generic_agent_plan(sid: str) -> bool:
@@ -1081,13 +1082,24 @@ def _clause_bounds(text: str, start: int, end: int) -> tuple[int, int]:
 
 
 def _ratio_is_label(text: str, start: int, end: int) -> bool:
-    """A first-card option: middle-dot label, or a ratio that opens the clause."""
+    """A first-card option, not a ratio written inside a sentence.
+
+    ``4:5 · 约8秒`` stays a label (middle dot, then a duration or other note).
+    A direction-word label must be the whole line: optional ``画幅：`` header,
+    the ratio, a separator (space, ·, ｜, |), then 横版/竖版/方图, then the
+    line ends.
+    """
     if _CARD_LABEL_RE.match(text[end:end + 8]):
         return True
-    left, _right = _clause_bounds(text, start, end)
-    if text[left:start].strip():
+    line_start = text.rfind("\n", 0, start) + 1
+    line_end = text.find("\n", end)
+    if line_end < 0:
+        line_end = len(text)
+    before = text[line_start:start]
+    after = text[end:line_end]
+    if before.strip() and not _LABEL_HEADER_RE.fullmatch(before):
         return False
-    return bool(_LABEL_DIRECTION_RE.match(text[end:end + 8]))
+    return _LABEL_TAIL_RE.fullmatch(after) is not None
 
 
 def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
