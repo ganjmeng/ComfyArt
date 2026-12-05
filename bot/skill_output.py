@@ -1056,11 +1056,10 @@ def _bound_to_frame(text: str, start: int, end: int) -> bool:
 def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, bool, bool]:
     """(picked, enforce, frame_only).
 
-    A first-card option label outranks a number in the brief, and the server
-    enforces it the same way as a scope word: a ratio the model passes cannot
-    replace it. A number written next to 首屏 / hero / 第N张 applies to that
-    frame only. Any other named ratio is enforced on every image. A direction
-    word (横版 / 竖版 / 方图) is not a pick.
+    The server enforces a ratio only for a first-card option label or a scope
+    word. A bare number stays in the hint: next to 首屏 / hero / 第N张 it is
+    that frame only, otherwise every image. The model’s in-table ratio is
+    kept either way. A direction word is not a pick.
     """
     table = _agent_plan_pixels(sid)
     text = own_user_text(user_text)
@@ -1076,7 +1075,7 @@ def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, boo
         return None, False, False
     scoped = bool(_SCOPE_RE.search(text))
     frame_only = (not from_label) and (not scoped) and _bound_to_frame(text, start, end)
-    return ratio, not frame_only, frame_only
+    return ratio, from_label or scoped, frame_only
 
 
 def follows_ref(name: object) -> bool:
@@ -1214,8 +1213,9 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         # A missing or out-of-table model ratio falls back to the named user ratio.
         named, enforce, _frame_only = agent_plan_named_ratio(sid, user_text)
         asked = str(args.get("ratio") or "").strip()
-        # A card label, a scope word, or a ratio that is not tied to one frame
-        # replaces whatever ratio the model passed. A frame-bound ratio does not.
+        # Only a card label or a scope word replaces the model's ratio.
+        # A number in the brief does not: the server cannot tell which frame it
+        # belongs to, so an in-table ratio from the model is kept.
         if enforce and named:
             picked = named
         elif asked in _frame_ratio_pixels(sid):

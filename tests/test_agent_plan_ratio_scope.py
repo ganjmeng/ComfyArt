@@ -230,7 +230,7 @@ def test_u6_direction_word_does_not_lock_before_the_card(sid):
 
 
 @pytest.mark.parametrize("sid", GENERIC)
-def test_first_card_label_overrides_an_in_table_model_ratio(sid):
+def test_u8_first_card_label_overrides_an_in_table_model_ratio(sid):
     text = "画幅：16:9 · 横版"
     out = apply_generate(
         {"skill": sid, "prompt": "frame", "ratio": "1:1"}, sid, user_text=text,
@@ -238,17 +238,13 @@ def test_first_card_label_overrides_an_in_table_model_ratio(sid):
     assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
 
 
-@pytest.mark.parametrize("sid", GENERIC)
-def test_unbound_16_9_overrides_model_1_1_and_hint_is_not_frame_only(sid):
-    text = "我要 16:9"
-    hint = run_hint(sid, text)
+@pytest.mark.parametrize("sid", SINGLE_IMAGE)
+def test_u9_unbound_16_9_hint_says_every_image_without_forcing_output(sid):
+    hint = run_hint(sid, "我要 16:9")
     assert "one specific image only" not in hint
+    assert "other images" not in hint
     assert "ratio=16:9" in hint
     assert "every image" in hint
-    out = apply_generate(
-        {"skill": sid, "prompt": "frame", "ratio": "1:1"}, sid, user_text=text,
-    )
-    assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
 
 
 @pytest.mark.parametrize("sid", GENERIC)
@@ -265,8 +261,8 @@ def _model_ratio_for_hold(sid: str) -> str:
 
 
 @pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
-def test_hold_card_label_and_plain_16_9_beat_the_model_ratio(sid):
-    """The 13 USER_RATIOS agent_plan skills: a card label and an unbound 16:9 win."""
+def test_u8_card_label_beats_the_model_ratio_for_user_ratio_skills(sid):
+    """A labeled card answer is enforced. A bare 16:9 is not."""
     other = _model_ratio_for_hold(sid)
     card = apply_generate(
         {"skill": sid, "prompt": "frame", "ratio": other},
@@ -278,10 +274,14 @@ def test_hold_card_label_and_plain_16_9_beat_the_model_ratio(sid):
         {"skill": sid, "prompt": "frame", "ratio": other},
         sid, user_text="做一张图，16:9",
     )
-    assert (plain["width"], plain["height"], plain["ratio"]) == _fallback_pixels(sid, "16:9") + ("16:9",)
-    hint = run_hint(sid, "我要 16:9")
-    assert "one specific image only" not in hint
-    assert "every image" in hint
+    assert (plain["width"], plain["height"], plain["ratio"]) == (
+        _frame_pixels(sid, other) + (other,)
+    )
+
+
+def _frame_pixels(sid: str, ratio: str) -> tuple[int, int]:
+    table = OUTPUTS[sid].get("ratio_pixels") or AGENT_PLAN_RATIO_PIXELS
+    return table[ratio]
 
 
 @pytest.mark.parametrize("sid", U2_U6)
