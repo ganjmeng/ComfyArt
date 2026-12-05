@@ -1,0 +1,18 @@
+QA live effect — PR #1134 tip 96d3fae4ef481f048eee1b1e72e306db2fbfee60
+merged onto main 89c843fd1a138e227135c8ba7578196ba26aa631 (throwaway, never pushed).
+sim commit 07fb7c2c83bbfb66035b0ca31e66a15a5ab544f1  tree e1028435fb75a7772df167f5f2ceb9818054b141
+When: 2026-12-05 13:35–13:41 Asia/Shanghai.
+
+Locked brief (same as Lovart #42 / RA e1f0cf2d): AURA·K 16:9 PPT visual request.
+Chat: WaveSpeed deepseek/deepseek-v4.1-flash-1017. Image path: generate_image skill=ppt-visual, no named model (Auto → GPT Image 2.6 Flare).
+
+Quote (verified in run state before confirm): one step, generate_image count=1, ratio=3:4, skill=ppt-visual, no model arg. Card: 「产品主视觉定调（3:4 产品主视觉） · Auto · GPT Image 2.6 Flare」9 credits ($0.09).
+Prompt in the plan: product only, no text, no logo, no watermark, no layout frame, no slide chrome.
+
+Output: 1 file, 1664×2224 (~3:4, reduced 104:139), not 1536×2048. No typography.
+
+Lovart gold (e1f0cf2d originals/turn2-01.png): 1536×2048 exact 3:4, standing vertical acoustic column, eye-level, empty navy margin, no type.
+
+Verdict vs Lovart (Lovart governs): FAIL on layout / angle / crop and on exact pixels. PASS on count (1) and type (product still, no text). Ratio is approximately 3:4 but not the contracted 1536×2048.
+
+Costs (this run only): LLM $0.03078 (8 calls, max $0.00625/step); image $0.09; wallet 4.316390 → 4.198182, delta $0.118208. No noTaskId, no re-submit, no HTTP 400, no step > $0.12.

@@ -1,0 +1,18 @@
+{
+  "pr": 1134,
+  "tip": "96d3fae4ef481f048eee1b1e72e306db2fbfee60",
+  "main": "89c843fd1a138e227135c8ba7578196ba26aa631",
+  "sim_commit": "07fb7c2c83bbfb66035b0ca31e66a15a5ab544f1",
+  "sim_tree": "e1028435fb75a7772df167f5f2ceb9818054b141",
+  "lovart_ref": "e1f0cf2d",
+  "verdict": "FAIL",
+  "dimensions": {
+    "count": {"ours": 1, "lovart": 1, "pass": true},
+    "type": {"ours": "product hero, no typography", "lovart": "product hero, no typography", "pass": true},
+    "ratio": {"ours": "1664x2224 ~3:4 (104:139)", "lovart": "1536x2048 exact 3:4", "pass": false},
+    "layout_angle_crop": {"pass": false, "note": "Lovart is a standing vertical column, eye-level, large empty navy field; ours is a compact floating desktop speaker at a 45-degree three-quarter angle."}
+  },
+  "cost_usd": {"llm": 0.03078, "image": 0.09, "wallet_delta": 0.118208, "max_llm_step": 0.006253},
+  "noTaskId": false,
+  "resubmit": false
+}
