@@ -1,0 +1,354 @@
+{
+  "runtime": "test ACP subprocesses with real local HTTP and SQLite; prices and browser responses are mocked",
+  "actual_usd": 0,
+  "scenarios": [
+    {
+      "provider": "deepseek-harness",
+      "scenario": "ask_cancel",
+      "rpc_http_statuses": [
+        403,
+        200,
+        200,
+        200,
+        200
+      ],
+      "quote_and_run_asks": [
+        "run_approval",
+        "run_approval"
+      ],
+      "relay_commands": [],
+      "run_statuses": [
+        "done",
+        "done"
+      ],
+      "leases_released": true,
+      "usage": [
+        [],
+        []
+      ]
+    },
+    {
+      "provider": "deepseek-harness",
+      "scenario": "ask_run",
+      "rpc_http_statuses": [
+        403,
+        200,
+        200,
+        200,
+        200
+      ],
+      "quote_and_run_asks": [
+        "run_approval",
+        "plan_quote"
+      ],
+      "relay_commands": [
+        "generate_image"
+      ],
+      "run_statuses": [
+        "done"
+      ],
+      "leases_released": true,
+      "usage": [
+        [
+          {
+            "status": "unknown",
+            "amount_usd": null
+          }
+        ]
+      ]
+    },
+    {
+      "provider": "deepseek-harness",
+      "scenario": "parallel_cap",
+      "rpc_http_statuses": [
+        403,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "quote_and_run_asks": [
+        "plan_quote"
+      ],
+      "relay_commands": [
+        "generate_image"
+      ],
+      "run_statuses": [
+        "error"
+      ],
+      "leases_released": true,
+      "usage": [
+        [
+          {
+            "status": "done",
+            "amount_usd": 0.03
+          }
+        ]
+      ]
+    },
+    {
+      "provider": "deepseek-harness",
+      "scenario": "retry",
+      "rpc_http_statuses": [
+        403,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "quote_and_run_asks": [
+        "plan_quote",
+        "plan_quote"
+      ],
+      "relay_commands": [
+        "generate_image",
+        "generate_image"
+      ],
+      "run_statuses": [
+        "done"
+      ],
+      "leases_released": true,
+      "usage": [
+        [
+          {
+            "status": "unknown",
+            "amount_usd": null
+          },
+          {
+            "status": "done",
+            "amount_usd": 0.03
+          }
+        ]
+      ]
+    },
+    {
+      "provider": "deepseek-harness",
+      "scenario": "stop_quote",
+      "rpc_http_statuses": [
+        403,
+        200,
+        200,
+        200,
+        403
+      ],
+      "quote_and_run_asks": [
+        "plan_quote"
+      ],
+      "relay_commands": [],
+      "run_statuses": [
+        "aborted"
+      ],
+      "leases_released": true,
+      "usage": [
+        []
+      ]
+    },
+    {
+      "provider": "deepseek-harness",
+      "scenario": "stop_receipt",
+      "rpc_http_statuses": [
+        403,
+        200,
+        200,
+        200,
+        403
+      ],
+      "quote_and_run_asks": [
+        "plan_quote"
+      ],
+      "relay_commands": [
+        "generate_image"
+      ],
+      "run_statuses": [
+        "aborted"
+      ],
+      "leases_released": true,
+      "usage": [
+        [
+          {
+            "status": "unknown",
+            "amount_usd": null
+          }
+        ]
+      ]
+    },
+    {
+      "provider": "hermes",
+      "scenario": "ask_cancel",
+      "rpc_http_statuses": [
+        403,
+        200,
+        200,
+        200,
+        200
+      ],
+      "quote_and_run_asks": [
+        "run_approval",
+        "run_approval"
+      ],
+      "relay_commands": [],
+      "run_statuses": [
+        "done",
+        "done"
+      ],
+      "leases_released": true,
+      "usage": [
+        [],
+        []
+      ]
+    },
+    {
+      "provider": "hermes",
+      "scenario": "ask_run",
+      "rpc_http_statuses": [
+        403,
+        200,
+        200,
+        200,
+        200
+      ],
+      "quote_and_run_asks": [
+        "run_approval",
+        "plan_quote"
+      ],
+      "relay_commands": [
+        "generate_image"
+      ],
+      "run_statuses": [
+        "done"
+      ],
+      "leases_released": true,
+      "usage": [
+        [
+          {
+            "status": "unknown",
+            "amount_usd": null
+          }
+        ]
+      ]
+    },
+    {
+      "provider": "hermes",
+      "scenario": "parallel_cap",
+      "rpc_http_statuses": [
+        403,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "quote_and_run_asks": [
+        "plan_quote"
+      ],
+      "relay_commands": [
+        "generate_image"
+      ],
+      "run_statuses": [
+        "error"
+      ],
+      "leases_released": true,
+      "usage": [
+        [
+          {
+            "status": "done",
+            "amount_usd": 0.03
+          }
+        ]
+      ]
+    },
+    {
+      "provider": "hermes",
+      "scenario": "retry",
+      "rpc_http_statuses": [
+        403,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "quote_and_run_asks": [
+        "plan_quote",
+        "plan_quote"
+      ],
+      "relay_commands": [
+        "generate_image",
+        "generate_image"
+      ],
+      "run_statuses": [
+        "done"
+      ],
+      "leases_released": true,
+      "usage": [
+        [
+          {
+            "status": "unknown",
+            "amount_usd": null
+          },
+          {
+            "status": "done",
+            "amount_usd": 0.03
+          }
+        ]
+      ]
+    },
+    {
+      "provider": "hermes",
+      "scenario": "stop_quote",
+      "rpc_http_statuses": [
+        403,
+        200,
+        200,
+        200,
+        403
+      ],
+      "quote_and_run_asks": [
+        "plan_quote"
+      ],
+      "relay_commands": [],
+      "run_statuses": [
+        "aborted"
+      ],
+      "leases_released": true,
+      "usage": [
+        []
+      ]
+    },
+    {
+      "provider": "hermes",
+      "scenario": "stop_receipt",
+      "rpc_http_statuses": [
+        403,
+        200,
+        200,
+        200,
+        403
+      ],
+      "quote_and_run_asks": [
+        "plan_quote"
+      ],
+      "relay_commands": [
+        "generate_image"
+      ],
+      "run_statuses": [
+        "aborted"
+      ],
+      "leases_released": true,
+      "usage": [
+        [
+          {
+            "status": "unknown",
+            "amount_usd": null
+          }
+        ]
+      ]
+    }
+  ]
+}

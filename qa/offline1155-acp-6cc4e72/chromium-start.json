@@ -1,0 +1,11 @@
+{
+  "tested_sha": "6cc4e72c18b309c7239ad3bd392d7e3c12d7ec5e",
+  "browser": "Chromium shared UI renderer with actual ACP-driven ask payload",
+  "model": "Hermes subprocess mock",
+  "request_selection": [
+    "start"
+  ],
+  "http_status": 202,
+  "commands_before_start": 0,
+  "actual_usd": 0
+}
