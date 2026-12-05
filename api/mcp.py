@@ -143,13 +143,22 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     private_wait = not external and name == "wait_generation" and reserved == {"_approved_receipt"}
     if reserved and (image_run is not None or not (private_image or private_animation or private_wait)):
         return {"content": [{"type": "text", "text": "[tool error] Invalid approval parameters."}], "isError": True}
+    if private_animation:
+        source = arguments["_approved_source"]
+        if (not isinstance(source, dict) or source.get("kind") != "image"
+                or not all(isinstance(source.get(key), str) and source[key] for key in ("shape_id", "asset_id", "src"))
+                or source["shape_id"] != arguments.get("id")):
+            return {"content": [{"type": "text", "text": "[tool error] Invalid approved animation source."}], "isError": True}
+    if private_image or private_animation:
+        output = "image" if private_image else "animation"
+        approval = arguments[f"_approved_{output}"]
+        model = approval.get("model") if isinstance(approval, dict) else None
+        amount = approval.get("max_usd") if isinstance(approval, dict) else None
+        if not isinstance(model, str) or not model or type(amount) not in (int, float) or not math.isfinite(amount) or amount < 0:
+            return {"content": [{"type": "text", "text": f"[tool error] Invalid {output} approval."}], "isError": True}
     if private_image:
         arguments = dict(arguments)
-        image_approval = arguments.pop("_approved_image")
-        model = image_approval.get("model") if isinstance(image_approval, dict) else None
-        amount = image_approval.get("max_usd") if isinstance(image_approval, dict) else None
-        if not isinstance(model, str) or not model or type(amount) not in (int, float) or not math.isfinite(amount) or amount < 0:
-            return {"content": [{"type": "text", "text": "[tool error] Invalid image approval."}], "isError": True}
+        arguments.pop("_approved_image")
     managed_image = image_run is not None and name == "generate_image"
     raw_arguments = dict(arguments) if managed_image else arguments
     chat_id = paid_guard.resolve_guard_chat_id()
@@ -157,9 +166,10 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
         paid_guard.ensure_noturn(chat_id)
     turn_guard = paid_guard.TURNS.get(chat_id)
 
-    def record_result(args: dict, payload) -> None:
-        if chat_id and (image_run is None or paid_guard.TURNS.get(chat_id) is turn_guard):
-            paid_guard.after_call(chat_id, name, args, payload, True)
+    def record_result(args: dict, payload, *, approved_dependency: bool = False) -> None:
+        if chat_id and ((image_run is None and not approved_dependency)
+                        or paid_guard.TURNS.get(chat_id) is turn_guard):
+            paid_guard.after_call(chat_id, name, args, payload, True, approved_dependency=approved_dependency)
 
     # #142/#238/#730: guard every tool call when we have a chat or no-turn bucket.
     arguments, staged_result = _multi_angle_preflight(name, arguments, chat_id)
@@ -169,14 +179,15 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     try:
         handler = _handler_inner(spec)
 
-        def check_guard(prepared: dict) -> None:
-            refused = paid_guard.before_call(chat_id, name, prepared, external=external) if chat_id else None
+        def check_guard(prepared: dict, *, approved_dependency: bool = False) -> None:
+            refused = paid_guard.before_call(chat_id, name, prepared, external=external,
+                                             approved_dependency=approved_dependency) if chat_id else None
             if refused:
                 raise paid_guard.PaidRefused(refused)
 
-        async def invoke(prepared: dict, **kwargs) -> dict:
+        async def invoke(prepared: dict, *, approved_dependency: bool = False, **kwargs) -> dict:
             payload = await handler(prepared, **kwargs)
-            record_result(prepared, payload)
+            record_result(prepared, payload, approved_dependency=approved_dependency)
             return payload
 
         if managed_image:
@@ -196,7 +207,7 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
         elif image_run is not None and name == "animate_image":
             payload = await image_run.animate(arguments, invoke, before_admission=check_guard)
         else:
-            check_guard(arguments)
+            check_guard(arguments, approved_dependency=private_animation)
             if private_image:
                 model_token = APPROVED_IMAGE_MODEL.set(model)
                 price_token = APPROVED_IMAGE_MAX_USD.set(amount)
@@ -206,7 +217,7 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
                     APPROVED_IMAGE_MAX_USD.reset(price_token)
                     APPROVED_IMAGE_MODEL.reset(model_token)
             elif private_animation:
-                payload = await invoke(arguments, approval_checked=True)
+                payload = await invoke(arguments, approval_checked=True, approved_dependency=True)
             elif image_run is not None and name == "wait_generation":
                 payload = await image_run.wait_generation(arguments, invoke)
             else:

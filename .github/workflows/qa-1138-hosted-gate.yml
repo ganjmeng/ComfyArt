@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  GATE_SOURCE: b6f655bbef1293eaa87778a9ea948daf983251b9
+  GATE_SOURCE: 10c5982ad49ca82bfb79cec63b6170cabb57865c
 
 jobs:
   gate:
@@ -48,7 +48,7 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright
         run: |
           test "$(git rev-parse HEAD)" = "$GATE_SOURCE"
-          test "$(git rev-parse HEAD^{tree})" = 1e7d9d3d4d6b6054a2e710d65df181529914b84e
+          test "$(git rev-parse HEAD^{tree})" = c5b2ab98dafb90afd1c9afa153f9b6d96638c04e
           test "$(git rev-parse HEAD:dist)" = dc70599da7de4e04cb7d4ec7e0a0f554edace14c
           mkdir -p "$RUNNER_TEMP/qa" "$RUNNER_TEMP/gate-home" "$RUNNER_TEMP/gate-evidence"
           git worktree add --detach "$RUNNER_TEMP/qa/ComfyArt" "$GATE_SOURCE"

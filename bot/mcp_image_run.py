@@ -348,13 +348,15 @@ class McpImageRun:
             if execution is None:
                 return self._refuse()
             approved_row, row, placed = execution
+            if placed is None:
+                return self._refuse()
             previous = run.paid.get(approved_row, {})
             replay = _replay(previous, self.lang, video=True)
             if replay is not None:
                 return replay
             if previous:
                 return self._refuse()
-            before_admission(args)
+            before_admission(args, approved_dependency=True)
             live = await self._price(self._steps([{"tool": name, "arguments": args}]))
             if (live is None or len(live.lines) != 1 or not row["model"]
                     or live.lines[0].routed_model != row["model"] or live.lines[0].unpriced):
@@ -383,7 +385,7 @@ class McpImageRun:
                     dispatched = {**args, "_approved_source": placed,
                                   "_approved_animation": {"model": row["model"], "max_usd": price}}
                     try:
-                        result = await dispatch(dispatched, approval_checked=True)
+                        result = await dispatch(dispatched, approval_checked=True, approved_dependency=True)
                     except Exception:
                         result = _uncertain(self.lang, video=True)
                 uncertain = bool(result.get("possibly_billed") or result.get("status") == "unknown")
