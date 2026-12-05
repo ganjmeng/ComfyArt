@@ -1,0 +1,5 @@
+Control checkout 682fb1cab6c60e28424a52cf54c3eb99606a315a
+test_gate_dependency_fallback_retains_owned_directory_and_clears_partial_links
+assert os.path.samestat(os.fstat(original), destination.stat())
+Original inode 302649 (link count 0); replacement inode 302627 (link count 2)
+1 failed in 0.26s (expected control)

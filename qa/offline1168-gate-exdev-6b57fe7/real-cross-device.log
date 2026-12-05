@@ -1,0 +1,5 @@
+source st_dev=26, destination st_dev=27
+original cp -al exit=1; linker diagnostic=Invalid cross-device link
+node_modules: hard links unavailable, copying dependencies
+candidate copy exit=0; destination inode retained; relative symlink/executable worked: rolldown fixture OK
+same-device candidate retained inode-identical hard link with no copy fallback
