@@ -18,7 +18,6 @@ Covered:
 """
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 
 import pytest
@@ -225,8 +224,8 @@ async def test_fullapp_logo_agent_plan_submits_one_2k_square(app_url, mock_ws, l
             assert base_refs and args.get("refs") == base_refs, (base_refs, args)
             ((submitted_model, submitted_body),) = mock_ws["submits"]
             assert submitted_model == price_request["model_id"]
-            assert submitted_body["images"] == [str(mock_ws["url"].with_path("/cdn/up.png"))]
-            assert mock_ws["uploads"] == [hashlib.sha256(logo.read_bytes()).hexdigest()]
+            assert submitted_body["images"] == list(mock_ws["uploads"])
+            assert [upload["data"] for upload in mock_ws["uploads"].values()] == [logo.read_bytes()]
             assert "Cast bronze" in submitted_body["prompt"]
             if wrong_submit_geometry:
                 assert_provider_canvas(submitted_body, 1024, 1024)
@@ -292,8 +291,8 @@ async def test_fullapp_character_approved_expression_sheet_is_2048x1152(app_url,
             assert model == price_request["model_id"]
             assert_provider_canvas(submitted, 2048, 1152)
             assert "expression and pose sheet" in submitted["prompt"].lower()
-            assert submitted["images"] == [str(mock_ws["url"].with_path("/cdn/up.png"))]
-            assert mock_ws["uploads"] == [hashlib.sha256(ref.read_bytes()).hexdigest()]
+            assert submitted["images"] == list(mock_ws["uploads"])
+            assert [upload["data"] for upload in mock_ws["uploads"].values()] == [ref.read_bytes()]
 
             (result,) = state["wait"]["results"]
             (generated_id,) = result["shapes"]
@@ -414,8 +413,8 @@ async def test_fullapp_meta_ads_asks_for_direction_after_one_board(app_url, mock
             ((model, submitted),) = mock_ws["submits"]
             assert model == price_request["model_id"]
             assert_provider_canvas(submitted, 2048, 1152)
-            assert submitted["images"] == [str(mock_ws["url"].with_path("/cdn/up.png"))]
-            assert mock_ws["uploads"] == [hashlib.sha256(SUBJECT.read_bytes()).hexdigest()]
+            assert submitted["images"] == list(mock_ws["uploads"])
+            assert [upload["data"] for upload in mock_ws["uploads"].values()] == [SUBJECT.read_bytes()]
             (result,) = state["wait"]["results"]
             (generated_id,) = result["shapes"]
             (placed,) = [shape for shape in await _canvas_images(state["chat"]) if shape["id"] == generated_id]

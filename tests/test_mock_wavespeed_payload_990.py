@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 from pathlib import Path
 
@@ -30,6 +31,23 @@ async def _download_size(session, result):
     response.raise_for_status()
     with Image.open(io.BytesIO(await response.read())) as image:
         return image.size
+
+
+async def test_concurrent_uploads_have_distinct_urls_and_keep_their_bytes(mock_ws):
+    upload_url = mock_ws["url"].with_path("/api/v3/media/upload/binary")
+    async with aiohttp.ClientSession() as session:
+        async def upload(data):
+            form = aiohttp.FormData()
+            form.add_field("file", data, filename="shared-name.png", content_type="image/png")
+            return (await _data(await session.post(upload_url, data=form)))["download_url"]
+
+        source_url, mask_url = await asyncio.gather(upload(SOURCE), upload(comment_edit.MASK))
+        assert source_url != mask_url
+        for url, data in [(source_url, SOURCE), (mask_url, comment_edit.MASK)]:
+            async with session.get(url) as response:
+                response.raise_for_status()
+                assert response.content_type == "image/png"
+                assert await response.read() == data
 
 
 async def test_request_echo_and_png_follow_each_post_even_when_downloaded_in_reverse(mock_ws):
