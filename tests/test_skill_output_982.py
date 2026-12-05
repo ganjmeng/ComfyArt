@@ -84,7 +84,7 @@ WIDE_16_9 = {
 # #1129: restaurant-website left this table for a single 16:9 agent_plan hero.
 # #1137: interior-architectural-visualization left this table for a single 16:9 agent_plan hero.
 # #1123: premium-website left this table for a plaza agent_plan path.
-# #1133: ppt-visual left this table for one 3:4 product hero (产品主视觉定调).
+# #1133: ppt-visual left this table for one 16:9 presentation cover.
 WIDE_16_9_SINGLE = {"banner-design-director"}
 PORTRAIT_3_4 = {"yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
