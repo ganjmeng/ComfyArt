@@ -382,8 +382,8 @@ async def test_confirmed_count_is_one_quote_and_n_frames(n):
     # The plan argument stays N. units_of caps one generate_image line at 4,
     # which is not this skill rewriting 3 or 5 down to the row's images=1.
     assert quoted["count"] == n
-    assert q.lines[0].units == min(4, n)
-    assert q.total == round(0.04 * min(4, n), 4)
+    assert q.lines[0].units == n
+    assert q.total == round(0.04 * n, 4)
 
     frames = []
     for i in range(n):
@@ -397,6 +397,57 @@ async def test_confirmed_count_is_one_quote_and_n_frames(n):
     for frame in frames:
         assert frame["count"] == 1
         assert (frame["width"], frame["height"], frame["ratio"]) == (2048, 1536, "4:3")
+
+
+async def test_count_above_ceiling_is_not_quoted():
+    """A typed 8 is above the COUNT_TABLE max of 5, so it is not billed."""
+    async def _pricer(_model: str, _params: dict):
+        return 0.04
+
+    async def _models(_kind: str):
+        return [("openai/gpt-image-2.6-flare/edit", 0.04)]
+
+    q = await pq.build_quote(
+        [{
+            "tool": "generate_image",
+            "arguments": {"skill": SID, "prompt": "crt hero", "ratio": "4:3", "count": 8},
+        }],
+        "zh",
+        threshold=100.0,
+        pricer=_pricer,
+        models_for=_models,
+    )
+    assert q is not None
+    assert len(q.lines) == 1
+    assert q.lines[0].units == 0
+    assert q.lines[0].units <= 5
+    assert q.total == 0
+    assert "ceiling" in q.lines[0].text.lower()
+
+
+def test_other_skill_keeps_the_global_unit_cap():
+    assert pq.units_of("generate_image", {"skill": "banner-design-director", "count": 5}) == 4
+    assert pq.units_of("generate_image", {"skill": SID, "count": 5}) == 5
+    assert pq.units_of("generate_image", {"skill": SID, "count": 8}) == 0
+    assert pq.units_of("generate_image", {"skill": SID, "count": 3}) == 3
+
+
+def test_template_multi_counts_are_not_hardcoded_to_one_image():
+    """3 and 5 are not a hardcoded one-image ship. Choosing 1 is still one 4:3 frame."""
+    instr = _instructions()
+    assert "Ship one 1980s hard-pixel CRT hero:" not in instr
+    assert (
+        "Ship 1980s hard-pixel CRT hero frames, as many as the confirmed COUNT_TABLE answer "
+        "(one when count was left open): deep ink background, phosphor glow, scanlines, "
+        "and barrel distortion at the edges — not a flat modern dashboard and not a video."
+    ) in instr
+    assert "3 张一套" in instr and "5 张一套" in instr
+    assert "Ship one " not in instr
+    one = apply_generate(
+        {"skill": SID, "prompt": "crt hero", "ratio": "4:3", "count": 1},
+        SID,
+    )
+    assert (one["width"], one["height"], one["ratio"], one["count"]) == (2048, 1536, "4:3", 1)
 
 
 def test_unanswered_count_delivers_one_frame():

@@ -234,8 +234,30 @@ def feature_of_step(tool: str, args: dict) -> str:
     return _tool_features().get(tool, "")
 
 
+# Global per-generate_image billing cap. crt-interface may raise it only up to
+# the max option in its COUNT_TABLE. No other skill uses that exception.
+_GLOBAL_IMAGE_UNIT_CAP = 4
+_CRT_COUNT_TABLE_CEILING = 5  # max option in crt-interface COUNT_TABLE (1 / 3 / 5)
+
+
+def _count_table_ceiling(skill: object) -> int | None:
+    """Max billable frame count for a skill that declares a COUNT_TABLE.
+
+    None means the global cap of 4. Only crt-interface has that table.
+    """
+    from .skill_output import resolve
+    if resolve(str(skill or "")) != "crt-interface":
+        return None
+    return _CRT_COUNT_TABLE_CEILING
+
+
 def units_of(tool: str, args: dict) -> int:
-    """generate_image count is N runs (the page clamps it to 1..4). Everything else is one run."""
+    """generate_image count is N runs (the page clamps it to 1..4). Everything else is one run.
+
+    crt-interface only: when the confirmed count N is above 4 and at most the
+    COUNT_TABLE ceiling, the cap for that quote rises to N. A count above the
+    ceiling is not billable (0) so it is never quoted above that ceiling.
+    """
     if tool != "generate_image":
         return 1
     if _svg().requests_svg(args):
@@ -244,7 +266,13 @@ def units_of(tool: str, args: dict) -> int:
         n = int(args.get("count") or 1)
     except (TypeError, ValueError):
         n = 1
-    return min(4, max(1, n))
+    n = max(1, n)
+    ceiling = _count_table_ceiling((args or {}).get("skill"))
+    if ceiling is not None and n > _GLOBAL_IMAGE_UNIT_CAP:
+        if n > ceiling:
+            return 0
+        return n
+    return min(_GLOBAL_IMAGE_UNIT_CAP, n)
 
 
 def price_inputs(args: dict) -> dict:
@@ -551,6 +579,11 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
     tool, args, model = step["tool"], step["arguments"], step["model"]
     inputs = price_inputs(args)
     units = units_of(tool, args)
+    if tool == "generate_image" and units == 0:
+        # Above this skill's COUNT_TABLE ceiling. Do not price it, and do not
+        # fall through to the global cap (that would quote a smaller batch).
+        return _StepPrice(None, True, "", None, {"error": "count above COUNT_TABLE ceiling"},
+                          0, SOURCE_UNPRICED, "count_ceiling")
     feature = feature_of_step(tool, args)
     routed = _route(router, tool, args, position) if router is not None and not step.get("svg_blocked") else None
     choice = None
