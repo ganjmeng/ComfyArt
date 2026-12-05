@@ -1,0 +1,7 @@
+10c5982ad49ca82bfb79cec63b6170cabb57865c c5b2ab98dafb90afd1c9afa153f9b6d96638c04e Honor primary counts in confirmed dependent media packages
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88 
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers
