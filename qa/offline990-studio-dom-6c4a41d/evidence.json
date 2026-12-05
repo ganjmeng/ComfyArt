@@ -1,0 +1,53 @@
+{
+  "commit": "6c4a41dca075abc7e2dc17af99cbe92f08599a6a",
+  "test": "test_e2e_953_studio_quote.py::test_agent_quote_and_history_agree[generic-auto-en]",
+  "focused_result": "1 passed in 17.18s",
+  "browser": "Chromium, real Full App served via the local fixture",
+  "visible_model": "Auto \u00b7 GPT Image 2.6 Flare",
+  "negative_assertions": [
+    "missing visible quote line",
+    "missing visible chat history model pill"
+  ],
+  "approval_gate": {
+    "mock_POSTs_before_approval": 0,
+    "mock_POSTs_after_approval": 1,
+    "mock_POST_model": "openai/gpt-image-2.6-flare/text-to-image"
+  },
+  "real_provider_calls": 0,
+  "actual_spend_usd": 0,
+  "screenshots": {
+    "quote-region": {
+      "file": "generic-auto-en-quote-region.png",
+      "pixels": [
+        692,
+        214
+      ],
+      "sha256": "d0d7cc1ba03d023089efbd7909ef715aa8ad8f87bbe4c688748aedfd83472311"
+    },
+    "quote-line-hidden": {
+      "file": "generic-auto-en-quote-line-hidden.png",
+      "pixels": [
+        692,
+        214
+      ],
+      "sha256": "4b96267d73bd45cf5df13b2336c291a92712d6574f567ed4ebad5d93ccde980e"
+    },
+    "history-region": {
+      "file": "generic-auto-en-history-region.png",
+      "pixels": [
+        372,
+        24
+      ],
+      "sha256": "c60d91a36552cc11e86662ff660ded150e91827504f2b2706f552dafe2d7d024"
+    },
+    "history-pill-hidden": {
+      "file": "generic-auto-en-history-pill-hidden.png",
+      "pixels": [
+        372,
+        24
+      ],
+      "sha256": "c5133ec62dab29d2ae9f598a03d9e41678d430f49eb7ac0003cd5428f2b9192d"
+    }
+  },
+  "final_commit_agent_cases": "10 passed in 165.79s"
+}
