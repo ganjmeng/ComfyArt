@@ -273,8 +273,12 @@ def size_notice(requested: tuple[int, int] | None, provider: tuple[int, int] | N
         zh, en = _UNREAD
         return {"kind": "unread", "zh": zh, "en": en}
     got = (int(provider[0]), int(provider[1]))
-    if requested is not None and ratio_ok((int(requested[0]), int(requested[1])), got):
-        return None
+    if requested is not None:
+        req = (int(requested[0]), int(requested[1]))
+        # A same-ratio file that covers the lock has no notice. An edge shorter
+        # than the lock cannot be fitted without upscaling, so it is a notice.
+        if ratio_ok(req, got) and got[0] >= req[0] and got[1] >= req[1]:
+            return None
     w, h = got
     zh, en = _BELOW
     return {"kind": "size", "zh": zh.format(w=w, h=h), "en": en.format(w=w, h=h)}
@@ -316,16 +320,24 @@ def audit_file(data: bytes, requested: tuple[int, int], mode: str = "", *, save_
     out = reconcile_ratio(requested, got) if mode == RATIO_MODE else reconcile(requested, got)
     out["read_error"] = got is None
     if mode == RATIO_MODE and out.get("match") and got is not None:
-        try:
-            fitted, info = cover_crop_to_lock(data, int(requested[0]), int(requested[1]), save_format=save_format)
-        except CoverCropError:
-            # Would upscale, or the ratio is past the tolerance. Keep the raw file.
-            out["match"] = False
+        lock = (int(requested[0]), int(requested[1]))
+        if (int(got[0]), int(got[1])) == lock:
+            # Already the lock. Do not open or re-encode the file.
+            out["fitted"] = data
+            out["provider_output"] = {"width": lock[0], "height": lock[1]}
+            out["delivered"] = {"width": lock[0], "height": lock[1]}
+            out["crop_px"] = {"width": 0, "height": 0}
         else:
-            out["fitted"] = fitted
-            out["provider_output"] = dict(info["raw"])
-            out["delivered"] = dict(info["final"])
-            out["crop_px"] = dict(info["crop_px"])
+            try:
+                fitted, info = cover_crop_to_lock(data, lock[0], lock[1], save_format=save_format)
+            except CoverCropError:
+                # Would upscale, or the ratio is past the tolerance. Keep the raw file.
+                out["match"] = False
+            else:
+                out["fitted"] = fitted
+                out["provider_output"] = dict(info["raw"])
+                out["delivered"] = dict(info["final"])
+                out["crop_px"] = dict(info["crop_px"])
     # Exact pixels can differ while the #924 ratio rule still passes. That is not a user notice.
     notice = None if out["match"] else size_notice(requested, got, mode)
     out["notice"] = notice

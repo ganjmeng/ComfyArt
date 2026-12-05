@@ -190,6 +190,7 @@ async def test_qa5_main_bug_exact_lock_on_sunburst_fits_the_lock(ws, sunburst_ca
     assert out["provider_output"] == {"width": 1664, "height": 2224}
     assert out["delivered_size"] == {"width": 1536, "height": 2048}
     assert Image.open(io.BytesIO(_saved(out))).size == (1536, 2048)
+    assert "size_notice" not in out
     assert size_reject((1536, 2048), (1664, 2224)) == ""
     assert audit_file(body, (1536, 2048))["notice"] is None
 
@@ -216,7 +217,8 @@ async def test_ratio_mode_flag_ignored_for_non_sunburst_model(ws, sunburst_catal
     t2i = QWEN
     task, _p, out = await _locked(ws, t2i, "text_to_image", _png(1664, 2224))
     assert "size_mode" not in wavespeed._jobs[task]
-    assert out["size_check"]["mode"] == "exact" and out["size_check"]["match"] is False
+    assert out["size_check"] == {"match": False, "mode": "exact"}
+    assert "size_notice" not in out
     assert out["generation_succeeded"] is True  # still delivered
 
 
@@ -334,6 +336,8 @@ def test_page_ratio_check_and_delivery_notice():
     assert got["exact1_34"] is True and got["over1_34"] is False
     assert got["short"]["mode"] == "ratio" and got["short"]["kind"] == "size"
     assert got["short"]["got"] == {"width": 768, "height": 1024}
+    assert got["shortEdge"]["kind"] == "size"
+    assert got["shortEdge"]["got"] == {"width": 1535, "height": 2048}
     assert got["ratioOff"]["kind"] == "size"
     assert got["exactMismatch"]["mode"] == "exact" and got["exactMismatch"]["kind"] == "size"
     assert got["sameRatioLarger"] is None

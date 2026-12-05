@@ -153,6 +153,8 @@ async def test_flare_style_tier_only_3x4_lands_on_the_lock(ws, catalog):
     assert out["provider_output"] == {"width": 1664, "height": 2224}
     assert out["delivered_size"] == {"width": 1536, "height": 2048}
     assert out["requested_size"] == {"width": 1536, "height": 2048}
+    _fitted, info = cover_crop_to_lock(body, *LOCK)
+    assert info["crop_px"] == {"width": 0, "height": 5}
     meta = out["outputs"]["ws"]["images"][0]["metadata"]
     assert (meta["raw_width"], meta["raw_height"]) == (1664, 2224)
     assert (meta["width"], meta["height"]) == (1536, 2048)
@@ -166,11 +168,39 @@ async def test_width_height_model_is_not_cropped(ws, catalog):
     body = _png(1664, 2224)
     task, payload, out = await _run(ws, QWEN, body)
     assert payload.get("size") == "1536*2048"
-    assert wavespeed._jobs[task].get("cover_crop") is not True
     assert out["generation_succeeded"] is True
     assert _saved(out) == body
+    assert Image.open(io.BytesIO(_saved(out))).size == (1664, 2224)
     assert out["delivered_size"] == {"width": 1664, "height": 2224}
-    assert out["size_check"]["mode"] == "exact" and out["size_check"]["match"] is False
+    assert out["size_check"] == {"match": False, "mode": "exact"}
+    assert "size_notice" not in out
+
+
+def test_exact_jpeg_bytes_are_not_reencoded():
+    buf = io.BytesIO()
+    Image.new("RGB", LOCK, (9, 8, 7)).save(buf, format="JPEG", quality=90)
+    raw = buf.getvalue()
+    assert raw[:2] == b"\xff\xd8"
+    from ComfyArt.api.skill_size import RATIO_MODE, audit_file
+
+    out = audit_file(raw, LOCK, RATIO_MODE, save_format="JPEG")
+    assert out["match"] is True
+    assert out["fitted"] is raw
+    assert out["fitted"] == raw
+    assert out["crop_px"] == {"width": 0, "height": 0}
+    assert out["delivered"] == {"width": 1536, "height": 2048}
+    assert out["notice"] is None
+
+
+def test_one_pixel_short_of_the_lock_fails_with_a_notice():
+    from ComfyArt.api.skill_size import RATIO_MODE, audit_file
+
+    body = _png(1535, 2048)
+    out = audit_file(body, LOCK, RATIO_MODE)
+    assert out["match"] is False
+    assert out["notice"]["kind"] == "size"
+    assert "1535×2048" in out["notice"]["zh"] and "1535×2048" in out["notice"]["en"]
+    assert "fitted" not in out
 
 
 async def test_poll_does_not_crop_when_the_ratio_exceeds_one_percent(ws, catalog):

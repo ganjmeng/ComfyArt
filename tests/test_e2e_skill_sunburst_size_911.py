@@ -249,11 +249,19 @@ async def _case(page, mock_ws, lang, skill, refs, size, fw, fh, passes):
               return { natural: [img.naturalWidth, img.naturalHeight], asset: [asset.props.w, asset.props.h] }
             }"""
         )
+        assert "error" not in res, (label, res)
         assert placed["natural"] == [fw, fh] and placed["asset"] == [fw, fh], (label, placed)
         await _until(lambda: _toast(page, want), 10)
         toast = page.locator(".tlui-toast__container").filter(has_text=want)
         assert await toast.count() == 1
         assert (await toast.first.get_attribute("data-severity")) == "info", label
+        assert await toast.locator(".tlui-toast__actions").count() == 0, label
+        other = "en" if lang == "zh" else "zh"
+        texts = " ".join(await _toast_texts(page))
+        assert COPY[other].format(w=fw, h=fh) not in texts, (label, texts)
+        body = await page.evaluate("() => document.body.innerText")
+        for bad in BANNED:
+            assert bad.lower() not in body.lower(), (label, bad)
     shots = os.environ.get("CA_911_SHOTS")
     if shots and skill == "clothing-swap":
         Path(shots).mkdir(parents=True, exist_ok=True)

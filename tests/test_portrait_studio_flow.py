@@ -529,7 +529,7 @@ def test_shot_never_reaches_the_request_for_other_skills(relay, skill):
 # pinned bytes. A one-byte edit still fails.
 PINNED_SHA256 = {
     "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
-    "api/skill_size.py": "3b8960a547a04f4212fd70017bfef774b168888158320254d7e6a70081ec1b56",
+    "api/skill_size.py": "0e432deb3ced3b6945ee27062247d6c3b9457c1f9113051fbd73970dcf1753c3",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
 }
