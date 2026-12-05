@@ -133,9 +133,10 @@ def test_premium_website_anchor_and_frames_are_generic_constraints():
     block = _output_block()
     assert "Stage 1" not in block and "truth anchor" not in block.lower()
     assert OUTPUTS[SID]["refs"] == (
-        "the first generated site visual, or the user product photo when attached, on later frames"
+        "the brand/product anchor frame (the first product group still), or the user product photo when attached, on later frames"
     )
-    assert "the first generated site visual" in block
+    assert "the brand/product anchor frame (the first product group still), or the user product photo when attached, on later frames" in block
+    assert "site visual" not in block.lower()
     # Row defaults stay 2048×2048 1:1, but no_placeholder_quote keeps them out of a bare plan.
     assert (OUTPUTS[SID]["width"], OUTPUTS[SID]["height"], OUTPUTS[SID]["ratio"], OUTPUTS[SID]["images"]) == (
         2048, 2048, "1:1", 1,

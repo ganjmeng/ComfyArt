@@ -564,7 +564,7 @@ OUTPUTS: dict[str, dict] = {
         "confirm_ttl_s": 600,
         # Server-side zero-preselection: every question keeps the free-text row and drops （推荐）.
         "ask_allow_other": True,
-        "refs": "the first generated site visual, or the user product photo when attached, on later frames",
+        "refs": "the brand/product anchor frame (the first product group still), or the user product photo when attached, on later frames",
         "names": ("premium-website", "高端网站艺术总监", "Premium Website Art Director"),
     },
     "packaging-design-director": {
