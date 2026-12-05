@@ -1053,6 +1053,13 @@ def declared_max_input(model_info: object) -> int:
     return 0
 
 
+def _char_is_cjk_token(ch: str) -> bool:
+    o = ord(ch)
+    return ((0x3400 <= o <= 0x9FFF) or (0xF900 <= o <= 0xFAFF)
+            or (0x3040 <= o <= 0x30FF) or (0xAC00 <= o <= 0xD7AF)
+            or (0xFF00 <= o <= 0xFFEF))
+
+
 def count_tokens(text: str) -> int:
     """Token count used against the model window. CJK, kana and hangul are 1 token;
     every other character is 1/4 token (rounded up). No network and no tokenizer download."""
@@ -1060,10 +1067,7 @@ def count_tokens(text: str) -> int:
         return 0
     cjk = other = 0
     for ch in text:
-        o = ord(ch)
-        if ((0x3400 <= o <= 0x9FFF) or (0xF900 <= o <= 0xFAFF)
-                or (0x3040 <= o <= 0x30FF) or (0xAC00 <= o <= 0xD7AF)
-                or (0xFF00 <= o <= 0xFFEF)):
+        if _char_is_cjk_token(ch):
             cjk += 1
         else:
             other += 1
@@ -1742,6 +1746,344 @@ async def _drain_task(task: "asyncio.Task") -> None:
         pass
 
 
+# Bytes pulled from a chat body at a time. The runaway calls kept emitting one
+# sentence until the provider's own ceiling. A short read lets the argument
+# watcher close the socket before that ceiling is on the wire. Not the token limit.
+_CHAT_READ_BYTES = 256
+
+
+class _ToolArgCut(Exception):
+    """Tool-argument text repeated or outgrew the ledger limit. The socket is already closing."""
+
+    def __init__(self, response: dict, reason: str, received_tokens: int) -> None:
+        self.response = response
+        self.reason = reason
+        self.received_tokens = received_tokens
+        super().__init__(reason)
+
+
+class _ToolArgWatch:
+    """Pull each tool call's argument text out of a chat body as the bytes arrive.
+
+    OpenAI puts that text in a JSON string under ``arguments``. A raw object is
+    watched too. The same rules apply to every tool name.
+    """
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self.s = ""
+        self.i = 0
+        self.mode = "value"
+        self.stack: list[list[str]] = []
+        self.str_kind = ""
+        self.escape = False
+        self.hex_left = 0
+        self.hexbuf = ""
+        self.key_buf: list[str] = []
+        self.val_buf: list[str] = []
+        self.pending_key = ""
+        self.arm = False
+        self.decoded: list[str] = []
+        self.cjk = 0
+        self.other = 0
+        self.since = 0
+        self.tool_name = ""
+        self.tool_id = ""
+        self.raw_depth = 0
+        self.raw_string = False
+        self.raw_escape = False
+        self.cut = ""
+
+    def tokens(self) -> int:
+        return self.cjk + (self.other + 3) // 4
+
+    def feed(self, text: str) -> str:
+        if self.cut or not text:
+            return self.cut
+        self.s += text
+        reason = self._run()
+        if not reason and self.decoded:
+            reason = self._check(final=True) or ""
+        return reason or ""
+
+    def response(self) -> dict:
+        from .llm_call_guard import json_arguments_unparseable
+        received = self.tokens()
+        args = "".join(self.decoded)
+        if not json_arguments_unparseable(args):
+            args = args + "\x00"
+        return {
+            "choices": [{
+                "finish_reason": "length",
+                "message": {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [{
+                        "id": self.tool_id or "stream-cut",
+                        "type": "function",
+                        "function": {
+                            "name": self.tool_name or "tool",
+                            "arguments": args,
+                        },
+                    }],
+                },
+            }],
+            "usage": {"completion_tokens": received},
+        }
+
+    def _check(self, *, final: bool) -> str:
+        if self.cut:
+            return self.cut
+        if self.tokens() > self.limit:
+            self.cut = "tool_arg_length"
+            return self.cut
+        if final or self.since >= 32:
+            self.since = 0
+            from .llm_call_guard import repeated_segment
+            if repeated_segment("".join(self.decoded)):
+                self.cut = "tool_arg_repeat"
+        return self.cut
+
+    def _note(self, ch: str) -> str:
+        self.decoded.append(ch)
+        if _char_is_cjk_token(ch):
+            self.cjk += 1
+        else:
+            self.other += 1
+        self.since += 1
+        return self._check(final=False)
+
+    def _push(self, text: str) -> bool:
+        if self.str_kind == "key":
+            self.key_buf.extend(text)
+            return False
+        if self.str_kind == "arg":
+            for ch in text:
+                if self._note(ch):
+                    return True
+            return False
+        self.val_buf.extend(text)
+        return False
+
+    def _after_value(self) -> None:
+        if self.stack and self.stack[-1][1] == "value":
+            self.stack[-1][1] = "comma"
+
+    def _close_container(self) -> None:
+        if self.stack:
+            self.stack.pop()
+        self._after_value()
+
+    def _end_argument(self) -> None:
+        self._check(final=True)
+        if self.cut:
+            return
+        self.decoded = []
+        self.cjk = 0
+        self.other = 0
+        self.since = 0
+
+    def _end_string(self) -> None:
+        self.mode = "value"
+        if self.str_kind == "key":
+            self.pending_key = "".join(self.key_buf)
+            self.key_buf = []
+            if self.stack and self.stack[-1][0] == "object":
+                self.stack[-1][1] = "colon"
+            return
+        if self.str_kind == "val":
+            text = "".join(self.val_buf)
+            if self.pending_key == "name":
+                self.tool_name = text
+            elif self.pending_key == "id":
+                self.tool_id = text
+        self.val_buf = []
+        if self.str_kind == "arg":
+            self._end_argument()
+        self._after_value()
+
+    def _string_char(self, s: str) -> bool:
+        ch = s[self.i]
+        self.i += 1
+        if self.hex_left:
+            self.hexbuf += ch
+            self.hex_left -= 1
+            if self.hex_left == 0:
+                try:
+                    decoded = chr(int(self.hexbuf, 16))
+                except ValueError:
+                    decoded = self.hexbuf
+                if self._push(decoded):
+                    return False
+            return True
+        if self.escape:
+            self.escape = False
+            if ch == "u":
+                self.hex_left = 4
+                self.hexbuf = ""
+                return True
+            mapping = {"n": "\n", "r": "\r", "t": "\t", "b": "\b", "f": "\f",
+                       '"': '"', "\\": "\\", "/": "/"}
+            return not self._push(mapping.get(ch, ch))
+        if ch == "\\":
+            self.escape = True
+            return True
+        if ch == '"':
+            self._end_string()
+            return not self.cut
+        return not self._push(ch)
+
+    def _raw_char(self, s: str) -> bool:
+        ch = s[self.i]
+        self.i += 1
+        if self.raw_escape:
+            self.raw_escape = False
+            return not self._note(ch)
+        if self.raw_string:
+            if ch == "\\":
+                self.raw_escape = True
+            elif ch == '"':
+                self.raw_string = False
+            return not self._note(ch)
+        if self._note(ch):
+            return False
+        if ch == '"':
+            self.raw_string = True
+        elif ch in "{[":
+            self.raw_depth += 1
+        elif ch in "}]":
+            self.raw_depth -= 1
+            if self.raw_depth <= 0:
+                self.mode = "value"
+                self._end_argument()
+                self._after_value()
+        return not self.cut
+
+    def _run(self) -> str:
+        s = self.s
+        n = len(s)
+        while self.i < n and not self.cut:
+            if self.mode == "string":
+                if not self._string_char(s):
+                    break
+                continue
+            if self.mode == "raw":
+                if not self._raw_char(s):
+                    break
+                continue
+            ch = s[self.i]
+            if ch in " \t\r\n":
+                self.i += 1
+                continue
+            phase = self.stack[-1][1] if self.stack else "value"
+            kind = self.stack[-1][0] if self.stack else ""
+            if phase == "colon":
+                self.i += 1
+                if ch == ":" and self.stack:
+                    self.stack[-1][1] = "value"
+                    if self.pending_key == "arguments":
+                        self.arm = True
+                continue
+            if phase == "comma":
+                self.i += 1
+                if ch == "," and self.stack:
+                    self.stack[-1][1] = "key" if kind == "object" else "value"
+                elif (ch == "}" and kind == "object") or (ch == "]" and kind == "array"):
+                    self._close_container()
+                continue
+            if phase == "key":
+                if ch == "}":
+                    self.i += 1
+                    self._close_container()
+                    continue
+                if ch == '"':
+                    self.i += 1
+                    self.mode = "string"
+                    self.str_kind = "key"
+                    self.key_buf = []
+                    self.escape = False
+                    self.hex_left = 0
+                    continue
+                self.i += 1
+                continue
+            if ch == '"':
+                self.i += 1
+                self.mode = "string"
+                self.str_kind = "arg" if self.arm else "val"
+                self.arm = False
+                self.val_buf = []
+                self.escape = False
+                self.hex_left = 0
+                continue
+            if ch == "{":
+                self.i += 1
+                if self.arm:
+                    self.arm = False
+                    self.mode = "raw"
+                    self.raw_depth = 1
+                    self.raw_string = False
+                    self.raw_escape = False
+                    if self._note("{"):
+                        return self.cut
+                else:
+                    self.stack.append(["object", "key"])
+                continue
+            if ch == "[":
+                self.i += 1
+                if self.arm:
+                    self.arm = False
+                    self.mode = "raw"
+                    self.raw_depth = 1
+                    self.raw_string = False
+                    self.raw_escape = False
+                    if self._note("["):
+                        return self.cut
+                else:
+                    self.stack.append(["array", "value"])
+                continue
+            if ch in "}]":
+                self.i += 1
+                self._close_container()
+                continue
+            start = self.i
+            self.i += 1
+            while self.i < n and s[self.i] not in ",}] \t\r\n:{[\"":
+                self.i += 1
+            if self.i >= n:
+                self.i = start
+                return self.cut
+            self.arm = False
+            self._after_value()
+        return self.cut
+
+
+def _split_utf8(buf: bytes) -> tuple[bytes, bytes]:
+    """Split a complete UTF-8 prefix from a possible incomplete tail."""
+    if not buf:
+        return b"", b""
+    index = len(buf) - 1
+    cont = 0
+    while index >= 0 and cont < 3 and (buf[index] & 0xC0) == 0x80:
+        index -= 1
+        cont += 1
+    if index < 0:
+        return b"", buf
+    lead = buf[index]
+    if lead < 0x80:
+        need = 1
+    elif lead < 0xE0:
+        need = 2
+    elif lead < 0xF0:
+        need = 3
+    elif lead < 0xF8:
+        need = 4
+    else:
+        return buf, b""
+    if len(buf) - index < need:
+        return buf[:index], buf[index:]
+    return buf, b""
+
+
 class LocalLlmProvider(AgentProvider):
     id = "local-llm"
     label = "Local LLM"
@@ -1773,6 +2115,59 @@ class LocalLlmProvider(AgentProvider):
             "Accept": "application/json, text/event-stream",
         }
 
+    async def _read_response_body(self, resp, url: str):
+        """Read one HTTP body. Chat completions are watched while the chunks arrive.
+
+        A repeating tool argument, or one past the ledger length, stops the read.
+        The caller closes the socket. Bodies without a chunk iterator are still
+        read whole, which is what the older fakes implement.
+        """
+        content = getattr(resp, "content", None)
+        iterate = getattr(content, "iter_chunked", None) if content is not None else None
+        if not callable(iterate):
+            return await resp.text(), None
+        status = getattr(resp, "status", 200)
+        watch = int(status) < 400 and str(url or "").rstrip("/").endswith("/chat/completions")
+        watcher = None
+        if watch:
+            from .llm_call_guard import tool_arg_stream_limit
+            watcher = _ToolArgWatch(tool_arg_stream_limit())
+        parts: list[str] = []
+        pending = b""
+
+        def _take(block: bytes) -> Optional[_ToolArgCut]:
+            nonlocal pending
+            if not block and not pending:
+                return None
+            complete, pending = _split_utf8(pending + block)
+            if not complete:
+                return None
+            text = complete.decode("utf-8", "replace")
+            parts.append(text)
+            if watcher is None:
+                return None
+            reason = watcher.feed(text)
+            if not reason:
+                return None
+            return _ToolArgCut(watcher.response(), reason, watcher.tokens())
+
+        async for piece in iterate(_CHAT_READ_BYTES):
+            if isinstance(piece, str):
+                piece = piece.encode("utf-8")
+            if not piece:
+                continue
+            cut = _take(piece)
+            if cut is not None:
+                return "", cut
+        if pending:
+            text = pending.decode("utf-8", "replace")
+            parts.append(text)
+            if watcher is not None:
+                reason = watcher.feed(text)
+                if reason:
+                    return "", _ToolArgCut(watcher.response(), reason, watcher.tokens())
+        return "".join(parts), None
+
     async def _request_json(self, session: aiohttp.ClientSession, method: str,
                             url: str, *, headers: dict,
                             json_body: Optional[dict] = None,
@@ -1787,15 +2182,24 @@ class LocalLlmProvider(AgentProvider):
         payload = {"data": json_body.encoded} if frozen else {"json": json_body}
         if no_redirect:
             payload["allow_redirects"] = False
+        status = 200
+        retry_after = None
         async with session.request(
             method, url, headers=headers, **payload,
             timeout=aiohttp.ClientTimeout(total=timeout),
         ) as resp:
-            text = await resp.text()
-            if resp.status >= 400 or (no_redirect and 300 <= resp.status < 400):
-                raise LlmHttpError(resp.status, text,
-                                   _retry_after(resp.headers.get("Retry-After")))
-            return json.loads(text) if text else {}
+            text, cut = await self._read_response_body(resp, url)
+            if cut is None:
+                status = getattr(resp, "status", 200)
+                resp_headers = getattr(resp, "headers", None)
+                raw_retry = resp_headers.get("Retry-After") if hasattr(resp_headers, "get") else None
+                retry_after = _retry_after(raw_retry)
+        if cut is not None:
+            await abort_upstream(session, cut.reason)
+            raise cut
+        if status >= 400 or (no_redirect and 300 <= status < 400):
+            raise LlmHttpError(status, text, retry_after)
+        return json.loads(text) if text else {}
 
     async def _request_auxiliary_json(self, purpose, session, method, url, *, headers,
                                       json_body=None, timeout=120):
@@ -2183,6 +2587,13 @@ class LocalLlmProvider(AgentProvider):
                 await abort_upstream(session, "disconnect")
                 self._note_llm_account(record_unknown(url, body, "disconnect"))
                 raise
+            except _ToolArgCut as cut:
+                account = self._note_llm_account(record_response(url, body, cut.response))
+                _log.warning(
+                    "[ComfyArt/local-llm] tool argument stream cut (%s) after %s tokens "
+                    "request %d/%d; not retrying",
+                    cut.reason, cut.received_tokens, attempts.used, attempts.limit)
+                raise LlmOutputTruncated(account, cut.response) from cut
             else:
                 bad_args = response_tool_args_unparseable(data)
                 if output_truncated(data) or bad_args:

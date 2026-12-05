@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import threading
 from typing import Any, Optional
@@ -199,14 +200,129 @@ def response_tool_args_unparseable(data: Any) -> bool:
     for call in calls:
         if not isinstance(call, dict):
             continue
-        function = call.get("function")
-        if isinstance(function, dict) and "arguments" in function:
-            raw = function.get("arguments")
-        else:
-            raw = call.get("arguments")
-        if json_arguments_unparseable(raw):
+        if json_arguments_unparseable(_argument_text(call)):
             return True
     return False
+
+
+def _argument_text(call: dict) -> Any:
+    function = call.get("function")
+    if isinstance(function, dict) and "arguments" in function:
+        return function.get("arguments")
+    return call.get("arguments")
+
+
+# A stuck tool call repeats one clause back to back. Eight copies is already
+# that failure: the billed runaways were one sentence about 1,300 times, and a
+# normal ask_user does not lay the same clause down eight times in a row.
+TOOL_ARG_REPEAT_TIMES = 8
+# Longer than the JSON keys between option labels (`"label"`, `"options"`,
+# `"arguments"`, `"description"`). Shorter than a short sentence, so one
+# repeated sentence is still a single segment. Distinct option labels are
+# separated by those keys, so they are not copies of one segment.
+TOOL_ARG_REPEAT_MIN_CHARS = 16
+# Nearest-rank 95th percentile. The top of the sample can be one runaway;
+# the 95th is the high end of ordinary tool-argument sizes.
+TOOL_ARG_LIMIT_PERCENTILE = 0.95
+# Below this many recorded sizes the 95th nearest rank is just the maximum,
+# so one overrun would raise the ceiling. The floor covers that gap.
+TOOL_ARG_LIMIT_MIN_SAMPLES = 20
+
+
+def repeated_segment(text: str, *, min_chars: int = TOOL_ARG_REPEAT_MIN_CHARS,
+                     times: int = TOOL_ARG_REPEAT_TIMES) -> bool:
+    """True when the tail is the same segment, at least ``min_chars``, ``times`` in a row.
+
+    A further partial copy of that same segment still matches the period, so
+    the run is visible while the generator is still emitting it. The walk is
+    the tail only: that is the live end of a stream.
+    """
+    n = len(text)
+    if times < 2 or min_chars < 1 or n < min_chars * times:
+        return False
+    max_period = n // times
+    if max_period < min_chars:
+        return False
+    for period in range(min_chars, max_period + 1):
+        need = period * (times - 1)
+        run = 0
+        index = n - 1
+        while run < need and index >= period and text[index] == text[index - period]:
+            run += 1
+            index -= 1
+        if run >= need:
+            return True
+    return False
+
+
+def tool_argument_tokens(data: Any) -> Optional[int]:
+    """Token size of parseable tool arguments, or None when there is nothing to sample.
+
+    Unparseable text is a truncated blob, not a size the next ceiling should learn.
+    """
+    message = _choice_message(data)
+    calls = message.get("tool_calls") if isinstance(message, dict) else None
+    if not isinstance(calls, list) or not calls:
+        return None
+    from .local_llm import count_tokens
+    total = 0
+    found = False
+    for call in calls:
+        if not isinstance(call, dict):
+            continue
+        raw = _argument_text(call)
+        if isinstance(raw, dict):
+            raw = json.dumps(raw, ensure_ascii=False, separators=(",", ":"))
+        if not isinstance(raw, str) or json_arguments_unparseable(raw):
+            continue
+        total += count_tokens(raw)
+        found = True
+    return total if found else None
+
+
+def _tool_arg_token_samples() -> list[int]:
+    samples: list[int] = []
+    for row in calls():
+        if not isinstance(row, dict):
+            continue
+        size = _as_int(row.get("tool_arg_tokens"))
+        if size is not None and size >= 0:
+            samples.append(size)
+    return samples
+
+
+def tool_arg_limit_floor() -> int:
+    """Smallest tool-argument length that may be cut for size.
+
+    The chat output cap is already the ceiling a normal card is allowed to
+    fill. Cutting below it on an empty or short ledger would drop a long
+    Chinese option list. The number is that cap, not a second constant.
+    """
+    return conversation_max_tokens()
+
+
+def _percentile_nearest_rank(samples: list[int], fraction: float) -> int:
+    ordered = sorted(samples)
+    rank = math.ceil(fraction * len(ordered)) - 1
+    if rank < 0:
+        rank = 0
+    if rank >= len(ordered):
+        rank = len(ordered) - 1
+    return ordered[rank]
+
+
+def tool_arg_stream_limit() -> int:
+    """Tool-argument tokens at which a live stream is cut.
+
+    With enough recorded sizes this is the high percentile of those sizes,
+    and never below the floor. Fewer samples than that keep the floor, so
+    one overrun cannot become the new ceiling.
+    """
+    floor = tool_arg_limit_floor()
+    samples = _tool_arg_token_samples()
+    if len(samples) < TOOL_ARG_LIMIT_MIN_SAMPLES:
+        return floor
+    return max(floor, _percentile_nearest_rank(samples, TOOL_ARG_LIMIT_PERCENTILE))
 
 
 def _as_int(value: Any) -> Optional[int]:
@@ -429,7 +545,7 @@ def record_response(url: str, body: Any, data: Any) -> dict:
             "[ComfyArt/llm] completion_tokens %s exceeded requested max_tokens %s; "
             "booking the returned amount",
             completion, cap)
-    return _append({
+    row = {
         "model": _model_of(body),
         "host": _host(url),
         "max_tokens": cap,
@@ -444,7 +560,11 @@ def record_response(url: str, body: Any, data: Any) -> dict:
             cap, prompt, completion_tokens=completion if isinstance(completion, int) else None),
         "note": "",
         "reason": "ok",
-    })
+    }
+    sampled = tool_argument_tokens(data)
+    if sampled is not None:
+        row["tool_arg_tokens"] = sampled
+    return _append(row)
 
 
 def record_unknown(url: str, body: Any, reason: str) -> dict:
