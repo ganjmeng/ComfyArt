@@ -968,14 +968,23 @@ def user_ratio(sid: str, user_text: object) -> str | None:
     return None
 
 
-# 全部 / 每张 / 所有 / all / every apply one ratio to every frame.
-_SCOPE_RE = re.compile(r"全部|每张|所有|(?<![A-Za-z])(?:all|every)(?![A-Za-z])", re.I)
+# A scope word counts only when it modifies the ratio in the same clause.
+_CLAUSE_SPLIT = re.compile(r"[，,。；;！!？?\n]|(?<!\d)\.(?!\d)")
+_SCOPE_BEFORE = re.compile(
+    r"(?:全部|所有|每张)(?:都|用|要|按|成|是)*\s*(?:图|图片|帧|画面)?(?:都|用|要|按|成|是)*\s*$"
+    r"|(?i:(?:all|every)(?:\s+(?:images?|frames?))?)\s*$"
+)
+_SCOPE_AFTER = re.compile(
+    r"(?i)^\s*(?:(?:for|on)\s+)?(?:every|all)\s+(?:images?|frames?)\b"
+)
+_SCOPE_WINDOW = 32
 # An ask-card option label ("16:9 · 横版"), not a ratio mentioned in the brief.
 _CARD_LABEL_RE = re.compile(r"\s*[·・•]")
 # A ratio sitting next to one of these is bound to that frame only.
-# "一张" is not a frame binding; "第N张" is.
+# "一张" is not a frame binding; "第N张" / "第一张" / "first image" are.
 _FRAME_BIND_RE = re.compile(
-    r"首屏|第\s*\d+\s*张|第\s*[一二三四五六七八九十两]+\s*张|(?<![A-Za-z])hero(?![A-Za-z])",
+    r"首屏|第\s*\d+\s*张|第\s*[一二三四五六七八九十两]+\s*张"
+    r"|(?<![A-Za-z])hero(?![A-Za-z])|(?<![A-Za-z])first\s+image(?![A-Za-z])",
     re.I,
 )
 _FRAME_BIND_WINDOW = 16
@@ -1053,13 +1062,33 @@ def _bound_to_frame(text: str, start: int, end: int) -> bool:
     return bool(_FRAME_BIND_RE.search(window))
 
 
+def _clause_bounds(text: str, start: int, end: int) -> tuple[int, int]:
+    left, right = 0, len(text)
+    for match in _CLAUSE_SPLIT.finditer(text):
+        if match.start() < start:
+            left = match.end()
+        elif match.start() >= end:
+            right = match.start()
+            break
+    return left, right
+
+
+def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
+    """True when a scope word in this clause modifies the ratio, not a product noun."""
+    left, right = _clause_bounds(text, start, end)
+    before = text[max(left, start - _SCOPE_WINDOW):start]
+    after = text[end:min(right, end + _SCOPE_WINDOW)]
+    return bool(_SCOPE_BEFORE.search(before) or _SCOPE_AFTER.search(after))
+
+
 def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, bool, bool]:
     """(picked, enforce, frame_only).
 
-    The server enforces a ratio only for a first-card option label or a scope
-    word. A bare number stays in the hint: next to 首屏 / hero / 第N张 it is
-    that frame only, otherwise every image. The model’s in-table ratio is
-    kept either way. A direction word is not a pick.
+    The server enforces a ratio only for a first-card option label, or a scope
+    word that modifies that ratio in the same clause (全部用 16:9, all images
+    16:9, 16:9 for every image). 所有产品 / all my products does not. A frame
+    word next to the ratio (首屏, hero, 第N张, 第一张, first image) wins over a
+    scope word in another clause. A direction word is not a pick.
     """
     table = _agent_plan_pixels(sid)
     text = own_user_text(user_text)
@@ -1073,8 +1102,8 @@ def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, boo
         from_label = False
     else:
         return None, False, False
-    scoped = bool(_SCOPE_RE.search(text))
-    frame_only = (not from_label) and (not scoped) and _bound_to_frame(text, start, end)
+    frame_only = (not from_label) and _bound_to_frame(text, start, end)
+    scoped = (not from_label) and (not frame_only) and _scope_modifies_ratio(text, start, end)
     return ratio, from_label or scoped, frame_only
 
 

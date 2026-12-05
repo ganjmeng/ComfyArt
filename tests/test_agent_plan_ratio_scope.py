@@ -131,6 +131,28 @@ def test_u3_scope_word_unifies_every_frame(sid, model_ratio):
     assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
 
 
+# A scope word on a product noun, in another clause, must not flatten a frame-bound ratio.
+_SCOPE_ON_A_NOUN = (
+    "把所有产品放在一起，首屏 16:9",
+    "show all my products, hero 16:9",
+    "全部产品都要出现，第一张 16:9",
+    "Put all of the user's main products together, hero 16:9",
+)
+
+
+@pytest.mark.parametrize("sid", GENERIC)
+@pytest.mark.parametrize("text", _SCOPE_ON_A_NOUN)
+def test_scope_word_on_a_noun_keeps_the_frame_bound_ratio(sid, text):
+    hint = run_hint(sid, text)
+    assert "only for that frame" in hint
+    assert "ratio=16:9" in hint
+    assert "every image" not in hint
+    out = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": "1:1"}, sid, user_text=text,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == AGENT_PLAN_RATIO_PIXELS["1:1"] + ("1:1",)
+
+
 @pytest.mark.parametrize("sid", SINGLE_IMAGE)
 def test_u4_single_image_agent_plan_matches_main_contracts(sid):
     """Cases main already locked for these two skills stay on those results.
