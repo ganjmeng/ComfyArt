@@ -1,0 +1,98 @@
+{
+  "commit": "612eb471a0b6ed18801f08783dbcff827633e775",
+  "comparison_commit": "5d94975fb83f59e9ceb078b274ae13a873bd998f",
+  "checkout": "complete worktree at depth one; sparse checkout disabled",
+  "gate_exit": 1,
+  "tsc": "pass",
+  "build": "pass",
+  "node_unit_count": 462,
+  "node_version": "24.22.3",
+  "stages": {
+    "UNIT": {
+      "collected": 6538,
+      "passed": 6436,
+      "failed": 16,
+      "setup_errors": 56,
+      "skipped": 30,
+      "collection_exit": 0,
+      "exit": 1,
+      "duration_seconds": 379
+    },
+    "E2E": {
+      "collected": 214,
+      "passed": 198,
+      "failed": 12,
+      "setup_errors": 4,
+      "skipped": 0,
+      "collection_exit": 0,
+      "exit": 1,
+      "duration_seconds": 480
+    }
+  },
+  "buckets": {
+    "UNIT.pure": {
+      "passed": 6355,
+      "failed": 4,
+      "setup_errors": 0,
+      "skipped": 20,
+      "duration_seconds": 292.28
+    },
+    "UNIT.pw": {
+      "passed": 38,
+      "failed": 12,
+      "setup_errors": 55,
+      "skipped": 10,
+      "duration_seconds": 61.2
+    },
+    "UNIT.serial": {
+      "passed": 43,
+      "failed": 0,
+      "setup_errors": 1,
+      "skipped": 0,
+      "deselected": 1,
+      "duration_seconds": 19.04
+    },
+    "E2E.pure": {
+      "passed": 197,
+      "failed": 12,
+      "setup_errors": 4,
+      "skipped": 0,
+      "duration_seconds": 472.22
+    },
+    "E2E.serial": {
+      "passed": 1,
+      "failed": 0,
+      "setup_errors": 0,
+      "skipped": 0,
+      "deselected": 44,
+      "duration_seconds": 5.08
+    }
+  },
+  "failure_categories": {
+    "Chromium file:// policy": 71,
+    "English question-card text-range overflow on both commits": 1,
+    "Google Chrome channel unavailable": 1,
+    "Offline media: Yingzao example image did not load": 1,
+    "Offline media: motion template playback unavailable": 4,
+    "Offline media: pinned thumbnail image unavailable": 2,
+    "Offline media: style-transfer cover replaced by placeholder": 4,
+    "SVG renderer isolation / output unavailable": 4
+  },
+  "overlap": {
+    "same_failed_or_error_case_and_status": 88,
+    "new_failed_or_error_cases": 0
+  },
+  "resolved_ppt_contract_node_ids": [
+    "tests/test_skills_phase2_636.py::test_c5_lock_specific_guards",
+    "tests/test_skills_phase2_636.py::test_c5_production_instructions_presets_inputs_dialog",
+    "tests/test_skills_phase2_636_wash.py::test_c5_hardmax_examples_featured_cover"
+  ],
+  "earlier_sparse_run": {
+    "excluded_from_counts": true,
+    "gate_exit": 130,
+    "reason": "tracked test assets missing from sparse worktree; E2E interrupted"
+  },
+  "real_provider_calls": 0,
+  "actual_spend_usd": 0,
+  "aura_k_real_cover_acceptance": "pending"
+}
