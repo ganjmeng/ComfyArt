@@ -7,12 +7,15 @@ from __future__ import annotations
 
 import inspect
 import json
+import logging
 import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Awaitable, Callable, Optional
 
 from .guide import PAID_TOOLS
+
+_log = logging.getLogger(__name__)
 
 
 def _gif():
@@ -37,6 +40,22 @@ ModelsFor = Callable[[str], Awaitable[list[tuple[str, Optional[float]]]]]
 Router = Callable[..., Optional[tuple[str, dict]]]
 
 QUOTE_TOOL = "quote_plan"
+
+
+class QuoteRouteRefused(ValueError):
+    """A linked quote was refused before pricing, with public copy."""
+
+
+_QUOTE_ROUTE_REFUSALS = {
+    "animation_reference_capability": {
+        "zh": "当前没有可用的动画模型能同时保留指定帧、额外参考素材和所选设置。本次未提交，也未扣费。",
+        "en": "No available animation model can preserve the requested frames, the extra references and the selected settings. Nothing was submitted or charged.",
+    },
+    "unknown": {
+        "zh": "这组报价有一个步骤无法执行。本次未提交，也未扣费。",
+        "en": "A requested step in this quote cannot run. Nothing was submitted or charged.",
+    },
+}
 
 # #968: the three-state price contract (api/wavespeed.py::quote_detail). `quote` is exact, `estimate`
 # must be labelled 「约」 and `unpriced` shows no number and always asks.
@@ -609,6 +628,35 @@ def _validate_source_keys(steps: list[dict], keys: list[tuple[tuple, tuple | Non
     return source_rows
 
 
+def _route_step(step: dict, router: Optional[Router], position: int) -> tuple[str, dict] | None:
+    if router is None or step.get("svg_blocked"):
+        return None
+    return _route(router, step["tool"], step["arguments"], position)
+
+
+def _preflight_linked_routes(steps: list[dict], positions: list[int], source_rows: set[int],
+                             router: Optional[Router], lang: str) -> list[tuple[str, dict]]:
+    """Resolve the whole package before any row sends a price request."""
+    routes = []
+    for row, (step, position) in enumerate(zip(steps, positions), 1):
+        try:
+            model, payload = _route_step(step, router, position) or ("", {})
+            payload = dict(payload or {})
+        except Exception:
+            _log.exception("Linked quote route preflight failed at row %d", row)
+            raise QuoteRouteRefused(_QUOTE_ROUTE_REFUSALS["unknown"][lang]) from None
+        blocked = payload.pop("param_blocked", None)
+        if blocked or step.get("svg_blocked"):
+            # Successful routes may carry caller arguments. Only an empty-model refusal can supply a reason.
+            reason = blocked.get("reason") if not model and isinstance(blocked, dict) else None
+            copy = _QUOTE_ROUTE_REFUSALS.get(str(reason), _QUOTE_ROUTE_REFUSALS["unknown"])
+            raise QuoteRouteRefused(copy[lang])
+        if not model or (row in source_rows and not _is_single_still({**step["arguments"], **payload})):
+            raise QuoteRouteRefused(_QUOTE_ROUTE_REFUSALS["unknown"][lang])
+        routes.append((model, payload))
+    return routes
+
+
 @dataclass
 class _StepPrice:
     """#968: one priced step; `source`/`reason` are the price contract from the pricer."""
@@ -631,8 +679,7 @@ class _StepPrice:
 
 
 async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
-                      router: Optional[Router] = None, position: int = 0, *,
-                      require_route: bool = False, source_row: bool = False) -> _StepPrice:
+                      routed: tuple[str, dict] | None) -> _StepPrice:
     """(line amount, approx, model id to show, optional model_choice for the quote copy,
     optional param-block, paid units, source, reason). Unknown prices use the dearest model of that type.
     #910: with a router, the step is shown and priced as the model it is routed to (Auto included), with its
@@ -644,7 +691,6 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
     inputs = price_inputs(args)
     units = units_of(tool, args)
     feature = feature_of_step(tool, args)
-    routed = _route(router, tool, args, position) if router is not None and not step.get("svg_blocked") else None
     choice = None
     quoted_plan = None
     quoted_snapshot = None
@@ -654,13 +700,9 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
     if routed and isinstance(routed, tuple) and (routed[1] or {}).get("param_blocked"):
         # #956 / #957: do not price a silent text-to-image fallback when required params are missing.
         return _StepPrice(None, True, "", None, routed[1]["param_blocked"], 0, SOURCE_UNPRICED, "param_blocked")
-    if require_route and router is not None and (not routed or not routed[0]):
-        raise ValueError("A quote with source_step requires a supported route for every row.")
     if routed and routed[0]:
         model = routed_model = routed[0]
         payload = dict(routed[1] or {})
-        if source_row and not _is_single_still({**args, **payload}):
-            raise ValueError("Each quoted source row must produce one still image.")
         # Display-only. Never send the plan object to the pricer.
         quoted_plan = payload.pop("_quoted_plan", None)
         quoted_snapshot = payload.pop("_quoted_snapshot", None)
@@ -804,7 +846,8 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
     positions = _plan_positions(prepared)
     line_keys = [_line_keys(step, position) for step, position in zip(prepared, positions)]
     source_rows = _validate_source_keys(prepared, line_keys)
-    for row, (step, position, (key, raw_key)) in enumerate(zip(prepared, positions, line_keys), 1):
+    linked_routes = _preflight_linked_routes(prepared, positions, source_rows, router, lang) if source_rows else None
+    for row, (step, position, (key, raw_key)) in enumerate(zip(prepared, positions, line_keys)):
         if step.get("svg_blocked"):
             lines.append(Line(
                 text=step["svg_blocked"]["message"], price="", amount=0.0, approx=True,
@@ -812,8 +855,8 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
                 units=0, source=SOURCE_UNPRICED, reason="svg_blocked",
             ))
             continue
-        priced = await _price_step(step, pricer, models_for, router, position,
-                                   require_route=bool(source_rows), source_row=row in source_rows)
+        routed = linked_routes[row] if linked_routes is not None else _route_step(step, router, position)
+        priced = await _price_step(step, pricer, models_for, routed)
         show, routed_choice, blocked, units = priced.show, priced.choice, priced.blocked, priced.units
         if blocked:
             # #956 / #957: required params are missing; name the real refusal and price nothing.
@@ -850,21 +893,20 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
                 quoted_plan = priced.quoted_plan
                 if isinstance(priced.quoted_snapshot, dict):
                     quoted_snapshot = priced.quoted_snapshot
-        label = model_label(show) if show else AUTO_LABEL[lang]
-        choice = routed_choice or _quote_choice(step, router)
-        routed_id = str((choice or {}).get("edit_model") or (choice or {}).get("model") or "")
-        if choice and (not show or routed_id == str(show)):
-            from ..api.auto_models import quote_model_copy
-            copied = quote_model_copy(choice, show or "", lang)
-            if copied:
-                label = copied
         # #968: the row label is a single-line ellipsis (.ca-lib__name), so a long tag at the END gets
         # cut. Keep the list-price tag one short word and put it BEFORE the (often long) model copy.
         parts = [name]
         if source == SOURCE_ESTIMATE and reason == "list_price":
             parts.append(LIST_PRICE_NOTE[lang])
-        if label and not source_rows:
-            parts.append(label)
+        if not source_rows:
+            label = model_label(show) if show else AUTO_LABEL[lang]
+            choice = routed_choice or _quote_choice(step, router)
+            routed_id = str((choice or {}).get("edit_model") or (choice or {}).get("model") or "")
+            if choice and (not show or routed_id == str(show)):
+                from ..api.auto_models import quote_model_copy
+                label = quote_model_copy(choice, show or "", lang) or label
+            if label:
+                parts.append(label)
         text = " · ".join(parts)
         if step["tool"] == "generate_image" and _gif().requests_gif(step["arguments"]):
             text = f"{text} · {_gif().gif_quote_label(step['arguments'].get('frame_count'), step['arguments'].get('frame_duration_ms'))}"

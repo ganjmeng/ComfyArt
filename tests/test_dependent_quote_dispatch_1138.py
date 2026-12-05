@@ -1,17 +1,90 @@
 """Exercise a dependent quote through the built-in dispatcher and SQLite resume."""
 
 import json
+from pathlib import Path
 import socket
 from types import SimpleNamespace
 
 import pytest
 
-from ComfyArt.api import bot_turns
+from ComfyArt.api import bot_turns, wavespeed
 from ComfyArt.api.mcp_tools import bot_tools, canvas
 from ComfyArt.api.run_store_sqlite import SqliteRunStore
 from ComfyArt.bot.local_llm import LocalLlmProvider, _PLAN_REFUSE, _PlanGate, _payload_of
 from ComfyArt.bot.providers import TurnHandle, TurnRequest
 from ComfyArt.bot.run_budget import RunBudget
+
+
+@pytest.mark.parametrize("lang, refs", [
+    ("en", []), ("en", ["shape:user-ref"]), ("zh", ["shape:user-ref"]),
+], ids=["text-only", "extra-ref-en", "extra-ref-zh"])
+async def test_dependent_quote_preflights_full_catalog_before_asking_or_pricing(monkeypatch, lang, refs):
+    path = Path(__file__).parent / "fixtures" / "wavespeed_catalog_subset.json"
+    catalog = json.loads(path.read_text())
+    registered = wavespeed.load_config()["features"]["image_to_video"]["models"]
+    assert registered and {entry["id"] for entry in registered} <= catalog.keys()
+
+    async def frozen_catalog():
+        return catalog
+
+    async def unexpected_paid_call(*_args, **_kwargs):
+        pytest.fail("The quote preflight must not dispatch a generation")
+
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    monkeypatch.setattr(wavespeed, "catalog", frozen_catalog)
+    monkeypatch.setattr(wavespeed, "cached_models", lambda: catalog)
+    monkeypatch.setattr(provider, "_mcp_call_tool", unexpected_paid_call)
+    prices, cards, events = [], [], []
+
+    async def price(model, inputs):
+        prices.append((model, inputs))
+        return 0.08, "quote"
+
+    async def confirm(spec, _turn, _handle, **_options):
+        cards.append(spec)
+        spec["confirmation_id"] = "test-confirmation"
+        return "start"
+
+    async def emit(event):
+        events.append(event)
+
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+    turn = TurnRequest(chat_id="full-catalog", user_text="Make a poster loop", lang=lang,
+                       mcp_endpoint="http://127.0.0.1/mcp", model="test/llm")
+    run = provider._paid_run_context(turn, window=32_000, lang=lang, policy=provider._run_policy())
+    gate = _PlanGate(turn.chat_id)
+    still = {"prompt": "Warm mist and a bottle", "ratio": "3:4", "count": 1, "refs": refs}
+    motion = {"prompt": "Soft drifting mist", "ratio": "3:4", "duration": 4,
+              "loop": True, "generate_audio": False, "refs": refs}
+    steps = [
+        {"tool": "generate_image", "text": "Poster still", "arguments": still},
+        {"tool": "animate_image", "text": "Silent loop", "arguments": motion, "source_step": 1},
+    ]
+    calls = [{"id": "quote", "function": {"name": "quote_plan", "arguments": json.dumps({"steps": steps})}}]
+    if refs:
+        calls.append({"id": "still", "function": {"name": "generate_image", "arguments": json.dumps(still)}})
+    result = await provider._dispatch_tools(
+        calls, session=None, turn=turn, emit=emit, handle=TurnHandle(), messages=[], done=[],
+        lang=lang, skill_cache={}, loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+        gate=gate, usage=None, llm_model=turn.model)
+
+    assert run.paid == {}
+    if refs:
+        reason = ("额外参考素材" if lang == "zh" else "the extra references")
+        assert result.error and reason in result.error
+        assert any(event.t == "delta" and event.text == result.error for event in events)
+        assert all(event.is_error and event.text == result.error
+                   for event in events if event.t == "tool_result")
+        assert prices == cards == [] and not gate.strict
+    else:
+        assert result is None and gate.strict and len(cards) == 1
+        assert [line["text"] for line in cards[0]["lines"]] == ["Poster still", "Silent loop"]
+        assert len(prices) == 2
+        model, video = prices[1]
+        assert model in {entry["id"] for entry in registered}
+        assert video["image"] == video["last_image"] and video["duration"] == 4
+        assert video["ratio"] == "3:4" and video["params"] == {"generate_audio": False}
 
 
 @pytest.mark.asyncio

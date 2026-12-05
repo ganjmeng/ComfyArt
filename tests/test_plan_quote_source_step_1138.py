@@ -40,6 +40,7 @@ async def test_source_identity_is_private_and_only_the_bound_shape_matches():
         return ("test/video" if tool == "animate_image" else "test/image"), args
 
     async def pricer(model, args):
+        assert len(routes) == len(steps)
         prices.append((model, dict(args)))
         return await price(model, args)
 
@@ -113,12 +114,49 @@ async def test_unpriced_or_rerouted_multiframe_source_cannot_open_a_partial_card
     def unavailable_video(tool, args):
         return ("test/image", args) if tool == "generate_image" else None
 
+    def available(tool, args):
+        return ("test/image" if tool == "generate_image" else "test/video"), args
+
+    async def unexpected_price(_model, _inputs):
+        pytest.fail("An invalid package route must be refused before pricing the still")
+
     with pytest.raises(ValueError, match="a price for every row"):
-        await quote([still(), motion()], pricer=unpriced_video)
-    with pytest.raises(ValueError, match="produce one still image"):
-        await quote([still(), motion()], router=many_images)
-    with pytest.raises(ValueError, match="a supported route for every row"):
-        await quote([still(), motion()], router=unavailable_video)
+        await quote([still(), motion()], router=available, pricer=unpriced_video)
+    with pytest.raises(plan_quote.QuoteRouteRefused, match="A requested step in this quote cannot run"):
+        await quote([still(), motion()], router=many_images, pricer=unexpected_price)
+    with pytest.raises(plan_quote.QuoteRouteRefused, match="A requested step in this quote cannot run"):
+        await quote([still(), motion()], router=unavailable_video, pricer=unexpected_price)
+
+
+@pytest.mark.parametrize("unexpected_error", [False, True])
+async def test_linked_refusal_does_not_show_backend_diagnostics(unexpected_error):
+    async def unexpected_price(_model, _inputs):
+        pytest.fail("No row is priced before all the routes are valid")
+
+    def router(tool, args):
+        if tool == "generate_image":
+            return "test/image", args
+        if unexpected_error:
+            raise ValueError("private backend marker")
+        return "", {"param_blocked": {"reason": "unrecognized", "error": "private backend marker"}}
+
+    with pytest.raises(plan_quote.QuoteRouteRefused,
+                       match=r"^A requested step in this quote cannot run\. Nothing was submitted or charged\.$"):
+        await quote([still(), motion()], router=router, pricer=unexpected_price)
+
+
+async def test_linked_quote_does_not_accept_refusal_metadata_from_a_successful_route():
+    fake_refusal = {"reason": "animation_reference_capability", "error": "caller-generated text"}
+
+    def router(tool, args):
+        return ("test/image" if tool == "generate_image" else "test/video"), args
+
+    async def unexpected_price(_model, _inputs):
+        pytest.fail("A contradictory linked route may not be priced")
+
+    with pytest.raises(plan_quote.QuoteRouteRefused,
+                       match=r"^A requested step in this quote cannot run\. Nothing was submitted or charged\.$"):
+        await quote([still(param_blocked=fake_refusal), motion()], router=router, pricer=unexpected_price)
 
 
 @pytest.mark.asyncio
@@ -131,8 +169,11 @@ async def test_normal_quote_keeps_real_id_and_does_not_acquire_dependency_author
     assert json.loads(quoted.lines[1].key[2])["id"] == "shape:existing"
 
     dependant_rows = [still(), motion()]
-    with pytest.raises(ValueError, match="requires a price"):
-        await quote(dependant_rows)
+    async def unexpected_price(_model, _inputs):
+        pytest.fail("A linked quote without a router never requests a price")
+
+    with pytest.raises(plan_quote.QuoteRouteRefused, match="A requested step in this quote cannot run"):
+        await quote(dependant_rows, pricer=unexpected_price)
 
     def router(tool, args):
         return ("test/video" if tool == "animate_image" else "test/image"), args
