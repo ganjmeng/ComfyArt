@@ -24,8 +24,8 @@ gate_copy_node_modules() {
   if cp -al "$source/." "$destination" 2>/dev/null; then
     return 0
   fi
-  # Hard-link failures may leave a partial tree, including links back to the source.
-  rm -rf "$destination" && mkdir "$destination" || return 1
+  # Clear partial entries without giving up ownership of the destination directory.
+  find "$destination/." ! -name . -prune -exec rm -rf -- {} + || return 1
   echo "node_modules: hard links unavailable, copying dependencies"
   cp -a "$source/." "$destination"
 }

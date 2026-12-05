@@ -425,6 +425,55 @@ def test_gate_dependency_staging_uses_hardlinks_on_the_same_filesystem(tmp_path)
     assert (destination / module.name).samefile(module)
 
 
+def test_gate_dependency_fallback_retains_owned_directory_and_clears_partial_links(tmp_path):
+    import shutil
+
+    source = tmp_path / "source"
+    destination = tmp_path / "node_modules"
+    external = tmp_path / "external"
+    for directory in (source, destination, external):
+        directory.mkdir()
+    (source / "module.js").write_text("export default 42")
+    (source / ".package-lock.json").write_text("{}")
+    sentinel = external / "sentinel"
+    sentinel.write_text("keep")
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    fake_cp = bin_dir / "cp"
+    fake_cp.write_text(f"""#!/usr/bin/env bash
+set -eu
+if [ "$1" = "-al" ]; then
+    target=${{@: -1}}
+    mkdir "$target/.partial-directory"
+    touch "$target/.partial-directory/file"
+    ln "$2/module.js" "$target/partial-hardlink"
+    ln -s "$GATE_EXTERNAL_DIR" "$target/.partial-link"
+    ln -s ./missing "$target/.partial-dangling-link"
+    touch "$GATE_EXTERNAL_DIR/partials-created"
+    exit 1
+fi
+exec "{shutil.which("cp")}" "$@"
+""")
+    fake_cp.chmod(0o755)
+    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "GATE_EXTERNAL_DIR": str(external)}
+
+    # Keep a descriptor open so a removed directory's inode cannot be reused during the test.
+    original = os.open(destination, os.O_RDONLY)
+    try:
+        result = _run("gate_copy_node_modules", str(source), str(destination), env=env)
+        assert result.returncode == 0, result.stderr
+        assert os.path.samestat(os.fstat(original), destination.stat())
+    finally:
+        os.close(original)
+    assert (external / "partials-created").is_file()
+    assert {entry.name for entry in destination.iterdir()} == {"module.js", ".package-lock.json"}
+    assert (destination / "module.js").read_text() == "export default 42"
+    assert not (destination / "module.js").samefile(source / "module.js")
+    assert (source / "module.js").read_text() == "export default 42"
+    assert sentinel.read_text() == "keep"
+
+
 @pytest.mark.parametrize("copy_succeeds", [True, False])
 def test_gate_dependency_staging_fallback(tmp_path, copy_succeeds):
     wt = tmp_path / "wt_staging"
