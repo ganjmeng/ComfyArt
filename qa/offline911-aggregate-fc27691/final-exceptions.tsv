@@ -1,0 +1,5 @@
+gate_bucket	outcome	node_id	observed_cause
+UNIT.pure	failed	tests/test_svg_826.py::test_isolated_path_preview_requires_real_net_and_file_sandbox	SVG renderer isolation / output unavailable
+UNIT.pure	failed	tests/test_svg_826.py::test_download_saves_svg_and_png_and_rejects_script	SVG renderer isolation / output unavailable
+UNIT.pure	failed	tests/test_svg_826.py::test_thumb_rejects_script_and_download_keeps_safe_failure	SVG renderer isolation / output unavailable
+UNIT.pure	failed	tests/test_thumbs.py::test_svg_thumb_is_a_png_and_unreadable_files_are_not_found	SVG renderer isolation / output unavailable

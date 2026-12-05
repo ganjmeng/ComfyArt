@@ -1,0 +1,33 @@
+911-aggregate-offline TSC_OK
+911-aggregate-offline UNIT: collected=6596 collect_exit=0
+911-aggregate-offline UNIT node-unit: 462 tests (node v24.22.3)
+911-aggregate-offline UNIT: duration=417s
+911-aggregate-offline UNIT:                 raise WaveSpeedError(f"downloading WaveSpeed output failed ({res.status})")
+911-aggregate-offline UNIT: 5 failed, 6412 passed, 20 skipped in 325.12s (0:05:25)
+911-aggregate-offline UNIT: 105 passed, 10 skipped in 65.91s (0:01:05)
+911-aggregate-offline UNIT: 43 passed, 1 deselected, 1 error in 20.80s
+911-aggregate-offline UNIT: exit=1
+911-aggregate-offline GATE_FAIL: UNIT pytest exit 1
+266:________ ERROR at setup of test_three_product_states_are_local_fixtures ________
+303:        except Exception as error:
+304:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+323:43 passed, 1 deselected, 1 error in 20.80s
+GATE_FAIL: error lines found in /tmp/gate_911aggregateoffline_AEeL/UNIT.log
+911-aggregate-offline GATE_FAIL: UNIT has error lines
+911-aggregate-offline BUILD_OK(local, not committed)
+911-aggregate-offline E2E: collected=215 collect_exit=0
+911-aggregate-offline E2E: duration=476s
+911-aggregate-offline E2E: 11 failed, 203 passed in 467.47s (0:07:47)
+911-aggregate-offline E2E: 1 passed, 44 deselected in 5.27s
+911-aggregate-offline E2E: exit=1
+911-aggregate-offline GATE_FAIL: E2E pytest exit 1
+381:        except Exception as error:
+382:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+519:        except Exception as error:
+520:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+GATE_FAIL: error lines found in /tmp/gate_911aggregateoffline_AEeL/E2E.log
+911-aggregate-offline GATE_FAIL: E2E has error lines
+ M docs/qa/707-local-canvas/before-after-placed.png
+ M docs/qa/707-local-canvas/game-art-placed.png
+911-aggregate-offline FAILURE_LOGS: /tmp/gate_911aggregateoffline_AEeL.failure.tar.gz (tracebacks in /tmp/gate_911aggregateoffline_AEeL)
+911-aggregate-offline GATE_EXIT=1

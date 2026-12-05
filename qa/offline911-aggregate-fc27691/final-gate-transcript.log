@@ -1,0 +1,20 @@
+911-aggregate-rechecked TSC_OK
+911-aggregate-rechecked UNIT: collected=6600 collect_exit=0
+911-aggregate-rechecked UNIT node-unit: 462 tests (node v24.22.3)
+911-aggregate-rechecked UNIT: duration=396s
+911-aggregate-rechecked UNIT:                 raise WaveSpeedError(f"downloading WaveSpeed output failed ({res.status})")
+911-aggregate-rechecked UNIT: 4 failed, 6417 passed, 20 skipped in 297.43s (0:04:57)
+911-aggregate-rechecked UNIT: 105 passed, 10 skipped in 63.51s (0:01:03)
+911-aggregate-rechecked UNIT: 44 passed, 1 deselected in 29.34s
+911-aggregate-rechecked UNIT: exit=1
+911-aggregate-rechecked GATE_FAIL: UNIT pytest exit 1
+911-aggregate-rechecked BUILD_OK(local, not committed)
+911-aggregate-rechecked E2E: collected=216 collect_exit=0
+911-aggregate-rechecked E2E: duration=447s
+911-aggregate-rechecked E2E: 215 passed in 438.53s (0:07:18)
+911-aggregate-rechecked E2E: 1 passed, 44 deselected in 4.73s
+911-aggregate-rechecked E2E: exit=0
+ M docs/qa/707-local-canvas/before-after-placed.png
+ M docs/qa/707-local-canvas/game-art-placed.png
+911-aggregate-rechecked FAILURE_LOGS: /tmp/gate_911aggregaterechecked_IAb6.failure.tar.gz (tracebacks in /tmp/gate_911aggregaterechecked_IAb6)
+911-aggregate-rechecked GATE_EXIT=1

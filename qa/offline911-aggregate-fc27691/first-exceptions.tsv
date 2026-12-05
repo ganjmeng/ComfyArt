@@ -1,0 +1,18 @@
+gate_bucket	outcome	node_id	observed_cause
+UNIT.pure	failed	tests/test_svg_826.py::test_isolated_path_preview_requires_real_net_and_file_sandbox	SVG renderer isolation / output unavailable
+UNIT.pure	failed	tests/test_svg_826.py::test_download_saves_svg_and_png_and_rejects_script	SVG renderer isolation / output unavailable
+UNIT.pure	failed	tests/test_svg_826.py::test_thumb_rejects_script_and_download_keeps_safe_failure	SVG renderer isolation / output unavailable
+UNIT.pure	failed	tests/test_thumbs.py::test_svg_thumb_is_a_png_and_unreadable_files_are_not_found	SVG renderer isolation / output unavailable
+UNIT.pure	failed	tests/test_agentkit_vendored.py::test_vendored_kit_files_are_unmodified	ACP kit byte-for-byte contract
+UNIT.serial	setup error	tests/test_svg826_canvas_tip.py::test_three_product_states_are_local_fixtures	Google Chrome channel unavailable
+E2E.pure	failed	tests/test_e2e_regression_644.py::test_thumbnail_upgrade_skill_regression[zh-light]	Offline media: pinned thumbnail image unavailable
+E2E.pure	failed	tests/test_e2e_regression_644.py::test_thumbnail_upgrade_skill_regression[en-dark]	Offline media: pinned thumbnail image unavailable
+E2E.pure	failed	tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-zh-light]	Offline media: motion template playback unavailable
+E2E.pure	failed	tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-en-light]	Offline media: motion template playback unavailable
+E2E.pure	failed	tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-zh-dark]	Offline media: motion template playback unavailable
+E2E.pure	failed	tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-en-dark]	Offline media: motion template playback unavailable
+E2E.pure	failed	tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[zh-light]	Offline media: style-transfer cover replaced by placeholder
+E2E.pure	failed	tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[zh-dark]	Offline media: style-transfer cover replaced by placeholder
+E2E.pure	failed	tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[en-light]	Offline media: style-transfer cover replaced by placeholder
+E2E.pure	failed	tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[en-dark]	Offline media: style-transfer cover replaced by placeholder
+E2E.pure	failed	tests/test_e2e_skill_modal_541.py::test_example_stage_contain_no_crop[yingzao-True]	Offline media: Yingzao example image did not load

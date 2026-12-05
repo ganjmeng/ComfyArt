@@ -1,0 +1,16 @@
+{
+  "UNIT": {
+    "collected": 6596,
+    "passed": 6560,
+    "failed": 5,
+    "errors": 1,
+    "skipped": 30
+  },
+  "E2E": {
+    "collected": 215,
+    "passed": 204,
+    "failed": 11,
+    "errors": 0,
+    "skipped": 0
+  }
+}

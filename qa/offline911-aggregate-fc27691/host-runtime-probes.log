@@ -1,0 +1,4 @@
+{"NoNewPrivs": "1", "Seccomp": "2", "Seccomp_filters": "2", "architecture": "x86_64", "kernel": "6.18.64", "landlock_abi": -1, "landlock_errno": "ENOSYS"}
+{"namespace_setup_status": 1, "namespace_error": "unshare: cannot open /proc/self/uid_map: Read-only file system"}
+{"status": "rejected", "reason": "isolation_unavailable", "download": null, "preview": null, "rendered": false, "applied": {"ok": false, "network_isolated": false, "network_probe": "map", "filesystem_isolated": false}}
+BrowserType.launch: Chromium distribution 'chrome' is not found at /opt/google/chrome/chrome
