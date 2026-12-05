@@ -1,0 +1,80 @@
+{
+  "mock_only": true,
+  "target": [
+    1536,
+    2048
+  ],
+  "orders": [
+    [
+      {
+        "input": "A",
+        "provider_pixels": [
+          1664,
+          2224
+        ],
+        "saved_pixels": [
+          1536,
+          2048
+        ]
+      },
+      {
+        "input": "Small",
+        "provider_pixels": [
+          768,
+          1024
+        ],
+        "saved_pixels": [
+          768,
+          1024
+        ]
+      },
+      {
+        "input": "B",
+        "provider_pixels": [
+          1800,
+          2400
+        ],
+        "saved_pixels": [
+          1536,
+          2048
+        ]
+      }
+    ],
+    [
+      {
+        "input": "Small",
+        "provider_pixels": [
+          768,
+          1024
+        ],
+        "saved_pixels": [
+          768,
+          1024
+        ]
+      },
+      {
+        "input": "B",
+        "provider_pixels": [
+          1800,
+          2400
+        ],
+        "saved_pixels": [
+          1536,
+          2048
+        ]
+      },
+      {
+        "input": "A",
+        "provider_pixels": [
+          1664,
+          2224
+        ],
+        "saved_pixels": [
+          1536,
+          2048
+        ]
+      }
+    ]
+  ],
+  "submit_count_per_batch": 1
+}

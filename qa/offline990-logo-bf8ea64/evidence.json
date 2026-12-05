@@ -1,0 +1,52 @@
+{
+  "revision": "bf8ea64e602545d61140a207be4b376cdec61ef4",
+  "test": "test_fullapp_logo_agent_plan_submits_one_2k_square[approved-post]",
+  "runtime": "Chromium with real app, scripted LLM and loopback-only WaveSpeed HTTP mock",
+  "real_supplier_cost_usd": 0,
+  "material_asked": [
+    "Which material should the logo use?"
+  ],
+  "material_choices": [
+    [
+      "Brushed titanium",
+      "Cast bronze"
+    ]
+  ],
+  "initial_selections": [
+    0
+  ],
+  "approved_material": "Cast bronze",
+  "quote_card": "Confirm cost\n\nThis generation is 1 credits. Every paid generation in this skill needs your confirmation. Start now?\n\ngenerate_image · Auto · GPT Image 2.6 Flare（there is one reference (or base) image, which the image-edit default model handles）\n1 credits\nTotal\n1 credits\nCancel\nGenerate",
+  "price_request": {
+    "model_id": "openai/gpt-image-2.6-flare/edit",
+    "input": {
+      "resolution": "2k",
+      "aspect_ratio": "1:1",
+      "images": [
+        "ref-1"
+      ]
+    }
+  },
+  "provider_post": {
+    "model": "openai/gpt-image-2.6-flare/edit",
+    "body": {
+      "images": [
+        "http://127.0.0.1:34193/cdn/up.png"
+      ],
+      "aspect_ratio": "1:1",
+      "resolution": "2k",
+      "prompt": "Cast bronze 3D logo material study preserving the original mark"
+    }
+  },
+  "uploaded_logo_sha256": "29113714572da0d7e0dabca29586377e4c7575eeb155abb375d316bb303d9477",
+  "output_canvas": {
+    "shape_id": "shape:MCwMjgWxok910o_mK_9ru",
+    "pixels": "2048x2048",
+    "image": "synthetic solid-color mock"
+  },
+  "screenshots": [
+    "01-question.png",
+    "02-quote.png",
+    "03-canvas.png"
+  ]
+}
