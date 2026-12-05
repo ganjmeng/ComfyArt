@@ -1,6 +1,9 @@
 """QA (mock only): /transcribe and /caption request shape + quote; whisper quote vs per-second charge (#123/#31)."""
 from __future__ import annotations
 
+from io import BytesIO
+import wave
+
 import pytest
 
 from ComfyArt.api import wavespeed
@@ -8,7 +11,7 @@ from tests.test_wavespeed import ws  # noqa: F401
 
 WHISPER = "wavespeed-ai/openai-whisper-turbo"
 CAPTION = "wavespeed-ai/image-captioner"
-AUDIO = "/api/view?filename=voice.webm&subfolder=&type=input"
+AUDIO = "/api/view?filename=selected.wav&subfolder=&type=input"
 PIC = "/api/view?filename=pic.png&subfolder=&type=input"
 RATE = 0.0007  # $/s: WaveSpeed bills whisper per second (M32: 4.752 s clip charged $0.0035 = 5 s x $0.0007)
 BASE = 0.0007
@@ -18,23 +21,40 @@ BASE = 0.0007
 def media(fresh_user_dir):
     d = fresh_user_dir / "input"
     d.mkdir(parents=True, exist_ok=True)
-    (d / "voice.webm").write_bytes(b"audio")
+    data = BytesIO()
+    with wave.open(data, "wb") as clip:
+        clip.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+        cycle = b"\x00\x10" * 20 + b"\x00\xf0" * 20
+        clip.writeframes(cycle * 800)  # four seconds of a synthetic tone
+    selected = data.getvalue()
+    (d / "selected.wav").write_bytes(selected)
     (d / "pic.png").write_bytes(b"png")
+    return selected
 
 
 def _per_second(inputs):
     return round(RATE * inputs["duration"], 6) if inputs.get("duration") else BASE
 
 
-async def test_transcribe_route_request_shape_and_quote(ws, bot_client, media):
+def _assert_whisper_submit(ws, selected):
+    ((model, payload),) = ws["submit_attempts"]
+    assert model == WHISPER
+    audio = payload.get("audio")
+    assert ws["upload_bodies"].get(audio) == selected, "Whisper POST did not use the selected recording"
+    assert "duration" not in payload  # #185: the length prices the job only; the schema takes no duration
+
+
+@pytest.mark.parametrize("duration,quoted_seconds", [(None, 60), (4, 4)])
+async def test_transcribe_route_request_shape_and_quote(ws, bot_client, media, duration, quoted_seconds):
     ws["outputs"] = ["hi"]
     ws["prices"][WHISPER] = BASE
-    res = await bot_client.post("/comfyart/wavespeed/transcribe", json={"src": AUDIO})
+    request = {"src": AUDIO}
+    if duration is not None:
+        request["duration"] = duration
+    res = await bot_client.post("/comfyart/wavespeed/transcribe", json=request)
     assert res.status == 200 and (await res.json())["text"] == "hi"
-    model, payload = ws["submits"][0]
-    assert model == WHISPER and payload["audio"].startswith("https://cdn.test/")
-    assert "duration" not in payload  # #185: the length prices the job only, never submitted (schema has none)
-    assert ws["quotes"] == [{"model_id": WHISPER, "input": {"duration": 60}}]  # #185: unknown length -> 60 s fallback
+    _assert_whisper_submit(ws, media)
+    assert ws["quotes"] == [{"model_id": WHISPER, "input": {"duration": quoted_seconds}}]
 
 
 async def test_caption_route_request_shape_and_quote(ws, bot_client, media):
@@ -94,8 +114,7 @@ async def test_transcribe_route_prices_with_page_duration(ws, bot_client, media,
     ws["prices"][WHISPER] = _per_second
     res = await bot_client.post("/comfyart/wavespeed/transcribe", json={"src": AUDIO, "duration": seconds})
     assert res.status == 200
-    _, payload = ws["submits"][0]
-    assert "duration" not in payload
+    _assert_whisper_submit(ws, media)
     assert ws["quotes"] == [{"model_id": WHISPER, "input": {"duration": seconds}}]
 
 
