@@ -1,0 +1,19 @@
+{
+  "integration_tree": "1b9e7359ff9e734890b1eb8e7d0936d199ce69c3",
+  "dist_files": 148,
+  "entry_refs": [
+    "dist/assets/index-CUPt-e-t.js",
+    "dist/assets/rolldown-runtime-pP25SEvz.js",
+    "dist/assets/preload-helper-Q51xa8B4.js",
+    "dist/assets/brand-BoZb-7MO.js",
+    "dist/assets/i18n-5dm_az_W.js",
+    "dist/assets/index-BYm7AS_L.css",
+    "dist/brand/favicon.svg",
+    "dist/brand/favicon.ico",
+    "dist/brand/favicon-16.png",
+    "dist/brand/favicon-32.png",
+    "dist/brand/apple-touch-icon.png",
+    "dist/brand/site.webmanifest"
+  ],
+  "resolved_js_css_imports": 16
+}

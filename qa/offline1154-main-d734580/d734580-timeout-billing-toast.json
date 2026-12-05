@@ -1,0 +1,16 @@
+{
+  "commit": "d734580458747bfc02253facc65b2feb16bedcb3",
+  "scenario": "Committed dist served by the production route in Chromium; loopback provider mock",
+  "loopback_ports": [
+    37173,
+    41229
+  ],
+  "edit_posts": 1,
+  "history": {
+    "ws_kind": "timeout",
+    "ws_charged": 0.039,
+    "ws_task_id": "task2",
+    "fallback_blocked": true
+  },
+  "toast_text": "任务超时，可能已扣费约 $0.04。重试前请注意可能重复扣费。\n任务编号：`task2`（反馈或退款时请提供）\n关闭"
+}
