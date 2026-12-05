@@ -574,6 +574,23 @@ AGENT_CASES = [("auto", "zh"), ("auto", "en"), ("manual", "zh"), ("manual", "en"
                ("pose-fission", "zh"), ("pose-fission", "en")]
 
 
+async def _visible_text(locator, name):
+    assert await locator.is_visible(), f"missing visible {name}"
+    return (await locator.inner_text()).strip()
+
+
+async def _reject_hidden_text(locator, name, region, screenshot):
+    # Keep the server's data and other DOM surfaces intact while hiding this one element.
+    previous = await locator.evaluate("node => node.style.visibility")
+    await locator.evaluate("node => { node.style.visibility = 'hidden' }")
+    try:
+        with pytest.raises(AssertionError, match=f"missing visible {name}"):
+            await _visible_text(locator, name)
+        await region.screenshot(path=str(screenshot))
+    finally:
+        await locator.evaluate("(node, value) => { node.style.visibility = value }", previous)
+
+
 @pytest.mark.parametrize("case,lang", AGENT_CASES)
 async def test_agent_quote_and_history_agree(app_url, mock_ws, monkeypatch, case, lang):
     """Quote copy, task-history pill, and the submitted model must agree."""
@@ -647,29 +664,29 @@ async def test_agent_quote_and_history_agree(app_url, mock_ws, monkeypatch, case
         if await quote_max.count() and await quote_max.first.is_visible():
             await quote_max.first.click()
             await page.wait_for_timeout(300)
+        quote = page.get_by_test_id("chat-inline-planquote")
+        line = quote.locator(".ca-keys__row:not(.ca-plan__head) .ca-lib__name")
+        prove_detection = case == "generic-auto" and lang == "en"
+        if prove_detection:
+            await _reject_hidden_text(
+                line, "quote line", quote, SHOT / "generic-auto-en-quote-line-hidden.png",
+            )
+        quote_line = await _visible_text(line, "quote line")
+        model_name = {"auto": "Qwen", "pose-fission": "Nano Banana Pro"}.get(case, "GPT Image 2.6 Flare")
+        assert model_name in quote_line
+        assert ("Auto ·" in quote_line) == (case != "manual")
+        assert "你指定了这个模型" not in quote_line and "you named this model" not in quote_line.lower()
+        assert "text-to-image" not in quote_line
+        if case == "generic-auto":
+            assert "通用生图" in quote_line or "general image" in quote_line
+        elif case == "agent-fill":
+            assert "自动选择" in quote_line or "Auto picked" in quote_line
+        elif case == "pose-fission":
+            assert "pose-fission" in quote_line
+        await quote.screenshot(path=str(SHOT / f"{case}-{lang}-quote-region.png"))
         await page.screenshot(path=str(SHOT / f"{case}-{lang}-quote.png"))
-        quote_text = (await page.locator("[data-testid=chat-inline-planquote]").inner_text()).strip()
-        lines = [x.text for x in fake.quote.lines]
-        blob = quote_text + "\n" + "\n".join(lines)
-        if case == "auto":
-            assert "你指定了这个模型" not in blob and "you named this model" not in blob.lower()
-            assert any("Auto ·" in t for t in lines)
-            assert any("before-after" in t or "Qwen" in t for t in lines)
-        elif case == "manual":
-            assert "你指定了这个模型" not in blob and "you named this model" not in blob.lower()
-            assert all("Auto ·" not in t for t in lines)
-        else:
-            # Auto / agent-filled / skill-pinned: never wording the user's own pick, always Auto copy.
-            assert "你指定了这个模型" not in blob and "you named this model" not in blob.lower()
-            assert any("Auto ·" in t for t in lines)
-            assert "text-to-image" not in blob  # endpoint slug is not a model name
-            if case == "generic-auto":
-                assert "通用生图" in blob or "general image" in blob
-            elif case == "agent-fill":
-                assert "自动选择" in blob or "Auto picked" in blob
-            else:  # pose-fission: the skill pin wording, not a user pick
-                assert "pose-fission" in blob and "Nano Banana Pro" in blob
-        await page.locator(".ca-chat-confirm button").last.click()
+        assert not mock_ws["submits"], "provider POST before quote approval"
+        await quote.get_by_test_id("chat-inline-confirm-ok").click()
         for _ in range(150):
             if fake.results and len(fake.results) > 1:
                 break
@@ -681,36 +698,38 @@ async def test_agent_quote_and_history_agree(app_url, mock_ws, monkeypatch, case
             "() => [...document.querySelectorAll('img.tl-image, .tl-image img')].some(e => e.naturalWidth > 0)"
         )
         await page.wait_for_timeout(400)
-        target = page.get_by_test_id("auto-model-label")
-        if await target.count():
-            maximize = page.locator(".ca-agent .ca-wide-only")
-            if await maximize.count() and await maximize.first.is_visible():
-                await maximize.first.click()
-                await page.wait_for_timeout(300)
-            await target.first.hover()
-            await page.wait_for_timeout(900)
-            await page.screenshot(path=str(SHOT / f"{case}-{lang}-hover.png"))
-            label = (await target.first.inner_text()).strip()
-            tip = page.locator(".ca-tip")
-            tip_text = (await tip.first.inner_text()).strip() if await tip.count() else ""
+        history = page.locator('.ca-process__row[data-kind="image"]')
+        target = history.get_by_test_id("auto-model-label")
+        maximize = page.locator(".ca-agent .ca-wide-only")
+        if await maximize.count() and await maximize.first.is_visible():
+            await maximize.first.click()
+            await page.wait_for_timeout(300)
+        if prove_detection:
+            await _reject_hidden_text(
+                target, "chat history model pill", history, SHOT / "generic-auto-en-history-pill-hidden.png",
+            )
+        label = await _visible_text(target, "chat history model pill")
+        assert model_name in label
+        assert ("Auto ·" in label) == (case != "manual")
+        assert "text-to-image" not in label
+        await history.screenshot(path=str(SHOT / f"{case}-{lang}-history-region.png"))
+        await target.hover()
+        tip = page.get_by_test_id("auto-model-tip")
+        if case == "manual":
+            assert not await tip.is_visible()
+        else:
+            await tip.wait_for()
+            tip_text = await _visible_text(tip, "model hover reason")
+            assert "你指定了这个模型" not in tip_text and "you named this model" not in tip_text.lower()
             if case == "auto":
-                assert "Auto ·" in label
-                assert "你指定了这个模型" not in tip_text and "you named this model" not in tip_text.lower()
                 assert "before-after" in tip_text or "1920" in tip_text or "Qwen" in tip_text
-            elif case == "manual":
-                assert "Auto ·" not in label
-                assert await tip.count() == 0
-            else:
-                # task-history pill + hover reason agree with the quote card (no user-named copy)
-                assert "Auto ·" in label
-                assert "你指定了这个模型" not in tip_text and "you named this model" not in tip_text.lower()
-                assert "text-to-image" not in label
-                if case == "generic-auto":
-                    assert "通用生图" in tip_text or "general image" in tip_text
-                elif case == "agent-fill":
-                    assert "自动选择" in tip_text or "Auto picked" in tip_text
-                else:  # pose-fission
-                    assert "pose-fission" in tip_text and "Nano Banana Pro" in label
+            elif case == "generic-auto":
+                assert "通用生图" in tip_text or "general image" in tip_text
+            elif case == "agent-fill":
+                assert "自动选择" in tip_text or "Auto picked" in tip_text
+            else:  # pose-fission
+                assert "pose-fission" in tip_text
+        await page.screenshot(path=str(SHOT / f"{case}-{lang}-hover.png"))
         assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
         submitted = mock_ws["submits"][0][0]
         if case == "auto":
