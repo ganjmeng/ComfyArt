@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="12.424" timestamp="2026-12-05T23:48:11.132658+00:00" hostname="798e1f4cea24"><testcase classname="tests.test_local_1002_main_headphones" name="test_1002_staged_chromium" time="11.639" /></testsuite></testsuites>

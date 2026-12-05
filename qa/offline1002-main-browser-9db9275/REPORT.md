@@ -1,0 +1,13 @@
+# #1002 现主干耳机多角度流程 Chromium 回放
+
+在主干 `9db927553255a86a232e4efd698da977db7cac9e` 和已提交的构建 `74d0b8fd4e5b19d719248280999ebab5097191b7` 上，真实 Chromium 通过多角度分阶段流程。输入是仓库原有 691 耳机正面 PNG 和「商品详情页，纯白无缝背景」。测试走应用的技能入口、后端、MCP、报价、画布和实际服务端裁切。规划回复及供应商接口使用本机夹具，真实费用为零。 [Issue #1002](https://github.com/ganjmeng/ComfyArt/issues/1002) · [PR #1003](https://github.com/ganjmeng/ComfyArt/pull/1003) · [浏览器日志](browser.log) · [回放脚本](test_main_headphones.py)
+
+| 步骤 | Lovart 固定左证据 | ComfyArt 右侧回放 |
+| --- | --- | --- |
+| 来源与画幅 | 已挂正面图，仍问来源及画幅，选择正面图和 1:1。 [问询](https://github.com/ganjmeng/ComfyArt/blob/44b6ab3756a96f82ec85e31525a31c07728d690d/911/lovart-ai/20261116-multi-angle/questions-awaiting-input.png) | 实际消息带原 PNG 与逐字 brief。来源 B、1:1 的 A 同卡无预选，沿用已上传文件，未要求重传。 [输入](01-attached-composer.png) · [问询](02-zero-preselect-questions.png) |
+| 线稿和多选 | 一张 1152×2048 九格，随后选择 1/2/3。 [预览和多选](https://github.com/ganjmeng/ComfyArt/blob/44b6ab3756a96f82ec85e31525a31c07728d690d/911/lovart-ai/20261116-multi-angle/new-choice-stop-state.png) · [选择](https://github.com/ganjmeng/ComfyArt/blob/44b6ab3756a96f82ec85e31525a31c07728d690d/911/lovart-ai/20261116-multi-angle/selection-pre-submit.png) | 首张未确认报价显示线稿 1152×2048、9:16 和 9 模拟积分，确认前零供应商提交。确认后，本机供应商返回历史 WaveSpeed 存档原图 1440×2560。画布落图后才出现九项构图选择，默认无预选。 [首张报价](03-preview-unconfirmed-quote.png) · [预览和构图卡](04-preview-and-compositions.png) · [历史预览原图](https://github.com/ganjmeng/ComfyArt/blob/ffc403b0d47530f2d42f6bfd845c7e9890bca8ae/911/wavespeed/20261117-5cf1a349-preview-hold/preview-9x16.png) |
+| 独立成品 | 选正面、四分之三、90° 侧面后得到三张真实 2048×2048 白底成品，线稿与成品共计 74 积分。 [实际成品与余额](https://github.com/ganjmeng/ComfyArt/blob/44b6ab3756a96f82ec85e31525a31c07728d690d/911/lovart-ai/20261116-multi-angle/final-output-canvas.png) | 同选 1/2/3。三行报价共计 27 模拟积分，确认前仍只有一次预览提交。确认后收到三张独立 2048×2048 彩块，验证交付形状和像素。报价三行显示通用工具名。 [成品报价](05-selected-finals-unconfirmed-quote.png) · [实际画布](06-preview-and-three-mock-finals.png) |
+
+预览提交携带原图。三个成品提交都携带未改动的 700×700 原 PNG 和各自裁切的一个单格，且传入初始描述和最终 1:1 画幅。三个裁切实际上传分别为 469×822、440×822、457×822，指纹各异。运行中四次供应商提交均经本机 HTTP，四项落图写入流程台账。 [首张未确认时的请求](first-unconfirmed-quote.json) · [第二张未确认时的请求](second-unconfirmed-quote.json) · [完整请求、供应商上传指纹与落图回执](full-wire.json)
+
+浏览器回放 1 项通过。定向流程、报价、裁切及负例 226 项通过，1 项因测试使用历史机器绝对路径而跳过。本次 Chromium 通过固定 SHA-256 的同一份历史预览，实际完成裁切上传。旧 #1003 签字仍绑定当时的提交。真实模型规划、成品的耳罩深度/按键/朝向以及费用仍待对应验收。 [浏览器 JUnit](browser.xml) · [定向日志](stage-regressions.log) · [旧 QA 签字](https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-7073103752) · [旧产品签字](https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-7073111879) · [旧设计签字](https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-7073169687)
