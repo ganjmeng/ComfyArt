@@ -264,7 +264,7 @@ class McpImageRun:
                 if result.get("status") == "unknown":
                     result = {**result, "possibly_billed": True, "fallback_blocked": True}
                 text = json.dumps(result, ensure_ascii=False)
-                charge = note_submit_outcome(run, prepared, text)
+                charge = note_submit_outcome(run, prepared, text, model_args=args, chat_id=self.turn.chat_id)
                 agent_loop.paid_done(run, name, prepared, text, price, not _generation_submitted(result),
                                      call_id=call_id, billing_unknown=charge == "possibly_billed")
                 if not self.closed:
