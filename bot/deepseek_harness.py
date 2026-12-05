@@ -6,6 +6,7 @@ from typing import Any, Optional
 
 from .agent_host import AgentHost
 from ._acp import AcpError, AcpProcessError, AcpTransport
+from ._acp_provider import http_mcp_servers
 from ._cli_common import (
     PROBE_CACHE_S,
     TOOL_RESULT_CAP,
@@ -250,10 +251,7 @@ class DeepSeekHarnessProvider(AgentProvider):
         }, timeout=SESSION_TIMEOUT_S) or {}
         image_supported = bool(((init.get("agentCapabilities") or {}).get("promptCapabilities") or {}).get("image"))
 
-        mcp_servers = []
-        if turn.mcp_endpoint:
-            mcp_servers.append({"type": "http", "name": MCP_SERVER_NAME,
-                                "url": turn.mcp_endpoint, "headers": []})
+        mcp_servers = http_mcp_servers(MCP_SERVER_NAME, turn.mcp_endpoint, turn.mcp_headers)
         if turn.resume_token:
             opened = await transport.request("session/resume", {
                 "sessionId": turn.resume_token, "cwd": cwd, "mcpServers": mcp_servers,

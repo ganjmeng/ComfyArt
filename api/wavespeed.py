@@ -2028,7 +2028,16 @@ async def _prepare(session: aiohttp.ClientSession, model: str, inputs: dict) -> 
     return inputs
 
 
+def _approved_image_model_error() -> WaveSpeedError:
+    return WaveSpeedError("The approved image model changed or is unavailable.", 409,
+                          kind="approved_model_changed", charged=0.0)
+
+
 async def submit(inputs: dict) -> str:
+    approved = inputs.get("approved_model")
+    if approved and (inputs.get("feature") not in ("text_to_image", "image_edit")
+                     or inputs.get("paste") is not None or isinstance(inputs.get("scenes"), list)):
+        raise _approved_image_model_error()
     if inputs.get("feature") == "move_object":
         return await _submit_move(inputs)
     if inputs.get("paste") is not None:
@@ -2044,13 +2053,27 @@ async def submit(inputs: dict) -> str:
         raise WaveSpeedError(err["message"], 400, kind=err["kind"])
     inputs = routed
     feature = feature_of(str(inputs.get("feature") or ""))
-    if inputs.get("custom"):
-        model = custom_model(inputs.get("model"), await catalog())
-        model_choice = None
-    else:
-        model, model_choice = resolve_model_choice(feature, inputs)
+    try:
+        if inputs.get("custom"):
+            model = custom_model(inputs.get("model"), await catalog())
+            model_choice = None
+        else:
+            model, model_choice = resolve_model_choice(feature, inputs)
+    except WaveSpeedError:
+        if approved:
+            raise _approved_image_model_error() from None
+        raise
+    if approved and (feature not in ("text_to_image", "image_edit") or model != approved):
+        raise _approved_image_model_error()
     _check_limits()
-    meta = (await catalog()).get(model)
+    try:
+        meta = (await catalog()).get(model)
+    except WaveSpeedError:
+        if approved:
+            raise _approved_image_model_error() from None
+        raise
+    if approved and meta is None:
+        raise _approved_image_model_error()
     validate_user_ratio(_schema(meta), inputs, model)
     if meta and needs_voice_sample(model, feature, _schema(meta), inputs):
         raise WaveSpeedError(VOICE_SAMPLE_MISSING, 400)

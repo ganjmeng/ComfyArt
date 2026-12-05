@@ -5,3 +5,4 @@ PROJECT: contextvars.ContextVar[str] = contextvars.ContextVar("comfyart_project"
 # #730: paid-guard bucket (real bot_chat, or __noturn__:<session/ip> when the call has no turn)
 GUARD_CHAT_ID: contextvars.ContextVar[str] = contextvars.ContextVar("comfyart_guard_chat", default="")
 MCP_EXTERNAL: contextvars.ContextVar[bool] = contextvars.ContextVar("comfyart_mcp_external", default=False)
+APPROVED_IMAGE_MODEL: contextvars.ContextVar[str] = contextvars.ContextVar("comfyart_approved_image_model", default="")

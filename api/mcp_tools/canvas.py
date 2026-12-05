@@ -6,7 +6,7 @@ from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, re
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
-from ._context import BOT_CHAT_ID, PROJECT
+from ._context import APPROVED_IMAGE_MODEL, BOT_CHAT_ID, PROJECT
 from .bot_tools import maybe_ask_run_approval
 
 log = logging.getLogger("comfyart")
@@ -33,8 +33,19 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+async def _request_run_approval(approval: str, args: dict) -> dict | None:
+    if not approval:
+        return None
+    label = str(args.get("prompt") or args.get("to") or "")[:80]
+    return await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
+
+
+async def request_run_approval(action: str, args: dict) -> dict | None:
+    return await _request_run_approval(SPECS[action]["relay"].get("approval", ""), args)
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
-    async def handler(args: dict) -> dict:
+    async def handler(args: dict, *, approval_checked: bool = False) -> dict:
         args = dict(args)
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
@@ -85,9 +96,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if product_packaging.applies(args):
                 args = product_packaging.lock_request(args)
         fallback_for = str(args.pop("fallback_for", "") or "")
-        if approval:
-            label = str(args.get("prompt") or args.get("to") or "")[:80]
-            blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
+        if not approval_checked:
+            blocked = await _request_run_approval(approval, args)
             if blocked is not None:
                 return blocked
         try:
@@ -117,6 +127,41 @@ def _ratio_unverified(choice: dict) -> dict:
     return {**choice, "reason": {**reason, "zh": zh, "en": en}}
 
 
+def _needs_image_routing_catalog(args: dict) -> bool:
+    from ..skill_size import EXACT_SKILLS
+    return bool(args.get("size_lock") or str(args.get("skill") or "") in EXACT_SKILLS)
+
+
+async def _image_routing_catalog(args: dict) -> tuple[dict | None, bool]:
+    from .. import wavespeed
+    try:
+        return await wavespeed.catalog(), False
+    except Exception as exc:
+        log.warning("WaveSpeed catalog unavailable; skipping exact-size routing: %s", exc)
+        return None, bool(args.get("size_lock"))
+
+
+async def warm_image_quote_routes(steps: object) -> None:
+    """Load size capabilities before routing the first line on a cold quote."""
+    from ..wavespeed import cached_models
+    if not isinstance(steps, list) or cached_models():
+        return
+    for step in steps:
+        if not isinstance(step, dict) or step.get("fallback") is True or step.get("tool") != "generate_image":
+            continue
+        args = step.get("arguments")
+        if isinstance(args, dict) and _needs_image_routing_catalog(args):
+            await _image_routing_catalog(args)
+            return
+
+
+def approved_model_changed(lang: str = "en") -> dict:
+    return {"status": "model_changed", "kind": "approved_model_changed", "submitted": False,
+            "generation_succeeded": False, "charged": False,
+            "error": ("已确认的图片模型已变更或不可用，请重新报价。未提交，未扣费。" if lang == "zh"
+                      else "The approved image model changed or is unavailable. Nothing was submitted or charged. Request a new quote.")}
+
+
 def _unregistered_copy() -> str:
     """#712: the same zh/en copy as src/locales wsErr.unregisteredModel (the UI shows it for kind=unregisteredModel)."""
     import json as _json
@@ -130,6 +175,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     from .. import multi_angle
     multi_meta = None
     if action == "generate_image":
+        args.pop("approved_model", None)
         args, blocked_multi = multi_angle.prepare(args)
         if blocked_multi is not None:
             return blocked_multi
@@ -187,31 +233,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             # Auto pick, recording the original value and why on the result (model_choice).
             log.warning("model %r for %s is not registered; falling back to Auto", requested, action)
             args = {k: v for k, v in args.items() if k not in ("model", "auto_model")}
-        # Only exact-size routing needs the WaveSpeed catalog. Fetching it for every
-        # Auto call would fail closed (and fail tests) when the catalog is down or
-        # unmocked. A failed or missing catalog is passed as None: select_model then
-        # skips linkedin_decision instead of treating the catalog as {}.
         catalog = None
         ratio_unverified = False
-        if action == "generate_image" and args.get("skill") in EXACT_SKILLS:
-            from .. import wavespeed
-            try:
-                catalog = await wavespeed.catalog()
-            except Exception as e:  # catalog down must not block Auto / pin
-                log.warning("WaveSpeed catalog unavailable; skipping exact-size routing: %s", e)
-                catalog = None
-                if args.get("size_lock"):
-                    ratio_unverified = True
-        elif action == "generate_image" and args.get("size_lock"):
-            # #1148: same load as the exact-size branch, so a cold cache is warmed
-            # before choose() and before resolve_model_choice reads cached_models().
-            from .. import wavespeed
-            try:
-                catalog = await wavespeed.catalog()
-            except Exception as e:  # catalog down must not block Auto / pin
-                log.warning("WaveSpeed catalog unavailable; skipping exact-size routing: %s", e)
-                catalog = None
-                ratio_unverified = True
+        if action == "generate_image" and _needs_image_routing_catalog(args):
+            catalog, ratio_unverified = await _image_routing_catalog(args)
         choice = select_model(action, args, catalog=catalog, cfg=load_config())
         if ratio_unverified and isinstance(choice, dict) and not choice.get("block") and not choice.get("svg_error"):
             choice = _ratio_unverified(choice)
@@ -288,6 +313,16 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         args = {**args, "model_choice": {**choice, "note": note(choice) if choice.get("model") else (choice.get("fallback_reason") or {}).get("en", "")}}
         if choice.get("auto") and not (multi_meta is not None and multi_meta["stage_spec"]["exact_pixels"]):
             args["auto_model"] = True
+    approved = APPROVED_IMAGE_MODEL.get() if action == "generate_image" else ""
+    if approved:
+        editing = bool(args.get("refs") or args.get("base"))
+        model_field = "edit_model" if editing else "model"
+        model = named_or_none(args.get(model_field)) or (choice or {}).get(model_field) or (choice or {}).get("model")
+        if model != approved:
+            return approved_model_changed()
+        args.update({model_field: approved, "approved_model": approved, "auto_model": False})
+        if args.get("size_lock"):
+            args["size_candidates"] = [approved]
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:

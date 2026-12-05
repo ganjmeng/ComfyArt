@@ -41,6 +41,11 @@ const COST_DECLINED = {
     + 'then ask how they want to adjust. Do not retry, resubmit, or change model/params for this plan item in this turn.',
 } as const
 
+const APPROVED_MODEL_CHANGED = {
+  status: 'model_changed', kind: 'approved_model_changed', submitted: false, generation_succeeded: false, charged: false,
+  error: 'The approved image model changed or is unavailable. Nothing was submitted or charged. Request a new quote.',
+} as const
+
 async function awaitSubmit(holderId: string) {
   const gate = whenSubmitted(holderId)
   if (!gate) return 'ok' as const
@@ -147,6 +152,7 @@ function sizeLockCandidates(args: Args): string[] {
 }
 
 async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
+  const approvedModel = !video && typeof args.approved_model === 'string' ? args.approved_model : undefined
   const models = agentModels(video)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
   // #707: a size lock always audits the file. An id that is not on the reference product dropdown
@@ -159,7 +165,10 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   let model: ModelDef | undefined
   if (offDropdown) {
     const gate = pickSizeModel(candidates, modelPrefsAtom.get(), listed)
-    if (!gate.ok) throw new Error(SIZE_LOCK_REFUSED)
+    if (!gate.ok) {
+      if (approvedModel) return { ...APPROVED_MODEL_CHANGED }
+      throw new Error(SIZE_LOCK_REFUSED)
+    }
     lockId = gate.model
     const known = models.find((m) => m.id === lockId)
     model = known ?? { id: lockId, label: lockId, desc: '', files: [], cloud: true, lora: null, refs: 'qwen', control: 'wavespeed' }
@@ -182,6 +191,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     const id = gifModelId(String(args.model || model?.id || ''))
     model = models.find((m) => m.id === id) ?? { id, label: id, desc: '', files: [], cloud: true, lora: null, refs: 'qwen', control: 'wavespeed' }
   }
+  if (!model && approvedModel) return { ...APPROVED_MODEL_CHANGED }
   if (!models.length && !gif && !svg) throw new Error(`no ${video ? 'video' : 'image'} models loaded yet (WaveSpeed model list unavailable); try again shortly`)
   if (!model) throw new Error(`unknown model ${JSON.stringify(args.model)}; valid ${video ? 'video' : 'image'} ids: ${models.map((m) => m.id).join(', ')} (default ${models[0].id})`)
   const modes = Array.isArray(args.ref_modes) ? args.ref_modes.map(String) : []
@@ -247,9 +257,10 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     meta: exact ? { ...meta, pixelSize: [exact.w, exact.h] } : meta,
   })
   place(editor, id, args, chat)
-  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError)
+  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, approvedModel)
   const outcome = await awaitSubmit(id)
   if (outcome === 'declined') return { ...COST_DECLINED }
+  if (outcome === 'model_changed') return { ...APPROVED_MODEL_CHANGED }
   if (outcome === 'error') {
     const err = resultsAtom.get()[id]?.error
     throw new Error(err ? agentErrorText(err) : 'generation submit failed')

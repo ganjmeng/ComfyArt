@@ -265,6 +265,33 @@ async def test_text_to_image_submit_poll_download(ws):
     assert ws["polls"] == polls
 
 
+@pytest.mark.parametrize("extra", [{"model": "wavespeed-ai/z-image/turbo"}, {"paste": {}}, {"scenes": []},
+                                   {"model": "missing/approved-image-model"}])
+async def test_approved_image_model_refuses_other_provider_routes_before_submit(ws, bot_client, extra):
+    inputs = {"feature": "text_to_image", "model": T2I, "approved_model": T2I, "prompt": "fixture",
+              "confirmed": True, **extra}
+    response = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": inputs})
+    assert response.status == 409
+    failure = (await response.json())["error"]
+    assert failure["kind"] == "approved_model_changed" and failure["charged_usd"] == 0
+    assert ws["submits"] == [] and ws["quotes"] == []
+
+
+async def test_approved_image_model_removed_from_catalog_is_not_submitted(ws, bot_client, monkeypatch):
+    async def refreshed_catalog():
+        return {row["model_id"]: row for row in MODELS if row["model_id"] != T2I}
+
+    monkeypatch.setattr(wavespeed, "catalog", refreshed_catalog)
+    inputs = {"feature": "text_to_image", "model": T2I, "approved_model": T2I,
+              "prompt": "fixture", "confirmed": True}
+    response = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": inputs})
+
+    assert response.status == 409
+    failure = (await response.json())["error"]
+    assert failure["kind"] == "approved_model_changed" and failure["charged_usd"] == 0
+    assert ws["submits"] == [] and ws["uploads"] == 0 and ws["quotes"] == []
+
+
 async def test_model_choice_is_honored_and_validated(ws):
     await wavespeed.submit({"feature": "text_to_image", "model": "wavespeed-ai/z-image/turbo", "prompt": "x"})
     assert ws["submits"][0][0] == "wavespeed-ai/z-image/turbo"
