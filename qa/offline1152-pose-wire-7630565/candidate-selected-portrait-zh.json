@@ -1,0 +1,123 @@
+{
+  "revision": "7630565976baa52c68f38947aa7d24e757430611",
+  "case": "candidate-selected-portrait-zh",
+  "test_outcome": "passed",
+  "expected_source_sha256": "fda9729ee4c7ec06df9f7ac120f0d70c269092f7b5cad7a96d6fa046465ec5a8",
+  "synthetic_alternate_sha256": null,
+  "actual_provider_post_rows": [
+    {
+      "path": "/api/v3/google/nano-banana-pro/edit",
+      "request": {
+        "images": [
+          "http://127.0.0.1:41693/cdn/upload-1.jpg"
+        ],
+        "aspect_ratio": "3:4",
+        "resolution": "2k",
+        "prompt": "Edit the reference photo. Single 3:4 photorealistic editorial fashion photograph, one frame only, not a collage, grid or contact sheet. 景别：头顶留白，双脚完整入画，地面在脚下可见. 角度：回头 90°，下巴越过肩线. 机位：平视. 姿态：过街行走，头转向肩后看向镜头. 构图：主体在左三分线，右侧留白. 焦段：35mm f/2.8. 光：沿用参考硬侧逆光，斑驳树影落在脸和衣服上. 场景：同参考图场景，街道和建筑完整可读，背景保持明亮可读. 调色：Kodak Portra 400，细颗粒，真实皮肤. 画幅：3:4 单张."
+      },
+      "source_sha256": "fda9729ee4c7ec06df9f7ac120f0d70c269092f7b5cad7a96d6fa046465ec5a8"
+    },
+    {
+      "path": "/api/v3/google/nano-banana-pro/edit",
+      "request": {
+        "images": [
+          "http://127.0.0.1:41693/cdn/upload-1.jpg"
+        ],
+        "aspect_ratio": "3:4",
+        "resolution": "2k",
+        "prompt": "Edit the reference photo. Single 3:4 photorealistic editorial fashion photograph, one frame only, not a collage, grid or contact sheet. 景别：头顶留白，双脚完整入画，地面在脚下可见. 角度：90° 正侧面，看不到对侧眼睛. 机位：平视. 姿态：倚柱侧脸，双手自然. 构图：主体在右三分线，左侧留白. 焦段：35mm f/2.8. 光：沿用参考硬侧逆光，斑驳树影落在脸和衣服上. 场景：同参考图场景，街道和建筑完整可读，背景保持明亮可读. 调色：Kodak Portra 400，细颗粒，真实皮肤. 画幅：3:4 单张."
+      },
+      "source_sha256": "fda9729ee4c7ec06df9f7ac120f0d70c269092f7b5cad7a96d6fa046465ec5a8"
+    },
+    {
+      "path": "/api/v3/google/nano-banana-pro/edit",
+      "request": {
+        "images": [
+          "http://127.0.0.1:41693/cdn/upload-1.jpg"
+        ],
+        "aspect_ratio": "3:4",
+        "resolution": "2k",
+        "prompt": "Edit the reference photo. Single 3:4 photorealistic editorial fashion photograph, one frame only, not a collage, grid or contact sheet. 景别：画面下边缘切在腰线/肚脐，髋部不入画. 角度：低头约 30°，下颌内收，目光向下. 机位：略高. 姿态：低头，下颌内收. 构图：主体在左三分线，右侧留白. 焦段：50mm f/2. 光：沿用参考硬侧逆光，斑驳树影落在脸和衣服上. 场景：同参考图场景，街道和建筑完整可读，背景保持明亮可读. 调色：Kodak Portra 400，细颗粒，真实皮肤. 画幅：3:4 单张."
+      },
+      "source_sha256": "fda9729ee4c7ec06df9f7ac120f0d70c269092f7b5cad7a96d6fa046465ec5a8"
+    },
+    {
+      "path": "/api/v3/google/nano-banana-pro/edit",
+      "request": {
+        "images": [
+          "http://127.0.0.1:41693/cdn/upload-1.jpg"
+        ],
+        "aspect_ratio": "3:4",
+        "resolution": "2k",
+        "prompt": "Edit the reference photo. Single 3:4 photorealistic editorial fashion photograph, one frame only, not a collage, grid or contact sheet. 景别：头顶留白，双脚完整入画，地面在脚下可见. 角度：0° 正面平视. 机位：平视. 姿态：近正面站立，一手插袋. 构图：相对居中的站姿，允许居中. 焦段：35mm f/2.8. 光：沿用参考硬侧逆光，斑驳树影落在脸和衣服上. 场景：同参考图场景，街道和建筑完整可读，背景保持明亮可读. 调色：Kodak Portra 400，细颗粒，真实皮肤. 画幅：3:4 单张."
+      },
+      "source_sha256": "fda9729ee4c7ec06df9f7ac120f0d70c269092f7b5cad7a96d6fa046465ec5a8"
+    }
+  ],
+  "canvas_placements": [
+    {
+      "id": "shape:aY5t9FZwICI03zJZxCVJl",
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "urls": [
+        "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+      ],
+      "shapes": [
+        "shape:w7K8SFZ5jFBY0mlubA3fK"
+      ],
+      "job_id": "shape:aY5t9FZwICI03zJZxCVJl",
+      "prompt": "Edit the reference photo. Single 3:4 photorealistic editorial fashion photograph, one frame only, not a collage, grid or contact sheet. 景别：头顶留白，双脚完整入画，地面在脚下可见. 角度：回头 90°，下巴越过肩线. 机位：平视. 姿态：过街行走，头转向肩后看向镜头. 构图：主体在左三分线，右侧留白. 焦段：35mm f/2.8. 光：沿用参考硬侧逆光，斑驳树影落在脸和衣服上. 场景：同参考图场景，街道和建筑完整可读，背景保持明亮可读. 调色：Kodak Portra 400，细颗粒，真实皮肤. 画幅：3:4 单张.",
+      "shape_id": "shape:w7K8SFZ5jFBY0mlubA3fK"
+    },
+    {
+      "id": "shape:Kac2Be3wbQFyV0OpdELbV",
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "urls": [
+        "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+      ],
+      "shapes": [
+        "shape:n0v_dyz7ia5d3llE8auUG"
+      ],
+      "job_id": "shape:Kac2Be3wbQFyV0OpdELbV",
+      "prompt": "Edit the reference photo. Single 3:4 photorealistic editorial fashion photograph, one frame only, not a collage, grid or contact sheet. 景别：头顶留白，双脚完整入画，地面在脚下可见. 角度：90° 正侧面，看不到对侧眼睛. 机位：平视. 姿态：倚柱侧脸，双手自然. 构图：主体在右三分线，左侧留白. 焦段：35mm f/2.8. 光：沿用参考硬侧逆光，斑驳树影落在脸和衣服上. 场景：同参考图场景，街道和建筑完整可读，背景保持明亮可读. 调色：Kodak Portra 400，细颗粒，真实皮肤. 画幅：3:4 单张.",
+      "shape_id": "shape:n0v_dyz7ia5d3llE8auUG"
+    },
+    {
+      "id": "shape:lNlJyacNeIMPc5Ag4k1Nt",
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "urls": [
+        "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output"
+      ],
+      "shapes": [
+        "shape:EBfBQhHD6HWSn69kK41mr"
+      ],
+      "job_id": "shape:lNlJyacNeIMPc5Ag4k1Nt",
+      "prompt": "Edit the reference photo. Single 3:4 photorealistic editorial fashion photograph, one frame only, not a collage, grid or contact sheet. 景别：画面下边缘切在腰线/肚脐，髋部不入画. 角度：低头约 30°，下颌内收，目光向下. 机位：略高. 姿态：低头，下颌内收. 构图：主体在左三分线，右侧留白. 焦段：50mm f/2. 光：沿用参考硬侧逆光，斑驳树影落在脸和衣服上. 场景：同参考图场景，街道和建筑完整可读，背景保持明亮可读. 调色：Kodak Portra 400，细颗粒，真实皮肤. 画幅：3:4 单张.",
+      "shape_id": "shape:EBfBQhHD6HWSn69kK41mr"
+    },
+    {
+      "id": "shape:LSmIiDldwJkjFcKoPHEVg",
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "urls": [
+        "/api/view?filename=ws_task4_0.png&subfolder=wavespeed&type=output"
+      ],
+      "shapes": [
+        "shape:pG_4jnH-9U12BZDi9XEhJ"
+      ],
+      "job_id": "shape:LSmIiDldwJkjFcKoPHEVg",
+      "prompt": "Edit the reference photo. Single 3:4 photorealistic editorial fashion photograph, one frame only, not a collage, grid or contact sheet. 景别：头顶留白，双脚完整入画，地面在脚下可见. 角度：0° 正面平视. 机位：平视. 姿态：近正面站立，一手插袋. 构图：相对居中的站姿，允许居中. 焦段：35mm f/2.8. 光：沿用参考硬侧逆光，斑驳树影落在脸和衣服上. 场景：同参考图场景，街道和建筑完整可读，背景保持明亮可读. 调色：Kodak Portra 400，细颗粒，真实皮肤. 画幅：3:4 单张.",
+      "shape_id": "shape:pG_4jnH-9U12BZDi9XEhJ"
+    }
+  ]
+}

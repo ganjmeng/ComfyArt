@@ -1,0 +1,113 @@
+1 tests collected
+candidate-wrong-third-zh source_matches [True, True, False, True] placed 4
+F
+=================================== FAILURES ===================================
+___ test_fullapp_pose_fission_plan_confirmed_four_bound_nano_pro_submits[zh] ___
+
+app_url = 'http://127.0.0.1:33577/comfyart/'
+mock_ws = {'status': 'completed', 'submits': [('google/nano-banana-pro/edit', {'images': ['http://127.0.0.1:40959/cdn/upload-1.j...9&\r\xce\x05\x84/\xc3\x00\x00\x00\x00IEND\xaeB`\x82', 'name': 'audit-distinct.png', 'content_type': 'image/png'}}, ...}
+local_agent = (<ComfyArt.bot.local_llm.LocalLlmProvider object at 0x7f5ebc45d160>, {'n': 6, 'respond': <function _pose_script.<local...shape:Gh5icbh4W1B6KTEln8RGw', 'shape:tuqsvLhKn_N6LERDsWvEn', 'shape:gi3546XA2ovY5kMzT0SKY'], 'timeout_s': 170})], ...})
+ws_forward = [<playwright._impl._network.WebSocketRoute object at 0x7f5ebc3b62d0>, <playwright._impl._network.WebSocketRoute object at 0x7f5eb923e8a0>, <playwright._impl._network.WebSocketRoute object at 0x7f5eb804d100>]
+lang = 'zh'
+
+    @pytest.mark.parametrize("lang", ["zh", "en"])
+    async def test_fullapp_pose_fission_plan_confirmed_four_bound_nano_pro_submits(
+            app_url, mock_ws, local_agent, ws_forward, lang):  # noqa: F811
+        """Plan card → click A + real Submit → 4 bound Nano Banana Pro submits (sha256 = plan) → 4 canvas images."""
+        from ComfyArt.bot import shot_plan
+        _provider, state = local_agent
+        state["respond"] = _pose_script(state, lang)
+        answer: dict = {}
+    
+        async with pw.async_playwright() as p:
+            browser, pg = await _open_skill(p, app_url, lang, "pose-fission", ws_forward, dialog_ref=PERSON)
+            try:
+                async def grab(response):
+                    if "/asks/" in response.url and response.request.method == "POST":
+                        answer["status"] = response.status
+                        try:
+                            answer["body"] = await response.text()
+                        except Exception:  # noqa: BLE001
+                            answer["body"] = ""
+                pg.on("response", lambda r: asyncio.create_task(grab(r)))
+    
+                assert await pg.locator('[data-testid="composer-skill-chip"]').count() == 1
+                chips = [t.strip() for t in await pg.locator(
+                    '.ca-composer__chips [data-testid="user-ref-chip"]').all_inner_texts()]
+                assert chips == ["image-1"], chips
+                await _send_default(pg)
+    
+                card = pg.locator('[data-testid="question-dock"] .ca-q')
+                await card.wait_for(timeout=40000)
+                # The plan card is server-side (#710): no model request and no submit before confirm.
+                assert state["n"] == 0, state["n"]
+                assert mock_ws["submits"] == [], mock_ws["submits"]
+                lines = await _assert_plan_card(card, lang)
+                await _shot(pg, "pose-fission", "ask-card-plan", lang)
+                await card.locator(".ca-q__body").evaluate("el => { el.scrollTop = el.scrollHeight }")
+                await pg.wait_for_timeout(300)
+                await _shot(pg, "pose-fission", "ask-card", lang)
+    
+                # The real Full App path: option A + Submit posts answers[] for the questions spec.
+                await _submit_answer(pg)
+                await _wait(lambda: answer.get("status"), timeout=15.0)
+                assert answer.get("status") == 202, answer
+                assert "error" not in json.loads(answer.get("body") or "{}"), answer
+    
+                # The answered plan collapses into the right user bubble (a kind=question ask, #766).
+                bubble = pg.locator('[data-testid="ask-answer-bubble"][data-ask="answer"]')
+                await bubble.wait_for(timeout=20000)
+                text = await bubble.inner_text()
+                assert "是否生成这 4 张？" in text and "A: 开始生成" in text, text
+                assert text.count("景别：") == 4, text
+    
+                await _wait(lambda: len(mock_ws["submits"]) >= 4, timeout=150.0)
+                assert len(mock_ws["submits"]) == 4, mock_ws["submits"]
+                await _wait(lambda: state.get("wait"), timeout=150.0)
+                rows = (state.get("wait") or {}).get("results") or []
+                assert len(rows) == 4 and all(r.get("status") == "done" and r.get("placed") for r in rows), rows
+    
+                gens = [(n, a) for n, a in state["mcp"] if n == "generate_image"]
+                assert len(gens) == 4, gens
+                expected = shot_plan.build_shots(4, 0, shot_plan.SCENE_DEFAULT)
+                plan_prompts = [s.prompt_en for s in expected]
+                # The plan the card showed is the plan that ran: sha256 equal, line by line.
+                assert [_sha(line) for line in lines] == [_sha(s.zh()) for s in expected], lines
+                assert [_sha(a["prompt"]) for _n, a in gens] == [_sha(p) for p in plan_prompts], \
+                    [a["prompt"] for _n, a in gens]
+                assert [a["prompt"] for _n, a in gens] == plan_prompts
+                assert [a["skill"] for _n, a in gens] == ["pose-fission"] * 4
+                assert [a["count"] for _n, a in gens] == [1, 1, 1, 1]
+                assert [(a["width"], a["height"], a["ratio"]) for _n, a in gens] == [(1536, 2048, "3:4")] * 4
+                base_refs = [row["id"] for row in state["attached"]]
+                assert base_refs, state["attached"]
+                assert all(a["refs"] == base_refs for _n, a in gens), (base_refs, [a["refs"] for _n, a in gens])
+    
+                expected_photo = PERSON.read_bytes()
+                uploads = mock_ws["uploads"]
+                for index, (model, body) in enumerate(mock_ws["submits"], start=1):
+                    assert model == NANO_PRO_EDIT, model
+                    assert body.get("aspect_ratio") == "3:4" and body.get("resolution") == "2k", body
+                    assert len(body.get("images") or []) == 1, body
+                    (photo_url,) = body["images"]
+                    photo_bytes = uploads.get(photo_url, {}).get("data")
+>                   assert photo_bytes == expected_photo, f"Pose Fission shot {index} POST did not use the selected portrait"
+E                   AssertionError: Pose Fission shot 3 POST did not use the selected portrait
+E                   assert b'\x89PNG\r\n...END\xaeB`\x82' == b'\xff\xd8\xf...1\xa7\xff\xd9'
+E                     
+E                     At index 0 diff: b'\x89' != b'\xff'
+E                     Use -v to get more diff
+
+tests/test_a_class_fullapp_e2e_911.py:896: AssertionError
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_a_class_fullapp_e2e_911.py::test_fullapp_pose_fission_plan_confirmed_four_bound_nano_pro_submits[zh]
+1 failed, 1 warning in 7.67s
