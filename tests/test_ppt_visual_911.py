@@ -1,8 +1,9 @@
-"""#1133 (#911 #42): ppt-visual plaza direct entry, zero-preselect ask_user, one 16:9 cover.
+"""#1133 (#911 #42): ppt-visual plaza direct entry, zero-preselect ask_user, one 3:4 product hero.
 
 The old cover/section/compare presets and the 3-call provisional pack are gone.
-Turn 1 is a dynamic ask_user (allow_other on every question, nothing preselected).
-After submit, quote and generate exactly one 16:9 cover, then stop.
+The 16:9 cover form is retired. Turn 1 is a dynamic ask_user (allow_other on every
+question, nothing preselected, no recommendation mark). After submit, the plan step
+is 产品主视觉定调: one 3:4 product hero with no title, text, or layout frame, then stop.
 """
 from __future__ import annotations
 
@@ -34,13 +35,13 @@ def _instructions() -> str:
     return m.group(1)
 
 
-def test_output_contract_is_one_16_9_agent_plan_cover():
+def test_output_contract_is_one_3_4_agent_plan_hero():
     assert SID not in so.TYPE_OUTPUTS_982
     assert SID not in so.PROVISIONAL_982
     assert SID not in so.CALL_PLAN_SKILLS
     assert SID not in so.VIDEO_SKILLS
     row = so.OUTPUTS[SID]
-    assert (row["width"], row["height"], row["ratio"], row["images"]) == (2048, 1152, "16:9", 1)
+    assert (row["width"], row["height"], row["ratio"], row["images"]) == (1536, 2048, "3:4", 1)
     assert row["media"] == "image"
     assert row["agent_plan"] is True
     assert row["no_template_default"] is True
@@ -49,18 +50,19 @@ def test_output_contract_is_one_16_9_agent_plan_cover():
     assert row["confirm_ttl_s"] == 600
     assert row["ask_allow_other"] is True
     assert row["ratio_pixels"] is so.AGENT_PLAN_RATIO_PIXELS
-    assert row["ratio_pixels"]["16:9"] == (2048, 1152)
+    assert row["ratio_pixels"]["3:4"] == (1536, 2048)
     assert "calls" not in row and "provisional" not in row
     assert SID in row["names"] and ZH_NAME in row["names"] and EN_NAME in row["names"]
-    assert so.USER_RATIOS[SID] == so.TYPED_USER_RATIOS_994
+    # User text must not steer this frame. 3:4 pixels stay on the row / ratio_pixels.
+    assert SID not in so.USER_RATIOS
 
 
 def test_frontend_skill_output_matches_the_agent_plan_row():
     m = re.search(rf"'{SID}':\s*\{{([^}}]+)\}}", SKILLS_TS)
     assert m, "missing SKILL_OUTPUT entry"
     body = m.group(1)
-    assert "width: 2048" in body and "height: 1152" in body
-    assert "ratio: '16:9'" in body and "images: 1" in body
+    assert "width: 1536" in body and "height: 2048" in body
+    assert "ratio: '3:4'" in body and "images: 1" in body
     assert "media: 'image'" in body
     assert "agent_plan: true" in body and "no_placeholder_quote: true" in body
     assert "ratio_pixels: AGENT_PLAN_RATIO_PIXELS" in body
@@ -84,20 +86,22 @@ def test_plaza_direct_entry_drops_the_three_presets():
     assert "video:" not in entry.split("inputs:", 1)[0]
 
 
-def test_turn1_is_dynamic_zero_preselect_then_one_cover():
+def test_turn1_is_dynamic_zero_preselect_then_one_product_hero():
     instr = _instructions()
     low = instr.lower()
     assert "ask_user" in low
     assert "allow_other" in low
-    assert "nothing preselected" in low or "zero preselect" in low
-    assert "never call quote_plan or generate_image" in low or "before any quote_plan or generate_image" in low
+    assert "nothing preselected" in low
+    assert "before any quote_plan or generate_image" in low
     assert "quote_plan" in low and "generate_image" in low and "wait_generation" in low
-    assert "count 1" in low and "16:9" in low
-    assert "3-slide" in low or "3 slide" in low
-    assert "3:4" in low
+    assert "3:4" in instr
+    assert "16:9" not in instr
+    assert "产品主视觉定调" in instr
+    assert "do not name it 封面" in low
+    assert "（推荐）" in instr and "(recommended)" in low
+    assert "no title" in low and "no on-image text" in low and "no layout frame" in low
+    assert "do not generate video" in low and "do not continue automatically" in low
     assert "refs" in low and "ref_modes" in low
-    assert "editorial grid" in low and "negative space" in low
-    assert "midnight navy" in low and "cobalt" in low
     assert "watermark" in low
     # pixels and model names stay out of the prompt; the Output lock table supplies size
     for banned in ("2048", "1152", "1536", "lovart", "seedream", "nano-banana", "qwen-image", "flux", "gpt-image"):
@@ -105,16 +109,35 @@ def test_turn1_is_dynamic_zero_preselect_then_one_cover():
     assert "do not hardcode fixed question copy" in low
 
 
-def test_quote_and_generate_one_16_9_cover_and_stop():
-    hint = so.run_hint(SID, user_text="做一张演示封面")
+# Issue #1133 acceptance text. It names a 16:9 cover; that must not steer this frame.
+LOCKED_16_9 = (
+    "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，"
+    "包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画"
+)
+
+
+def test_u7_locked_16_9_text_does_not_steer_this_frame():
+    assert "16:9" in LOCKED_16_9
+    hint = so.run_hint(SID, user_text=LOCKED_16_9)
+    assert "ratio=16:9" not in hint
+    out = so.apply_generate(
+        {"skill": SID, "prompt": "product hero", "ratio": "3:4"},
+        SID,
+        user_text=LOCKED_16_9,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
+
+
+def test_quote_and_generate_one_3_4_hero_and_stop():
+    hint = so.run_hint(SID, user_text="先出产品主视觉")
     assert "no template selected" in hint
-    assert "16:9" in hint
+    assert "3:4" in hint
     assert "deliver exactly 3" not in hint
     assert "PROVISIONAL" not in hint
-    bare = so.apply_generate({"skill": SID, "prompt": "cover"}, SID)
+    bare = so.apply_generate({"skill": SID, "prompt": "hero"}, SID)
     assert "width" not in bare and "height" not in bare and bare.get("count") == 1
-    out = so.apply_generate({"skill": SID, "prompt": "cover", "ratio": "16:9", "count": 3}, SID)
-    assert (out["width"], out["height"], out["ratio"], out["count"]) == (2048, 1152, "16:9", 1)
+    out = so.apply_generate({"skill": SID, "prompt": "hero", "ratio": "3:4", "count": 3}, SID)
+    assert (out["width"], out["height"], out["ratio"], out["count"]) == (1536, 2048, "3:4", 1)
     assert out["size_lock"] is True
     visible = so.agent_visible_output(so.OUTPUTS[SID], "")
     assert "width" not in visible and "images" not in visible

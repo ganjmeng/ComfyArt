@@ -276,10 +276,11 @@ OUTPUTS: dict[str, dict] = {
         "refs": "product image (when provided)",
         "names": ("lifestyle-scene", "电商生活场景设计师", "E-commerce Lifestyle Scene Designer"),
     },
-    # #1133 (#911 #42): plaza default is one 16:9 presentation cover.
-    # Turn 1 zero-preselect ask_user, then one confirmed cover quote. No 3-slide pack.
+    # #1133 (#911 #42): plaza default is one 3:4 product hero (产品主视觉定调).
+    # Not registered in USER_RATIOS: a "16:9" in the user text does not steer this frame.
+    # 1536x2048 comes from this row and ratio_pixels["3:4"].
     "ppt-visual": {
-        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
         "media": "image",
         "agent_plan": True,
         "no_template_default": True,
@@ -869,7 +870,6 @@ USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
-USER_RATIOS["ppt-visual"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
