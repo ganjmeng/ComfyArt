@@ -11,8 +11,8 @@ import json
 
 import pytest
 
-from ComfyArt.api import gen_ledger
-from ComfyArt.api.bot_turns import ACTIVE_TURNS
+from ComfyArt.api import bot_asks, chat_store, gen_ledger
+from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
 from ComfyArt.bot import agent_loop
 from ComfyArt.bot.local_llm import (
@@ -66,13 +66,14 @@ def _provider():
     return provider
 
 
-def _run(provider, chat: str, skill: str):
+def _run(provider, chat: str, skill: str, approved: tuple[str, int] | None = None):
     turn = TurnRequest(
         chat_id=chat, user_text="draw", lang="zh",
         mcp_endpoint="http://127.0.0.1/mcp", model="m",
     )
     run = provider._paid_run_context(turn, window=270_000, lang="zh", policy=provider._run_policy())
     run.current_skill = skill
+    run.confirmed_image_quote = approved
 
     async def pricer(name, args):
         return 0.0
@@ -103,7 +104,7 @@ def _body(kind: str, n: int) -> str:
 
 
 async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str], submits: list,
-                    *, quote_id: str = "", gate=None):
+                    *, quote_id: str = "", quote_count: int = 1, gate=None):
     """One _dispatch_tools batch. ``outcomes`` are consumed only by real provider submits."""
     results: dict[str, str] = {}
 
@@ -147,7 +148,7 @@ async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str],
             "arguments": json.dumps({"steps": [{
                 "text": "Retry the image",
                 "tool": "generate_image",
-                "arguments": {"skill": run.current_skill, "prompt": "single hero", "count": 1},
+                "arguments": {"skill": run.current_skill, "prompt": "single hero", "count": quote_count},
             }]}),
         }})
     await provider._dispatch_tools(
@@ -164,9 +165,8 @@ def test_notaskid_failure_is_not_resubmitted_and_ledger_has_one_failure():
     token = BOT_CHAT_ID.set(chat)
     submits: list[dict] = []
     try:
-        _install(chat, PPT, 1)
         provider = _provider()
-        turn, run = _run(provider, chat, PPT)
+        turn, run = _run(provider, chat, PPT, ("q-confirmed", 1))
 
         async def go():
             await _dispatch(provider, turn, run, [{"id": "a", "prompt": "slide one"}], ["notask"], submits)
@@ -194,9 +194,8 @@ def test_interrupted_submit_is_possibly_billed_and_not_resubmitted(failure):
     token = BOT_CHAT_ID.set(chat)
     submits: list[dict] = []
     try:
-        _install(chat, PPT, 1)
         provider = _provider()
-        turn, run = _run(provider, chat, PPT)
+        turn, run = _run(provider, chat, PPT, ("q-confirmed", 1))
 
         async def go():
             first = await _dispatch(provider, turn, run, [{"id": "a", "prompt": "slide one"}], [failure], submits)
@@ -227,15 +226,14 @@ def test_retry_after_a_new_confirmation_submits_exactly_once():
     token = BOT_CHAT_ID.set(chat)
     submits: list[dict] = []
     try:
-        _install(chat, PPT, 1, "q-first")
         provider = _provider()
-        turn, run = _run(provider, chat, PPT)
+        turn, run = _run(provider, chat, PPT, ("q-first", 1))
 
         async def go():
             await _dispatch(provider, turn, run, [{"id": "a", "prompt": "slide one"}], ["notask"], submits)
             blocked = await _dispatch(
                 provider, turn, run, [{"id": "b", "prompt": "slide one"}], ["ok"], submits)
-            _install(chat, PPT, 1, "q-retry")
+            run.confirmed_image_quote = ("q-retry", 1)
             allowed = await _dispatch(
                 provider, turn, run, [{"id": "c", "prompt": "slide one again"}], ["ok"], submits)
             extra = await _dispatch(
@@ -265,7 +263,7 @@ def test_single_image_retry_requires_an_explicit_start_for_a_new_quote(monkeypat
     try:
         _install(chat, SINGLE, 1, "q-original")
         provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
-        turn, run = _run(provider, chat, SINGLE)
+        turn, run = _run(provider, chat, SINGLE, ("q-original", 1))
         gate = _PlanGate(chat)
 
         async def price(model, inputs):
@@ -274,6 +272,8 @@ def test_single_image_retry_requires_an_explicit_start_for_a_new_quote(monkeypat
         async def confirm(spec, turn, handle, **kwargs):
             assert len(submits) == 1
             confirmations.append(spec)
+            if choice == "start":
+                spec["confirmation_id"] = "approval-retry"
             return choice
 
         monkeypatch.setattr(provider, "_price_one", price)
@@ -307,11 +307,121 @@ def test_single_image_retry_requires_an_explicit_start_for_a_new_quote(monkeypat
     assert run.count_table_sent["q-original"] == 1
     if choice == "start":
         assert results["extra"] == _QUOTE_COUNT_USED["zh"]
-        assert run.count_table_sent["q-retry"] == 1
+        assert run.count_table_sent["approval-retry"] == 1
         assert [row["prompt"] for row in submits] == ["single hero", "single hero"]
     else:
-        assert "q-retry" not in run.count_table_sent
+        assert "approval-retry" not in run.count_table_sent
         assert [row["prompt"] for row in submits] == ["single hero"]
+
+
+@pytest.mark.parametrize("quote_id", ["model-quote-call", ""])
+async def test_real_start_records_the_ask_id_and_priced_units(monkeypatch, quote_id):
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    chat = chat_store.create_chat(user="default", project="local", provider="local-llm")["id"]
+    message = chat_store.create_message(chat_id=chat, role="assistant", blocks=[])
+    state = ACTIVE_TURNS[chat] = _TurnState(TurnHandle(), chat, message["id"])
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn, run = _run(provider, chat, PPT)
+    store = run.store = SqliteRunStore()
+    store.create_run(run_id=run.run_id, chat_id=chat, message_id=message["id"], mode=run.mode, goal=run.goal,
+                     owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
+                     state=run.state())
+    assert store.acquire_lease(run.run_id, run.lease_owner, float(run.policy["lease_s"]))
+    submits: list[dict] = []
+
+    async def price(model, inputs):
+        return 0.09
+
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_threshold", lambda: 0.01)
+    monkeypatch.setattr(provider, "_quote_route", lambda *args: ("test/image-model", {}))
+    task = asyncio.create_task(_dispatch(
+        provider, turn, run, [{"id": "first", "prompt": "single hero"}], ["notask"], submits,
+        quote_id=quote_id, quote_count=7))
+    try:
+        for _ in range(50):
+            if state.blocks or task.done():
+                break
+            await asyncio.sleep(0)
+        if task.done():
+            await task
+            pytest.fail("Generation finished before the confirmation card was answered")
+        [ask] = bot_asks.list_pending_for_chat(chat)
+        assert ask.spec["kind"] == "plan_quote"
+        assert run.confirmed_image_quote is None and not submits
+        assert bot_asks.resolve_confirm_answer(ask, ["start"]) == "answered"
+        await asyncio.wait_for(task, timeout=2)
+        assert run.confirmed_image_quote == (ask.id, 1)
+        assert run.count_table_sent == {ask.id: 1}
+        assert store.get_run(run.run_id)["state"]["confirmed_image_quote"] == [ask.id, 1]
+        assert len(submits) == 1
+
+        retry = await _dispatch(provider, turn, run, [{"id": "retry", "prompt": "single hero"}], [], submits)
+        assert retry["retry"] == _SUBMIT_FAIL_NOT_CHARGED["zh"]
+        assert len(submits) == 1
+    finally:
+        if not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        bot_asks.cancel_chat_asks(chat)
+        ACTIVE_TURNS.pop(chat, None)
+
+
+async def test_noninteractive_quote_result_does_not_create_an_approval():
+    chat = "c-1144-unconfirmed"
+    _install(chat, PPT, 1)
+    provider = _provider()
+    turn, run = _run(provider, chat, PPT)
+    submits: list[dict] = []
+    try:
+        await _dispatch(provider, turn, run, [
+            {"id": "first", "prompt": "frame A"}, {"id": "second", "prompt": "frame B"},
+        ], ["ok", "ok"], submits)
+    finally:
+        ACTIVE_TURNS.pop(chat, None)
+
+    assert run.confirmed_image_quote is None and run.count_table_sent == {}
+    assert [row["prompt"] for row in submits] == ["frame A", "frame B"]
+
+
+async def test_pricing_refusal_does_not_use_an_approved_image_unit():
+    chat = "c-1144-price-refusal"
+    provider = _provider()
+    turn, run = _run(provider, chat, PPT, ("q-confirmed", 1))
+    submits: list[dict] = []
+
+    async def failed_price(name, args):
+        raise TimeoutError("Pricing timed out before dispatch")
+
+    async def price(name, args):
+        return 0.0
+
+    run.pricer = failed_price
+    skipped = await _dispatch(provider, turn, run, [{"id": "price", "prompt": "hero"}], [], submits)
+    assert "价格检查失败" in skipped["price"]
+    assert run.count_table_sent == {} and gen_ledger.failures() == []
+
+    run.pricer = price
+    result = await _dispatch(provider, turn, run, [{"id": "retry", "prompt": "hero"}], ["ok"], submits)
+    assert '"submitted": true' in result["retry"]
+    assert run.count_table_sent == {"q-confirmed": 1}
+    assert len(submits) == 1
+
+
+async def test_replaying_a_paid_call_reuses_its_result_after_the_quote_is_spent():
+    chat = "c-1144-paid-replay"
+    provider = _provider()
+    turn, run = _run(provider, chat, PPT, ("q-confirmed", 1))
+    submits: list[dict] = []
+    call = {"id": "same-tool-call", "prompt": "hero"}
+
+    first = await _dispatch(provider, turn, run, [call], ["ok"], submits)
+    replay = await _dispatch(provider, turn, run, [call], [], submits)
+
+    assert '"submitted": true' in first[call["id"]] and '"submitted": true' in replay[call["id"]]
+    assert run.count_table_sent == {"q-confirmed": 1}
+    assert len(submits) == 1
 
 
 def test_failed_frame_of_n_is_not_resent_and_attempts_stay_within_n():
@@ -320,9 +430,8 @@ def test_failed_frame_of_n_is_not_resent_and_attempts_stay_within_n():
     token = BOT_CHAT_ID.set(chat)
     submits: list[dict] = []
     try:
-        _install(chat, PPT, n)
         provider = _provider()
-        turn, run = _run(provider, chat, PPT)
+        turn, run = _run(provider, chat, PPT, ("q-confirmed", n))
 
         async def go():
             await _dispatch(provider, turn, run, [
@@ -353,9 +462,8 @@ def test_successful_single_image_and_n_frame_flows_keep_the_prompt():
     single_token = BOT_CHAT_ID.set(single_chat)
     submits: list[dict] = []
     try:
-        _install(single_chat, SINGLE, 1, "q-single")
         provider = _provider()
-        turn, run = _run(provider, single_chat, SINGLE)
+        turn, run = _run(provider, single_chat, SINGLE, ("q-single", 1))
         expected = apply_generate(
             {"skill": SINGLE, "prompt": "one hero", "count": 1}, SINGLE, confirmed_images=1)
         asyncio.run(_dispatch(
@@ -371,9 +479,8 @@ def test_successful_single_image_and_n_frame_flows_keep_the_prompt():
     multi_token = BOT_CHAT_ID.set(multi_chat)
     multi_submits: list[dict] = []
     try:
-        _install(multi_chat, PPT, 3, "q-three")
         provider = _provider()
-        turn, run = _run(provider, multi_chat, PPT)
+        turn, run = _run(provider, multi_chat, PPT, ("q-three", 3))
         prompts = ["page 1", "page 2", "page 3"]
         asyncio.run(_dispatch(
             provider, turn, run,
@@ -388,7 +495,8 @@ def test_successful_single_image_and_n_frame_flows_keep_the_prompt():
     assert all("生成失败" not in row["prompt"] and "confirm again" not in row["prompt"] for row in multi_submits)
 
 
-def test_restored_quote_of_three_sends_nothing_more(fresh_user_dir):  # noqa: ARG001
+@pytest.mark.parametrize("legacy", [False, True])
+def test_restored_quote_of_three_sends_nothing_more(fresh_user_dir, legacy):  # noqa: ARG001
     """Three sends, checkpoint, restore. The fourth generate_image is not sent."""
     from ComfyArt.api.run_store_sqlite import SqliteRunStore
 
@@ -398,7 +506,7 @@ def test_restored_quote_of_three_sends_nothing_more(fresh_user_dir):  # noqa: AR
     try:
         blocks = _install(chat, PPT, 3)
         provider = _provider()
-        turn, run = _run(provider, chat, PPT)
+        turn, run = _run(provider, chat, PPT, ("q-confirmed", 3))
         store = SqliteRunStore()
         run.store = store
         run.blocks = list(blocks)
@@ -415,12 +523,15 @@ def test_restored_quote_of_three_sends_nothing_more(fresh_user_dir):  # noqa: AR
         run.checkpoint(run.messages)
         saved = store.get_run(run.run_id)
         assert saved["state"]["count_table_sent"]["q-confirmed"] == 3
+        if legacy:
+            del saved["state"]["confirmed_image_quote"]
 
         fresh = provider._paid_run_context(turn, window=270_000, lang="zh", policy=provider._run_policy())
         fresh.current_skill = PPT
         fresh.pricer = run.pricer
         fresh.blocks = list(saved["state"]["blocks"])
         fresh.load_persisted_counters(saved["state"])
+        assert fresh.confirmed_image_quote == ("q-confirmed", 3)
         assert fresh.count_table_sent["q-confirmed"] == 3
         ACTIVE_TURNS.pop(chat, None)
         BOT_CHAT_ID.reset(token)

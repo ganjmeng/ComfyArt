@@ -377,6 +377,10 @@ class Quote:
     # Seconds a confirm card stays valid, from the skill output row. 0 = no deadline.
     confirm_ttl_s: float = 0.0
 
+    @property
+    def image_units(self) -> int:
+        return sum(line.units for line in self.lines if line.key[0] == "generate_image")
+
     def ask_spec(self) -> dict:
         lang = _lang(self.lang)
         spec = {

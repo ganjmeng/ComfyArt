@@ -16,7 +16,7 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from . import self_check as sc_mod
 from .guide import PAID_TOOLS
@@ -288,7 +288,9 @@ class RunContext:
     plan_skipped: bool = False                      # #971: user skipped the plan card (no A/B/C)
     shots: list = field(default_factory=list)
     shot_cursor: int = 0
-    # Confirmed-quote id -> generate_image calls already dispatched. A new quote id
+    # The application ask id and billable image units accepted with Start.
+    confirmed_image_quote: tuple[str, int] | None = None
+    # Confirmed-quote id -> generate_image units already dispatched. A new quote id
     # starts at 0. A failed submit still counts; skip and refuse never reach this.
     # #1144: every skill, not only a COUNT_TABLE skill. #1136 (unmerged) reads the
     # same dict; its note_dispatched_generate must not increment a second time.
@@ -316,7 +318,8 @@ class RunContext:
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,
                 "selfcheck_nudged": self.selfcheck_nudged, "window": self.window, "lang": self.lang,
                 "single_image_gens": gens, "count_table_sent": sent,
-                "quote_submit_charge": json.loads(json.dumps(charge, default=str))}
+                "quote_submit_charge": json.loads(json.dumps(charge, default=str)),
+                "confirmed_image_quote": self.confirmed_image_quote}
 
     def load_persisted_counters(self, state: Optional[dict]) -> None:
         """Restore quote-attempt counters from a checkpoint. A missing key stays 0.
@@ -343,6 +346,19 @@ class RunContext:
             self.quote_submit_charge = json.loads(json.dumps(raw_charge, default=str))
         else:
             self.quote_submit_charge = {}
+        self.confirmed_image_quote = None
+        if "confirmed_image_quote" in st:
+            raw_quote = st["confirmed_image_quote"]
+            if isinstance(raw_quote, (tuple, list)) and len(raw_quote) == 2:
+                key, units = raw_quote
+                if isinstance(key, str) and key and type(units) is int and units > 0:
+                    self.confirmed_image_quote = (key, units)
+        else:
+            # Older checkpoints kept the quote reference only in the saved tool blocks.
+            from .local_llm import _quote_from_blocks
+            key, units = _quote_from_blocks(st.get("blocks"))
+            if key and units:
+                self.confirmed_image_quote = (key, units)
 
     def checkpoint(self, messages: Optional[list] = None, *, status: str = "running", detail: str = "",
                    stop: Optional[Stop] = None) -> None:
@@ -1254,7 +1270,8 @@ def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
 
 
 async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
-                    call_id: str = "") -> tuple[str, Optional[str], float]:
+                    call_id: str = "", *,
+                    on_admitted: Callable[[], None] | None = None) -> tuple[str, Optional[str], float]:
     """Decide one paid call. Returns (action, text, price): action 'call' (run it, charge `price`),
     'reuse' (idempotent resume: `text` is the stored result), 'skip' (nothing called, `text` explains)."""
     key = paid_key(ctx, name, args, call_id)
@@ -1290,6 +1307,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
             return "skip", _STOP_TEXT["user_stop:quote_declined"][lk], 0.0
         # Confirmed: raise the ceiling by exactly this quote, never more (no auto-continue).
         ctx.budget.limits.credits = round(ctx.budget.used.credits + price, 6)
+    if on_admitted is not None:
+        on_admitted()
     ctx.paid[key] = {"status": "pending", "price": price}
     ctx.paid_sent.add(key)
     # The pending marker AND its pending usage event are durable (one transaction) before the paid
