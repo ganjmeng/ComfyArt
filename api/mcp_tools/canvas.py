@@ -31,8 +31,19 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+async def _request_run_approval(approval: str, args: dict) -> dict | None:
+    if not approval:
+        return None
+    label = str(args.get("prompt") or args.get("to") or "")[:80]
+    return await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
+
+
+async def request_run_approval(action: str, args: dict) -> dict | None:
+    return await _request_run_approval(SPECS[action]["relay"].get("approval", ""), args)
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
-    async def handler(args: dict) -> dict:
+    async def handler(args: dict, *, approval_checked: bool = False) -> dict:
         args = dict(args)
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
@@ -83,9 +94,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if product_packaging.applies(args):
                 args = product_packaging.lock_request(args)
         fallback_for = str(args.pop("fallback_for", "") or "")
-        if approval:
-            label = str(args.get("prompt") or args.get("to") or "")[:80]
-            blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
+        if not approval_checked:
+            blocked = await _request_run_approval(approval, args)
             if blocked is not None:
                 return blocked
         try:

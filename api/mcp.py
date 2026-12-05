@@ -1,21 +1,25 @@
+import contextvars
+import hmac
 import json
 import logging
+import secrets
 import uuid
 
 from aiohttp import web
 
 from . import chat_store, paid_guard
+from .bot_turns import ACTIVE_TURNS, MANAGED_MCP_PROVIDERS, MCP_TURN_HEADER
 from ._common import routes
-from .mcp_tools import TOOLS, bot_tools
+from .mcp_tools import TOOLS, bot_tools, canvas
 from .mcp_tools._context import BOT_CHAT_ID, GUARD_CHAT_ID, MCP_EXTERNAL, PROJECT
-import hmac
-import secrets
 
 from .settings import mcp_enabled
 from ..bot.guide import CORE_MCP_TOOLS, PAID_TOOLS
+from ..bot.plan_quote import QUOTE_TOOL
 from ..bot.run_budget import unknown_tool_message
 
 _log = logging.getLogger(__name__)
+_MCP_IMAGE_RUN = contextvars.ContextVar("comfyart_mcp_image_run", default=None)
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18")
 DEFAULT_PROTOCOL_VERSION = "2025-06-18"
@@ -80,6 +84,8 @@ def _wrap_paid_handler(name: str, original):
     """#730: direct handler() calls still hit before_call/after_call (no bot turn / no _tools_call)."""
 
     async def handler(arguments: dict):
+        if name == "generate_image" and _MCP_IMAGE_RUN.get() is not None:
+            raise paid_guard.PaidRefused("Call generate_image directly so ComfyArt can confirm and track this image.")
         chat_id = paid_guard.resolve_guard_chat_id()
         if not chat_id or chat_id.startswith(paid_guard.NOTURN_PREFIX):
             chat_id = chat_id if chat_id.startswith(paid_guard.NOTURN_PREFIX) else paid_guard.noturn_key("anonymous")
@@ -119,12 +125,17 @@ _install_paid_handler_guards()
 
 async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     name = params.get("name")
+    image_run = _MCP_IMAGE_RUN.get()
     spec = TOOLS.get(name)
+    if image_run is not None and name == QUOTE_TOOL:
+        spec = {"handler": image_run.quote}
     if spec is None or not _tool_visible(name):
         return None
     arguments = params.get("arguments") or {}
     if not isinstance(arguments, dict):
         arguments = {}
+    managed_image = image_run is not None and name == "generate_image"
+    raw_arguments = dict(arguments) if managed_image else arguments
     chat_id = paid_guard.resolve_guard_chat_id()
     if chat_id.startswith(paid_guard.NOTURN_PREFIX):
         paid_guard.ensure_noturn(chat_id)
@@ -133,13 +144,37 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     if staged_result is not None:
         return {"content": _payload_to_content(staged_result), "isError": False}
     # Paid handlers are also wrapped for direct calls; use _paid_inner here to avoid double-counting.
-    refused = paid_guard.before_call(chat_id, name, arguments, external=external) if chat_id else None
-    if refused:
-        return {"content": [{"type": "text", "text": refused}], "isError": True}
     try:
-        payload = await _handler_inner(spec)(arguments)
-        if chat_id:
-            paid_guard.after_call(chat_id, name, arguments, payload, True)
+        handler = _handler_inner(spec)
+
+        def check_guard(prepared: dict) -> None:
+            refused = paid_guard.before_call(chat_id, name, prepared, external=external) if chat_id else None
+            if refused:
+                raise paid_guard.PaidRefused(refused)
+
+        async def invoke(prepared: dict, **kwargs) -> dict:
+            payload = await handler(prepared, **kwargs)
+            if chat_id:
+                paid_guard.after_call(chat_id, name, prepared, payload, True)
+            if image_run is not None and name == "wait_generation":
+                image_run.observe(name, payload)
+            return payload
+
+        if managed_image:
+            async def before_admission(prepared: dict) -> dict | None:
+                check_guard(arguments if arguments != raw_arguments else prepared)
+                blocked = await canvas.request_run_approval(name, prepared)
+                if blocked is not None:
+                    paid_guard.after_call(chat_id, name, prepared, blocked, True)
+                return blocked
+
+            async def dispatch(prepared: dict) -> dict:
+                return await invoke(prepared, approval_checked=True)
+
+            payload = await image_run.generate(raw_arguments, dispatch, before_admission=before_admission)
+        else:
+            check_guard(arguments)
+            payload = await invoke(arguments)
         content = _payload_to_content(payload)
         if external and chat_id:
             content = paid_guard.clip_external_screenshots(chat_id, content)
@@ -183,8 +218,17 @@ async def _dispatch(msg: dict, *, external: bool = False) -> dict | None:
 
 
 def _tools_list() -> dict:
-    return {"tools": [{"name": name, "description": spec["description"], "inputSchema": spec["inputSchema"]}
-                      for name, spec in TOOLS.items() if _tool_visible(name)]}
+    tools = [{"name": name, "description": spec["description"], "inputSchema": spec["inputSchema"]}
+             for name, spec in TOOLS.items() if _tool_visible(name)]
+    if _MCP_IMAGE_RUN.get() is not None:
+        from ..bot.local_llm import _QUOTE_PLAN_TOOL
+
+        tool = _QUOTE_PLAN_TOOL["function"]
+        tools.append({"name": QUOTE_TOOL, "inputSchema": tool["parameters"], "description": (
+            "Quote a set of generate_image steps or a retry. Pass the exact arguments for each image "
+            "and wait for Start before generating. This tool does not generate or charge."
+        )})
+    return {"tools": tools}
 
 
 # #219: the built-in agent calls this endpoint in-process with a per-process secret header, so it works while
@@ -206,7 +250,8 @@ def _guard_key_for_request(request: web.Request) -> str:
 
 @routes.post("/comfyart/mcp")
 async def mcp_post(request: web.Request) -> web.Response:
-    if not mcp_enabled() and not internal_request(request):
+    external = not internal_request(request)
+    if not mcp_enabled() and external:
         return web.json_response(_error(None, -32000, "ComfyArt MCP is off: turn it on in Agent settings"), status=403)
     try:
         msg = await request.json()
@@ -218,6 +263,7 @@ async def mcp_post(request: web.Request) -> web.Response:
         return web.json_response(_error(None, -32600, "invalid JSON-RPC 2.0 message"), status=400)
 
     raw_chat = str(request.query.get("bot_chat") or "").strip()
+    image_run = None
     if raw_chat:
         chat = chat_store.get_chat(raw_chat)
         if chat is None:
@@ -227,6 +273,14 @@ async def mcp_post(request: web.Request) -> web.Response:
         bot_chat_id = raw_chat
         guard_id = raw_chat
         project = chat["project"]
+        if external and chat["provider"] in MANAGED_MCP_PROVIDERS:
+            state = ACTIVE_TURNS.get(raw_chat)
+            supplied = request.headers.get(MCP_TURN_HEADER, "")
+            if (state is None or state.handle.stop_requested or state.mcp_image_run is None
+                    or not state.mcp_turn_token or not supplied.isascii()
+                    or not hmac.compare_digest(supplied, state.mcp_turn_token)):
+                return web.json_response(_error(msg.get("id"), -32000, "No active MCP turn"), status=403)
+            image_run = state.mcp_image_run
     else:
         chat = None
         bot_chat_id = ""
@@ -234,11 +288,11 @@ async def mcp_post(request: web.Request) -> web.Response:
         paid_guard.ensure_noturn(guard_id)
         project = str(request.query.get("project") or "")
 
-    external = not internal_request(request)
     chat_token = BOT_CHAT_ID.set(bot_chat_id)
     guard_token = GUARD_CHAT_ID.set(guard_id)
     project_token = PROJECT.set(project)
     external_token = MCP_EXTERNAL.set(external)
+    image_run_token = _MCP_IMAGE_RUN.set(image_run)
     try:
         response = await _dispatch(msg, external=external)
     finally:
@@ -246,6 +300,7 @@ async def mcp_post(request: web.Request) -> web.Response:
         GUARD_CHAT_ID.reset(guard_token)
         PROJECT.reset(project_token)
         MCP_EXTERNAL.reset(external_token)
+        _MCP_IMAGE_RUN.reset(image_run_token)
     if response is None:
         return web.Response(status=202)
     http_response = web.json_response(response)
