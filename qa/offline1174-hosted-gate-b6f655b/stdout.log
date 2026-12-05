@@ -1,0 +1,17 @@
+hosted1138 TSC_OK
+hosted1138 UNIT: collected=6782 collect_exit=0
+hosted1138 UNIT node-unit: 462 tests (node v24.22.3)
+hosted1138 UNIT: duration=452s
+hosted1138 UNIT: 6599 passed, 20 skipped in 360.50s (0:06:00)
+hosted1138 UNIT: 109 passed, 6 skipped in 60.60s (0:01:00)
+hosted1138 UNIT: 48 passed, 1 deselected in 24.55s
+hosted1138 UNIT: exit=0
+hosted1138 BUILD_OK(local, not committed)
+hosted1138 E2E: collected=218 collect_exit=0
+hosted1138 E2E: duration=363s
+hosted1138 E2E: 217 passed in 355.35s (0:05:55)
+hosted1138 E2E: 1 passed, 48 deselected in 4.31s
+hosted1138 E2E: exit=0
+ M docs/qa/707-local-canvas/before-after-placed.png
+ M docs/qa/707-local-canvas/game-art-placed.png
+hosted1138 GATE_EXIT=0
