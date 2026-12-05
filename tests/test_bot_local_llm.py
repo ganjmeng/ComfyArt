@@ -317,7 +317,7 @@ class TestLoopGuard:
         assert result.error == (
             "The task got stuck repeating a step and was stopped; no further "
             "charges. Done so far: Read skill: poster-design, "
-            "Generate image ×2.")
+            "Generate image.")
         assert result.error.startswith(
             "The task got stuck repeating a step and was stopped; no further "
             "charges.")
@@ -328,7 +328,7 @@ class TestLoopGuard:
         result, events, llm, mcp = await self._run(
             monkeypatch, [read, gen, gen, gen], user_text="poster", lang="zh")
         assert result.error == ("任务卡在重复步骤，已停止，未继续扣费。"
-                                "已完成：读取技能：海报设计、生成图像 ×2。")
+                                "已完成：读取技能：海报设计、生成图像。")
 
     async def test_no_ui_language_falls_back_to_message_text(self, monkeypatch):
         gen = ("generate_image", {"prompt": "cat"})

@@ -3050,7 +3050,9 @@ class LocalLlmProvider(AgentProvider):
                     # A distinct line may still be presented on its own confirmation card.
                     it["needs_image_confirmation"] = True
                 elif block:
-                    it["skip"] = block
+                    chunks[i] = await self._emit_result(
+                        it, block, emit=emit, done=done, lang=lang, is_error=True, count_done=False)
+                    continue
             if it.get("skip"):
                 # #707: single-image skills do not list models, expand, or generate twice.
                 chunks[i] = await self._emit_result(it, it["skip"], emit=emit, done=done, lang=lang)
@@ -3321,7 +3323,8 @@ class LocalLlmProvider(AgentProvider):
                     block = quote_resubmit_block(
                         run_for_plan, quote_args, lang, model_args=it.get("model_args"), chat_id=chat_id)
                 if block:
-                    chunks[i] = await self._emit_result(it, block, emit=emit, done=done, lang=lang)
+                    chunks[i] = await self._emit_result(
+                        it, block, emit=emit, done=done, lang=lang, is_error=True, count_done=False)
                     continue
             plan_key = canon_key(name, it["args"], plan=True) if name in PAID_TOOLS else None
             if name == "generate_image":

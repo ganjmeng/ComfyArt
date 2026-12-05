@@ -594,6 +594,45 @@ async def test_legacy_remaining_total_does_not_authorize_a_new_call():
     assert run.count_table_sent == {"old-approval": 1} and not submits
 
 
+async def test_repeated_quote_refusals_stop_without_changing_unknown_billing(monkeypatch):
+    from test_agent_budget_391 import Rig, calls
+
+    def script(messages, step):
+        if step > 2:
+            pytest.fail("the agent kept requesting tools after two groups of three refusals")
+        frames = ["Original frame"] if step == 0 else [f"Blocked frame {step}-{i}" for i in range(3)]
+        result = calls(*(("generate_image", {"prompt": prompt}) for prompt in frames))
+        for call in result["choices"][0]["message"]["tool_calls"]:
+            call["id"] = f"round-{step}-{call['id']}"
+        return result
+
+    def mcp(name, args, index):
+        assert index == 1 and name == "generate_image"
+        return _body("disconnect", index)
+
+    rig = Rig(monkeypatch, script, mcp=mcp, prices={"generate_image": 0.04})
+    runs = []
+
+    async def confirm(spec, turn, handle, *, run, **kwargs):
+        runs.append(run)
+        spec["confirmation_id"] = "approval-unknown"
+        return "start"
+
+    monkeypatch.setattr(rig.p, "_threshold", lambda: 0)
+    monkeypatch.setattr(rig.p, "_quote_route", lambda *args: ("test/image-model", {}))
+    monkeypatch.setattr(rig.p, "_confirm_plan", confirm)
+
+    result, events = await rig.send("画一只猫", goal="")
+    assert result.run["stop"]["sub"] == "tool_error"
+    assert rig.n == 3 and len(rig.paid_mcp()) == 1
+    refusals = [e for e in events if e.t == "tool_result" and e.id.startswith(("round-1-", "round-2-"))]
+    assert len(refusals) == 6 and all(e.is_error and e.text == _SUBMIT_FAIL_UNKNOWN["zh"] for e in refusals)
+    [run] = runs
+    [attempt] = run.paid.values()
+    assert attempt["status"] == "unknown" and attempt["price"] is None
+    assert run.budget.used.credits == 0.0 and run.tracker.gen_calls == 0
+
+
 async def test_browser_relay_timeout_remains_pending_and_cannot_repeat(monkeypatch):
     chat = "c-1144-relay-timeout"
     _install(chat, PPT, 2)
