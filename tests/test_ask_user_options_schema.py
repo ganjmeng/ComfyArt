@@ -44,6 +44,7 @@ def _assert_plain_object(params: dict) -> None:
     text, choice = item["anyOf"]
     assert "placeholder" in text["required"]
     assert "options" not in text["required"]
+    assert "not" not in text and "not" not in choice
     assert choice["properties"]["options"]["minItems"] == 2
     assert "options" in choice["required"]
     # options is not blanket-required on every question
@@ -133,7 +134,6 @@ def test_options_embedded_in_the_prompt_are_rejected_even_when_allow_other_is_fo
     raw = {"questions": [{
         "id": "direction",
         "prompt": prompt,
-        "placeholder": "Something else",
         "allow_other": False,
     }]}
     forced = strip_ask_preselect(raw, _OPEN_SKILL)
@@ -192,9 +192,9 @@ async def test_ask_allow_other_skill_still_rejects_a_choice_question_and_a_hidde
         await bot_tools.ask_user({"questions": [{
             "id": "pick",
             "prompt": "Pick one:\nA. Soft\nB. Bold",
-            "placeholder": "Other",
         }]})
     assert "pass them as options" in str(hidden.value)
+    assert "把每道题拆进 questions[]，每道题自带 options（2..12 个）" in str(hidden.value)
     assert "没有渲染卡片" in str(hidden.value)
 
     # preselect is stripped before validate_spec; the pre-strip check still rejects it.

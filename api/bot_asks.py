@@ -248,6 +248,24 @@ def _is_choice_question(raw: dict) -> bool:
     return _positive_selection(raw, "min_selections") or _positive_selection(raw, "max_selections")
 
 
+def _text_question(raw: dict) -> bool:
+    """Schema text branch: placeholder is set and no choice controls are set."""
+    if not str(raw.get("placeholder") or "").strip():
+        return False
+    return not _is_choice_question(raw)
+
+
+def _rejects_embedded_options(raw: dict, prompt: str) -> bool:
+    """Choice lists in the prompt are rejected for choice questions and for questions with no placeholder.
+
+    An explicit text question (placeholder, no multi_select / preselect / min / max) may mention
+    numbered notes such as "1. brand name 2. key selling point".
+    """
+    if not _prompt_embeds_options(prompt):
+        return False
+    return not _text_question(raw)
+
+
 def reject_optionless_choice(raw: dict, index: int = 0) -> None:
     """Reject a choice question or an embedded option list that has no options.
 
@@ -259,7 +277,7 @@ def reject_optionless_choice(raw: dict, index: int = 0) -> None:
         return
     prompt = str(raw.get("prompt") or "")
     if not (
-        _prompt_embeds_options(prompt)
+        _rejects_embedded_options(raw, prompt)
         or _is_choice_question(raw)
         or wants_multi(raw.get("multi_select"), prompt)
     ):
@@ -288,11 +306,16 @@ def _parse_question(raw: dict, index: int) -> dict:
     # list. Choice controls and embedded A./B./1./2. lists still need options.
     # allow_other (including a skill that forces it) does not rescue those.
     if not raw_options:
-        if _prompt_embeds_options(prompt):
+        if _rejects_embedded_options(raw, prompt):
             raise ValueError(
                 f"questions[{index}] prompt lists choices but options is missing; "
                 f"pass them as options (2..{_MAX_OPTIONS} items with id and label), "
-                "not as A./B. or 1./2. lines in the prompt"
+                "not as A./B. or 1./2. lines in the prompt. "
+                "Split each question into questions[] and give each question its own options "
+                f"(2..{_MAX_OPTIONS}). "
+                "A choice question must not write its options in the prompt text. "
+                f"把每道题拆进 questions[]，每道题自带 options（2..{_MAX_OPTIONS} 个）。"
+                "选择题不能把选项写在 prompt 正文里。"
             )
         if wants_multi(raw.get("multi_select"), prompt):
             raise ValueError(

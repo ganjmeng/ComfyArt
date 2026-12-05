@@ -322,12 +322,6 @@ ASK_USER_SCHEMA = {
                         ),
                         "required": ["id", "prompt", "placeholder"],
                         "properties": {"options": {"maxItems": 0}},
-                        "not": {
-                            "anyOf": [
-                                {"required": ["multi_select"]},
-                                {"required": ["preselect"]},
-                            ]
-                        },
                     },
                     {
                         "description": (
