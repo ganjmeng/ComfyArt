@@ -4,8 +4,10 @@
 3. agent_plan + no_template_default + no_placeholder_quote + always_confirm + ask_allow_other
    + AGENT_PLAN_RATIO_PIXELS + USER_RATIOS typed table. Ratio locked at 3:4. Out of
    TYPE_OUTPUTS_982 and PROVISIONAL_982. media stays video.
-4. One zero-preselect ask_user, then one quote_plan for the still plus the short silent
-   seamless loop. Duration is not hardcoded. No brand color, font, or model name.
+4. One zero-preselect three-question ask (Q2 multi-select, Q3 aspect ratio), then one
+   quote_plan for the still only. The silent loop is a later quote after the user
+   submits the video continuation card. Duration is not hardcoded. No brand color,
+   font, or model name.
 """
 from __future__ import annotations
 
@@ -133,25 +135,31 @@ def test_backend_and_frontend_lock_3_4_agent_plan():
     assert "1536" not in hint and "2048" not in hint
 
 
-def test_one_ask_then_one_package_quote_and_no_hardcoded_copy():
+def test_one_ask_then_still_only_quote_and_no_hardcoded_copy():
     instr = _instructions()
     low = instr.lower()
     assert low.startswith("you are a production animated-poster designer")
     assert "ask_user exactly once" in low
+    assert "exactly three questions" in low
     assert "nothing is preselected" in low
+    assert "（推荐）" in instr and "(recommended)" in low
     assert "allow_other: true on every question" in low
-    assert "composition hierarchy" in low
+    assert "q1 is single-select" in low and "composition hierarchy" in low
+    assert "q2 is multi-select" in low and "multi_select: true" in low
     assert "motion scope" in low
-    assert "aspect ratio" in low
-    assert "loop duration" in low
+    assert "q3 is single-select" in low and "aspect ratio" in low
+    assert "do not ask loop duration on this card" in low
     assert "zero quote and zero generation before that submit" in low
     assert "two ask_user rounds" in low
     assert "exactly one quote_plan" in low
-    assert "one still cover and one short silent seamless loop" in low
-    assert "do not quote the still alone" in low
+    assert "only step is one generate_image" in low
+    assert "do not quote the still and the loop together" in low
     assert "default 3:4" in low
+    assert "do not generate video in this turn" in low
+    assert "video continuation card" in low
+    assert "leave that card unconfirmed" in low
+    assert "separate quote_plan for the loop alone" in low
     assert "animate_image" in low and "loop true" in low
-    assert "no auto-continue" in low
     assert "do not ask to export a gif" in low
     assert "second confirm card" in low
     assert "one primary motion and at most two secondary" in low
@@ -163,7 +171,7 @@ def test_one_ask_then_one_package_quote_and_no_hardcoded_copy():
     assert "model names" in low
     assert "ref_modes content" in low
     assert "when none was provided" in low
-    assert "generate from the text description alone" in low
+    assert "generate the still from the text description alone" in low
     for banned in (
         "lovart", "seedance", "gpt image", "gpt-image", "gemini", "nano banana",
         "wavespeed", "kling", "runway", "midjourney", "sunburst", "source han",
@@ -222,8 +230,11 @@ def test_ask_allow_other_strips_preselect_on_every_question():
             {
                 "id": "motion",
                 "prompt": "动效范围？",
+                "multi_select": True,
                 "options": [
                     {"id": "fog", "label": "暖雾 (Recommended)", "description": "Recommended: drift"},
+                    {"id": "shine", "label": "瓶身反光"},
+                    {"id": "type", "label": "文字呼吸"},
                     {"id": "push", "label": "推镜"},
                 ],
             },
@@ -233,16 +244,8 @@ def test_ask_allow_other_strips_preselect_on_every_question():
                 "allow_other": False,
                 "options": [
                     {"id": "portrait", "label": "3:4"},
+                    {"id": "story", "label": "9:16"},
                     {"id": "square", "label": "方图"},
-                ],
-            },
-            {
-                "id": "duration",
-                "prompt": "循环多久？",
-                "allow_other": False,
-                "options": [
-                    {"id": "short", "label": "短循环"},
-                    {"id": "longer", "label": "再长一点"},
                 ],
             },
         ],
@@ -253,43 +256,50 @@ def test_ask_allow_other_strips_preselect_on_every_question():
     assert "preselect" not in blob and "recommended" not in blob
     assert all(q["allow_other"] is True for q in out["questions"])
     spec = bot_asks.validate_spec(out)
-    assert len(spec["questions"]) == 4
+    assert len(spec["questions"]) == 3
     assert all(q["allow_other"] is True and not q.get("defaults") for q in spec["questions"])
+    assert spec["questions"][1]["max_selections"] > 1
+    assert spec["questions"][0]["max_selections"] == 1
+    assert spec["questions"][2]["max_selections"] == 1
 
 
-async def test_one_quote_covers_still_and_loop_under_the_line():
+async def _quote(steps):
     async def _pricer(_model: str, _params: dict):
         return 0.04
 
     async def _models(_kind: str):
         return [("provider/image", 0.04)]
 
-    quote = await pq.build_quote(
-        [
-            {
-                "tool": "generate_image",
-                "arguments": {
-                    "prompt": "3:4 poster still",
-                    "count": 1,
-                    "skill": SID,
-                    "ratio": "3:4",
-                },
+    return await pq.build_quote(steps, "zh", threshold=100.0, pricer=_pricer, models_for=_models)
+
+
+async def test_still_quote_is_one_image_and_the_loop_is_a_later_quote():
+    still = await _quote([
+        {
+            "tool": "generate_image",
+            "arguments": {
+                "prompt": "3:4 poster still",
+                "count": 1,
+                "skill": SID,
+                "ratio": "3:4",
             },
-            {
-                "tool": "animate_image",
-                "arguments": {
-                    "prompt": "silent seamless loop of the still",
-                    "loop": True,
-                    "id": "shape:still",
-                    "skill": SID,
-                },
+        },
+    ])
+    assert still is not None and still.ask is True
+    assert len(still.lines) == 1
+    assert still.total == 0.04
+
+    loop = await _quote([
+        {
+            "tool": "animate_image",
+            "arguments": {
+                "prompt": "silent seamless loop of the still",
+                "loop": True,
+                "id": "shape:still",
+                "skill": SID,
             },
-        ],
-        "zh",
-        threshold=100.0,
-        pricer=_pricer,
-        models_for=_models,
-    )
-    assert quote is not None and quote.ask is True
-    assert len(quote.lines) == 2
-    assert quote.total == 0.08
+        },
+    ])
+    assert loop is not None and loop.ask is True
+    assert len(loop.lines) == 1
+    assert loop.total == 0.04

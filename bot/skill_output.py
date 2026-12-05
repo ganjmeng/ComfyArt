@@ -502,9 +502,10 @@ OUTPUTS: dict[str, dict] = {
         "media": "video",
         "names": ("flash-cut-video", "截图闪剪视频", "Screenshot → Flash-Cut Video", "Screenshot Flash-Cut Video"),
     },
-    # #1138 (#911 #45): plaza default is general agent_plan. One zero-preselect ask,
-    # then one quote for the whole package: one 3:4 still plus one short silent
-    # seamless loop. Ratio is locked at 3:4 (no longer provisional).
+    # #1138 (#911 #45): plaza default is general agent_plan. One zero-preselect
+    # ask of three questions (Q2 multi-select, Q3 aspect ratio), then one quote
+    # for a single 3:4 still. The silent loop is a later quote only after the
+    # user submits the video continuation card. Ratio stays in USER_RATIOS.
     "animated-poster": {
         "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
         "media": "video",
