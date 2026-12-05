@@ -184,11 +184,23 @@ def test_first_card_covers_lovart_topics_without_angle_or_product_form():
     instr = _instructions().replace("\\n", "\n")
     low = instr.lower()
     assert POSE in instr
-    for topic in ("style direction", "color palette", "page-count range", "parameters or data"):
+    for topic in ("style direction", "color palette", "page-count range"):
         assert topic in low
     assert _NO_ASK in low
     assert "how the product should be shown" not in low
     assert "A. " not in instr and "B. " not in instr and "C. " not in instr
+
+
+Q4 = (
+    "Q4 asks where the comparison data comes from: placeholder values, "
+    "real values the user provides, or a framework with no numbers."
+)
+
+
+def test_q4_asks_where_comparison_data_comes_from():
+    instr = _instructions()
+    assert Q4 in instr
+    assert "how the data is presented" not in instr.lower()
 
 
 def test_flare_3_4_wire_payload_maps_1536x2048_without_inventing_pixels():
