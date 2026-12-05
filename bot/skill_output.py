@@ -1870,23 +1870,69 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
     return hint
 
 
-def split_confirmed_generate_calls(items: list, lang: str = "zh") -> list:
-    """Split generate_image(count>1) into N calls of count=1.
+# Fixed tool result for a COUNT_TABLE skill once this round already has its
+# allowed generate_image calls. Not a card option and not a new prompt line.
+COUNT_TABLE_EXTRA_SKIP = {
+    "zh": "已达到本次确认的张数，多出来的 generate_image 没有提交，也没有扣费。",
+    "en": "The confirmed image count for this run is already used. This extra generate_image was not submitted and nothing was charged.",
+}
 
-    N is this turn's confirmed quote count, capped at the skill's COUNT_TABLE
-    maximum when it has one. A count left open (no confirmed quote) is one
-    image: a COUNT_TABLE skill is forced to a single count=1 call, and a skill
-    with no such table is left unchanged. The ratio already on the call is kept.
+
+def count_table_extra_skip(lang: str = "zh") -> str:
+    if str(lang or "zh").lower().startswith("zh"):
+        return COUNT_TABLE_EXTRA_SKIP["zh"]
+    return COUNT_TABLE_EXTRA_SKIP["en"]
+
+
+def split_confirmed_generate_calls(items: list, lang: str = "zh") -> list:
+    """Prepare generate_image calls for a COUNT_TABLE skill.
+
+    Only a skill whose text declares a COUNT_TABLE is touched. Its calls this
+    round are capped at the confirmed quote count, or at 1 when the count was
+    left open, and never above the table maximum. One model call with count>1
+    becomes that many count=1 calls and the prompt is left unchanged. Further
+    count=1 calls are marked skip so dispatch does not run or charge them.
+    A skill with no COUNT_TABLE is returned as main left it, even when a quote
+    count above 1 is confirmed.
     """
     from .plan_quote import count_cap_reply, _count_table_ceiling
     out: list = []
+    used: dict[str, int] = {}
+    allowance: dict[str, tuple[int, str | None] | None] = {}
+
+    def allowance_for(sid: str) -> tuple[int, str | None] | None:
+        if sid not in allowance:
+            ceiling = _count_table_ceiling(sid)
+            if ceiling is None:
+                allowance[sid] = None
+            else:
+                confirmed = confirmed_quote_image_count()
+                if confirmed is None or confirmed <= 0:
+                    allowance[sid] = (1, None)
+                elif confirmed > ceiling:
+                    allowance[sid] = (ceiling, count_cap_reply(sid, confirmed, lang))
+                else:
+                    allowance[sid] = (confirmed, None)
+        return allowance[sid]
+
     for it in items or []:
         if not isinstance(it, dict) or it.get("name") != "generate_image":
+            out.append(it)
+            continue
+        if it.get("skip") or it.get("refuse") or it.get("reject"):
             out.append(it)
             continue
         args = dict(it.get("args") or {})
         model_args = it.get("model_args") if isinstance(it.get("model_args"), dict) else {}
         sid = resolve(args.get("skill") or model_args.get("skill") or "")
+        if not sid:
+            out.append(it)
+            continue
+        cap = allowance_for(sid)
+        if cap is None:
+            out.append(it)
+            continue
+        allowed, reply = cap
         raw_count = model_args.get("count")
         if raw_count is None:
             raw_count = args.get("count") or 1
@@ -1894,44 +1940,29 @@ def split_confirmed_generate_calls(items: list, lang: str = "zh") -> list:
             asked = max(1, int(raw_count))
         except (TypeError, ValueError):
             asked = 1
-        if asked <= 1 or not sid:
-            out.append(it)
+        already = used.get(sid, 0)
+        remaining = max(0, allowed - already)
+        if remaining <= 0:
+            skipped = dict(it)
+            skipped["skip"] = count_table_extra_skip(lang)
+            skipped.pop("cap_reply", None)
+            out.append(skipped)
             continue
-        confirmed = confirmed_quote_image_count()
-        ceiling = _count_table_ceiling(sid)
-        if confirmed is None or confirmed <= 0:
-            # Open count is one image. Never split on the model's count.
-            if ceiling is not None:
-                frame_args = dict(args)
-                frame_args["count"] = 1
-                clone = dict(it)
-                clone["args"] = frame_args
-                clone.pop("cap_reply", None)
-                out.append(clone)
-            else:
-                out.append(it)
-            continue
-        delivered = confirmed
-        reply = None
-        if ceiling is not None and delivered > ceiling:
-            reply = count_cap_reply(sid, delivered, lang)
-            delivered = ceiling
+        take = min(asked, remaining)
         base_id = str(it.get("id") or "gen")
-        prompt = str(args.get("prompt") or "")
-        for i in range(max(1, delivered)):
+        for i in range(take):
             frame_args = dict(args)
-            frame_args["skill"] = sid
             frame_args["count"] = 1
-            if delivered > 1:
-                frame_args["prompt"] = f"{prompt}\nframe {i + 1} of {delivered}"
             clone = dict(it)
             clone["args"] = frame_args
-            clone["id"] = base_id if i == 0 else f"{base_id}-f{i + 1}"
-            if reply and i == 0:
+            if take > 1:
+                clone["id"] = base_id if i == 0 else f"{base_id}-f{i + 1}"
+            if reply and already == 0 and i == 0:
                 clone["cap_reply"] = reply
             else:
                 clone.pop("cap_reply", None)
             out.append(clone)
+        used[sid] = already + take
     return out
 
 

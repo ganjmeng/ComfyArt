@@ -2685,8 +2685,10 @@ class LocalLlmProvider(AgentProvider):
         for it in parsed:
             if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
-        # Shared path: a generate_image(count>1) with a known delivery count
-        # becomes that many count=1 calls before the quote is priced.
+        # COUNT_TABLE skills only: cap this round at the confirmed count (1 when
+        # the count was left open) before the quote is priced. Extra calls are
+        # marked skip and the loop below does not run or charge them. A skill
+        # with no COUNT_TABLE is left as main produced it.
         parsed = split_confirmed_generate_calls(parsed, lang)
         quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
         paid = [it for it in parsed if it["name"] in PAID_TOOLS and not it.get("refuse") and not it.get("skip")]

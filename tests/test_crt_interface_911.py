@@ -426,6 +426,7 @@ async def test_dispatch_splits_crt_generate_into_count_1_calls(asked, delivered)
     assert len(calls) == quotes[0].units == delivered
     for frame in calls:
         assert frame["count"] == 1
+        assert frame["prompt"] == "crt hero"
         assert (frame["width"], frame["height"], frame["ratio"]) == (2048, 1536, "4:3")
     if asked > 5:
         assert "最多 5 张，本次按 5 张" in notices
@@ -567,6 +568,123 @@ async def test_crt_open_count_is_one_call_even_if_model_says_five():
     assert calls[0]["count"] == 1
     assert quotes and quotes[0] is not None and quotes[0].units == 1
     assert "最多 5 张" not in "".join(notices)
+
+
+async def test_skill_without_count_table_confirmed_three_matches_main():
+    """No COUNT_TABLE: a confirmed count of 3 does not split the model's count=3."""
+    sid = "yingzao"
+    expected = apply_generate({"skill": sid, "prompt": "frame", "count": 3}, sid)
+    chat = "c-yingzao-confirmed-3"
+    from ComfyArt.api.bot_turns import ACTIVE_TURNS
+    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
+
+    token = _install_confirmed_quote(chat, sid, 3)
+    try:
+        calls, _quotes, _notices = await _dispatch_one(sid, 3, chat)
+    finally:
+        BOT_CHAT_ID.reset(token)
+        ACTIVE_TURNS.pop(chat, None)
+    assert len(calls) == 1
+    assert calls[0]["count"] == expected["count"] == 1
+    assert (calls[0]["width"], calls[0]["height"], calls[0].get("ratio")) == (
+        expected["width"], expected["height"], expected.get("ratio"),
+    )
+
+
+async def _dispatch_many(skill: str, counts: list[int], chat: str, *, ratio: str = "4:3"):
+    import json as _json
+
+    from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
+    from ComfyArt.bot.providers import TurnHandle, TurnRequest
+
+    invocations: list[dict] = []
+    results: dict[str, str] = {}
+    quotes = []
+
+    async def emit(ev):
+        if getattr(ev, "t", "") == "tool_result" and getattr(ev, "name", "") == "generate_image":
+            results[str(getattr(ev, "id", ""))] = str(getattr(ev, "text", "") or "")
+
+    async def mcp(self, session, endpoint, name, args):
+        invocations.append(dict(args))
+        return _json.dumps({"id": f"job-{len(invocations)}", "status": "submitted", "submitted": True}), []
+
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn = TurnRequest(
+        chat_id=chat, user_text="draw", lang="zh",
+        mcp_endpoint="http://127.0.0.1/mcp", model="m",
+    )
+    run = provider._paid_run_context(turn, window=270_000, lang="zh", policy=provider._run_policy())
+    run.current_skill = skill
+
+    async def pricer(model, inputs):
+        return 0.04
+
+    async def models_for(feature):
+        return [("openai/gpt-image-2.6-flare/edit", 0.04)]
+
+    async def quote_steps(steps, lang, active_skill=None):
+        q = await LocalLlmProvider._quote_steps(provider, steps, lang, active_skill=active_skill)
+        quotes.append(q)
+        return q
+
+    async def confirm(spec, turn, handle, **_kw):
+        return "start"
+
+    provider._price_one = pricer
+    provider._models_for = models_for
+    provider._quote_steps = quote_steps
+    provider._confirm_plan = confirm
+    provider._mcp_call_tool = mcp.__get__(provider, LocalLlmProvider)
+    tool_calls = [{
+        "id": f"t{i + 1}",
+        "function": {
+            "name": "generate_image",
+            "arguments": _json.dumps({
+                "skill": skill, "prompt": f"crt hero {i + 1}", "ratio": ratio, "count": n,
+            }),
+        },
+    } for i, n in enumerate(counts)]
+    await provider._dispatch_tools(
+        tool_calls, session=None, turn=turn, emit=emit, handle=TurnHandle(),
+        messages=[], done=[], lang="zh", skill_cache={},
+        loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+        gate=_PlanGate(turn.chat_id), usage=None, llm_model="m",
+    )
+    return invocations, quotes, results
+
+
+async def test_crt_confirmed_three_skips_extra_count_1_calls():
+    """Five count=1 calls with a confirmed 3: three run, two return the fixed skip."""
+    from ComfyArt.api.bot_turns import ACTIVE_TURNS
+    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
+    from ComfyArt.bot.skill_output import COUNT_TABLE_EXTRA_SKIP
+
+    chat = "c-crt-five-singles"
+    token = _install_confirmed_quote(chat, SID, 3)
+    try:
+        invocations, quotes, results = await _dispatch_many(SID, [1, 1, 1, 1, 1], chat)
+    finally:
+        BOT_CHAT_ID.reset(token)
+        ACTIVE_TURNS.pop(chat, None)
+    assert len(invocations) == 3
+    assert quotes and quotes[0] is not None and quotes[0].units == 3
+    assert [call["prompt"] for call in invocations] == ["crt hero 1", "crt hero 2", "crt hero 3"]
+    assert all(call["count"] == 1 for call in invocations)
+    assert results["t4"] == COUNT_TABLE_EXTRA_SKIP["zh"]
+    assert results["t5"] == COUNT_TABLE_EXTRA_SKIP["zh"]
+
+
+async def test_crt_open_count_runs_one_of_three_count_1_calls():
+    """An open count caps a COUNT_TABLE skill at one generate_image call."""
+    from ComfyArt.bot.skill_output import COUNT_TABLE_EXTRA_SKIP
+
+    invocations, quotes, results = await _dispatch_many(SID, [1, 1, 1], "c-crt-open-three")
+    assert len(invocations) == 1
+    assert invocations[0]["count"] == 1 and invocations[0]["prompt"] == "crt hero 1"
+    assert quotes and quotes[0] is not None and quotes[0].units == 1
+    assert results["t2"] == COUNT_TABLE_EXTRA_SKIP["zh"]
+    assert results["t3"] == COUNT_TABLE_EXTRA_SKIP["zh"]
 
 
 async def test_crt_confirmed_three_splits_model_five_into_three_calls():
