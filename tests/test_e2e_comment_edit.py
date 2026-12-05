@@ -25,7 +25,7 @@ from test_wavespeed import MODELS
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "wavespeed_catalog_subset.json").read_text())
 ZH = json.loads((ROOT / "src/locales/zh.json").read_text())
-EDIT = "openai/gpt-image-2.5-sunburst/edit"
+EDIT = wavespeed.masked_edit_model()
 SAM = "wavespeed-ai/sam3-image"
 REAL_CURATED = wavespeed.load_curated
 SHOTS = Path("/tmp/pr195-shots")
@@ -48,6 +48,7 @@ RESULT: bytes | None = None
 
 @pytest.fixture
 async def mock_ws(monkeypatch, fresh_user_dir):
+    assert EDIT in FIXTURE, f"Missing catalog schema for the production masked edit model: {EDIT}"
     monkeypatch.delenv("WAVESPEED_API_KEY", raising=False)
     state = {"status": "completed", "submits": [], "quotes": [], "uploads": [], "price": {EDIT: 0.039, SAM: 0.005}}
     for c in (wavespeed._quotes, wavespeed._map_cache, wavespeed._seg_cats, wavespeed._seg_masks, wavespeed._jobs, wavespeed._submits):
@@ -287,9 +288,12 @@ async def test_click_to_edit_point_comment_runs_inpaint_and_pastes_back(page, mo
     edit = _edits(mock_ws)[0]
     assert "把蓝色方块改成红色" in edit["prompt"] and "unchanged" in edit["prompt"]
     assert len(edit["images"]) == 1 and edit["images"][0].startswith("http")  # the crop around the mark is uploaded
-    # the quote the backend priced is the one submitted (no under-quote): sunburst edit with one image ref
+    # The quoted and submitted crop share the same aspect and resolution tier.
     q = [x for x in mock_ws["quotes"] if x["model_id"] == EDIT][-1]["input"]
-    assert len(q["images"]) == 1 and q.get("resolution") == edit.get("resolution")
+    assert len(q["images"]) == 1
+    assert q["aspect_ratio"] == edit["aspect_ratio"] == "1:1"
+    assert q["resolution"] == edit["resolution"] == "1k"
+    assert "mask_image" not in edit  # The mask is applied locally during paste-back.
     # result is pasted back as a new image next to the source and a done notice is raised
     await _until(lambda: _two_images(pg), 20)
     await pg.wait_for_timeout(1200)
@@ -313,8 +317,8 @@ async def test_enter_key_runs_comment_edit(page, mock_ws):
     await _until(lambda: _two_images(pg), 20)
     edit = _edits(mock_ws)[0]
     assert edit["prompt"].startswith("加一顶帽子")
-    # the inpaint mask is uploaded alongside the crop (sunburst edit gets image + mask refs, never the full canvas)
-    assert len(edit["images"]) == 1
+    # Send one crop reference to the provider. Paste-back keeps the mask local.
+    assert len(edit["images"]) == 1 and "mask_image" not in edit
 
 
 async def test_run_all_comments_from_list(page, mock_ws):
