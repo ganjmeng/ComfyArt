@@ -167,6 +167,36 @@ def test_ask_allow_other_strips_preselect_on_every_question():
     assert all(q["allow_other"] is True and not q.get("defaults") for q in spec["questions"])
 
 
+def test_animated_poster_without_the_field_still_strips_recommended(monkeypatch):
+    """animated-poster has no ask_keep_recommended. Its typed row is not an open card,
+    so this gives it ask_allow_other and leaves the keep field unset. The mark is stripped."""
+    sid = "animated-poster"
+    row = dict(so.OUTPUTS[sid])
+    assert "ask_keep_recommended" not in row
+    row["agent_plan"] = True
+    row["ask_allow_other"] = True
+    outputs = dict(so.OUTPUTS)
+    outputs[sid] = row
+    monkeypatch.setattr(so, "OUTPUTS", outputs)
+    raw = {
+        "questions": [{
+            "id": "style",
+            "prompt": "风格方向？",
+            "defaults": ["a"],
+            "options": [
+                {"id": "a", "label": "方向（推荐）", "recommended": True},
+                {"id": "b", "label": "方向 (Recommended)"},
+            ],
+        }]
+    }
+    out = so.strip_ask_preselect(raw, sid)
+    blob = json.dumps(out, ensure_ascii=False)
+    assert "推荐" not in blob and "Recommended" not in blob
+    assert out["questions"][0]["allow_other"] is True
+    assert "defaults" not in out["questions"][0]
+    assert "recommended" not in out["questions"][0]["options"][0]
+
+
 def test_locale_pins_and_auto_models_stay():
     zh = json.loads((ROOT / "src/locales/zh.json").read_text(encoding="utf-8"))
     en = json.loads((ROOT / "src/locales/en.json").read_text(encoding="utf-8"))
