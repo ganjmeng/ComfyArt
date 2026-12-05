@@ -1291,6 +1291,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
     key = paid_key(ctx, name, args, call_id)
     lk = "zh" if ctx.lang == "zh" else "en"
     prev = ctx.paid.get(key)
+    if prev and prev.get("status") == "unknown":
+        return "reuse", prev["result"], 0.0
     if prev and prev.get("status") == "done":
         return "reuse", f"{prev.get('result') or ''}\n{_PAID_DEDUPE_NOTE[lk]}", 0.0
     if prev and prev.get("status") == "pending":
@@ -1310,7 +1312,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
             # fall through with price 0.0, so the budget check passed and the paid call went out unpriced.
             _log.exception("[ComfyArt/agent] pricing %s failed", name)
             return "skip", _PRICE_ERROR_NOTE[lk].format(err=type(e).__name__), 0.0
-    if not ctx.budget.can_afford(price):
+    over_budget = not ctx.budget.can_afford(price)
+    if over_budget:
         if confirm_policy(ctx.mode, "paid_confirm") == "skip":
             ctx.pending_stop = Stop(StopReason.BUDGET, "unattended_skipped", dimension="credits",
                                     step=ctx.budget.used.steps)
@@ -1319,12 +1322,13 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         if not agreed:
             ctx.pending_stop = Stop(StopReason.USER_STOP, "quote_declined", step=ctx.budget.used.steps)
             return "skip", _STOP_TEXT["user_stop:quote_declined"][lk], 0.0
-        # Confirmed: raise the ceiling by exactly this quote, never more (no auto-continue).
-        ctx.budget.limits.credits = round(ctx.budget.used.credits + price, 6)
     if on_admitted is not None:
         refusal = on_admitted()
         if refusal:
             return "skip", refusal, 0.0
+    if over_budget:
+        # Confirmed and admitted: raise the ceiling by exactly this quote.
+        ctx.budget.limits.credits = round(ctx.budget.used.credits + price, 6)
     ctx.paid[key] = {"status": "pending", "price": price}
     ctx.paid_sent.add(key)
     # The pending marker AND its pending usage event are durable (one transaction) before the paid
@@ -1368,22 +1372,29 @@ def paid_void(ctx: RunContext, ids: list) -> None:
 
 
 def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, failed: bool,
-              messages_ref: Optional[list] = None, call_id: str = "") -> None:
+              messages_ref: Optional[list] = None, call_id: str = "", *, billing_unknown: bool = False) -> None:
     from .run_budget import artifact_ids, generation_ids
     key = paid_key(ctx, name, args, call_id)
     ids = sorted(artifact_ids(text))
     eid = (ctx.paid.get(key) or {}).get("event_id")
-    if failed:
+    status = "unknown" if billing_unknown else "failed" if failed else "done"
+    if status == "failed":
         ctx.paid.pop(key, None)
     else:
-        ctx.paid[key] = {"status": "done", "price": price, "result": text[:_BLOCK_TEXT_CAP], "artifacts": ids,
+        ctx.paid[key] = {"status": status, "price": price if status == "done" else None,
+                         "result": text[:_BLOCK_TEXT_CAP], "artifacts": ids,
                          "tool": name, "ids": generation_ids(text), **({"event_id": eid} if eid is not None else {})}
+    if status == "done":
         ctx.budget.charge_credits(price)
     ctx.paid_calls += 1
-    reason = f"{name} at step {ctx.budget.used.steps + 1}" + (" (failed, not charged)" if failed else "")
+    reason = f"{name} at step {ctx.budget.used.steps + 1}"
+    if billing_unknown:
+        reason += " (billing unknown)"
+    elif failed:
+        reason += " (failed, not charged)"
+    amount_usd = price if status == "done" else 0.0
     if eid is not None and ctx.store:
-        ctx.store.finish_usage_event(eid, status="failed" if failed else "done",
-                                     amount_usd=0.0 if failed else price, artifact_ids=ids, reason=reason)
+        ctx.store.finish_usage_event(eid, status=status, amount_usd=amount_usd, artifact_ids=ids, reason=reason)
     else:
-        ctx.usage_event(kind="paid_call", tool=name, amount_usd=0.0 if failed else price, reason=reason,
-                        artifact_ids=ids, status="failed" if failed else "done", call_id=key)
+        ctx.usage_event(kind="paid_call", tool=name, amount_usd=amount_usd, reason=reason,
+                        artifact_ids=ids, status=status, call_id=key)

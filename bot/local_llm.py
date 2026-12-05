@@ -1150,10 +1150,10 @@ def _book_submit_failure(text: str, charge: str, args: dict | None) -> None:
         feature=str((args or {}).get("skill") or ""), possibly_billed=possibly)
 
 
-def note_submit_outcome(run, args: dict | None, text: str) -> None:
+def note_submit_outcome(run, args: dict | None, text: str) -> str | None:
     """Remember a noTaskId / timeout / 5xx so the next generate_image is not sent again."""
     if run is None:
-        return
+        return None
     key, _ = confirmed_quote_budget(run)
     row = _charge_book(run, key or _UNQUOTED_ATTEMPTS)
     fingerprint = _frame_fingerprint(args)
@@ -1162,12 +1162,13 @@ def note_submit_outcome(run, args: dict | None, text: str) -> None:
         data = _payload_of(text) or {}
         if _generation_submitted(data) or data.get("cancelled"):
             row["frames"].pop(fingerprint, None)
-        return
+        return None
     row["frames"][fingerprint] = charge
     row["last"] = charge
     from .skill_output import is_single
     row["single_image"] = is_single((args or {}).get("skill"), (args or {}).get("preset"))
     _book_submit_failure(text, charge, args)
+    return charge
 # Shown in the chat. The stored quote_error and TurnResult.error keep their [error] marker.
 _QUOTE_FAIL_SHOWN = {
     "zh": "这次没能拿到报价，没有开始，也没有扣积分。请稍后重新取价。",
@@ -2768,7 +2769,8 @@ class LocalLlmProvider(AgentProvider):
                         shown, notice = explained
                 await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
                 await emit(BotEvent(
-                    t="tool_result", name=name, text=shown, id=tc_id, is_error=bool(notice),
+                    t="tool_result", name=name, text=shown, id=tc_id,
+                    is_error=bool(notice) or shown.startswith(("[error]", "[tool error]")),
                     detail="" if notice else ("cancelled" if action == "skip" else "")))
                 if notice:
                     await emit(BotEvent(t="notify", text=notice))
@@ -2800,8 +2802,8 @@ class LocalLlmProvider(AgentProvider):
         except _NET_ERRORS as e:
             result_text = f"[error] {type(e).__name__}: {e}"
             tool_failed = True
-        if name == "generate_image":
-            note_submit_outcome(run, item.get("quote_args", args), result_text)
+        submit_charge = (note_submit_outcome(run, item.get("quote_args", args), result_text)
+                         if name == "generate_image" else None)
         # #706: quote-only / model refusal / empty generate_image — say why, do not look like a submit.
         user_notice = ""
         explained = explain_unsubmitted(name, result_text, lang)
@@ -2821,7 +2823,8 @@ class LocalLlmProvider(AgentProvider):
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
             agent_loop.paid_done(run, name, args, result_text, price,
-                                 tool_failed or bool(model_call_failed(name, args, result_text)), call_id=tc_id or "")
+                                 tool_failed or bool(model_call_failed(name, args, result_text)), call_id=tc_id or "",
+                                 billing_unknown=submit_charge == "possibly_billed")
         # #421: model/payload failures (not only transport) must be is_error so the UI
         # shows a failed step instead of the success/done generation row.
         model_failed = bool(model_call_failed(name, args, result_text))
@@ -2955,7 +2958,7 @@ class LocalLlmProvider(AgentProvider):
             if run is not None and name == "generate_image":
                 from .agent_loop import paid_key
                 previous = run.paid.get(paid_key(run, name, args, tc_id)) or {}
-                replay = previous.get("status") in ("done", "pending")
+                replay = previous.get("status") in ("done", "pending", "unknown")
             parsed.append({"name": name, "args": args, "model_args": model_args, "id": tc_id,
                            "skill_key": skill_key, "cached": cached, "reject": reject, "replay": replay,
                            **({"skip": skip} if skip else {})})
@@ -3500,7 +3503,8 @@ class LocalLlmProvider(AgentProvider):
             session, endpoint, emit, lang, messages, done, tool, fb_args)
         if gated:
             agent_loop.paid_done(run, tool, fb_args, text, price, bool(model_call_failed(tool, fb_args, text)),
-                                 call_id=cid)
+                                 call_id=cid,
+                                 billing_unknown=tool == "generate_image" and _submit_charge(text) == "possibly_billed")
         _remember_generation(gens, tool, fb_args, text)
 
     async def send(self, turn: TurnRequest, emit: EmitFn,

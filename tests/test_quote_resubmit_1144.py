@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -580,6 +581,81 @@ async def test_budget_increase_does_not_authorize_retry_after_unquoted_failure(m
     assert approvals == ["generate_image"]
     assert result["retry"] == _SUBMIT_FAIL_UNKNOWN["zh"]
     assert run.confirmed_image_quote is None and len(submits) == 1
+
+
+async def test_rejected_admission_does_not_raise_the_credit_ceiling():
+    provider = _provider()
+    _turn, run = _run(provider, "c-1144-refused-budget", PPT)
+    approvals: list[float] = []
+    run.budget.limits.credits = 0.02
+
+    async def price(name, args):
+        return 0.04
+
+    async def confirm(name, args, amount, left):
+        approvals.append(amount)
+        return True
+
+    run.pricer = price
+    result = await agent_loop.paid_gate(
+        run, "generate_image", {"prompt": "A"}, confirm, "refused",
+        on_admitted=lambda: "The approved line has already been used.",
+    )
+
+    assert approvals == [0.04]
+    assert result == ("skip", "The approved line has already been used.", 0.0)
+    assert run.budget.limits.credits == 0.02
+    assert run.paid == {}
+
+
+@pytest.mark.parametrize(
+    ("outcome", "status", "amount"), [("ok", "done", 0.04), ("notask", "failed", 0.0),
+                                    ("disconnect", "unknown", None)])
+async def test_usage_preserves_the_billing_outcome(monkeypatch, outcome, status, amount):
+    from ComfyArt.api import wavespeed
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    provider = _provider()
+    turn, run = _run(provider, "c-1147-usage", PPT)
+    store = run.store = SqliteRunStore()
+    store.create_run(run_id=run.run_id, chat_id=turn.chat_id, message_id="", mode=run.mode, goal=run.goal,
+                     owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
+                     state=run.state())
+    assert store.acquire_lease(run.run_id, run.lease_owner, float(run.policy["lease_s"]))
+    monkeypatch.setattr("ComfyArt.api.providers.ensure_run_store", lambda: store)
+
+    async def price(name, args):
+        return 0.04
+
+    run.pricer = price
+    submits: list[dict] = []
+    call = [{"id": "one", "prompt": "A"}]
+    await _dispatch(provider, turn, run, call, [outcome], submits)
+
+    [event] = store.list_usage_events(run_id=run.run_id)
+    assert (event["status"], event["amount_usd"]) == (status, amount)
+    api_default = await wavespeed.usage_list(SimpleNamespace(query={}))
+    api_with_unknown = await wavespeed.usage_list(SimpleNamespace(query={"include_unknown": "1"}))
+    default_items = json.loads(api_default.body)["items"]
+    extended_items = json.loads(api_with_unknown.body)["items"]
+    if status == "unknown":
+        assert run.budget.used.credits == 0.0
+        assert "billing unknown" in event["reason"] and "not charged" not in event["reason"]
+        [item] = extended_items
+        assert item["amount_usd"] is None and item["status"] == "unknown" and default_items == []
+        run.checkpoint()
+        saved = store.get_run(run.run_id)["state"]
+        _, restored = _run(provider, turn.chat_id, PPT)
+        restored.paid = saved["paid"]
+        restored.load_persisted_counters(saved)
+        replay = await _dispatch(provider, turn, restored, call, [], submits)
+        assert "可能已扣费" in replay["one"] and len(submits) == 1
+        assert store.list_usage_events(run_id=run.run_id) == [event]
+    elif status == "done":
+        assert run.budget.used.credits == amount
+        assert default_items == extended_items and default_items[0]["amount_usd"] == amount
+    else:
+        assert "not charged" in event["reason"] and default_items == extended_items == []
 
 
 def test_failed_frame_of_n_is_not_resent_and_attempts_stay_within_n():
