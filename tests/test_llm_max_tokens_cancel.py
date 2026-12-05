@@ -461,11 +461,21 @@ async def test_large_tools_plus_reasoning_does_not_hit_length(ledger, monkeypatc
     monkeypatch.delenv("COMFYART_LLM_USD_GATE", raising=False)
     ask, quote, _payload, tool_tokens = _largest_tool_payload()
     reasoning_tokens = 17_000
+    assert tool_tokens + reasoning_tokens > 16_384
     assert tool_tokens + reasoning_tokens <= conversation_max_tokens()
     bodies = []
 
     async def fake(session, method, url, *, headers, json_body=None, timeout=120):
         bodies.append(json_body)
+        cap = int(json_body["max_tokens"])
+        needed = tool_tokens + reasoning_tokens
+        # Truncate at the cap the request actually sent. 16384 would cut this call.
+        if needed > cap:
+            return {
+                "choices": [{"finish_reason": "length", "message": {"role": "assistant", "content": ""}}],
+                "usage": {"prompt_tokens": 100, "completion_tokens": cap,
+                          "completion_tokens_details": {"reasoning_tokens": min(reasoning_tokens, cap)}},
+            }
         return {
             "choices": [{
                 "finish_reason": "tool_calls",
@@ -482,7 +492,7 @@ async def test_large_tools_plus_reasoning_does_not_hit_length(ledger, monkeypatc
             }],
             "usage": {
                 "prompt_tokens": 100,
-                "completion_tokens": tool_tokens + reasoning_tokens,
+                "completion_tokens": needed,
                 "completion_tokens_details": {"reasoning_tokens": reasoning_tokens},
             },
         }
@@ -497,6 +507,44 @@ async def test_large_tools_plus_reasoning_does_not_hit_length(ledger, monkeypatc
     usage = data["usage"]
     assert usage["completion_tokens_details"]["reasoning_tokens"] == reasoning_tokens
     assert usage["completion_tokens"] <= bodies[0]["max_tokens"]
+
+
+async def test_usage_charge_is_prompt_plus_completion(ledger, monkeypatch):
+    """Supplier usage is the bill. 12345 + 5000 is 17345, not a text-length estimate."""
+    monkeypatch.delenv("COMFYART_LLM_USD_GATE", raising=False)
+    bodies = []
+    provider = _provider(bodies, usage={"prompt_tokens": 12345, "completion_tokens": 5000,
+                                        "completion_tokens_details": {"reasoning_tokens": 100}})
+    result = await _send(provider, monkeypatch, legacy=False)
+    assert result.run["log"]["tokens"] == 17345
+    assert result.run["log"]["llm_prompt_tokens"] == 12345
+    assert result.run["log"]["llm_completion_tokens"] == 5000
+
+
+async def test_agent_loop_length_reaches_the_ledger(ledger, monkeypatch):
+    monkeypatch.delenv("COMFYART_LLM_USD_GATE", raising=False)
+    bodies = []
+
+    async def fake(session, method, url, *, headers, json_body=None, timeout=120):
+        if not str(url).endswith("/chat/completions"):
+            return {"data": [{"id": "deepseek/deepseek-v4.1-flash-1017"}]}
+        bodies.append(json_body)
+        return {"choices": [{"finish_reason": "length", "message": {"role": "assistant", "content": "cut"}}]}
+
+    provider = LocalLlmProvider(base_url=lambda: "https://llm.wavespeed.ai/v1")
+    provider._request_json = fake
+    result = await _send(provider, monkeypatch, legacy=False)
+    assert "截断" in (result.error or "")
+    assert result.run["stop"]["sub"] == "output_truncated"
+    assert len(bodies) == 1
+    row = guard.calls()[-1]
+    assert row["status"] == "unknown"
+    assert row["possibly_billed"] is True
+    assert row["note"] == "未知、可能已计费"
+    assert row["reason"] == "length"
+    assert row["worst_case_usd"] == worst_case_usd(bodies[0]["max_tokens"])
+    assert row["worst_case_usd"] > 0
+    assert row["cost_usd"] is None
 
 
 async def test_retry_cap_is_shared_and_logged(ledger, monkeypatch, caplog):

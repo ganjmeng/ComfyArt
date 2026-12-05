@@ -1015,15 +1015,23 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 thought.group(1) or thought.group(2) or "" if thought else "")
             content = _THINK_RE.sub("", content).strip()
             tool_calls = message.get("tool_calls") or []
-            # Tokens: output + reasoning (+ provider-reported reasoning tokens when larger).
-            out_tokens = text_tokens(content) + text_tokens(reasoning) + sum(
-                text_tokens(str((tc.get("function") or {}).get("arguments") or "")) for tc in tool_calls)
-            rep = ((data.get("usage") or {}).get("completion_tokens_details") or {}).get("reasoning_tokens")
-            if isinstance(rep, int) and rep > text_tokens(reasoning):
-                out_tokens += rep - text_tokens(reasoning)
-            ctx.budget.charge_request(usage=data.get("usage"), output_tokens=out_tokens,
-                                      request_tokens=messages_tokens(request_messages, policy["image_tokens"])
-                                      if request_messages else 0)
+            raw_usage = data.get("usage") if isinstance(data.get("usage"), dict) else None
+            supplier_prompt = raw_usage.get("prompt_tokens") if raw_usage else None
+            supplier_completion = raw_usage.get("completion_tokens") if raw_usage else None
+            if type(supplier_completion) is int:
+                # completion_tokens already includes reasoning. Do not add a second estimate.
+                out_tokens = supplier_completion
+            else:
+                out_tokens = text_tokens(content) + text_tokens(reasoning) + sum(
+                    text_tokens(str((tc.get("function") or {}).get("arguments") or "")) for tc in tool_calls)
+                rep = (raw_usage or {}).get("completion_tokens_details") if raw_usage else None
+                rep = rep.get("reasoning_tokens") if isinstance(rep, dict) else None
+                if isinstance(rep, int) and rep > text_tokens(reasoning):
+                    out_tokens += rep - text_tokens(reasoning)
+            billed_input = supplier_prompt if type(supplier_prompt) is int else (
+                messages_tokens(request_messages, policy["image_tokens"]) if request_messages else 0)
+            ctx.budget.charge_request(usage=raw_usage, output_tokens=out_tokens,
+                                      request_tokens=billed_input)
             if reasoning.strip():
                 await emit(BotEvent(t="thinking", text=reasoning.strip()))
             if content:
