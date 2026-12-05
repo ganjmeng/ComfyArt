@@ -124,3 +124,78 @@ async def test_higher_price_and_unquoted_frame_do_not_consume_a_confirmed_line(i
         assert store.list_usage_events(run_id=adapter.run.run_id) == []
     finally:
         adapter.close("done")
+
+
+@pytest.mark.asyncio
+async def test_identical_quoted_rows_must_use_one_count(image_run, monkeypatch):
+    adapter, store = image_run
+    set_pricing(monkeypatch, adapter, lambda: 0.09)
+    confirmations = []
+
+    async def confirm(spec, *_args, **_kwargs):
+        confirmations.append(spec)
+        spec["confirmation_id"] = "batch-start"
+        return "start"
+
+    monkeypatch.setattr(adapter.provider, "_confirm_plan", confirm)
+    step = {"tool": "generate_image", "arguments": IMAGE}
+    try:
+        refused = await adapter.quote({"steps": [step, step]})
+        assert "single quoted step with a count" in refused["error"]
+        assert adapter.run.confirmed_image_quote is None and not confirmations
+        grouped = {**step, "arguments": {**IMAGE, "count": 2}}
+        assert (await adapter.quote({"steps": [grouped]}))["start"]
+        assert [row["remaining"] for row in adapter.run.confirmed_image_rows] == [2]
+        assert store.list_usage_events(run_id=adapter.run.run_id) == []
+    finally:
+        adapter.close("done")
+
+
+@pytest.mark.asyncio
+async def test_late_receipt_settles_old_sqlite_run_not_the_new_chat_guard(image_run, monkeypatch):
+    from ComfyArt.api import mcp, paid_guard
+    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
+
+    adapter, store = image_run
+    set_pricing(monkeypatch, adapter, lambda: 0.09)
+    entered, reply = asyncio.Event(), asyncio.Event()
+
+    async def confirm(spec, *_args, **_kwargs):
+        spec["confirmation_id"] = "old-start"
+        return "start"
+
+    async def dispatch(_args, *, approval_checked):
+        assert approval_checked
+        entered.set()
+        await reply.wait()
+        return {"submitted": True, "ids": ["task-from-old-turn"]}
+
+    monkeypatch.setattr(adapter.provider, "_confirm_plan", confirm)
+    monkeypatch.setitem(mcp.TOOLS, "generate_image", {**mcp.TOOLS["generate_image"], "handler": dispatch})
+    chat_id = adapter.turn.chat_id
+    chat_token = BOT_CHAT_ID.set(chat_id)
+    run_token = mcp._MCP_IMAGE_RUN.set(adapter)
+    paid_guard.begin_turn(chat_id, text="Draw one image", provider_text="Draw one image", lang="en")
+    operation = asyncio.create_task(mcp._tools_call({"name": "generate_image", "arguments": IMAGE}, external=True))
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=2)
+        adapter.close("aborted")
+        paid_guard.end_turn(chat_id)
+        paid_guard.begin_turn(chat_id, text="Draw one new image", provider_text="Draw one new image", lang="en")
+        new_guard = paid_guard.TURNS[chat_id]
+        reply.set()
+        response = await asyncio.wait_for(operation, timeout=2)
+        assert not response["isError"]
+        assert new_guard.used == {} and new_guard.declined_items == set()
+        [usage] = store.list_usage_events(run_id=adapter.run.run_id)
+        assert (usage["status"], usage["amount_usd"]) == ("done", 0.09)
+        saved = store.get_run(adapter.run.run_id)
+        assert saved["lease_owner"] is None and saved["status"] == "aborted"
+        assert list(saved["state"]["paid"].values())[0]["ids"] == ["task-from-old-turn"]
+    finally:
+        reply.set()
+        await operation
+        adapter.close("done")
+        paid_guard.end_turn(chat_id)
+        mcp._MCP_IMAGE_RUN.reset(run_token)
+        BOT_CHAT_ID.reset(chat_token)

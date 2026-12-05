@@ -139,6 +139,12 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     chat_id = paid_guard.resolve_guard_chat_id()
     if chat_id.startswith(paid_guard.NOTURN_PREFIX):
         paid_guard.ensure_noturn(chat_id)
+    turn_guard = paid_guard.TURNS.get(chat_id)
+
+    def record_result(args: dict, payload) -> None:
+        if chat_id and (image_run is None or paid_guard.TURNS.get(chat_id) is turn_guard):
+            paid_guard.after_call(chat_id, name, args, payload, True)
+
     # #142/#238/#730: guard every tool call when we have a chat or no-turn bucket.
     arguments, staged_result = _multi_angle_preflight(name, arguments, chat_id)
     if staged_result is not None:
@@ -154,8 +160,7 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
 
         async def invoke(prepared: dict, **kwargs) -> dict:
             payload = await handler(prepared, **kwargs)
-            if chat_id:
-                paid_guard.after_call(chat_id, name, prepared, payload, True)
+            record_result(prepared, payload)
             if image_run is not None and name == "wait_generation":
                 image_run.observe(name, payload)
             return payload
@@ -165,7 +170,7 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
                 check_guard(arguments if arguments != raw_arguments else prepared)
                 blocked = await canvas.request_run_approval(name, prepared)
                 if blocked is not None:
-                    paid_guard.after_call(chat_id, name, prepared, blocked, True)
+                    record_result(prepared, blocked)
                 return blocked
 
             async def dispatch(prepared: dict) -> dict:

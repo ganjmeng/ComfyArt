@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 from uuid import uuid4
 
@@ -11,7 +12,6 @@ from .local_llm import (
     LocalLlmProvider,
     _PLAN_REFUSE,
     _approved_image_row,
-    _frame_fingerprint,
     _generation_submitted,
     apply_plan_limits,
     confirmed_quote_budget,
@@ -39,6 +39,11 @@ def _uncertain(lang: str) -> dict:
     }
 
 
+def _row_call_id(quote_id: str, row: dict) -> str:
+    key = json.dumps(row["key"], ensure_ascii=False).encode("utf-8")
+    return f"mcp-image:{quote_id}:{hashlib.sha256(key).hexdigest()}"
+
+
 class McpImageRun:
     def __init__(self, turn, handle, provider, run):
         self.turn = turn
@@ -48,6 +53,8 @@ class McpImageRun:
         self.lang = run.lang
         self.lock = asyncio.Lock()
         self.closed = False
+        self.dispatching = False
+        self.deferred_close: tuple[str, str] | None = None
 
     @classmethod
     def open(cls, turn, handle, store, message_id: str):
@@ -79,7 +86,17 @@ class McpImageRun:
         return cls(turn, handle, provider, run)
 
     def close(self, status: str, detail: str = "") -> None:
+        if self.closed:
+            return
         self.closed = True
+        if self.dispatching:
+            # The HTTP request can finish after the ACP process exits. Its browser
+            # receipt still belongs to this run, so keep this lease until it settles.
+            self.deferred_close = status, detail
+            return
+        self._finish(status, detail)
+
+    def _finish(self, status: str, detail: str) -> None:
         run = self.run
         try:
             pending = any(entry.get("status") == "pending" for entry in run.paid.values())
@@ -125,6 +142,10 @@ class McpImageRun:
         if (quote is None or not quote.ask or not quote.image_units
                 or any(line.unpriced and line.units > 0 for line in quote.lines)):
             return _refused("An image price is unavailable. Request a new quote.", "unpriced")
+        keys = [line.key for line in quote.lines if line.units > 0]
+        raw_keys = [line.raw_key for line in quote.lines if line.units > 0 and line.raw_key is not None]
+        if len(keys) != len(set(keys)) or len(raw_keys) != len(set(raw_keys)):
+            return _refused("Combine identical image requests in a single quoted step with a count.")
         if self.run.mode == "unattended":
             return _refused("This quote requires confirmation in an interactive turn.", "awaiting_confirm")
         spec = quote.ask_spec()
@@ -153,10 +174,13 @@ class McpImageRun:
                 return self._refuse()
             steps = self._steps([{"tool": name, "arguments": args}])
             prepared = steps[0]["arguments"]
+            units = units_of(name, prepared)
             quote_id, _ = confirmed_quote_budget(run)
-            frame = _frame_fingerprint(prepared)
             if quote_id:
-                call_id = f"mcp-image:{quote_id}:{frame}"
+                row = _approved_image_row(run, prepared, args, self.turn.chat_id, 0)
+                if row is None:
+                    return self._refuse()
+                call_id = _row_call_id(quote_id, row)
                 previous = run.paid.get(agent_loop.paid_key(run, name, prepared, call_id), {})
                 if previous.get("status") == "pending":
                     return _uncertain(self.lang)
@@ -167,8 +191,7 @@ class McpImageRun:
                         replay = (_uncertain(self.lang) if previous["status"] == "unknown" else
                                   {"status": "submitted", "submitted": True, "ids": previous.get("ids", [])})
                     return {**replay, "replayed": True}
-                row = _approved_image_row(run, prepared, args, self.turn.chat_id, units_of(name, prepared))
-                if row is None:
+                if row["remaining"] < units:
                     return self._refuse()
             if before_admission is not None:
                 permission = await before_admission(prepared)
@@ -179,13 +202,12 @@ class McpImageRun:
                 if not confirmation.get("start"):
                     return confirmation
                 quote_id, _ = confirmed_quote_budget(run)
-                call_id = f"mcp-image:{quote_id}:{frame}"
-                row = _approved_image_row(run, prepared, args, self.turn.chat_id, units_of(name, prepared))
+                row = _approved_image_row(run, prepared, args, self.turn.chat_id, units)
                 if row is None:
                     return self._refuse()
+                call_id = _row_call_id(quote_id, row)
 
             live = await self._price(steps)
-            units = units_of(name, prepared)
             if (live is None or len(live.lines) != 1 or live.lines[0].unpriced
                     or live.lines[0].units != units or row.get("unit_price") is None
                     or round(live.total, 4) > round(row["unit_price"] * units, 4)):
@@ -209,20 +231,28 @@ class McpImageRun:
             )
             if action != "call":
                 return _refused(message or _PLAN_REFUSE[self.lang])
-            if self._stopped():
-                result = self._refuse()
-            else:
-                try:
-                    result = await dispatch(prepared)
-                except Exception:
-                    result = _uncertain(self.lang)
-            if self.closed:
-                return result
-            if result.get("status") == "unknown":
-                result = {**result, "possibly_billed": True, "fallback_blocked": True}
-            text = json.dumps(result, ensure_ascii=False)
-            charge = note_submit_outcome(run, prepared, text)
-            agent_loop.paid_done(run, name, prepared, text, price, not _generation_submitted(result),
-                                 call_id=call_id, billing_unknown=charge == "possibly_billed")
-            run.checkpoint()
-            return result
+            self.dispatching = True
+            try:
+                # Provider shutdown stops the turn heartbeat, but the admitted
+                # browser request may still have a response to persist.
+                async with agent_loop.lease_heartbeat(run):
+                    if self._stopped():
+                        result = self._refuse()
+                    else:
+                        try:
+                            result = await dispatch(prepared)
+                        except Exception:
+                            result = _uncertain(self.lang)
+                    if result.get("status") == "unknown":
+                        result = {**result, "possibly_billed": True, "fallback_blocked": True}
+                    text = json.dumps(result, ensure_ascii=False)
+                    charge = note_submit_outcome(run, prepared, text)
+                    agent_loop.paid_done(run, name, prepared, text, price, not _generation_submitted(result),
+                                         call_id=call_id, billing_unknown=charge == "possibly_billed")
+                    if not self.closed:
+                        run.checkpoint()
+                    return result
+            finally:
+                self.dispatching = False
+                if self.deferred_close is not None:
+                    self._finish(*self.deferred_close)
