@@ -28,6 +28,7 @@ def test_python_and_ts_output_tables_no_longer_lock_four_1536x2048():
     block = re.search(r"export const SKILL_OUTPUT[\s\S]*?\n\}", SKILLS).group(0)
     assert f"'{SID}':" not in block
     assert accepted_image_counts(SID) is None
+    assert accepted_image_counts(SID, preset_id="preview") is None
 
 
 def test_apply_generate_defers_stage_pixels_but_keeps_one_per_call():

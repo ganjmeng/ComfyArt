@@ -146,7 +146,7 @@ async def ws(monkeypatch, fresh_user_dir):
         return web.json_response({"code": 200, "data": {"download_url": f"https://cdn.test/up{state['uploads']}.png"}})
 
     async def cdn(request):
-        body = state.get("cdn", b"PNGDATA")
+        body = state.get("cdn_by_file", {}).get(request.query.get("file"), state.get("cdn", b"PNGDATA"))
         return web.Response(body=body if isinstance(body, bytes) else b"PNGDATA")
 
     app.router.add_get("/api/v3/models", models)
