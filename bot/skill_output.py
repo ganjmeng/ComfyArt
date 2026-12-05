@@ -1884,21 +1884,107 @@ def count_table_extra_skip(lang: str = "zh") -> str:
     return COUNT_TABLE_EXTRA_SKIP["en"]
 
 
+def _tool_base_name(name: object) -> str:
+    return re.sub(r"^mcp__\w+__", "", str(name or ""))
+
+
+def _quote_result_confirmed(block: dict) -> bool:
+    if block.get("status") in ("error", "cancelled"):
+        return False
+    try:
+        import json
+        data = json.loads(str(block.get("text") or ""))
+    except (TypeError, ValueError):
+        return False
+    if not isinstance(data, dict) or data.get("cancelled") or data.get("start") is False:
+        return False
+    return bool(data.get("start") or data.get("ok"))
+
+
+def _generate_result_dispatched(block: dict) -> bool:
+    """True when this generate_image result was actually submitted.
+
+    Skip text and refusals stay out of the confirmed-quote count.
+    """
+    if block.get("status") in ("error", "cancelled"):
+        return False
+    text = str(block.get("text") or "").strip()
+    if not text or text in COUNT_TABLE_EXTRA_SKIP.values():
+        return False
+    if text.startswith(("[tool error]", "[error]")):
+        return False
+    try:
+        import json
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        return False
+    if not isinstance(data, dict):
+        return False
+    if data.get("submitted") is False or data.get("cancelled"):
+        return False
+    if str(data.get("status") or "") in ("error", "declined", "cancelled", "failed"):
+        return False
+    return bool(data.get("submitted") is True or data.get("id") or data.get("job_id"))
+
+
+def dispatched_generates_under_quote(blocks: list | None, sid: str) -> int:
+    """generate_image calls already submitted for ``sid`` under the current quote.
+
+    The ledger is this turn's blocks (the same list ``confirmed_quote_image_count``
+    reads). Calls before the latest confirmed quote_plan do not count, so a new
+    confirmation starts the allowance over. With no confirmed quote, calls from
+    the start of the turn count toward the open-count allowance of 1.
+    """
+    last_quote = -1
+    for i, block in enumerate(blocks or []):
+        if not isinstance(block, dict):
+            continue
+        if _tool_base_name(block.get("name")) != "quote_plan" or block.get("type") != "tool_result":
+            continue
+        if _quote_result_confirmed(block):
+            last_quote = i
+    results: dict[str, dict] = {}
+    window = list(blocks or [])[last_quote + 1:]
+    for block in window:
+        if not isinstance(block, dict) or block.get("type") != "tool_result":
+            continue
+        if _tool_base_name(block.get("name")) != "generate_image":
+            continue
+        results[str(block.get("id") or "")] = block
+    n = 0
+    for block in window:
+        if not isinstance(block, dict) or block.get("type") != "tool_use":
+            continue
+        if _tool_base_name(block.get("name")) != "generate_image":
+            continue
+        args = block.get("input") if isinstance(block.get("input"), dict) else {}
+        if resolve(str(args.get("skill") or "")) != sid:
+            continue
+        result = results.get(str(block.get("id") or ""))
+        if result is not None and _generate_result_dispatched(result):
+            n += 1
+    return n
+
+
 def split_confirmed_generate_calls(items: list, lang: str = "zh") -> list:
     """Prepare generate_image calls for a COUNT_TABLE skill.
 
-    Only a skill whose text declares a COUNT_TABLE is touched. Its calls this
-    round are capped at the confirmed quote count, or at 1 when the count was
-    left open, and never above the table maximum. One model call with count>1
-    becomes that many count=1 calls and the prompt is left unchanged. Further
-    count=1 calls are marked skip so dispatch does not run or charge them.
-    A skill with no COUNT_TABLE is returned as main left it, even when a quote
-    count above 1 is confirmed.
+    Only a skill whose text declares a COUNT_TABLE is touched. Its calls across
+    this turn are capped at the confirmed quote count, or at 1 when the count
+    was left open, and never above the table maximum. Calls already submitted
+    under that quote (a later model iteration, including after wait_generation)
+    consume the allowance. One model call with count>1 becomes that many
+    count=1 calls and the prompt is left unchanged. Further count=1 calls are
+    marked skip so dispatch does not run or charge them. A new confirmed quote
+    starts the count over. A skill with no COUNT_TABLE is returned as main left
+    it, even when a quote count above 1 is confirmed.
     """
+    from .generation_bind import current_turn_blocks
     from .plan_quote import count_cap_reply, _count_table_ceiling
     out: list = []
     used: dict[str, int] = {}
     allowance: dict[str, tuple[int, str | None] | None] = {}
+    turn_blocks = current_turn_blocks()
 
     def allowance_for(sid: str) -> tuple[int, str | None] | None:
         if sid not in allowance:
@@ -1908,11 +1994,13 @@ def split_confirmed_generate_calls(items: list, lang: str = "zh") -> list:
             else:
                 confirmed = confirmed_quote_image_count()
                 if confirmed is None or confirmed <= 0:
-                    allowance[sid] = (1, None)
+                    allowed, reply = 1, None
                 elif confirmed > ceiling:
-                    allowance[sid] = (ceiling, count_cap_reply(sid, confirmed, lang))
+                    allowed, reply = ceiling, count_cap_reply(sid, confirmed, lang)
                 else:
-                    allowance[sid] = (confirmed, None)
+                    allowed, reply = confirmed, None
+                allowance[sid] = (allowed, reply)
+                used.setdefault(sid, dispatched_generates_under_quote(turn_blocks, sid))
         return allowance[sid]
 
     for it in items or []:
