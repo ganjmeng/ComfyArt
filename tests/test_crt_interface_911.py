@@ -134,7 +134,7 @@ def test_instructions_are_one_round_zero_preselect_and_one_hero():
     assert "wait for explicit confirmation" in low
     assert "image count follows the confirmed count_table answer: one quote_plan covering that many frames, all at the confirmed ratio, each generate_image with count=1. when count was left open, deliver one image." in low
     assert "a 3-set or a 5-set answer does not become extra quotes or extra images" not in low
-    assert "the server splits that call into one generate_image per confirmed frame" in low
+    assert "after the user confirms, call generate_image once per confirmed frame, each with count=1, the same palette and ratio, and a different composition per frame." in low
     assert "different composition per frame" in low
     assert "still exactly one quote_plan" in low
     assert "wait_generation" in low
