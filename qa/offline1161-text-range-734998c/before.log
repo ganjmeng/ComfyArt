@@ -1,0 +1,12 @@
+2 tests collected
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+___________ test_fullapp_940_cross_question_ink_and_native_thumb[en] ___________
+tests/test_skill_e2e_940_geometry.py:151: in test_fullapp_940_cross_question_ink_and_native_thumb
+    assert_unclipped(m)
+tests/test_skill_e2e_940_geometry.py:87: in assert_unclipped
+    assert line['right'] <= desc['rect']['right'] + 1
+E   assert 348.84375 <= (347 + 1)
+=========================== short test summary info ============================
+FAILED tests/test_skill_e2e_940_geometry.py::test_fullapp_940_cross_question_ink_and_native_thumb[en]
+1 failed, 1 passed in 12.28s
