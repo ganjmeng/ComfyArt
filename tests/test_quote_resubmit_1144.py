@@ -449,6 +449,73 @@ async def test_distinct_stage_after_an_implicit_approval_needs_a_new_start(
         assert run.count_table_sent == {"approval-1": first_count}
 
 
+@pytest.mark.parametrize("restore", ["none", "current", "legacy"])
+async def test_implicit_quote_prior_stage_frames_are_not_quoted_again(monkeypatch, restore):
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn, run = _run(provider, "c-1160-implicit-stages", PPT)
+    gate = _PlanGate(turn.chat_id)
+    submits, confirmations = [], []
+    monkeypatch.setitem(ACTIVE_TURNS, turn.chat_id, SimpleNamespace(blocks=[]))
+
+    async def price(model, inputs):
+        return 0.09
+
+    async def confirm(spec, *args, **kwargs):
+        confirmations.append((len(submits), len(spec["lines"])))
+        spec["confirmation_id"] = f"approval-{len(confirmations)}"
+        return "start"
+
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_threshold", lambda: 0)
+    monkeypatch.setattr(provider, "_quote_route", lambda *args: ("test/image-model", {}))
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+
+    await _dispatch(provider, turn, run, [{"id": "a", "prompt": "Alpha"}, {"id": "b", "prompt": "Beta"}],
+                    ["ok", "ok"], submits, gate=gate)
+    await _dispatch(provider, turn, run, [{"id": "g", "prompt": "Gamma"}], ["ok"], submits, gate=gate)
+    if restore != "none":
+        saved = run.state()
+        if restore == "legacy":
+            for quote in saved["quote_submit_charge"].values():
+                quote.pop("implicit_frames", None)
+            for row in saved["confirmed_image_rows"]:
+                row.pop("implicit", None)
+        store = SqliteRunStore()
+        store.create_run(run_id=run.run_id, chat_id=turn.chat_id, message_id="", mode=run.mode, goal=run.goal,
+                         owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
+                         state=saved)
+        saved = store.get_run(run.run_id)["state"]
+        _, run = _run(provider, turn.chat_id, PPT)
+        run.paid = saved["paid"]
+        run.load_persisted_counters(saved)
+        gate = _PlanGate(turn.chat_id, run.confirmed_plan_scope)
+
+    renamed = {"id": "renamed-a", "prompt": "Alpha"}
+    delta = {"id": "d", "prompt": "Delta"}
+    results = await _dispatch(provider, turn, run, [renamed, delta], ["ok", "ok"], submits, gate=gate)
+    if restore == "legacy":
+        assert [row["prompt"] for row in submits] == ["Alpha", "Beta", "Gamma"]
+        assert confirmations == [(0, 2), (2, 1)]
+        assert results == {"renamed-a": _PLAN_REFUSE["zh"], "d": _PLAN_REFUSE["zh"]}
+    else:
+        assert [row["prompt"] for row in submits] == ["Alpha", "Beta", "Gamma", "Delta"]
+        assert confirmations == [(0, 2), (2, 1), (3, 1)]
+        assert results["renamed-a"] == _QUOTE_COUNT_USED["zh"]
+        assert run.count_table_sent == {"approval-1": 2, "approval-2": 1, "approval-3": 1}
+
+    # A later explicit Start can approve Alpha again, including when it is a separate tool message.
+    await _dispatch(provider, turn, run, [], [], submits, quote_id="explicit-alpha", gate=gate, quote_steps=[
+        {"tool": "generate_image", "arguments": {"skill": PPT, "prompt": "Alpha", "count": 1}},
+    ])
+    before_repeat = len(submits)
+    retry = await _dispatch(provider, turn, run, [{**renamed, "id": "explicit-repeat"}], ["ok"], submits, gate=gate)
+    assert confirmations[-1] == (before_repeat, 1)
+    assert len(submits) == before_repeat + 1 and submits[-1]["prompt"] == "Alpha"
+    assert '"submitted": true' in retry["explicit-repeat"]
+
+
 async def test_pricing_refusal_does_not_use_an_approved_image_unit():
     chat = "c-1144-price-refusal"
     provider = _provider()
