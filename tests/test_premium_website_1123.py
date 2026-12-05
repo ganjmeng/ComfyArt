@@ -55,7 +55,7 @@ def _output_block() -> str:
 def _instructions(entry: str) -> str:
     m = re.search(r"instructions: '((?:\\.|[^'\\])*)'", entry)
     assert m, "instructions string did not parse"
-    return m.group(1).replace("\\n", "\n").replace("\\t", "\t")
+    return m.group(1).replace("\\n", "\n").replace("\\t", "\t").replace("\\'", "'")
 
 
 def test_premium_website_titles_cover_examples_and_plaza_entry():
@@ -82,8 +82,8 @@ def test_premium_website_turn1_gate_and_planned_frames():
     assert "You are a production premium website art director" in instr
     assert "Before the card, in plain text" in instr
     assert "brand/product anchor at ratio 3:2 picked from ratio_pixels" in instr
-    assert "about 4 hero plus core-section frames" in instr
-    assert "mixing portrait and landscape frames" in instr
+    assert "The first frame is a 3:2 brand product group still: all of the user's main products together in one shot, no page layout. It is the content reference for every later frame." in instr
+    assert "deliver about four more product still-life frames (single-product hero shots, detail close-ups, and an in-use scene), mixing portrait and landscape ratios picked from ratio_pixels. These are photographic stills, not web page mockups: no navigation bars, buttons, or layout chrome." in instr
     assert "not a 1:1 anchor and not a 2048x2048 placeholder" in instr
     assert "Reference images are welcome at any time" in instr
     assert "Turn 1 intake gate (zero paid calls)" in instr
@@ -97,7 +97,7 @@ def test_premium_website_turn1_gate_and_planned_frames():
     assert 'ref_modes: ["content"]' in instr
     assert "quote_plan" in instr
     assert "ratio_pixels" in instr
-    assert "16:9" in instr and "3:2" in instr and "4:5" in instr
+    assert "3:2" in instr and "ratio_pixels" in instr
     assert "direction board or hero for explicit approval" in instr
     assert "outcome constraints, not a fixed tool-call sequence" in instr
     assert "Never promise an HTML builder jump" in instr
@@ -116,9 +116,9 @@ def test_premium_website_anchor_and_frames_are_generic_constraints():
     instr = _instructions(_skill_entry())
     low = instr.lower()
     assert "brand/product anchor at ratio 3:2 picked from ratio_pixels" in instr
-    assert "about 4 hero plus core-section frames" in instr
-    assert "mixing portrait and landscape frames" in low
-    assert "4:5 portrait" in low and "16:9 landscape" in low
+    assert "The first frame is a 3:2 brand product group still: all of the user's main products together in one shot, no page layout. It is the content reference for every later frame." in instr
+    assert "deliver about four more product still-life frames (single-product hero shots, detail close-ups, and an in-use scene), mixing portrait and landscape ratios picked from ratio_pixels. These are photographic stills, not web page mockups: no navigation bars, buttons, or layout chrome." in instr
+    assert "mixing portrait and landscape ratios" in low
     assert "not a 1:1 anchor" in low
     assert "2048x1366" not in instr and "2048×1366" not in instr
     assert "as many main products as the user has" in instr
