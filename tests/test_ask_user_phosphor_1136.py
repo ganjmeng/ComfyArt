@@ -109,11 +109,23 @@ def _repair_instructions(message: str) -> None:
     assert _REPAIR in message
     assert "must not write its options in the prompt" in message
     assert "pass them as options" in message
+    assert "。." not in message
 
 
 @pytest.fixture(autouse=True)
 def _zh(monkeypatch):
     monkeypatch.setattr(bot_asks, "card_lang", lambda: "zh")
+
+
+def test_letter_options_are_rejected_even_with_placeholder():
+    with pytest.raises(ValueError) as err:
+        bot_asks.validate_spec({"questions": [{
+            "id": "ratio",
+            "prompt": "A. 4:3 B. 16:9",
+            "placeholder": "other ratio",
+            "allow_other": True,
+        }]})
+    _repair_instructions(str(err.value))
 
 
 def test_text_question_with_placeholder_may_number_notes_in_the_prompt():

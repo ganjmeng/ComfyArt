@@ -256,14 +256,17 @@ def _text_question(raw: dict) -> bool:
 
 
 def _rejects_embedded_options(raw: dict, prompt: str) -> bool:
-    """Choice lists in the prompt are rejected for choice questions and for questions with no placeholder.
+    """Letter choices (A. / A) / B.) are always a choice list, even with placeholder.
 
-    An explicit text question (placeholder, no multi_select / preselect / min / max) may mention
-    numbered notes such as "1. brand name 2. key selling point".
+    Numbered notes (1. / 2.) are allowed only on an explicit text question:
+    placeholder set, and no multi_select / preselect / positive min or max.
     """
-    if not _prompt_embeds_options(prompt):
-        return False
-    return not _text_question(raw)
+    text = prompt or ""
+    if len({m.group(1).upper() for m in _LETTER_OPTION.finditer(text)}) >= 2:
+        return True
+    if len({int(m.group(1)) for m in _NUMBER_OPTION.finditer(text)}) >= 2:
+        return not _text_question(raw)
+    return False
 
 
 def reject_optionless_choice(raw: dict, index: int = 0) -> None:
@@ -288,7 +291,7 @@ def reject_optionless_choice(raw: dict, index: int = 0) -> None:
         message = str(e)
         if any(tag in message for tag in _ASK_USER_RECOVERY_TAGS):
             raise
-        raise ValueError(f"{message}. {ask_user_recovery_text()}") from None
+        raise ValueError(_with_recovery(message)) from None
 
 
 def _parse_question(raw: dict, index: int) -> dict:
@@ -1022,6 +1025,15 @@ def ask_user_recovery_text() -> str:
     return _ASK_USER_RECOVERY["zh" if card_lang() == "zh" else "en"]
 
 
+def _with_recovery(message: str) -> str:
+    """Append the repair suffix once. A message that already ends with a period keeps that one."""
+    if any(tag in message for tag in _ASK_USER_RECOVERY_TAGS):
+        return message
+    if message.endswith((".", "。")):
+        return f"{message} {ask_user_recovery_text()}"
+    return f"{message}. {ask_user_recovery_text()}"
+
+
 def validate_spec(args: dict) -> dict:
     """Accept legacy single-question OR questions[] multi form.
 
@@ -1033,9 +1045,7 @@ def validate_spec(args: dict) -> dict:
         return _validate_spec(args)
     except ValueError as e:
         message = str(e)
-        if any(tag in message for tag in _ASK_USER_RECOVERY_TAGS):
-            raise
-        raise ValueError(f"{message}. {ask_user_recovery_text()}") from None
+        raise ValueError(_with_recovery(message)) from None
 
 
 def _validate_spec(args: dict) -> dict:
