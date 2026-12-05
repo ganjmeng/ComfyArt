@@ -30,6 +30,7 @@ from ComfyArt.bot.skill_output import (
     apply_generate,
     resolve,
     run_hint,
+    user_ratio,
     strip_ask_preselect,
 )
 
@@ -180,6 +181,32 @@ def test_one_ask_then_still_only_quote_and_no_hardcoded_copy():
     ):
         assert banned not in low, banned
     assert not re.search(r"\b6\s*(?:s|sec|second|秒)", low)
+
+
+def test_portrait_word_alone_does_not_become_nine_sixteen():
+    """A brief that only says 竖版 names no ratio, so it must not lock 9:16."""
+    brief = "这条只要竖版"
+    assert ":" not in brief and "：" not in brief
+    assert user_ratio(SID, brief) is None
+    out = apply_generate({"skill": SID, "prompt": "poster still"}, SID, user_text=brief)
+    assert out.get("ratio") != "9:16"
+    assert (out.get("width"), out.get("height")) != (1152, 2048)
+    hint = run_hint(SID, brief)
+    assert "ratio=9:16" not in hint
+
+
+def test_three_by_four_card_is_1536_and_hint_has_no_every_image_scope():
+    """The card's 3:4 choice stays 1536×2048 and does not say it covers every image."""
+    text = "3:4 竖版"
+    out = apply_generate(
+        {"skill": SID, "prompt": "poster still", "ratio": "9:16"},
+        SID,
+        user_text=text,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
+    hint = run_hint(SID, text)
+    assert "on every image" not in hint
+    assert "The user named ratio 3:4." in hint
 
 
 def test_apply_generate_locks_3_4_and_passes_refs():
