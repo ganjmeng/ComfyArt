@@ -1,0 +1,78 @@
+8 tests collected
+FFFFFFFF                                                                 [100%]
+=================================== FAILURES ===================================
+____ test_pre_submit_error_does_not_add_a_completed_step[unsupported-ratio] ____
+tests/test_quote_resubmit_1144.py:490: in test_pre_submit_error_does_not_add_a_completed_step
+    assert trace.done == []
+E   AssertionError: assert ['生成图像'] == []
+E     
+E     Left contains one more item: '生成图像'
+E     Use -v to get more diff
+____ test_pre_submit_error_does_not_add_a_completed_step[pending-shot-plan] ____
+tests/test_quote_resubmit_1144.py:490: in test_pre_submit_error_does_not_add_a_completed_step
+    assert trace.done == []
+E   AssertionError: assert ['生成图像'] == []
+E     
+E     Left contains one more item: '生成图像'
+E     Use -v to get more diff
+______ test_pre_submit_error_does_not_add_a_completed_step[failed-quote] _______
+tests/test_quote_resubmit_1144.py:490: in test_pre_submit_error_does_not_add_a_completed_step
+    assert trace.done == []
+E   AssertionError: assert ['生成图像', '确认费用'] == []
+E     
+E     Left contains 2 more items, first extra item: '生成图像'
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.bot.local_llm:local_llm.py:3160 [ComfyArt/local-llm] plan quote failed
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1160-presubmit-completion/ComfyArt/bot/local_llm.py", line 3158, in _dispatch_tools
+    quote = await self._quote_steps(steps, lang, **quote_options)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1160-presubmit-completion/ComfyArt/tests/test_quote_resubmit_1144.py", line 469, in failed_quote
+    raise RuntimeError("offline quote failure")
+RuntimeError: offline quote failure
+_ test_unapproved_quote_remains_visible_without_a_completed_step[cancel-user_stop:quote_declined] _
+tests/test_quote_resubmit_1144.py:522: in test_unapproved_quote_remains_visible_without_a_completed_step
+    assert trace.done == []
+E   AssertionError: assert ['确认费用'] == []
+E     
+E     Left contains one more item: '确认费用'
+E     Use -v to get more diff
+_ test_unapproved_quote_remains_visible_without_a_completed_step[unattended-awaiting_confirm:not_approved] _
+tests/test_quote_resubmit_1144.py:522: in test_unapproved_quote_remains_visible_without_a_completed_step
+    assert trace.done == []
+E   AssertionError: assert ['确认费用'] == []
+E     
+E     Left contains one more item: '确认费用'
+E     Use -v to get more diff
+________ test_single_image_skip_does_not_create_a_second_completed_step ________
+tests/test_quote_resubmit_1144.py:540: in test_single_image_skip_does_not_create_a_second_completed_step
+    assert trace.done == ["生成图像"]
+E   AssertionError: assert ['生成图像', '生成图像'] == ['生成图像']
+E     
+E     Left contains one more item: '生成图像'
+E     Use -v to get more diff
+_____ test_real_normalizer_and_relay_display_seams_keep_machine_packet[zh] _____
+tests/test_994_refusal_display.py:53: in test_real_normalizer_and_relay_display_seams_keep_machine_packet
+    assert done == []
+E   AssertionError: assert ['生成图像'] == []
+E     
+E     Left contains one more item: '生成图像'
+E     Use -v to get more diff
+_____ test_real_normalizer_and_relay_display_seams_keep_machine_packet[en] _____
+tests/test_994_refusal_display.py:53: in test_real_normalizer_and_relay_display_seams_keep_machine_packet
+    assert done == []
+E   AssertionError: assert ['Generate image'] == []
+E     
+E     Left contains one more item: 'Generate image'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_quote_resubmit_1144.py::test_pre_submit_error_does_not_add_a_completed_step[unsupported-ratio]
+FAILED tests/test_quote_resubmit_1144.py::test_pre_submit_error_does_not_add_a_completed_step[pending-shot-plan]
+FAILED tests/test_quote_resubmit_1144.py::test_pre_submit_error_does_not_add_a_completed_step[failed-quote]
+FAILED tests/test_quote_resubmit_1144.py::test_unapproved_quote_remains_visible_without_a_completed_step[cancel-user_stop:quote_declined]
+FAILED tests/test_quote_resubmit_1144.py::test_unapproved_quote_remains_visible_without_a_completed_step[unattended-awaiting_confirm:not_approved]
+FAILED tests/test_quote_resubmit_1144.py::test_single_image_skip_does_not_create_a_second_completed_step
+FAILED tests/test_994_refusal_display.py::test_real_normalizer_and_relay_display_seams_keep_machine_packet[zh]
+FAILED tests/test_994_refusal_display.py::test_real_normalizer_and_relay_display_seams_keep_machine_packet[en]
+8 failed, 55 deselected in 1.11s
