@@ -285,6 +285,9 @@ OUTPUTS: dict[str, dict] = {
         "always_confirm": True,
         "confirm_ttl_s": 600,
         "ask_allow_other": True,
+        # The template tells the model to mark the first style option. This row
+        # keeps that mark. Preselect and defaults are still cleared.
+        "ask_keep_recommended": True,
         "refs": "optional brand or product reference; pass via refs when provided",
         "names": ("ppt-visual", "高级感 PPT 视觉", "Premium PPT Visual"),
     },
@@ -1940,7 +1943,9 @@ def strip_ask_preselect(args: dict, skill: str | None) -> dict:
         ]
 
     open_card = bool(row.get("ask_allow_other"))
-    if open_card:
+    # ask_keep_recommended is row data. It does not name a skill or a question.
+    keep_marks = bool(row.get("ask_keep_recommended"))
+    if open_card and not keep_marks:
         _base_clean = _clean_options
 
         def _clean_options(opts):  # noqa: F811 - #1067: also drop （推荐）/(Recommended) markers

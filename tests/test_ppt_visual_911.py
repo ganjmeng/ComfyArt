@@ -282,10 +282,64 @@ def test_ask_allow_other_strips_preselect_on_every_question():
     }
     out = so.strip_ask_preselect(raw, SID)
     blob = json.dumps(out, ensure_ascii=False)
-    assert "推荐" not in blob and "Recommended" not in blob and "defaults" not in blob
+    assert "午夜深蓝（推荐）" in blob and "封面 (Recommended)" in blob
+    assert "defaults" not in blob
     assert all(q["allow_other"] is True for q in out["questions"])
     spec = bot_asks.validate_spec(out)
     assert all(q["allow_other"] is True and not q.get("defaults") for q in spec["questions"])
+
+
+def test_ppt_visual_keeps_recommended_mark_and_clears_preselect():
+    raw = {
+        "questions": [{
+            "id": "style",
+            "prompt": "风格方向？",
+            "defaults": ["navy"],
+            "preselect": True,
+            "options": [
+                {"id": "navy", "label": "午夜深蓝（推荐）", "recommended": True},
+                {"id": "ink", "label": "水墨 (Recommended)"},
+            ],
+        }]
+    }
+    assert so.OUTPUTS[SID]["ask_keep_recommended"] is True
+    out = so.strip_ask_preselect(raw, SID)
+    question = out["questions"][0]
+    assert question["options"][0]["label"] == "午夜深蓝（推荐）"
+    assert question["options"][1]["label"] == "水墨 (Recommended)"
+    assert "recommended" not in question["options"][0]
+    assert "defaults" not in question and "preselect" not in question
+    assert question["allow_other"] is True
+
+
+def test_animated_poster_without_the_field_still_strips_recommended(monkeypatch):
+    """animated-poster has no ask_keep_recommended. Its typed row is not an open card,
+    so this gives it ask_allow_other and leaves the keep field unset. The mark is stripped."""
+    sid = "animated-poster"
+    row = dict(so.OUTPUTS[sid])
+    assert "ask_keep_recommended" not in row
+    row["agent_plan"] = True
+    row["ask_allow_other"] = True
+    outputs = dict(so.OUTPUTS)
+    outputs[sid] = row
+    monkeypatch.setattr(so, "OUTPUTS", outputs)
+    raw = {
+        "questions": [{
+            "id": "style",
+            "prompt": "风格方向？",
+            "defaults": ["a"],
+            "options": [
+                {"id": "a", "label": "方向（推荐）", "recommended": True},
+                {"id": "b", "label": "方向 (Recommended)"},
+            ],
+        }]
+    }
+    out = so.strip_ask_preselect(raw, sid)
+    blob = json.dumps(out, ensure_ascii=False)
+    assert "推荐" not in blob and "Recommended" not in blob
+    assert out["questions"][0]["allow_other"] is True
+    assert "defaults" not in out["questions"][0]
+    assert "recommended" not in out["questions"][0]["options"][0]
 
 
 def test_locale_pins_and_auto_models_stay():
