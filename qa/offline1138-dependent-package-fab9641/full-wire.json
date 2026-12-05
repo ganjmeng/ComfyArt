@@ -1,0 +1,795 @@
+{
+  "revision": "fab9641102d759ccc936f35e3479cf8b447bff85",
+  "dist_tree": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c",
+  "quote_lines": [
+    "海报静帧",
+    "静音短循环",
+    "总价"
+  ],
+  "quote_prices": [
+    "12 积分",
+    "18 积分",
+    "30 积分"
+  ],
+  "quote_count": 1,
+  "asks": [
+    {
+      "type": "ask",
+      "ask_id": "d0f7c6b7e90148f38aa1e50fe8e6c920",
+      "status": "answered",
+      "prompt": "构图与循环怎么定？",
+      "options": [
+        {
+          "id": "A",
+          "label": "中轴、3:4、4 秒静音"
+        },
+        {
+          "id": "B",
+          "label": "偏轴、5 秒"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": true,
+      "allow_skip": true,
+      "kind": "question",
+      "questions": [
+        {
+          "id": "poster-style",
+          "prompt": "构图与循环怎么定？",
+          "options": [
+            {
+              "id": "A",
+              "label": "中轴、3:4、4 秒静音"
+            },
+            {
+              "id": "B",
+              "label": "偏轴、5 秒"
+            }
+          ],
+          "min_selections": 1,
+          "max_selections": 1,
+          "allow_other": true,
+          "page": 1
+        }
+      ],
+      "page_count": 1,
+      "selected": [
+        "A"
+      ],
+      "answers": {
+        "poster-style": {
+          "selected": [
+            "A"
+          ]
+        }
+      }
+    },
+    {
+      "type": "ask",
+      "ask_id": "275dc3acd4384c4fbe522bce61085149",
+      "status": "answered",
+      "prompt": "这次生成 30 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+      "options": [
+        {
+          "id": "start",
+          "label": "开始"
+        },
+        {
+          "id": "cancel",
+          "label": "取消"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": false,
+      "kind": "plan_quote",
+      "lines": [
+        {
+          "text": "海报静帧",
+          "price": "12 积分",
+          "source": "quote"
+        },
+        {
+          "text": "静音短循环",
+          "price": "18 积分",
+          "source": "quote"
+        }
+      ],
+      "total_label": "总价",
+      "total": "30 积分",
+      "price_state": "quote",
+      "created_at": 1796511239.3886914,
+      "expires_at": 1796511839.3886914,
+      "selected": [
+        "start"
+      ]
+    }
+  ],
+  "browser_network": [
+    {
+      "path": "http://127.0.0.1:41039/api/comfyart/bot/chats/a1163c03fc234f0c85d7135a45ae5356/asks/d0f7c6b7e90148f38aa1e50fe8e6c920/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "A"
+        ],
+        "other_text": "",
+        "answers": {
+          "poster-style": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:41039/api/comfyart/bot/chats/a1163c03fc234f0c85d7135a45ae5356/asks/275dc3acd4384c4fbe522bce61085149/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "http://127.0.0.1:41039/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "text_to_image",
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "prompt": "Centered fragrance bottle and warm mist; render 桐灯 and 一室暖光.",
+          "width": 1536,
+          "height": 2048,
+          "png": false,
+          "size_lock": true,
+          "approved_model": "openai/gpt-image-2.6-flare/text-to-image",
+          "approved_image_max_usd": 0.12,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:41039/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "3eb0cb174fb2455e9ff21806904b06bb",
+        "client_id": "70161bec-4c1a-4944-ae13-36f4275646b9",
+        "project": "f23b13e3",
+        "action": "generate_image",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:m029ZiBoIN2abpjy8xIHm"
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "width": 1536,
+          "height": 2048,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:41039/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "5985d125ebe941ff94965ce3801c2ab4",
+        "client_id": "70161bec-4c1a-4944-ae13-36f4275646b9",
+        "project": "f23b13e3",
+        "action": "wait_generation",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:m029ZiBoIN2abpjy8xIHm",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:LjQYVWjd1ivfS5kq0VYDe"
+              ],
+              "placed_output": {
+                "shape_id": "shape:LjQYVWjd1ivfS5kq0VYDe",
+                "asset_id": "asset:0d9NUOEPeM8qYIajNiTeE",
+                "kind": "image",
+                "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:41039/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "image_to_video",
+          "image": "wavespeed/ws_task1_0.png [output]",
+          "prompt": "Slow mist and reflection. Static camera; subtle text breathing.",
+          "last_image": "wavespeed/ws_task1_0.png [output]",
+          "duration": 4,
+          "ratio": "3:4",
+          "animation_constraints": {
+            "model": "alibaba/wan-3.0/image-to-video",
+            "max_usd": 0.18
+          },
+          "model": "alibaba/wan-3.0/image-to-video",
+          "params": {
+            "generate_audio": false
+          },
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:41039/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "ff7ba3b0311f452292138b849782465d",
+        "client_id": "70161bec-4c1a-4944-ae13-36f4275646b9",
+        "project": "f23b13e3",
+        "action": "animate_image",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:drgjKUTOUHLLUSJrERwkK"
+          ],
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:41039/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "bb7f585545864099a8ab69b230e37de3",
+        "client_id": "70161bec-4c1a-4944-ae13-36f4275646b9",
+        "project": "f23b13e3",
+        "action": "wait_generation",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:drgjKUTOUHLLUSJrERwkK",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:U4XPMC3jMejv1fHIWt77q"
+              ],
+              "placed_output": {
+                "shape_id": "shape:U4XPMC3jMejv1fHIWt77q",
+                "asset_id": "asset:ZSShYnbhZkOC55VJR-PRC",
+                "kind": "video",
+                "src": "/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:41039/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "5b2093aa9ecb48aebdabcf3f5b09d156",
+        "client_id": "70161bec-4c1a-4944-ae13-36f4275646b9",
+        "project": "f23b13e3",
+        "action": "get_canvas",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:Mf2yxgJo81Bg-wk8ZKmbC",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1328,
+              "y": 30,
+              "width": 1584,
+              "height": 2096
+            },
+            {
+              "id": "shape:LjQYVWjd1ivfS5kq0VYDe",
+              "type": "image",
+              "name": "Centered fragrance bottle and wa",
+              "x": 1352,
+              "y": 54,
+              "width": 1536,
+              "height": 2048,
+              "frame": "shape:Mf2yxgJo81Bg-wk8ZKmbC",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "1536x2048",
+              "prompt": "Centered fragrance bottle and warm mist; render 桐灯 and 一室暖光."
+            },
+            {
+              "id": "shape:U4XPMC3jMejv1fHIWt77q",
+              "type": "video",
+              "name": "Centered fragrance bottle and wa · 动态图片",
+              "x": 2952,
+              "y": 54,
+              "width": 1536,
+              "height": 2048,
+              "url": "/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output",
+              "pixels": "48x64"
+            }
+          ],
+          "selection": [
+            "shape:U4XPMC3jMejv1fHIWt77q"
+          ],
+          "brand_kit": null
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:41039/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "c4ce43d218804f7b9ceb6db4e575c440",
+        "client_id": "70161bec-4c1a-4944-ae13-36f4275646b9",
+        "project": "f23b13e3",
+        "action": "get_canvas",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:Mf2yxgJo81Bg-wk8ZKmbC",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1328,
+              "y": 30,
+              "width": 1584,
+              "height": 2096
+            },
+            {
+              "id": "shape:LjQYVWjd1ivfS5kq0VYDe",
+              "type": "image",
+              "name": "Centered fragrance bottle and wa",
+              "x": 1352,
+              "y": 54,
+              "width": 1536,
+              "height": 2048,
+              "frame": "shape:Mf2yxgJo81Bg-wk8ZKmbC",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "1536x2048",
+              "prompt": "Centered fragrance bottle and warm mist; render 桐灯 and 一室暖光."
+            },
+            {
+              "id": "shape:U4XPMC3jMejv1fHIWt77q",
+              "type": "video",
+              "name": "Centered fragrance bottle and wa · 动态图片",
+              "x": 2952,
+              "y": 54,
+              "width": 1536,
+              "height": 2048,
+              "url": "/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output",
+              "pixels": "48x64"
+            }
+          ],
+          "selection": [
+            "shape:U4XPMC3jMejv1fHIWt77q"
+          ],
+          "brand_kit": null
+        }
+      }
+    }
+  ],
+  "visible_model_labels": [],
+  "mock_provider_posts": [
+    [
+      "openai/gpt-image-2.6-flare/text-to-image",
+      {
+        "aspect_ratio": "3:4",
+        "resolution": "2k",
+        "prompt": "Centered fragrance bottle and warm mist; render 桐灯 and 一室暖光."
+      }
+    ],
+    [
+      "alibaba/wan-3.0/image-to-video",
+      {
+        "image": "http://127.0.0.1:43671/cdn/up-1.png",
+        "aspect_ratio": "3:4",
+        "last_image": "http://127.0.0.1:43671/cdn/up-1.png",
+        "duration": 4,
+        "generate_audio": false,
+        "prompt": "Slow mist and reflection. Static camera; subtle text breathing."
+      }
+    ]
+  ],
+  "mock_price_posts": [
+    {
+      "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "3:4"
+      }
+    },
+    {
+      "model_id": "alibaba/wan-3.0/image-to-video",
+      "input": {
+        "duration": 4,
+        "aspect_ratio": "3:4",
+        "generate_audio": false,
+        "image": "image",
+        "last_image": "last_image"
+      }
+    },
+    {
+      "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "3:4"
+      }
+    },
+    {
+      "model_id": "alibaba/wan-3.0/image-to-video",
+      "input": {
+        "duration": 4,
+        "aspect_ratio": "3:4",
+        "generate_audio": false,
+        "image": "image",
+        "last_image": "last_image"
+      }
+    }
+  ],
+  "still_shape_used": "shape:LjQYVWjd1ivfS5kq0VYDe",
+  "transcript_blocks": [
+    {
+      "type": "skill",
+      "name": "动态海报生成器"
+    },
+    {
+      "type": "text",
+      "text": "为原创香氛品牌「桐灯 TONG」制作竖版动态海报。标题「桐灯」，副题「一室暖光」。先确认构图与短循环。"
+    },
+    {
+      "type": "tool_use",
+      "name": "ask_user",
+      "input": {
+        "questions": [
+          {
+            "id": "poster-style",
+            "prompt": "构图与循环怎么定？",
+            "allow_other": true,
+            "options": [
+              {
+                "id": "A",
+                "label": "中轴、3:4、4 秒静音"
+              },
+              {
+                "id": "B",
+                "label": "偏轴、5 秒"
+              }
+            ]
+          }
+        ]
+      },
+      "id": "1-t0"
+    },
+    {
+      "type": "ask",
+      "ask_id": "d0f7c6b7e90148f38aa1e50fe8e6c920",
+      "status": "answered",
+      "prompt": "构图与循环怎么定？",
+      "options": [
+        {
+          "id": "A",
+          "label": "中轴、3:4、4 秒静音"
+        },
+        {
+          "id": "B",
+          "label": "偏轴、5 秒"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": true,
+      "allow_skip": true,
+      "kind": "question",
+      "questions": [
+        {
+          "id": "poster-style",
+          "prompt": "构图与循环怎么定？",
+          "options": [
+            {
+              "id": "A",
+              "label": "中轴、3:4、4 秒静音"
+            },
+            {
+              "id": "B",
+              "label": "偏轴、5 秒"
+            }
+          ],
+          "min_selections": 1,
+          "max_selections": 1,
+          "allow_other": true,
+          "page": 1
+        }
+      ],
+      "page_count": 1,
+      "selected": [
+        "A"
+      ],
+      "answers": {
+        "poster-style": {
+          "selected": [
+            "A"
+          ]
+        }
+      }
+    },
+    {
+      "type": "tool_result",
+      "name": "ask_user",
+      "text": "{\"status\": \"answered\", \"selected\": [\"A\"], \"other_text\": \"\", \"answers\": {\"poster-style\": {\"selected\": [\"A\"]}}, \"note\": \"user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivered, restate their selection in the completion intro and invite adjustments. Only if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn\"}",
+      "status": "success",
+      "id": "1-t0",
+      "duration_ms": 276
+    },
+    {
+      "type": "ask",
+      "ask_id": "275dc3acd4384c4fbe522bce61085149",
+      "status": "answered",
+      "prompt": "这次生成 30 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+      "options": [
+        {
+          "id": "start",
+          "label": "开始"
+        },
+        {
+          "id": "cancel",
+          "label": "取消"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": false,
+      "kind": "plan_quote",
+      "lines": [
+        {
+          "text": "海报静帧",
+          "price": "12 积分",
+          "source": "quote"
+        },
+        {
+          "text": "静音短循环",
+          "price": "18 积分",
+          "source": "quote"
+        }
+      ],
+      "total_label": "总价",
+      "total": "30 积分",
+      "price_state": "quote",
+      "created_at": 1796511239.3886914,
+      "expires_at": 1796511839.3886914,
+      "selected": [
+        "start"
+      ]
+    },
+    {
+      "type": "tool_use",
+      "name": "quote_plan",
+      "input": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "海报静帧",
+            "arguments": {
+              "prompt": "Centered fragrance bottle and warm mist; render 桐灯 and 一室暖光.",
+              "ratio": "3:4",
+              "count": 1,
+              "skill": "animated-poster",
+              "width": 1536,
+              "height": 2048,
+              "size_lock": true
+            }
+          },
+          {
+            "tool": "animate_image",
+            "text": "静音短循环",
+            "source_step": 1,
+            "arguments": {
+              "prompt": "Slow mist and reflection. Static camera; subtle text breathing.",
+              "ratio": "3:4",
+              "duration": 4,
+              "loop": true,
+              "generate_audio": false
+            }
+          }
+        ]
+      },
+      "id": "2-t0"
+    },
+    {
+      "type": "tool_result",
+      "name": "quote_plan",
+      "text": "{\"ok\": true, \"start\": true}",
+      "status": "success",
+      "id": "2-t0",
+      "duration_ms": 2
+    },
+    {
+      "type": "tool_use",
+      "name": "generate_image",
+      "input": {
+        "prompt": "Centered fragrance bottle and warm mist; render 桐灯 and 一室暖光.",
+        "ratio": "3:4",
+        "count": 1,
+        "skill": "animated-poster",
+        "width": 1536,
+        "height": 2048,
+        "size_lock": true,
+        "model_choice": {
+          "hidden": true
+        }
+      },
+      "id": "3-t0"
+    },
+    {
+      "type": "tool_result",
+      "name": "generate_image",
+      "text": "{\"ids\": [\"shape:m029ZiBoIN2abpjy8xIHm\"], \"width\": 1536, \"height\": 2048, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"hidden\": true}}",
+      "status": "success",
+      "id": "3-t0",
+      "duration_ms": 87
+    },
+    {
+      "type": "tool_use",
+      "name": "wait_generation",
+      "input": {
+        "ids": [
+          "shape:m029ZiBoIN2abpjy8xIHm"
+        ]
+      },
+      "id": "4-t0"
+    },
+    {
+      "type": "tool_result",
+      "name": "wait_generation",
+      "text": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:m029ZiBoIN2abpjy8xIHm\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:LjQYVWjd1ivfS5kq0VYDe\"], \"placed_output\": {\"shape_id\": \"shape:LjQYVWjd1ivfS5kq0VYDe\", \"asset_id\": \"asset:0d9NUOEPeM8qYIajNiTeE\", \"kind\": \"image\", \"src\": \"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\"}, \"job_id\": \"shape:m029ZiBoIN2abpjy8xIHm\", \"prompt\": \"Centered fragrance bottle and warm mist; render 桐灯 and 一室暖光.\", \"label\": \"海报静帧\", \"shape_id\": \"shape:LjQYVWjd1ivfS5kq0VYDe\"}], \"refs_hint\": \"画布已落图 shape:LjQYVWjd1ivfS5kq0VYDe。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，请在 arguments.refs 中传入对应 shapeId（例如 shape:LjQYVWjd1ivfS5kq0VYDe）以保持视觉一致。\"}",
+      "status": "success",
+      "id": "4-t0",
+      "duration_ms": 45
+    },
+    {
+      "type": "tool_use",
+      "name": "animate_image",
+      "input": {
+        "prompt": "Slow mist and reflection. Static camera; subtle text breathing.",
+        "ratio": "3:4",
+        "duration": 4,
+        "loop": true,
+        "generate_audio": false,
+        "id": "shape:LjQYVWjd1ivfS5kq0VYDe",
+        "model_choice": {
+          "hidden": true
+        }
+      },
+      "id": "5-t0"
+    },
+    {
+      "type": "tool_result",
+      "name": "animate_image",
+      "text": "{\"ids\": [\"shape:drgjKUTOUHLLUSJrERwkK\"], \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"hidden\": true}}",
+      "status": "success",
+      "id": "5-t0",
+      "duration_ms": 155
+    },
+    {
+      "type": "tool_use",
+      "name": "wait_generation",
+      "input": {
+        "ids": [
+          "shape:drgjKUTOUHLLUSJrERwkK"
+        ]
+      },
+      "id": "6-t0"
+    },
+    {
+      "type": "tool_result",
+      "name": "wait_generation",
+      "text": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:drgjKUTOUHLLUSJrERwkK\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:U4XPMC3jMejv1fHIWt77q\"], \"placed_output\": {\"shape_id\": \"shape:U4XPMC3jMejv1fHIWt77q\", \"asset_id\": \"asset:ZSShYnbhZkOC55VJR-PRC\", \"kind\": \"video\", \"src\": \"/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output\"}, \"job_id\": \"shape:drgjKUTOUHLLUSJrERwkK\", \"prompt\": \"Slow mist and reflection. Static camera; subtle text breathing.\", \"label\": \"静音短循环\", \"shape_id\": \"shape:U4XPMC3jMejv1fHIWt77q\"}], \"refs_hint\": \"画布已落图 shape:U4XPMC3jMejv1fHIWt77q。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，请在 arguments.refs 中传入对应 shapeId（例如 shape:U4XPMC3jMejv1fHIWt77q）以保持视觉一致。\"}",
+      "status": "success",
+      "id": "6-t0",
+      "duration_ms": 79
+    },
+    {
+      "type": "text",
+      "text": "已把静帧与短循环放在画布上。"
+    },
+    {
+      "type": "run_stop",
+      "run_id": "run-0c4de4d24d87422c",
+      "stop": {
+        "reason": "done",
+        "sub": "",
+        "code": "done",
+        "dimension": "",
+        "step": 7,
+        "detail": ""
+      },
+      "mode": "interactive",
+      "done": "已完成：向你提问、确认费用、生成图像、等待生成结果 ×2、动态图片",
+      "remaining": {
+        "deliverables": 0,
+        "kind": "image",
+        "steps": 0
+      },
+      "estimate": {},
+      "details": {
+        "zh": [
+          "步数 7",
+          "模型用量 28.1k",
+          "积分 30",
+          "用时 0:01"
+        ],
+        "en": [
+          "steps 7",
+          "model usage 28.1k",
+          "credits 30",
+          "time 0:01"
+        ]
+      },
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 2,
+        "generated": 2,
+        "placed": 2,
+        "missing": 0,
+        "placed_ids": [
+          "shape:LjQYVWjd1ivfS5kq0VYDe",
+          "shape:U4XPMC3jMejv1fHIWt77q"
+        ]
+      },
+      "can_continue": false,
+      "copy": {
+        "key": "done",
+        "action": "continue",
+        "tone": "ok",
+        "zh": {
+          "title": "已完成",
+          "body": "生成了 2 张，已放到画布上",
+          "primary": null,
+          "secondary": null
+        },
+        "en": {
+          "title": "Done",
+          "body": "Made 2, placed on the canvas",
+          "primary": null,
+          "secondary": null
+        }
+      }
+    }
+  ],
+  "completion": "已把静帧与短循环放在画布上。"
+}
