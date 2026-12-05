@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Optional
 
 from ._acp import AcpError, AcpProcessError, AcpTransport
@@ -54,14 +54,6 @@ class AcpLaunch:
     cwd: str
     session_cwd: str
     mcp_url: str
-    mcp_headers: dict[str, str] = field(default_factory=dict, repr=False)
-
-
-def http_mcp_servers(name: str, url: str, headers: dict[str, str]) -> list[dict]:
-    if not url:
-        return []
-    return [{"type": "http", "name": name, "url": url,
-             "headers": [{"name": key, "value": value} for key, value in headers.items()]}]
 
 
 def _usage(raw: Any) -> Optional[dict]:
@@ -104,7 +96,9 @@ class AcpProvider(AgentProvider):
         return [row["value"] for row in self._catalog]
 
     def _mcp_servers(self, launch: AcpLaunch) -> list[dict]:
-        return http_mcp_servers(self._host.name, launch.mcp_url, launch.mcp_headers)
+        if not launch.mcp_url:
+            return []
+        return [{"type": "http", "name": self._host.name, "url": launch.mcp_url, "headers": []}]
 
     def _command(self) -> tuple[Optional[list[str]], str]:
         raise NotImplementedError
@@ -203,7 +197,6 @@ class AcpProvider(AgentProvider):
             return TurnResult(error=launch_error)
         if handle.stop_requested:
             return TurnResult(aborted=True)
-        launch.mcp_headers = turn.mcp_headers
 
         names: dict[str, str] = {}
         live: list = [None, "", False, False]
