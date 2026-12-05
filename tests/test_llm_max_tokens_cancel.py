@@ -345,7 +345,7 @@ async def test_turn_cancel_closes_the_connection(ledger):
     assert row["worst_case_usd"] == worst_case_usd(conversation_max_tokens())
 
 
-async def test_finish_reason_length_is_not_retried_and_books_the_cap(ledger, caplog):
+async def test_finish_reason_length_is_not_retried_and_books_returned_usage(ledger, caplog):
     caplog.set_level(logging.WARNING)
     bodies = []
 
@@ -363,12 +363,12 @@ async def test_finish_reason_length_is_not_retried_and_books_the_cap(ledger, cap
     assert bodies[0]["max_tokens"] == conversation_max_tokens()
     assert "not retrying" in caplog.text
     row = guard.calls()[-1]
-    assert row["status"] == "unknown"
-    assert row["reason"] == "length"
-    assert row["note"] == "未知、可能已计费"
-    assert row["cost_usd"] is None
-    assert row["worst_case_usd"] == worst_case_usd(conversation_max_tokens())
-    assert row["worst_case_usd"] > 0
+    assert row["status"] == "known"
+    assert row["prompt_tokens"] == 10
+    assert row["completion_tokens"] == 8192
+    assert row["cost_usd"] == 0.01
+    assert row["cost_source"] == "provider"
+    assert row["completion_tokens"] < conversation_max_tokens()
 
 
 async def test_overflow_and_timeout_share_one_attempt_cap(ledger, monkeypatch):

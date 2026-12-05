@@ -455,3 +455,53 @@ async def test_over_threshold_stream_uses_the_ledger_limit(ledger, store, monkey
     assert row["status"] == "known"
     assert high < row["completion_tokens"] < high + 150
     assert row["completion_tokens"] != 40_960
+
+
+async def test_length_finish_without_a_tool_call_books_actual_and_skips_history(
+        ledger, store, monkeypatch, caplog):
+    """finish_reason=length, about 5,000 completion tokens, no tool call.
+
+    Same stop as a truncated tool call: one request, the returned count is
+    booked, and the cut text is not stored.
+    """
+    caplog.set_level("WARNING")
+    marker = "LENGTH5K这一段是被截断的正文，不能进历史。"
+    content = marker + "后面还有一些没有写完的话。"
+    body = json.dumps({
+        "choices": [{
+            "finish_reason": "length",
+            "message": {"role": "assistant", "content": content},
+        }],
+        "usage": {"prompt_tokens": 1_200, "completion_tokens": 5_000, "cost": 0.0072},
+    }, ensure_ascii=False)
+    chunks = _chunks(body)
+    aborts = []
+    session = _Session([chunks])
+    provider = _provider(monkeypatch, session, aborts)
+    result, events = await _send(provider)
+
+    assert aborts == []
+    assert chunks.yielded == len(chunks.pieces)
+    assert len(session.chat_bodies) == 1
+    assert session.tools == []
+    assert not any(event.t == "tool_use" or event.t == "delta" for event in events)
+    assert result.error == truncated_text("zh")
+    assert marker not in (result.error or "")
+    assert result.run is not None
+    assert result.run["stop"]["reason"] == "error"
+    assert result.run["stop"]["sub"] == "output_truncated"
+    assert "not retrying" in caplog.text
+    assert marker not in caplog.text
+
+    state = store.get_run(result.run["run_id"])["state"]
+    flat = json.dumps(state, ensure_ascii=False, default=str)
+    assert marker not in flat
+    assert content not in flat
+    assert not any(message.get("role") == "assistant" for message in state["messages_compact"])
+    row = guard.calls()[-1]
+    assert row["status"] == "known"
+    assert row["prompt_tokens"] == 1_200
+    assert row["completion_tokens"] == 5_000
+    assert row["cost_usd"] == 0.0072
+    assert row["cost_source"] == "provider"
+    assert row["completion_tokens"] != conversation_max_tokens()

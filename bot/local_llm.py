@@ -2531,7 +2531,7 @@ class LocalLlmProvider(AgentProvider):
         calls never go through here.
         """
         from .llm_call_guard import (
-            AttemptBudget, LlmCallAborted, LlmOutputTruncated, _max_tokens_of,
+            AttemptBudget, LlmCallAborted, LlmOutputTruncated,
             output_truncated, parse_provider_usage, prepare_chat_body,
             record_response, record_unknown, response_tool_args_unparseable,
         )
@@ -2599,9 +2599,10 @@ class LocalLlmProvider(AgentProvider):
                 if output_truncated(data) or bad_args:
                     parsed_usage = parse_provider_usage(data)
                     completion = parsed_usage.get("completion_tokens") if parsed_usage else None
-                    cap = _max_tokens_of(body)
-                    over = isinstance(completion, int) and not isinstance(completion, bool) and completion > cap
-                    if over:
+                    # A length finish can be well under the requested cap (the
+                    # supplier stopped on its own). Book the count it returned.
+                    # Unknown stays the cap worst case only when no count came back.
+                    if isinstance(completion, int) and not isinstance(completion, bool):
                         account = self._note_llm_account(record_response(url, body, data))
                     else:
                         account = self._note_llm_account(record_unknown(url, body, "length"))
