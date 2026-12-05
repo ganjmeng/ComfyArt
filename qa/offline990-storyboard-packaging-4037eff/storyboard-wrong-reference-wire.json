@@ -1,0 +1,97 @@
+{
+  "revision": "12c379bb11e9175e06890edb1ac7d52c73720c2e",
+  "case": "reused-older-frame",
+  "provider_posts": [
+    {
+      "scene": 1,
+      "model": "wavespeed-ai/minimax-h3/text-to-video",
+      "body": {
+        "resolution": "768p",
+        "aspect_ratio": "16:9",
+        "duration": 5,
+        "prompt": "清晨的城市天际线，镜头缓慢推进"
+      }
+    },
+    {
+      "scene": 2,
+      "model": "bytedance/seedance-2.0/image-to-video",
+      "body": {
+        "image": "https://cdn.test/up1.png",
+        "resolution": "720p",
+        "duration": 8,
+        "prompt": "a cat jumps onto the window sill"
+      },
+      "received_input": {
+        "file": "up1.png",
+        "sha256": "fc6f4adbf920c29b808c33ed0eff4bce34bcaaa49ad2001dfff27a97ce7b0669",
+        "pixels": [
+          96,
+          54
+        ],
+        "center_rgb": [
+          253,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "scene": 3,
+      "model": "bytedance/seedance-2.0/image-to-video",
+      "body": {
+        "image": "https://cdn.test/up1.png",
+        "resolution": "720p",
+        "duration": 4,
+        "prompt": "close-up, the cat yawns"
+      },
+      "received_input": {
+        "file": "up1.png",
+        "sha256": "fc6f4adbf920c29b808c33ed0eff4bce34bcaaa49ad2001dfff27a97ce7b0669",
+        "pixels": [
+          96,
+          54
+        ],
+        "center_rgb": [
+          253,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "all_actual_uploads": {
+    "https://cdn.test/up1.png": {
+      "file": "up1.png",
+      "sha256": "fc6f4adbf920c29b808c33ed0eff4bce34bcaaa49ad2001dfff27a97ce7b0669",
+      "pixels": [
+        96,
+        54
+      ],
+      "center_rgb": [
+        253,
+        0,
+        0
+      ]
+    },
+    "https://cdn.test/up2.png": {
+      "file": "up2.png",
+      "sha256": "2ef49eee1f2028ae090fed9252d5ce32a03c84ef3b87d75d46acf364444b1778",
+      "pixels": [
+        96,
+        54
+      ],
+      "center_rgb": [
+        0,
+        0,
+        254
+      ]
+    }
+  },
+  "asked": [
+    {
+      "desc": "这次云端生成约需 73 积分，确定继续吗？",
+      "title": "确认费用"
+    }
+  ],
+  "joined_sha256": "5482fc0504ab76f48d32fb8b00505a64aef5027ccd301b46f4fb1768e93614fe"
+}

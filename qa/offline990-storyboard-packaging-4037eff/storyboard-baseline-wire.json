@@ -1,0 +1,34 @@
+{
+  "revision": "46210839a042756accf28beb03bbd2e80b704bc6",
+  "reference_regression": "The third scene wrongly reused the first clip's last frame.",
+  "actual_mock_provider_posts": [
+    [
+      "wavespeed-ai/minimax-h3/text-to-video",
+      {
+        "resolution": "768p",
+        "aspect_ratio": "16:9",
+        "duration": 5,
+        "prompt": "清晨的城市天际线，镜头缓慢推进"
+      }
+    ],
+    [
+      "bytedance/seedance-2.0/image-to-video",
+      {
+        "image": "https://cdn.test/up1.png",
+        "resolution": "720p",
+        "duration": 8,
+        "prompt": "a cat jumps onto the window sill"
+      }
+    ],
+    [
+      "bytedance/seedance-2.0/image-to-video",
+      {
+        "image": "https://cdn.test/up1.png",
+        "resolution": "720p",
+        "duration": 4,
+        "prompt": "close-up, the cat yawns"
+      }
+    ]
+  ],
+  "existing_test": "passed"
+}

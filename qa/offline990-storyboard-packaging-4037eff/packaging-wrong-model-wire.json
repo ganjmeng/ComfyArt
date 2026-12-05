@@ -1,0 +1,152 @@
+{
+  "revision": "4037eff3a5c6228a5832c6358c4e37e865ebb8c0",
+  "lang": "en",
+  "total_mock_usd": 0.29,
+  "rows": [
+    {
+      "image": 1,
+      "role": "anchor",
+      "quote": {
+        "ratio": "3:4",
+        "resolution": "2k",
+        "refs": 1,
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "usd_mock": 0.05
+      },
+      "actual": {
+        "ratio": "3:4",
+        "resolution": "2k",
+        "refs": 1,
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "usd_mock": 0.05
+      }
+    },
+    {
+      "image": 2,
+      "role": "extension",
+      "quote": {
+        "ratio": "4:3",
+        "resolution": "2k",
+        "refs": 2,
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "usd_mock": 0.08
+      },
+      "actual": {
+        "ratio": "4:3",
+        "resolution": "2k",
+        "refs": 2,
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "usd_mock": 0.08
+      }
+    },
+    {
+      "image": 3,
+      "role": "extension",
+      "quote": {
+        "ratio": "4:3",
+        "resolution": "2k",
+        "refs": 2,
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "usd_mock": 0.08
+      },
+      "actual": {
+        "ratio": "4:3",
+        "resolution": "2k",
+        "refs": 2,
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "usd_mock": 0.08
+      }
+    },
+    {
+      "image": 4,
+      "role": "extension",
+      "quote": {
+        "ratio": "4:3",
+        "resolution": "2k",
+        "refs": 2,
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "usd_mock": 0.08
+      },
+      "actual": {
+        "ratio": "4:3",
+        "resolution": "2k",
+        "refs": 2,
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "usd_mock": 0.08
+      }
+    }
+  ],
+  "incoming_provider_posts": [
+    [
+      "openai/gpt-image-2.6-sunburst/edit",
+      {
+        "images": [
+          "http://127.0.0.1:34431/cdn/upload-1.png"
+        ],
+        "aspect_ratio": "3:4",
+        "resolution": "2k",
+        "prompt": "anchor: the package and the product in one key visual"
+      }
+    ],
+    [
+      "openai/gpt-image-2.6-sunburst/edit",
+      {
+        "images": [
+          "http://127.0.0.1:34431/cdn/upload-1.png",
+          "http://127.0.0.1:34431/cdn/upload-2.png"
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "prompt": "the outer box from several angles"
+      }
+    ],
+    [
+      "openai/gpt-image-2.6-flare/edit",
+      {
+        "images": [
+          "http://127.0.0.1:34431/cdn/upload-1.png",
+          "http://127.0.0.1:34431/cdn/upload-2.png"
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "prompt": "the label close up"
+      }
+    ],
+    [
+      "openai/gpt-image-2.6-sunburst/edit",
+      {
+        "images": [
+          "http://127.0.0.1:34431/cdn/upload-1.png",
+          "http://127.0.0.1:34431/cdn/upload-2.png"
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "prompt": "the unboxing with the inner tray"
+      }
+    ]
+  ],
+  "generated_image_sizes": [
+    [
+      1536,
+      2048
+    ],
+    [
+      2048,
+      1536
+    ],
+    [
+      2048,
+      1536
+    ],
+    [
+      2048,
+      1536
+    ]
+  ],
+  "provider_result_sha256_by_prompt": {
+    "anchor: the package and the product in one key visual": "b662403867d1f6b5d253c05eac2a234d833006e63b3576b75e1e94db39c656b7",
+    "the outer box from several angles": "e8032cdd309bd83ca7a419037bb460d8abc426c86e98cbcc25c76b675b1397ce",
+    "the label close up": "e8032cdd309bd83ca7a419037bb460d8abc426c86e98cbcc25c76b675b1397ce",
+    "the unboxing with the inner tray": "e8032cdd309bd83ca7a419037bb460d8abc426c86e98cbcc25c76b675b1397ce"
+  }
+}

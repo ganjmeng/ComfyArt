@@ -1,0 +1,55 @@
+{
+  "revision": "12c379bb11e9175e06890edb1ac7d52c73720c2e",
+  "old_test": "passed on one unquoted provider model",
+  "original_mock_route": "http://127.0.0.1:38805/api/v3/openai/gpt-image-2.6-sunburst/edit",
+  "alternate_mock_route": "http://127.0.0.1:38805/api/v3/openai/gpt-image-2.6-flare/edit",
+  "actual_mock_provider_posts": [
+    [
+      "openai/gpt-image-2.6-sunburst/edit",
+      {
+        "images": [
+          "http://127.0.0.1:38805/cdn/upload-1.png"
+        ],
+        "aspect_ratio": "3:4",
+        "resolution": "2k",
+        "prompt": "anchor: the package and the product in one key visual"
+      }
+    ],
+    [
+      "openai/gpt-image-2.6-sunburst/edit",
+      {
+        "images": [
+          "http://127.0.0.1:38805/cdn/upload-1.png",
+          "http://127.0.0.1:38805/cdn/upload-2.png"
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "prompt": "the outer box from several angles"
+      }
+    ],
+    [
+      "openai/gpt-image-2.6-flare/edit",
+      {
+        "images": [
+          "http://127.0.0.1:38805/cdn/upload-1.png",
+          "http://127.0.0.1:38805/cdn/upload-2.png"
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "prompt": "the label close up"
+      }
+    ],
+    [
+      "openai/gpt-image-2.6-sunburst/edit",
+      {
+        "images": [
+          "http://127.0.0.1:38805/cdn/upload-1.png",
+          "http://127.0.0.1:38805/cdn/upload-2.png"
+        ],
+        "aspect_ratio": "4:3",
+        "resolution": "2k",
+        "prompt": "the unboxing with the inner tray"
+      }
+    ]
+  ]
+}
