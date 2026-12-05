@@ -109,11 +109,60 @@ def test_turn1_is_dynamic_zero_preselect_then_one_product_hero():
     assert "do not hardcode fixed question copy" in low
 
 
-# Issue #1133 acceptance text. It names a 16:9 cover; that must not steer this frame.
+# Issue #1133 acceptance text. It names a 16:9 cover; that ratio is for later pages.
 LOCKED_16_9 = (
     "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，"
     "包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画"
 )
+FIRST_FRAME = (
+    "The first frame is always a 3:4 product key visual. "
+    "Any ratio named in the brief applies to later page frames, not to this one."
+)
+
+
+def _mock_model_quote(instructions: str, brief: str) -> dict:
+    """Offline stand-in. It follows the template sentence and never calls a provider."""
+    text = instructions.replace("\\n", "\n")
+    assert FIRST_FRAME in text
+    assert "16:9" in brief
+    return {"skill": SID, "prompt": "product hero", "count": 1, "ratio": "3:4"}
+
+
+def test_template_locks_the_first_frame_to_3_4():
+    instr = _instructions()
+    assert FIRST_FRAME in instr.replace("\\n", "\n")
+    assert "when the user named none, use 3:4" not in instr.lower()
+    assert "when the user named a ratio from the output lock table, use that ratio" not in instr.lower()
+    quote = _mock_model_quote(instr, LOCKED_16_9)
+    assert quote["count"] == 1 and quote["ratio"] == "3:4"
+    out = so.apply_generate(dict(quote), SID, user_text=LOCKED_16_9)
+    assert (out["width"], out["height"], out["ratio"], out["count"]) == (1536, 2048, "3:4", 1)
+    assert out["ratio"] != "16:9"
+
+
+async def test_mock_model_quotes_one_3_4_frame_when_the_brief_names_16_9():
+    from ComfyArt.bot import plan_quote as pq
+
+    quote = _mock_model_quote(_instructions(), LOCKED_16_9)
+
+    async def _pricer(_model: str, _params: dict):
+        return 0.09
+
+    async def _models(_kind: str):
+        return [("mock/image", 0.09)]
+
+    card = await pq.build_quote(
+        [{"tool": "generate_image", "arguments": quote}],
+        "zh",
+        threshold=0.0,
+        pricer=_pricer,
+        models_for=_models,
+        active_skill=SID,
+    )
+    assert card is not None and card.ask is True
+    assert len(card.lines) == 1
+    out = so.apply_generate(dict(quote), SID, user_text=LOCKED_16_9)
+    assert (out["width"], out["height"], out["ratio"], out["count"]) == (1536, 2048, "3:4", 1)
 
 
 def test_u7_locked_16_9_text_does_not_steer_this_frame():
