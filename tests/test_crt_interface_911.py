@@ -125,8 +125,12 @@ def test_instructions_are_one_round_zero_preselect_and_one_hero():
     assert "one price" in low
     assert "output lock ratio table" in low
     assert "wait for explicit confirmation" in low
-    assert "does not become extra quotes" in low
-    assert "generate_image once" in low and "wait_generation" in low
+    assert "image count follows the confirmed count_table answer: one quote_plan covering that many frames, all at the confirmed ratio, each generate_image with count=1. when count was left open, deliver one image." in low
+    assert "a 3-set or a 5-set answer does not become extra quotes or extra images" not in low
+    assert "call generate_image per the confirmed count" in low
+    assert "different composition per frame" in low
+    assert "still exactly one quote_plan" in low
+    assert "wait_generation" in low
     assert "never auto-continue" in low and "never generate video" in low
     assert "hard-pixel" in low and "no gradients" in low and "no transparency" in low
     assert "scanlines" in low and "barrel distortion" in low
@@ -313,4 +317,39 @@ async def test_single_hero_quote_always_confirms_under_the_line():
     )
     assert q is not None and q.ask is True
     assert len(q.lines) == 1
+    assert q.lines[0].units == 1
     assert q.total == 0.04
+    one = apply_generate(
+        {"skill": SID, "prompt": "crt hero", "ratio": "4:3", "count": 1},
+        SID,
+    )
+    assert (one["width"], one["height"], one["ratio"], one["count"]) == (2048, 1536, "4:3", 1)
+
+
+async def test_choosing_three_is_one_quote_plan_with_count_3():
+    """Choosing 3 is one quote covering three frames, not three quotes."""
+    async def _pricer(_model: str, _params: dict):
+        return 0.04
+
+    async def _models(_kind: str):
+        return [("openai/gpt-image-2.6-flare/edit", 0.04)]
+
+    q = await pq.build_quote(
+        [{
+            "tool": "generate_image",
+            "arguments": {
+                "prompt": "crt set",
+                "count": 3,
+                "skill": SID,
+                "ratio": "4:3",
+            },
+        }],
+        "zh",
+        threshold=100.0,
+        pricer=_pricer,
+        models_for=_models,
+    )
+    assert q is not None and q.ask is True
+    assert len(q.lines) == 1
+    assert q.lines[0].units == 3
+    assert q.total == 0.12
