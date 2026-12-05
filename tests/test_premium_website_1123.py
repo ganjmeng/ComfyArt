@@ -2,9 +2,9 @@
 
 Plaza Try opens a blank canvas with the skill chip. The output row is an
 agent_plan (no hardcoded 2×16:9 pack). Turn 1 is one zero-preselection
-ask_user. The first paid round is a model-planned set of site frames,
-each ratio taken from ratio_pixels. No fixed image count and no separate
-1:1 truth-anchor stage. $0 offline. No paid API calls.
+ask_user. With no product photo, the first visual is a 3:2 brand/product
+anchor from ratio_pixels; a single direction then delivers about 4 mixed
+portrait and landscape frames. $0 offline. No paid API calls.
 """
 from __future__ import annotations
 
@@ -81,10 +81,10 @@ def test_premium_website_turn1_gate_and_planned_frames():
     instr = _instructions(_skill_entry())
     assert "You are a production premium website art director" in instr
     assert "Before the card, in plain text" in instr
-    assert "first paid round" in instr
-    assert "The number of frames follows the chosen page scope" in instr
-    assert "not a separate square placeholder" in instr
-    assert "The first generated frame" in instr
+    assert "brand/product anchor at ratio 3:2 picked from ratio_pixels" in instr
+    assert "about 4 hero plus core-section frames" in instr
+    assert "mixing portrait and landscape frames" in instr
+    assert "not a 1:1 anchor and not a 2048x2048 placeholder" in instr
     assert "Reference images are welcome at any time" in instr
     assert "Turn 1 intake gate (zero paid calls)" in instr
     assert "do not call quote_plan or generate_image yet" in instr
@@ -99,7 +99,7 @@ def test_premium_website_turn1_gate_and_planned_frames():
     assert "ratio_pixels" in instr
     assert "16:9" in instr and "3:2" in instr and "4:5" in instr
     assert "direction board or hero for explicit approval" in instr
-    assert "hero web visual frame and the key product or section visual frames in one stage" in instr
+    assert "outcome constraints, not a fixed tool-call sequence" in instr
     assert "Never promise an HTML builder jump" in instr
     assert "Switch to Agent Plus" in instr
     assert "short plain-text wrap-up" in instr
@@ -111,14 +111,20 @@ def test_premium_website_turn1_gate_and_planned_frames():
     assert "（推荐）" in instr  # named only as a mark the card must not use
 
 
-def test_premium_website_instructions_have_no_fixed_anchor_or_count():
-    """The first paid round is planned per brief. No mandatory single anchor and no fixed count."""
+def test_premium_website_anchor_and_frames_are_generic_constraints():
+    """Lovart outcome, stated as generic constraints. No example product or pixel recipe."""
     instr = _instructions(_skill_entry())
     low = instr.lower()
-    assert "ratio_pixels" in instr
-    assert "for example 3:2, 4:5, or 16:9" in instr
-    assert "do not treat those examples as a required list" in low
-    assert "do not use a fixed frame count" in low
+    assert "brand/product anchor at ratio 3:2 picked from ratio_pixels" in instr
+    assert "about 4 hero plus core-section frames" in instr
+    assert "mixing portrait and landscape frames" in low
+    assert "4:5 portrait" in low and "16:9 landscape" in low
+    assert "not a 1:1 anchor" in low
+    assert "2048x1366" not in instr and "2048×1366" not in instr
+    assert "as many main products as the user has" in instr
+    assert "no separate anchor is needed" in instr
+    for banned in ("kurobrew", "dual product", "kettle", "grinder", "temperature macro"):
+        assert banned not in low, banned
     assert "truth anchor" not in low
     assert "stage 1" not in low
     assert "exactly one" not in low

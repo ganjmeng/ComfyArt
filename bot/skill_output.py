@@ -550,9 +550,10 @@ OUTPUTS: dict[str, dict] = {
         "names": ("mobile-app-visual-design", "移动应用视觉设计", "移动端应用视觉设计", "Mobile APP Visual Design"),
     },
     # #1123 (#911 #33): premium-website plaza default. No hardcoded 2×16:9 pack.
-    # Turn 1 is one zero-cost ask_user. The first paid round is a model-planned set
-    # of site visual frames; each frame picks its own ratio from AGENT_PLAN_RATIO_PIXELS.
-    # 2048×2048 1:1 is the no_placeholder_quote placeholder and is not written into the plan.
+    # Turn 1 is one zero-cost ask_user. With no product photo, the first visual is a
+    # 3:2 brand/product anchor picked from ratio_pixels, not the row's 1:1 placeholder.
+    # A single direction then delivers about 4 mixed portrait and landscape frames.
+    # The row's 1:1 size stays a no_placeholder_quote placeholder and is not the plan.
     "premium-website": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
