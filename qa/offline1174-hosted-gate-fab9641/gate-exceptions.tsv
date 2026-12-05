@@ -1,0 +1,3 @@
+gate_bucket	outcome	node_id	observed_cause
+UNIT.pure	failed	test_card_reuses_the_confirm_component_and_skips_the_second_dialog	Needs source and baseline comparison
+UNIT.pure	failed	test_frontend_handlers_kept	Needs source and baseline comparison
