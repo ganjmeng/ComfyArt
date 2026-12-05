@@ -1,0 +1,2 @@
+142:>           assert [event for event, _, _ in redo_traffic] == ["quote", "submit"], redo_traffic
+146:E           assert ['submit'] == ['quote', 'submit']
