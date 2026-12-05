@@ -349,20 +349,25 @@ class _QuoteRun:
     current_preset = ""
 
 
-@pytest.mark.parametrize("n", [1, 3, 5])
-async def test_confirmed_count_is_one_quote_and_n_frames(n):
-    """Quote count N is not squashed. N generate_image calls are each count=1 at 4:3."""
+@pytest.mark.parametrize("asked,delivered", [(1, 1), (3, 3), (5, 5), (8, 5)])
+async def test_confirmed_count_is_one_quote_and_n_frames(asked, delivered):
+    """Quote units match the generate_image calls. 8 is capped at the table max of 5."""
     from ComfyArt.bot.local_llm import LocalLlmProvider
 
     raw = [{
         "tool": "generate_image",
-        "arguments": {"skill": SID, "prompt": "crt hero", "ratio": "4:3", "count": n},
+        "arguments": {"skill": SID, "prompt": "crt hero", "ratio": "4:3", "count": asked},
     }]
     steps = LocalLlmProvider._prepared_plan_steps(object(), raw, _QuoteTurn(), _QuoteRun())
     assert len(steps) == 1
     quoted = steps[0]["arguments"]
-    assert quoted["count"] == n
+    assert quoted["count"] == delivered
     assert (quoted["width"], quoted["height"], quoted["ratio"]) == (2048, 1536, "4:3")
+    if asked > 5:
+        assert steps[0]["cap_reply"] == "最多 5 张，本次按 5 张"
+        assert pq.count_cap_reply(SID, asked, "en") == "At most 5 images; this run uses 5."
+    else:
+        assert "cap_reply" not in steps[0]
 
     async def _pricer(_model: str, _params: dict):
         return 0.04
@@ -379,56 +384,28 @@ async def test_confirmed_count_is_one_quote_and_n_frames(n):
     )
     assert q is not None and q.ask is True
     assert len(q.lines) == 1
-    # The plan argument stays N. units_of caps one generate_image line at 4,
-    # which is not this skill rewriting 3 or 5 down to the row's images=1.
-    assert quoted["count"] == n
-    assert q.lines[0].units == n
-    assert q.total == round(0.04 * n, 4)
+    assert q.lines[0].units == delivered
+    assert len(range(delivered)) == q.lines[0].units
+    assert q.total == round(0.04 * delivered, 4)
 
-    frames = []
-    for i in range(n):
-        frame = apply_generate(
-            {"skill": SID, "prompt": f"frame {i}", "ratio": "4:3", "count": n},
+    frames = [
+        apply_generate(
+            {"skill": SID, "prompt": f"frame {i}", "ratio": "4:3", "count": 1},
             SID,
-            confirmed_images=n,
+            confirmed_images=delivered,
         )
-        frames.append(frame)
-    assert len(frames) == n
+        for i in range(delivered)
+    ]
+    assert len(frames) == q.lines[0].units == delivered
     for frame in frames:
         assert frame["count"] == 1
         assert (frame["width"], frame["height"], frame["ratio"]) == (2048, 1536, "4:3")
 
 
-async def test_count_above_ceiling_is_not_quoted():
-    """A typed 8 is above the COUNT_TABLE max of 5, so it is not billed."""
-    async def _pricer(_model: str, _params: dict):
-        return 0.04
-
-    async def _models(_kind: str):
-        return [("openai/gpt-image-2.6-flare/edit", 0.04)]
-
-    q = await pq.build_quote(
-        [{
-            "tool": "generate_image",
-            "arguments": {"skill": SID, "prompt": "crt hero", "ratio": "4:3", "count": 8},
-        }],
-        "zh",
-        threshold=100.0,
-        pricer=_pricer,
-        models_for=_models,
-    )
-    assert q is not None
-    assert len(q.lines) == 1
-    assert q.lines[0].units == 0
-    assert q.lines[0].units <= 5
-    assert q.total == 0
-    assert "ceiling" in q.lines[0].text.lower()
-
-
 def test_other_skill_keeps_the_global_unit_cap():
     assert pq.units_of("generate_image", {"skill": "banner-design-director", "count": 5}) == 4
     assert pq.units_of("generate_image", {"skill": SID, "count": 5}) == 5
-    assert pq.units_of("generate_image", {"skill": SID, "count": 8}) == 0
+    assert pq.units_of("generate_image", {"skill": SID, "count": 8}) == 5
     assert pq.units_of("generate_image", {"skill": SID, "count": 3}) == 3
 
 

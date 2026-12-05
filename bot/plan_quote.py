@@ -269,10 +269,26 @@ def units_of(tool: str, args: dict) -> int:
     n = max(1, n)
     ceiling = _count_table_ceiling((args or {}).get("skill"))
     if ceiling is not None and n > _GLOBAL_IMAGE_UNIT_CAP:
-        if n > ceiling:
-            return 0
-        return n
+        # Above 4, bill N itself, but never above this skill's COUNT_TABLE max.
+        return min(n, ceiling)
     return min(_GLOBAL_IMAGE_UNIT_CAP, n)
+
+
+def count_cap_reply(skill: object, requested: int, lang: str = "zh") -> str | None:
+    """Plain reply before the quote when a typed count is above the COUNT_TABLE max.
+
+    Not a card option. None when the count is inside the table.
+    """
+    ceiling = _count_table_ceiling(skill)
+    try:
+        n = int(requested)
+    except (TypeError, ValueError):
+        return None
+    if ceiling is None or n <= ceiling:
+        return None
+    if str(lang or "zh").lower().startswith("zh"):
+        return f"最多 {ceiling} 张，本次按 {ceiling} 张"
+    return f"At most {ceiling} images; this run uses {ceiling}."
 
 
 def price_inputs(args: dict) -> dict:
@@ -579,11 +595,6 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
     tool, args, model = step["tool"], step["arguments"], step["model"]
     inputs = price_inputs(args)
     units = units_of(tool, args)
-    if tool == "generate_image" and units == 0:
-        # Above this skill's COUNT_TABLE ceiling. Do not price it, and do not
-        # fall through to the global cap (that would quote a smaller batch).
-        return _StepPrice(None, True, "", None, {"error": "count above COUNT_TABLE ceiling"},
-                          0, SOURCE_UNPRICED, "count_ceiling")
     feature = feature_of_step(tool, args)
     routed = _route(router, tool, args, position) if router is not None and not step.get("svg_blocked") else None
     choice = None

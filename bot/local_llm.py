@@ -2265,6 +2265,7 @@ class LocalLlmProvider(AgentProvider):
             if _tool_base(tool) == "generate_image":
                 try:
                     from .skill_output import apply_generate, confirmed_quote_image_count, resolve
+                    from .plan_quote import count_cap_reply, _CRT_COUNT_TABLE_CEILING
                     from .ref_orientation import ref_image_bytes
                     _ut = getattr(turn, "user_text", "") or ""
                     prepared = apply_generate(
@@ -2279,9 +2280,15 @@ class LocalLlmProvider(AgentProvider):
                     if resolve(prepared.get("skill") or raw_args.get("skill") or "") == "crt-interface":
                         if "count" in raw_args and raw_args.get("count") not in (None, ""):
                             try:
-                                prepared["count"] = max(1, int(raw_args["count"]))
+                                asked = max(1, int(raw_args["count"]))
                             except (TypeError, ValueError):
-                                prepared["count"] = 1
+                                asked = 1
+                            reply_lang = getattr(turn, "lang", None) or "zh"
+                            reply = count_cap_reply("crt-interface", asked, reply_lang)
+                            if reply:
+                                asked = _CRT_COUNT_TABLE_CEILING
+                                new["cap_reply"] = reply
+                            prepared["count"] = asked
                 except Exception:
                     _log.warning("[ComfyArt/local-llm] quote step prep failed; pricing as written", exc_info=True)
                     prepared = dict(raw_args)
@@ -2588,6 +2595,11 @@ class LocalLlmProvider(AgentProvider):
         elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
             if quote_item is not None:
                 steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, loop.get("run"))
+                # Ordinary reply text before the quote card. Not an option on the card.
+                for st in steps if isinstance(steps, list) else []:
+                    if isinstance(st, dict) and st.get("cap_reply"):
+                        await emit(BotEvent(t="delta", text=str(st["cap_reply"])))
+                        break
             else:
                 steps = []
                 for it in paid:
