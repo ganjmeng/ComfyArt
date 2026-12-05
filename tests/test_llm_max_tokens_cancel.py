@@ -66,9 +66,10 @@ def test_config_is_the_single_source():
     assert local_llm._LLM_TIMEOUT_S == LLM_CALL_CONFIG["chat_timeout_s"]
 
 
-def test_prepare_sets_cap_and_clamps_thinking_budgets():
+@pytest.mark.parametrize("thinking_budget", [100_000, 1 << 53])
+def test_prepare_sets_cap_and_clamps_thinking_budgets(thinking_budget):
     body = _user_body(
-        thinking={"type": "enabled", "budget_tokens": 100_000},
+        thinking={"type": "enabled", "budget_tokens": thinking_budget},
         reasoning={"effort": "low", "max_tokens": 50_000, "budget_tokens": 40_000},
     )
     out = prepare_chat_body(WAVESPEED, body)
@@ -78,7 +79,7 @@ def test_prepare_sets_cap_and_clamps_thinking_budgets():
     assert out["reasoning"]["max_tokens"] == conversation_max_tokens()
     assert out["reasoning"]["budget_tokens"] == conversation_max_tokens()
     assert out["reasoning"]["effort"] == "low"
-    assert body["thinking"]["budget_tokens"] == 100_000
+    assert body["thinking"]["budget_tokens"] == thinking_budget
     assert "max_tokens" not in body
 
 

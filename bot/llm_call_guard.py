@@ -284,8 +284,8 @@ def _cap_budget_fields(body: dict, cap: int) -> dict:
         node = out.get(parent)
         if not isinstance(node, dict):
             continue
-        current = _as_int(node.get(key))
-        if current is None or current <= cap:
+        current = node.get(key)
+        if type(current) is not int or current <= cap:
             continue
         if out is body:
             out = dict(body)
