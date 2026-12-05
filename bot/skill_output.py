@@ -968,11 +968,17 @@ def user_ratio(sid: str, user_text: object) -> str | None:
     return None
 
 
-# A ratio the user wrote for one frame is not a ratio for every frame.
-# 全部 / 每张 / 所有 / all / every are the only words that make it global.
+# 全部 / 每张 / 所有 / all / every apply one ratio to every frame.
 _SCOPE_RE = re.compile(r"全部|每张|所有|(?<![A-Za-z])(?:all|every)(?![A-Za-z])", re.I)
-# An ask-card option label ("4:5 · 约8秒"), not a ratio mentioned in the brief.
+# An ask-card option label ("16:9 · 横版"), not a ratio mentioned in the brief.
 _CARD_LABEL_RE = re.compile(r"\s*[·・•]")
+# A ratio sitting next to one of these is bound to that frame only.
+# "一张" is not a frame binding; "第N张" is.
+_FRAME_BIND_RE = re.compile(
+    r"首屏|第\s*\d+\s*张|第\s*[一二三四五六七八九十两]+\s*张|(?<![A-Za-z])hero(?![A-Za-z])",
+    re.I,
+)
+_FRAME_BIND_WINDOW = 16
 
 
 def is_generic_agent_plan(sid: str) -> bool:
@@ -1033,30 +1039,44 @@ def _agent_plan_pixels(sid: str) -> dict[str, tuple[int, int]]:
     return table
 
 
-def _ratios_in_text(text: str, table: dict) -> list[tuple[str, int]]:
+def _ratios_in_text(text: str, table: dict) -> list[tuple[str, int, int]]:
     found = []
     for match in _RATIO_RE.finditer(text):
         ratio = f"{int(match.group(1))}:{int(match.group(2))}"
         if ratio in table:
-            found.append((ratio, match.end()))
+            found.append((ratio, match.start(), match.end()))
     return found
 
 
-def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, bool]:
-    """(picked, unify) for a generic agent_plan skill.
+def _bound_to_frame(text: str, start: int, end: int) -> bool:
+    window = text[max(0, start - _FRAME_BIND_WINDOW):end + _FRAME_BIND_WINDOW]
+    return bool(_FRAME_BIND_RE.search(window))
 
-    A first-card answer (an option label such as ``4:5 · …``) outranks a number
-    written in the brief. A direction word (横版 / 竖版 / 方图) is not a pick:
-    it stays in the brief so the model can narrow the card, and it does not
-    enter the lock. Only a scope word unifies the picked ratio onto every frame.
+
+def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, bool, bool]:
+    """(picked, enforce, frame_only).
+
+    A first-card option label outranks a number in the brief, and the server
+    enforces it the same way as a scope word: a ratio the model passes cannot
+    replace it. A number written next to 首屏 / hero / 第N张 applies to that
+    frame only. Any other named ratio is enforced on every image. A direction
+    word (横版 / 竖版 / 方图) is not a pick.
     """
     table = _agent_plan_pixels(sid)
     text = own_user_text(user_text)
-    labeled = [ratio for ratio, end in _ratios_in_text(text, table)
-               if _CARD_LABEL_RE.match(text[end:end + 8])]
-    numbered = [ratio for ratio, _end in _ratios_in_text(text, table)]
-    picked = (labeled[-1] if labeled else None) or (numbered[0] if numbered else None)
-    return picked, bool(picked) and bool(_SCOPE_RE.search(text))
+    found = _ratios_in_text(text, table)
+    labeled = [item for item in found if _CARD_LABEL_RE.match(text[item[2]:item[2] + 8])]
+    if labeled:
+        ratio, start, end = labeled[-1]
+        from_label = True
+    elif found:
+        ratio, start, end = found[0]
+        from_label = False
+    else:
+        return None, False, False
+    scoped = bool(_SCOPE_RE.search(text))
+    frame_only = (not from_label) and (not scoped) and _bound_to_frame(text, start, end)
+    return ratio, not frame_only, frame_only
 
 
 def follows_ref(name: object) -> bool:
@@ -1192,9 +1212,11 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         # Direction words are not a pick. Without a scope word, a ratio the model
         # passed from this row's table is kept and only the pixels are filled.
         # A missing or out-of-table model ratio falls back to the named user ratio.
-        named, unify = agent_plan_named_ratio(sid, user_text)
+        named, enforce, _frame_only = agent_plan_named_ratio(sid, user_text)
         asked = str(args.get("ratio") or "").strip()
-        if unify and named:
+        # A card label, a scope word, or a ratio that is not tied to one frame
+        # replaces whatever ratio the model passed. A frame-bound ratio does not.
+        if enforce and named:
             picked = named
         elif asked in _frame_ratio_pixels(sid):
             keep_model_ratio = True
@@ -1411,8 +1433,8 @@ def _preset_hint(sid: str, preset_id: str, user_text: str) -> str:
     default = " (skill default template: none was selected)" if plan["default_template"] else ""
     if row.get("agent_plan") and not str(preset or "").strip():
         if sid in USER_RATIOS:
-            named, unify = agent_plan_named_ratio(sid, user_text) if user_text else (None, False)
-            return _agent_plan_hint(sid, row, named, named_only=bool(named) and not unify)
+            named, _enforce, frame_only = agent_plan_named_ratio(sid, user_text) if user_text else (None, False, False)
+            return _agent_plan_hint(sid, row, named, frame_only=frame_only)
         return _agent_plan_hint(sid, row, picked)
     if stages:
         parts = []
@@ -1495,7 +1517,7 @@ def apply_agent_visible_skill_read(result: object, args: object = None) -> objec
     return {**result, "output": visible}
 
 
-def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, named_only: bool = False) -> str:
+def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, frame_only: bool = False) -> str:
     """No template on an agent-planned row: constraints only. The brief and the cards decide the plan."""
     visible = agent_visible_output(row, "") or row
     table = visible.get("ratio_pixels") or {}
@@ -1503,12 +1525,10 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, named_only: boo
     # and pinned Qwen over the shared router. The server fills width/height from the stored table.
     sizes = ", ".join(str(r) for r in table)
     override = ""
-    if picked and named_only:
-        # The named ratio covers the frame the user named. Other frames stay on the table.
+    if picked and frame_only:
         override = (
-            f" The user named ratio {picked} for one specific image only; "
-            f"use ratio={picked} on that image. "
-            "Other images each take one ratio from the table above."
+            f" The user named ratio {picked} for that frame; "
+            f"use ratio={picked} only for that frame."
         )
     elif picked:
         override = f" The user named ratio {picked}, so use ratio={picked} on every image."
@@ -1593,8 +1613,8 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
     # and crt-interface pick up the per-frame path when a branch marks them
     # agent_plan; they do not need a special case here.
     if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
-        picked, unify = agent_plan_named_ratio(sid, user_text) if user_text else (None, False)
-        return _agent_plan_hint(sid, row, picked, named_only=bool(picked) and not unify)
+        picked, _enforce, frame_only = agent_plan_named_ratio(sid, user_text) if user_text else (None, False, False)
+        return _agent_plan_hint(sid, row, picked, frame_only=frame_only)
     if sid in TYPE_OUTPUTS_982:
         requested = requested_ratio_994(user_text)
         if requested:
@@ -1615,8 +1635,8 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
     if sid in PRESET_PLAN_SKILLS:
         return _preset_hint(sid, preset_id, user_text)
     if row.get("agent_plan"):
-        picked, unify = agent_plan_named_ratio(sid, user_text) if user_text else (None, False)
-        return _agent_plan_hint(sid, row, picked, named_only=bool(picked) and not unify)
+        picked, _enforce, frame_only = agent_plan_named_ratio(sid, user_text) if user_text else (None, False, False)
+        return _agent_plan_hint(sid, row, picked, frame_only=frame_only)
     if sid in FOLLOW_REF_SIZES:
         # #911: the server sets width/height/ratio from image 1; the model must not pick one.
         size = "the size and ratio of image 1 (the server fills width, height and ratio; do not pass them)"

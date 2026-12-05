@@ -212,7 +212,9 @@ def test_u6_direction_word_does_not_lock_before_the_card(sid):
     echoed = apply_generate(
         {"skill": sid, "prompt": "social frame", "ratio": "4:5"}, sid, user_text=answered,
     )
-    assert (echoed["width"], echoed["height"], echoed["ratio"]) == (1638, 2048, "4:5")
+    assert (echoed["width"], echoed["height"], echoed["ratio"]) == _fallback_pixels(sid, "4:5") + ("4:5",)
+    if sid in MUST_COVER:
+        assert (echoed["width"], echoed["height"]) == (1638, 2048)
     omitted = apply_generate(
         {"skill": sid, "prompt": "social frame"}, sid, user_text=answered,
     )
@@ -225,6 +227,61 @@ def test_u6_direction_word_does_not_lock_before_the_card(sid):
         {"skill": sid, "prompt": "social frame"}, sid, user_text=both,
     )
     assert (card_wins["width"], card_wins["height"], card_wins["ratio"]) == _fallback_pixels(sid, "4:5") + ("4:5",)
+
+
+@pytest.mark.parametrize("sid", GENERIC)
+def test_first_card_label_overrides_an_in_table_model_ratio(sid):
+    text = "画幅：16:9 · 横版"
+    out = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": "1:1"}, sid, user_text=text,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
+
+
+@pytest.mark.parametrize("sid", GENERIC)
+def test_unbound_16_9_overrides_model_1_1_and_hint_is_not_frame_only(sid):
+    text = "我要 16:9"
+    hint = run_hint(sid, text)
+    assert "one specific image only" not in hint
+    assert "ratio=16:9" in hint
+    assert "every image" in hint
+    out = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": "1:1"}, sid, user_text=text,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
+
+
+@pytest.mark.parametrize("sid", GENERIC)
+def test_u6_vertical_then_card_3_4_overrides_model_9_16(sid):
+    text = "这条只要竖版\n3:4 · 选定"
+    out = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": "9:16"}, sid, user_text=text,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
+
+
+def _model_ratio_for_hold(sid: str) -> str:
+    return "3:4" if sid == "packaging-design-director" else "1:1"
+
+
+@pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
+def test_hold_card_label_and_plain_16_9_beat_the_model_ratio(sid):
+    """The 13 USER_RATIOS agent_plan skills: a card label and an unbound 16:9 win."""
+    other = _model_ratio_for_hold(sid)
+    card = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": other},
+        sid, user_text="画幅：16:9 · 横版",
+    )
+    assert card["ratio"] == "16:9"
+    assert (card["width"], card["height"]) == _fallback_pixels(sid, "16:9")
+    plain = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": other},
+        sid, user_text="做一张图，16:9",
+    )
+    assert (plain["width"], plain["height"], plain["ratio"]) == _fallback_pixels(sid, "16:9") + ("16:9",)
+    hint = run_hint(sid, "我要 16:9")
+    assert "one specific image only" not in hint
+    assert "every image" in hint
 
 
 @pytest.mark.parametrize("sid", U2_U6)
