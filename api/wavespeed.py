@@ -2111,6 +2111,8 @@ async def submit(inputs: dict) -> str:
         inputs.pop("ref_hints", None)
     async with aiohttp.ClientSession(headers=_headers()) as session:
         payload = await build_payload(session, schema, await _prepare(session, model, inputs), model)
+        if approved and not payload:
+            raise _approved_image_model_error()
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:

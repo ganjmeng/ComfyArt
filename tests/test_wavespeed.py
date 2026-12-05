@@ -317,6 +317,22 @@ async def test_approved_image_model_without_request_properties_is_not_submitted(
     assert ws["submits"] == [] and ws["uploads"] == 0 and ws["quotes"] == []
 
 
+async def test_approved_image_model_with_empty_mapped_payload_is_not_submitted(ws, bot_client, monkeypatch):
+    async def refreshed_catalog():
+        return {EDIT: _meta(EDIT, {"guidance_scale": {"type": "number"}}, ())}
+
+    monkeypatch.setattr(wavespeed, "catalog", refreshed_catalog)
+    inputs = {"feature": "image_edit", "model": EDIT, "approved_model": EDIT,
+              "image": "https://cdn.test/source.png", "prompt": "fixture", "confirmed": True}
+
+    response = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": inputs})
+
+    assert response.status == 409
+    failure = (await response.json())["error"]
+    assert failure["kind"] == "approved_model_changed" and failure["charged_usd"] == 0
+    assert ws["submits"] == [] and ws["uploads"] == 0 and ws["quotes"] == []
+
+
 async def test_approved_image_model_accepts_valid_promptless_schema(ws, bot_client, monkeypatch):
     async def refreshed_catalog():
         return {EDIT: _meta(EDIT, {"image": {"type": "string"}}, ("image",))}
