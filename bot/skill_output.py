@@ -821,14 +821,14 @@ def accepted_image_counts(name: object, preset_id: object = "") -> tuple[int, in
     sid = resolve(name)
     if not sid:
         return None
+    if sid == MULTI_ANGLE:
+        return None  # count depends on the answered composition card
     row = OUTPUTS[sid]
     if row.get("agent_plan") and "images_max" not in row and not str(preset_id or "").strip():
         return None  # count follows the plan the agent quotes from the brief and cards
     if sid in PRESET_PLAN_SKILLS:
         n = int(plan_for(sid, preset_id)["images"])
         return n, n
-    if sid == MULTI_ANGLE:
-        return None  # count depends on the answered composition card
     lo = int(row.get("images_min", row["images"]))
     hi = int(row.get("images_max", row["images"]))
     return lo, hi
