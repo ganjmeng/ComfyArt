@@ -116,40 +116,56 @@ def _response_message(response):
 
 
 def close_truncated_tool_results(messages, lang: str) -> None:
-    """Close tool calls whose arguments were replaced by the truncation marker.
-
-    A resume re-dispatches a tool call that has no tool result. The marker is
-    not a real ask_user spec, and the note does not ask for a same-turn retry.
-    """
+    """Record skipped results for the entire latest batch when its arguments were truncated."""
     from .llm_call_guard import TRUNCATED_TOOL_ARGUMENTS, truncated_text
     if type(messages) is not list:
         return
-    answered = set()
-    for message in messages:
-        if type(message) is not dict or message.get("role") != "tool":
-            continue
-        call_id = message.get("tool_call_id")
-        if call_id:
-            answered.add(call_id)
-    note = truncated_text("en" if lang == "en" else "zh")
-    for message in list(messages):
+    for index in range(len(messages) - 1, -1, -1):
+        message = messages[index]
         if type(message) is not dict or message.get("role") != "assistant":
             continue
-        calls = message.get("tool_calls")
-        if type(calls) is not list:
+        tool_calls = message.get("tool_calls")
+        if type(tool_calls) is list and tool_calls:
+            break
+    else:
+        return
+
+    calls = []
+    for call in tool_calls:
+        if type(call) is not dict:
             continue
-        for call in calls:
-            if type(call) is not dict:
-                continue
-            function = call.get("function")
-            raw = function.get("arguments") if type(function) is dict else call.get("arguments")
-            if raw != TRUNCATED_TOOL_ARGUMENTS:
-                continue
-            call_id = str(call.get("id") or "truncated")
-            if call_id in answered:
-                continue
+        function = call.get("function")
+        raw = (function["arguments"] if type(function) is dict and "arguments" in function
+               else call.get("arguments"))
+        calls.append((call, raw == TRUNCATED_TOOL_ARGUMENTS))
+    if not any(truncated for _, truncated in calls):
+        return
+
+    end = index + 1
+    answered = set()
+    while end < len(messages) and type(messages[end]) is dict and messages[end].get("role") == "tool":
+        answered.add(messages[end].get("tool_call_id"))
+        end += 1
+    note = truncated_text(lang)
+    skipped = ("This tool call was skipped because another call in the same batch had truncated arguments."
+               if lang == "en" else "同批次其他调用的参数被截断，已跳过此工具调用。")
+    saved_calls = []
+    results = []
+    used_ids = {call.get("id") for call, _ in calls if type(call.get("id")) is str}
+    for position, (call, truncated) in enumerate(calls):
+        call_id = call.get("id")
+        if type(call_id) is not str or not call_id:
+            call_id = f"comfyart-truncated-{position}"
+            while call_id in used_ids:
+                call_id += "-skip"
+            call = {**call, "id": call_id}
+            used_ids.add(call_id)
+        saved_calls.append(call)
+        if call_id not in answered:
+            results.append({"role": "tool", "tool_call_id": call_id, "content": note if truncated else skipped})
             answered.add(call_id)
-            messages.append({"role": "tool", "tool_call_id": call_id, "content": note})
+    message["tool_calls"] = saved_calls
+    messages[end:end] = results
 
 
 def stash_unparseable_tool_turn(messages, response, lang: str) -> bool:

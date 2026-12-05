@@ -120,7 +120,7 @@ def _provider(monkeypatch, http: _Http) -> LocalLlmProvider:
     return provider
 
 
-async def _send(provider):
+async def _send(provider, *, resume_run_id=None):
     events = []
 
     async def emit(event):
@@ -128,7 +128,7 @@ async def _send(provider):
 
     result = await provider.send(
         TurnRequest(chat_id="trunc", user_text="继续这一步", lang="zh", model="m",
-                    mcp_endpoint="http://127.0.0.1:9/mcp"),
+                    mcp_endpoint="http://127.0.0.1:9/mcp", resume_run_id=resume_run_id),
         emit,
         TurnHandle(),
     )
@@ -241,6 +241,55 @@ async def test_unterminated_tool_args_stop_without_retry_or_ask_user(ledger, sto
     assert str(COMPLETION_TOKENS) in caplog.text
     # The recorded overrun, not a constant, scales the next cap-only estimate.
     assert guard.worst_case_usd(cap) == round(COMPLETION_TOKENS * FLASH_OUTPUT_USD_PER_MILLION / 1_000_000, 6)
+
+
+@pytest.mark.parametrize("legacy_checkpoint", [False, True])
+async def test_resume_never_dispatches_a_truncated_batch(ledger, store, monkeypatch, legacy_checkpoint):
+    response = _tool_message('{"questions":[')
+    response["choices"][0]["message"]["tool_calls"].insert(0, {
+        "id": "canvas-1",
+        "type": "function",
+        "function": {"name": "get_canvas", "arguments": "{}"},
+    })
+    done = {
+        "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": "继续完成"}}],
+        "usage": _usage(20, 10),
+    }
+    http = _Http([response, done], execute_tools=False)
+    provider = _provider(monkeypatch, http)
+    dispatched = []
+
+    async def record_call(_session, _endpoint, name, arguments):
+        dispatched.append((name, arguments))
+        return "unexpected", []
+
+    monkeypatch.setattr(provider, "_mcp_call_tool", record_call)
+    first, _ = await _send(provider)
+    assert first.run["stop"]["sub"] == "output_truncated"
+    assert len(http.chat) == 1
+    assert dispatched == []
+
+    run_id = first.run["run_id"]
+    saved = store.get_run(run_id)
+    state = saved["state"]
+    messages = state["messages_compact"]
+    results = {row["tool_call_id"]: row["content"] for row in messages if row["role"] == "tool"}
+    assert results["ask-1"] == truncated_text("zh")
+    assert "已跳过此工具调用" in results["canvas-1"]
+    if legacy_checkpoint:
+        # The previous build closed only the malformed call before persisting the turn.
+        state["messages_compact"] = [row for row in messages if row.get("tool_call_id") != "canvas-1"]
+        assert store.acquire_lease(run_id, "test-old-checkpoint", 30)
+        assert store.save_checkpoint(run_id, "test-old-checkpoint", status="paused", step=saved["step"],
+                                     state=state, stop=saved["stop"])
+        store.release_lease(run_id, "test-old-checkpoint")
+
+    continued, _ = await _send(provider, resume_run_id=run_id)
+    assert continued.run["stop"]["reason"] == "done"
+    assert len(http.chat) == 2
+    assert dispatched == []
+    replayed = {row["tool_call_id"]: row["content"] for row in http.chat[-1]["messages"] if row["role"] == "tool"}
+    assert replayed == results
 
 
 async def test_parsed_ask_user_rejection_retries_once_in_the_same_turn(ledger, store, monkeypatch):

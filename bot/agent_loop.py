@@ -792,6 +792,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                          blocks=st.get("blocks") or [], done=st.get("done") or [],
                          compressions=st.get("compressions") or 0, selfcheck_nudged=bool(st.get("selfcheck_nudged")))
         messages = list(st.get("messages_compact") or messages)
+        if (resumed.get("stop") or {}).get("sub") == "output_truncated":
+            _close_truncated_tool_results(messages, ctx.lang)
         replay = _dangling_tool_calls(messages)
         if turn.user_text.strip():
             messages.append({"role": "user", "content": turn.user_text})
