@@ -98,7 +98,9 @@ def test_turn1_is_dynamic_zero_preselect_then_one_product_hero():
     assert "16:9" not in instr
     assert "产品主视觉定调" in instr
     assert "do not name it 封面" in low
-    assert "（推荐）" in instr and "(recommended)" in low
+    assert STYLE_MARK in instr
+    assert "never mark an option" not in low
+    assert "(recommended)" not in low
     assert "no title" in low and "no on-image text" in low and "no layout frame" in low
     assert "do not generate video" in low and "do not continue automatically" in low
     assert "refs" in low and "ref_modes" in low
@@ -113,6 +115,9 @@ def test_turn1_is_dynamic_zero_preselect_then_one_product_hero():
 LOCKED_16_9 = (
     "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，"
     "包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画"
+)
+STYLE_MARK = (
+    "On the style-direction question only, append （推荐） to the first option label; still preselect nothing."
 )
 FIRST_FRAME = (
     "The first frame is always a 3:4 product key visual. "

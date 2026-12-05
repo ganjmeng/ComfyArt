@@ -17,7 +17,6 @@ _MODEL_ID = re.compile(
 )
 _PIXELS = re.compile(r"(\d{3,5})\s*[×xX*]\s*(\d{3,5})")
 _DONE_LINE = re.compile(r"(?:已生成完成|Generation complete)[:：][^\n]*")
-_SIZE_KEYS = ("delivered_size", "provider_output")
 
 
 def _pair(box: object) -> tuple[int, int] | None:
@@ -32,34 +31,43 @@ def _pair(box: object) -> tuple[int, int] | None:
     return None
 
 
-def _sizes(obj: object, delivered: list[tuple[int, int]], meta: list[tuple[int, int]]) -> None:
+def _sizes(obj: object, delivered: list[tuple[int, int]], provider: list[tuple[int, int]], meta: list[tuple[int, int]]) -> None:
     if isinstance(obj, dict):
-        for key in _SIZE_KEYS:
-            got = _pair(obj.get(key))
-            if got:
-                delivered.append(got)
+        got = _pair(obj.get("delivered_size"))
+        if got:
+            delivered.append(got)
+        got = _pair(obj.get("provider_output"))
+        if got:
+            provider.append(got)
         got = _pair(obj.get("metadata"))
         if got:
             meta.append(got)
         for value in obj.values():
-            _sizes(value, delivered, meta)
+            _sizes(value, delivered, provider, meta)
     elif isinstance(obj, list):
         for value in obj:
-            _sizes(value, delivered, meta)
+            _sizes(value, delivered, provider, meta)
 
 
 def delivered_pixels_from_blob(blob: object) -> tuple[int, int] | None:
-    """Last measured file size in a wait/generate payload. Planned sizes are ignored."""
+    """Last measured file size in a wait/generate payload. Planned sizes are ignored.
+
+    ``delivered_size`` is the canvas that was saved. ``provider_output`` is the
+    raw file before a cover fit, so it is used only when no delivered size exists.
+    """
     if isinstance(blob, str):
         try:
             blob = json.loads(blob)
         except (json.JSONDecodeError, TypeError):
             return None
     delivered: list[tuple[int, int]] = []
+    provider: list[tuple[int, int]] = []
     meta: list[tuple[int, int]] = []
-    _sizes(blob, delivered, meta)
+    _sizes(blob, delivered, provider, meta)
     if delivered:
         return delivered[-1]
+    if provider:
+        return provider[-1]
     return meta[-1] if meta else None
 
 

@@ -49,6 +49,16 @@ def test_next_step_pixels_are_left_alone():
     assert "2048×1152" in out.split("\n", 1)[1]
 
 
+def test_delivered_size_wins_over_the_raw_provider_size():
+    both = {
+        "type": "tool_result",
+        "text": '{"delivered_size":{"width":1536,"height":2048},'
+                '"provider_output":{"width":1664,"height":2224},'
+                '"metadata":{"width":1536,"height":2048,"raw_width":1664,"raw_height":2224}}',
+    }
+    assert delivered_pixels_from_blocks([both]) == (1536, 2048)
+
+
 def test_delivered_size_is_read_from_the_wait_result():
     assert delivered_pixels_from_blocks([WAIT]) == (2560, 1440)
     out = scrub_closing_copy(QA_DONE, delivered_pixels_from_blocks([WAIT]))
