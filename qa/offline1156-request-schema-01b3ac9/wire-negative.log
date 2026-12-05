@@ -1,0 +1,11 @@
+b7dabfa-empty-mapped-payload-negative.log:5:ws = {'status': 'completed', 'submits': [('alibaba/qwen-image-3.0/edit', {})], 'polls': 0, 'uploads': 0, ...}
+b7dabfa-empty-mapped-payload-negative.log:20:E       AssertionError: assert 200 == 409
+b7dabfa-empty-mapped-payload-negative.log:23:tests/test_wavespeed.py:330: AssertionError
+b7dabfa-empty-mapped-payload-negative.log:29:1 failed in 0.94s
+f9b60aa-negative.log:5:ws = {'status': 'completed', 'submits': [('alibaba/qwen-image-3.0/edit', {})], 'polls': 0, 'uploads': 1, ...}
+f9b60aa-negative.log:30:E       AssertionError: assert 200 == 409
+f9b60aa-negative.log:33:tests/test_wavespeed.py:314: AssertionError
+f9b60aa-negative.log:39:ws = {'status': 'completed', 'submits': [('alibaba/qwen-image-3.0/edit', {})], 'polls': 0, 'uploads': 1, ...}
+f9b60aa-negative.log:64:E       AssertionError: assert 200 == 409
+f9b60aa-negative.log:67:tests/test_wavespeed.py:314: AssertionError
+f9b60aa-negative.log:74:2 failed, 92 deselected in 0.51s
