@@ -550,8 +550,9 @@ OUTPUTS: dict[str, dict] = {
         "names": ("mobile-app-visual-design", "移动应用视觉设计", "移动端应用视觉设计", "Mobile APP Visual Design"),
     },
     # #1123 (#911 #33): premium-website plaza default. No hardcoded 2×16:9 pack.
-    # Turn 1 is one zero-cost ask_user. With no product photo, Stage 1 is one truth
-    # anchor; Stage 2 picks each frame from AGENT_PLAN_RATIO_PIXELS (16:9, 3:2, 4:5, ...).
+    # Turn 1 is one zero-cost ask_user. The first paid round is a model-planned set
+    # of site visual frames; each frame picks its own ratio from AGENT_PLAN_RATIO_PIXELS.
+    # 2048×2048 1:1 is the no_placeholder_quote placeholder and is not written into the plan.
     "premium-website": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
@@ -562,7 +563,7 @@ OUTPUTS: dict[str, dict] = {
         "confirm_ttl_s": 600,
         # Server-side zero-preselection: every question keeps the free-text row and drops （推荐）.
         "ask_allow_other": True,
-        "refs": "Stage 1 product or brand truth anchor, or the user product photo, on every later site visual",
+        "refs": "the first generated site visual, or the user product photo when attached, on later frames",
         "names": ("premium-website", "高端网站艺术总监", "Premium Website Art Director"),
     },
     "packaging-design-director": {

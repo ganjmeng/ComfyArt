@@ -2,8 +2,9 @@
 
 Plaza Try opens a blank canvas with the skill chip. The output row is an
 agent_plan (no hardcoded 2×16:9 pack). Turn 1 is one zero-preselection
-ask_user. Stage 1 anchors product truth; Stage 2 picks per-frame ratios.
-$0 offline. No paid API calls.
+ask_user. The first paid round is a model-planned set of site frames,
+each ratio taken from ratio_pixels. No fixed image count and no separate
+1:1 truth-anchor stage. $0 offline. No paid API calls.
 """
 from __future__ import annotations
 
@@ -76,11 +77,14 @@ def test_premium_website_titles_cover_examples_and_plaza_entry():
     assert "uploaded file" not in entry.lower()
 
 
-def test_premium_website_turn1_gate_and_anchor_first_prompt():
+def test_premium_website_turn1_gate_and_planned_frames():
     instr = _instructions(_skill_entry())
     assert "You are a production premium website art director" in instr
     assert "Before the card, in plain text" in instr
-    assert "product or brand truth anchor" in instr
+    assert "first paid round" in instr
+    assert "The number of frames follows the chosen page scope" in instr
+    assert "not a separate square placeholder" in instr
+    assert "The first generated frame" in instr
     assert "Reference images are welcome at any time" in instr
     assert "Turn 1 intake gate (zero paid calls)" in instr
     assert "do not call quote_plan or generate_image yet" in instr
@@ -105,6 +109,33 @@ def test_premium_website_turn1_gate_and_anchor_first_prompt():
     for baked in ("单页长滚动", "KuroBrew", "options: [", 'id: "scope"'):
         assert baked not in instr, baked
     assert "（推荐）" in instr  # named only as a mark the card must not use
+
+
+def test_premium_website_instructions_have_no_fixed_anchor_or_count():
+    """The first paid round is planned per brief. No mandatory single anchor and no fixed count."""
+    instr = _instructions(_skill_entry())
+    low = instr.lower()
+    assert "ratio_pixels" in instr
+    assert "for example 3:2, 4:5, or 16:9" in instr
+    assert "do not treat those examples as a required list" in low
+    assert "do not use a fixed frame count" in low
+    assert "truth anchor" not in low
+    assert "stage 1" not in low
+    assert "exactly one" not in low
+    assert not re.search(r"exactly one\b.{0,80}anchor", low)
+    assert not re.search(r"\b(five|5 images|5 stills|5 frames|exactly \d+)\b", low)
+    block = _output_block()
+    assert "Stage 1" not in block and "truth anchor" not in block.lower()
+    assert OUTPUTS[SID]["refs"] == (
+        "the first generated site visual, or the user product photo when attached, on later frames"
+    )
+    assert "the first generated site visual" in block
+    # Row defaults stay 2048×2048 1:1, but no_placeholder_quote keeps them out of a bare plan.
+    assert (OUTPUTS[SID]["width"], OUTPUTS[SID]["height"], OUTPUTS[SID]["ratio"], OUTPUTS[SID]["images"]) == (
+        2048, 2048, "1:1", 1,
+    )
+    bare = apply_generate({"skill": SID, "prompt": "first site frame"}, SID)
+    assert "width" not in bare and "height" not in bare and "ratio" not in bare and "size_lock" not in bare
 
 
 def test_premium_website_agent_plan_contract_both_sides():
