@@ -10,7 +10,7 @@ from conftest import SENT, wait_bot_done
 from server import PromptServer
 
 from ComfyArt.api import mcp_commands, providers, wavespeed
-from ComfyArt.api.bot_turns import MCP_TURN_HEADER
+from ComfyArt.api.bot_turns import ACTIVE_TURNS, MCP_TURN_HEADER
 from ComfyArt.api.run_store_sqlite import SqliteRunStore
 from ComfyArt.bot import _acp_provider, deepseek_harness, hermes
 from ComfyArt.bot.guide import HOST
@@ -164,7 +164,7 @@ async def _browser_reply(client, chat_id, result, *, previous=None):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("mode", ["retry", "ask_run", "ask_cancel", "parallel_cap"])
+@pytest.mark.parametrize("mode", ["retry", "ask_run", "ask_cancel", "parallel_cap", "stop_quote", "stop_receipt"])
 async def test_acp_submissions_require_live_turn_and_real_start(bot_client, acp_runtime, monkeypatch, mode):
     server = PromptServer.instance
     monkeypatch.setattr(server, "port", bot_client.server.port)
@@ -203,12 +203,29 @@ async def test_acp_submissions_require_live_turn_and_real_start(bot_client, acp_
     if mode == "parallel_cap":
         await _ask(bot_client, chat_id, "plan_quote", "start")
         await _browser_reply(bot_client, chat_id, {"submitted": True, "ids": ["shape:offline"]})
+    elif mode == "stop_quote":
+        await _event("comfyart-bot", lambda row: row.get("chat_id") == chat_id
+                     and row.get("event") == "turn_ask" and row.get("kind") == "plan_quote")
+        stopped = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/stop")
+        assert stopped.status == 200, await stopped.text()
     elif mode != "ask_cancel":
         first_ask = await _ask(bot_client, chat_id, "plan_quote", "start")
+        if mode == "stop_receipt":
+            await _event(mcp_commands.COMMAND_EVENT, lambda row: row.get("chat") == chat_id)
+            stopped_request = asyncio.create_task(bot_client.post(f"/comfyart/bot/chats/{chat_id}/stop"))
+            for _ in range(250):
+                if ACTIVE_TURNS[chat_id].handle.stop_requested:
+                    break
+                await asyncio.sleep(0.01)
+            else:
+                pytest.fail("Stop did not reach the active turn before the browser replied")
         first_command = await _browser_reply(bot_client, chat_id, {
             "status": "unknown", "kind": "timeout", "possibly_billed": True, "fallback_blocked": True,
             "error": "submit interrupted (offline browser fixture)",
         })
+        if mode == "stop_receipt":
+            stopped = await stopped_request
+            assert stopped.status == 200, await stopped.text()
         if mode == "retry":
             second_ask = await _ask(bot_client, chat_id, "plan_quote", "start", previous=first_ask)
             assert second_ask != first_ask
@@ -216,21 +233,29 @@ async def test_acp_submissions_require_live_turn_and_real_start(bot_client, acp_
                                  previous=first_command)
     await wait_bot_done(bot_client, chat_id)
     replies = json.loads(replies_path.read_text(encoding="utf-8"))
-    assert [code for code, _ in replies] == [403, *([200] * (len(replies) - 1))]
+    if mode in ("stop_quote", "stop_receipt"):
+        assert [code for code, _ in replies] == [403, 200, 200, 200, 403]
+        assert _chat_events(chat_id, "turn_done")[-1]["status"] == "aborted"
+    else:
+        assert [code for code, _ in replies] == [403, *([200] * (len(replies) - 1))]
     assert {row["name"] for row in replies[2][1]["result"]["tools"]} >= {"generate_image", "quote_plan"}
     assert [row["kind"] for row in _chat_events(chat_id, "turn_ask")] == {
         "retry": ["plan_quote", "plan_quote"],
         "ask_run": ["run_approval", "plan_quote"],
         "ask_cancel": ["run_approval"],
         "parallel_cap": ["plan_quote"],
+        "stop_quote": ["plan_quote"],
+        "stop_receipt": ["plan_quote"],
     }[mode]
-    expected_submits = {"retry": 2, "ask_run": 1, "ask_cancel": 0, "parallel_cap": 1}[mode]
+    expected_submits = {"retry": 2, "ask_run": 1, "ask_cancel": 0, "parallel_cap": 1,
+                        "stop_quote": 0, "stop_receipt": 1}[mode]
     assert len(_commands(chat_id)) == expected_submits
     [run] = store.list_runs(chat_id=chat_id)
     assert run["lease_owner"] is None
     usage = store.list_usage_events(run_id=run["id"])
     assert [row["status"] for row in usage] == {
         "retry": ["unknown", "done"], "ask_run": ["unknown"], "ask_cancel": [], "parallel_cap": ["done"],
+        "stop_quote": [], "stop_receipt": ["unknown"],
     }[mode]
     if usage and usage[0]["status"] == "unknown":
         assert usage[0]["amount_usd"] is None
