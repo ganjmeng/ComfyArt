@@ -426,6 +426,116 @@ async def test_dispatch_splits_crt_generate_into_count_1_calls(asked, delivered)
         assert "最多 5 张" not in "".join(notices)
 
 
+async def _dispatch_one(skill: str, count: int, chat: str):
+    import json as _json
+
+    from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
+    from ComfyArt.bot.providers import TurnHandle, TurnRequest
+
+    calls: list[dict] = []
+    notices: list[str] = []
+
+    async def emit(ev):
+        if getattr(ev, "t", "") == "delta" and getattr(ev, "text", ""):
+            notices.append(str(ev.text))
+        if getattr(ev, "t", "") == "tool_use" and getattr(ev, "name", "") == "generate_image":
+            calls.append(dict(getattr(ev, "input", {}) or {}))
+
+    async def mcp(self, session, endpoint, name, args):
+        return _json.dumps({"id": f"job-{len(calls)}", "status": "submitted", "submitted": True}), []
+
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn = TurnRequest(
+        chat_id=chat, user_text="draw", lang="zh",
+        mcp_endpoint="http://127.0.0.1/mcp", model="m",
+    )
+    run = provider._paid_run_context(turn, window=270_000, lang="zh", policy=provider._run_policy())
+    run.current_skill = skill
+    quotes = []
+
+    async def pricer(model, inputs):
+        return 0.04
+
+    async def models_for(feature):
+        return [("openai/gpt-image-2.6-flare/edit", 0.04)]
+
+    async def quote_steps(steps, lang, active_skill=None):
+        q = await LocalLlmProvider._quote_steps(provider, steps, lang, active_skill=active_skill)
+        quotes.append(q)
+        return q
+
+    async def confirm(spec, turn, handle, **_kw):
+        return "start"
+
+    provider._price_one = pricer
+    provider._models_for = models_for
+    provider._quote_steps = quote_steps
+    provider._confirm_plan = confirm
+    provider._mcp_call_tool = mcp.__get__(provider, LocalLlmProvider)
+    await provider._dispatch_tools(
+        [{
+            "id": "t-gen",
+            "function": {
+                "name": "generate_image",
+                "arguments": _json.dumps({"skill": skill, "prompt": "frame", "count": count}),
+            },
+        }],
+        session=None, turn=turn, emit=emit, handle=TurnHandle(),
+        messages=[], done=[], lang="zh", skill_cache={},
+        loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+        gate=_PlanGate(turn.chat_id), usage=None, llm_model="m",
+    )
+    return calls, quotes, notices
+
+
+async def test_other_user_ratio_skill_stays_one_call_on_a_single_image_round():
+    """A USER_RATIOS skill with no multi quote still dispatches one call, same size as apply_generate."""
+    sid = "banner-design-director"
+    expected = apply_generate({"skill": sid, "prompt": "frame", "count": 1}, sid)
+    calls, quotes, _notices = await _dispatch_one(sid, 1, "c-banner-one")
+    assert len(calls) == 1
+    assert calls[0]["count"] == expected["count"] == 1
+    assert (calls[0]["width"], calls[0]["height"], calls[0]["ratio"]) == (
+        expected["width"], expected["height"], expected["ratio"],
+    )
+    assert not quotes or quotes[0] is None or quotes[0].units == 1
+
+
+async def test_no_quote_and_confirmed_one_match_a_single_call():
+    """No confirmed quote, and a quote confirmed at 1, both stay one count=1 call."""
+    sid = "yingzao"
+    expected = apply_generate({"skill": sid, "prompt": "frame", "count": 5}, sid)
+    calls, quotes, _notices = await _dispatch_one(sid, 5, "c-yingzao-none")
+    assert len(calls) == 1
+    assert calls[0]["count"] == 1
+    assert (calls[0]["width"], calls[0]["height"]) == (expected["width"], expected["height"])
+    assert not quotes or quotes[0] is None or quotes[0].units == 1
+
+    from ComfyArt.api.bot_turns import ACTIVE_TURNS
+    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
+
+    chat = "c-yingzao-one"
+    ACTIVE_TURNS[chat] = type("S", (), {"blocks": [{
+        "type": "tool_use", "id": "q1", "name": "quote_plan",
+        "input": {"steps": [{"tool": "generate_image", "arguments": {"count": 1, "skill": sid}}]},
+    }, {
+        "type": "tool_result", "id": "q1", "name": "quote_plan", "status": "ok",
+        "text": '{"ok": true, "start": true}',
+    }]})()
+    token = BOT_CHAT_ID.set(chat)
+    try:
+        confirmed_calls, confirmed_quotes, _ = await _dispatch_one(sid, 5, chat)
+    finally:
+        BOT_CHAT_ID.reset(token)
+        ACTIVE_TURNS.pop(chat, None)
+    assert len(confirmed_calls) == 1
+    assert confirmed_calls[0]["count"] == 1
+    assert (confirmed_calls[0]["width"], confirmed_calls[0]["height"]) == (
+        expected["width"], expected["height"],
+    )
+    assert not confirmed_quotes or confirmed_quotes[0] is None or confirmed_quotes[0].units == 1
+
+
 def test_other_skill_keeps_the_global_unit_cap():
     assert pq.units_of("generate_image", {"skill": "banner-design-director", "count": 5}) == 4
     assert pq.units_of("generate_image", {"skill": SID, "count": 5}) == 5

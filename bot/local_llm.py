@@ -2405,7 +2405,7 @@ class LocalLlmProvider(AgentProvider):
             if _tool_base(tool) == "generate_image":
                 try:
                     from .skill_output import apply_generate, confirmed_quote_image_count, resolve
-                    from .plan_quote import count_cap_reply, _CRT_COUNT_TABLE_CEILING
+                    from .plan_quote import count_cap_reply, _count_table_ceiling
                     from .ref_orientation import ref_image_bytes
                     _ut = getattr(turn, "user_text", "") or ""
                     prepared = apply_generate(
@@ -2414,21 +2414,23 @@ class LocalLlmProvider(AgentProvider):
                         ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
                         confirmed_images=confirmed_quote_image_count())
-                    # #1135: crt-interface's row is images=1, but the quote_plan
-                    # count is the delivery count. Do not squash 3 or 5 to 1.
-                    # Each later generate_image stays count=1. No count means 1.
-                    if resolve(prepared.get("skill") or raw_args.get("skill") or "") == "crt-interface":
-                        if "count" in raw_args and raw_args.get("count") not in (None, ""):
-                            try:
-                                asked = max(1, int(raw_args["count"]))
-                            except (TypeError, ValueError):
-                                asked = 1
-                            reply_lang = getattr(turn, "lang", None) or "zh"
-                            reply = count_cap_reply("crt-interface", asked, reply_lang)
-                            if reply:
-                                asked = _CRT_COUNT_TABLE_CEILING
-                                new["cap_reply"] = reply
-                            prepared["count"] = asked
+                    # A COUNT_TABLE in the skill text is the delivery-count constraint.
+                    # Keep that count on the quote (capped at the table max). Each
+                    # later generate_image stays count=1. Skills with no table are
+                    # left as apply_generate wrote them.
+                    sid = resolve(prepared.get("skill") or raw_args.get("skill") or "")
+                    ceiling = _count_table_ceiling(sid)
+                    if ceiling is not None and "count" in raw_args and raw_args.get("count") not in (None, ""):
+                        try:
+                            asked = max(1, int(raw_args["count"]))
+                        except (TypeError, ValueError):
+                            asked = 1
+                        reply_lang = getattr(turn, "lang", None) or "zh"
+                        reply = count_cap_reply(sid, asked, reply_lang)
+                        if reply:
+                            asked = ceiling
+                            new["cap_reply"] = reply
+                        prepared["count"] = asked
                 except Exception:
                     _log.warning("[ComfyArt/local-llm] quote step prep failed; pricing as written", exc_info=True)
                     prepared = dict(raw_args)
@@ -2679,13 +2681,13 @@ class LocalLlmProvider(AgentProvider):
                 it["refuse"] = refuse
         # #994: explicit unsupported user ratio is an ordinary visible tool
         # refusal BEFORE any budget quote/approval, never a silently typed call.
-        from .skill_output import RATIO_REFUSAL_994, expand_crt_generate_calls
+        from .skill_output import RATIO_REFUSAL_994, split_confirmed_generate_calls
         for it in parsed:
             if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
-        # #1135: one model generate_image(count=N) for crt-interface becomes N
-        # calls of count=1, capped at the COUNT_TABLE maximum, before the quote.
-        parsed = expand_crt_generate_calls(parsed, lang)
+        # Shared path: a generate_image(count>1) with a known delivery count
+        # becomes that many count=1 calls before the quote is priced.
+        parsed = split_confirmed_generate_calls(parsed, lang)
         quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
         paid = [it for it in parsed if it["name"] in PAID_TOOLS and not it.get("refuse") and not it.get("skip")]
         chunks: list[Optional[list]] = [None] * len(parsed)

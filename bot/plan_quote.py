@@ -234,29 +234,60 @@ def feature_of_step(tool: str, args: dict) -> str:
     return _tool_features().get(tool, "")
 
 
-# Global per-generate_image billing cap. crt-interface may raise it only up to
-# the max option in its COUNT_TABLE. No other skill uses that exception.
+# Global per-generate_image billing cap. A skill raises it only by declaring
+# a COUNT_TABLE in its instructions; the ceiling is that table's largest option.
 _GLOBAL_IMAGE_UNIT_CAP = 4
-_CRT_COUNT_TABLE_CEILING = 5  # max option in crt-interface COUNT_TABLE (1 / 3 / 5)
+_COUNT_TABLE_CACHE: dict[str, int | None] = {}
 
 
 def _count_table_ceiling(skill: object) -> int | None:
-    """Max billable frame count for a skill that declares a COUNT_TABLE.
+    """Largest COUNT_TABLE option for this skill, or None when it has no such table.
 
-    None means the global cap of 4. Only crt-interface has that table.
+    None keeps the global cap of 4. The table is read from the skill text, not
+    from a skill-id branch.
     """
+    import re
+    from pathlib import Path
+
     from .skill_output import resolve
-    if resolve(str(skill or "")) != "crt-interface":
+    sid = resolve(str(skill or "")) or ""
+    if not sid:
         return None
-    return _CRT_COUNT_TABLE_CEILING
+    if sid in _COUNT_TABLE_CACHE:
+        return _COUNT_TABLE_CACHE[sid]
+    ceiling = None
+    try:
+        src = Path(__file__).resolve().parents[1].joinpath("src/skills.ts").read_text(encoding="utf-8")
+        found = re.search(
+            rf"id: '{re.escape(sid)}', name: t\('[^']+'\), instructions: '((?:\\'|[^'])*)'",
+            src,
+        )
+        if found:
+            instr = found.group(1).replace("\\n", "\n")
+            block = re.search(r"COUNT_TABLE\n(.*?)\nEND_COUNT_TABLE", instr, re.S)
+            nums = []
+            if block:
+                for line in block.group(1).splitlines():
+                    if "|" not in line:
+                        continue
+                    role, value = [part.strip() for part in line.split("|", 1)]
+                    if not role.startswith("option"):
+                        continue
+                    hit = re.match(r"(\d+)", value)
+                    if hit:
+                        nums.append(int(hit.group(1)))
+            ceiling = max(nums) if nums else None
+    except Exception:
+        ceiling = None
+    _COUNT_TABLE_CACHE[sid] = ceiling
+    return ceiling
 
 
 def units_of(tool: str, args: dict) -> int:
     """generate_image count is N runs (the page clamps it to 1..4). Everything else is one run.
 
-    crt-interface only: when the confirmed count N is above 4 and at most the
-    COUNT_TABLE ceiling, the cap for that quote rises to N. A count above the
-    ceiling is not billable (0) so it is never quoted above that ceiling.
+    A skill that declares a COUNT_TABLE may bill N above 4, up to that table's
+    largest option. Every other skill keeps the global cap of 4.
     """
     if tool != "generate_image":
         return 1

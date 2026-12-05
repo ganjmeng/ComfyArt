@@ -1856,14 +1856,16 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
     return hint
 
 
-def expand_crt_generate_calls(items: list, lang: str = "zh") -> list:
-    """Split one crt-interface generate_image(count=N) into N calls of count=1.
+def split_confirmed_generate_calls(items: list, lang: str = "zh") -> list:
+    """Split generate_image(count>1) into N calls of count=1.
 
-    N is the model's count, capped at the COUNT_TABLE maximum. A count above
-    that maximum is still only that many calls, and the first call carries the
-    plain reply that says so. Other skills are unchanged.
+    N is a confirmed quote count when this turn has one, otherwise the model's
+    count only when the skill text declares a COUNT_TABLE. Either way N is
+    capped at that table's largest option. The ratio already resolved on the
+    call is kept. A skill with no confirmed multi-count and no COUNT_TABLE is
+    returned unchanged.
     """
-    from .plan_quote import count_cap_reply, _CRT_COUNT_TABLE_CEILING
+    from .plan_quote import count_cap_reply, _count_table_ceiling
     out: list = []
     for it in items or []:
         if not isinstance(it, dict) or it.get("name") != "generate_image":
@@ -1872,9 +1874,6 @@ def expand_crt_generate_calls(items: list, lang: str = "zh") -> list:
         args = dict(it.get("args") or {})
         model_args = it.get("model_args") if isinstance(it.get("model_args"), dict) else {}
         sid = resolve(args.get("skill") or model_args.get("skill") or "")
-        if sid != "crt-interface":
-            out.append(it)
-            continue
         raw_count = model_args.get("count")
         if raw_count is None:
             raw_count = args.get("count") or 1
@@ -1882,11 +1881,24 @@ def expand_crt_generate_calls(items: list, lang: str = "zh") -> list:
             asked = max(1, int(raw_count))
         except (TypeError, ValueError):
             asked = 1
-        delivered = min(asked, _CRT_COUNT_TABLE_CEILING)
-        reply = count_cap_reply(sid, asked, lang)
+        if asked <= 1 or not sid:
+            out.append(it)
+            continue
+        confirmed = confirmed_quote_image_count()
+        ceiling = _count_table_ceiling(sid)
+        if confirmed is not None and confirmed > 0:
+            delivered = confirmed
+            if ceiling is not None:
+                delivered = min(delivered, ceiling)
+        elif ceiling is not None:
+            delivered = min(asked, ceiling)
+        else:
+            out.append(it)
+            continue
+        reply = count_cap_reply(sid, asked, lang) if ceiling is not None else None
         base_id = str(it.get("id") or "gen")
         prompt = str(args.get("prompt") or "")
-        for i in range(delivered):
+        for i in range(max(1, delivered)):
             frame_args = dict(args)
             frame_args["skill"] = sid
             frame_args["count"] = 1
