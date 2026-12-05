@@ -886,12 +886,18 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             "dimension": stop.dimension, "compressions": ctx.compressions, "paid_calls": ctx.paid_calls,
             "skill_autofills": ctx.skill_autofills, "self_check": check.to_dict(), "status": status,
         }
+        from .llm_call_guard import summarize_accounts
+        record.update(summarize_accounts(getattr(provider, "llm_call_accounts", None)))
         _log.info("[ComfyArt/agent] %s", json.dumps(record, ensure_ascii=False))
         if ctx.store:
             ctx.store.add_run_log(run_id=ctx.run_id, record=record, owner_id=ctx.owner_id,
                                   workspace_id=ctx.workspace_id, project_id=ctx.project_id)
+            llm_amount = float(record.get("llm_cost_usd") or 0) + float(record.get("llm_worst_case_usd") or 0)
+            llm_reason = f"turn {stop.code} (tokens of this turn)"
+            if record.get("llm_unknown_calls"):
+                llm_reason += "；未知、可能已计费"
             ctx.usage_event(kind="llm_tokens", tokens=ctx.budget.used.tokens - first_tokens,
-                            reason=f"turn {stop.code} (tokens of this turn)")
+                            amount_usd=round(llm_amount, 6), reason=llm_reason)
             ctx.store.release_lease(ctx.run_id, ctx.lease_owner)
         await emit(BotEvent(t="run_stop", input=card))
         if ctx.mode == "unattended":  # nobody is watching: every stop reason notifies
@@ -965,13 +971,15 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     # #413: only the call right after a successful memory add asks for low reasoning
                     boost = reasoning_boost.reasoning_params(base, model) if reason_next else {}
                     reason_next = False
+                    from .llm_call_guard import AttemptBudget, LlmOutputTruncated
+                    attempts = AttemptBudget()
                     try:
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", {**body, **boost}, emit, handle, model=model, window=window,
                             refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
-                                                            policy["keep_screenshots"]))
+                                                            policy["keep_screenshots"]), attempts=attempts)
                     except LlmHttpError as e:
-                        if not boost or e.status != 400:
+                        if not boost or e.status != 400 or not attempts.allow():
                             raise
                         if is_context_overflow(e):
                             # #493 B1: overflow again after the one resend; never a "no boost" retry.
@@ -980,7 +988,11 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", body, emit, handle, model=model, window=window,
                             refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
-                                                            policy["keep_screenshots"]))
+                                                            policy["keep_screenshots"]), attempts=attempts)
+            except LlmOutputTruncated as e:
+                from .llm_call_guard import truncated_text
+                return await finish(Stop(StopReason.ERROR, "output_truncated", step=ctx.budget.used.steps,
+                                         detail=truncated_text(ctx.lang)), extra_error=truncated_text(ctx.lang))
             except (asyncio.TimeoutError, LlmHttpError) as e:
                 if handle.stop_requested:
                     return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps))
@@ -1003,15 +1015,23 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 thought.group(1) or thought.group(2) or "" if thought else "")
             content = _THINK_RE.sub("", content).strip()
             tool_calls = message.get("tool_calls") or []
-            # Tokens: output + reasoning (+ provider-reported reasoning tokens when larger).
-            out_tokens = text_tokens(content) + text_tokens(reasoning) + sum(
-                text_tokens(str((tc.get("function") or {}).get("arguments") or "")) for tc in tool_calls)
-            rep = ((data.get("usage") or {}).get("completion_tokens_details") or {}).get("reasoning_tokens")
-            if isinstance(rep, int) and rep > text_tokens(reasoning):
-                out_tokens += rep - text_tokens(reasoning)
-            ctx.budget.charge_request(usage=data.get("usage"), output_tokens=out_tokens,
-                                      request_tokens=messages_tokens(request_messages, policy["image_tokens"])
-                                      if request_messages else 0)
+            raw_usage = data.get("usage") if isinstance(data.get("usage"), dict) else None
+            supplier_prompt = raw_usage.get("prompt_tokens") if raw_usage else None
+            supplier_completion = raw_usage.get("completion_tokens") if raw_usage else None
+            if type(supplier_completion) is int:
+                # completion_tokens already includes reasoning. Do not add a second estimate.
+                out_tokens = supplier_completion
+            else:
+                out_tokens = text_tokens(content) + text_tokens(reasoning) + sum(
+                    text_tokens(str((tc.get("function") or {}).get("arguments") or "")) for tc in tool_calls)
+                rep = (raw_usage or {}).get("completion_tokens_details") if raw_usage else None
+                rep = rep.get("reasoning_tokens") if isinstance(rep, dict) else None
+                if isinstance(rep, int) and rep > text_tokens(reasoning):
+                    out_tokens += rep - text_tokens(reasoning)
+            billed_input = supplier_prompt if type(supplier_prompt) is int else (
+                messages_tokens(request_messages, policy["image_tokens"]) if request_messages else 0)
+            ctx.budget.charge_request(usage=raw_usage, output_tokens=out_tokens,
+                                      request_tokens=billed_input)
             if reasoning.strip():
                 await emit(BotEvent(t="thinking", text=reasoning.strip()))
             if content:
