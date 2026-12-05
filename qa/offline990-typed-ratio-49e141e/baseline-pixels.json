@@ -1,0 +1,57 @@
+{
+  "revision": "4037eff3a5c6228a5832c6358c4e37e865ebb8c0",
+  "existing_test": "passed despite downscaled pixels",
+  "expected_original_pixels": [
+    1638,
+    2048
+  ],
+  "actual_normalized": {
+    "skill": "logo-abstract",
+    "prompt": "A local ratio test design",
+    "refs": [
+      "loose:0"
+    ],
+    "width": 819,
+    "height": 1024,
+    "ratio": "4:5",
+    "_user_ratio": "4:5",
+    "_strict_user_ratio_994": "4:5",
+    "count": 1,
+    "size_lock": true,
+    "size_lock_mode": "ratio"
+  },
+  "provider_posts": [
+    [
+      "openai/gpt-image-2.6-flare/edit",
+      {
+        "images": [
+          "http://127.0.0.1:45343/cdn/upload-1.png"
+        ],
+        "aspect_ratio": "4:5",
+        "resolution": "1k",
+        "prompt": "A local ratio test design"
+      }
+    ]
+  ],
+  "canvas_delivery": {
+    "status": "done",
+    "results": [
+      {
+        "id": "shape:8wqM7B_zaiGoJN1wnqR6J",
+        "status": "done",
+        "placed": true,
+        "generation_succeeded": true,
+        "delivered": 1,
+        "urls": [
+          "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+        ],
+        "shapes": [
+          "shape:6Pv0Uqx9hwHAsWeNMsjYU"
+        ],
+        "job_id": "shape:8wqM7B_zaiGoJN1wnqR6J",
+        "prompt": "A local ratio test design",
+        "shape_id": "shape:6Pv0Uqx9hwHAsWeNMsjYU"
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "revision": "49e141ea11e732528092968bf294825ed3bb3221",
+  "case": "logo-abstract-4:5-lower-pixels",
+  "expected_canvas_pixels": [
+    1638,
+    2048
+  ],
+  "actual_delivered_pixels": [
+    819,
+    1024
+  ],
+  "actual_visible_size": "819 × 1024",
+  "provider_posts": [
+    [
+      "openai/gpt-image-2.6-flare/edit",
+      {
+        "images": [
+          "http://127.0.0.1:46539/cdn/upload-1.png"
+        ],
+        "aspect_ratio": "4:5",
+        "resolution": "1k",
+        "prompt": "A local ratio test design"
+      }
+    ]
+  ],
+  "canvas_delivery": {
+    "id": "shape:wNss84XoQjhsuUYJg8iJR",
+    "status": "done",
+    "placed": true,
+    "generation_succeeded": true,
+    "delivered": 1,
+    "urls": [
+      "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+    ],
+    "shapes": [
+      "shape:kojFPmmH0m1iPPDuOo8HI"
+    ],
+    "job_id": "shape:wNss84XoQjhsuUYJg8iJR",
+    "prompt": "A local ratio test design",
+    "shape_id": "shape:kojFPmmH0m1iPPDuOo8HI"
+  },
+  "normalized_args": {
+    "skill": "logo-abstract",
+    "prompt": "A local ratio test design",
+    "refs": [
+      "loose:0"
+    ],
+    "width": 819,
+    "height": 1024,
+    "ratio": "4:5",
+    "_user_ratio": "4:5",
+    "_strict_user_ratio_994": "4:5",
+    "count": 1,
+    "size_lock": true,
+    "size_lock_mode": "ratio"
+  }
+}
