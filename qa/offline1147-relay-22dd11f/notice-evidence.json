@@ -1,0 +1,7 @@
+{
+  "runtime": "Chromium and local simulated provider",
+  "supplier_posts": 1,
+  "browser_replies_intentionally_dropped": 1,
+  "notice": "Image generation and billing are unconfirmed. Check the canvas and task history first. Details: the ComfyArt page did not finish 'generate_image' within 2s; it may still complete — check get_canvas before retrying",
+  "actual_usd": 0
+}

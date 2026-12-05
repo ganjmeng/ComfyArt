@@ -1,0 +1,15 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0 -- /tmp/routing1147/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp
+plugins: xdist-3.8.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... 4 tests collected
+collected 4 items
+
+../../comfyart_acp_paid_http_repro.py::test_direct_acp_paid_mcp_route[hermes-auto_unknown_retry] PASSED [ 25%]
+../../comfyart_acp_paid_http_repro.py::test_direct_acp_paid_mcp_route[hermes-ask_cancel] PASSED [ 50%]
+../../comfyart_acp_paid_http_repro.py::test_direct_acp_paid_mcp_route[deepseek-harness-auto_unknown_retry] PASSED [ 75%]
+../../comfyart_acp_paid_http_repro.py::test_direct_acp_paid_mcp_route[deepseek-harness-ask_cancel] PASSED [100%]
+
+============================== 4 passed in 1.08s ===============================

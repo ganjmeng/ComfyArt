@@ -1,0 +1,67 @@
+{
+  "revision": "cd36e53fce03d1b9935cd5204b9f9662d65a3277",
+  "base_revision": "ff54be5d471e2f00bf99443a50da1a7725b32254",
+  "test": "test_studio_mock_downloads_each_submitted_geometry",
+  "runtime": "synthetic requests to the same loopback WaveSpeed server used by the Studio browser tests",
+  "real_supplier_cost_usd": 0,
+  "observed_before_fix": {
+    "requested": "3:4, 2k",
+    "expected_pixels": [
+      1536,
+      2048
+    ],
+    "actual_pixels": [
+      1024,
+      1024
+    ]
+  },
+  "post_order": [
+    {
+      "model": "wavespeed-ai/qwen-image-2.0/edit",
+      "body": {
+        "size": "960*720"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "body": {
+        "aspect_ratio": "3:4",
+        "resolution": "2k"
+      }
+    }
+  ],
+  "reverse_download_order": [
+    {
+      "task": "task2",
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "pixels": [
+        1536,
+        2048
+      ],
+      "echoed_request": {
+        "width": null,
+        "height": null,
+        "ratio": "3:4",
+        "count": null,
+        "model": "openai/gpt-image-2.6-flare/text-to-image"
+      },
+      "file": "fixture-task2.png"
+    },
+    {
+      "task": "task1",
+      "model": "wavespeed-ai/qwen-image-2.0/edit",
+      "pixels": [
+        960,
+        720
+      ],
+      "echoed_request": {
+        "width": 960,
+        "height": 720,
+        "ratio": "4:3",
+        "count": null,
+        "model": "wavespeed-ai/qwen-image-2.0/edit"
+      },
+      "file": "fixture-task1.png"
+    }
+  ]
+}
