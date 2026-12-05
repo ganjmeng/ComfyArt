@@ -2028,7 +2028,16 @@ async def _prepare(session: aiohttp.ClientSession, model: str, inputs: dict) -> 
     return inputs
 
 
+def _approved_image_model_error() -> WaveSpeedError:
+    return WaveSpeedError("The approved image model changed or is unavailable.", 409,
+                          kind="approved_model_changed", charged=0.0)
+
+
 async def submit(inputs: dict) -> str:
+    approved = inputs.get("approved_model")
+    if approved and (inputs.get("feature") not in ("text_to_image", "image_edit")
+                     or inputs.get("paste") is not None or isinstance(inputs.get("scenes"), list)):
+        raise _approved_image_model_error()
     if inputs.get("feature") == "move_object":
         return await _submit_move(inputs)
     if inputs.get("paste") is not None:
@@ -2044,17 +2053,34 @@ async def submit(inputs: dict) -> str:
         raise WaveSpeedError(err["message"], 400, kind=err["kind"])
     inputs = routed
     feature = feature_of(str(inputs.get("feature") or ""))
-    if inputs.get("custom"):
-        model = custom_model(inputs.get("model"), await catalog())
-        model_choice = None
-    else:
-        model, model_choice = resolve_model_choice(feature, inputs)
+    try:
+        if inputs.get("custom"):
+            model = custom_model(inputs.get("model"), await catalog())
+            model_choice = None
+        else:
+            model, model_choice = resolve_model_choice(feature, inputs)
+    except WaveSpeedError:
+        if approved:
+            raise _approved_image_model_error() from None
+        raise
+    if approved and (feature not in ("text_to_image", "image_edit") or model != approved):
+        raise _approved_image_model_error()
     _check_limits()
-    meta = (await catalog()).get(model)
-    validate_user_ratio(_schema(meta), inputs, model)
-    if meta and needs_voice_sample(model, feature, _schema(meta), inputs):
+    try:
+        meta = (await catalog()).get(model)
+    except WaveSpeedError:
+        if approved:
+            raise _approved_image_model_error() from None
+        raise
+    schema = _schema(meta)
+    if approved:
+        properties = schema.get("properties") if isinstance(schema, dict) else None
+        if not isinstance(properties, dict) or not properties:
+            raise _approved_image_model_error()
+    validate_user_ratio(schema, inputs, model)
+    if meta and needs_voice_sample(model, feature, schema, inputs):
         raise WaveSpeedError(VOICE_SAMPLE_MISSING, 400)
-    lora_payload(_schema(meta).get("properties") or {}, inputs)  # #202: bad URL / unsupported model fails before any quote
+    lora_payload(schema.get("properties") or {}, inputs)  # #202: bad URL / unsupported model fails before any quote
     if feature == "segment" or model == SAM3_MODEL:
         inputs = await seg_prompts(inputs)
     if not inputs.get("confirmed"):
@@ -2084,7 +2110,9 @@ async def submit(inputs: dict) -> str:
         inputs["prompt"] = final
         inputs.pop("ref_hints", None)
     async with aiohttp.ClientSession(headers=_headers()) as session:
-        payload = await build_payload(session, _schema(meta), await _prepare(session, model, inputs), model)
+        payload = await build_payload(session, schema, await _prepare(session, model, inputs), model)
+        if approved and not payload:
+            raise _approved_image_model_error()
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:
@@ -2125,6 +2153,12 @@ async def submit(inputs: dict) -> str:
         from .skill_size import RATIO_MODE, is_sunburst
         tier_only = "size" not in payload
         if inputs.get("size_lock_mode") == RATIO_MODE and (is_sunburst(model) or tier_only):
+            _jobs[task]["size_mode"] = RATIO_MODE
+        # Same ratio-mode fit when the schema itself is a resolution tier with no
+        # width, height, or size field and the job already has lock pixels.
+        # Decided from those fields only. Does not read a model name.
+        from .skill_size import schema_is_tier_only
+        if schema_is_tier_only(_schema(meta)) and _jobs[task].get("expect_pixels"):
             _jobs[task]["size_mode"] = RATIO_MODE
     log.info("WaveSpeed task %s submitted (%s)", task, model)
     await _record_submit_usage(task, model, feature, inputs)  # #498 Usage ledger (submit quote)
@@ -2744,10 +2778,13 @@ def _backoff(task: str, job: dict, now: float, reason: str) -> dict:
     return _history(task, "processing", [], {})
 
 
+def _ref_path(ref: dict) -> str:
+    return os.path.join(os.path.abspath(folder_paths.get_output_directory()), str(ref.get("subfolder") or ""), str(ref.get("filename") or ""))
+
+
 def _ref_bytes(ref: dict) -> bytes:
-    path = os.path.join(os.path.abspath(folder_paths.get_output_directory()), str(ref.get("subfolder") or ""), str(ref.get("filename") or ""))
     try:
-        return _read(path)
+        return _read(_ref_path(ref))
     except OSError:
         return b""
 
@@ -2756,7 +2793,8 @@ def _audit_locked_files(job: dict, refs: list) -> dict | None:
     """After the provider file is on disk, compare its pixels with the locked size.
 
     None means this job did not lock a size. A mismatch or unreadable file is a
-    failure dict. The file is not resized and the task is not submitted again.
+    failure dict. Ratio mode rewrites a passing file to the lock. Anything else
+    is left as returned and is not submitted again.
     """
     if not job.get("size_lock"):
         return None
@@ -2771,13 +2809,27 @@ def _audit_locked_files(job: dict, refs: list) -> dict | None:
     requested = (int(expect[0]), int(expect[1]))
     mode = str(job.get("size_mode") or "")
     measured = None
+    failure = None
     for ref in refs:
-        audit = audit_file(_ref_bytes(ref) if isinstance(ref, dict) else b"", requested, mode)
-        if isinstance(ref, dict) and audit.get("provider_output"):
+        path = _ref_path(ref) if isinstance(ref, dict) else ""
+        ext = os.path.splitext(path)[1].lower()
+        save_format = {".jpg": "JPEG", ".jpeg": "JPEG", ".webp": "WEBP"}.get(ext, "PNG")
+        audit = audit_file(_ref_bytes(ref) if isinstance(ref, dict) else b"", requested, mode, save_format=save_format)
+        fitted = audit.pop("fitted", None)
+        if fitted and isinstance(ref, dict):
+            _write(path, fitted)
+            final, raw = audit.get("delivered") or {}, audit.get("provider_output") or {}
+            ref["metadata"] = {
+                "width": final.get("width"), "height": final.get("height"),
+                "raw_width": raw.get("width"), "raw_height": raw.get("height"),
+            }
+        elif isinstance(ref, dict) and audit.get("provider_output"):
             ref["metadata"] = {"width": audit["provider_output"]["width"], "height": audit["provider_output"]["height"]}
-        if not audit["match"]:
-            return audit
+        if not audit["match"] and (failure is None or (not failure.get("notice") and audit.get("notice"))):
+            failure = audit
         measured = audit
+    if failure is not None:
+        return failure
     if measured is None:
         return {"match": False, "requested": {"width": requested[0], "height": requested[1]},
                 "provider_output": None, "delivered": None, "read_error": True, "error": size_reject(requested, None),
@@ -2825,7 +2877,8 @@ async def _poll_once(task: str, job: dict, now: float) -> dict:
         failed = completed_noise_failure(task, job, [_ref_bytes(ref) for ref in refs])
         if failed is not None:
             return failed
-    # #707: the saved file's pixels are checked against the lock. No stretch, crop, or second submit.
+    # #707: the saved file's pixels are checked against the lock. Ratio mode fits a
+    # passing file onto the lock inside that check. A failed check is not a second submit.
     # P1 hotfix (#911): the job completed, so it was charged. A failed size check never drops the
     # image: it is delivered as returned, logged, and carries a zh/en size_notice for the user.
     audit = _audit_locked_files(job, refs)

@@ -50,6 +50,7 @@ export function lockedFileError(want: { width: number; height: number }, got: { 
  *  Integer cross-multiplication keeps exactly 1% on the accepted side. */
 export function ratioLockOk(want: { width: number; height: number }, got: { width: number; height: number } | null): boolean {
   if (!got || !(got.width > 0) || !(got.height > 0) || !(want.width > 0) || !(want.height > 0)) return false
+  if (got.width < want.width || got.height < want.height) return false
   const diff = Math.abs(got.width * want.height - want.width * got.height)
   const base = want.width * got.height
   if (diff * 100 > base) return false
