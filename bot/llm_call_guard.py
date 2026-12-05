@@ -66,10 +66,17 @@ class LlmCallAborted(TimeoutError):
 
 
 class LlmOutputTruncated(Exception):
-    """finish_reason=length. Not retried. The message says how to repair the step."""
+    """Output was cut off. Not retried.
 
-    def __init__(self, account: dict) -> None:
+    That is ``finish_reason=length``, or tool-call arguments that are not JSON.
+    ``response`` is the supplier payload when there is one, so the caller can
+    store a short marker instead of the broken arguments. The message says how
+    to repair the step.
+    """
+
+    def __init__(self, account: dict, response: Any = None) -> None:
         self.account = account
+        self.response = response
         super().__init__(truncated_text("zh"))
 
 
@@ -149,6 +156,59 @@ def output_truncated(data: Any) -> bool:
     return choices[0].get("finish_reason") == "length"
 
 
+# Stored in place of tool arguments that are not JSON. Valid JSON, so a later
+# parse does not look truncated again, and short, so the blob is not replayed.
+TRUNCATED_TOOL_ARGUMENTS = '{"truncated":true}'
+
+
+def json_arguments_unparseable(raw: Any) -> bool:
+    """True when tool arguments were sent as text that is not JSON.
+
+    A missing or blank value is not truncation: callers already treat that as
+    ``{}``. A dict was already parsed by the provider.
+    """
+    if isinstance(raw, dict) or raw is None or not isinstance(raw, str):
+        return False
+    if not raw.strip():
+        return False
+    try:
+        json.loads(raw)
+    except ValueError:
+        return True
+    return False
+
+
+def _choice_message(data: Any) -> dict:
+    if not isinstance(data, dict):
+        return {}
+    if isinstance(data.get("tool_calls"), list):
+        return data
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        return {}
+    message = choices[0].get("message")
+    return message if isinstance(message, dict) else {}
+
+
+def response_tool_args_unparseable(data: Any) -> bool:
+    """True when any tool call in this supplier payload has non-JSON arguments."""
+    message = _choice_message(data)
+    calls = message.get("tool_calls") if isinstance(message, dict) else None
+    if not isinstance(calls, list):
+        return False
+    for call in calls:
+        if not isinstance(call, dict):
+            continue
+        function = call.get("function")
+        if isinstance(function, dict) and "arguments" in function:
+            raw = function.get("arguments")
+        else:
+            raw = call.get("arguments")
+        if json_arguments_unparseable(raw):
+            return True
+    return False
+
+
 def _as_int(value: Any) -> Optional[int]:
     if isinstance(value, bool) or not isinstance(value, int):
         return None
@@ -161,10 +221,44 @@ def _as_float(value: Any) -> Optional[float]:
     return float(value)
 
 
-def worst_case_usd(max_tokens: int) -> float:
-    """Output-only ceiling at the published flash output rate. Never zero for a positive cap."""
-    tokens = max(0, int(max_tokens))
-    return round(tokens * FLASH_OUTPUT_USD_PER_MILLION / 1_000_000, 6)
+def _observed_overrun_factor(extra_completion: Optional[int] = None, extra_cap: Optional[int] = None) -> float:
+    """Largest completion/max_tokens ratio seen when completion exceeded the request.
+
+    1 until an overrun is recorded. The ratio comes from the ledger (and from
+    the call being priced, which is not stored yet). No fixed multiplier.
+    """
+    factor = 1.0
+    for row in calls():
+        if not isinstance(row, dict):
+            continue
+        cap = _as_int(row.get("max_tokens"))
+        completion = _as_int(row.get("completion_tokens"))
+        if cap and completion and cap > 0 and completion > cap:
+            factor = max(factor, completion / cap)
+    if extra_cap and extra_completion and extra_cap > 0 and extra_completion > extra_cap:
+        factor = max(factor, extra_completion / extra_cap)
+    return factor
+
+
+def worst_case_usd(max_tokens: int, prompt_tokens: int = 0, *, completion_tokens: Optional[int] = None) -> float:
+    """Prompt-token cost plus output-at-cap cost times the observed overrun factor.
+
+    The factor is 1 until a completion comes back above the requested cap.
+    The provider is not assumed to stop at ``max_tokens``: a completion that
+    already exceeded the request becomes the output base, and the same ratio
+    scales it. Never zero for a positive cap.
+    """
+    cap = max(0, int(max_tokens))
+    prompt = max(0, int(prompt_tokens or 0))
+    completion = completion_tokens if isinstance(completion_tokens, int) and not isinstance(completion_tokens, bool) else None
+    factor = _observed_overrun_factor(completion, cap)
+    output_tokens = cap * factor
+    if completion is not None and completion > cap:
+        output_tokens = max(output_tokens, completion * factor)
+    return round(
+        (prompt * FLASH_INPUT_USD_PER_MILLION + output_tokens * FLASH_OUTPUT_USD_PER_MILLION) / 1_000_000,
+        6,
+    )
 
 
 def _rate_card_usd(prompt: Optional[int], completion: Optional[int]) -> float:
@@ -328,6 +422,13 @@ def record_response(url: str, body: Any, data: Any) -> dict:
     if cost is None:
         cost = _rate_card_usd(parsed["prompt_tokens"], parsed["completion_tokens"])
         source = "rate_card"
+    completion = parsed["completion_tokens"]
+    prompt = parsed["prompt_tokens"] if isinstance(parsed["prompt_tokens"], int) else 0
+    if isinstance(completion, int) and not isinstance(completion, bool) and completion > cap:
+        _log.warning(
+            "[ComfyArt/llm] completion_tokens %s exceeded requested max_tokens %s; "
+            "booking the returned amount",
+            completion, cap)
     return _append({
         "model": _model_of(body),
         "host": _host(url),
@@ -339,7 +440,8 @@ def record_response(url: str, body: Any, data: Any) -> dict:
         "reasoning_tokens": parsed["reasoning_tokens"],
         "cost_usd": cost,
         "cost_source": source,
-        "worst_case_usd": worst_case_usd(cap),
+        "worst_case_usd": worst_case_usd(
+            cap, prompt, completion_tokens=completion if isinstance(completion, int) else None),
         "note": "",
         "reason": "ok",
     })

@@ -23,7 +23,9 @@ from .guide import PAID_TOOLS
 from .plan_quote import canon_key
 from . import reasoning_boost
 from .assistant_history import assistant_history_message as _assistant_history_message
+from .assistant_history import close_truncated_tool_results as _close_truncated_tool_results
 from .assistant_history import hide_unanswered_ask_choices as _hide_unanswered_ask_choices
+from .assistant_history import stash_unparseable_tool_turn as _stash_unparseable_tool_turn
 from .run_budget import ui_credits
 from .providers import BotEvent, TurnResult
 from .run_budget import (
@@ -991,6 +993,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                                             policy["keep_screenshots"]), attempts=attempts)
             except LlmOutputTruncated as e:
                 from .llm_call_guard import truncated_text
+                _stash_unparseable_tool_turn(messages, getattr(e, "response", None), ctx.lang)
                 return await finish(Stop(StopReason.ERROR, "output_truncated", step=ctx.budget.used.steps,
                                          detail=truncated_text(ctx.lang)), extra_error=truncated_text(ctx.lang))
             except (asyncio.TimeoutError, LlmHttpError) as e:
@@ -1015,6 +1018,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 thought.group(1) or thought.group(2) or "" if thought else "")
             content = _THINK_RE.sub("", content).strip()
             tool_calls = message.get("tool_calls") or []
+            if tool_calls and _stash_unparseable_tool_turn(messages, data, ctx.lang):
+                from .llm_call_guard import truncated_text
+                return await finish(Stop(StopReason.ERROR, "output_truncated", step=ctx.budget.used.steps,
+                                         detail=truncated_text(ctx.lang)), extra_error=truncated_text(ctx.lang))
             raw_usage = data.get("usage") if isinstance(data.get("usage"), dict) else None
             supplier_prompt = raw_usage.get("prompt_tokens") if raw_usage else None
             supplier_completion = raw_usage.get("completion_tokens") if raw_usage else None
@@ -1090,6 +1097,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 if stopped.aborted or handle.stop_requested:
                     return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps))
                 if stopped.error:
+                    from .llm_call_guard import truncated_text
+                    if stopped.error == truncated_text(ctx.lang):
+                        _close_truncated_tool_results(messages, ctx.lang)
+                        return await finish(Stop(StopReason.ERROR, "output_truncated",
+                                                 step=ctx.budget.used.steps, detail=stopped.error),
+                                            extra_error=stopped.error)
                     return await finish(Stop(StopReason.ERROR, "tool", step=ctx.budget.used.steps,
                                              detail=stopped.error), extra_error=stopped.error)
                 return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps))

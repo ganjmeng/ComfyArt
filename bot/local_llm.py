@@ -2121,12 +2121,15 @@ class LocalLlmProvider(AgentProvider):
         """POST one step's chat call.
 
         Timeouts, 429 and 5xx retry only while ``attempts`` still has room.
-        ``finish_reason=length`` is never retried. The same budget is shared
-        with overflow and reasoning resends. Tool calls never go through here.
+        ``finish_reason=length`` is never retried. Tool arguments that are not
+        JSON are the same stop: no tool runs, and the turn is not sent again.
+        The same budget is shared with overflow and reasoning resends. Tool
+        calls never go through here.
         """
         from .llm_call_guard import (
-            AttemptBudget, LlmCallAborted, LlmOutputTruncated, output_truncated,
-            prepare_chat_body, record_response, record_unknown,
+            AttemptBudget, LlmCallAborted, LlmOutputTruncated, _max_tokens_of,
+            output_truncated, parse_provider_usage, prepare_chat_body,
+            record_response, record_unknown, response_tool_args_unparseable,
         )
 
         self._refuse_blocked_model_post(handle)
@@ -2181,12 +2184,21 @@ class LocalLlmProvider(AgentProvider):
                 self._note_llm_account(record_unknown(url, body, "disconnect"))
                 raise
             else:
-                if output_truncated(data):
-                    account = self._note_llm_account(record_unknown(url, body, "length"))
+                bad_args = response_tool_args_unparseable(data)
+                if output_truncated(data) or bad_args:
+                    parsed_usage = parse_provider_usage(data)
+                    completion = parsed_usage.get("completion_tokens") if parsed_usage else None
+                    cap = _max_tokens_of(body)
+                    over = isinstance(completion, int) and not isinstance(completion, bool) and completion > cap
+                    if over:
+                        account = self._note_llm_account(record_response(url, body, data))
+                    else:
+                        account = self._note_llm_account(record_unknown(url, body, "length"))
+                    why = "unparseable tool arguments" if bad_args else "finish_reason=length"
                     _log.warning(
-                        "[ComfyArt/local-llm] finish_reason=length request %d/%d; not retrying",
-                        attempts.used, attempts.limit)
-                    raise LlmOutputTruncated(account)
+                        "[ComfyArt/local-llm] %s request %d/%d; not retrying",
+                        why, attempts.used, attempts.limit)
+                    raise LlmOutputTruncated(account, data)
                 self._note_llm_account(record_response(url, body, data))
                 return data
 
@@ -2576,10 +2588,20 @@ class LocalLlmProvider(AgentProvider):
             fn = tool_call.get("function") or {}
             name = str(fn.get("name") or "")
             tc_id = str(tool_call.get("id") or "")
-            raw_args = fn.get("arguments") or "{}"
-            try:
-                args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
-            except ValueError:
+            raw_args = fn.get("arguments") if isinstance(fn, dict) and "arguments" in fn else "{}"
+            if isinstance(raw_args, str) and raw_args.strip():
+                try:
+                    args = json.loads(raw_args)
+                except ValueError:
+                    # Not JSON: same stop as finish_reason=length. Do not run the
+                    # tool and do not rewrite the blob as {} (that became an empty card).
+                    from .assistant_history import close_truncated_tool_results
+                    from .llm_call_guard import truncated_text
+                    close_truncated_tool_results(messages, lang)
+                    return TurnResult(usage=usage, error=truncated_text(lang))
+            elif isinstance(raw_args, dict):
+                args = raw_args
+            else:
                 args = {}
             if not isinstance(args, dict):
                 args = {}
@@ -3238,7 +3260,9 @@ class LocalLlmProvider(AgentProvider):
                             window = fitted
                             messages[:] = refit_messages(messages, window, self._declared_max_input(model))
                     except LlmOutputTruncated as e:
+                        from .assistant_history import stash_unparseable_tool_turn
                         from .llm_call_guard import truncated_text
+                        stash_unparseable_tool_turn(messages, getattr(e, "response", None), lang)
                         return TurnResult(usage=usage, error=truncated_text(lang))
                     except (asyncio.TimeoutError, LlmHttpError) as e:
                         if handle.stop_requested:
@@ -3255,6 +3279,11 @@ class LocalLlmProvider(AgentProvider):
                     reasoning = str(message.get("reasoning_content") or message.get("reasoning") or "") or (thought.group(1) or thought.group(2) or "" if thought else "")
                     content = _THINK_RE.sub("", content).strip()
                     tool_calls = message.get("tool_calls") or []
+                    if tool_calls:
+                        from .assistant_history import stash_unparseable_tool_turn
+                        from .llm_call_guard import truncated_text
+                        if stash_unparseable_tool_turn(messages, data, lang):
+                            return TurnResult(usage=usage, error=truncated_text(lang))
 
                     if reasoning.strip():
                         await emit(BotEvent(t="thinking", text=reasoning.strip()))
@@ -3279,6 +3308,10 @@ class LocalLlmProvider(AgentProvider):
                         messages=messages, done=done, lang=lang, skill_cache=skill_cache,
                         loop=loop, gate=gate, usage=usage, llm_model=model)
                     if stopped is not None:
+                        from .llm_call_guard import truncated_text
+                        if stopped.error == truncated_text(lang):
+                            from .assistant_history import close_truncated_tool_results
+                            close_truncated_tool_results(messages, lang)
                         return stopped
                     from ..api.mcp_commands import mandatory_browser_stop
                     blocked = ""
