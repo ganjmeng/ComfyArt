@@ -1205,20 +1205,15 @@ def ref_ratio(sid: str, data: bytes | None) -> str | None:
     return _nearest(list(table), size[0] / size[1])
 
 
-def _declared_single_image(sid: str) -> bool:
-    """The output row itself says this skill delivers one image.
-
-    ``images`` on the row is that declaration, including an agent_plan row.
-    A confirmed quote_plan for this round is checked separately and wins when
-    it is present. Wording in the user text is not a count.
-    """
+def _row_images(sid: str) -> int | None:
+    """The skill row's ``images`` value, or None when the row does not declare one."""
     row = OUTPUTS.get(sid) or {}
+    if "images" not in row or row.get("images") is None:
+        return None
     try:
-        if int(row.get("images") or 0) == 1:
-            return True
+        return int(row["images"])
     except (TypeError, ValueError):
-        pass
-    return accepted_image_counts(sid) == (1, 1)
+        return None
 
 
 def _confirmed_quote_images() -> int | None:
@@ -1236,18 +1231,27 @@ def _confirmed_quote_images() -> int | None:
     return count or None
 
 
-def _round_is_single(sid: str, confirmed_images: int | None) -> bool:
-    """This round is one image only from structure, never from the wording.
+def confirmed_quote_image_count() -> int | None:
+    """Image count of this turn's confirmed quote_plan, or None when there is none."""
+    return _confirmed_quote_images()
 
-    A caller-supplied count wins. Otherwise the confirmed quote_plan on this
-    turn is the count. With no quote, the row's own declaration is.
-    ``confirmed_images`` of 1, or a row fixed at one image.
+
+def _round_is_single(sid: str, confirmed_images: int | None) -> bool:
+    """One image only when a structured count says so.
+
+    The two structured values are the skill row's ``images`` and the confirmed
+    quote_plan image count (passed in, or read from this turn). A quote count
+    that is present wins. When neither value is available, this is not a
+    one-image round. Wording in the user text is not a count.
     """
     if confirmed_images is None:
-        confirmed_images = _confirmed_quote_images()
+        confirmed_images = confirmed_quote_image_count()
+    row_images = _row_images(sid)
+    if confirmed_images is None and row_images is None:
+        return False
     if confirmed_images is not None:
         return confirmed_images == 1
-    return _declared_single_image(sid)
+    return row_images == 1
 
 
 def apply_generate(args: dict | None, current_skill: str = "", user_text: str | None = None,

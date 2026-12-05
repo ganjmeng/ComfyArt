@@ -325,7 +325,7 @@ def test_u7_ppt_visual_locked_brief_does_not_force(monkeypatch):
     outputs[sid] = {
         "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
         "media": "image", "agent_plan": True, "no_template_default": True,
-        "no_placeholder_quote": True, "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "no_placeholder_quote": True, "ratio_pixels": {"3:4": (1536, 2048)},
         "names": names,
     }
     monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
@@ -336,22 +336,31 @@ def test_u7_ppt_visual_locked_brief_does_not_force(monkeypatch):
     )
     brief = f"{LOCKED_BRIEF_START}\n这套页面里有一屏 16:9。\n{LOCKED_BRIEF_END}"
     plain = "这套页面用 16:9"
-    for text in (brief, plain):
+    templ = f"{TEMPLATE_BLOCK_START}\nuse 16:9 for the hero\n{TEMPLATE_BLOCK_END}"
+    for text in (brief, plain, templ):
         hint = run_hint(sid, text)
-        assert "The user named ratio" not in hint
-        assert "on every image" not in hint
-        assert "ratio=16:9" not in hint
+        assert "16:9" not in hint
+        assert "every image" not in hint
         out = apply_generate(
             {"skill": sid, "prompt": "hero", "ratio": "3:4"},
             sid, user_text=text, confirmed_images=1,
         )
         assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
-    templ = f"{TEMPLATE_BLOCK_START}\nuse 16:9 for the hero\n{TEMPLATE_BLOCK_END}"
-    templated = apply_generate(
-        {"skill": sid, "prompt": "hero", "ratio": "3:4"},
-        sid, user_text=templ, confirmed_images=1,
+
+
+def test_u4_neither_structured_count_does_not_force(monkeypatch):
+    """No images on the row and no confirmed quote: do not force."""
+    sid = "style-transfer"
+    outputs = dict(OUTPUTS)
+    row = dict(outputs[sid])
+    row["images"] = None
+    outputs[sid] = row
+    monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
+    monkeypatch.setattr(skill_output, "confirmed_quote_image_count", lambda: None)
+    out = apply_generate(
+        {"skill": sid, "prompt": "one", "ratio": "4:5"}, sid, user_text=_U4_TEXT,
     )
-    assert (templated["width"], templated["height"], templated["ratio"]) == (1536, 2048, "3:4")
+    assert (out["width"], out["height"], out["ratio"]) == (1638, 2048, "4:5")
 
 
 @pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
