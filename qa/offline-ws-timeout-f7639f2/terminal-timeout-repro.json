@@ -1,0 +1,33 @@
+{
+  "mock_only": true,
+  "baseline": "219f88809c754d6cf9bd5a7c073b3633ec127bec",
+  "provider_status": "timeout",
+  "backend_error": {
+    "exception_message": "WaveSpeed task timed out, may have been charged about (quoted price) $0.039",
+    "ws_kind": "timeout",
+    "ws_charged": 0.039,
+    "ws_task_id": "task2"
+  },
+  "visible_notice": "这次生成没有完成，请稍后再试。",
+  "observed_provider_posts": [
+    [
+      "wavespeed-ai/sam3-image",
+      [
+        "image",
+        "apply_mask",
+        "output_format",
+        "point_prompts"
+      ]
+    ],
+    [
+      "openai/gpt-image-2.6-sunburst/edit",
+      [
+        "images",
+        "aspect_ratio",
+        "resolution",
+        "prompt"
+      ]
+    ]
+  ],
+  "finding": "The tagged terminal timeout reaches the browser, while the UI displays the generic retry suggestion."
+}

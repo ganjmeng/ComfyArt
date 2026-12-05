@@ -1,0 +1,15 @@
+{
+  "scenario": "local Chromium, localhost mock WaveSpeed",
+  "edit_model_submissions": 1,
+  "history": {
+    "ws_kind": "timeout",
+    "ws_charged": 0.039,
+    "ws_task_id": "task2",
+    "fallback_blocked": true
+  },
+  "visible": [
+    "任务超时，可能已扣费约 $0.04。重试前请注意可能重复扣费。",
+    "任务编号：`task2`（反馈或退款时请提供）",
+    "Notification 任务超时，可能已扣费约 $0.04。重试前请注意可能重复扣费。 任务编号：`task2`（反馈或退款时请提供）"
+  ]
+}

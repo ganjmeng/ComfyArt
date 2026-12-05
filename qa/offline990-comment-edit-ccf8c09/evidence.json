@@ -1,0 +1,33 @@
+{
+  "mock_only": true,
+  "point": {
+    "x": 256,
+    "y": 256,
+    "label": 1
+  },
+  "posted_model": "openai/gpt-image-2.6-sunburst/edit",
+  "provider_post": {
+    "images": [
+      "http://127.0.0.1:45723/cdn/up.png"
+    ],
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "prompt": "把蓝色方块改成红色. Keep everything else in the image unchanged."
+  },
+  "quoted_geometry": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k"
+  },
+  "composited_pixels": {
+    "inside_mask": [
+      220,
+      30,
+      30
+    ],
+    "outside_mask": [
+      232,
+      222,
+      205
+    ]
+  }
+}
