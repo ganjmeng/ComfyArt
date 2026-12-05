@@ -4,17 +4,18 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
+from types import SimpleNamespace
 
 import pytest
 from conftest import SENT, wait_bot_done
 from server import PromptServer
 
-from ComfyArt.api import mcp_commands, providers, wavespeed
+from ComfyArt.api import bot_turns, mcp_commands, providers, wavespeed
 from ComfyArt.api.bot_turns import ACTIVE_TURNS, MCP_TURN_HEADER
 from ComfyArt.api.run_store_sqlite import SqliteRunStore
 from ComfyArt.bot import _acp_provider, deepseek_harness, hermes
 from ComfyArt.bot.guide import HOST
-from ComfyArt.bot.providers import _REGISTRY
+from ComfyArt.bot.providers import TurnResult, _REGISTRY
 
 
 _FAKE_ACP = r'''
@@ -293,3 +294,41 @@ async def test_acp_submissions_require_live_turn_and_real_start(bot_client, acp_
         assert store.list_usage_events(run_id=run["id"]) == usage
         assert len(_chat_events(chat_id, "turn_ask")) == 2
         assert len(_commands(chat_id)) == expected_submits
+
+
+@pytest.mark.parametrize("error_source", ["return", "raise"])
+async def test_managed_turn_diagnostics_remove_the_current_header(bot_client, acp_runtime, monkeypatch, caplog,
+                                                                 error_source):
+    marker = "offline-test-acp-header-marker"
+    monkeypatch.setattr(bot_turns, "secrets", SimpleNamespace(token_urlsafe=lambda _: marker))
+    store = SqliteRunStore()
+    monkeypatch.setattr(providers, "ensure_run_store", lambda: store)
+    provider, _ = acp_runtime("diagnostic")
+
+    async def fail_with_diagnostic(turn, emit, handle):
+        assert turn.mcp_headers[MCP_TURN_HEADER] == marker
+        diagnostic = f"Session startup failed ({marker}); adapter detail retained."
+        if error_source == "raise":
+            try:
+                raise ValueError(f"Mock transport diagnostic ({marker})")
+            except ValueError as cause:
+                raise RuntimeError(diagnostic) from cause
+        return TurnResult(error=diagnostic)
+
+    monkeypatch.setattr(provider, "send", fail_with_diagnostic)
+    created = await bot_client.post("/comfyart/bot/chats", json={"project": "mock-acp-project", "provider": provider.id})
+    assert created.status == 200, await created.text()
+    chat_id = (await created.json())["chat"]["id"]
+    started = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/send", json={"text": "Hello", "lang": "en"})
+    assert started.status == 200, await started.text()
+
+    message = (await wait_bot_done(bot_client, chat_id))["messages"][-1]
+    [done] = _chat_events(chat_id, "turn_done")
+    [run] = store.list_runs(chat_id=chat_id)
+    expected = "Session startup failed ([redacted]); adapter detail retained."
+    assert message["status"] == done["status"] == run["status"] == "error"
+    assert message["blocks"][-1]["text"] == done["error"] == run["status_detail"] == expected
+    assert marker not in caplog.text
+    if error_source == "raise":
+        assert "ValueError: Mock transport diagnostic ([redacted])" in caplog.text
+        assert f"RuntimeError: {expected}" in caplog.text
