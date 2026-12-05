@@ -592,7 +592,8 @@ async def test_skill_without_count_table_confirmed_three_matches_main():
 
 
 async def _dispatch_many(skill: str, counts: list[int], chat: str, *, ratio: str = "4:3",
-                         id_prefix: str = "t", prompt_from: int = 1, turn_blocks: list | None = None):
+                         id_prefix: str = "t", prompt_from: int = 1, turn_blocks: list | None = None,
+                         run=None, fail_at: int | None = None):
     import json as _json
 
     from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
@@ -619,6 +620,8 @@ async def _dispatch_many(skill: str, counts: list[int], chat: str, *, ratio: str
 
     async def mcp(self, session, endpoint, name, args):
         invocations.append(dict(args))
+        if fail_at is not None and len(invocations) == fail_at:
+            raise RuntimeError("noTaskId")
         return _json.dumps({"id": f"job-{len(invocations)}", "status": "submitted", "submitted": True}), []
 
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
@@ -626,7 +629,8 @@ async def _dispatch_many(skill: str, counts: list[int], chat: str, *, ratio: str
         chat_id=chat, user_text="draw", lang="zh",
         mcp_endpoint="http://127.0.0.1/mcp", model="m",
     )
-    run = provider._paid_run_context(turn, window=270_000, lang="zh", policy=provider._run_policy())
+    if run is None:
+        run = provider._paid_run_context(turn, window=270_000, lang="zh", policy=provider._run_policy())
     run.current_skill = skill
 
     async def pricer(model, inputs):
@@ -663,7 +667,7 @@ async def _dispatch_many(skill: str, counts: list[int], chat: str, *, ratio: str
         loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
         gate=_PlanGate(turn.chat_id), usage=None, llm_model="m",
     )
-    return invocations, quotes, results
+    return invocations, quotes, results, run
 
 
 async def test_crt_confirmed_three_skips_extra_count_1_calls():
@@ -675,7 +679,7 @@ async def test_crt_confirmed_three_skips_extra_count_1_calls():
     chat = "c-crt-five-singles"
     token = _install_confirmed_quote(chat, SID, 3)
     try:
-        invocations, quotes, results = await _dispatch_many(SID, [1, 1, 1, 1, 1], chat)
+        invocations, quotes, results, _run = await _dispatch_many(SID, [1, 1, 1, 1, 1], chat)
     finally:
         BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(chat, None)
@@ -691,7 +695,7 @@ async def test_crt_open_count_runs_one_of_three_count_1_calls():
     """An open count caps a COUNT_TABLE skill at one generate_image call."""
     from ComfyArt.bot.skill_output import COUNT_TABLE_EXTRA_SKIP
 
-    invocations, quotes, results = await _dispatch_many(SID, [1, 1, 1], "c-crt-open-three")
+    invocations, quotes, results, _run = await _dispatch_many(SID, [1, 1, 1], "c-crt-open-three")
     assert len(invocations) == 1
     assert invocations[0]["count"] == 1 and invocations[0]["prompt"] == "crt hero 1"
     assert quotes and quotes[0] is not None and quotes[0].units == 1
@@ -709,14 +713,14 @@ async def test_crt_confirmed_three_caps_a_later_iteration():
     token = _install_confirmed_quote(chat, SID, 3)
     state = ACTIVE_TURNS[chat]
     try:
-        first, quotes, _ = await _dispatch_many(
+        first, quotes, _, run = await _dispatch_many(
             SID, [1, 1, 1], chat, id_prefix="a", prompt_from=1, turn_blocks=state.blocks)
         state.blocks.append({
             "type": "tool_result", "name": "wait_generation", "id": "w1",
             "status": "success", "text": '{"results": []}',
         })
-        second, _later_quotes, later = await _dispatch_many(
-            SID, [1, 1], chat, id_prefix="b", prompt_from=4, turn_blocks=state.blocks)
+        second, _later_quotes, later, _run = await _dispatch_many(
+            SID, [1, 1], chat, id_prefix="b", prompt_from=4, turn_blocks=state.blocks, run=run)
     finally:
         BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(chat, None)
@@ -737,10 +741,10 @@ async def test_crt_open_count_caps_a_later_iteration():
     ACTIVE_TURNS[chat] = state
     token = BOT_CHAT_ID.set(chat)
     try:
-        first, _q1, _r1 = await _dispatch_many(
+        first, _q1, _r1, run = await _dispatch_many(
             SID, [1], chat, id_prefix="a", prompt_from=1, turn_blocks=state.blocks)
-        second, _q2, later = await _dispatch_many(
-            SID, [1], chat, id_prefix="b", prompt_from=2, turn_blocks=state.blocks)
+        second, _q2, later, _run = await _dispatch_many(
+            SID, [1], chat, id_prefix="b", prompt_from=2, turn_blocks=state.blocks, run=run)
     finally:
         BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(chat, None)
@@ -757,7 +761,7 @@ async def test_new_confirmed_quote_resets_the_generate_count():
     token = _install_confirmed_quote(chat, SID, 3)
     state = ACTIVE_TURNS[chat]
     try:
-        first, _q1, _r1 = await _dispatch_many(
+        first, _q1, _r1, run = await _dispatch_many(
             SID, [1, 1, 1], chat, id_prefix="a", prompt_from=1, turn_blocks=state.blocks)
         state.blocks.extend([{
             "type": "tool_use", "id": "q-new", "name": "quote_plan",
@@ -769,8 +773,8 @@ async def test_new_confirmed_quote_resets_the_generate_count():
             "type": "tool_result", "id": "q-new", "name": "quote_plan",
             "status": "ok", "text": '{"ok": true, "start": true}',
         }])
-        second, quotes, results = await _dispatch_many(
-            SID, [1, 1], chat, id_prefix="b", prompt_from=4, turn_blocks=state.blocks)
+        second, quotes, results, _run = await _dispatch_many(
+            SID, [1, 1], chat, id_prefix="b", prompt_from=4, turn_blocks=state.blocks, run=run)
     finally:
         BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(chat, None)
@@ -779,6 +783,28 @@ async def test_new_confirmed_quote_resets_the_generate_count():
     assert quotes and quotes[0] is not None and quotes[0].units == 2
     assert "没有提交" not in results["b1"] and "没有提交" not in results["b2"]
     assert [call["prompt"] for call in second] == ["crt hero 4", "crt hero 5"]
+
+
+async def test_failed_submit_still_counts_against_the_quote():
+    """A noTaskId submit counts. The model's resend is stopped at the same quote."""
+    from ComfyArt.api.bot_turns import ACTIVE_TURNS
+    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
+    from ComfyArt.bot.skill_output import COUNT_TABLE_EXTRA_SKIP
+
+    chat = "c-crt-notask"
+    token = _install_confirmed_quote(chat, SID, 3)
+    try:
+        first, _q1, _r1, run = await _dispatch_many(
+            SID, [1, 1, 1], chat, id_prefix="a", prompt_from=1, fail_at=2)
+        second, _q2, later, _run = await _dispatch_many(
+            SID, [1, 1], chat, id_prefix="b", prompt_from=4, run=run)
+    finally:
+        BOT_CHAT_ID.reset(token)
+        ACTIVE_TURNS.pop(chat, None)
+    assert len(first) == 3 and len(second) == 0
+    assert later["b1"] == COUNT_TABLE_EXTRA_SKIP["zh"]
+    assert later["b2"] == COUNT_TABLE_EXTRA_SKIP["zh"]
+    assert run.count_table_sent.get("q-confirmed") == 3
 
 
 async def test_crt_confirmed_three_splits_model_five_into_three_calls():

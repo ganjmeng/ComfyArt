@@ -288,6 +288,9 @@ class RunContext:
     plan_skipped: bool = False                      # #971: user skipped the plan card (no A/B/C)
     shots: list = field(default_factory=list)
     shot_cursor: int = 0
+    # Confirmed-quote id -> generate_image calls already dispatched. A new quote id
+    # starts at 0. A failed submit still counts; skip and refuse never reach this.
+    count_table_sent: dict = field(default_factory=dict)
 
     # -- persistence -------------------------------------------------------------
     def state(self, messages: Optional[list] = None) -> dict:
