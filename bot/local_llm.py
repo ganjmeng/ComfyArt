@@ -2758,7 +2758,8 @@ class LocalLlmProvider(AgentProvider):
 
             action, text, price = await agent_loop.paid_gate(
                 run, name, args, ask, call_id=tc_id or "",
-                on_admitted=reserve if name == "generate_image" else None)
+                on_admitted=reserve if name == "generate_image" else None,
+                should_stop=lambda: handle.stop_requested)
             if action != "call":
                 # #706: a skip with no text (quote / refuse that never said why) must not look like success.
                 shown = text or ""
@@ -3495,8 +3496,8 @@ class LocalLlmProvider(AgentProvider):
 
             async def ask(n, a, p, left):
                 return await self._confirm_over_quote(turn, handle, lang, n, p, left)
-            action, _txt, price = await agent_loop.paid_gate(run, tool, fb_args, ask,
-                                                             call_id=cid)
+            action, _txt, price = await agent_loop.paid_gate(
+                run, tool, fb_args, ask, call_id=cid, should_stop=lambda: handle.stop_requested)
             if action != "call":
                 return  # declined / stopping / pending: the fallback does not run and spends nothing
         text = await self._run_fallback_tool(

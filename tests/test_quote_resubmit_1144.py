@@ -110,7 +110,7 @@ def _body(kind: str, n: int) -> str:
 
 async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str | BaseException], submits: list,
                     *, quote_id: str = "", quote_count: int = 1, quote_steps: list[dict] | None = None,
-                    gate=None):
+                    gate=None, handle=None):
     """One _dispatch_tools batch. ``outcomes`` are consumed only by real provider submits."""
     results: dict[str, str] = {}
 
@@ -163,7 +163,7 @@ async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str |
             "arguments": json.dumps({"steps": quote_steps}),
         }})
     await provider._dispatch_tools(
-        tool_calls, session=None, turn=turn, emit=emit, handle=TurnHandle(),
+        tool_calls, session=None, turn=turn, emit=emit, handle=handle or TurnHandle(),
         messages=[], done=[], lang="zh", skill_cache={},
         loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
         gate=gate or _PlanGate(turn.chat_id), usage=None, llm_model="m",
@@ -606,6 +606,42 @@ async def test_rejected_admission_does_not_raise_the_credit_ceiling():
     assert result == ("skip", "The approved line has already been used.", 0.0)
     assert run.budget.limits.credits == 0.02
     assert run.paid == {}
+
+
+@pytest.mark.parametrize("stop_during", ["pricing", "over_quote"])
+async def test_stop_during_paid_admission_does_not_reserve_or_submit(monkeypatch, stop_during):
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    provider = _provider()
+    turn, run = _run(provider, "c-1147-stop-admission", PPT, ("image-approval", 1))
+    handle = TurnHandle()
+    submits, budget_asks = [], []
+    run.budget.limits.credits = 0.02
+    store = run.store = SqliteRunStore()
+    store.create_run(run_id=run.run_id, chat_id=turn.chat_id, message_id="", mode=run.mode, goal=run.goal,
+                     owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
+                     state=run.state())
+    assert store.acquire_lease(run.run_id, run.lease_owner, float(run.policy["lease_s"]))
+
+    async def price(name, args):
+        if stop_during == "pricing":
+            handle.stop_requested = True
+        return 0.04
+
+    async def confirm(turn, handle, lang, name, amount, left):
+        budget_asks.append(amount)
+        handle.stop_requested = True
+        return True
+
+    run.pricer = price
+    monkeypatch.setattr(provider, "_confirm_over_quote", confirm)
+    await _dispatch(provider, turn, run, [{"id": "one", "prompt": "A"}], ["ok"], submits, handle=handle)
+
+    assert handle.stop_requested and not submits
+    assert budget_asks == ([0.04] if stop_during == "over_quote" else [])
+    assert run.budget.limits.credits == 0.02
+    assert run.count_table_sent == run.paid == run.quote_submit_charge == {}
+    assert store.list_usage_events(run_id=run.run_id) == []
 
 
 @pytest.mark.parametrize(

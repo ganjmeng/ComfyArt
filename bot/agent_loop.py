@@ -100,6 +100,10 @@ _PAID_PENDING_NOTE = {
     "en": "This paid call was submitted before the interruption; it is not resubmitted to avoid a duplicate "
           "charge. Use wait_generation / get_canvas to see its result.",
 }
+_PAID_STOPPED_NOTE = {
+    "zh": "已在提交付费调用前停止。",
+    "en": "Stopped before submitting this paid call.",
+}
 
 
 def _is_wait_tool(name: str) -> bool:
@@ -1285,7 +1289,8 @@ def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
 
 async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
                     call_id: str = "", *,
-                    on_admitted: Callable[[], str | None] | None = None) -> tuple[str, Optional[str], float]:
+                    on_admitted: Callable[[], str | None] | None = None,
+                    should_stop: Callable[[], bool] | None = None) -> tuple[str, Optional[str], float]:
     """Decide one paid call. Returns (action, text, price): action 'call' (run it, charge `price`),
     'reuse' (idempotent resume: `text` is the stored result), 'skip' (nothing called, `text` explains)."""
     key = paid_key(ctx, name, args, call_id)
@@ -1297,6 +1302,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         return "reuse", f"{prev.get('result') or ''}\n{_PAID_DEDUPE_NOTE[lk]}", 0.0
     if prev and prev.get("status") == "pending":
         return "skip", _PAID_PENDING_NOTE[lk], 0.0
+    if should_stop is not None and should_stop():
+        return "skip", _PAID_STOPPED_NOTE[lk], 0.0
     if ctx.pending_stop is not None:
         # #393: the run is already stopping (e.g. a declined quote): later paid calls of the same step are
         # neither asked about nor called. Exactly one quote per decline.
@@ -1312,6 +1319,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
             # fall through with price 0.0, so the budget check passed and the paid call went out unpriced.
             _log.exception("[ComfyArt/agent] pricing %s failed", name)
             return "skip", _PRICE_ERROR_NOTE[lk].format(err=type(e).__name__), 0.0
+        if should_stop is not None and should_stop():
+            return "skip", _PAID_STOPPED_NOTE[lk], 0.0
     over_budget = not ctx.budget.can_afford(price)
     if over_budget:
         if confirm_policy(ctx.mode, "paid_confirm") == "skip":
@@ -1319,6 +1328,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
                                     step=ctx.budget.used.steps)
             return "skip", _STOP_TEXT["budget:unattended_skipped"][lk].format(dim=_DIM[lk]["credits"]), 0.0
         agreed = await emit_confirm(name, args, price, ctx.budget.credits_left()) if emit_confirm else False
+        if should_stop is not None and should_stop():
+            return "skip", _PAID_STOPPED_NOTE[lk], 0.0
         if not agreed:
             ctx.pending_stop = Stop(StopReason.USER_STOP, "quote_declined", step=ctx.budget.used.steps)
             return "skip", _STOP_TEXT["user_stop:quote_declined"][lk], 0.0
