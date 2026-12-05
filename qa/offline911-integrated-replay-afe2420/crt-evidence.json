@@ -1,0 +1,82 @@
+{
+  "tested_commit": "afe242022595d2a6e3706756357ce132806be982",
+  "brief": "为复古音乐合成器品牌「PULSE-84」设计一套 CRT 复古界面像素插画，呈现早期计算机终端与音频波形面板，请先和我确认磷光配色、画幅比例和界面信息模块再开始画",
+  "mock_only": true,
+  "question": {
+    "block_count": 3,
+    "prompts": [
+      "PULSE-84 用哪种磷光配色？",
+      "界面要呈现哪些模块？",
+      "这张主视觉用什么画幅？"
+    ],
+    "labels": [
+      [
+        "经典绿磷光",
+        "暖琥珀磷光",
+        "冷蓝白磷光"
+      ],
+      [
+        "波形示波器、振荡器与 16 步音序器",
+        "简洁波形与播放状态",
+        "振荡器与频谱仪"
+      ],
+      [
+        "4:3",
+        "16:9",
+        "3:4"
+      ]
+    ],
+    "placeholders": [
+      "其他（输入你的答案）…",
+      "其他（输入你的答案）…",
+      "其他（输入你的答案）…"
+    ],
+    "descs": [
+      [],
+      [],
+      []
+    ],
+    "thumbs": [
+      [],
+      [],
+      []
+    ],
+    "selected": [
+      0,
+      0,
+      0
+    ],
+    "head": "问题\n1 of 3",
+    "submit": "下一步 ↵",
+    "scroll_card": "true",
+    "chevrons_disabled": true
+  },
+  "quote_rows": [
+    "PULSE-84 主视觉（4:3） · Auto · Midjourney（这是动漫 / 插画 / 艺术风格任务）\n1 积分"
+  ],
+  "quote": "确认费用\n\n这次生成 1 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\nPULSE-84 主视觉（4:3） · Auto · Midjourney（这是动漫 / 插画 / 艺术风格任务）\n1 积分\n总价\n1 积分\n取消\n继续生成",
+  "start_status": 202,
+  "flow": [
+    "ask_user",
+    "quote_plan",
+    "generate_image",
+    "wait_generation",
+    "done"
+  ],
+  "scripted_count": 5,
+  "scripted_image_steps": 2,
+  "provider_model": "midjourney/text-to-image",
+  "provider_post": {
+    "aspect_ratio": "4:3",
+    "prompt": "PULSE-84 retro synthesizer CRT hard pixel illustration, deep ink and classic green phosphor, scanlines, soft barrel distortion, waveform oscilloscope, oscillator panel and 16-step sequencer. An unframed pixel terminal mascot in the foreground and exact quoted lettering \"PULSE-84\"."
+  },
+  "normalized_mcp": {
+    "width": 2048,
+    "height": 1536,
+    "ratio": "4:3",
+    "count": 1
+  },
+  "canvas_pixels": "2048x1536",
+  "mock_submissions": 1,
+  "actual_provider_calls": 0
+}

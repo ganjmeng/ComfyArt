@@ -1,0 +1,23 @@
+candidate afe242022595d2a6e3706756357ce132806be982
+parents f8f18d4933f54b117b50a3b4d241fa6823967989 c7a80f5a34fddbfff2555fc31d092f6172e55aee c5a469babbd7bc63c1463d68ade7e854fa94bea9 6b57fe7c10c0efcdbdb15f17a75aa5a054563d6a
+tree 5ce3f385cf5613e16f55fc17b3e5213b8776f7eb
+dist tree dc3be69a8b72847844956284496a2c96b6767f76
+dist files 148
+ 5 files changed, 83 insertions(+), 83 deletions(-)
+## codex/local-911-gate-ready-latest
+M	bot/local_llm.py
+M	scripts/gate.sh
+M	scripts/gate_lib.sh
+M	src/actions.ts
+M	src/ui/UpscaleMenu.tsx
+M	tests/test_e2e_to3d_panel_570.py
+M	tests/test_quote_resubmit_1144.py
+M	tests/test_skill_gate_precheck.py
+
+Bundle entry points
+1672 dist/index.html
+dist/assets/ProviderAdmin-BJsFItWE.js
+dist/assets/bot-3eW1z0_4.js
+dist/assets/ProviderAdmin-BJsFItWE.js
+dist/assets/ProviderAdmin-BJsFItWE.js
+dist/assets/ProviderAdmin-BJsFItWE.js
