@@ -30,3 +30,5 @@ The Studio fixture's self-check posts two different image geometries and downloa
 The storyboard flow in `test_storyboard_flow.py` uses clips whose first and last frames have different colors. It checks the actual provider POST's reference URL against the bytes received by the upload endpoint. Reusing the first clip's last frame in the third scene still produces the fixture's joined video, but the same request assertion catches the wrong reference.
 
 The four-image product packaging browser test compares the quoted model with the model received on the mock server's submit route, matched by prompt. The alternate-route case changes one HTTP path and keeps the payload and mock images the same. Its quote-to-submit assertion detects the changed model even though the four results still reach the canvas.
+
+The clothing swap browser tests match each URL in the provider POST to the bytes of the original person or garment file. Reversing only the outgoing references keeps the composer order, model, output geometry and single canvas result intact. The provider reference assertion detects the swapped roles.

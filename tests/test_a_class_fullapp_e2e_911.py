@@ -4,7 +4,7 @@ real generate_image calls → canvas results.
 The real built app (dist/), the real ComfyArt routes, the real chat panel, the real
 LocalLlmProvider agent loop with a scripted LLM (no LLM call), the real plan gate for
 pose-fission (#710), the real MCP tool dispatch and the real generate_image handler.
-WaveSpeed is the local mock and nothing is submitted to it.
+All WaveSpeed requests go to the local HTTP mock.
 
 clothing-swap (green): the person and the garment are attached in the composer in that
 order (the skill dialog's one upload field cannot carry both refs). The scripted turn
@@ -532,6 +532,15 @@ def _evidence(sid: str, name: str, data: dict) -> None:
     (out / name).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _clothing_provider_reference_roles(mock_ws, payload):
+    role_by_bytes = {PERSON.read_bytes(): "person", GARMENT.read_bytes(): "garment"}
+    return [role_by_bytes.get(mock_ws["uploads"][url]["data"], "unknown") for url in payload["images"]]
+
+
+def _assert_clothing_provider_reference_order(roles):
+    assert roles == ["person", "garment"], f"wrong provider reference order: {roles}"
+
+
 async def _wait(predicate, timeout=60.0, interval=0.05):
     loop = asyncio.get_running_loop()
     end = loop.time() + timeout
@@ -649,7 +658,8 @@ async def test_fullapp_clothing_swap_default_refs_card_one_sunburst_submit(
             model, body = mock_ws["submits"][0]
             assert model == SUNBURST_EDIT, model
             assert body.get("aspect_ratio") == "3:4" and body.get("resolution") == "2k", body
-            assert len(body.get("images") or []) == 2, body
+            provider_refs = _clothing_provider_reference_roles(mock_ws, body)
+            _assert_clothing_provider_reference_order(provider_refs)
             assert "width" not in body and "height" not in body, body
 
             # The canvas holds exactly one generated image shape (the two uploads are inputs).
@@ -673,6 +683,7 @@ async def test_fullapp_clothing_swap_default_refs_card_one_sunburst_submit(
                 "submits": [{"model": m, "aspect_ratio": b.get("aspect_ratio"),
                              "resolution": b.get("resolution"), "images": len(b.get("images") or [])}
                             for m, b in mock_ws["submits"]],
+                "provider_reference_order": provider_refs,
                 "canvas": {"generated_shapes": sorted(generated),
                            "image_shapes": len(shapes)},
             })
@@ -685,11 +696,24 @@ async def test_fullapp_clothing_swap_default_refs_card_one_sunburst_submit(
             await browser.close()
 
 
+@pytest.mark.parametrize("swap_wire_refs", [False, True], ids=["person-first", "reversed-wire-refs"])
 async def test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_first(
-        app_url, mock_ws, local_agent, ws_forward):  # noqa: F811
+        app_url, mock_ws, local_agent, ws_forward, monkeypatch, swap_wire_refs):  # noqa: F811
     """Upload the person in the skill dialog, add the garment in the composer: person must stay image 1."""
     _provider, state = local_agent
     state["respond"] = _clothing_script(state, "zh")
+    evidence_name = "mixed-ref-order-reversed" if swap_wire_refs else "mixed-ref-order"
+    if swap_wire_refs:
+        from ComfyArt.api import wavespeed
+        build_payload = wavespeed.build_payload
+
+        async def reverse_submitted_images(session, schema, inputs, model):
+            body = await build_payload(session, schema, inputs, model)
+            if model == SUNBURST_EDIT and len(body.get("images") or []) == 2:
+                body["images"].reverse()
+            return body
+
+        monkeypatch.setattr(wavespeed, "build_payload", reverse_submitted_images)
 
     async with pw.async_playwright() as p:
         browser, pg = await _open_skill(p, app_url, "zh", "clothing-swap", ws_forward, dialog_ref=PERSON)
@@ -705,13 +729,9 @@ async def test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_f
             await _send_default(pg)
             card = pg.locator('[data-testid="question-dock"] .ca-q')
             await card.wait_for(timeout=40000)
-            await _shot(pg, "clothing-swap", "mixed-ref-order", "zh")
+            await _shot(pg, "clothing-swap", evidence_name, "zh")
             bubble = [t.strip() for t in await pg.locator(
                 '.ca-chat__user [data-testid="user-ref-chip"]').all_inner_texts()]
-            _evidence("clothing-swap", "mixed-ref-order-zh.json", {
-                "composer_chips": chips, "sent_user_bubble": bubble,
-                "attached": [{"n": r["n"], "name": r["name"]} for r in _attached(state.get("messages") or [])],
-            })
             # Loose (dialog) refs are numbered image-1 first, so they must be sent first too:
             # the person stays image 1, the garment image 2 (the skill's dual-ref order).
             assert len(bubble) == 2 and bubble[0].endswith("person_911_3x4.jpg"), bubble
@@ -724,16 +744,29 @@ async def test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_f
             assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
             model, body = mock_ws["submits"][0]
             assert model == SUNBURST_EDIT, model
-            # The model got the refs in the same order the composer numbered them.
+            assert body["aspect_ratio"] == "3:4" and body["resolution"] == "2k", body
+            # Compare the composer order independently of the provider request.
             names = [row["name"] for row in state["attached"]]
             assert names[0].endswith("person_911_3x4.jpg") and names[1] == "garment_911.jpg", names
-            assert len(body.get("images") or []) == 2, body
+            provider_refs = _clothing_provider_reference_roles(mock_ws, body)
+            if swap_wire_refs:
+                assert provider_refs == ["garment", "person"]
+                with pytest.raises(AssertionError, match="wrong provider reference order"):
+                    _assert_clothing_provider_reference_order(provider_refs)
+            else:
+                _assert_clothing_provider_reference_order(provider_refs)
             await _wait(lambda: state.get("wait"), timeout=120.0)
             rows = (state.get("wait") or {}).get("results") or []
             assert len(rows) == 1 and rows[0].get("status") == "done" and rows[0].get("placed"), rows
             shapes = await _canvas_images(state["chat"])
             generated = set(rows[0].get("shapes") or [])
             assert len(generated) == 1 and generated <= {s["id"] for s in shapes}, (generated, shapes)
+            _evidence("clothing-swap", f"{evidence_name}-zh.json", {
+                "composer_chips": chips, "sent_user_bubble": bubble,
+                "attached": [{"n": r["n"], "name": r["name"]} for r in state["attached"]],
+                "provider_reference_order": provider_refs, "provider_posts": mock_ws["submits"],
+                "generated_image_count": len(generated),
+            })
         finally:
             _cancel_asks(state.get("chat") or "")
             await browser.close()
