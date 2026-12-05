@@ -1,0 +1,2 @@
+{"late": false, "dispatches": 1, "before_usd": 0.18, "after_usd": 0.09, "status": "done", "reported_refund_ids": ["mock-a"], "lease": "legacy-7f389f27"}
+{"late": true, "dispatches": 1, "before_usd": 0.18, "after_usd": 0.09, "status": "done", "reported_refund_ids": ["mock-a"], "lease": null}
