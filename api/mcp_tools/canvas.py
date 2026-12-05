@@ -59,6 +59,10 @@ def _animation_block(error: str) -> dict:
             "kind": "animationOptionUnsupported", "error": error}
 
 
+class _AnimationReferenceUnavailable(ValueError):
+    """No registered model can preserve the requested animation and references."""
+
+
 def _animation_inputs(args: dict) -> dict:
     duration = args.get("duration", 3)
     ratio = args.get("ratio")
@@ -132,7 +136,10 @@ def _animation_route(args: dict, catalog: dict | None) -> tuple[dict, dict]:
                 choice = {"model": model, "auto": not named, "category": "animation_options",
                           "reason": {"zh": "支持所选的动画选项", "en": "supports the selected animation options"}}
             return choice, inputs
-    raise ValueError("no registered animation model can preserve all requested frames, references and settings")
+    message = "no registered animation model can preserve all requested frames, references and settings"
+    if any(inputs.get(field) for field in _ANIMATION_MEDIA):
+        raise _AnimationReferenceUnavailable(message)
+    raise ValueError(message)
 
 
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
@@ -913,7 +920,10 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         try:
             choice, inputs = _animation_route(clean, catalog)
         except ValueError as exc:
-            return "", {"param_blocked": _animation_block(str(exc))}
+            blocked = _animation_block(str(exc))
+            if isinstance(exc, _AnimationReferenceUnavailable):
+                blocked["reason"] = "animation_reference_capability"
+            return "", {"param_blocked": blocked}
         return str(choice.get("model") or ""), {**inputs, "_model_choice": choice}
     multi_meta = None
     quoted_plan = None

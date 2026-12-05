@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+import json
+
+import pytest
 
 from conftest import SENT, write_settings
 from server import PromptServer
 
-from ComfyArt.api import chat_store, mcp_commands
+from ComfyArt.api import chat_store, mcp, mcp_commands, paid_guard
 from ComfyArt.api.mcp_tools import bot_tools
 from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState
 from ComfyArt.bot.guide import CORE_MCP_TOOLS
@@ -97,6 +100,65 @@ async def test_paid_source_receipt_requires_the_dispatched_page(bot_client):
         if not pending.done():
             pending.cancel()
             await asyncio.gather(pending, return_exceptions=True)
+
+
+@pytest.mark.parametrize("replace_turn", [False, True])
+async def test_private_wait_receipt_only_updates_its_own_turn(bot_client, replace_turn):
+    await _open(bot_client)
+    chat = chat_store.create_chat(user="default", project="p", provider="local-llm")
+    chat_id = chat["id"]
+    holder = "shape:test-holder"
+
+    def start_turn():
+        guard = paid_guard.begin_turn(chat_id, text="Draw one image", provider_text="", lang="en")
+        paid_guard.after_call(chat_id, "generate_image", {"count": 1}, {"ids": [holder]}, True)
+        return guard
+
+    original = start_turn()
+    current = original
+    initial_summary = original.done[:]
+
+    async def deliver(*, replace=False):
+        request = _rpc("tools/call", {"name": "wait_generation", "arguments": {
+            "ids": [holder], "_approved_receipt": True,
+        }})
+        pending = asyncio.create_task(bot_client.post(
+            f"/comfyart/mcp?bot_chat={chat_id}", json=request,
+            headers={mcp.INTERNAL_HEADER: mcp.INTERNAL_TOKEN}))
+
+        def reply(command):
+            nonlocal current
+            assert command["action"] == "wait_generation" and command["args"]["ids"] == [holder]
+            if replace:
+                paid_guard.end_turn(chat_id)
+                current = start_turn()
+            return {"ok": True, "client_id": "tab-1", "project": "p", "action": "wait_generation",
+                    "result": {"results": [{"id": holder, "status": "error", "refunded": True}]}}
+
+        try:
+            await _answer_commands(bot_client, reply)
+            result = (await (await pending).json())["result"]
+            assert not result["isError"]
+            assert json.loads(result["content"][0]["text"])["results"][0]["refunded"] is True
+        finally:
+            if not pending.done():
+                pending.cancel()
+                await asyncio.gather(pending, return_exceptions=True)
+
+    try:
+        await deliver(replace=replace_turn)
+        if replace_turn:
+            assert current is not original
+            assert current.done == original.done == initial_summary
+            assert current.used == original.used == {"": 1}
+            assert current.voided == original.voided == set()
+        else:
+            assert len(current.done) == len(initial_summary) + 1
+            assert current.used == {"": 0} and current.voided == {holder}
+            await deliver()
+            assert current.used == {"": 0} and current.voided == {holder}
+    finally:
+        paid_guard.end_turn(chat_id)
 
 
 async def test_external_mcp_cannot_inject_dependent_approval(bot_client):

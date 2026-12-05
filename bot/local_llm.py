@@ -19,7 +19,7 @@ from .assistant_history import assistant_history_message, hide_unanswered_ask_ch
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
-from .plan_quote import (CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, canon_key, dependent_call_key,
+from .plan_quote import (CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, QuoteRouteRefused, canon_key, dependent_call_key,
                          is_quote_source_token, validate_source_steps)
 from .skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START
 from .llm_call_guard import chat_timeout_s as _chat_timeout_s
@@ -3372,6 +3372,9 @@ class LocalLlmProvider(AgentProvider):
                 if requires_start:
                     quote_options["force_confirm"] = True
                 quote = await self._quote_steps(steps, lang, **quote_options)
+            except QuoteRouteRefused as exc:
+                quote_error = str(exc)
+                decision = "error"
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
                 quote_error = f"[error] {type(e).__name__}: {e}"
@@ -3435,6 +3438,10 @@ class LocalLlmProvider(AgentProvider):
                                         break
                                     if narrowed:
                                         fresh = await self._quote_steps(rest, lang, **quote_options)
+                            except QuoteRouteRefused as exc:
+                                quote_error = str(exc)
+                                decision = "error"
+                                break
                             except Exception as e:
                                 _log.exception("[ComfyArt/local-llm] plan requote failed")
                                 quote_error = f"[error] {type(e).__name__}: {e}"

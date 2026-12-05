@@ -167,8 +167,8 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     turn_guard = paid_guard.TURNS.get(chat_id)
 
     def record_result(args: dict, payload, *, approved_dependency: bool = False) -> None:
-        if chat_id and ((image_run is None and not approved_dependency)
-                        or paid_guard.TURNS.get(chat_id) is turn_guard):
+        turn_bound = image_run is not None or approved_dependency or private_wait
+        if chat_id and (not turn_bound or paid_guard.TURNS.get(chat_id) is turn_guard):
             paid_guard.after_call(chat_id, name, args, payload, True, approved_dependency=approved_dependency)
 
     # #142/#238/#730: guard every tool call when we have a chat or no-turn bucket.
