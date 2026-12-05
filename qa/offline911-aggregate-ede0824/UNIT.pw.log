@@ -1,0 +1,13 @@
+bringing up nodes...
+115 tests collected
+bringing up nodes...
+
+.................................................ssss................... [ 62%]
+.......s................s.....ssss.........                              [100%]
+=========================== short test summary info ============================
+SKIPPED [4] tests/test_run_stop_render_393.py:276: SHOT_DIR not set
+SKIPPED [1] tests/test_skills_create_audit_411.py:191: set AUDIT411_SHOTS to write PNGs
+SKIPPED [1] tests/test_agent_loop_audit_410.py:270: set AUDIT410_SHOTS to write PNGs
+SKIPPED [4] tests/test_angle_panel_249.py:46: chrome not available: BrowserType.launch: Chromium distribution 'chrome' is not found at /opt/google/chrome/chrome
+Run "playwright install chrome"
+105 passed, 10 skipped in 54.81s

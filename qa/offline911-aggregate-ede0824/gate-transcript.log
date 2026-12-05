@@ -1,0 +1,21 @@
+node_modules: hard links unavailable, copying dependencies
+911-aggregate-round4 TSC_OK
+911-aggregate-round4 UNIT: collected=6705 collect_exit=0
+911-aggregate-round4 UNIT node-unit: 462 tests (node v24.22.3)
+911-aggregate-round4 UNIT: duration=378s
+911-aggregate-round4 UNIT:                 raise WaveSpeedError(f"downloading WaveSpeed output failed ({res.status})")
+911-aggregate-round4 UNIT: 4 failed, 6518 passed, 20 skipped in 286.55s (0:04:46)
+911-aggregate-round4 UNIT: 105 passed, 10 skipped in 54.81s
+911-aggregate-round4 UNIT: 48 passed, 1 deselected in 29.78s
+911-aggregate-round4 UNIT: exit=1
+911-aggregate-round4 GATE_FAIL: UNIT pytest exit 1
+911-aggregate-round4 BUILD_OK(local, not committed)
+911-aggregate-round4 E2E: collected=217 collect_exit=0
+911-aggregate-round4 E2E: duration=430s
+911-aggregate-round4 E2E: 216 passed in 421.70s (0:07:01)
+911-aggregate-round4 E2E: 1 passed, 48 deselected in 5.69s
+911-aggregate-round4 E2E: exit=0
+ M docs/qa/707-local-canvas/before-after-placed.png
+ M docs/qa/707-local-canvas/game-art-placed.png
+911-aggregate-round4 FAILURE_LOGS: /tmp/gate_911aggregateround4_2hxE.failure.tar.gz (tracebacks in /tmp/gate_911aggregateround4_2hxE)
+911-aggregate-round4 GATE_EXIT=1

@@ -1,0 +1,4 @@
+Linux 6.18.64
+landlock_abi: -1 errno: ENOSYS
+unshare: cannot open /proc/self/uid_map: Read-only file system
+namespace_setup_status: 1

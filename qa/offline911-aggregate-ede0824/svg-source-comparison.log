@@ -1,0 +1,9 @@
+SVG paths and both pytest files are byte-for-byte identical to the hosted baseline.
+The Python AST for the WaveSpeed SVG download implementation also matches.
+100644 blob 148484ac542cef04cab7df2f5c20a207a141db10	api/svg_image.py
+100644 blob 66de609c155359bfa8ddbf60f9560119c77a6b8a	api/svg_preview.py
+100644 blob e3092182fa84a15eda3c3f7dbf394d89c6f147ff	api/svg_raster.py
+100644 blob 1e79141495abe4a6e41c2611a470e64928509b26	api/svg_worker.py
+100644 blob d1f2f0b47f8126d7f3f29e792169b1250d035d1d	api/thumbs.py
+100644 blob 1408cf105c774753201e360d48651f21cf1a9a98	tests/test_svg_826.py
+100644 blob ab9a8ae7c98131d6cb93b66115ac0aa9f6057ffe	tests/test_thumbs.py
