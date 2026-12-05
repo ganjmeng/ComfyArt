@@ -1,0 +1,22 @@
+1 tests collected
+OPENED http://127.0.0.1:41735/comfyart/?project=b05933a8
+SENT
+LLM 1 {"status": "answered", "selected": ["A"], "other_text": "", "answers": {"poster-style": {"selected": ["A"]}}, "note": "user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images a
+ANSWERED
+STARTED ['海报静帧', '静音短循环', '总价']
+LLM 2 {"ok": true, "start": true}
+LLM 3 {"ids": ["shape:NRVK3nshtJhEcEf6l6dhZ"], "width": 1536, "height": 2048, "note": "call wait_generation with these ids", "model_choice": {"hidden": true}}
+LLM 4 {"status": "done", "results": [{"id": "shape:NRVK3nshtJhEcEf6l6dhZ", "status": "done", "placed": true, "generation_succeeded": true, "delivered": 1, "urls": ["/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"], "shapes": ["shape:j9-wS_IH_MbhVK9cR0BB6"], "placed_output": {"shape_id": "shape:j9-wS_IH_MbhVK9cR0BB6", "asset_id": "asset:1GMBSgZHSHDnpGRvDeN3k", "kind": "image", "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"}, "job_id": "shape:NRVK3nshtJhEcE
+LLM 5 {"ids": ["shape:S3zSIHLcby_Mu16-E21Mj"], "note": "call wait_generation with these ids", "model_choice": {"hidden": true}}
+LLM 6 {"status": "done", "results": [{"id": "shape:S3zSIHLcby_Mu16-E21Mj", "status": "done", "placed": true, "generation_succeeded": true, "delivered": 1, "urls": ["/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output"], "shapes": ["shape:oT0sU0_Ic2KAZhX15xf_2"], "placed_output": {"shape_id": "shape:oT0sU0_Ic2KAZhX15xf_2", "asset_id": "asset:EJ-bu687gxO2zPgKWBG6W", "kind": "video", "src": "/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output"}, "job_id": "shape:S3zSIHLcby_Mu1
+.
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 1 warning in 5.84s
