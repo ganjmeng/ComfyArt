@@ -3,6 +3,8 @@
 Assertions inspect real provider POST payload, not merely normalized tool args.
 Rollback disables the real production user_ratio recognizer for typed skills;
 the SAME submission assertion must fail (photo4:5 is honestly a default control).
+Independent pixel expectations also catch lowering the canvas and provider
+resolution tier while preserving the requested ratio.
 CA994_SHOTS retains real app PNG/JSON; no fabricated Lovart comparison.
 """
 import json
@@ -13,6 +15,7 @@ from pathlib import Path
 import pytest
 from playwright.async_api import async_playwright
 
+from mock_wavespeed_images import assert_provider_canvas
 from test_e2e_fullapp_982 import (
     app_url, mock_ws, ws_forward, built_dist, local_agent, no_paid_keys,
     SUBJECT, _add_flare_models, _gen_args,
@@ -56,13 +59,20 @@ async def open_ratio_skill(p, app_url, lang, sid, sockets, text, reference=None)
         raise
 
 
+# Keep the product's 2048-pixel canvas expectations independent of the runtime ratio tables.
+LOGO_4_5 = ('logo-abstract', '4:5', '1:1', (1638, 2048), 'zh', '要4:5，不要默认方图；保留参考图')
+LOWER_PIXELS = (819, 1024)
 CASES = [
-    ('banner-design-director', '21:9', 'zh', '请用21:9横幅，保留参考图'),
-    ('photo-split-poster', '4:5', 'en', 'Use 4:5 for the photo split; keep the reference'),
-    ('logo-abstract', '4:5', 'zh', '要4:5，不要默认方图；保留参考图'),
-    ('naive-illustration', '9:16', 'en', 'Use 9:16, keep the reference'),
-    ('photo-split-poster', '9:16', 'zh', '照片分割改用9:16，保留参考图'),
+    ('banner-design-director', '21:9', '16:9', (2048, 878), 'zh', '请用21:9横幅，保留参考图'),
+    ('photo-split-poster', '4:5', '4:5', (1638, 2048), 'en', 'Use 4:5 for the photo split; keep the reference'),
+    LOGO_4_5,
+    ('naive-illustration', '9:16', '1:1', (1152, 2048), 'en', 'Use 9:16, keep the reference'),
+    ('photo-split-poster', '9:16', '4:5', (1152, 2048), 'zh', '照片分割改用9:16，保留参考图'),
 ]
+RATIO_CASES = [
+    pytest.param(*case, mode, id=f'{case[0]}-{case[1]}-{mode}')
+    for case in CASES for mode in ('fixed', 'rollback-user-override')
+] + [pytest.param(*LOGO_4_5, 'lower-pixels', id='logo-abstract-4:5-lower-pixels')]
 
 
 def assert_submitted_ratio(submit, ratio):
@@ -74,6 +84,10 @@ def assert_submitted_ratio(submit, ratio):
         w, h = map(int, body['size'].replace('x', '*').split('*'))
         a, b = map(int, ratio.split(':'))
         assert abs(Fraction(w, h) / Fraction(a, b) - 1) < 0.01, body
+
+
+def _assert_normalized_geometry(args, pixels, ratio):
+    assert (args['width'], args['height'], args['ratio']) == (*pixels, ratio), args
 
 
 def script(state, sid, model=None, refusal=False):
@@ -98,22 +112,23 @@ def script(state, sid, model=None, refusal=False):
     return respond
 
 
-@pytest.mark.parametrize('rollback', [False, True], ids=['fixed', 'rollback-user-override'])
-@pytest.mark.parametrize('sid,ratio,lang,text', CASES, ids=[f'{s}-{r}' for s,r,_,_ in CASES])
+@pytest.mark.parametrize('sid,ratio,default_ratio,pixels,lang,text,mode', RATIO_CASES)
 async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
-    app_url, mock_ws, local_agent, ws_forward, monkeypatch, sid, ratio, lang, text, rollback,
+    app_url, mock_ws, local_agent, ws_forward, monkeypatch, sid, ratio, default_ratio, pixels, lang, text, mode,
 ):
     from ComfyArt.bot import skill_output as so
     import test_e2e_comment_edit as ce
     _add_flare_models(monkeypatch)
-    w, h = so.TYPED_USER_RATIOS_994[ratio]
+    rollback = mode == 'rollback-user-override'
     if rollback:
         real = so.user_ratio
         monkeypatch.setattr(so, 'user_ratio', lambda skill, value: None if skill in so.TYPE_OUTPUTS_982 else real(skill, value))
+    if mode == 'lower-pixels':
+        monkeypatch.setitem(so.USER_RATIOS[sid], ratio, LOWER_PIXELS)
     _, state = local_agent
     state['respond'] = script(state, sid)
     out = Path(os.environ['CA994_SHOTS']) if os.environ.get('CA994_SHOTS') else None
-    name = f'{sid}-{ratio.replace(":", "x")}-{lang}-' + ('rollback' if rollback else 'fixed')
+    name = f'{sid}-{ratio.replace(":", "x")}-{lang}-' + ('rollback' if rollback else mode)
     async with async_playwright() as p:
         browser, pg = await open_ratio_skill(p, app_url, lang, sid, ws_forward, text, SUBJECT)
         try:
@@ -131,21 +146,32 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
             # No pinned model table/routing mutation. Ref edits use the existing
             # production Auto edit selection; record exactly which model ran.
             assert mock_ws['submits'][0][0] in ce.FIXTURE
-            control = so.OUTPUTS[sid]['ratio'] == ratio
+            control = default_ratio == ratio
             if rollback and not control:
                 with pytest.raises(AssertionError):
                     assert_submitted_ratio(mock_ws['submits'][0], ratio)
-                assert gens[0]['ratio'] == so.OUTPUTS[sid]['ratio']
+                assert gens[0]['ratio'] == default_ratio
             else:
                 assert_submitted_ratio(mock_ws['submits'][0], ratio)
-                assert (gens[0]['width'], gens[0]['height'], gens[0]['ratio']) == (w,h,ratio)
+                if mode == 'lower-pixels':
+                    _assert_normalized_geometry(gens[0], LOWER_PIXELS, ratio)
+                    assert_provider_canvas(payload, *LOWER_PIXELS)
+                    assert state['wait']['results'][0]['placed'] is True
+                    with pytest.raises(AssertionError):
+                        _assert_normalized_geometry(gens[0], pixels, ratio)
+                    with pytest.raises(AssertionError):
+                        assert_provider_canvas(payload, *pixels)
+                else:
+                    _assert_normalized_geometry(gens[0], pixels, ratio)
+                    assert_provider_canvas(payload, *pixels)
             if out:
                 out.mkdir(parents=True,exist_ok=True)
                 await pg.evaluate('() => { const ed=window.__caEditor; ed.selectNone(); ed.zoomToFit({animation:{duration:0}}) }')
                 await pg.wait_for_timeout(200)
                 await pg.screenshot(path=str(out/f'{name}.png'))
                 (out/f'{name}.json').write_text(json.dumps({'skill':sid,'requested':ratio,'lang':lang,
-                    'rollback':rollback,'already_default_control':control,'normalized':gens,
+                    'rollback':rollback,'already_default_control':control,'normalized':gens,'pixel_mode':mode,
+                    'expected_pixels':pixels,
                     'actual_provider_posts':mock_ws['submits'],'mock_only':True,
                     'real_provider_runtime_tested':False},ensure_ascii=False,indent=2))
         finally:
