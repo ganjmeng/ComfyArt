@@ -983,11 +983,18 @@ _CARD_LABEL_RE = re.compile(r"\s*[·・•]")
 # A ratio sitting next to one of these is bound to that frame only.
 # "一张" is not a frame binding; "第N张" / "第一张" / "first image" are.
 _FRAME_BIND_RE = re.compile(
-    r"首屏|第\s*\d+\s*张|第\s*[一二三四五六七八九十两]+\s*张"
-    r"|(?<![A-Za-z])hero(?![A-Za-z])|(?<![A-Za-z])first\s+image(?![A-Za-z])",
+    r"首屏|第\s*\d+\s*[张帧]|第\s*[一二三四五六七八九十两]+\s*[张帧]"
+    r"|(?<![A-Za-z])hero(?![A-Za-z])"
+    r"|(?<![A-Za-z])first\s+(?:image|frame)(?![A-Za-z])"
+    r"|(?<![A-Za-z])frame\s+\d+\b",
     re.I,
 )
-_FRAME_BIND_WINDOW = 16
+# Wide enough for "The first frame is a 3:2", not the later "every later frame".
+_FRAME_BIND_WINDOW = 24
+# A card label may separate the ratio with a middle dot or with a space
+# and a direction word: "3:4 · 竖版" or "3:4 竖版". The ratio is at the
+# start of that label, not mid-sentence.
+_LABEL_DIRECTION_RE = re.compile(r"^\s+(?:横版|竖版|方图|正方形)")
 
 
 def is_generic_agent_plan(sid: str) -> bool:
@@ -1073,6 +1080,16 @@ def _clause_bounds(text: str, start: int, end: int) -> tuple[int, int]:
     return left, right
 
 
+def _ratio_is_label(text: str, start: int, end: int) -> bool:
+    """A first-card option: middle-dot label, or a ratio that opens the clause."""
+    if _CARD_LABEL_RE.match(text[end:end + 8]):
+        return True
+    left, _right = _clause_bounds(text, start, end)
+    if text[left:start].strip():
+        return False
+    return bool(_LABEL_DIRECTION_RE.match(text[end:end + 8]))
+
+
 def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
     """True when a scope word in this clause modifies the ratio, not a product noun."""
     left, right = _clause_bounds(text, start, end)
@@ -1087,13 +1104,13 @@ def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, boo
     The server enforces a ratio only for a first-card option label, or a scope
     word that modifies that ratio in the same clause (全部用 16:9, all images
     16:9, 16:9 for every image). 所有产品 / all my products does not. A frame
-    word next to the ratio (首屏, hero, 第N张, 第一张, first image) wins over a
+    word next to the ratio (首屏, hero, 第N张, 第一张, 第N帧, first frame) wins over a
     scope word in another clause. A direction word is not a pick.
     """
     table = _agent_plan_pixels(sid)
     text = own_user_text(user_text)
     found = _ratios_in_text(text, table)
-    labeled = [item for item in found if _CARD_LABEL_RE.match(text[item[2]:item[2] + 8])]
+    labeled = [item for item in found if _ratio_is_label(text, item[1], item[2])]
     if labeled:
         ratio, start, end = labeled[-1]
         from_label = True

@@ -153,6 +153,35 @@ def test_scope_word_on_a_noun_keeps_the_frame_bound_ratio(sid, text):
     assert (out["width"], out["height"], out["ratio"]) == AGENT_PLAN_RATIO_PIXELS["1:1"] + ("1:1",)
 
 
+_FIRST_FRAME_EN = (
+    "The first frame is a 3:2 brand product group still: all of the user's main products "
+    "together in one shot, no page layout. It is the content reference for every later frame."
+)
+
+
+@pytest.mark.parametrize("sid", U2_U6)
+@pytest.mark.parametrize("text", (_FIRST_FRAME_EN, "第一帧用 3:2"))
+def test_first_frame_binding_keeps_the_model_ratio(sid, text):
+    hint = run_hint(sid, text)
+    assert "only for that frame" in hint
+    assert "on every image" not in hint
+    out = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": "1:1"}, sid, user_text=text,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (
+        (OUTPUTS[sid].get("ratio_pixels") or AGENT_PLAN_RATIO_PIXELS)["1:1"] + ("1:1",)
+    )
+
+
+@pytest.mark.parametrize("sid", GENERIC)
+def test_space_separated_card_label_portrait_overrides_model(sid):
+    out = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": "9:16"}, sid, user_text="3:4 竖版",
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
+    assert (out["width"], out["height"]) == (OUTPUTS[sid].get("ratio_pixels") or AGENT_PLAN_RATIO_PIXELS)["3:4"]
+
+
 @pytest.mark.parametrize("sid", SINGLE_IMAGE)
 def test_u4_single_image_agent_plan_matches_main_contracts(sid):
     """Cases main already locked for these two skills stay on those results.
