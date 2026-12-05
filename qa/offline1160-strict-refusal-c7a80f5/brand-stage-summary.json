@@ -1,0 +1,47 @@
+{
+  "revision": "c7a80f5a34fddbfff2555fc31d092f6172e55aee",
+  "stages": [
+    {
+      "stage": 1,
+      "scripted_model_candidates": [
+        "Brand direction overview"
+      ],
+      "submits_before_Start": 0,
+      "card_text": "确认费用\n\n这次生成 1 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n总价\n1 积分\n取消\n继续生成",
+      "Start_status": 202,
+      "approval": [
+        "start"
+      ]
+    },
+    {
+      "stage": 2,
+      "scripted_model_candidates": [
+        "Mark composition",
+        "Color study",
+        "Typography study"
+      ],
+      "submits_before_Start": 1,
+      "card_text": "确认费用\n\n这次生成 3 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n生成图像 · Auto · GPT Image 2.6 Flare（海报/带字）\n1 积分\n总价\n3 积分\n取消\n继续生成",
+      "Start_status": 202,
+      "approval": [
+        "start"
+      ]
+    },
+    {
+      "stage": 3,
+      "scripted_model_candidates": [
+        "Brand direction overview",
+        "Print identity",
+        "Retail identity",
+        "Digital identity",
+        "Guideline overview"
+      ],
+      "submits_before_Start": 4,
+      "card_text": "确认费用\n\n这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n总价\n4 积分\n取消\n继续生成",
+      "Start_status": 202,
+      "approval": [
+        "start"
+      ]
+    }
+  ]
+}

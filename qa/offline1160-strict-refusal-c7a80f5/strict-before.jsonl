@@ -1,0 +1,2 @@
+{"case": "prior-strict-quote", "done": ["生成图像", "生成图像"], "submitted": ["Legit board"], "reserved_units": {"offline-start": 1}, "is_error": true, "plan_refusal": true, "transcript_keeps_refusal": true}
+{"case": "fresh-quote-with-different-tool-args", "done": ["确认费用", "生成图像", "生成图像"], "submitted": ["Legit board"], "reserved_units": {"offline-start": 1}, "is_error": true, "plan_refusal": true, "transcript_keeps_refusal": true}

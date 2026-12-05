@@ -1,0 +1,22 @@
+2 tests collected
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+__ test_strict_quote_scope_refusal_is_not_counted_as_completed[prior-message] __
+tests/test_quote_resubmit_1144.py:448: in test_strict_quote_scope_refusal_is_not_counted_as_completed
+    assert trace.done == (["生成图像"] if approval == "prior-message" else ["生成图像", "确认费用"])
+E   AssertionError: assert ['生成图像', '生成图像'] == ['生成图像']
+E     
+E     Left contains one more item: '生成图像'
+E     Use -v to get more diff
+__ test_strict_quote_scope_refusal_is_not_counted_as_completed[same-message] ___
+tests/test_quote_resubmit_1144.py:448: in test_strict_quote_scope_refusal_is_not_counted_as_completed
+    assert trace.done == (["生成图像"] if approval == "prior-message" else ["生成图像", "确认费用"])
+E   AssertionError: assert ['生成图像', '生成图像', '确认费用'] == ['生成图像', '确认费用']
+E     
+E     At index 1 diff: '生成图像' != '确认费用'
+E     Left contains one more item: '确认费用'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_quote_resubmit_1144.py::test_strict_quote_scope_refusal_is_not_counted_as_completed[prior-message]
+FAILED tests/test_quote_resubmit_1144.py::test_strict_quote_scope_refusal_is_not_counted_as_completed[same-message]
+2 failed, 41 deselected in 0.41s
