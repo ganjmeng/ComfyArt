@@ -136,6 +136,22 @@ def test_unlocked_calls_match_the_main_routes():
     assert ui["category"] != "logo" and ui["model"] != RECRAFT
 
 
+def test_quoted_wordmark_printed_on_an_object_is_not_a_logo():
+    """A quoted name between the mark and printed/engraved must not hide the on-object relation."""
+    cfg = load_config()
+    choice = choose("text_to_image", 'A wordmark "KuroBrew" printed on the kettle body', None, cfg)
+    assert choice["category"] != "logo", choice
+    assert choice["model"] != RECRAFT, choice
+    assert "size_lock" not in choice
+
+
+def test_design_a_quoted_wordmark_still_uses_the_logo_row():
+    cfg = load_config()
+    choice = choose("text_to_image", 'design a wordmark "KuroBrew"', None, cfg)
+    assert choice["category"] == "logo", choice
+    assert choice["model"] == RECRAFT, choice
+
+
 def _empty_catalog():
     saved = dict(wavespeed._catalog)
     wavespeed._catalog.clear()

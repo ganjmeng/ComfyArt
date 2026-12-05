@@ -245,6 +245,17 @@ _DET = frozenset({
 })
 _BRIEF_BEFORE_EN = re.compile(rf"\b(?:design|create|make|draw)\b(?:\s+[a-z0-9]+){{0,3}}\s*$")
 _BRIEF_AFTER_EN = re.compile(r"^\s*(?:,\s*)?(?:design|for)\b")
+# One token in the gap between a mark and printed/engraved/embossed: a name of either
+# case, or one quoted string. The quotes are the delimiters, not a brand list.
+_QUOTE_TOKEN = (
+    r'"[^"\n]{0,40}"'
+    r"|'[^'\n]{0,40}'"
+    r"|“[^”\n]{0,40}”"
+    r"|‘[^’\n]{0,40}’"
+    r"|「[^」\n]{0,40}」"
+    r"|『[^』\n]{0,40}』"
+)
+_GAP_TOKEN = rf"(?:[A-Za-z0-9]+|(?:{_QUOTE_TOKEN}))"
 _BRIEF_BEFORE_ZH = re.compile(r"(?:设计|绘制|创作|做一枚|做个|做一个)(?:[\u4e00-\u9fff]{0,4})$")
 _BRIEF_AFTER_ZH = re.compile(r"^(?:设计|方案)")
 # A brand token (KuroBrew) may sit between the application word and the mark.
@@ -290,8 +301,9 @@ def _mark_is_on_object(before: str, after: str) -> bool:
     if re.search(rf"\b(?:{_APPLY_EN})\b(?:\s+[a-z0-9]+){{0,3}}\s*$", before) and _hosts_object(
             _host_words(before) or _host_words(after)):
         return True
+    # mark, then up to three tokens (a name or a quoted string), then printed/engraved/embossed on <object>
     return re.search(
-        rf"^\s*(?:[a-z0-9]+\s+){{0,3}}\b(?:{_APPLY_EN})\b(?:\s+[a-z0-9]+){{0,3}}\s+\b(?:{_PREP_EN})\b",
+        rf"^\s*(?:{_GAP_TOKEN}\s+){{0,3}}\b(?:{_APPLY_EN})\b(?:\s+{_GAP_TOKEN}){{0,3}}\s+\b(?:{_PREP_EN})\b",
         after) is not None and _hosts_object(_host_words(after))
 
 
