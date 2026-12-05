@@ -1,0 +1,9 @@
+# WaveSpeed mock evidence
+
+The shared HTTP fixture in `test_e2e_comment_edit.py` records the model and JSON body for each actual submit request. The task responses expose that request as `requested`, and the CDN serves each task its own output. Keep explicit expectations for the provider body in tests, independent of the mock's geometry calculations. In quote flows, check the price request and submit request separately before checking the dimensions of the downloaded file.
+
+An exact pixel pair on the wire determines the mock PNG dimensions. For aspect-ratio-only requests, the fixture uses the requested ratio and a synthetic resolution-tier mapping. That mapping verifies the application's geometry pipeline. Real provider dimensions, delivery fidelity, and visual quality require provider evidence. The echo uses null pixel values when the provider POST only specifies a ratio and tier. An explicitly overridden `RESULT` can simulate a provider mismatch while the echo continues to describe the request. Requests without geometry still get a placeholder image for delivery tests, and these tests should leave geometry expectations to a fixture that controls it.
+
+`test_mock_wavespeed_payload_990.py` checks distinct text-to-image and reference-image submissions, independent task downloads, and a case where the mock image has the expected pixels but the actual submit requests the wrong pixels. The test uses local HTTP and the real adapter. No provider account or billing is involved.
+
+The remaining #990 audit covers independently defined WaveSpeed mocks and existing tests that infer the intended model or geometry from fixture constants. Audit those assertions against POST bodies and validate both a matching and a deliberately different request before relying on them as product evidence.
