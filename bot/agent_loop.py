@@ -288,13 +288,61 @@ class RunContext:
     plan_skipped: bool = False                      # #971: user skipped the plan card (no A/B/C)
     shots: list = field(default_factory=list)
     shot_cursor: int = 0
+    # Confirmed-quote id -> generate_image calls already dispatched. A new quote id
+    # starts at 0. A failed submit still counts; skip and refuse never reach this.
+    # #1144: every skill, not only a COUNT_TABLE skill. #1136 (unmerged) reads the
+    # same dict; its note_dispatched_generate must not increment a second time.
+    count_table_sent: dict = field(default_factory=dict)
+    single_image_gens: int = 0
+    # quote id -> {"frames": {fingerprint: "not_charged"|"possibly_billed"}, "last": status}
+    # so a restored run can refuse the failed frame and say whether it was charged.
+    quote_submit_charge: dict = field(default_factory=dict)
 
     # -- persistence -------------------------------------------------------------
     def state(self, messages: Optional[list] = None) -> dict:
+        sent = {}
+        for key, value in (self.count_table_sent or {}).items():
+            try:
+                sent[str(key)] = int(value or 0)
+            except (TypeError, ValueError):
+                sent[str(key)] = 0
+        charge = self.quote_submit_charge if isinstance(self.quote_submit_charge, dict) else {}
+        try:
+            gens = int(self.single_image_gens or 0)
+        except (TypeError, ValueError):
+            gens = 0
         return {"messages_compact": self.messages if messages is None else messages, "artifacts": self.artifacts, "paid": self.paid,
                 "blocks": self.blocks[-400:], "done": self.done, "budget": self.budget.snapshot(),
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,
-                "selfcheck_nudged": self.selfcheck_nudged, "window": self.window, "lang": self.lang}
+                "selfcheck_nudged": self.selfcheck_nudged, "window": self.window, "lang": self.lang,
+                "single_image_gens": gens, "count_table_sent": sent,
+                "quote_submit_charge": json.loads(json.dumps(charge, default=str))}
+
+    def load_persisted_counters(self, state: Optional[dict]) -> None:
+        """Restore quote-attempt counters from a checkpoint. A missing key stays 0.
+
+        Without this, resume builds a new RunContext and the same confirmed quote
+        can be submitted again.
+        """
+        st = state or {}
+        try:
+            self.single_image_gens = max(0, int(st.get("single_image_gens") or 0))
+        except (TypeError, ValueError):
+            self.single_image_gens = 0
+        sent: dict = {}
+        raw_sent = st.get("count_table_sent")
+        if isinstance(raw_sent, dict):
+            for key, value in raw_sent.items():
+                try:
+                    sent[str(key)] = max(0, int(value or 0))
+                except (TypeError, ValueError):
+                    continue
+        self.count_table_sent = sent
+        raw_charge = st.get("quote_submit_charge")
+        if isinstance(raw_charge, dict):
+            self.quote_submit_charge = json.loads(json.dumps(raw_charge, default=str))
+        else:
+            self.quote_submit_charge = {}
 
     def checkpoint(self, messages: Optional[list] = None, *, status: str = "running", detail: str = "",
                    stop: Optional[Stop] = None) -> None:
@@ -789,6 +837,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                          window=window, paid=st.get("paid") or {}, artifacts=st.get("artifacts") or [],
                          blocks=st.get("blocks") or [], done=st.get("done") or [],
                          compressions=st.get("compressions") or 0, selfcheck_nudged=bool(st.get("selfcheck_nudged")))
+        # #1144: a fresh RunContext starts the quote counters at 0. Copy them from
+        # the checkpoint or the same confirmed quote is submitted again.
+        ctx.load_persisted_counters(st)
         messages = list(st.get("messages_compact") or messages)
         replay = _dangling_tool_calls(messages)
         if turn.user_text.strip():

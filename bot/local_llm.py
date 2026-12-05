@@ -888,6 +888,268 @@ _PLAN_REFUSE = {
     "zh": "[tool error] 这个付费调用不在已确认的报价里。请先用 quote_plan 报价这一段要运行的付费步骤（分阶段任务每段单独报价即可），用户确认后再调用付费工具。这次调用没有执行。",
     "en": "[tool error] This paid call is not in the approved quote. Call quote_plan with the paid steps of the segment you are about to run (a staged task quotes one segment at a time) and wait for the user before any paid tool. This call did not run.",
 }
+
+# #1144: fixed tool results after a failed generate_image. Not added to any image prompt.
+# A retry needs a new user confirmation. The charge sentence is the only difference.
+_SUBMIT_FAIL_NOT_CHARGED = {
+    "zh": "生成失败了。这次没有再次提交，也没有扣费。请把失败告诉用户。要重试必须由用户重新确认，不要自行再次调用 generate_image。",
+    "en": "Generation failed. This generate_image was not submitted again and nothing was charged. "
+          "Tell the user. A retry needs the user to confirm again; do not call generate_image on your own.",
+}
+_SUBMIT_FAIL_UNKNOWN = {
+    "zh": "生成失败了。这次没有再次提交。是否已扣费未知，可能已扣费。请把这一点告诉用户。要重试必须由用户重新确认，不要自行再次调用 generate_image。",
+    "en": "Generation failed. This generate_image was not submitted again. Billing is unknown and it may "
+          "have been charged. Tell the user. A retry needs the user to confirm again; do not call generate_image on your own.",
+}
+_QUOTE_COUNT_USED = {
+    "zh": "已达到本次确认的张数，这次 generate_image 没有提交，也没有扣费。要再生成必须由用户重新确认，不要自行调用 generate_image。",
+    "en": "The confirmed image count is already used. This generate_image was not submitted and nothing was charged. "
+          "Another one needs the user to confirm again; do not call generate_image on your own.",
+}
+_FRAME_KEYS = ("skill", "prompt", "preset", "ratio", "width", "height", "model", "base", "refs")
+_TIMEOUT_MARKS = ("ConnectionTimeoutError", "ServerTimeoutError", "TimeoutError", "asyncio.TimeoutError")
+
+
+def _frame_fingerprint(args: dict | None) -> str:
+    """Identity of one generate_image frame. The prompt text is not rewritten."""
+    picked = {}
+    for key in _FRAME_KEYS:
+        if key not in (args or {}):
+            continue
+        value = args.get(key)
+        if value is None or value == "":
+            continue
+        picked[key] = value
+    return json.dumps(picked, ensure_ascii=False, sort_keys=True, default=str)
+
+
+def _quote_from_blocks(blocks) -> tuple[str, int | None]:
+    """Latest confirmed quote_plan in ``blocks``: (tool_result id, image count)."""
+    uses: dict[str, dict] = {}
+    found: tuple[str, int | None] = ("", None)
+    for block in blocks or []:
+        if not isinstance(block, dict):
+            continue
+        name = _tool_base(str(block.get("name") or ""))
+        if block.get("type") == "tool_use" and name == "quote_plan":
+            uses[str(block.get("id") or "")] = block.get("input") if isinstance(block.get("input"), dict) else {}
+            continue
+        if block.get("type") != "tool_result" or name != "quote_plan":
+            continue
+        if block.get("status") in ("error", "cancelled"):
+            continue
+        data = _json_obj(str(block.get("text") or ""))
+        if not isinstance(data, dict) or data.get("cancelled") or data.get("start") is False \
+                or not (data.get("start") or data.get("ok")):
+            continue
+        plan = uses.get(str(block.get("id") or "")) or (list(uses.values())[-1] if uses else {})
+        n = 0
+        for step in plan.get("steps") or []:
+            if not isinstance(step, dict):
+                continue
+            if _SHAPE_TYPE.get(_tool_base(str(step.get("tool") or ""))) != "image":
+                continue
+            step_args = step.get("arguments") if isinstance(step.get("arguments"), dict) else {}
+            try:
+                n += max(1, int(step_args.get("count") or 1))
+            except (TypeError, ValueError):
+                n += 1
+        if n:
+            found = (str(block.get("id") or ""), n)
+    return found
+
+
+def confirmed_quote_budget(run, chat_id: str = "") -> tuple[str, int | None]:
+    """(quote id, authorized image count) for this run.
+
+    The agent loop does not set BOT_CHAT_ID, so the live turn is read by chat id.
+    Restored ``run.blocks`` still carry the quote after a checkpoint. A later
+    confirmation (a new quote id) wins. Empty when nothing is confirmed.
+    """
+    sources: list = []
+    if run is not None:
+        sources.append(getattr(run, "blocks", None) or [])
+    if chat_id:
+        try:
+            from ..api.bot_turns import ACTIVE_TURNS
+            state = ACTIVE_TURNS.get(chat_id)
+        except Exception:
+            state = None
+        if state is not None:
+            sources.append(getattr(state, "blocks", None) or [])
+    try:
+        from .generation_bind import current_turn_blocks
+        sources.append(current_turn_blocks())
+    except Exception:
+        pass
+    key, count = "", None
+    for blocks in sources:
+        found_key, found_count = _quote_from_blocks(blocks)
+        if found_count:
+            key, count = found_key, found_count
+    return key, count
+
+
+def _charge_book(run, key: str) -> dict:
+    book = getattr(run, "quote_submit_charge", None)
+    if not isinstance(book, dict):
+        book = {}
+        if run is not None:
+            run.quote_submit_charge = book
+    row = book.get(key)
+    if not isinstance(row, dict):
+        row = {"frames": {}, "last": ""}
+        book[key] = row
+    if not isinstance(row.get("frames"), dict):
+        row["frames"] = {}
+    return row
+
+
+def _fail_sentence(charge: str, lang: str) -> str:
+    lk = "zh" if str(lang or "").lower().startswith("zh") else "en"
+    if charge == "possibly_billed":
+        return _SUBMIT_FAIL_UNKNOWN[lk]
+    return _SUBMIT_FAIL_NOT_CHARGED[lk]
+
+
+def quote_resubmit_block(run, args: dict | None, lang: str, chat_id: str = "") -> str | None:
+    """Canned result when this generate_image must not be sent. None = send it.
+
+    A confirmed quote authorizes only its count. A failed frame is not sent
+    again until a new confirmation (a new quote id). No skill-id branch.
+    """
+    if run is None:
+        return None
+    key, count = confirmed_quote_budget(run, chat_id)
+    if not count:
+        return None
+    try:
+        sent = int((getattr(run, "count_table_sent", None) or {}).get(key, 0) or 0)
+    except (TypeError, ValueError):
+        sent = 0
+    row = (getattr(run, "quote_submit_charge", None) or {}).get(key) or {}
+    frames = row.get("frames") if isinstance(row, dict) else {}
+    if not isinstance(frames, dict):
+        frames = {}
+    fp = _frame_fingerprint(args)
+    if fp in frames:
+        return _fail_sentence(str(frames.get(fp) or ""), lang)
+    if sent >= int(count):
+        last = str(row.get("last") or "") if isinstance(row, dict) else ""
+        if last:
+            return _fail_sentence(last, lang)
+        lk = "zh" if str(lang or "").lower().startswith("zh") else "en"
+        return _QUOTE_COUNT_USED[lk]
+    return None
+
+
+def note_quote_dispatched(run, chat_id: str = "") -> None:
+    """Count one generate_image that is about to be sent, including a failed submit.
+
+    Skip and refuse are decided before this and are not counted. The bucket is
+    ``count_table_sent``, keyed by the confirmed quote id, so a new quote starts
+    at 0. Same field #1136 increments for COUNT_TABLE skills; this one counts
+    every skill, so that call must not also increment.
+    """
+    if run is None:
+        return
+    key, count = confirmed_quote_budget(run, chat_id)
+    if not count:
+        return
+    bucket = getattr(run, "count_table_sent", None)
+    if not isinstance(bucket, dict):
+        bucket = {}
+        run.count_table_sent = bucket
+    try:
+        n = int(bucket.get(key, 0) or 0)
+    except (TypeError, ValueError):
+        n = 0
+    bucket[key] = n + 1
+
+
+def _submit_charge(text: str) -> str | None:
+    """'possibly_billed' or 'not_charged' for a failed submit, else None.
+
+    A timeout after the request may have been accepted is unknown. A noTaskId
+    response and a 5xx rejection are not charged.
+    """
+    raw = text or ""
+    data = _payload_of(raw) or {}
+    if isinstance(data, dict) and _generation_submitted(data) and not data.get("error"):
+        return None
+    blob = raw
+    if isinstance(data, dict) and data.get("error"):
+        err = data.get("error")
+        blob = f"{raw}\n{err if isinstance(err, str) else json.dumps(err, ensure_ascii=False, default=str)}"
+    low = blob.lower()
+    timeout = any(mark in blob for mark in _TIMEOUT_MARKS) or "timed out" in low
+    kind = ""
+    status_code = 0
+    if isinstance(data, dict):
+        kind = str(data.get("kind") or data.get("ws_kind") or "")
+        err = data.get("error")
+        if isinstance(err, dict):
+            kind = kind or str(err.get("kind") or "")
+        try:
+            status_code = int(data.get("status") or 0)
+        except (TypeError, ValueError):
+            status_code = 0
+    no_task = kind == "noTaskId" or "notaskid" in low or "no task id" in low or "did not return a task id" in low
+    http5 = (500 <= status_code <= 599) or bool(re.search(r"\b5\d\d\b", blob))
+    if not (timeout or no_task or http5):
+        return None
+    if timeout:
+        return "possibly_billed"
+    return "not_charged"
+
+
+def _book_submit_failure(text: str, charge: str, args: dict | None) -> None:
+    """One ledger row for this failed submit. A row wavespeed already wrote is updated, not duplicated."""
+    from ..api import gen_ledger
+    data = _payload_of(text) or {}
+    reason = ""
+    kind = "noTaskId"
+    if isinstance(data, dict):
+        err = data.get("error")
+        if isinstance(err, str) and err.strip():
+            reason = err.strip()
+        elif isinstance(err, dict):
+            reason = str(err.get("message") or err.get("kind") or "").strip()
+        if str(data.get("kind") or ""):
+            kind = str(data.get("kind"))
+    if not reason:
+        reason = re.sub(r"^\[(?:tool error|error)\]\s*", "", text or "").strip()[:240]
+    if charge == "possibly_billed" and kind not in ("noTaskId", "timeout"):
+        kind = "timeout"
+    if charge != "possibly_billed" and re.search(r"\b5\d\d\b", text or "") and kind == "noTaskId" \
+            and "no task id" not in reason.lower() and "notaskid" not in reason.lower():
+        kind = "http"
+    possibly = charge == "possibly_billed"
+    for row in reversed(gen_ledger.failures()[-8:]):
+        prior = str(row.get("reason") or "")
+        if prior and (prior == reason or prior in (text or "")):
+            if possibly and not row.get("possibly_billed"):
+                gen_ledger.mark_possibly_billed(prior)
+            return
+    model = str((args or {}).get("model") or "generate_image")
+    gen_ledger.record_failure(
+        None, "wavespeed", model, reason, kind=kind, cost_usd=None,
+        feature=str((args or {}).get("skill") or ""), possibly_billed=possibly)
+
+
+def note_submit_outcome(run, args: dict | None, text: str, chat_id: str = "") -> None:
+    """Remember a noTaskId / timeout / 5xx so the next generate_image is not sent again."""
+    charge = _submit_charge(text)
+    if run is None or charge is None:
+        return
+    key, count = confirmed_quote_budget(run, chat_id)
+    if not count:
+        _book_submit_failure(text, charge, args)
+        return
+    row = _charge_book(run, key)
+    row["frames"][_frame_fingerprint(args)] = charge
+    row["last"] = charge
+    _book_submit_failure(text, charge, args)
 # Shown in the chat. The stored quote_error and TurnResult.error keep their [error] marker.
 _QUOTE_FAIL_SHOWN = {
     "zh": "这次没能拿到报价，没有开始，也没有扣积分。请稍后重新取价。",
@@ -2690,6 +2952,13 @@ class LocalLlmProvider(AgentProvider):
                     it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)
                 await emit(BotEvent(t="notify", text=it["reject"].removeprefix("[tool error] ").strip()))
                 continue
+            # #1144: a failed submit already spent this quote. Say so instead of the
+            # generic single-image skip, and do not send the call.
+            if it["name"] == "generate_image" and not it.get("refuse"):
+                block = quote_resubmit_block(
+                    run_for_plan, it["args"], lang, getattr(turn, "chat_id", "") or "")
+                if block:
+                    it["skip"] = block
             if it.get("skip"):
                 # #707: single-image skills do not list models, expand, or generate twice.
                 chunks[i] = await self._emit_result(it, it["skip"], emit=emit, done=done, lang=lang)
@@ -2913,6 +3182,15 @@ class LocalLlmProvider(AgentProvider):
                 chunks[i] = await self._emit_result(
                     it, it["refuse"], emit=emit, done=done, lang=lang, is_error=True)
                 continue
+            # #1144: an earlier frame in this same batch may have just failed.
+            # That attempt already counts; do not send this one.
+            quote_args = dict(it["args"]) if name == "generate_image" else None
+            if name == "generate_image":
+                block = quote_resubmit_block(
+                    run_for_plan, quote_args, lang, getattr(turn, "chat_id", "") or "")
+                if block:
+                    chunks[i] = await self._emit_result(it, block, emit=emit, done=done, lang=lang)
+                    continue
             plan_key = canon_key(name, it["args"], plan=True) if name in PAID_TOOLS else None
             if name == "generate_image":
                 bound, refuse = bind_generate(run_for_plan, it["args"], consume=True)
@@ -2925,7 +3203,14 @@ class LocalLlmProvider(AgentProvider):
                 if run_for_plan is not None and is_single(
                         bound.get("skill"), str(bound.get("preset") or "")):
                     run_for_plan.single_image_gens = int(getattr(run_for_plan, "single_image_gens", 0) or 0) + 1
+                # Count the attempt, including noTaskId / timeout / 5xx. Skip and
+                # refuse returned above and never reach this line.
+                note_quote_dispatched(run_for_plan, getattr(turn, "chat_id", "") or "")
             await run_mcp(i)
+            if name == "generate_image" and chunks[i]:
+                note_submit_outcome(
+                    run_for_plan, quote_args, str(chunks[i][0].get("content") or ""),
+                    getattr(turn, "chat_id", "") or "")
             if name in PAID_TOOLS and chunks[i] and not model_call_failed(
                     name, it["args"], str(chunks[i][0].get("content") or "")):
                 # The key is the quote line's when this call was quoted, so a later quote of the
