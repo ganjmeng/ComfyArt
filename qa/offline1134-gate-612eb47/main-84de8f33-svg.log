@@ -1,0 +1,124 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+________ test_isolated_path_preview_requires_real_net_and_file_sandbox _________
+
+    def test_isolated_path_preview_requires_real_net_and_file_sandbox():
+        """A reachable network or a readable /etc/passwd is not a pass. rlimit alone is not either."""
+        from ComfyArt.api import svg_raster
+        verdict = svg_raster.isolated_admit(_load("path.svg"))
+>       assert verdict.runtime.get("rendered") is True
+E       AssertionError: assert False is True
+E        +  where False = <built-in method get of dict object at 0x7fa0bbe7d300>('rendered')
+E        +    where <built-in method get of dict object at 0x7fa0bbe7d300> = {'mode': 'subprocess', 'rendered': False, 'ok': False, 'network_isolated': False, ...}.get
+E        +      where {'mode': 'subprocess', 'rendered': False, 'ok': False, 'network_isolated': False, ...} = <ComfyArt.api.svg_raster.Verdict object at 0x7fa0bc4463f0>.runtime
+
+tests/test_svg_826.py:209: AssertionError
+______________ test_download_saves_svg_and_png_and_rejects_script ______________
+
+fresh_user_dir = PosixPath('/tmp/pytest-of-agent/pytest-145/test_download_saves_svg_and_pn0')
+
+    def test_download_saves_svg_and_png_and_rejects_script(fresh_user_dir):
+        import folder_paths
+        root = Path(folder_paths.get_output_directory()) / "wavespeed"
+        root.mkdir(parents=True, exist_ok=True)
+    
+        class Resp:
+            status = 200
+            headers = {"Content-Type": "image/svg+xml"}
+            def __init__(self, body):
+                self.body = body
+            async def read(self):
+                return self.body
+            async def __aenter__(self):
+                return self
+            async def __aexit__(self, *_a):
+                return False
+    
+        class Session:
+            def __init__(self, body):
+                self.body = body
+            def get(self, _url):
+                return Resp(self.body)
+    
+        wavespeed._jobs["task-normal"] = {"svg": True}
+>       saved = asyncio.run(wavespeed._download(Session(_load("normal.svg")), "task-normal", 0, "https://cdn.example/out"))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_svg_826.py:478: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+session = <test_svg_826.test_download_saves_svg_and_png_and_rejects_script.<locals>.Session object at 0x7fa0bc43e690>
+task = 'task-normal', index = 0, url = 'https://cdn.example/out'
+
+    async def _download(session: aiohttp.ClientSession, task: str, index: int, url: str) -> dict:
+        root = os.path.abspath(folder_paths.get_output_directory())
+        async with session.get(url) as res:
+            if res.status >= 500 or res.status == 429:
+                raise _Transient(f"download HTTP {res.status}")
+            if res.status >= 400:
+                raise WaveSpeedError(f"downloading WaveSpeed output failed ({res.status})")
+            data = await res.read()
+            ctype = res.headers.get("Content-Type", "")
+        svg_job = bool((_jobs.get(task) or {}).get("svg"))
+        if svg_job or svg_image.looks_like_svg(data, ctype, url):
+            verdict = svg_image.isolated_admit(data)
+            if verdict.status == "rejected" or verdict.download is None or verdict.preview_png is None:
+>               raise WaveSpeedError(verdict.message, 400, kind=verdict.kind or "svgRejected")
+E               ComfyArt.api.wavespeed.WaveSpeedError: 这个 SVG 不安全（含脚本、外部资源、本地文件、实体，或超出大小、像素或时长限制），已拒绝，不会提供下载。 / This SVG is unsafe (script, external resource, local file, entity, or over the size, pixel, or time limit). It was rejected and is not available to download.
+
+api/wavespeed.py:2575: WaveSpeedError
+__________ test_thumb_rejects_script_and_download_keeps_safe_failure ___________
+
+bot_client = <aiohttp.test_utils.TestClient object at 0x7fa0bbeb9f10>
+fresh_user_dir = PosixPath('/tmp/pytest-of-agent/pytest-145/test_thumb_rejects_script_and_0')
+
+    async def test_thumb_rejects_script_and_download_keeps_safe_failure(bot_client, fresh_user_dir):
+        out = fresh_user_dir / "output"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "script.svg").write_bytes(_load("script.svg"))
+        (out / "text.svg").write_bytes(_load("text_only.svg"))
+        thumb = await bot_client.get("/comfyart/thumb", params={"url": "/api/view?filename=script.svg&type=output"})
+        body = await thumb.read()
+        assert thumb.status == 404
+        assert b"<script" not in body and b"alert" not in body and b"<svg" not in body
+        ok = await bot_client.get("/comfyart/thumb", params={"url": "/api/view?filename=text.svg&type=output"})
+        png = await ok.read()
+>       assert ok.status == 200 and ok.headers["Content-Type"] == "image/png" and png.startswith(PNG)
+E       AssertionError: assert (404 == 200)
+E        +  where 404 = <ClientResponse(http://127.0.0.1:37829/comfyart/thumb?url=/api/view?filename%3Dtext.svg%26type%3Doutput) [404 Not Foun...set=utf-8', 'Content-Length': '312', 'Date': 'Sat, 05 Dec 2026 18:51:57 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>\n.status
+
+tests/test_svg_826.py:501: AssertionError
+__________ test_svg_thumb_is_a_png_and_unreadable_files_are_not_found __________
+
+bot_client = <aiohttp.test_utils.TestClient object at 0x7fa0bbdff890>
+fresh_user_dir = PosixPath('/tmp/pytest-of-agent/pytest-145/test_svg_thumb_is_a_png_and_un0')
+
+    async def test_svg_thumb_is_a_png_and_unreadable_files_are_not_found(bot_client, fresh_user_dir):
+        """#826: the thumb route does not inline SVG. An empty drawing is a PNG failure card."""
+        out = fresh_user_dir / "output"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "v.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>')
+        (out / "bad.png").write_bytes(b"not an image")
+        res = await bot_client.get("/comfyart/thumb", params={"url": "/api/view?filename=v.svg&type=output"})
+        body = await res.read()
+>       assert res.status == 200 and res.headers["Content-Type"] == "image/png"
+E       AssertionError: assert (404 == 200)
+E        +  where 404 = <ClientResponse(http://127.0.0.1:42579/comfyart/thumb?url=/api/view?filename%3Dv.svg%26type%3Doutput) [404 Not Found]>...set=utf-8', 'Content-Length': '312', 'Date': 'Sat, 05 Dec 2026 18:51:57 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>\n.status
+
+tests/test_thumbs.py:61: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_svg_826.py::test_isolated_path_preview_requires_real_net_and_file_sandbox
+FAILED tests/test_svg_826.py::test_download_saves_svg_and_png_and_rejects_script
+FAILED tests/test_svg_826.py::test_thumb_rejects_script_and_download_keeps_safe_failure
+FAILED tests/test_thumbs.py::test_svg_thumb_is_a_png_and_unreadable_files_are_not_found
+4 failed in 1.16s

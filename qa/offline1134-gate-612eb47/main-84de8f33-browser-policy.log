@@ -1,0 +1,64 @@
+E                                                                        [100%]
+==================================== ERRORS ====================================
+___________ ERROR at setup of test_details_collapsed_by_default[zh] ____________
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7f064757e2d0>, _basetemp=PosixPath('/tmp/pytest-of-agent/pytest-150'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def page(tmp_path_factory):
+        d = tmp_path_factory.mktemp("runstop")
+        subprocess.run([str(ROOT / "node_modules/.bin/rolldown"), "-c", "tests/js/runstop/rolldown.config.mjs"], cwd=ROOT,
+                       check=True, capture_output=True, env={**os.environ, "OUT": str(d / "app.js")})
+        css = "\n".join((ROOT / "src/styles" / f).read_text() for f in ("base.css", "canvas.css", "shell.css", "overlays.css"))
+        (d / "index.html").write_text(f"<!doctype html><meta charset=utf-8><style>{css}</style><div id=root></div>"
+            "<script>window.WebSocket = class { constructor() {} send() {} close() {} addEventListener() {} }</script>"  # no live socket
+            "<script src=app.js></script>")
+        with pw.sync_playwright() as p:
+            try:
+                b = p.chromium.launch()
+            except Exception as e:  # browsers not installed
+                pytest.skip(f"no chromium: {e}")
+            pg = b.new_page(viewport={"width": 412, "height": 900}, device_scale_factor=2)
+>           pg.goto((d / "index.html").as_uri())
+
+tests/test_run_stop_render_393.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/comfyart-990-browser.tPqhCWMe/playwright/sync_api/_generated.py:9875: in goto
+    self._sync(
+/tmp/comfyart-990-browser.tPqhCWMe/playwright/_impl/_page.py:560: in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/comfyart-990-browser.tPqhCWMe/playwright/_impl/_frame.py:156: in goto
+    await self._channel.send(
+/tmp/comfyart-990-browser.tPqhCWMe/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7f062e3717f0>
+cb = <function Channel.send.<locals>.<lambda> at 0x7f062e0bafc0>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at file:///tmp/pytest-of-agent/pytest-150/runstop0/index.html
+E           Call log:
+E             - navigating to "file:///tmp/pytest-of-agent/pytest-150/runstop0/index.html", waiting until "load"
+
+/tmp/comfyart-990-browser.tPqhCWMe/playwright/_impl/_connection.py:632: Error
+=========================== short test summary info ============================
+ERROR tests/test_run_stop_render_393.py::test_details_collapsed_by_default[zh]
+1 error in 2.71s
