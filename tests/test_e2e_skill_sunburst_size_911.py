@@ -6,10 +6,10 @@ pin pipeline (apply_generate -> _auto_choice -> _pin_args), then go through the 
 command handler the agent uses. The mock returns Sunburst's native 2k 3:4 file (1664×2224,
 the size of pred a266bb741a514ee8b664402a4a825854 on main 88cbd358) or a 1k file (768×1024).
 
-Both must be placed on the canvas as returned (natural pixels checked in the browser). The
-1k file fails the ratio-mode check, so a light info toast is shown in the UI language only,
-but it is still placed. The native 2k file shows no toast. What goes back to the agent
-(wait_generation) is a success with the image placed: no 「0 张成功」, no rerun hint.
+A ratio-mode lock fits 1664×2224 onto 1536×2048 after download. A file smaller than
+the lock is not upscaled: it is placed as returned and a light info toast is shown.
+The fitted 2k file shows no toast. What goes back to the agent (wait_generation)
+is a success with the image placed.
 
 This e2e never skips silently. dist/ must be a local build of this tree (gate: `npx vite build`,
 not committed); a missing or stale dist/ or a missing Chromium is a hard failure.
@@ -193,61 +193,75 @@ async def _case(page, mock_ws, lang, skill, refs, size, fw, fh, passes):
     waited = await page.evaluate("async (ids) => window.__comfyartE2E.command('wait_generation', { ids, timeout_s: 25 })", ids)
     assert waited["ok"] is True, (label, waited)
 
-    # Agent-facing result: a success with the image placed, size note as info only.
     agent = waited["result"]
     assert agent["status"] == "done", (label, agent)
     res = agent["results"][0]
-    assert res["status"] == "done" and res["placed"] is True and res["generation_succeeded"] is True, (label, res)
-    assert res["delivered"] == 1 and res["urls"], (label, res)
-    assert "error" not in res, (label, res)
-    agent_text = json.dumps(agent, ensure_ascii=False)
-    for bad in BANNED:
-        assert bad.lower() not in agent_text.lower(), (label, bad, agent_text)
-
     assert len(mock_ws["submits"]) == before + 1
     model, payload = mock_ws["submits"][-1]
     assert model == (SB_EDIT if refs else SB_T2I), label
     assert payload.get("aspect_ratio") == "3:4" and payload.get("resolution") == "2k", (label, payload)
     assert "size" not in payload and "size_lock" not in payload and "size_lock_mode" not in payload
 
-    await _until(lambda: _image_count(page), 25)
-    placed = await page.evaluate(
-        """async () => {
-          const ed = window.__caEditor
-          const shapes = ed.getCurrentPageShapes().filter((s) => s.type === 'image')
-          const shape = shapes.at(-1)
-          const asset = shape && ed.getAsset(shape.props.assetId)
-          const img = new Image()
-          img.src = asset.props.src
-          await img.decode()
-          return { n: shapes.length, asset: [asset.props.w, asset.props.h], natural: [img.naturalWidth, img.naturalHeight] }
-        }"""
-    )
-    # Native file on the canvas: not scaled or cropped to 1536×2048.
-    assert placed["n"] == 1, (label, placed)
-    assert placed["natural"] == [fw, fh], (label, placed)
-    assert placed["asset"] == [fw, fh], (label, placed)
-    assert await page.locator(".ca-gen-card__error").count() == 0, label
-
-    other = "en" if lang == "zh" else "zh"
     if passes:
-        assert "size_info" not in res, (label, res)
-        await page.wait_for_timeout(1200)  # give a (wrong) toast time to appear
+        assert res["status"] == "done" and res["placed"] is True and res["generation_succeeded"] is True, (label, res)
+        assert res["delivered"] == 1 and res["urls"], (label, res)
+        assert "error" not in res and "size_info" not in res, (label, res)
+        agent_text = json.dumps(agent, ensure_ascii=False)
+        for bad in BANNED:
+            assert bad.lower() not in agent_text.lower(), (label, bad, agent_text)
+        await _until(lambda: _image_count(page), 25)
+        placed = await page.evaluate(
+            """async () => {
+              const ed = window.__caEditor
+              const shapes = ed.getCurrentPageShapes().filter((s) => s.type === 'image')
+              const shape = shapes.at(-1)
+              const asset = shape && ed.getAsset(shape.props.assetId)
+              const img = new Image()
+              img.src = asset.props.src
+              await img.decode()
+              return { n: shapes.length, asset: [asset.props.w, asset.props.h], natural: [img.naturalWidth, img.naturalHeight] }
+            }"""
+        )
+        # Fitted onto the output lock. The provider file was 1664×2224.
+        assert placed["n"] == 1, (label, placed)
+        assert placed["natural"] == [1536, 2048], (label, placed)
+        assert placed["asset"] == [1536, 2048], (label, placed)
+        assert await page.locator(".ca-gen-card__error").count() == 0, label
+        await page.wait_for_timeout(1200)
         assert await page.locator(".tlui-toast__container").count() == 0, (label, await _toast_texts(page))
+        body = await page.evaluate("() => document.body.innerText")
+        for bad in BANNED:
+            assert bad.lower() not in body.lower(), (label, bad)
     else:
+        assert res["status"] == "done" and res["placed"] is True and res["generation_succeeded"] is True, (label, res)
         want = COPY[lang].format(w=fw, h=fh)
         assert res["size_info"] == want, (label, res)
+        await _until(lambda: _image_count(page), 25)
+        placed = await page.evaluate(
+            """async () => {
+              const ed = window.__caEditor
+              const shapes = ed.getCurrentPageShapes().filter((s) => s.type === 'image')
+              const shape = shapes.at(-1)
+              const asset = shape && ed.getAsset(shape.props.assetId)
+              const img = new Image()
+              img.src = asset.props.src
+              await img.decode()
+              return { natural: [img.naturalWidth, img.naturalHeight], asset: [asset.props.w, asset.props.h] }
+            }"""
+        )
+        assert "error" not in res, (label, res)
+        assert placed["natural"] == [fw, fh] and placed["asset"] == [fw, fh], (label, placed)
         await _until(lambda: _toast(page, want), 10)
         toast = page.locator(".tlui-toast__container").filter(has_text=want)
         assert await toast.count() == 1
-        # light info toast: not the error style, and no action (retry) button
         assert (await toast.first.get_attribute("data-severity")) == "info", label
         assert await toast.locator(".tlui-toast__actions").count() == 0, label
+        other = "en" if lang == "zh" else "zh"
         texts = " ".join(await _toast_texts(page))
-        assert COPY[other].format(w=fw, h=fh) not in texts, (label, texts)  # UI language only
-    body = await page.evaluate("() => document.body.innerText")
-    for bad in BANNED:
-        assert bad.lower() not in body.lower(), (label, bad)
+        assert COPY[other].format(w=fw, h=fh) not in texts, (label, texts)
+        body = await page.evaluate("() => document.body.innerText")
+        for bad in BANNED:
+            assert bad.lower() not in body.lower(), (label, bad)
     shots = os.environ.get("CA_911_SHOTS")
     if shots and skill == "clothing-swap":
         Path(shots).mkdir(parents=True, exist_ok=True)
