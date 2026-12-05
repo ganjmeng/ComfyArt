@@ -174,6 +174,7 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         refs="uploaded refs; pass every one",
         calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "spec grid"),
                _call(2048, 1152, "16:9", "supporting section")]),
+    # #1137: interior-architectural-visualization left this table for a single 16:9 agent_plan hero in OUTPUTS.
     # --- portrait 3:4 (product: 1024x1360 / 2k) ---
     # PROVISIONAL 982: 4:5 vs 3:4 pending visual review; current 4:5.
     "photo-split-poster": _out(1638, 2048, "4:5", 1,
@@ -182,10 +183,7 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "yingzao": _out(1536, 2048, "3:4", 1,
         ("yingzao", "营造·在地编辑海报", "Yingzao Local Editorial Poster"),
         refs="photo (image 1); no invented architecture"),
-    # --- 4:3 ---
-    "crt-interface": _out(2048, 1536, "4:3", 1,
-        ("crt-interface", "CRT 复古界面", "CRT Retro Interface"),
-        refs="uploaded refs"),
+    # #1135: crt-interface left this table for a single 4:3 agent_plan hero in OUTPUTS.
     # --- video skills: still/image-call default only; film uses generate_video/animate_image ---
     # PROVISIONAL 982: still ratio pending visual review; current 3:4.
     "motion-poster-generator": _out(1536, 2048, "3:4", 1,
@@ -357,6 +355,21 @@ OUTPUTS: dict[str, dict] = {
         "ask_allow_other": True,
         "refs": "optional reference image; pass it in refs when provided, otherwise generate from the text alone",
         "names": ("interior-architectural-visualization", "室内与建筑可视化", "Interior & Architectural Visualization"),
+    },
+    # #1135 (#911 #43): plaza default is general agent_plan (no_template_default + no_placeholder_quote + always_confirm).
+    # One 4:3 hero; pixels come from AGENT_PLAN_RATIO_PIXELS. No 3-image or 5-image set and no video.
+    "crt-interface": {
+        "width": 2048, "height": 1536, "ratio": "4:3", "images": 1, "images_max": 1,
+        "media": "image",
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "refs": "optional person or product reference; mascot identity anchor only; pass via refs",
+        "names": ("crt-interface", "CRT 复古界面", "CRT Retro Interface"),
     },
     # #1054: no template selected is the plaza default path (agent_plan + no_placeholder_quote + always_confirm).
     "character-sheet-design": {
@@ -808,14 +821,14 @@ def accepted_image_counts(name: object, preset_id: object = "") -> tuple[int, in
     sid = resolve(name)
     if not sid:
         return None
-    if (OUTPUTS.get(sid) or {}).get("agent_plan") and not str(preset_id or "").strip():
+    if sid == MULTI_ANGLE:
+        return None  # count depends on the answered composition card
+    row = OUTPUTS[sid]
+    if row.get("agent_plan") and "images_max" not in row and not str(preset_id or "").strip():
         return None  # count follows the plan the agent quotes from the brief and cards
     if sid in PRESET_PLAN_SKILLS:
         n = int(plan_for(sid, preset_id)["images"])
         return n, n
-    if sid == MULTI_ANGLE:
-        return None  # count depends on the answered composition card
-    row = OUTPUTS[sid]
     lo = int(row.get("images_min", row["images"]))
     hi = int(row.get("images_max", row["images"]))
     return lo, hi
@@ -868,6 +881,7 @@ USER_RATIOS["crayon-sketch"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["web-product-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["restaurant-website"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["interior-architectural-visualization"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["crt-interface"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
@@ -1681,10 +1695,12 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, frame_only: boo
         )
     elif picked:
         override = f" The user named ratio {picked}, so use ratio={picked} on every image."
+    count_limit = row.get("images_max")
+    count_hint = (f"Quote and generate at most {count_limit} image(s). " if count_limit is not None
+                  else "The number of images and each image's ratio follow that plan. ")
     return (
         "Output lock: no template selected. Plan the images from the skill brief and the user's answers; "
-        "the number of images and each image's ratio follow that plan. "
-        f"Every generate_image passes skill={sid!r}, count=1 and one ratio from this table: {sizes}. "
+        f"{count_hint}Every generate_image passes skill={sid!r}, count=1 and one ratio from this table: {sizes}. "
         "Quote each paid step with quote_plan before it runs and wait for Start." + override
     )
 

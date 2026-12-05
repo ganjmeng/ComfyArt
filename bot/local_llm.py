@@ -2704,6 +2704,7 @@ class LocalLlmProvider(AgentProvider):
         if not isinstance(raw_steps, list):
             return []
         out = []
+        quoted_images: dict[str, int] = {}
         for position, st in enumerate(raw_steps):
             if not isinstance(st, dict):
                 out.append(st)
@@ -2714,15 +2715,26 @@ class LocalLlmProvider(AgentProvider):
             new["_raw_key"] = canon_key(tool, raw_args, "", plan=True, plan_position=position)
             if _tool_base(tool) == "generate_image":
                 try:
-                    from .skill_output import apply_generate
+                    from .plan_quote import units_of
+                    from .skill_output import apply_generate, output_of, resolve
                     from .ref_orientation import ref_image_bytes
                     _ut = getattr(turn, "user_text", "") or ""
+                    current_skill = getattr(run, "current_skill", "")
                     prepared = apply_generate(
-                        dict(raw_args), getattr(run, "current_skill", "") if run is not None else "",
+                        dict(raw_args), current_skill,
                         user_text=_ut,
                         ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
                         confirmed_images=confirmed_quote_budget(run)[1])
+                    sid = resolve(prepared.get("skill") or current_skill)
+                    limit = (output_of(sid) or {}).get("images_max")
+                    if sid and limit is not None:
+                        used = quoted_images.get(sid, 0)
+                        if used >= limit:
+                            continue
+                        units = min(units_of("generate_image", prepared), limit - used)
+                        prepared["count"] = units
+                        quoted_images[sid] = used + units
                 except Exception:
                     _log.warning("[ComfyArt/local-llm] quote step prep failed; pricing as written", exc_info=True)
                     prepared = dict(raw_args)
@@ -3058,6 +3070,7 @@ class LocalLlmProvider(AgentProvider):
         quote = None
         quote_error = ""
         confirmation_id = ""
+        narrowed = False
         retry_approved = False
         run = loop.get("run")
         if run is not None and turn is not None:
@@ -3269,6 +3282,11 @@ class LocalLlmProvider(AgentProvider):
                 continue
             name = it["name"]
             if name == QUOTE_TOOL:
+                if it is quote_item:
+                    it["args"] = {**it["args"], "steps": [
+                        {key: value for key, value in step.items() if key != "_raw_key"}
+                        for step in (rest if narrowed else steps) if isinstance(step, dict)
+                    ]}
                 if decision == "error":
                     chunks[i] = await self._emit_result(
                         it, quote_error, emit=emit, done=done, lang=lang, is_error=True)
