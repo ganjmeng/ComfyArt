@@ -202,9 +202,8 @@ def test_c5_lock_specific_guards():
     assert "split" in split and "photo" in split
     assert "abstract" in split or "geometric" in split
     ppt = _instructions(e["ppt-visual"]).lower()
-    raw = _instructions(e["ppt-visual"])
     assert "deck" in ppt or "slide" in ppt or "ppt" in ppt
-    assert "3:4" in raw and "产品主视觉定调" in raw
+    assert "one projection-grade 16:9 presentation cover" in ppt
     promo = _instructions(e["promo-ecommerce"]).lower()
     assert "promo" in promo or "sale" in promo or "kv" in promo
     assert "white" in promo or "listing" in promo  # ≠ product white-bg
@@ -214,7 +213,7 @@ def test_c5_lock_specific_guards():
     assert "P('hard'" in e["photo-split-poster"] and "P('soft'" in e["photo-split-poster"]
     assert "plazaComposerDefault: true" in e["ppt-visual"] and "REF_CARD_INPUTS_687" in e["ppt-visual"]
     assert "P('cover'" not in e["ppt-visual"] and "P('section'" not in e["ppt-visual"] and "P('compare'" not in e["ppt-visual"]
-    assert "ask_user" in ppt and "3:4" in raw and "do not name it 封面" in raw.lower()
+    assert "ask_user" in ppt and "nothing preselected" in ppt and "allow_other true" in ppt
     assert "P('kv'" in e["promo-ecommerce"] and "P('badge'" in e["promo-ecommerce"]
     # website chip lit by ppt-visual
     assert "category: 'website'" in e["ppt-visual"]
