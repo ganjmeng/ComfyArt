@@ -726,6 +726,15 @@ def explain_unsubmitted(name: str, text: str, lang: str) -> Optional[tuple[str, 
     data = _payload_of(raw)
     if isinstance(data, dict) and _generation_submitted(data):
         return None
+    if _submit_charge(raw) == "possibly_billed":
+        why = _why_not_submitted(data, raw, lang, quote=False, empty=False)
+        if lang == "zh":
+            notice = f"生成图像失败。是否已扣费未知，可能已扣费。原因：{why}"
+            instruction = "请告诉用户，要重试必须重新确认。"
+        else:
+            notice = f"Image generation failed. Billing is unknown and it may have been charged. Reason: {why}"
+            instruction = "Tell the user that a retry requires their confirmation."
+        return f"[tool error] {notice} {instruction}", notice
     blob = raw
     if isinstance(data, dict) and data.get("error"):
         blob = f"{raw}\n{data.get('error')}"
@@ -1005,6 +1014,14 @@ def _charge_book(run, key: str) -> dict:
     return row
 
 
+def _confirmed_submit_failure(run, chat_id: str) -> dict | None:
+    if run is None:
+        return None
+    key, count = confirmed_quote_budget(run, chat_id)
+    row = (getattr(run, "quote_submit_charge", None) or {}).get(key) if count else None
+    return row if isinstance(row, dict) and row.get("last") else None
+
+
 def _fail_sentence(charge: str, lang: str) -> str:
     lk = "zh" if str(lang or "").lower().startswith("zh") else "en"
     if charge == "possibly_billed":
@@ -1070,8 +1087,7 @@ def note_quote_dispatched(run, chat_id: str = "") -> None:
 def _submit_charge(text: str) -> str | None:
     """'possibly_billed' or 'not_charged' for a failed submit, else None.
 
-    A timeout after the request may have been accepted is unknown. A noTaskId
-    response and a 5xx rejection are not charged.
+    An interruption after sending the request leaves acceptance and billing unknown.
     """
     raw = text or ""
     data = _payload_of(raw) or {}
@@ -1082,7 +1098,16 @@ def _submit_charge(text: str) -> str | None:
         err = data.get("error")
         blob = f"{raw}\n{err if isinstance(err, str) else json.dumps(err, ensure_ascii=False, default=str)}"
     low = blob.lower()
-    timeout = any(mark in blob for mark in _TIMEOUT_MARKS) or "timed out" in low
+    possibly_billed = (
+        data.get("possibly_billed") is True
+        or "submit interrupted (" in low
+        or "may have been charged" in low
+        or "可能已扣费" in raw
+        or any(mark in blob for mark in _TIMEOUT_MARKS)
+        or "timed out" in low
+    )
+    if possibly_billed:
+        return "possibly_billed"
     kind = ""
     status_code = 0
     if isinstance(data, dict):
@@ -1096,11 +1121,7 @@ def _submit_charge(text: str) -> str | None:
             status_code = 0
     no_task = kind == "noTaskId" or "notaskid" in low or "no task id" in low or "did not return a task id" in low
     http5 = (500 <= status_code <= 599) or bool(re.search(r"\b5\d\d\b", blob))
-    if not (timeout or no_task or http5):
-        return None
-    if timeout:
-        return "possibly_billed"
-    return "not_charged"
+    return "not_charged" if no_task or http5 else None
 
 
 def _book_submit_failure(text: str, charge: str, args: dict | None) -> None:
@@ -1149,6 +1170,8 @@ def note_submit_outcome(run, args: dict | None, text: str, chat_id: str = "") ->
     row = _charge_book(run, key)
     row["frames"][_frame_fingerprint(args)] = charge
     row["last"] = charge
+    from .skill_output import is_single
+    row["single_image"] = is_single((args or {}).get("skill"), (args or {}).get("preset"))
     _book_submit_failure(text, charge, args)
 # Shown in the chat. The stored quote_error and TurnResult.error keep their [error] marker.
 _QUOTE_FAIL_SHOWN = {
@@ -2593,11 +2616,12 @@ class LocalLlmProvider(AgentProvider):
                          float(price) if isinstance(price, (int, float)) and not isinstance(price, bool) else None))
         return rows
 
-    async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None):
+    async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None,
+                           force_confirm: bool = False):
         from .plan_quote import build_quote
         return await build_quote(steps, lang, threshold=self._threshold(),
                                  pricer=self._price_one, models_for=self._models_for, router=self._quote_route,
-                                 active_skill=active_skill)
+                                 active_skill=active_skill, force_confirm=force_confirm)
 
     @staticmethod
     def _quote_route(tool: str, args: dict, position: int = 0):
@@ -2832,6 +2856,10 @@ class LocalLlmProvider(AgentProvider):
         parsed = []
         tripped = False
         accepted_single = 0  # #707: a second generate in the same step is still the extra call
+        run_for_plan = loop.get("run")
+        chat_id = getattr(turn, "chat_id", "") or ""
+        has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
+        failed_quote = _confirmed_submit_failure(run_for_plan, chat_id) if has_quote else None
         for tool_call in tool_calls:
             if handle.stop_requested:
                 return TurnResult(aborted=True, usage=usage)
@@ -2846,7 +2874,7 @@ class LocalLlmProvider(AgentProvider):
             if not isinstance(args, dict):
                 args = {}
             model_args = dict(args)  # what the model sent, before the skill fills sizes and models
-            run = loop.get("run")
+            run = run_for_plan
             current_skill = getattr(run, "current_skill", "") if run is not None else ""
             if run is not None:  # #705: empty skill read in a skill run -> the run's skill
                 from .agent_loop import autofill_skill_read
@@ -2904,6 +2932,9 @@ class LocalLlmProvider(AgentProvider):
                 reject = "[tool error] " + unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang)
             from .skill_output import is_single, single_image_skip
             base_gens = int(getattr(run, "single_image_gens", 0) or 0) if run is not None else 0
+            if failed_quote and failed_quote.get("single_image") and _tool_base(name) == "generate_image":
+                # Tentatively admit one retry for pricing. Dispatch still requires Start.
+                base_gens = 0
             # #979: single-image is per template (packaging eco is 1, gold is 3).
             call_preset = str(args.get("preset") or getattr(run, "current_preset", "") or "")
             skip = single_image_skip(_tool_base(name), args.get("skill") or current_skill, lang,
@@ -2916,7 +2947,6 @@ class LocalLlmProvider(AgentProvider):
                            **({"skip": skip} if skip else {})})
 
         from .shot_plan import bind_generate
-        run_for_plan = loop.get("run")
         for it in parsed:
             if it["name"] != "generate_image":
                 continue
@@ -2930,7 +2960,6 @@ class LocalLlmProvider(AgentProvider):
             if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
         quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
-        paid = [it for it in parsed if it["name"] in PAID_TOOLS and not it.get("refuse") and not it.get("skip")]
         chunks: list[Optional[list]] = [None] * len(parsed)
 
         ran: list[int] = []
@@ -2954,9 +2983,10 @@ class LocalLlmProvider(AgentProvider):
                 continue
             # #1144: a failed submit already spent this quote. Say so instead of the
             # generic single-image skip, and do not send the call.
-            if it["name"] == "generate_image" and not it.get("refuse"):
+            if (it["name"] == "generate_image" and not it.get("refuse") and not failed_quote
+                    and not gate.blocks(it["name"], it["args"], it.get("model_args"))):
                 block = quote_resubmit_block(
-                    run_for_plan, it["args"], lang, getattr(turn, "chat_id", "") or "")
+                    run_for_plan, it["args"], lang, chat_id)
                 if block:
                     it["skip"] = block
             if it.get("skip"):
@@ -2966,10 +2996,13 @@ class LocalLlmProvider(AgentProvider):
             if it["name"] not in PAID_TOOLS and it["name"] != QUOTE_TOOL:
                 await run_mcp(i)
 
+        paid = [it for i, it in enumerate(parsed)
+                if chunks[i] is None and it["name"] in PAID_TOOLS and not it.get("refuse")]
         decision = ""
         quote = None
         quote_error = ""
         confirmation_id = ""
+        retry_approved = False
         run = loop.get("run")
         if run is not None and turn is not None:
             from ..api import multi_angle as _ma_plan
@@ -2995,14 +3028,22 @@ class LocalLlmProvider(AgentProvider):
                     st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
                     steps.append(st)
             try:
-                active_skill = _resolve_active_skill(loop.get('run'), messages, getattr(turn, 'chat_id', '') or '')
-                quote = await self._quote_steps(steps if isinstance(steps, list) else [], lang, active_skill=active_skill)
+                active_skill = _resolve_active_skill(run, messages, chat_id)
+                retry_image_quote = bool(failed_quote and any(
+                    isinstance(step, dict) and step.get("tool") == "generate_image" for step in steps))
+                quote_options = {"active_skill": active_skill}
+                if retry_image_quote:
+                    quote_options["force_confirm"] = True
+                quote = await self._quote_steps(steps, lang, **quote_options)
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
                 quote_error = f"[error] {type(e).__name__}: {e}"
                 decision = "error"
             else:
-                if quote is None:
+                if retry_image_quote and (quote is None or not quote.ask):
+                    quote_error = _fail_sentence(failed_quote["last"], lang)
+                    decision = "error"
+                elif quote is None:
                     decision = "passthrough"
                 elif not quote.ask:
                     gate.allow(quote, False, _raw_keys(steps))
@@ -3041,7 +3082,7 @@ class LocalLlmProvider(AgentProvider):
                             all_steps = steps if isinstance(steps, list) else []
                             narrowed = False
                             try:
-                                fresh = await self._quote_steps(all_steps, lang, active_skill=active_skill)
+                                fresh = await self._quote_steps(all_steps, lang, **quote_options)
                                 if fresh is not None and sent and len(fresh.lines) == len(all_steps):
                                     # Line keys are the plan-gate keys, the same space the submitted set uses.
                                     rest = [st for st, ln in zip(all_steps, fresh.lines) if ln.key not in sent]
@@ -3052,10 +3093,14 @@ class LocalLlmProvider(AgentProvider):
                                         decision = "error"
                                         break
                                     if narrowed:
-                                        fresh = await self._quote_steps(rest, lang, active_skill=active_skill)
+                                        fresh = await self._quote_steps(rest, lang, **quote_options)
                             except Exception as e:
                                 _log.exception("[ComfyArt/local-llm] plan requote failed")
                                 quote_error = f"[error] {type(e).__name__}: {e}"
+                                decision = "error"
+                                break
+                            if retry_image_quote and (fresh is None or not fresh.ask):
+                                quote_error = _fail_sentence(failed_quote["last"], lang)
                                 decision = "error"
                                 break
                             if fresh is None:
@@ -3075,6 +3120,10 @@ class LocalLlmProvider(AgentProvider):
                             quote_error = EXPIRED_TEXT["zh" if lang == "zh" else "en"]
                             decision = "error"
                         elif choice == "start":
+                            retry_approved = retry_image_quote and any(
+                                line.units > 0 and line.key[0] == "generate_image" for line in quote.lines)
+                            if retry_approved and failed_quote.get("single_image"):
+                                run.single_image_gens = 0
                             if not single or narrowed:  # #418: one OK covers this call only; don't arm the plan gate
                                 gate.allow(quote, True, _raw_keys(rest if narrowed else steps))
                             decision = "start"
@@ -3147,7 +3196,13 @@ class LocalLlmProvider(AgentProvider):
                         decision_row["refuse"], ensure_ascii=False)
 
         lang_key = "zh" if lang == "zh" else "en"
-        for i, it in enumerate(parsed):
+        dispatch_order = list(range(len(parsed)))
+        if retry_approved and quote_item is not None:
+            quote_index = parsed.index(quote_item)
+            dispatch_order.remove(quote_index)
+            dispatch_order.insert(0, quote_index)
+        for i in dispatch_order:
+            it = parsed[i]
             if chunks[i] is not None:
                 continue
             name = it["name"]
@@ -3186,8 +3241,10 @@ class LocalLlmProvider(AgentProvider):
             # That attempt already counts; do not send this one.
             quote_args = dict(it["args"]) if name == "generate_image" else None
             if name == "generate_image":
-                block = quote_resubmit_block(
-                    run_for_plan, quote_args, lang, getattr(turn, "chat_id", "") or "")
+                if failed_quote and not retry_approved:
+                    block = _fail_sentence(failed_quote["last"], lang)
+                else:
+                    block = quote_resubmit_block(run_for_plan, quote_args, lang, chat_id)
                 if block:
                     chunks[i] = await self._emit_result(it, block, emit=emit, done=done, lang=lang)
                     continue
@@ -3205,12 +3262,12 @@ class LocalLlmProvider(AgentProvider):
                     run_for_plan.single_image_gens = int(getattr(run_for_plan, "single_image_gens", 0) or 0) + 1
                 # Count the attempt, including noTaskId / timeout / 5xx. Skip and
                 # refuse returned above and never reach this line.
-                note_quote_dispatched(run_for_plan, getattr(turn, "chat_id", "") or "")
+                note_quote_dispatched(run_for_plan, chat_id)
             await run_mcp(i)
             if name == "generate_image" and chunks[i]:
                 note_submit_outcome(
                     run_for_plan, quote_args, str(chunks[i][0].get("content") or ""),
-                    getattr(turn, "chat_id", "") or "")
+                    chat_id)
             if name in PAID_TOOLS and chunks[i] and not model_call_failed(
                     name, it["args"], str(chunks[i][0].get("content") or "")):
                 # The key is the quote line's when this call was quoted, so a later quote of the

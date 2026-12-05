@@ -9,6 +9,8 @@ import asyncio
 import inspect
 import json
 
+import pytest
+
 from ComfyArt.api import gen_ledger
 from ComfyArt.api.bot_turns import ACTIVE_TURNS
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
@@ -92,16 +94,31 @@ def _body(kind: str, n: int) -> str:
             "ok": False, "kind": "noTaskId", "submitted": False,
             "error": "submit interrupted (ConnectionTimeoutError)",
         })
+    if kind == "disconnect":
+        return json.dumps({
+            "ok": False, "kind": "noTaskId", "submitted": False,
+            "error": "submit interrupted (ServerDisconnectedError)",
+        })
     raise AssertionError(kind)
 
 
-async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str], submits: list):
+async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str], submits: list,
+                    *, quote_id: str = "", gate=None):
     """One _dispatch_tools batch. ``outcomes`` are consumed only by real provider submits."""
     results: dict[str, str] = {}
 
     async def emit(ev):
         if getattr(ev, "t", "") == "tool_result" and getattr(ev, "name", "") == "generate_image":
             results[str(getattr(ev, "id", ""))] = str(getattr(ev, "text", "") or "")
+        if ev.t == "notify":
+            results["notice"] = ev.text
+        if ev.name == "quote_plan":
+            blocks = ACTIVE_TURNS[turn.chat_id].blocks
+            if ev.t == "tool_use":
+                blocks.append({"type": ev.t, "name": ev.name, "id": ev.id, "input": ev.input})
+            elif ev.t == "tool_result":
+                status = "error" if ev.is_error else ev.detail or "ok"
+                blocks.append({"type": ev.t, "name": ev.name, "id": ev.id, "status": status, "text": ev.text})
 
     sent = 0
 
@@ -124,11 +141,20 @@ async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str],
             }),
         },
     } for call in calls]
+    if quote_id:
+        tool_calls.append({"id": quote_id, "function": {
+            "name": "quote_plan",
+            "arguments": json.dumps({"steps": [{
+                "text": "Retry the image",
+                "tool": "generate_image",
+                "arguments": {"skill": run.current_skill, "prompt": "single hero", "count": 1},
+            }]}),
+        }})
     await provider._dispatch_tools(
         tool_calls, session=None, turn=turn, emit=emit, handle=TurnHandle(),
         messages=[], done=[], lang="zh", skill_cache={},
         loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
-        gate=_PlanGate(turn.chat_id), usage=None, llm_model="m",
+        gate=gate or _PlanGate(turn.chat_id), usage=None, llm_model="m",
     )
     return results
 
@@ -162,7 +188,8 @@ def test_notaskid_failure_is_not_resubmitted_and_ledger_has_one_failure():
     assert fails[0]["generation_succeeded"] is False
 
 
-def test_connection_timeout_is_possibly_billed_and_not_resubmitted():
+@pytest.mark.parametrize("failure", ["timeout", "disconnect"])
+def test_interrupted_submit_is_possibly_billed_and_not_resubmitted(failure):
     chat = "c-1144-timeout"
     token = BOT_CHAT_ID.set(chat)
     submits: list[dict] = []
@@ -172,16 +199,20 @@ def test_connection_timeout_is_possibly_billed_and_not_resubmitted():
         turn, run = _run(provider, chat, PPT)
 
         async def go():
-            await _dispatch(provider, turn, run, [{"id": "a", "prompt": "slide one"}], ["timeout"], submits)
-            return await _dispatch(
+            first = await _dispatch(provider, turn, run, [{"id": "a", "prompt": "slide one"}], [failure], submits)
+            second = await _dispatch(
                 provider, turn, run, [{"id": "b", "prompt": "slide one"}], ["ok"], submits)
+            return first, second
 
-        results = asyncio.run(go())
+        first, results = asyncio.run(go())
     finally:
         BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(chat, None)
 
     assert len(submits) == 1
+    for text in (first["a"], first["notice"]):
+        assert "可能已扣费" in text
+        assert "未扣费" not in text
     assert results["b"] == _SUBMIT_FAIL_UNKNOWN["zh"]
     assert "可能已扣费" in results["b"]
     assert "may have been charged" in _SUBMIT_FAIL_UNKNOWN["en"]
@@ -222,6 +253,65 @@ def test_retry_after_a_new_confirmation_submits_exactly_once():
     assert extra["d"] == _QUOTE_COUNT_USED["zh"]
     assert run.count_table_sent.get("q-first") == 1
     assert run.count_table_sent.get("q-retry") == 1
+
+
+@pytest.mark.parametrize("batch", [False, True])
+@pytest.mark.parametrize("choice", ["start", "cancel"])
+def test_single_image_retry_requires_an_explicit_start_for_a_new_quote(monkeypatch, batch, choice):
+    chat = "c-1144-single-retry"
+    submits: list[dict] = []
+    confirmations: list[dict] = []
+    token = BOT_CHAT_ID.set(chat)
+    try:
+        _install(chat, SINGLE, 1, "q-original")
+        provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+        turn, run = _run(provider, chat, SINGLE)
+        gate = _PlanGate(chat)
+
+        async def price(model, inputs):
+            return 0.01
+
+        async def confirm(spec, turn, handle, **kwargs):
+            assert len(submits) == 1
+            confirmations.append(spec)
+            return choice
+
+        monkeypatch.setattr(provider, "_price_one", price)
+        monkeypatch.setattr(provider, "_threshold", lambda: 1.0)
+        monkeypatch.setattr(provider, "_quote_route", lambda *a: ("test/image-model", {}))
+        monkeypatch.setattr(provider, "_confirm_plan", confirm)
+
+        async def go():
+            await _dispatch(provider, turn, run, [{"id": "a", "prompt": "single hero"}], ["notask"], submits)
+            unchanged = await _dispatch(
+                provider, turn, run, [{"id": "b", "prompt": "single hero"}], [], submits)
+            assert unchanged["b"] == _SUBMIT_FAIL_NOT_CHARGED["zh"]
+
+            retry = [{"id": "retry", "prompt": "single hero"}]
+            result = await _dispatch(
+                provider, turn, run, retry if batch else [], ["ok"], submits, quote_id="q-retry", gate=gate)
+            if choice == "cancel":
+                return result
+            if not batch:
+                result = await _dispatch(provider, turn, run, retry, ["ok"], submits, gate=gate)
+            assert '"submitted": true' in result["retry"]
+            return await _dispatch(
+                provider, turn, run, [{"id": "extra", "prompt": "single hero"}], [], submits, gate=gate)
+
+        results = asyncio.run(go())
+    finally:
+        BOT_CHAT_ID.reset(token)
+        ACTIVE_TURNS.pop(chat, None)
+
+    assert len(confirmations) == 1 and confirmations[0]["kind"] == "plan_quote"
+    assert run.count_table_sent["q-original"] == 1
+    if choice == "start":
+        assert results["extra"] == _QUOTE_COUNT_USED["zh"]
+        assert run.count_table_sent["q-retry"] == 1
+        assert [row["prompt"] for row in submits] == ["single hero", "single hero"]
+    else:
+        assert "q-retry" not in run.count_table_sent
+        assert [row["prompt"] for row in submits] == ["single hero"]
 
 
 def test_failed_frame_of_n_is_not_resent_and_attempts_stay_within_n():

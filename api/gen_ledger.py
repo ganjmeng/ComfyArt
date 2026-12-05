@@ -90,8 +90,8 @@ def record_failure(task: str | None, provider: str, model: str, reason: str, kin
                    cost_usd: float | None = None, feature: str = "", possibly_billed: bool = False) -> dict:
     """A failed generation: generation_succeeded=false, plus one row in ``failures`` (cost + task id).
 
-    ``possibly_billed`` is true when the submit timed out and the charge is unknown
-    (the request may have been accepted). A noTaskId or a rejected 5xx stays false.
+    ``possibly_billed`` is true when a submit may have been accepted and its charge
+    is unknown, including when its task ID could not be recovered.
     """
     doc = _load()
     fail = {"task_id": task, "provider": provider, "model": model, "feature": feature, "kind": kind,

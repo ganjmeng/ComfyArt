@@ -2868,8 +2868,10 @@ NO_TASK_ID = "WaveSpeed did not return a request id, so the result cannot be fet
 async def _no_task_id(model: str, feature: str, inputs: dict, reason: str) -> "WaveSpeedError":
     """#712: submit sent but no request id: recorded as a failure with the quoted cost, shown to the user."""
     cost = await _quoted(model, inputs)
-    gen_ledger.record_failure(None, "wavespeed", model, reason, kind="noTaskId", cost_usd=cost, feature=feature)
-    msg = f"{NO_TASK_ID} ({reason})" + (f"; may have been charged about (quoted price) ${cost:g}" if cost is not None else "")
+    gen_ledger.record_failure(None, "wavespeed", model, reason, kind="noTaskId", cost_usd=cost,
+                              feature=feature, possibly_billed=True)
+    charge = f"may have been charged about (quoted price) ${cost:g}" if cost is not None else "may have been charged"
+    msg = f"{NO_TASK_ID} ({reason}); {charge}"
     return WaveSpeedError(msg, 502, kind="noTaskId", charged=cost)
 
 

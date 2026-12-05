@@ -686,7 +686,7 @@ def _needs_ask(total: float, threshold: float, unknown_price: bool) -> bool:
 
 async def build_quote(steps: object, lang: str, *, threshold: float,
                       pricer: Pricer, models_for: ModelsFor, router: Optional[Router] = None,
-                      active_skill: Optional[str] = None) -> Optional[Quote]:
+                      active_skill: Optional[str] = None, force_confirm: bool = False) -> Optional[Quote]:
     """A quote for 2+ steps. #418: a single step gets a quote only when it needs asking
     (unknown price, threshold 0, or spend >= threshold); otherwise None (no card, run as before).
     #904: a known 0-credit plan never asks, and a blocked step makes no paid call."""
@@ -777,9 +777,9 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
     # A blocked/refused step has units 0 (it makes no paid call), so it must not force one.
     unknown_price = any(ln.unpriced and ln.units > 0 for ln in lines)
     ask = _needs_ask(total, threshold, unknown_price)
-    if _forces_quote_card(prepared, active_skill=active_skill) and any(ln.units > 0 for ln in lines):
+    if (force_confirm or _forces_quote_card(prepared, active_skill=active_skill)) and any(ln.units > 0 for ln in lines):
         ask = True
-    always = _always_confirm(prepared, active_skill=active_skill)
+    always = force_confirm or _always_confirm(prepared, active_skill=active_skill)
     if len(lines) == 1 and not ask and not lines[0].unpriced:
         # #904: a known 0-credit (or under-line) single call runs as before. A single refusal
         # line keeps the quote object it had before #904 (the line names the reason, #956).
