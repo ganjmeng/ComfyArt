@@ -1,10 +1,11 @@
 """#168 (#33): storyboard full flow, generate -> on canvas, mocks only ($0, mocked WaveSpeed, no network).
 The real page code (comfy.ts queuePrompt / cost confirm / waitForImages, wavespeed.ts wsBuilt, jobs.ts placeMedia) runs
 in node against the real /comfyart/wavespeed routes; the clips are real tiny MP4s joined by the real ffmpeg step.
-Checks the quoted price, the price in the confirm dialog and what is actually submitted all agree."""
+Checks the quoted price, the confirmation, and the actual provider requests, including the frame each scene uses."""
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import os
 import shutil
@@ -14,6 +15,7 @@ from pathlib import Path
 import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestServer
+from PIL import Image
 
 from ComfyArt.api import wavespeed
 from conftest import node_ready
@@ -31,15 +33,17 @@ INPUTS = {"feature": "text_to_video", "model": T2V, "prompt": "storyboard", "rat
 PRICE = {T2V: 0.05, I2V: 0.04}  # USD per second of clip, so every scene has its own price
 
 
-def _clip(path: Path, color: str) -> None:
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"color={color}:s=96x54:d=0.5:r=10",
+def _clip(path: Path, first_color: str, last_color: str) -> None:
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+                    f"color={first_color}:s=96x54:d=0.5:r=10",
+                    "-vf", f"drawbox=w=iw:h=ih:color={last_color}:t=fill:enable='eq(n,4)'",
                     "-pix_fmt", "yuv420p", str(path)], check=True)
 
 
 @pytest.fixture
 async def clips(tmp_path):
-    _clip(tmp_path / "red.mp4", "red")
-    _clip(tmp_path / "blue.mp4", "blue")
+    _clip(tmp_path / "red.mp4", "yellow", "red")
+    _clip(tmp_path / "blue.mp4", "cyan", "blue")
     app = web.Application()
     async def serve(r):
         return web.FileResponse(tmp_path / r.match_info["name"])
@@ -61,13 +65,31 @@ async def _page(base: str, env_extra: dict) -> dict:
     return json.loads(out.decode().strip().splitlines()[-1])
 
 
-async def test_storyboard_generate_to_canvas(ws, clips, bot_client, fresh_user_dir, monkeypatch):  # noqa: F811
+def _assert_provider_frame(ws, payload, color):
+    with Image.open(io.BytesIO(ws["upload_bodies"][payload["image"]])) as image:
+        assert image.size == (96, 54)
+        actual = image.convert("RGB").getpixel((48, 27))
+    assert actual == pytest.approx(color, abs=8), f"provider reference pixel {actual}, expected {color}"
+
+
+@pytest.mark.parametrize("stale_frame", [False, True], ids=["last-frame-chain", "reused-older-frame"])
+async def test_storyboard_generate_to_canvas(ws, clips, bot_client, fresh_user_dir, monkeypatch, stale_frame):  # noqa: F811
     # the chain model (default image-to-video) in the mock catalog, with a duration field like the real one
     monkeypatch.setattr(test_wavespeed, "MODELS", test_wavespeed.MODELS + [_meta(I2V, {
         "prompt": {"type": "string"}, "image": {"type": "string"}, "duration": {"type": "integer", "enum": list(range(4, 16))},
         "resolution": {"type": "string", "enum": ["480p", "720p", "1080p"]}, "aspect_ratio": {"type": "string"}}, ("prompt", "image"))])
     ws["prices"].update({m: (lambda p: lambda inputs: round(p * int(inputs.get("duration") or 5), 4))(p) for m, p in PRICE.items()})
     ws["by_model"] = clips
+    if stale_frame:
+        build_payload = wavespeed.build_payload
+
+        async def reuse_first_clip_frame(session, schema, inputs, model):
+            body = await build_payload(session, schema, inputs, model)
+            if model == I2V and body["prompt"] == SCENES[2]["prompt"]:
+                body["image"] = ws["submits"][1][1]["image"]
+            return body
+
+        monkeypatch.setattr(wavespeed, "build_payload", reuse_first_clip_frame)
 
     # 1. quote, as the generator card shows it before running
     est = await (await bot_client.post("/comfyart/wavespeed/estimate", json={"inputs": INPUTS})).json()
@@ -86,7 +108,17 @@ async def test_storyboard_generate_to_canvas(ws, clips, bot_client, fresh_user_d
     assert submitted == [(T2V, 5), (I2V, 8), (I2V, 4)]
     assert sum(PRICE[m] * d for m, d in submitted) == pytest.approx(est["price"])
     assert [p["prompt"] for _, p in ws["submits"]] == [s["prompt"] for s in SCENES]
-    assert all(p.get("image") for _, p in ws["submits"][1:])  # chained from the previous clip's last frame
+    assert len(ws["upload_bodies"]) == 2
+    (_, first), (_, second), (_, third) = ws["submits"]
+    assert "image" not in first
+    _assert_provider_frame(ws, second, (255, 0, 0))
+    if stale_frame:
+        assert third["image"] == second["image"]
+        with pytest.raises(AssertionError, match="provider reference pixel"):
+            _assert_provider_frame(ws, third, (0, 0, 255))
+    else:
+        assert third["image"] != second["image"]
+        _assert_provider_frame(ws, third, (0, 0, 255))
 
     # 5. on the canvas: one video asset + shape inside the frame, pointing at the joined storyboard MP4
     assert page["id"].startswith("ws:sb-") and len(page["refs"]) == 1

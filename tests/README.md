@@ -26,3 +26,5 @@ The Character Sheet Design case uses the same browser question and quote flow wi
 The Mobile App Visual Design case adds a free review of the planned screens and five states before the quote. It checks that neither question reaches the provider, then approves one default widescreen direction board and verifies the corresponding POST and 2048×1152 canvas image. The final direction card waits for a choice without submitting another image. `test_mobile_app_visual_design_1066.py` separately covers the explicit 9:21 override.
 
 The Studio fixture's self-check posts two different image geometries and downloads them in reverse order. The previous fixed CDN image gave a 1024×1024 file even for a 3:4, 2k request. The check verifies both downloaded sizes independently of the dimensions echoed in JSON.
+
+The storyboard flow in `test_storyboard_flow.py` uses clips whose first and last frames have different colors. It checks the actual provider POST's reference URL against the bytes received by the upload endpoint. Reusing the first clip's last frame in the third scene still produces the fixture's joined video, but the same request assertion catches the wrong reference.

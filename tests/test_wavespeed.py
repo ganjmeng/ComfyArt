@@ -89,7 +89,8 @@ def uncurated(monkeypatch):
 
 @pytest.fixture
 async def ws(monkeypatch, fresh_user_dir):
-    state = {"status": "completed", "submits": [], "polls": 0, "uploads": 0, "auth": set(), "submit_status": 200, "result_status": 200, "prices": {}, "quotes": []}
+    state = {"status": "completed", "submits": [], "polls": 0, "uploads": 0, "upload_bodies": {},
+             "auth": set(), "submit_status": 200, "result_status": 200, "prices": {}, "quotes": []}
     wavespeed._quotes.clear()
     wavespeed._map_cache.clear()
     wavespeed._seg_cats.clear()
@@ -140,10 +141,13 @@ async def ws(monkeypatch, fresh_user_dir):
 
     async def upload(request):
         state["uploads"] += 1
+        url = f"https://cdn.test/up{state['uploads']}.png"
         reader = await request.multipart()
         async for part in reader:
-            await part.read()
-        return web.json_response({"code": 200, "data": {"download_url": f"https://cdn.test/up{state['uploads']}.png"}})
+            data = await part.read()
+            if part.name == "file":
+                state["upload_bodies"][url] = bytes(data)
+        return web.json_response({"code": 200, "data": {"download_url": url}})
 
     async def cdn(request):
         body = state.get("cdn", b"PNGDATA")
