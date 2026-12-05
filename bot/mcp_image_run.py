@@ -1,0 +1,231 @@
+"""Use the built-in image quote lifecycle for a direct MCP turn."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from uuid import uuid4
+
+from . import agent_loop
+from .local_llm import (
+    LocalLlmProvider,
+    _PLAN_REFUSE,
+    _approved_image_row,
+    _frame_fingerprint,
+    _generation_submitted,
+    apply_plan_limits,
+    confirmed_quote_budget,
+    note_submit_outcome,
+    record_image_approval,
+    reserve_image_attempt,
+)
+from .plan_quote import CANCEL_TEXT, EXPIRED_TEXT, units_of
+from .run_budget import ProgressTracker, RunBudget, Stop, StopReason, void_ids
+
+
+def _refused(error: str, status: str = "refused") -> dict:
+    result = {"status": status, "submitted": False, "generation_succeeded": False, "error": error}
+    if status == "cancelled":
+        result["cancelled"] = True
+    return result
+
+
+def _uncertain(lang: str) -> dict:
+    return {
+        "status": "unknown", "possibly_billed": True, "generation_succeeded": None,
+        "fallback_blocked": True, "kind": "timeout",
+        "error": ("未能确认图像生成结果，扣费情况未知。请先查看画布和任务记录。" if lang == "zh" else
+                  "Image generation and billing are unconfirmed. Check the canvas and task history first."),
+    }
+
+
+class McpImageRun:
+    def __init__(self, turn, handle, provider, run):
+        self.turn = turn
+        self.handle = handle
+        self.provider = provider
+        self.run = run
+        self.lang = run.lang
+        self.lock = asyncio.Lock()
+        self.closed = False
+
+    @classmethod
+    def open(cls, turn, handle, store, message_id: str):
+        provider = LocalLlmProvider(base_url=lambda: "")
+        policy = provider._run_policy()
+        lang = "zh" if (turn.lang or "").startswith("zh") else "en"
+        run = provider._paid_run_context(turn, window=32_000, lang=lang, policy=policy)
+        run.store = store
+        run.current_skill = agent_loop.current_skill_from_chat(turn.chat_id)
+        if turn.resume_run_id:
+            saved = store.get_run(turn.resume_run_id, owner_id=turn.owner_id, workspace_id=turn.workspace_id)
+            if (not saved or not saved["id"].startswith("run-acp-")
+                    or saved["chat_id"] != turn.chat_id or saved["project_id"] != run.project_id):
+                raise ValueError("The requested MCP run could not be continued in this chat.")
+            persisted = saved["state"]
+            run.run_id = saved["id"]
+            run.budget = RunBudget.restore(persisted["budget"], k=policy["projection_window"],
+                                           soft_fraction=policy["soft_fraction"], clock=provider._run_clock)
+            run.tracker = ProgressTracker.restore(persisted.get("tracker") or {})
+            run.paid = persisted.get("paid") or {}
+            run.load_persisted_counters(persisted)
+        else:
+            run.run_id = f"run-acp-{uuid4().hex[:16]}"
+            store.create_run(run_id=run.run_id, chat_id=turn.chat_id, message_id=message_id,
+                             mode=run.mode, goal=run.goal, owner_id=run.owner_id,
+                             workspace_id=run.workspace_id, project_id=run.project_id, state=run.state())
+        if not store.acquire_lease(run.run_id, run.lease_owner, policy["lease_s"]):
+            raise ValueError("The MCP run is already being continued.")
+        return cls(turn, handle, provider, run)
+
+    def close(self, status: str, detail: str = "") -> None:
+        self.closed = True
+        run = self.run
+        try:
+            pending = any(entry.get("status") == "pending" for entry in run.paid.values())
+            run.checkpoint(status="paused" if pending else status, detail=detail, stop=run.pending_stop)
+        finally:
+            run.store.release_lease(run.run_id, run.lease_owner)
+
+    def _stopped(self) -> bool:
+        return self.closed or self.handle.stop_requested or self.run.pending_stop is not None
+
+    def observe(self, name: str, payload: dict) -> None:
+        if self.closed or name != "wait_generation":
+            return
+        agent_loop.paid_void(self.run, void_ids(payload))
+
+    def _refuse(self) -> dict:
+        if self._stopped():
+            return _refused(CANCEL_TEXT[self.lang], "cancelled")
+        return _refused(_PLAN_REFUSE[self.lang])
+
+    def _steps(self, steps):
+        return self.provider._prepared_plan_steps(steps, self.turn, self.run)
+
+    async def _price(self, steps):
+        return await self.provider._quote_steps(steps, self.lang, active_skill=self.run.current_skill,
+                                                force_confirm=True)
+
+    async def quote(self, args: dict) -> dict:
+        steps = args.get("steps")
+        if (not isinstance(steps, list) or not steps or any(
+                not isinstance(step, dict) or step.get("tool") != "generate_image"
+                or not isinstance(step.get("arguments"), dict) for step in steps)):
+            return _refused("Include at least one generate_image step with arguments in the quote.")
+        async with self.lock:
+            return await self._confirm(self._steps(steps))
+
+    async def _confirm(self, steps) -> dict:
+        if self._stopped():
+            return self._refuse()
+        async with agent_loop.lease_heartbeat(self.run):
+            quote = await self._price(steps)
+            if self._stopped():
+                return self._refuse()
+            if (quote is None or not quote.ask or not quote.image_units
+                    or any(line.unpriced and line.units > 0 for line in quote.lines)):
+                return _refused("An image price is unavailable. Request a new quote.", "unpriced")
+            if self.run.mode == "unattended":
+                return _refused("This quote requires confirmation in an interactive turn.", "awaiting_confirm")
+            spec = quote.ask_spec()
+            choice = await self.provider._confirm_plan(spec, self.turn, self.handle, run=self.run)
+            if self._stopped():
+                return self._refuse()
+            confirmation_id = spec.get("confirmation_id")
+            if choice == "expired":
+                return _refused(EXPIRED_TEXT[self.lang], "expired")
+            if choice != "start" or not confirmation_id:
+                self.run.pending_stop = Stop(StopReason.USER_STOP, "quote_declined", step=self.run.budget.used.steps)
+                return _refused(CANCEL_TEXT[self.lang], "cancelled")
+            paid = [{"name": st["tool"], "args": st["arguments"]} for st in steps]
+            apply_plan_limits(self.run, self.turn.chat_id, quote, confirmation_id, paid)
+            record_image_approval(self.run, quote, confirmation_id)
+            self.run.checkpoint()
+            return {"ok": True, "start": True}
+
+    async def generate(self, args: dict, dispatch, *, before_admission=None) -> dict:
+        run = self.run
+        name = "generate_image"
+        # The existing turn cap counts completed admissions. Serialize through the
+        # browser receipt so concurrent approved rows see the same cap and budget.
+        async with self.lock:
+            if self._stopped():
+                return self._refuse()
+            steps = self._steps([{"tool": name, "arguments": args}])
+            prepared = steps[0]["arguments"]
+            quote_id, _ = confirmed_quote_budget(run)
+            frame = _frame_fingerprint(prepared)
+            if quote_id:
+                call_id = f"mcp-image:{quote_id}:{frame}"
+                previous = run.paid.get(agent_loop.paid_key(run, name, prepared, call_id), {})
+                if previous.get("status") == "pending":
+                    return _uncertain(self.lang)
+                if previous.get("status") in ("done", "unknown"):
+                    try:
+                        replay = json.loads(previous.get("result") or "")
+                    except ValueError:  # Long receipts may be truncated in the checkpoint.
+                        replay = (_uncertain(self.lang) if previous["status"] == "unknown" else
+                                  {"status": "submitted", "submitted": True, "ids": previous.get("ids", [])})
+                    return {**replay, "replayed": True}
+                row = _approved_image_row(run, prepared, args, self.turn.chat_id, units_of(name, prepared))
+                if row is None:
+                    return self._refuse()
+            if before_admission is not None:
+                permission = await before_admission(prepared)
+                if permission is not None:
+                    return permission
+            if not quote_id:
+                confirmation = await self._confirm(steps)
+                if not confirmation.get("start"):
+                    return confirmation
+                quote_id, _ = confirmed_quote_budget(run)
+                call_id = f"mcp-image:{quote_id}:{frame}"
+                row = _approved_image_row(run, prepared, args, self.turn.chat_id, units_of(name, prepared))
+                if row is None:
+                    return self._refuse()
+
+            async with agent_loop.lease_heartbeat(run):
+                live = await self._price(steps)
+                units = units_of(name, prepared)
+                if (live is None or len(live.lines) != 1 or live.lines[0].unpriced
+                        or live.lines[0].units != units or row.get("unit_price") is None
+                        or round(live.total, 4) > round(row["unit_price"] * units, 4)):
+                    return _refused("The price changed or is unavailable. Request a new quote.", "price_changed")
+                pending_usd = sum(entry["price"] for entry in run.paid.values() if entry.get("status") == "pending")
+                if pending_usd and not run.budget.can_afford(live.total + pending_usd):
+                    return _refused("A pending submission still holds part of the run budget.", "awaiting_result")
+
+                async def price_call(_name, _args):
+                    return live.total
+
+                async def confirm_budget(tool, _args, price, left):
+                    return await self.provider._confirm_over_quote(self.turn, self.handle, self.lang, tool, price, left)
+
+                run.pricer = price_call
+                action, message, price = await agent_loop.paid_gate(
+                    run, name, prepared, confirm_budget, call_id,
+                    on_admitted=lambda: reserve_image_attempt(run, prepared, prepared, args,
+                                                              self.turn.chat_id, self.lang),
+                    should_stop=self._stopped,
+                )
+                if action != "call":
+                    return _refused(message or _PLAN_REFUSE[self.lang])
+            async with agent_loop.lease_heartbeat(run):
+                if self._stopped():
+                    result = self._refuse()
+                else:
+                    try:
+                        result = await dispatch(prepared)
+                    except Exception:
+                        result = _uncertain(self.lang)
+                if self.closed:
+                    return result
+                if result.get("status") == "unknown":
+                    result = {**result, "possibly_billed": True, "fallback_blocked": True}
+                text = json.dumps(result, ensure_ascii=False)
+                charge = note_submit_outcome(run, prepared, text)
+                agent_loop.paid_done(run, name, prepared, text, price, not _generation_submitted(result),
+                                     call_id=call_id, billing_unknown=charge == "possibly_billed")
+                run.checkpoint()
+                return result
