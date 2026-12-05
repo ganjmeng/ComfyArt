@@ -894,7 +894,7 @@ def normalize_youtube_banner_card(args: dict, lang: str | None = None) -> dict:
     return args
 
 
-_ASK_USER_RECOVERY = {
+_ASK_USER_RECOVERY_BODY = {
     "zh": (
         "ask_user 没有执行：没有渲染卡片，也没有记录任何回答。"
         "必须传非空 questions[] 或 prompt + options（2..12 项）；每题都要有 id 和 prompt，"
@@ -902,7 +902,6 @@ _ASK_USER_RECOVERY = {
         '{"questions":[{"id":"q1","prompt":"问题？","options":[{"id":"A","label":"A"},{"id":"B","label":"B"}],'
         '"allow_other":true}],"allow_skip":true,"page_count":1}。'
         "如果技能原文要求卡 1／卡 2，请按技能里的 questions[]（id、prompt、options、placeholder）原样传入。"
-        "修正参数后立即在同一个回合重新调用 ask_user；不要用文字代替问询，也不要跳过。"
     ),
     "en": (
         "ask_user did not run: no card was shown and no answer was recorded. "
@@ -911,23 +910,37 @@ _ASK_USER_RECOVERY = {
         '{"questions":[{"id":"q1","prompt":"Your question?","options":[{"id":"A","label":"A"},{"id":"B","label":"B"}],'
         '"allow_other":true}],"allow_skip":true,"page_count":1}. '
         "When a skill asks for card 1 / card 2, pass that skill's questions[] (id, prompt, options, placeholder) verbatim. "
-        "Fix the arguments and call ask_user again in the same turn; do not replace the question with prose and do not skip it."
     ),
+}
+# Only when the arguments parsed and a field check failed. Unparseable JSON is a
+# truncation: it never gets this same-turn retry.
+_ASK_USER_SAME_TURN_RETRY = {
+    "zh": "修正参数后立即在同一个回合重新调用 ask_user；不要用文字代替问询，也不要跳过。",
+    "en": "Fix the arguments and call ask_user again in the same turn; do not replace the question with prose and do not skip it.",
 }
 _ASK_USER_RECOVERY_TAGS = ("ask_user 没有执行", "ask_user did not run")
 
 
-def ask_user_recovery_text() -> str:
-    """#960: the actionable suffix for a rejected ask_user spec, in the ask-card language."""
-    return _ASK_USER_RECOVERY["zh" if card_lang() == "zh" else "en"]
+def ask_user_recovery_text(*, parsed: bool = True) -> str:
+    """#960: the actionable suffix for a rejected ask_user spec, in the ask-card language.
+
+    ``parsed=True`` is JSON that loaded and then failed a field check: the model
+    can fix it in this turn. Unparseable arguments pass ``parsed=False`` and do
+    not get that same-turn retry.
+    """
+    lang = "zh" if card_lang() == "zh" else "en"
+    text = _ASK_USER_RECOVERY_BODY[lang]
+    if parsed:
+        text += _ASK_USER_SAME_TURN_RETRY[lang]
+    return text
 
 
 def validate_spec(args: dict) -> dict:
     """Accept legacy single-question OR questions[] multi form.
 
     #960: a rejected spec never renders a card and never records an answer; the
-    ValueError says what to send instead (and in which language) so the agent can
-    fix the call and retry in the same turn.
+    ValueError says what to send instead (and in which language). The same-turn
+    retry sentence is only for JSON that parsed and then failed a field check.
     """
     try:
         return _validate_spec(args)
@@ -935,7 +948,7 @@ def validate_spec(args: dict) -> dict:
         message = str(e)
         if any(tag in message for tag in _ASK_USER_RECOVERY_TAGS):
             raise
-        raise ValueError(f"{message}. {ask_user_recovery_text()}") from None
+        raise ValueError(f"{message}. {ask_user_recovery_text(parsed=True)}") from None
 
 
 def _validate_spec(args: dict) -> dict:

@@ -48,16 +48,50 @@ def _replay_tool_call(call, position: int):
     return replay
 
 
+def _without_unparseable_arguments(tool_calls):
+    """Copy tool calls whose arguments are not JSON, replacing them with a short marker.
+
+    Parseable calls stay the same objects. The broken text is not copied.
+    """
+    from .llm_call_guard import TRUNCATED_TOOL_ARGUMENTS, json_arguments_unparseable
+    if type(tool_calls) is not list:
+        return tool_calls
+    changed = False
+    out = []
+    for call in tool_calls:
+        if type(call) is not dict:
+            out.append(call)
+            continue
+        function = call.get("function")
+        if type(function) is dict and json_arguments_unparseable(function.get("arguments")):
+            copied = dict(call)
+            new_fn = dict(function)
+            new_fn["arguments"] = TRUNCATED_TOOL_ARGUMENTS
+            copied["function"] = new_fn
+            out.append(copied)
+            changed = True
+            continue
+        if json_arguments_unparseable(call.get("arguments")):
+            copied = dict(call)
+            copied["arguments"] = TRUNCATED_TOOL_ARGUMENTS
+            out.append(copied)
+            changed = True
+            continue
+        out.append(call)
+    return out if changed else tool_calls
+
+
 def assistant_history_message(message: dict, content, tool_calls=None) -> dict:
     """Assistant message appended to history for the next official request.
 
     Canonical ``reasoning_content`` is preserved when the server sent it. Official
     thinking+tools requires that field to be echoed; this does not disable thinking.
     Supplier replay of ``tool_calls`` drops only a legitimate sequence ``index``.
+    Arguments that are not JSON are replaced with a short marker before they are stored.
     """
     row = {"role": "assistant", "content": content or (None if tool_calls else "")}
     if tool_calls:
-        row["tool_calls"] = replay_tool_calls(tool_calls)
+        row["tool_calls"] = _without_unparseable_arguments(replay_tool_calls(tool_calls))
     if isinstance(message, dict) and "reasoning_content" in message:
         rc = message.get("reasoning_content")
         if type(rc) is str:
@@ -67,6 +101,87 @@ def assistant_history_message(message: dict, content, tool_calls=None) -> dict:
 import json
 
 _ASK_CHOICE_KEYS = ("questions", "options", "defaults", "recommended")
+
+
+def _response_message(response):
+    if type(response) is not dict:
+        return {}
+    if type(response.get("tool_calls")) is list:
+        return response
+    choices = response.get("choices")
+    if type(choices) is not list or not choices or type(choices[0]) is not dict:
+        return {}
+    message = choices[0].get("message")
+    return message if type(message) is dict else {}
+
+
+def close_truncated_tool_results(messages, lang: str) -> None:
+    """Record skipped results for the entire latest batch when its arguments were truncated."""
+    from .llm_call_guard import TRUNCATED_TOOL_ARGUMENTS, truncated_text
+    if type(messages) is not list:
+        return
+    for index in range(len(messages) - 1, -1, -1):
+        message = messages[index]
+        if type(message) is not dict or message.get("role") != "assistant":
+            continue
+        tool_calls = message.get("tool_calls")
+        if type(tool_calls) is list and tool_calls:
+            break
+    else:
+        return
+
+    calls = []
+    for call in tool_calls:
+        if type(call) is not dict:
+            continue
+        function = call.get("function")
+        raw = (function["arguments"] if type(function) is dict and "arguments" in function
+               else call.get("arguments"))
+        calls.append((call, raw == TRUNCATED_TOOL_ARGUMENTS))
+    if not any(truncated for _, truncated in calls):
+        return
+
+    end = index + 1
+    answered = set()
+    while end < len(messages) and type(messages[end]) is dict and messages[end].get("role") == "tool":
+        answered.add(messages[end].get("tool_call_id"))
+        end += 1
+    note = truncated_text(lang)
+    skipped = ("This tool call was skipped because another call in the same batch had truncated arguments."
+               if lang == "en" else "同批次其他调用的参数被截断，已跳过此工具调用。")
+    saved_calls = []
+    results = []
+    used_ids = {call.get("id") for call, _ in calls if type(call.get("id")) is str}
+    for position, (call, truncated) in enumerate(calls):
+        call_id = call.get("id")
+        if type(call_id) is not str or not call_id:
+            call_id = f"comfyart-truncated-{position}"
+            while call_id in used_ids:
+                call_id += "-skip"
+            call = {**call, "id": call_id}
+            used_ids.add(call_id)
+        saved_calls.append(call)
+        if call_id not in answered:
+            results.append({"role": "tool", "tool_call_id": call_id, "content": note if truncated else skipped})
+            answered.add(call_id)
+    message["tool_calls"] = saved_calls
+    messages[end:end] = results
+
+
+def stash_unparseable_tool_turn(messages, response, lang: str) -> bool:
+    """Store a truncated tool call as a short marker. Return True when it was truncated.
+
+    The broken arguments are not written into ``messages``. Nothing is executed.
+    """
+    from .llm_call_guard import response_tool_args_unparseable
+    if not response_tool_args_unparseable(response):
+        return False
+    message = _response_message(response)
+    tool_calls = message.get("tool_calls") if type(message.get("tool_calls")) is list else []
+    content = message.get("content") if type(message.get("content")) is str else ""
+    messages.append(assistant_history_message(message, content, tool_calls))
+    close_truncated_tool_results(messages, lang)
+    return True
 
 
 def _tool_name(call) -> str:
