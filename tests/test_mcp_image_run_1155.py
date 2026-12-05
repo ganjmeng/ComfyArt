@@ -199,3 +199,90 @@ async def test_late_receipt_settles_old_sqlite_run_not_the_new_chat_guard(image_
         paid_guard.end_turn(chat_id)
         mcp._MCP_IMAGE_RUN.reset(run_token)
         BOT_CHAT_ID.reset(chat_token)
+
+
+@pytest.mark.parametrize("outcome", ["refund_twice", "charge_kept", "error", "cancelled"])
+@pytest.mark.asyncio
+async def test_late_wait_receipts_settle_only_the_original_run(image_run, monkeypatch, outcome):
+    from ComfyArt.api import mcp, paid_guard
+    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
+
+    adapter, store = image_run
+    set_pricing(monkeypatch, adapter, lambda: 0.09)
+    run_id = adapter.run.run_id
+    chat_id = adapter.turn.chat_id
+    submitted = {"submitted": True, "ids": ["task-a", "task-b"]}
+    wait_count = 2 if outcome == "refund_twice" else 1
+    entered = asyncio.Queue()
+    releases = [asyncio.Event() for _ in range(wait_count)]
+    waits = iter(releases)
+
+    async def confirm(spec, *_args, **_kwargs):
+        spec["confirmation_id"] = "original-start"
+        return "start"
+
+    async def submit(_args):
+        return submitted
+
+    async def browser_wait(_args):
+        release = next(waits)
+        entered.put_nowait(None)
+        await release.wait()
+        if outcome == "error":
+            raise ValueError("browser wait failed without an authoritative result")
+        return {"results": [
+            {"id": "task-a", "status": "error", "refunded": outcome == "refund_twice",
+             "charged": outcome == "charge_kept"},
+            {"id": "task-b", "status": "done"},
+        ]}
+
+    monkeypatch.setattr(adapter.provider, "_confirm_plan", confirm)
+    monkeypatch.setitem(mcp.TOOLS, "wait_generation", {**mcp.TOOLS["wait_generation"], "handler": browser_wait})
+    assert await adapter.generate({**IMAGE, "count": 2}, submit) == submitted
+    [initial] = store.list_usage_events(run_id=run_id)
+    assert (initial["status"], initial["amount_usd"]) == ("done", 0.18)
+
+    chat_token = BOT_CHAT_ID.set(chat_id)
+    run_token = mcp._MCP_IMAGE_RUN.set(adapter)
+    paid_guard.begin_turn(chat_id, text="Draw two images", provider_text="", lang="en")
+    operations = [
+        asyncio.create_task(mcp._tools_call(
+            {"name": "wait_generation", "arguments": {"ids": submitted["ids"]}}, external=True,
+        ))
+        for _ in releases
+    ]
+    try:
+        for _ in releases:
+            await asyncio.wait_for(entered.get(), timeout=2)
+        adapter.close("aborted")
+        assert store.get_run(run_id)["lease_owner"] == adapter.run.lease_owner
+        paid_guard.end_turn(chat_id)
+        new_guard = paid_guard.begin_turn(chat_id, text="Draw a new image", provider_text="", lang="en")
+
+        if outcome == "cancelled":
+            operations[0].cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await operations[0]
+        else:
+            for index, (release, operation) in enumerate(zip(releases, operations)):
+                release.set()
+                result = await asyncio.wait_for(operation, timeout=2)
+                assert result["isError"] is (outcome == "error")
+                if index + 1 < wait_count:
+                    assert store.get_run(run_id)["lease_owner"] == adapter.run.lease_owner
+
+        [settled] = store.list_usage_events(run_id=run_id)
+        expected = 0.09 if outcome == "refund_twice" else 0.18
+        assert (settled["status"], settled["amount_usd"]) == ("done", expected)
+        saved = store.get_run(run_id)
+        assert (saved["status"], saved["lease_owner"]) == ("aborted", None)
+        assert saved["state"]["budget"]["used"]["credits"] == expected
+        assert new_guard.done == [] and new_guard.used == {} and new_guard.voided == set()
+    finally:
+        for release in releases:
+            release.set()
+        await asyncio.gather(*operations, return_exceptions=True)
+        adapter.close("done")
+        paid_guard.end_turn(chat_id)
+        mcp._MCP_IMAGE_RUN.reset(run_token)
+        BOT_CHAT_ID.reset(chat_token)

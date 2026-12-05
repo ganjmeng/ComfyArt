@@ -161,8 +161,6 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
         async def invoke(prepared: dict, **kwargs) -> dict:
             payload = await handler(prepared, **kwargs)
             record_result(prepared, payload)
-            if image_run is not None and name == "wait_generation":
-                image_run.observe(name, payload)
             return payload
 
         if managed_image:
@@ -179,7 +177,10 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
             payload = await image_run.generate(raw_arguments, dispatch, before_admission=before_admission)
         else:
             check_guard(arguments)
-            payload = await invoke(arguments)
+            if image_run is not None and name == "wait_generation":
+                payload = await image_run.wait_generation(arguments, invoke)
+            else:
+                payload = await invoke(arguments)
         content = _payload_to_content(payload)
         if external and chat_id:
             content = paid_guard.clip_external_screenshots(chat_id, content)

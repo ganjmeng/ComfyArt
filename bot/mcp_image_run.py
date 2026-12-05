@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from . import agent_loop
@@ -53,7 +54,8 @@ class McpImageRun:
         self.lang = run.lang
         self.lock = asyncio.Lock()
         self.closed = False
-        self.dispatching = False
+        self._receipts_in_flight = 0
+        self._receipt_heartbeat: agent_loop.lease_heartbeat | None = None
         self.deferred_close: tuple[str, str] | None = None
 
     @classmethod
@@ -89,9 +91,7 @@ class McpImageRun:
         if self.closed:
             return
         self.closed = True
-        if self.dispatching:
-            # The HTTP request can finish after the ACP process exits. Its browser
-            # receipt still belongs to this run, so keep this lease until it settles.
+        if self._receipts_in_flight:
             self.deferred_close = status, detail
             return
         self._finish(status, detail)
@@ -107,10 +107,32 @@ class McpImageRun:
     def _stopped(self) -> bool:
         return self.closed or self.handle.stop_requested or self.run.pending_stop is not None
 
-    def observe(self, name: str, payload: dict) -> None:
-        if self.closed or name != "wait_generation":
-            return
-        agent_loop.paid_void(self.run, void_ids(payload))
+    @asynccontextmanager
+    async def _keep_receipt_lease(self):
+        """Keep the original run writable until its browser replies settle."""
+        self._receipts_in_flight += 1
+        try:
+            if self._receipts_in_flight == 1:
+                self._receipt_heartbeat = agent_loop.lease_heartbeat(self.run)
+                await self._receipt_heartbeat.__aenter__()
+            yield
+        finally:
+            self._receipts_in_flight -= 1
+            if self._receipts_in_flight == 0:
+                heartbeat, self._receipt_heartbeat = self._receipt_heartbeat, None
+                if heartbeat is not None:
+                    await heartbeat.__aexit__(None, None, None)
+                if self._receipts_in_flight == 0 and self.deferred_close is not None:
+                    close, self.deferred_close = self.deferred_close, None
+                    self._finish(*close)
+
+    async def wait_generation(self, args: dict, dispatch) -> dict:
+        if self.closed:
+            return self._refuse()
+        async with self._keep_receipt_lease():
+            payload = await dispatch(args)
+            agent_loop.paid_void(self.run, void_ids(payload))
+            return payload
 
     def _refuse(self) -> dict:
         if self._stopped():
@@ -231,28 +253,20 @@ class McpImageRun:
             )
             if action != "call":
                 return _refused(message or _PLAN_REFUSE[self.lang])
-            self.dispatching = True
-            try:
-                # Provider shutdown stops the turn heartbeat, but the admitted
-                # browser request may still have a response to persist.
-                async with agent_loop.lease_heartbeat(run):
-                    if self._stopped():
-                        result = self._refuse()
-                    else:
-                        try:
-                            result = await dispatch(prepared)
-                        except Exception:
-                            result = _uncertain(self.lang)
-                    if result.get("status") == "unknown":
-                        result = {**result, "possibly_billed": True, "fallback_blocked": True}
-                    text = json.dumps(result, ensure_ascii=False)
-                    charge = note_submit_outcome(run, prepared, text)
-                    agent_loop.paid_done(run, name, prepared, text, price, not _generation_submitted(result),
-                                         call_id=call_id, billing_unknown=charge == "possibly_billed")
-                    if not self.closed:
-                        run.checkpoint()
-                    return result
-            finally:
-                self.dispatching = False
-                if self.deferred_close is not None:
-                    self._finish(*self.deferred_close)
+            async with self._keep_receipt_lease():
+                if self._stopped():
+                    result = self._refuse()
+                else:
+                    try:
+                        result = await dispatch(prepared)
+                    except Exception:
+                        result = _uncertain(self.lang)
+                if result.get("status") == "unknown":
+                    result = {**result, "possibly_billed": True, "fallback_blocked": True}
+                text = json.dumps(result, ensure_ascii=False)
+                charge = note_submit_outcome(run, prepared, text)
+                agent_loop.paid_done(run, name, prepared, text, price, not _generation_submitted(result),
+                                     call_id=call_id, billing_unknown=charge == "possibly_billed")
+                if not self.closed:
+                    run.checkpoint()
+                return result
