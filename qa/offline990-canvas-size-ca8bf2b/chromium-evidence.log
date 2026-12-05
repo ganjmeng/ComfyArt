@@ -1,0 +1,25 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0 -- /workspace/.comfyart-test/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/comfyart-990-redo-review.g4HPV4xn/ComfyArt
+configfile: pyproject.toml
+plugins: xdist-3.8.0, asyncio-1.5.0, anyio-4.14.2
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... 2 tests collected
+collected 2 items
+
+tests/test_e2e_skill_gen_card_no_output_img_870.py::test_header_only_auto_label_running_pending_and_no_output[size-locked] {"visible_size_notice": "出图尺寸低于预期（实际 2048×682），已按原图交付。\n关闭", "placed_pixels": [2048, 682], "case": "size-locked", "exact_revision": "ca8bf2bbee05e6450d352cdf65af346c8967e2cd", "actual_mock_post": {"model": "wavespeed-ai/qwen-image-2.0/text-to-image", "body": {"size": "1024*1280", "prompt": "870 header-only"}}, "fixture": "Synthetic 2048×682 image identical in both cases"}
+PASSED
+tests/test_e2e_skill_gen_card_no_output_img_870.py::test_header_only_auto_label_running_pending_and_no_output[wrong-provider-size] {"visible_size_notice": "出图尺寸低于预期（实际 2048×682），已按原图交付。\n关闭", "placed_pixels": [2048, 682], "case": "wrong-provider-size", "exact_revision": "ca8bf2bbee05e6450d352cdf65af346c8967e2cd", "actual_mock_post": {"model": "wavespeed-ai/qwen-image-2.0/text-to-image", "body": {"size": "768*960", "prompt": "870 header-only"}}, "fixture": "Synthetic 2048×682 image identical in both cases"}
+PASSED
+
+=============================== warnings summary ===============================
+../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 2 passed, 1 warning in 11.41s =========================

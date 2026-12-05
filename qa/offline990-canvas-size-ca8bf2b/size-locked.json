@@ -1,0 +1,17 @@
+{
+  "visible_size_notice": "出图尺寸低于预期（实际 2048×682），已按原图交付。\n关闭",
+  "placed_pixels": [
+    2048,
+    682
+  ],
+  "case": "size-locked",
+  "exact_revision": "ca8bf2bbee05e6450d352cdf65af346c8967e2cd",
+  "actual_mock_post": {
+    "model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+    "body": {
+      "size": "1024*1280",
+      "prompt": "870 header-only"
+    }
+  },
+  "fixture": "Synthetic 2048×682 image identical in both cases"
+}
