@@ -1,0 +1,53 @@
+{
+  "revision": "8108d8c7b05281415f27702d37cfd88d3413677a",
+  "base_revision": "b1c53f3c5425f932fc1bd3109ca428abbe0250f2",
+  "test": "test_fullapp_character_approved_expression_sheet_is_2048x1152",
+  "runtime": "Chromium with real app, scripted LLM, and loopback WaveSpeed HTTP mock",
+  "real_supplier_cost_usd": 0,
+  "question": [
+    "Which sheet should the messenger reference use?"
+  ],
+  "choices": [
+    [
+      "Front-and-back turnaround (1:1)",
+      "Expression and pose sheet (16:9)"
+    ]
+  ],
+  "initial_selections": [
+    0
+  ],
+  "chosen": "Expression and pose sheet (16:9)",
+  "quote_card": "Confirm cost\n\nThis generation is 1 credits. Every paid generation in this skill needs your confirmation. Start now?\n\ngenerate_image · Auto · GPT Image 2.6 Flare（there is one reference (or base) image, which the image-edit default model handles）\n1 credits\nTotal\n1 credits\nCancel\nGenerate",
+  "price_request": {
+    "model_id": "openai/gpt-image-2.6-flare/edit",
+    "input": {
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "images": [
+        "ref-1"
+      ]
+    }
+  },
+  "provider_post": {
+    "model": "openai/gpt-image-2.6-flare/edit",
+    "body": {
+      "images": [
+        "http://127.0.0.1:37465/cdn/up.png"
+      ],
+      "aspect_ratio": "16:9",
+      "resolution": "2k",
+      "prompt": "Text-free expression and pose sheet preserving the messenger's face and outfit"
+    }
+  },
+  "uploaded_portrait_sha256": "fda9729ee4c7ec06df9f7ac120f0d70c269092f7b5cad7a96d6fa046465ec5a8",
+  "output": {
+    "shape_id": "shape:A9MgELi01l_7q6peNXss4",
+    "pixels": "2048x1152",
+    "image": "synthetic solid-color mock"
+  },
+  "screenshots": [
+    "01-question.png",
+    "02-quote.png",
+    "03-canvas.png"
+  ]
+}

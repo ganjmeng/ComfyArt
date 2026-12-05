@@ -1,0 +1,41 @@
+{
+  "mock_only": true,
+  "real_supplier_cost_usd": 0,
+  "intake": [
+    [
+      "Feed (4:5)",
+      "Stories (9:16)"
+    ]
+  ],
+  "quote_text": "Confirm cost\n\nThis generation is 1 credits. Every paid generation in this skill needs your confirmation. Start now?\n\ngenerate_image · Auto · GPT Image 2.6 Flare（there is one reference (or base) image, which the image-edit default model handles）\n1 credits\nTotal\n1 credits\nCancel\nGenerate",
+  "review": [
+    [
+      "Clean studio",
+      "Outdoor"
+    ]
+  ],
+  "price_request": {
+    "model_id": "openai/gpt-image-2.6-flare/edit",
+    "input": {
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "images": [
+        "ref-1"
+      ]
+    }
+  },
+  "provider_post": {
+    "model": "openai/gpt-image-2.6-flare/edit",
+    "body": {
+      "images": [
+        "http://127.0.0.1:40431/cdn/up.png"
+      ],
+      "aspect_ratio": "16:9",
+      "resolution": "2k",
+      "prompt": "Compare clean studio and outdoor Meta ad directions for Feed (4:5) using the attached product"
+    }
+  },
+  "portrait_sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+  "canvas_pixels": "2048x1152",
+  "submit_count": 1
+}

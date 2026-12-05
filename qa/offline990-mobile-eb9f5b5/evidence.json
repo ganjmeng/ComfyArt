@@ -1,0 +1,61 @@
+{
+  "revision": "eb9f5b5d00b9175d457cbd94e871fbafc24bdf2e",
+  "base_revision": "e88019b7a8122f0f495dfa2114fff57725a6f238",
+  "test": "test_fullapp_mobile_default_quotes_one_16to9_board_after_two_cards",
+  "runtime": "Chromium real app, scripted LLM, loopback WaveSpeed HTTP mock",
+  "real_supplier_cost_usd": 0,
+  "pre_quote_cards": [
+    {
+      "prompt": "Which platform and visual direction should the transit board use?",
+      "options": [
+        "High-contrast iOS",
+        "Calm Android"
+      ],
+      "preselected_count": 0,
+      "chosen": "Calm Android",
+      "provider_posts_at_this_step": 0
+    },
+    {
+      "prompt": "Do these screens and five states cover the first board?",
+      "options": [
+        "Keep the screens and states",
+        "Adjust the coverage"
+      ],
+      "preselected_count": 0,
+      "chosen": "Keep the screens and states",
+      "provider_posts_at_this_step": 0
+    }
+  ],
+  "quote_card": "Confirm cost\n\nThis generation is 1 credits. Every paid generation in this skill needs your confirmation. Start now?\n\ngenerate_image · Auto · GPT Image 2.6 Flare（poster / text）\n1 credits\nTotal\n1 credits\nCancel\nGenerate",
+  "price_request": {
+    "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+    "input": {
+      "resolution": "2k",
+      "aspect_ratio": "16:9"
+    }
+  },
+  "provider_post": {
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "body": {
+      "aspect_ratio": "16:9",
+      "resolution": "2k",
+      "prompt": "Calm Android transit app visual direction board. Home, Departures, and Saved Trips share a tab bar. Show Default, Loading, Empty, Error, and Success states. Include the palette, typography, and components."
+    }
+  },
+  "provider_post_count": 1,
+  "output": {
+    "shape_id": "shape:lyieEuvCWxj0LgV19il7z",
+    "pixels": "2048x1152",
+    "image": "synthetic solid-color mock"
+  },
+  "direction_question": {
+    "prompt": "How should we use the direction board?",
+    "answered": false
+  },
+  "screenshots": [
+    "01-spec.png",
+    "02-review.png",
+    "03-quote.png",
+    "04-canvas-and-direction.png"
+  ]
+}
