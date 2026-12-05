@@ -398,7 +398,9 @@ async def test_noninteractive_quote_result_does_not_create_an_approval():
 
 
 @pytest.mark.parametrize("choice", ["start", "cancel"])
-async def test_distinct_stage_after_an_implicit_approval_needs_a_new_start(monkeypatch, choice):
+@pytest.mark.parametrize(("first_count", "next_count"), [(1, 1), (2, 1), (2, 2)])
+async def test_distinct_stage_after_an_implicit_approval_needs_a_new_start(
+        monkeypatch, choice, first_count, next_count):
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
     turn, run = _run(provider, "c-1147-implicit-stages", PPT)
     checked, submits = [], []
@@ -408,7 +410,7 @@ async def test_distinct_stage_after_an_implicit_approval_needs_a_new_start(monke
         return 0.09
 
     async def confirm(spec, *args, **kwargs):
-        checked.append(len(submits))
+        checked.append((len(submits), len(spec["lines"])))
         spec["confirmation_id"] = f"approval-{len(checked)}"
         return "start" if len(checked) == 1 else choice
 
@@ -416,22 +418,35 @@ async def test_distinct_stage_after_an_implicit_approval_needs_a_new_start(monke
     monkeypatch.setattr(provider, "_threshold", lambda: threshold)
     monkeypatch.setattr(provider, "_quote_route", lambda *args: ("test/image-model", {}))
     monkeypatch.setattr(provider, "_confirm_plan", confirm)
-    first = {"id": "first", "prompt": "First frame"}
+    initial = [{"id": f"first-{i}", "prompt": f"First frame {i}"} for i in range(first_count)]
+    next_stage = [{"id": f"next-{i}", "prompt": f"Different frame {i}"} for i in range(next_count)]
+    initial_prompts = [call["prompt"] for call in initial]
+    next_prompts = [call["prompt"] for call in next_stage]
     gate = _PlanGate(turn.chat_id)
 
-    await _dispatch(provider, turn, run, [first], ["ok"], submits, gate=gate)
+    await _dispatch(provider, turn, run, initial, ["ok"] * first_count, submits, gate=gate)
     threshold = 1.0  # Even a normally unconfirmed price needs its own Start here.
-    replay = await _dispatch(provider, turn, run, [{**first, "id": "duplicate"}], [], submits, gate=gate)
-    await _dispatch(provider, turn, run, [{"id": "next", "prompt": "Different frame"}], ["ok"], submits, gate=gate)
+    if first_count > 1:
+        scope = run.confirmed_plan_scope
+        assert scope["implicit_images"] is True
+        legacy = {key: value for key, value in scope.items() if key != "implicit_images"}
+        legacy_gate = _PlanGate(turn.chat_id, legacy)
+        refused = await _dispatch(provider, turn, run, next_stage, [], submits, gate=legacy_gate)
+        assert refused == {call["id"]: _PLAN_REFUSE["zh"] for call in next_stage}
+        gate = _PlanGate(turn.chat_id, scope)
 
-    assert replay["duplicate"] == _QUOTE_COUNT_USED["zh"]
-    assert checked == [0, 1]
+    duplicate = {**initial[0], "id": "duplicate"}
+    results = await _dispatch(provider, turn, run, [duplicate, *next_stage],
+                              ["ok"] * next_count, submits, gate=gate)
+
+    assert results["duplicate"] == _QUOTE_COUNT_USED["zh"]
+    assert checked == [(0, first_count), (first_count, next_count)]
     if choice == "start":
-        assert [call["prompt"] for call in submits] == ["First frame", "Different frame"]
-        assert run.count_table_sent == {"approval-1": 1, "approval-2": 1}
+        assert [call["prompt"] for call in submits] == initial_prompts + next_prompts
+        assert run.count_table_sent == {"approval-1": first_count, "approval-2": next_count}
     else:
-        assert [call["prompt"] for call in submits] == ["First frame"]
-        assert run.count_table_sent == {"approval-1": 1}
+        assert [call["prompt"] for call in submits] == initial_prompts
+        assert run.count_table_sent == {"approval-1": first_count}
 
 
 async def test_pricing_refusal_does_not_use_an_approved_image_unit():

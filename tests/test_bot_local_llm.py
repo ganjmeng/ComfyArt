@@ -260,7 +260,7 @@ def _tc(i, name, args):
 
 
 class TestLoopGuard:
-    async def _run(self, monkeypatch, steps, user_text="做一张海报", lang=""):
+    async def _run(self, monkeypatch, steps, user_text="做一张海报", lang="", *, image_receipt=False):
         # #391: these pin the legacy loop guard; agent.budget_loop off is the fallback path
         monkeypatch.setenv("COMFYART_AGENT_BUDGET_LOOP", "0")
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
@@ -281,6 +281,8 @@ class TestLoopGuard:
 
         async def fake_call(session, endpoint, name, arguments):
             mcp_calls.append((name, dict(arguments)))
+            if name == "generate_image" and image_receipt:
+                return json.dumps({"ids": [f"job-{len(mcp_calls)}"]}), []
             return f"ok {name}", []
 
         monkeypatch.setattr(provider, "_request_json", fake_request)
@@ -297,7 +299,7 @@ class TestLoopGuard:
     async def test_identical_call_three_times_stops(self, monkeypatch):
         gen = ("generate_image", {"prompt": "cat"})
         result, events, llm, mcp = await self._run(
-            monkeypatch, [("skill", {"action": "list"}), gen, gen, gen, gen])
+            monkeypatch, [("skill", {"action": "list"}), gen, gen, gen, gen], image_receipt=True)
         assert len(llm) == 4  # no further LLM spend after the stop
         assert [c[0] for c in mcp] == ["skill", "generate_image",
                                        "generate_image"]

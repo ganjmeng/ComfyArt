@@ -1883,13 +1883,16 @@ class _PlanGate:
         saved = scope or {}
         self.keys = {tuple(key) for key in saved.get("keys", [])}
         self.raw_keys = {tuple(key) for key in saved.get("raw_keys", [])}
+        self.implicit_images = saved.get("implicit_images") is True
         self.chat_id = chat_id
 
     def snapshot(self) -> dict:
-        return {"keys": sorted(self.keys), "raw_keys": sorted(self.raw_keys)}
+        return {"keys": sorted(self.keys), "raw_keys": sorted(self.raw_keys),
+                "implicit_images": self.implicit_images}
 
-    def allow(self, quote, strict: bool, raw_keys=()) -> None:
+    def allow(self, quote, strict: bool, raw_keys=(), *, implicit_images: bool = False) -> None:
         self.strict = strict
+        self.implicit_images = implicit_images
         self.keys = set(quote.keys)
         # The same steps as the model wrote them. A quoted step and its tool call carry the model's
         # arguments; the skill then fills sizes and models on the call, so both forms identify it.
@@ -3005,6 +3008,11 @@ class LocalLlmProvider(AgentProvider):
         ran: list[int] = []
 
         viewed_canvas = loop.setdefault("viewed_canvas", set())
+        completed_implicit = (
+            quote_item is None and (not gate.strict or gate.implicit_images)
+            and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
+            and all(row.get("remaining") == 0 for row in run_for_plan.confirmed_image_rows)
+            and _confirmed_submit_failure(run_for_plan) is None)
 
         async def run_mcp(i: int) -> None:
             ran.append(i)
@@ -3024,7 +3032,9 @@ class LocalLlmProvider(AgentProvider):
             if it["replay"]:
                 await run_mcp(i)
                 continue
-            if quote_item is None and not it.get("refuse") and gate.blocks(
+            next_image = (completed_implicit and it["name"] == "generate_image"
+                          and _approved_image_row(run_for_plan, it["args"], it.get("model_args"), chat_id, 0) is None)
+            if quote_item is None and not it.get("refuse") and not next_image and gate.blocks(
                     it["name"], it["args"], it.get("model_args")):
                 lk = "zh" if lang == "zh" else "en"
                 chunks[i] = await self._emit_result(
@@ -3035,11 +3045,7 @@ class LocalLlmProvider(AgentProvider):
             if it["name"] == "generate_image" and not it.get("refuse") and quote_item is None:
                 block = quote_resubmit_block(
                     run_for_plan, it["args"], lang, model_args=it.get("model_args"), chat_id=chat_id)
-                if (block == _QUOTE_COUNT_USED["zh" if lang == "zh" else "en"]
-                        and not gate.strict and run_for_plan.confirmed_image_rows
-                        and all(row.get("remaining") == 0 for row in run_for_plan.confirmed_image_rows)
-                        and _confirmed_submit_failure(run_for_plan) is None
-                        and _approved_image_row(run_for_plan, it["args"], it.get("model_args"), chat_id, 0) is None):
+                if block == _QUOTE_COUNT_USED["zh" if lang == "zh" else "en"] and next_image:
                     # A fully used implicit approval can never authorize the next image.
                     # A distinct line may still be presented on its own confirmation card.
                     it["needs_image_confirmation"] = True
@@ -3074,7 +3080,8 @@ class LocalLlmProvider(AgentProvider):
                    and not any(gate.blocks(it["name"], it["args"], it.get("model_args")) for it in paid))
         if covered:
             decision = "start"
-        elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
+        elif quote_item is not None or len(paid) >= 2 or (
+                single and (not gate.strict or paid[0].get("needs_image_confirmation"))):
             if quote_item is not None:
                 steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, loop.get("run"))
             else:
@@ -3190,8 +3197,13 @@ class LocalLlmProvider(AgentProvider):
                             retry_approved = retry_image_quote and approved_images
                             if retry_approved and failed_quote.get("single_image"):
                                 run.single_image_gens = 0
-                            if not single or narrowed:  # #418: one OK covers this call only; don't arm the plan gate
-                                gate.allow(quote, True, _raw_keys(rest if narrowed else steps))
+                            if not single or narrowed or (gate.strict and requires_start):
+                                # #418: a single OK normally covers only this call. If a new single
+                                # image follows a completed batch, replace that batch's scope too.
+                                implicit_images = quote_item is None and all(
+                                    line.key[0] == "generate_image" for line in quote.lines)
+                                gate.allow(quote, True, _raw_keys(rest if narrowed else steps),
+                                           implicit_images=implicit_images)
                                 if run is not None and confirmation_id:
                                     run.confirmed_plan_scope = gate.snapshot()
                             decision = "start"
