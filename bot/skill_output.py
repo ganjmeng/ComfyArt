@@ -174,10 +174,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         refs="uploaded refs; pass every one",
         calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "spec grid"),
                _call(2048, 1152, "16:9", "supporting section")]),
-    "premium-website": _out(2048, 1152, "16:9", 2,
-        ("premium-website", "高端网站艺术总监", "Premium Website Art Director"),
-        refs="uploaded refs; pass every one",
-        calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "first-screen system")]),
     # --- portrait 3:4 (product: 1024x1360 / 2k) ---
     # PROVISIONAL 982: 4:5 vs 3:4 pending visual review; current 4:5.
     "photo-split-poster": _out(1638, 2048, "4:5", 1,
@@ -553,6 +549,24 @@ OUTPUTS: dict[str, dict] = {
         "refs": "uploaded refs and confirmed direction board on follow-up screens",
         "names": ("mobile-app-visual-design", "移动应用视觉设计", "移动端应用视觉设计", "Mobile APP Visual Design"),
     },
+    # #1123 (#911 #33): premium-website plaza default. No hardcoded 2×16:9 pack.
+    # Turn 1 is one zero-cost ask_user. With no product photo, the first visual is a
+    # 3:2 brand/product anchor picked from ratio_pixels, not the row's 1:1 placeholder.
+    # A single direction then delivers about 4 mixed portrait and landscape frames.
+    # The row's 1:1 size stays a no_placeholder_quote placeholder and is not the plan.
+    "premium-website": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        # Server-side zero-preselection: every question keeps the free-text row and drops （推荐）.
+        "ask_allow_other": True,
+        "refs": "the brand/product anchor frame (the first product group still), or the user product photo when attached, on later frames",
+        "names": ("premium-website", "高端网站艺术总监", "Premium Website Art Director"),
+    },
     "packaging-design-director": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
@@ -577,7 +591,6 @@ PROVISIONAL_982: dict[str, str] = {
     "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
     "ppt-visual": "page count pending visual review; current 3",
     "product-website": "page count pending visual review; current 3",
-    "premium-website": "page count pending visual review; current 2",
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
     "anim-2d": "still ratio pending visual review; current 16:9",
     "animated-poster": "still ratio pending visual review; current 3:4",
@@ -860,6 +873,7 @@ USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
