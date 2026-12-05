@@ -1121,11 +1121,13 @@ def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
 def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, bool, bool]:
     """(picked, enforce, frame_only).
 
-    The server enforces a ratio only for a first-card option label, or a scope
+    The server enforces a ratio for a first-card option label, or a scope
     word that modifies that ratio in the same clause (全部用 16:9, all images
     16:9, 16:9 for every image). 所有产品 / all my products does not. A frame
     word next to the ratio (首屏, hero, 第N张, 第一张, 第N帧, first frame) wins over a
-    scope word in another clause. A direction word is not a pick.
+    scope word in another clause. A bare number is not enforced here;
+    apply_generate enforces it only for one image this round on a USER_RATIOS
+    skill. A direction word is not a pick.
     """
     table = _agent_plan_pixels(sid)
     text = own_user_text(user_text)
@@ -1180,12 +1182,30 @@ def _declared_single_image(sid: str) -> bool:
     return accepted_image_counts(sid) == (1, 1)
 
 
+def _confirmed_quote_images() -> int | None:
+    """Image steps in this turn's confirmed quote_plan.
+
+    None when this turn has no confirmed quote. A zero from the counter means
+    the same thing: there is nothing confirmed to count.
+    """
+    try:
+        from .generation_bind import current_turn_blocks
+        from .self_check import confirmed_plan_count
+        count = confirmed_plan_count(current_turn_blocks(), "image")
+    except Exception:
+        return None
+    return count or None
+
+
 def _round_is_single(sid: str, confirmed_images: int | None) -> bool:
     """This round is one image only from structure, never from the wording.
 
-    A confirmed quote_plan count is the round. With no quote, the row's own
-    declaration is. ``confirmed_images`` of 1, or a row fixed at one image.
+    A caller-supplied count wins. Otherwise the confirmed quote_plan on this
+    turn is the count. With no quote, the row's own declaration is.
+    ``confirmed_images`` of 1, or a row fixed at one image.
     """
+    if confirmed_images is None:
+        confirmed_images = _confirmed_quote_images()
     if confirmed_images is not None:
         return confirmed_images == 1
     return _declared_single_image(sid)

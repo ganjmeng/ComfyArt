@@ -247,6 +247,27 @@ def test_u4_single_image_agent_plan_matches_main_contracts(sid):
     )
     assert (kept["width"], kept["height"], kept["ratio"]) == (1638, 2048, "4:5")
 
+    if sid == "style-transfer":
+        import io
+        from PIL import Image
+        buf = io.BytesIO()
+        Image.new("RGB", (864, 1152)).save(buf, format="PNG")
+        ref = buf.getvalue()
+        followed = apply_generate(
+            {"skill": sid, "prompt": "transfer", "refs": ["shape:style1"]},
+            sid, user_text="Apply the style", ref_image=ref,
+        )
+        assert (followed["width"], followed["height"], followed["ratio"]) == (1536, 2048, "3:4")
+        override = apply_generate(
+            {"skill": sid, "prompt": "transfer", "refs": ["shape:style1"]},
+            sid, user_text="Use 16:9 widescreen", ref_image=ref,
+        )
+        assert (override["width"], override["height"], override["ratio"]) == (2048, 1152, "16:9")
+        square = apply_generate(
+            {"skill": sid, "prompt": "transfer"}, sid, user_text="Use 1:1",
+        )
+        assert (square["width"], square["height"], square["ratio"]) == USER_RATIOS[sid]["1:1"] + ("1:1",)
+
 
 _U4_TEXT = "请按 16:9 出图"
 
@@ -303,26 +324,50 @@ def test_u7_ppt_visual_locked_brief_does_not_force(monkeypatch):
     )
     assert (templated["width"], templated["height"], templated["ratio"]) == (1536, 2048, "3:4")
 
-    if sid == "style-transfer":
-        import io
-        from PIL import Image
-        buf = io.BytesIO()
-        Image.new("RGB", (864, 1152)).save(buf, format="PNG")
-        ref = buf.getvalue()
-        followed = apply_generate(
-            {"skill": sid, "prompt": "transfer", "refs": ["shape:style1"]},
-            sid, user_text="Apply the style", ref_image=ref,
-        )
-        assert (followed["width"], followed["height"], followed["ratio"]) == (1536, 2048, "3:4")
-        override = apply_generate(
-            {"skill": sid, "prompt": "transfer", "refs": ["shape:style1"]},
-            sid, user_text="Use 16:9 widescreen", ref_image=ref,
-        )
-        assert (override["width"], override["height"], override["ratio"]) == (2048, 1152, "16:9")
-        square = apply_generate(
-            {"skill": sid, "prompt": "transfer"}, sid, user_text="Use 1:1",
-        )
-        assert (square["width"], square["height"], square["ratio"]) == USER_RATIOS[sid]["1:1"] + ("1:1",)
+
+@pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
+@pytest.mark.parametrize("wrapped", [
+    f"{LOCKED_BRIEF_START}\n这套页面里有一屏 16:9。\n{LOCKED_BRIEF_END}",
+    f"{TEMPLATE_BLOCK_START}\nuse 16:9 for the hero\n{TEMPLATE_BLOCK_END}",
+])
+def test_u4_ratio_only_in_brief_or_template_is_not_forced(sid, wrapped):
+    """A 16:9 that the user did not write this turn is not their ratio."""
+    out = apply_generate(
+        {"skill": sid, "prompt": "one", "ratio": "4:5"},
+        sid, user_text=wrapped, confirmed_images=1,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == _frame_pixels(sid, "4:5") + ("4:5",)
+
+
+def _quote_blocks(image_count: int) -> list[dict]:
+    return [
+        {"type": "tool_use", "name": "quote_plan", "id": "q1", "input": {
+            "steps": [{"tool": "generate_image", "arguments": {"count": image_count}}],
+        }},
+        {"type": "tool_result", "name": "quote_plan", "id": "q1",
+         "status": "success", "text": '{"start": true}'},
+    ]
+
+
+def test_u4_confirmed_quote_count_is_the_round(monkeypatch):
+    """The chat loop does not pass a count. The confirmed quote_plan is the count."""
+    sid = "style-transfer"
+    monkeypatch.setattr(
+        "ComfyArt.bot.generation_bind.current_turn_blocks",
+        lambda: _quote_blocks(1),
+    )
+    one = apply_generate(
+        {"skill": sid, "prompt": "one", "ratio": "4:5"}, sid, user_text=_U4_TEXT,
+    )
+    assert (one["width"], one["height"], one["ratio"]) == (2048, 1152, "16:9")
+    monkeypatch.setattr(
+        "ComfyArt.bot.generation_bind.current_turn_blocks",
+        lambda: _quote_blocks(3),
+    )
+    many = apply_generate(
+        {"skill": sid, "prompt": "boards", "ratio": "4:5"}, sid, user_text=_U4_TEXT,
+    )
+    assert (many["width"], many["height"], many["ratio"]) == (1638, 2048, "4:5")
 
 
 @pytest.mark.parametrize("sid", GENERIC)
@@ -386,6 +431,10 @@ def test_u8_first_card_label_overrides_an_in_table_model_ratio(sid):
 
 @pytest.mark.parametrize("sid", SINGLE_IMAGE)
 def test_u9_unbound_16_9_hint_says_every_image_without_forcing_output(sid):
+    """The hint is written before a quote exists, so an unbound number still says every image.
+
+    A later one-image round forces that ratio in apply_generate. This test does not assert that output.
+    """
     hint = run_hint(sid, "我要 16:9")
     assert "one specific image only" not in hint
     assert "other images" not in hint
