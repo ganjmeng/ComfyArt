@@ -1,0 +1,17 @@
+/workspace/.comfyart-test/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+1 tests collected
+{"fixture": "Real built Chromium, MCP and Cloud routes, local mocked provider, synthetic images", "catalog_before_quote": "cold", "quote_card": {"text": "generate_image · Auto · GPT Image 2.6 Flare（there is one reference (or base) image, which the image-edit default model handles）", "price": "2 credits", "source": "quote"}, "pricing": [{"model": "openai/gpt-image-2.6-flare/edit", "catalog_warm": true}, {"model": "openai/gpt-image-2.6-flare/edit", "catalog_warm": true}, {"model": "openai/gpt-image-2.6-flare/edit", "catalog_warm": true}, {"model": "openai/gpt-image-2.6-flare/edit", "catalog_warm": true}, {"model": "openai/gpt-image-2.6-flare/edit", "catalog_warm": true}], "server_relay": {"model": null, "edit_model": "openai/gpt-image-2.6-flare/edit", "approved_model": "openai/gpt-image-2.6-flare/edit", "refs": ["shape:synthetic-edit-reference-fixture"]}, "browser_run": {"feature": "image_edit", "model": "openai/gpt-image-2.6-flare/edit", "approved_model": "openai/gpt-image-2.6-flare/edit", "reference_count": 1}, "provider_model": "openai/gpt-image-2.6-flare/edit", "mock_submits": 1, "mock_uploads": 1, "usage": {"status": "done", "simulated_amount_usd": 0.02}, "placed": true}
+.
+=============================== warnings summary ===============================
+../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 1 warning in 5.73s
