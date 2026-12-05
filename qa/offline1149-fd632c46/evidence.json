@@ -1,0 +1,66 @@
+{
+  "mock_only": true,
+  "template_rules_verified": [
+    "Products only, shown at eye level",
+    "no pedestal, no extra props or plants",
+    "in that order, one question each",
+    "one direction delivered directly"
+  ],
+  "question": {
+    "block_count": 3,
+    "prompts": [
+      "这次网站视觉需要覆盖哪些页面？",
+      "希望先看几个设计方向？",
+      "网站文案用什么语言？"
+    ],
+    "labels": [
+      [
+        "单页长滚动首页",
+        "首页与关键产品页",
+        "完整多页网站"
+      ],
+      [
+        "先看两到三个方向",
+        "直接给 1 个方向"
+      ],
+      [
+        "中文",
+        "中英双语",
+        "英文"
+      ]
+    ],
+    "placeholders": [
+      "其他（输入你的答案）…",
+      "其他（输入你的答案）…",
+      "其他（输入你的答案）…"
+    ],
+    "descs": [
+      [],
+      [],
+      []
+    ],
+    "thumbs": [
+      [],
+      [],
+      []
+    ],
+    "selected": [
+      0,
+      0,
+      0
+    ],
+    "head": "问题\n1 of 3",
+    "submit": "下一步 ↵",
+    "scroll_card": "true",
+    "chevrons_disabled": true
+  },
+  "quote": "确认费用\n\n这次生成 1 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\n品牌产品锚点（3:2） · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n1 积分\n总价\n1 积分\n取消\n继续生成",
+  "provider_model": "openai/gpt-image-2.6-flare/text-to-image",
+  "submitted_aspect_ratio": "3:2",
+  "submitted_resolution": "2k",
+  "mock_pixels": [
+    2048,
+    1366
+  ],
+  "mock_submissions": 1
+}
