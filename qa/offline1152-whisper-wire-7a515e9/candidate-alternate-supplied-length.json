@@ -1,0 +1,52 @@
+{
+  "revision": "7a515e91c9121932f5db3be424acb78361e74b7d",
+  "case": "candidate-alternate-supplied-length",
+  "test": "tests/test_transcribe_caption_quote.py::test_transcribe_route_request_shape_and_quote[4-4]",
+  "test_outcome": "failed at selected recording bytes",
+  "application_http": {
+    "path": "/comfyart/wavespeed/transcribe",
+    "request": {
+      "src": "/api/view?filename=selected.wav&subfolder=&type=input",
+      "duration": 4
+    },
+    "status": 200,
+    "response": {
+      "text": "hi"
+    }
+  },
+  "mock_price_posts": [
+    {
+      "model_id": "wavespeed-ai/openai-whisper-turbo",
+      "input": {
+        "duration": 4
+      }
+    }
+  ],
+  "mock_model_posts": [
+    {
+      "path": "/api/v3/wavespeed-ai/openai-whisper-turbo",
+      "request": {
+        "audio": "https://cdn.test/up2.png"
+      }
+    }
+  ],
+  "upload_sha256_by_url": {
+    "https://cdn.test/up1.png": "43b3b529a6586d6888b07688c1885dca32dbced5d86d537ff7bd749c1def1e4d",
+    "https://cdn.test/up2.png": "03960411de50dbeb2107e98362ca5df27d4498351f99e99b058fa84786a6391c"
+  },
+  "selected_upload_used": false,
+  "synthetic_files": {
+    "selected": {
+      "sha256": "43b3b529a6586d6888b07688c1885dca32dbced5d86d537ff7bd749c1def1e4d",
+      "frames": 32000,
+      "rate_hz": 8000,
+      "duration_s": 4.0
+    },
+    "alternate": {
+      "sha256": "03960411de50dbeb2107e98362ca5df27d4498351f99e99b058fa84786a6391c",
+      "frames": 32000,
+      "rate_hz": 8000,
+      "duration_s": 4.0
+    }
+  }
+}

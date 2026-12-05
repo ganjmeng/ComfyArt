@@ -1,0 +1,81 @@
+2 tests collected
+candidate-alternate-missing-length HTTP 200 selected bytes False model POSTs 1
+Fcandidate-alternate-supplied-length HTTP 200 selected bytes False model POSTs 1
+F
+=================================== FAILURES ===================================
+____________ test_transcribe_route_request_shape_and_quote[None-60] ____________
+
+ws = {'status': 'completed', 'submit_attempts': [('wavespeed-ai/openai-whisper-turbo', {'audio': 'https://cdn.test/up2.png'})], 'submits': [('wavespeed-ai/openai-whisper-turbo', {'audio': 'https://cdn.test/up2.png'})], 'polls': 1, ...}
+bot_client = <aiohttp.test_utils.TestClient object at 0x7f1e65ca76e0>
+media = b'RIFF$\xfa\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00@\x1f\x00\x00\x80>\x00\x00\x02\x00\x10\x00data\x00\xfa\x00\...00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0'
+duration = None, quoted_seconds = 60
+
+    @pytest.mark.parametrize("duration,quoted_seconds", [(None, 60), (4, 4)])
+    async def test_transcribe_route_request_shape_and_quote(ws, bot_client, media, duration, quoted_seconds):
+        ws["outputs"] = ["hi"]
+        ws["prices"][WHISPER] = BASE
+        request = {"src": AUDIO}
+        if duration is not None:
+            request["duration"] = duration
+        res = await bot_client.post("/comfyart/wavespeed/transcribe", json=request)
+        assert res.status == 200 and (await res.json())["text"] == "hi"
+>       _assert_whisper_submit(ws, media)
+
+tests/test_transcribe_caption_quote.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ws = {'status': 'completed', 'submit_attempts': [('wavespeed-ai/openai-whisper-turbo', {'audio': 'https://cdn.test/up2.png'})], 'submits': [('wavespeed-ai/openai-whisper-turbo', {'audio': 'https://cdn.test/up2.png'})], 'polls': 1, ...}
+selected = b'RIFF$\xfa\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00@\x1f\x00\x00\x80>\x00\x00\x02\x00\x10\x00data\x00\xfa\x00\...00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0'
+
+    def _assert_whisper_submit(ws, selected):
+        ((model, payload),) = ws["submit_attempts"]
+        assert model == WHISPER
+        audio = payload.get("audio")
+>       assert ws["upload_bodies"].get(audio) == selected, "Whisper POST did not use the selected recording"
+E       AssertionError: Whisper POST did not use the selected recording
+E       assert b'RIFF$\xfa\x...0\xf0\x00\xf0' == b'RIFF$\xfa\x...0\xf0\x00\xf0'
+E         
+E         At index 65 diff: b'\xf0' != b'\x10'
+E         Use -v to get more diff
+
+tests/test_transcribe_caption_quote.py:43: AssertionError
+______________ test_transcribe_route_request_shape_and_quote[4-4] ______________
+
+ws = {'status': 'completed', 'submit_attempts': [('wavespeed-ai/openai-whisper-turbo', {'audio': 'https://cdn.test/up2.png'})], 'submits': [('wavespeed-ai/openai-whisper-turbo', {'audio': 'https://cdn.test/up2.png'})], 'polls': 1, ...}
+bot_client = <aiohttp.test_utils.TestClient object at 0x7f1e65b55c70>
+media = b'RIFF$\xfa\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00@\x1f\x00\x00\x80>\x00\x00\x02\x00\x10\x00data\x00\xfa\x00\...00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0'
+duration = 4, quoted_seconds = 4
+
+    @pytest.mark.parametrize("duration,quoted_seconds", [(None, 60), (4, 4)])
+    async def test_transcribe_route_request_shape_and_quote(ws, bot_client, media, duration, quoted_seconds):
+        ws["outputs"] = ["hi"]
+        ws["prices"][WHISPER] = BASE
+        request = {"src": AUDIO}
+        if duration is not None:
+            request["duration"] = duration
+        res = await bot_client.post("/comfyart/wavespeed/transcribe", json=request)
+        assert res.status == 200 and (await res.json())["text"] == "hi"
+>       _assert_whisper_submit(ws, media)
+
+tests/test_transcribe_caption_quote.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ws = {'status': 'completed', 'submit_attempts': [('wavespeed-ai/openai-whisper-turbo', {'audio': 'https://cdn.test/up2.png'})], 'submits': [('wavespeed-ai/openai-whisper-turbo', {'audio': 'https://cdn.test/up2.png'})], 'polls': 1, ...}
+selected = b'RIFF$\xfa\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00@\x1f\x00\x00\x80>\x00\x00\x02\x00\x10\x00data\x00\xfa\x00\...00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0'
+
+    def _assert_whisper_submit(ws, selected):
+        ((model, payload),) = ws["submit_attempts"]
+        assert model == WHISPER
+        audio = payload.get("audio")
+>       assert ws["upload_bodies"].get(audio) == selected, "Whisper POST did not use the selected recording"
+E       AssertionError: Whisper POST did not use the selected recording
+E       assert b'RIFF$\xfa\x...0\xf0\x00\xf0' == b'RIFF$\xfa\x...0\xf0\x00\xf0'
+E         
+E         At index 65 diff: b'\xf0' != b'\x10'
+E         Use -v to get more diff
+
+tests/test_transcribe_caption_quote.py:43: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_transcribe_caption_quote.py::test_transcribe_route_request_shape_and_quote[None-60]
+FAILED tests/test_transcribe_caption_quote.py::test_transcribe_route_request_shape_and_quote[4-4]
+2 failed in 0.30s
