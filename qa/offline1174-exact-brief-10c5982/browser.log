@@ -1,0 +1,23 @@
+1 tests collected
+OPENED http://127.0.0.1:41173/comfyart/?project=6696f6f4
+SENT EXACT LOCKED BRIEF
+ANSWERED ONE CARD {'composition': {'selected': ['A']}, 'motion': {'selected': ['A', 'B', 'C'], 'other_text': '同意 4 秒静音循环，不要推镜、不要品牌蓝、不指定字体。'}, 'ratio': {'selected': ['A']}}
+LLM 1 {"status": "answered", "selected": [], "other_text": "", "answers": {"composition": {"selected": ["A"]}, "motion": {"selected": ["A", "B", "C"], "other_text": "同意 4 秒静音循环，不要推镜、不要品牌蓝、不指定字体。"}, "ratio": {"selected": ["A"]}}, "note": "user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still re
+STARTED ['海报静帧', '静音短循环', '总价']
+LLM 2 {"ok": true, "start": true}
+LLM 3 {"ids": ["shape:dnwyDkQS9caUWcKFEsBow"], "width": 1536, "height": 2048, "note": "call wait_generation with these ids", "model_choice": {"hidden": true}}
+LLM 4 {"status": "done", "results": [{"id": "shape:dnwyDkQS9caUWcKFEsBow", "status": "done", "placed": true, "generation_succeeded": true, "delivered": 1, "urls": ["/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"], "shapes": ["shape:qWVxKZr4LNq-Vh_2T6SlN"], "placed_output": {"shape_id": "shape:qWVxKZr4LNq-Vh_2T6SlN", "asset_id": "asset:8CFEYwew_78syL_BHXgrY", "kind": "image", "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"}, "job_id": "shape:dnwyDkQS9caUWc
+LLM 5 {"ids": ["shape:yQXTttCu2QadY8bscarzm"], "note": "call wait_generation with these ids", "model_choice": {"hidden": true}}
+LLM 6 {"status": "done", "results": [{"id": "shape:yQXTttCu2QadY8bscarzm", "status": "done", "placed": true, "generation_succeeded": true, "delivered": 1, "urls": ["/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output"], "shapes": ["shape:smva6GoucCnPEoqhnZcvq"], "placed_output": {"shape_id": "shape:smva6GoucCnPEoqhnZcvq", "asset_id": "asset:COAqykDG6NCzAwLNGvxO_", "kind": "video", "src": "/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output"}, "job_id": "shape:yQXTttCu2QadY8
+VERIFIED PRIMARY COUNT {'cap': 1, 'user_count': 1, 'used': {'': 1}} AND EXTERNAL APPROVAL REFUSAL
+.
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 1 warning in 7.28s
