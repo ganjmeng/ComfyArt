@@ -2918,7 +2918,7 @@ class LocalLlmProvider(AgentProvider):
         return out
 
     async def _emit_result(self, item: dict, text: str, *, emit, done: list, lang: str,
-                           is_error: bool = False, detail: str = "", count_done: bool = True) -> list[dict]:
+                           is_error: bool = False, detail: str = "", completed: bool = False) -> list[dict]:
         name, args, tc_id = item["name"], item["args"], item["id"]
         # #994: args retain the machine refusal packet; chat and the next LLM
         # reply receive only the current-language own explanation.
@@ -2927,7 +2927,7 @@ class LocalLlmProvider(AgentProvider):
             if ratio_copy is not None:
                 text = ratio_copy
         await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
-        if count_done and not item["cached"]:
+        if completed and not item["cached"]:
             done.append(_step_label(name, args, lang))
         await emit(BotEvent(
             t="tool_result", name=name, text=text, id=tc_id, is_error=is_error, detail=detail))
@@ -3083,7 +3083,7 @@ class LocalLlmProvider(AgentProvider):
                 historic = _implicit_repeat_block(run_for_plan, it["args"], it.get("model_args"), chat_id, lang)
                 if historic:
                     chunks[i] = await self._emit_result(
-                        it, historic, emit=emit, done=done, lang=lang, is_error=True, count_done=False)
+                        it, historic, emit=emit, done=done, lang=lang, is_error=True)
                     continue
             next_image = (completed_implicit and it["name"] == "generate_image"
                           and _approved_image_row(run_for_plan, it["args"], it.get("model_args"), chat_id, 0) is None)
@@ -3091,7 +3091,7 @@ class LocalLlmProvider(AgentProvider):
                     it["name"], it["args"], it.get("model_args")):
                 lk = "zh" if lang == "zh" else "en"
                 chunks[i] = await self._emit_result(
-                    it, _PLAN_REFUSE[lk], emit=emit, done=done, lang=lang, is_error=True, count_done=False)
+                    it, _PLAN_REFUSE[lk], emit=emit, done=done, lang=lang, is_error=True)
                 continue
             # #1144: a failed submit already spent this quote. Say so instead of the
             # generic single-image skip, and do not send the call.
@@ -3104,7 +3104,7 @@ class LocalLlmProvider(AgentProvider):
                     it["needs_image_confirmation"] = True
                 elif block:
                     chunks[i] = await self._emit_result(
-                        it, block, emit=emit, done=done, lang=lang, is_error=True, count_done=False)
+                        it, block, emit=emit, done=done, lang=lang, is_error=True)
                     continue
             if it.get("skip"):
                 # #707: single-image skills do not list models, expand, or generate twice.
@@ -3346,7 +3346,8 @@ class LocalLlmProvider(AgentProvider):
                         it, text, emit=emit, done=done, lang=lang, detail="cancelled")
                 else:
                     text = quote.started_result() if quote else json.dumps({"ok": True, "start": True})
-                    chunks[i] = await self._emit_result(it, text, emit=emit, done=done, lang=lang)
+                    chunks[i] = await self._emit_result(
+                        it, text, emit=emit, done=done, lang=lang, completed=True)
                 continue
             if name in PAID_TOOLS and decision == "error":
                 # Quote or confirm failed or expired. Do not call the tool and do not leave a
@@ -3361,7 +3362,7 @@ class LocalLlmProvider(AgentProvider):
                 continue  # #419: stopped before this step was submitted: skip it, no row, no charge, no placeholder
             if name in PAID_TOOLS and gate.blocks(name, it["args"], it.get("model_args")):
                 chunks[i] = await self._emit_result(
-                    it, _PLAN_REFUSE[lang_key], emit=emit, done=done, lang=lang, is_error=True, count_done=False)
+                    it, _PLAN_REFUSE[lang_key], emit=emit, done=done, lang=lang, is_error=True)
                 continue
             if it.get("refuse"):
                 chunks[i] = await self._emit_result(
@@ -3378,7 +3379,7 @@ class LocalLlmProvider(AgentProvider):
                         run_for_plan, quote_args, lang, model_args=it.get("model_args"), chat_id=chat_id)
                 if block:
                     chunks[i] = await self._emit_result(
-                        it, block, emit=emit, done=done, lang=lang, is_error=True, count_done=False)
+                        it, block, emit=emit, done=done, lang=lang, is_error=True)
                     continue
             plan_key = canon_key(name, it["args"], plan=True) if name in PAID_TOOLS else None
             if name == "generate_image":

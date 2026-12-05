@@ -15,7 +15,7 @@ import pytest
 from ComfyArt.api import bot_asks, chat_store, gen_ledger
 from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
-from ComfyArt.bot import agent_loop
+from ComfyArt.bot import agent_loop, shot_plan
 from ComfyArt.bot.local_llm import (
     LocalLlmProvider,
     _PLAN_REFUSE,
@@ -25,7 +25,7 @@ from ComfyArt.bot.local_llm import (
     _SUBMIT_FAIL_UNKNOWN,
 )
 from ComfyArt.bot.providers import TurnHandle, TurnRequest
-from ComfyArt.bot.skill_output import apply_generate
+from ComfyArt.bot.skill_output import apply_generate, single_image_skip
 
 PPT = "ppt-visual"
 SINGLE = "yingzao"
@@ -446,6 +446,98 @@ async def test_strict_quote_scope_refusal_is_not_counted_as_completed(monkeypatc
     assert [row["prompt"] for row in submits] == ["A"]
     assert run.count_table_sent == {"approved-a": 1} and len(run.paid) == 1
     assert trace.done == (["生成图像"] if approval == "prior-message" else ["生成图像", "确认费用"])
+
+
+@pytest.mark.parametrize(("case", "skill", "copy"), [
+    pytest.param("unsupported-ratio", "banner-design-director", "未提交", id="unsupported-ratio"),
+    pytest.param("pending-shot-plan", shot_plan.SKILL_ID, shot_plan.REFUSE, id="pending-shot-plan"),
+    pytest.param("failed-quote", PPT, "offline quote failure", id="failed-quote"),
+])
+async def test_pre_submit_error_does_not_add_a_completed_step(monkeypatch, case, skill, copy):
+    provider = _provider()
+    turn, run = _run(provider, "c-1160-pre-submit", skill)
+    submits = []
+    quote = {}
+    expected_ids = {"generate"}
+
+    if case == "unsupported-ratio":
+        turn.user_text = "Use 7:5"
+    elif case == "pending-shot-plan":
+        run.plan_gate_active = True
+    else:
+        async def failed_quote(steps, lang, **options):
+            raise RuntimeError("offline quote failure")
+
+        monkeypatch.setattr(provider, "_quote_steps", failed_quote)
+        monkeypatch.setitem(ACTIVE_TURNS, turn.chat_id, SimpleNamespace(blocks=[]))
+        quote = {"quote_id": "quote", "quote_steps": [{
+            "tool": "generate_image", "arguments": {"skill": skill, "prompt": "Frame", "count": 1},
+        }]}
+        expected_ids.add("quote")
+
+    trace = SimpleNamespace(events=[])
+    results = await _dispatch(provider, turn, run, [{"id": "generate", "prompt": "Frame"}],
+                              [], submits, trace=trace, **quote)
+
+    assert copy in results["generate"]
+    assert {ev.id for ev in trace.events if ev.t == "tool_use"} == expected_ids
+    errors = [ev for ev in trace.events if ev.t == "tool_result"]
+    assert {ev.id for ev in errors} == expected_ids and all(ev.is_error for ev in errors)
+    assert trace.messages == [{"role": "tool", "tool_call_id": ev.id, "content": ev.text} for ev in errors]
+    assert submits == [] and run.count_table_sent == {} and run.paid == {}
+    if case == "pending-shot-plan":
+        assert run.plan_gate_active and not run.shot_confirmed and run.shot_cursor == 0
+    assert trace.done == []
+
+
+@pytest.mark.parametrize(("choice", "stop_code"), [
+    ("cancel", "user_stop:quote_declined"),
+    ("unattended", "awaiting_confirm:not_approved"),
+])
+async def test_unapproved_quote_remains_visible_without_a_completed_step(monkeypatch, choice, stop_code):
+    from test_single_gen_confirm_418 import _one
+
+    provider = _provider()
+    turn, run = _run(provider, "c-1160-unapproved-quote", PPT)
+    submits = []
+    trace = SimpleNamespace(events=[])
+    monkeypatch.setitem(ACTIVE_TURNS, turn.chat_id, SimpleNamespace(blocks=[]))
+
+    async def quote_steps(steps, lang, **options):
+        return _one()
+
+    async def confirm(spec, *args, **kwargs):
+        return choice
+
+    monkeypatch.setattr(provider, "_quote_steps", quote_steps)
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+    await _dispatch(provider, turn, run, [{"id": "generate", "prompt": "Frame"}], [], submits,
+                    quote_id="quote", trace=trace)
+
+    [result] = [ev for ev in trace.events if ev.t == "tool_result"]
+    assert result.id == "quote" and result.detail == "cancelled" and not result.is_error
+    assert trace.messages == [{"role": "tool", "tool_call_id": "quote", "content": result.text}]
+    assert run.pending_stop.code == stop_code
+    assert submits == [] and run.count_table_sent == {} and run.paid == {}
+    assert trace.done == []
+
+
+async def test_single_image_skip_does_not_create_a_second_completed_step():
+    provider = _provider()
+    turn, run = _run(provider, "c-1160-skip-extra-image", SINGLE)
+    submits = []
+    trace = SimpleNamespace(events=[])
+    results = await _dispatch(provider, turn, run, [
+        {"id": "accepted", "prompt": "First frame"}, {"id": "skipped", "prompt": "Extra frame"},
+    ], ["ok"], submits, trace=trace)
+
+    [skip] = [ev for ev in trace.events if ev.t == "tool_result" and ev.id == "skipped"]
+    assert skip.text == results["skipped"] == single_image_skip("generate_image", SINGLE, "zh", 1)
+    assert not skip.is_error
+    assert {"role": "tool", "tool_call_id": "skipped", "content": skip.text} in trace.messages
+    assert '"submitted": true' in results["accepted"]
+    assert [row["prompt"] for row in submits] == ["First frame"] and len(run.paid) == 1
+    assert trace.done == ["生成图像"]
 
 
 @pytest.mark.parametrize("choice", ["start", "cancel"])
