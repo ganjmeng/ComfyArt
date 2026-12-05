@@ -10,6 +10,7 @@ task keeps one model.
 import json
 import logging
 import re
+from fractions import Fraction
 from pathlib import Path
 
 log = logging.getLogger("comfyart")
@@ -222,6 +223,307 @@ def _is_ui_design_board(text: str) -> bool:
     return any(_positive(k, text) for k in _UI_DESIGN_SIGNALS)
 
 
+# #1148: the logo row is the deliverable itself (design a logo, a wordmark for a brand).
+# A mark that is only printed, engraved, or embossed onto a host is part of that object,
+# not a logo task. The relation is structural — application verb + host preposition, or
+# "on <host>" — and the host is whatever noun is not a blank design ground. Product names
+# are not listed.
+_APPLY_EN = (
+    "printed|engraved|embossed|debossed|etched|stamped|inscribed|carved|"
+    "letterpressed|foil stamped|screen printed|hot stamped|branded"
+)
+_PREP_EN = "on|onto|upon|across|over|into"
+_GROUNDS = frozenset({
+    "background", "backdrop", "canvas", "field", "ground",
+    "white", "black", "transparent", "blank", "paper",
+    "left", "right", "center", "centre", "top", "bottom", "side",
+    "color", "colour", "dark", "light", "colored", "coloured",
+})
+_DET = frozenset({
+    "the", "a", "an", "its", "this", "that", "of", "and",
+    "lower", "upper", "front", "back", "outer", "inner",
+})
+_BRIEF_BEFORE_EN = re.compile(rf"\b(?:design|create|make|draw)\b(?:\s+[a-z0-9]+){{0,3}}\s*$")
+_BRIEF_AFTER_EN = re.compile(r"^\s*(?:,\s*)?(?:design|for)\b")
+# One token in the gap between a mark and printed/engraved/embossed: a name of either
+# case, or one quoted string. The quotes are the delimiters, not a brand list.
+_QUOTE_TOKEN = (
+    r'"[^"\n]{0,40}"'
+    r"|'[^'\n]{0,40}'"
+    r"|“[^”\n]{0,40}”"
+    r"|‘[^’\n]{0,40}’"
+    r"|「[^」\n]{0,40}」"
+    r"|『[^』\n]{0,40}』"
+)
+_GAP_TOKEN = rf"(?:[A-Za-z0-9]+|(?:{_QUOTE_TOKEN}))"
+_BRIEF_BEFORE_ZH = re.compile(r"(?:设计|绘制|创作|做一枚|做个|做一个)(?:[\u4e00-\u9fff]{0,4})$")
+_BRIEF_AFTER_ZH = re.compile(r"^(?:设计|方案)")
+# A brand token (KuroBrew) may sit between the application word and the mark.
+_HOST_BEFORE_ZH = re.compile(
+    r"(?:印有|刻有|烫有|压印|雕刻|镌刻|烫金|凹印|凸印|丝印|烙印|印着|刻着|烫着|压着|上的)"
+    r"(?:[\u4e00-\u9fff a-z0-9]{0,16})$"
+)
+_HOST_AFTER_ZH = re.compile(r"^(?:印在|刻在|烫在|压在|贴在|绣在|烙在|印于|刻于)|^(?:在[\u4e00-\u9fff]{0,8}上)")
+_CLAUSE_SPLIT = re.compile(r"[.!?;\n。！？；]")
+
+
+def _clause_before(text: str, start: int) -> str:
+    return _CLAUSE_SPLIT.split(text[max(0, start - 80):start])[-1]
+
+
+def _clause_after(text: str, end: int) -> str:
+    return _CLAUSE_SPLIT.split(text[end:end + 80])[0]
+
+
+def _host_words(after: str) -> list[str] | None:
+    """Nouns after the first on/onto/… in this clause, or None when there is no such preposition."""
+    m = re.search(rf"\b(?:{_PREP_EN})\s+((?:[a-z0-9]+\s+){{0,5}}[a-z0-9]+)", after)
+    if not m:
+        return None
+    words = [w for w in m.group(1).split() if w not in _DET]
+    return words or None
+
+
+def _hosts_object(words: list[str] | None) -> bool:
+    """True when the preposition lands on something other than a blank design ground."""
+    return bool(words) and any(w not in _GROUNDS for w in words)
+
+
+def _mark_is_on_object(before: str, after: str) -> bool:
+    """True when this mark mention is applied onto a host, not asked for as the image itself."""
+    if _HOST_BEFORE_ZH.search(before) or _HOST_AFTER_ZH.search(after):
+        return True
+    # The preposition has to sit next to the mark ("wordmark on the bottle", "sits on the glass").
+    # A later "on the table" in the same sentence does not move an unrelated logo keyword.
+    if _hosts_object(_host_words(after)) and re.search(
+            rf"^\s*(?:,\s*)?(?:[a-z0-9]+\s+){{0,2}}\b(?:{_PREP_EN})\b", after):
+        return True
+    if re.search(rf"\b(?:{_APPLY_EN})\b(?:\s+[a-z0-9]+){{0,3}}\s*$", before) and _hosts_object(
+            _host_words(before) or _host_words(after)):
+        return True
+    # mark, then up to three tokens (a name or a quoted string), then printed/engraved/embossed on <object>
+    return re.search(
+        rf"^\s*(?:{_GAP_TOKEN}\s+){{0,3}}\b(?:{_APPLY_EN})\b(?:\s+{_GAP_TOKEN}){{0,3}}\s+\b(?:{_PREP_EN})\b",
+        after) is not None and _hosts_object(_host_words(after))
+
+
+def _span_is_deliverable(text: str, start: int, end: int) -> bool:
+    before, after = _clause_before(text, start), _clause_after(text, end)
+    if (_BRIEF_BEFORE_EN.search(before) or _BRIEF_AFTER_EN.search(after)
+            or _BRIEF_BEFORE_ZH.search(before) or _BRIEF_AFTER_ZH.search(after)):
+        return True
+    return not _mark_is_on_object(before, after)
+
+
+def _logo_marks_are_the_deliverable(cat: dict, text: str) -> bool:
+    """True when some logo-row keyword is the thing being made, not a mark on a host.
+
+    No keyword span (the row matched another way) keeps today's logo route.
+    """
+    spans = [(s, e) for k in (cat.get("keywords") or []) for s, e in _spans(k, text) if not _negated(text, s)]
+    if not spans:
+        return True
+    return any(_span_is_deliverable(text, s, e) for s, e in spans)
+
+
+def _logo_row_blocked(cat: dict, text: str) -> bool:
+    """#1058 / #1067 / #1148: not a logo task when the mark is only on a photo, a UI, or a host object."""
+    if _is_photorealistic_product_photo(text) or _is_ui_design_board(text):
+        return True
+    return not _logo_marks_are_the_deliverable(cat, text)
+
+
+# #1148: a size lock (Output lock width×height, or an explicit ratio) may not land on a
+# model whose schema / supported sizes cannot hit that ratio within ±1%.
+_RATIO_TOLERANCE = Fraction(1, 100)
+_RATIO_FIELDS = ("aspect_ratio", "aspectRatio", "image_size", "imageSize", "size")
+
+
+def _parse_ratio(value) -> Fraction | None:
+    if isinstance(value, (list, tuple)) and len(value) == 2:
+        return _parse_ratio_pair(value[0], value[1])
+    if isinstance(value, dict) and value.get("width") and value.get("height"):
+        return _parse_ratio_pair(value.get("width"), value.get("height"))
+    text = str(value or "").strip().lower().replace("×", "x").replace("*", "x")
+    if not text:
+        return None
+    sep = ":" if ":" in text else "x" if "x" in text else "/" if "/" in text else ""
+    if not sep:
+        return None
+    a, b = text.split(sep, 1)
+    return _parse_ratio_pair(a, b)
+
+
+def _parse_ratio_pair(a, b) -> Fraction | None:
+    try:
+        fa, fb = Fraction(str(a).strip()), Fraction(str(b).strip())
+    except (ValueError, ZeroDivisionError):
+        return None
+    if fa <= 0 or fb <= 0:
+        return None
+    return fa / fb
+
+
+def _ratios_close(got: Fraction, target: Fraction) -> bool:
+    if got <= 0 or target <= 0:
+        return False
+    return abs(got / target - 1) <= _RATIO_TOLERANCE
+
+
+def _locked_ratio(size_lock: bool, width, height, ratio) -> tuple[Fraction | None, str]:
+    """(target ratio, label) for a size-locked call. (None, '') when nothing is locked."""
+    if not size_lock:
+        return None, ""
+    target = _parse_ratio_pair(width, height) if width and height else None
+    label = ""
+    if ratio:
+        parsed = _parse_ratio(ratio)
+        label = str(ratio).strip()
+        if target is None:
+            target = parsed
+    if target is None:
+        return None, ""
+    if not label and width and height:
+        label = f"{int(width)}×{int(height)}"
+    elif width and height and "×" not in label and "x" not in label.lower():
+        label = f"{label} ({int(width)}×{int(height)})"
+    return target, label
+
+
+def _request_properties(record: dict) -> dict:
+    if not isinstance(record, dict):
+        return {}
+    if isinstance(record.get("properties"), dict) and "api_schema" not in record:
+        return record["properties"]
+    try:
+        from .wavespeed import _schema
+        return (_schema(record) or {}).get("properties") or {}
+    except Exception:
+        return {}
+
+
+def _collect_ratios(values) -> list[Fraction]:
+    out = []
+    for value in values or []:
+        parsed = _parse_ratio(value)
+        if parsed is not None:
+            out.append(parsed)
+    return out
+
+
+def _ratio_capability(model: str, feature: str, catalog: dict, schemas) -> str | list[Fraction] | None:
+    """'any' (free pixel size), a list of constrained ratios, or None when this model has no size data.
+
+    Constrained ratios come from the request schema (aspect / size enums) and from supported-size
+    lists on the schema record or the catalog row. A free ``size`` field counts only when nothing
+    enumerates a ratio — an aspect enum still snaps.
+    """
+    records: list[dict] = []
+    if isinstance(schemas, dict):
+        rec = schemas.get(model)
+        if isinstance(rec, dict):
+            records.append(rec)
+    models = (((catalog or {}).get("features") or {}).get(feature) or {}).get("models") or []
+    entry = next((m for m in models if isinstance(m, dict) and m.get("id") == model), None)
+    if isinstance(entry, dict):
+        records.append(entry)
+    ratios: list[Fraction] = []
+    free = False
+    seen = False
+    for rec in records:
+        props = _request_properties(rec)
+        for key in _RATIO_FIELDS:
+            spec = props.get(key)
+            if not isinstance(spec, dict):
+                continue
+            enum = spec.get("enum")
+            if enum:
+                seen = True
+                ratios.extend(_collect_ratios(enum))
+            elif key == "size":
+                free = True
+                seen = True
+        if isinstance(props.get("width"), dict) and isinstance(props.get("height"), dict):
+            if not (props["width"].get("enum") or props["height"].get("enum")):
+                free = True
+                seen = True
+        for key in ("aspect_ratios", "supported_sizes", "sizes", "supported_ratios"):
+            values = rec.get(key)
+            if isinstance(values, list) and values:
+                seen = True
+                ratios.extend(_collect_ratios(values))
+        nested = rec.get("schema") if isinstance(rec.get("schema"), dict) else None
+        if nested and nested is not rec:
+            extra = _ratio_capability_schema(nested)
+            if extra is not None:
+                seen = True
+                if extra == "any":
+                    free = True
+                else:
+                    ratios.extend(extra)
+    if ratios:
+        return ratios
+    if free:
+        return "any"
+    return None if not seen else []
+
+
+def _ratio_capability_schema(schema: dict) -> str | list[Fraction] | None:
+    props = schema.get("properties") if isinstance(schema.get("properties"), dict) else schema
+    if not isinstance(props, dict):
+        return None
+    ratios: list[Fraction] = []
+    free = False
+    seen = False
+    for key in _RATIO_FIELDS:
+        spec = props.get(key)
+        if not isinstance(spec, dict):
+            continue
+        if spec.get("enum"):
+            seen = True
+            ratios.extend(_collect_ratios(spec["enum"]))
+        elif key == "size":
+            free = True
+            seen = True
+    if ratios:
+        return ratios
+    if free:
+        return "any"
+    return [] if seen else None
+
+
+def _known_ratio_miss(model: str, target: Fraction, feature: str, catalog: dict, schemas) -> bool:
+    """True only when this model's schema or supported sizes cannot hit ``target`` within ±1%."""
+    cap = _ratio_capability(model, feature, catalog, schemas)
+    if cap is None or cap == "any":
+        return False
+    return not any(_ratios_close(got, target) for got in cap)
+
+
+def _known_ratio_hit(model: str, target: Fraction, feature: str, catalog: dict, schemas) -> bool:
+    cap = _ratio_capability(model, feature, catalog, schemas)
+    if cap == "any":
+        return True
+    if not isinstance(cap, list) or not cap:
+        return False
+    return any(_ratios_close(got, target) for got in cap)
+
+
+def _size_skip_reason(reason: dict, skipped: list[str], label: str, using_miss: bool) -> dict[str, str]:
+    names = ", ".join(dict.fromkeys(skipped))
+    zh = str((reason or {}).get("zh") or "")
+    en = str((reason or {}).get("en") or "")
+    if using_miss:
+        return {
+            "zh": f"{zh}（锁定 {label}，{names} 无法在 ±1% 内达到该比例）",
+            "en": f"{en} (size lock {label}; {names} cannot hit that ratio within ±1%)",
+        }
+    return {
+        "zh": f"{zh}（锁定 {label}，{names} 无法在 ±1% 内达到该比例，已改用能达到的模型）",
+        "en": f"{en} (size lock {label}; skipped {names}, which cannot hit that ratio within ±1%)",
+    }
+
+
 class UnregisteredModel(ValueError):
     """#712: the table names a model the catalog does not register, and no fallback is registered for it."""
 
@@ -384,10 +686,15 @@ def dense_typography_choice(args: dict | None, user_text: str | None = None,
     return out
 
 
-def choose(feature: str, prompt: str, named: str | None, catalog: dict, masked: bool = False) -> dict:
+def choose(feature: str, prompt: str, named: str | None, catalog: dict, masked: bool = False, *,
+           size_lock: bool = False, width=None, height=None, ratio=None, schemas=None) -> dict:
     """catalog: load_config() result. Returns {model, auto, category, reason: {zh, en}}.
     masked (#45): the edit has a selection or brushed mask -> the table's 'masked' row (user-named still wins).
-    #825: ``auto`` / ``auto:video`` are not user picks — they consult the table like an omitted model."""
+    #825: ``auto`` / ``auto:video`` are not user picks — they consult the table like an omitted model.
+
+    #1148: ``size_lock`` with a width×height or ratio skips a matched row whose schema or
+    supported sizes cannot hit that ratio within ±1%, then the next row or the default.
+    The reason names the skipped model. No size data keeps the unlocked pick."""
     cfg = catalog["features"][feature]
     named = named_or_none(named)
     if named:
@@ -401,33 +708,62 @@ def choose(feature: str, prompt: str, named: str | None, catalog: dict, masked: 
         out = {"model": model, "auto": True, "category": "masked", "reason": _tip_reason(row)}
         return {**out, "fallback": failed} if failed else out
     text = _norm(prompt or "")
+    target, ratio_label = _locked_ratio(size_lock, width, height, ratio)
+    skipped: list[str] = []
+
+    def accept(model: str) -> bool:
+        if target is None or not _known_ratio_miss(model, target, feature, catalog, schemas):
+            return True
+        skipped.append(model)
+        return False
+
+    def finish(out: dict) -> dict:
+        if not skipped or target is None:
+            return out
+        reason = _size_skip_reason(out.get("reason") or {}, skipped, ratio_label, out.get("model") in skipped)
+        return {**out, "reason": reason}
+
+    def resolve(row_or_cat: dict, where: str) -> tuple[str, str | None]:
+        if row_or_cat["model"] in ids:
+            return row_or_cat["model"], None
+        return registered(row_or_cat, ids, where)
+
     pkg_row = spec.get("packaging_text")
     if _matches_packaging_text(pkg_row, prompt or "", text):
         cat_id = str(pkg_row.get("category") or "poster_text")
-        if pkg_row["model"] not in ids:
-            model, failed = registered(pkg_row, ids, f"{feature}/packaging_text")
-            return {"model": model, "auto": True, "category": cat_id, "fallback": failed,
-                    "reason": {"zh": f"{pkg_row['zh']}，{failed} 未登记，按登记的备选改用 {model}",
-                               "en": f"{pkg_row['en']}; {failed} is not registered, so its registered fallback {model} was used"}}
-        return {"model": pkg_row["model"], "auto": True, "category": cat_id, "reason": _tip_reason(pkg_row)}
-    cat = next(
-        (
-            c for c in spec["categories"]
-            if _matches(c, text)
-            and not (feature == "text_to_image" and c.get("id") == "logo"
-                     and (_is_photorealistic_product_photo(text) or _is_ui_design_board(text)))
-        ),
-        None,
-    )
-    if cat and cat["model"] not in ids:
+        model, failed = resolve(pkg_row, f"{feature}/packaging_text")
+        if accept(model):
+            if failed:
+                return finish({"model": model, "auto": True, "category": cat_id, "fallback": failed,
+                                "reason": {"zh": f"{pkg_row['zh']}，{failed} 未登记，按登记的备选改用 {model}",
+                                           "en": f"{pkg_row['en']}; {failed} is not registered, so its registered fallback {model} was used"}})
+            return finish({"model": model, "auto": True, "category": cat_id, "reason": _tip_reason(pkg_row)})
+    for cat in spec["categories"]:
+        if not _matches(cat, text):
+            continue
+        if feature == "text_to_image" and cat.get("id") == "logo" and _logo_row_blocked(cat, text):
+            continue
         # #712: only an explicitly registered fallback may stand in; otherwise registered() raises
-        model, failed = registered(cat, ids, f"{feature}/{cat['id']}")
-        return {"model": model, "auto": True, "category": cat["id"], "fallback": failed,
-                "reason": {"zh": f"{cat['zh']}，{failed} 未登记，按登记的备选改用 {model}",
-                           "en": f"{cat['en']}; {failed} is not registered, so its registered fallback {model} was used"}}
-    if cat:
-        return {"model": cat["model"], "auto": True, "category": cat["id"], "reason": _tip_reason(cat)}
-    return {"model": cfg["default"], "auto": True, "category": "default", "reason": dict(spec["default"]), "plain": True}
+        model, failed = resolve(cat, f"{feature}/{cat['id']}")
+        if not accept(model):
+            continue
+        if failed:
+            return finish({"model": model, "auto": True, "category": cat["id"], "fallback": failed,
+                           "reason": {"zh": f"{cat['zh']}，{failed} 未登记，按登记的备选改用 {model}",
+                                      "en": f"{cat['en']}; {failed} is not registered, so its registered fallback {model} was used"}})
+        return finish({"model": model, "auto": True, "category": cat["id"], "reason": _tip_reason(cat)})
+    default_model = cfg["default"]
+    if target is not None and _known_ratio_miss(default_model, target, feature, catalog, schemas):
+        alt = next((m["id"] for m in cfg["models"]
+                    if isinstance(m, dict) and m.get("id") and m["id"] != default_model
+                    and _known_ratio_hit(m["id"], target, feature, catalog, schemas)), None)
+        if alt:
+            skipped.append(default_model)
+            return finish({"model": alt, "auto": True, "category": "default",
+                           "reason": dict(spec["default"]), "plain": True})
+        skipped.append(default_model)
+    return finish({"model": default_model, "auto": True, "category": "default",
+                   "reason": dict(spec["default"]), "plain": True})
 
 
 def note(choice: dict) -> str:
