@@ -1,0 +1,16 @@
+{
+  "mock_only": true,
+  "llm_posts": 1,
+  "tool_dispatches": 0,
+  "paid_submits": 0,
+  "stop": "error:output_truncated",
+  "visible_notice": "The model output was truncated at the output cap. This is repairable: split this step or return less in one reply. It was not retried automatically.",
+  "ledger": {
+    "status": "known",
+    "reason": "length",
+    "prompt_tokens": 2096,
+    "completion_tokens": 600,
+    "cost_usd": 0.001234,
+    "cost_source": "provider"
+  }
+}
