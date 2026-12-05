@@ -116,20 +116,21 @@ def test_instructions_are_one_round_zero_preselect_and_one_hero():
     assert "allow_other true on every question" in low
     assert "zero quote and zero generation before that submit" in low
     assert "phosphor color" in low and "interface information modules" in low and "aspect ratio" in low
-    assert "single hero" in low
-    assert "do not split color and ratio into two rounds" in low
-    assert "do not hardcode a fixed question list" in low
-    assert "fixed option list" in low and "question count" in low and "pixel size" in low and "model name" in low
+    assert "single hero" in low or "single card" in low
+    assert "do not split phosphor color and aspect ratio into two rounds" in low
+    assert "do not hardcode the question text or the module names" in low
+    assert "fixed option list" in low and "pixel size" in low and "model name" in low
+    assert "questions[]" in low and "exactly 4 questions" in low
     assert "quote_plan" in low and "count=1" in low and "4:3" in low
+    assert "one price" in low
     assert "output lock ratio table" in low
     assert "wait for explicit confirmation" in low
-    assert "3-image" in low and "5-image" in low
+    assert "does not become extra quotes" in low
     assert "generate_image once" in low and "wait_generation" in low
     assert "never auto-continue" in low and "never generate video" in low
     assert "hard-pixel" in low and "no gradients" in low and "no transparency" in low
     assert "scanlines" in low and "barrel distortion" in low
     assert "deep ink" in low and "classic green phosphor" in low
-    assert "waveform oscilloscope" in low and "oscillator panel" in low and "16-step sequencer" in low
     assert "unframed foreground" in low
     assert "mascot identity anchor" in low and "invent an exaggerated terminal mascot" in low
     assert "ref_modes content" in low
@@ -139,6 +140,51 @@ def test_instructions_are_one_round_zero_preselect_and_one_hero():
         "flux", "gpt-image", "gpt image", "taktflow", "mora atelier", "2048", "1536", "1024",
     ):
         assert banned not in low, banned
+
+
+def test_turn1_card_template_is_four_structural_questions():
+    """The skill text states the card shape. It does not freeze stems or the brief's modules."""
+    instr = _instructions()
+    low = instr.lower()
+    assert "exactly 4 questions" in low
+    assert "questions[]" in low
+    assert "allow_other true on every question" in low
+    assert "nothing is preselected" in low
+    assert "recommended" in low
+    assert "do not write the option labels into the question prompt text" in low
+    assert low.count("multi_select false") == 3
+    assert low.count("multi_select true") == 1
+    assert "question 2 is interface information modules, multi-select, the only multi-select" in low
+    assert "question 1 is phosphor color, single-select" in low
+    assert "question 3 is image count, single-select" in low
+    assert "question 4 is aspect ratio, single-select" in low
+
+    color = re.search(r"lists only these 3 built-in names: ([^.]+)\.", instr).group(1)
+    for name in ("经典", "极客01", "复古01"):
+        assert name in color, name
+    for name in ("粉黛", "极客02", "复古02", "游戏01", "游戏02"):
+        assert name not in color, name
+        assert name in instr, name
+    assert "自定义 2–5 色" in instr
+    assert "do not list 5 palettes as options" in low
+
+    options = re.findall(r"Its options are exactly ([^.]+)\.", instr)
+    assert len(options) == 2
+    count, ratio = options
+    for label in ("1 张主视觉", "3 张一套", "5 张一套"):
+        assert label in count, label
+    for label in ("3:4", "4:3", "9:16", "16:9"):
+        assert label in ratio, label
+    assert "1:1" not in ratio and "21:9" not in ratio
+    assert "do not add 1:1 or 21:9 as their own options" in low
+    assert "1:1 and 21:9 appear only as examples" in low
+
+    for banned in (
+        "PULSE-84", "PULSE", "波形", "音序器", "示波", "振荡", "ADSR",
+        "waveform", "sequencer", "oscilloscope",
+    ):
+        assert banned not in instr, banned
+        assert banned.lower() not in low, banned
 
 
 def test_apply_generate_quotes_one_4_3_and_skips_placeholder():
