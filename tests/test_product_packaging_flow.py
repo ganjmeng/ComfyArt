@@ -510,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "7b46053ba12f3cd7b023f516ad224e47da01151958df7c53c163983f4b1d1adb",  # drop leftover TYPE_OUTPUTS paren after interior left the table
+    "bot/skill_output.py": "a5007eb8e193e55fdaa4932ec945b58769b7fc9d77ccce07dc6c844076715cca",  # #1135 crt-interface; #1137 interior comments restored from main
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
 }

@@ -345,6 +345,8 @@ OUTPUTS: dict[str, dict] = {
         "refs": "uploaded refs; pass every one",
         "names": ("restaurant-website", "餐厅网站创建器", "Restaurant Website Builder"),
     },
+    # #1137 (#911 #44): plaza default is general agent_plan (no_template_default + no_placeholder_quote + always_confirm).
+    # One 16:9 living-room hero; pixels come from AGENT_PLAN_RATIO_PIXELS. No 4:3 detail vignette and no 3-image set.
     "interior-architectural-visualization": {
         "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
         "media": "image",
