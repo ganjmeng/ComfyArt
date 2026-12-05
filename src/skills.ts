@@ -577,7 +577,7 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
     always_confirm: true,
     confirm_ttl_s: 600,
     ratio_pixels: AGENT_PLAN_RATIO_PIXELS,
-    refs: 'the first generated site visual, or the user product photo when attached, on later frames',
+    refs: 'the brand/product anchor frame (the first product group still), or the user product photo when attached, on later frames',
   },
   'restaurant-website': { width: 2048, height: 1152, ratio: '16:9', images: 1, media: 'image', agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'uploaded refs; pass every one' },
   'interior-architectural-visualization': { width: 2048, height: 1152, ratio: '16:9', images: 1, media: 'image', agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'optional reference image; pass it in refs when provided, otherwise generate from the text alone' },
