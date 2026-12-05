@@ -1,0 +1,15 @@
+2 tests collected
+{"revision": "49e141ea11e732528092968bf294825ed3bb3221", "test": "test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_first", "actual_provider_posts": [["openai/gpt-image-2.6-sunburst/edit", {"images": ["http://127.0.0.1:34977/cdn/upload-2.jpg", "http://127.0.0.1:34977/cdn/upload-1.jpg"], "aspect_ratio": "3:4", "resolution": "2k", "prompt": "把图1人物上身的驼色西装外套换成图2的蓝色大衣（整体换成图2的蓝色大衣），保持人物、姿势和构图不变；T 恤图案照第二张图保留；consistent lighting with the original photo"}]], "existing_test": "passed", "provider_upload_sha256": ["72bb662a38185e5b0bd9b07965161c617ff5076590707c8f25c52bc147f83322", "fda9729ee4c7ec06df9f7ac120f0d70c269092f7b5cad7a96d6fa046465ec5a8"], "original_input_sha256": {"person": "fda9729ee4c7ec06df9f7ac120f0d70c269092f7b5cad7a96d6fa046465ec5a8", "garment": "72bb662a38185e5b0bd9b07965161c617ff5076590707c8f25c52bc147f83322"}, "canvas_delivery": true}
+.UPSCALE_PANEL_HEIGHT 158
+{"revision": "49e141ea11e732528092968bf294825ed3bb3221", "test": "test_b_home_upscale_opens_its_panel", "actual_provider_posts": [["wavespeed-ai/image-upscaler", {"image": "http://127.0.0.1:37829/cdn/upload-1.png", "target_resolution": "2k"}]], "existing_test": "passed", "selected_ui_target": "4K 4096×4096"}
+.
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 1 warning in 10.86s

@@ -1,0 +1,52 @@
+{
+  "revision": "260b298ebb8dd4d6321b041a7ba77d62aa784e29",
+  "case": "reversed-wire-refs",
+  "composer_reference_names": [
+    "skill-clothing-swap-person_911_3x4.jpg",
+    "garment_911.jpg"
+  ],
+  "input_sha256_by_role": {
+    "person": "fda9729ee4c7ec06df9f7ac120f0d70c269092f7b5cad7a96d6fa046465ec5a8",
+    "garment": "72bb662a38185e5b0bd9b07965161c617ff5076590707c8f25c52bc147f83322"
+  },
+  "provider_submit": {
+    "model": "openai/gpt-image-2.6-sunburst/edit",
+    "body": {
+      "images": [
+        "http://127.0.0.1:35437/cdn/upload-2.jpg",
+        "http://127.0.0.1:35437/cdn/upload-1.jpg"
+      ],
+      "aspect_ratio": "3:4",
+      "resolution": "2k",
+      "prompt": "把图1人物上身的驼色西装外套换成图2的蓝色大衣（整体换成图2的蓝色大衣），保持人物、姿势和构图不变；T 恤图案照第二张图保留；consistent lighting with the original photo"
+    },
+    "references": [
+      {
+        "url": "http://127.0.0.1:35437/cdn/upload-2.jpg",
+        "role": "garment",
+        "sha256": "72bb662a38185e5b0bd9b07965161c617ff5076590707c8f25c52bc147f83322"
+      },
+      {
+        "url": "http://127.0.0.1:35437/cdn/upload-1.jpg",
+        "role": "person",
+        "sha256": "fda9729ee4c7ec06df9f7ac120f0d70c269092f7b5cad7a96d6fa046465ec5a8"
+      }
+    ]
+  },
+  "canvas_result": {
+    "id": "shape:V59Zkot9wua0a08mG-5ie",
+    "status": "done",
+    "placed": true,
+    "generation_succeeded": true,
+    "delivered": 1,
+    "urls": [
+      "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+    ],
+    "shapes": [
+      "shape:zfGTmccosjQkI8vVp6Rdx"
+    ],
+    "job_id": "shape:V59Zkot9wua0a08mG-5ie",
+    "prompt": "把图1人物上身的驼色西装外套换成图2的蓝色大衣（整体换成图2的蓝色大衣），保持人物、姿势和构图不变；T 恤图案照第二张图保留；consistent lighting with the original photo",
+    "shape_id": "shape:zfGTmccosjQkI8vVp6Rdx"
+  }
+}
