@@ -20,6 +20,10 @@ from ComfyArt.bot.skill_output import (
     TYPE_OUTPUTS_982,
     USER_RATIOS,
     agent_plan_user_ratio_ids,
+    LOCKED_BRIEF_END,
+    LOCKED_BRIEF_START,
+    TEMPLATE_BLOCK_END,
+    TEMPLATE_BLOCK_START,
     apply_generate,
     is_generic_agent_plan,
     run_hint,
@@ -242,6 +246,62 @@ def test_u4_single_image_agent_plan_matches_main_contracts(sid):
         {"skill": sid, "prompt": "one image", "ratio": "4:5"}, sid, user_text=asked,
     )
     assert (kept["width"], kept["height"], kept["ratio"]) == (1638, 2048, "4:5")
+
+
+_U4_TEXT = "请按 16:9 出图"
+
+
+@pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
+def test_u4_single_round_forces_the_users_ratio(sid):
+    out = apply_generate(
+        {"skill": sid, "prompt": "one", "ratio": "4:5"},
+        sid, user_text=_U4_TEXT, confirmed_images=1,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == _fallback_pixels(sid, "16:9") + ("16:9",)
+
+
+@pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
+def test_u4_multi_round_keeps_the_model_ratio(sid):
+    hint = run_hint(sid, _U4_TEXT)
+    assert "every image" in hint
+    assert "one specific image only" not in hint
+    out = apply_generate(
+        {"skill": sid, "prompt": "boards", "ratio": "4:5"},
+        sid, user_text=_U4_TEXT, confirmed_images=3,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == _frame_pixels(sid, "4:5") + ("4:5",)
+
+
+def test_u7_ppt_visual_locked_brief_does_not_force(monkeypatch):
+    """#1134 ppt-visual is not in USER_RATIOS. A 16:9 only in the locked brief or template stays off the frame."""
+    sid = "ppt-visual"
+    outputs = dict(OUTPUTS)
+    names = outputs[sid]["names"]
+    outputs[sid] = {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "media": "image", "agent_plan": True, "no_template_default": True,
+        "no_placeholder_quote": True, "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "names": names,
+    }
+    monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
+    monkeypatch.setattr(skill_output, "USER_RATIOS", {k: v for k, v in USER_RATIOS.items() if k != sid})
+    monkeypatch.setattr(
+        skill_output, "CALL_PLAN_SKILLS",
+        frozenset(s for s in skill_output.CALL_PLAN_SKILLS if s != sid),
+    )
+    brief = f"{LOCKED_BRIEF_START}\n这套页面里有一屏 16:9。\n{LOCKED_BRIEF_END}"
+    assert "ratio=16:9" not in run_hint(sid, brief)
+    out = apply_generate(
+        {"skill": sid, "prompt": "hero", "ratio": "3:4"},
+        sid, user_text=brief, confirmed_images=1,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
+    templ = f"{TEMPLATE_BLOCK_START}\nuse 16:9 for the hero\n{TEMPLATE_BLOCK_END}"
+    templated = apply_generate(
+        {"skill": sid, "prompt": "hero", "ratio": "3:4"},
+        sid, user_text=templ, confirmed_images=1,
+    )
+    assert (templated["width"], templated["height"], templated["ratio"]) == (1536, 2048, "3:4")
 
     if sid == "style-transfer":
         import io

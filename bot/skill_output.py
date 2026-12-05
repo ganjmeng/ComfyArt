@@ -870,7 +870,7 @@ def requested_ratio_994(user_text: object) -> str | None:
     """Read the user's text, never our injected template/default lock. Do not
     skip an unsupported/decimal ratio and silently choose a later default."""
     from fractions import Fraction
-    text = _INJECTED_RE.sub(" ", TEMPLATE_BLOCK_RE.sub(" ", str(user_text or "")))
+    text = own_user_text(user_text)
     for match in _EXPLICIT_RATIO_994.finditer(text):
         if re.search(r"(?:\bnot|不要|不是|别用)\s*$", text[:match.start()], re.I):
             continue
@@ -907,14 +907,22 @@ TEMPLATE_BLOCK_START = "[ComfyArt selected template]"
 TEMPLATE_BLOCK_END = "[/ComfyArt selected template]"
 _TEMPLATE_BLOCK_PATTERN = re.escape(TEMPLATE_BLOCK_START) + r"[\s\S]*?" + re.escape(TEMPLATE_BLOCK_END)
 TEMPLATE_BLOCK_RE = re.compile(_TEMPLATE_BLOCK_PATTERN + r"[ \t]*\n?")
+# A locked brief is app text, same as a selected template: a ratio inside it is not the user's.
+LOCKED_BRIEF_START = "[ComfyArt locked brief]"
+LOCKED_BRIEF_END = "[/ComfyArt locked brief]"
+_LOCKED_BRIEF_RE = re.compile(
+    re.escape(LOCKED_BRIEF_START) + r"[\s\S]*?" + re.escape(LOCKED_BRIEF_END) + r"[ \t]*\n?"
+)
 
 
 def own_user_text(text: object) -> str:
-    """The user's own words. Strips the skill-start line, Output lock, and selected-template block
-    the app prepends to the turn (`compose_provider_text`). Size and pixel parsers must use this
+    """The user's own words. Strips the skill-start line, Output lock, selected-template
+    block, and locked brief the app prepends. Size and pixel parsers must use this
     so a ratio table such as ``1:1 = 2048x2048`` is not treated as pixels the user asked for.
     """
-    return _INJECTED_RE.sub(" ", TEMPLATE_BLOCK_RE.sub(" ", str(text or "")))
+    stripped = TEMPLATE_BLOCK_RE.sub(" ", str(text or ""))
+    stripped = _LOCKED_BRIEF_RE.sub(" ", stripped)
+    return _INJECTED_RE.sub(" ", stripped)
 USER_RATIO_KEY = "_user_ratio"
 
 # #911: skills whose output ratio follows image 1 (the first reference). The
@@ -1166,8 +1174,26 @@ def ref_ratio(sid: str, data: bytes | None) -> str | None:
     return _nearest(list(table), size[0] / size[1])
 
 
+def _declared_single_image(sid: str) -> bool:
+    """The output row itself fixes the delivery at one image. An agent_plan row
+    does not: its count follows the confirmed quote, so this is false there."""
+    return accepted_image_counts(sid) == (1, 1)
+
+
+def _round_is_single(sid: str, confirmed_images: int | None) -> bool:
+    """This round is one image only from structure, never from the wording.
+
+    A confirmed quote_plan count is the round. With no quote, the row's own
+    declaration is. ``confirmed_images`` of 1, or a row fixed at one image.
+    """
+    if confirmed_images is not None:
+        return confirmed_images == 1
+    return _declared_single_image(sid)
+
+
 def apply_generate(args: dict | None, current_skill: str = "", user_text: str | None = None,
-                   ref_image: bytes | None = None, current_preset: str = "") -> dict:
+                   ref_image: bytes | None = None, current_preset: str = "",
+                   confirmed_images: int | None = None) -> dict:
     """Fill the skill id and its declared pixels.
 
     #982: skills without a declared canvas (and without a registered pin) get the
@@ -1269,11 +1295,17 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         # Direction words are not a pick. Without a scope word, a ratio the model
         # passed from this row's table is kept and only the pixels are filled.
         # A missing or out-of-table model ratio falls back to the named user ratio.
-        named, enforce, _frame_only = agent_plan_named_ratio(sid, user_text)
+        named, enforce, frame_only = agent_plan_named_ratio(sid, user_text)
         asked = str(args.get("ratio") or "").strip()
         # Only a card label or a scope word replaces the model's ratio.
-        # A number in the brief does not: the server cannot tell which frame it
-        # belongs to, so an in-table ratio from the model is kept.
+        # A number in the text does not, except one image this round for a
+        # USER_RATIOS agent_plan skill: then the user's own ratio is enforced.
+        # A frame-bound number stays on that frame. Locked brief and template
+        # text are already gone from own_user_text, so they never become `named`.
+        if (named and not enforce and not frame_only and sid in USER_RATIOS
+                and (OUTPUTS.get(sid) or {}).get("agent_plan")
+                and _round_is_single(sid, confirmed_images)):
+            enforce = True
         if enforce and named:
             picked = named
         elif asked in _frame_ratio_pixels(sid):
