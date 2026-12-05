@@ -1,0 +1,13 @@
+node_id	baseline	baseline_observation	candidate
+tests/test_e2e_regression_644.py::test_thumbnail_upgrade_skill_regression[en-dark]	failed	Offline media: pinned thumbnail image unavailable	pass
+tests/test_e2e_regression_644.py::test_thumbnail_upgrade_skill_regression[zh-light]	failed	Offline media: pinned thumbnail image unavailable	pass
+tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[en-dark]	failed	Offline media: style-transfer cover replaced by placeholder	pass
+tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[en-light]	failed	Offline media: style-transfer cover replaced by placeholder	pass
+tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[zh-dark]	failed	Offline media: style-transfer cover replaced by placeholder	pass
+tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[zh-light]	failed	Offline media: style-transfer cover replaced by placeholder	pass
+tests/test_e2e_skill_modal_541.py::test_example_stage_contain_no_crop[yingzao-True]	failed	Offline media: Yingzao example image did not load	pass
+tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-en-dark]	failed	Offline media: motion template playback unavailable	pass
+tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-en-light]	failed	Offline media: motion template playback unavailable	pass
+tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-zh-dark]	failed	Offline media: motion template playback unavailable	pass
+tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-zh-light]	failed	Offline media: motion template playback unavailable	pass
+tests/test_e2e_skill_modal_541.py::test_yingzao_stage_rejects_a_landscape_at_the_pinned_url	new negative control	Serve a 1600×898 image at the exact pinned 1536×2048 portrait URL	pass
