@@ -108,10 +108,10 @@ def _body(kind: str, n: int) -> str:
     raise AssertionError(kind)
 
 
-async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str | BaseException], submits: list,
+async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str | BaseException] | None, submits: list,
                     *, quote_id: str = "", quote_count: int = 1, quote_steps: list[dict] | None = None,
-                    gate=None, handle=None):
-    """One _dispatch_tools batch. ``outcomes`` are consumed only by real provider submits."""
+                    gate=None, handle=None, session=None):
+    """Dispatch against the supplied MCP session, or stub MCP results with ``outcomes``."""
     results: dict[str, str] = {}
 
     async def emit(ev):
@@ -139,7 +139,8 @@ async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str |
             raise outcome
         return _body(outcome, sent), []
 
-    provider._mcp_call_tool = mcp.__get__(provider, LocalLlmProvider)
+    if outcomes is not None:
+        provider._mcp_call_tool = mcp.__get__(provider, LocalLlmProvider)
     tool_calls = [{
         "id": call["id"],
         "function": {
@@ -163,7 +164,7 @@ async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str |
             "arguments": json.dumps({"steps": quote_steps}),
         }})
     await provider._dispatch_tools(
-        tool_calls, session=None, turn=turn, emit=emit, handle=handle or TurnHandle(),
+        tool_calls, session=session, turn=turn, emit=emit, handle=handle or TurnHandle(),
         messages=[], done=[], lang="zh", skill_cache={},
         loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
         gate=gate or _PlanGate(turn.chat_id), usage=None, llm_model="m",
@@ -396,6 +397,43 @@ async def test_noninteractive_quote_result_does_not_create_an_approval():
     assert [row["prompt"] for row in submits] == ["frame A", "frame B"]
 
 
+@pytest.mark.parametrize("choice", ["start", "cancel"])
+async def test_distinct_stage_after_an_implicit_approval_needs_a_new_start(monkeypatch, choice):
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn, run = _run(provider, "c-1147-implicit-stages", PPT)
+    checked, submits = [], []
+    threshold = 0.01
+
+    async def price(model, inputs):
+        return 0.09
+
+    async def confirm(spec, *args, **kwargs):
+        checked.append(len(submits))
+        spec["confirmation_id"] = f"approval-{len(checked)}"
+        return "start" if len(checked) == 1 else choice
+
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_threshold", lambda: threshold)
+    monkeypatch.setattr(provider, "_quote_route", lambda *args: ("test/image-model", {}))
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+    first = {"id": "first", "prompt": "First frame"}
+    gate = _PlanGate(turn.chat_id)
+
+    await _dispatch(provider, turn, run, [first], ["ok"], submits, gate=gate)
+    threshold = 1.0  # Even a normally unconfirmed price needs its own Start here.
+    replay = await _dispatch(provider, turn, run, [{**first, "id": "duplicate"}], [], submits, gate=gate)
+    await _dispatch(provider, turn, run, [{"id": "next", "prompt": "Different frame"}], ["ok"], submits, gate=gate)
+
+    assert replay["duplicate"] == _QUOTE_COUNT_USED["zh"]
+    assert checked == [0, 1]
+    if choice == "start":
+        assert [call["prompt"] for call in submits] == ["First frame", "Different frame"]
+        assert run.count_table_sent == {"approval-1": 1, "approval-2": 1}
+    else:
+        assert [call["prompt"] for call in submits] == ["First frame"]
+        assert run.count_table_sent == {"approval-1": 1}
+
+
 async def test_pricing_refusal_does_not_use_an_approved_image_unit():
     chat = "c-1144-price-refusal"
     provider = _provider()
@@ -557,6 +595,75 @@ async def test_browser_relay_timeout_remains_pending_and_cannot_repeat(monkeypat
 
     assert result["retry"] == _SUBMIT_FAIL_UNKNOWN["zh"]
     assert len(submits) == 1
+
+
+@pytest.mark.parametrize("tab_closes", [False, True])
+async def test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay(bot_client, monkeypatch, tab_closes):
+    from conftest import SENT
+    from server import PromptServer
+
+    from ComfyArt.api import mcp_commands
+    from ComfyArt.api.mcp_tools import canvas
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    chat = chat_store.create_chat(user="default", project="relay-project", provider="local-llm")["id"]
+    client = "relay-page"
+    sockets = PromptServer.instance.sockets
+    sockets[client] = object()
+    await bot_client.post("/comfyart/mcp_page", json={"client_id": client, "project": "relay-project"})
+    transport_results = []
+
+    async def no_reply(action, payload, project, timeout, **kwargs):
+        if tab_closes:
+            asyncio.get_running_loop().call_soon(sockets.pop, client, None)
+        return await mcp_commands.submit_command(action, payload, project, timeout=0.05, **kwargs)
+
+    monkeypatch.setattr(canvas, "submit_command", no_reply)
+    provider = _provider()
+    real_mcp = provider._mcp_call_tool
+
+    async def capture(*args, **kwargs):
+        response = await real_mcp(*args, **kwargs)
+        transport_results.append(response[0])
+        return response
+
+    monkeypatch.setattr(provider, "_mcp_call_tool", capture)
+    turn, run = _run(provider, chat, PPT, ("confirmed-test", 1))
+    turn.mcp_endpoint = str(bot_client.make_url(f"/comfyart/mcp?bot_chat={chat}"))
+    store = run.store = SqliteRunStore()
+    store.create_run(run_id=run.run_id, chat_id=chat, message_id="", mode=run.mode, goal=run.goal,
+                     owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
+                     state=run.state())
+    assert store.acquire_lease(run.run_id, run.lease_owner, float(run.policy["lease_s"]))
+
+    async def price(name, args):
+        return 0.04
+
+    run.pricer = price
+    original = {"id": "first-image", "prompt": "One plain sample"}
+    try:
+        result = await _dispatch(provider, turn, run, [original], None, [], session=bot_client.session)
+        retry = await _dispatch(provider, turn, run, [{**original, "id": "second-id"}], None, [],
+                                session=bot_client.session)
+    finally:
+        sockets.pop(client, None)
+
+    [reply] = transport_results
+    payload = json.loads(reply.removeprefix("[tool error] "))
+    assert payload["status"] == "unknown" and payload["possibly_billed"] is True
+    assert payload["fallback_blocked"] is True and payload["generation_succeeded"] is None
+    assert ("closed before" if tab_closes else "may still complete") in payload["error"]
+    assert "扣费情况未知" in result["notice"] and "画布" in result["notice"]
+    assert retry["second-id"] == _SUBMIT_FAIL_UNKNOWN["zh"]
+    [command] = [event for name, event in SENT if name == mcp_commands.COMMAND_EVENT]
+    assert command["action"] == "generate_image"
+    late = await bot_client.post("/comfyart/mcp_command_result", json={
+        "command_id": command["id"], "ok": True, "result": {"ids": ["already-sent"]},
+    })
+    assert await late.json() == {"ok": False, "reason": "unknown or expired command"}
+    [usage] = store.list_usage_events(run_id=run.run_id)
+    assert (usage["status"], usage["amount_usd"], run.budget.used.credits) == ("unknown", None, 0.0)
+    assert run.count_table_sent == {"confirmed-test": 1}
 
 
 async def test_budget_increase_does_not_authorize_retry_after_unquoted_failure(monkeypatch):

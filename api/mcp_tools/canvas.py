@@ -4,7 +4,7 @@ from ..auto_models import UnregisteredModel, choose, dense_typography_choice, lo
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
-from ..mcp_commands import submit_command
+from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
 from ._context import BOT_CHAT_ID, PROJECT
 from .bot_tools import maybe_ask_run_approval
@@ -267,6 +267,16 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             return replay
     try:
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
+    except BrowserReplyUncertain as exc:
+        if action != "generate_image":
+            raise
+        unresolved = {
+            "status": "unknown", "generation_succeeded": None, "kind": "timeout",
+            "possibly_billed": True, "fallback_blocked": True, "error": str(exc),
+        }
+        if multi_meta is not None:
+            return {**multi_angle.mark_unknown(multi_meta, type(exc).__name__), **unresolved}
+        return unresolved
     except Exception as exc:
         import asyncio
         import aiohttp

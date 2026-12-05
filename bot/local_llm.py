@@ -610,11 +610,13 @@ def model_call_failed(name: str, args: dict, text: str) -> Optional[str]:
     #706: a generate_image that never submitted (quote only, model refusal) is not a failed
     model run — do not silently switch models and submit again.
     """
+    base = _tool_base(name)
     if _fallback_blocked_payload(text or ""):
         return None  # #872: total JOB_TIMEOUT cap, original still unresolved — no Flare
+    if base == "generate_image" and _submit_charge(text) == "possibly_billed":
+        return None  # #1144: the original submit may still complete or incur a charge.
     if "没有提交" in (text or "") or "did not submit" in (text or "").lower():
         return None
-    base = _tool_base(name)
     if base not in _FALLBACK_TOOLS and base != "wait_generation":
         return None
     if _CANCEL_RE.search(text or "") or _GUARD_RE.search(text or ""):
@@ -728,11 +730,14 @@ def explain_unsubmitted(name: str, text: str, lang: str) -> Optional[tuple[str, 
         return None
     if _submit_charge(raw) == "possibly_billed":
         why = _why_not_submitted(data, raw, lang, quote=False, empty=False)
+        unresolved = isinstance(data, dict) and data.get("status") == "unknown"
         if lang == "zh":
-            notice = f"生成图像失败。是否已扣费未知，可能已扣费。原因：{why}"
+            notice = (f"未能确认图像生成结果，扣费情况未知。请先查看画布与任务记录。详情：{why}" if unresolved
+                      else f"生成图像失败。是否已扣费未知，可能已扣费。原因：{why}")
             instruction = "请告诉用户，要重试必须重新确认。"
         else:
-            notice = f"Image generation failed. Billing is unknown and it may have been charged. Reason: {why}"
+            notice = (f"Image generation and billing are unconfirmed. Check the canvas and task history first. Details: {why}"
+                      if unresolved else f"Image generation failed. Billing is unknown and it may have been charged. Reason: {why}")
             instruction = "Tell the user that a retry requires their confirmation."
         return f"[tool error] {notice} {instruction}", notice
     blob = raw
@@ -1095,6 +1100,8 @@ def _submit_charge(text: str) -> str | None:
         or "submit interrupted (" in low
         or "may have been charged" in low
         or "可能已扣费" in raw
+        or "扣费情况未知" in raw
+        or "generation and billing are unconfirmed" in low
         or any(mark in blob for mark in _TIMEOUT_MARKS)
         or "timed out" in low
     )
@@ -2821,17 +2828,15 @@ class LocalLlmProvider(AgentProvider):
         if not cached:
             done.append(_step_label(name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)
+        model_failed = bool(model_call_failed(name, args, result_text))
+        rejected = result_text.lstrip().startswith(("[tool error]", "[error]"))
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
             agent_loop.paid_done(run, name, args, result_text, price,
-                                 tool_failed or bool(model_call_failed(name, args, result_text)), call_id=tc_id or "",
+                                 tool_failed or model_failed or rejected, call_id=tc_id or "",
                                  billing_unknown=submit_charge == "possibly_billed")
         # #421: model/payload failures (not only transport) must be is_error so the UI
         # shows a failed step instead of the success/done generation row.
-        model_failed = bool(model_call_failed(name, args, result_text))
-        # #960: a tool's own `[tool error]` result (e.g. an ask_user spec rejection) is a
-        # failed step in the UI too, not a normal success row.
-        rejected = result_text.lstrip().startswith(("[tool error]", "[error]"))
         await emit(BotEvent(
             t="tool_result", name=name, text=result_text, id=tc_id,
             is_error=tool_failed or model_failed or rejected,
@@ -3013,7 +3018,15 @@ class LocalLlmProvider(AgentProvider):
             if it["name"] == "generate_image" and not it.get("refuse") and quote_item is None:
                 block = quote_resubmit_block(
                     run_for_plan, it["args"], lang, model_args=it.get("model_args"), chat_id=chat_id)
-                if block:
+                if (block == _QUOTE_COUNT_USED["zh" if lang == "zh" else "en"]
+                        and not gate.strict and run_for_plan.confirmed_image_rows
+                        and all(row.get("remaining") == 0 for row in run_for_plan.confirmed_image_rows)
+                        and _confirmed_submit_failure(run_for_plan) is None
+                        and _approved_image_row(run_for_plan, it["args"], it.get("model_args"), chat_id, 0) is None):
+                    # A fully used implicit approval can never authorize the next image.
+                    # A distinct line may still be presented on its own confirmation card.
+                    it["needs_image_confirmation"] = True
+                elif block:
                     it["skip"] = block
             if it.get("skip"):
                 # #707: single-image skills do not list models, expand, or generate twice.
@@ -3057,8 +3070,11 @@ class LocalLlmProvider(AgentProvider):
                 active_skill = _resolve_active_skill(run, messages, chat_id)
                 retry_image_quote = bool(failed_quote and any(
                     isinstance(step, dict) and step.get("tool") == "generate_image" for step in steps))
+                requires_start = retry_image_quote or any(it.get("needs_image_confirmation") for it in paid)
+                confirmation_required = (_fail_sentence(failed_quote["last"], lang) if retry_image_quote else
+                                         _QUOTE_COUNT_USED["zh" if lang == "zh" else "en"])
                 quote_options = {"active_skill": active_skill}
-                if retry_image_quote:
+                if requires_start:
                     quote_options["force_confirm"] = True
                 quote = await self._quote_steps(steps, lang, **quote_options)
             except Exception as e:
@@ -3066,8 +3082,8 @@ class LocalLlmProvider(AgentProvider):
                 quote_error = f"[error] {type(e).__name__}: {e}"
                 decision = "error"
             else:
-                if retry_image_quote and (quote is None or not quote.ask):
-                    quote_error = _fail_sentence(failed_quote["last"], lang)
+                if requires_start and (quote is None or not quote.ask):
+                    quote_error = confirmation_required
                     decision = "error"
                 elif quote is None:
                     decision = "passthrough"
@@ -3125,8 +3141,8 @@ class LocalLlmProvider(AgentProvider):
                                 quote_error = f"[error] {type(e).__name__}: {e}"
                                 decision = "error"
                                 break
-                            if retry_image_quote and (fresh is None or not fresh.ask):
-                                quote_error = _fail_sentence(failed_quote["last"], lang)
+                            if requires_start and (fresh is None or not fresh.ask):
+                                quote_error = confirmation_required
                                 decision = "error"
                                 break
                             if fresh is None:
