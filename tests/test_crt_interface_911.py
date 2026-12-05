@@ -123,7 +123,12 @@ def test_instructions_are_one_round_zero_preselect_and_one_hero():
     assert "do not hardcode the question text or the module names" in low
     assert "fixed option list" in low and "pixel size" in low and "model name" in low
     assert "questions[]" in low and "exactly 4 questions" in low
-    assert "quote_plan" in low and "count=1" in low and "4:3" in low
+    assert "quote_plan" in low and "4:3" in low
+    quote_clause = re.search(r"call quote_plan once \([^)]*\)", instr)
+    assert quote_clause, "quote_plan clause missing"
+    assert "count=1" not in quote_clause.group(0)
+    assert "confirmed image count" in quote_clause.group(0).lower()
+    assert "1 when left open" in quote_clause.group(0).lower()
     assert "one price" in low
     assert "output lock ratio table" in low
     assert "wait for explicit confirmation" in low
@@ -228,6 +233,16 @@ def test_turn1_card_template_is_four_structural_questions():
     ):
         assert banned not in instr, banned
         assert banned.lower() not in low, banned
+
+
+def test_quote_plan_instruction_does_not_say_count_1():
+    """Rule 2 quotes the confirmed count. count=1 stays only on each generate_image."""
+    clause = re.search(r"call quote_plan once \([^)]*\)", _instructions())
+    assert clause, "quote_plan clause missing"
+    text = clause.group(0)
+    assert "count=1" not in text
+    assert 'skill="crt-interface"' in text
+    assert "count = the confirmed image count, 1 when left open" in text
 
 
 def test_apply_generate_quotes_one_4_3_and_skips_placeholder():
