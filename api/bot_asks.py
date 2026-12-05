@@ -209,6 +209,70 @@ def _invites_free_text(prompt: str, options: list[dict]) -> bool:
     )
 
 
+# Choice lists written into the prompt instead of options[]. Line-start and
+# inline forms: "A. … B. …", "A) … B) …", "1. … 2. …".
+_LETTER_OPTION = re.compile(r"(?:^|[\n\s])([A-La-l])[\.\)][ \t]+\S")
+_NUMBER_OPTION = re.compile(r"(?:^|[\n\s])(\d{1,2})[\.\)][ \t]+\S")
+
+
+def _prompt_embeds_options(prompt: str) -> bool:
+    """True when the prompt itself enumerates choices that belong in options."""
+    text = prompt or ""
+    letters = {m.group(1).upper() for m in _LETTER_OPTION.finditer(text)}
+    if len(letters) >= 2:
+        return True
+    numbers = {int(m.group(1)) for m in _NUMBER_OPTION.finditer(text)}
+    return len(numbers) >= 2
+
+
+def _positive_selection(raw: dict, key: str) -> bool:
+    """min/max above 0 means the question is choosing among options.
+
+    0 is the free-text encoding (no selectable options), not a choice question.
+    """
+    if key not in raw:
+        return False
+    value = raw.get(key)
+    if isinstance(value, bool) or value is None:
+        return True
+    try:
+        return int(value) > 0
+    except (TypeError, ValueError):
+        return True
+
+
+def _is_choice_question(raw: dict) -> bool:
+    """A choice question sets multi_select, preselect, or a positive selection bound."""
+    if "multi_select" in raw or "preselect" in raw:
+        return True
+    return _positive_selection(raw, "min_selections") or _positive_selection(raw, "max_selections")
+
+
+def reject_optionless_choice(raw: dict, index: int = 0) -> None:
+    """Reject a choice question or an embedded option list that has no options.
+
+    Text questions are left alone. Call this before ask_allow_other stripping:
+    that pass forces allow_other and drops preselect, which would otherwise
+    turn a choice question into a free-text card.
+    """
+    if not isinstance(raw, dict) or raw.get("options"):
+        return
+    prompt = str(raw.get("prompt") or "")
+    if not (
+        _prompt_embeds_options(prompt)
+        or _is_choice_question(raw)
+        or wants_multi(raw.get("multi_select"), prompt)
+    ):
+        return
+    try:
+        _parse_question(raw, index)
+    except ValueError as e:
+        message = str(e)
+        if any(tag in message for tag in _ASK_USER_RECOVERY_TAGS):
+            raise
+        raise ValueError(f"{message}. {ask_user_recovery_text()}") from None
+
+
 def _parse_question(raw: dict, index: int) -> dict:
     if not isinstance(raw, dict):
         raise ValueError(f"questions[{index}] must be an object")
@@ -220,11 +284,24 @@ def _parse_question(raw: dict, index: int) -> dict:
     if not isinstance(raw_options, list):
         raise ValueError(f"questions[{index}].options must be a list")
     allow_other = bool(raw.get("allow_other"))
-    # Text-only: no options + allow_other. Choice: 2..12 options.
+    # Text-only: no options + allow_other, and the prompt is not a hidden choice
+    # list. Choice controls and embedded A./B./1./2. lists still need options.
+    # allow_other (including a skill that forces it) does not rescue those.
     if not raw_options:
+        if _prompt_embeds_options(prompt):
+            raise ValueError(
+                f"questions[{index}] prompt lists choices but options is missing; "
+                f"pass them as options (2..{_MAX_OPTIONS} items with id and label), "
+                "not as A./B. or 1./2. lines in the prompt"
+            )
         if wants_multi(raw.get("multi_select"), prompt):
             raise ValueError(
                 f"questions[{index}] is multi-select and requires 2..{_MAX_OPTIONS} selectable options"
+            )
+        if _is_choice_question(raw):
+            raise ValueError(
+                f"questions[{index}] is a choice question and needs options "
+                f"(2..{_MAX_OPTIONS} items with id and label); pass the choices as options"
             )
         if not allow_other:
             raise ValueError(
@@ -952,7 +1029,10 @@ def _validate_spec(args: dict) -> dict:
     raw_questions = args.get("questions")
     if raw_questions is not None:
         if not isinstance(raw_questions, list) or not raw_questions:
-            raise ValueError("questions must be a non-empty list")
+            raise ValueError(
+                "questions must be a non-empty list "
+                "(or pass both prompt and options instead of questions)"
+            )
         questions = [_parse_question(q, i) for i, q in enumerate(raw_questions)]
         ids = [q["id"] for q in questions]
         if len(ids) != len(set(ids)):
@@ -983,10 +1063,16 @@ def _validate_spec(args: dict) -> dict:
     # Legacy single-question shape.
     prompt = str(args.get("prompt") or "").strip()
     if not prompt:
-        raise ValueError("prompt is required (or pass questions[])")
+        raise ValueError(
+            "prompt is required (or pass questions[]). "
+            "Pass a non-empty questions[] or both prompt and options"
+        )
     raw_options = args.get("options")
     if not isinstance(raw_options, list) or not (2 <= len(raw_options) <= _MAX_OPTIONS):
-        raise ValueError(f"options must be a list of 2..{_MAX_OPTIONS} items")
+        raise ValueError(
+            f"options must be a list of 2..{_MAX_OPTIONS} items "
+            "(or pass questions[]). Pass a non-empty questions[] or both prompt and options"
+        )
     seen_ids: set[str] = set()
     options = [_parse_option(raw, i, seen_ids) for i, raw in enumerate(raw_options)]
     min_selections = int(args.get("min_selections") or 1)
