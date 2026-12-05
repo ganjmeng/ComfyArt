@@ -11,11 +11,23 @@ gate_check_wt_name() {
   [ -d "$1" ] || { gate_die "worktree dir $1 not found"; return 1; }
 }
 
-# Fail if node_modules already exists in target (cp -al would nest/overwrite).
+# Fail if node_modules already exists in the target worktree.
 gate_check_no_node_modules() {
   if [ -e "$1/node_modules" ] || [ -L "$1/node_modules" ]; then
-    gate_die "$1/node_modules already exists before cp -al; remove it (rm -rf $1/node_modules) and rerun"; return 1
+    gate_die "$1/node_modules already exists; remove it (rm -rf $1/node_modules) and rerun"; return 1
   fi
+}
+
+# The gate owns the destination directory. Copy its contents to preserve links within the package tree.
+gate_copy_node_modules() {
+  local source=$1 destination=$2
+  if cp -al "$source/." "$destination" 2>/dev/null; then
+    return 0
+  fi
+  # Hard-link failures may leave a partial tree, including links back to the source.
+  rm -rf "$destination" && mkdir "$destination" || return 1
+  echo "node_modules: hard links unavailable, copying dependencies"
+  cp -a "$source/." "$destination"
 }
 
 # Fail if another pytest process is running (excluding ourselves).

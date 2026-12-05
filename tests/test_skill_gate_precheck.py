@@ -413,6 +413,73 @@ def test_gate_prints_node_unit_count_when_node_ready(tmp_path):
     assert "GATE_EXIT=0" in r.stdout, r.stdout
 
 
+def test_gate_dependency_staging_uses_hardlinks_on_the_same_filesystem(tmp_path):
+    source = tmp_path / "main" / "node_modules"
+    destination = tmp_path / "worktree" / "node_modules"
+    source.mkdir(parents=True)
+    destination.mkdir(parents=True)
+    module = source / "module.js"
+    module.write_text("export default 42")
+    result = _run("gate_copy_node_modules", str(source), str(destination))
+    assert result.returncode == 0, result.stderr
+    assert (destination / module.name).samefile(module)
+
+
+@pytest.mark.parametrize("copy_succeeds", [True, False])
+def test_gate_dependency_staging_fallback(tmp_path, copy_succeeds):
+    wt = tmp_path / "wt_staging"
+    sentinel = wt / "dist" / "keep.txt"
+    sentinel.parent.mkdir(parents=True)
+    sentinel.write_text("unmodified")
+    source = tmp_path / "main" / "node_modules"
+    command = source / "rolldown.sh"
+    (source / ".bin").mkdir(parents=True)
+    command.write_text("#!/bin/sh\nexit 0\n")
+    command.chmod(0o755)
+    (source / ".bin" / "rolldown").symlink_to("../rolldown.sh")
+    path, shutil = _fake_npx(tmp_path)
+    if not shutil.which("node"):
+        pytest.skip("node is not installed here")
+    fake_cp = tmp_path / "bin" / "cp"
+    if copy_succeeds:
+        fallback = f'exec "{shutil.which("cp")}" "$@"'
+    else:
+        fallback = 'touch "${@: -1}/partial-copy"\necho "copy blocked" >&2\nexit 1'
+    fake_cp.write_text(f"""#!/usr/bin/env bash
+if [ "$1" = "-al" ]; then
+    echo "simulated invalid cross-device link" >&2
+    touch "${{@: -1}}/partial"
+    exit 1
+fi
+test ! -e "${{@: -1}}/partial" || exit 9
+{fallback}
+""")
+    fake_cp.chmod(0o755)
+    (tmp_path / "bin" / "npx").write_text(
+        '#!/bin/sh\ntest -L node_modules/.bin/rolldown && node_modules/.bin/rolldown\n'
+    )
+    py = _stub_py(tmp_path, 22)
+    args = ["bash", str(GATE), "staging"]
+    if not copy_succeeds:
+        subprocess.run(["git", "init", "-q", str(wt)], check=True)
+        args.append("--allow-missing-node")
+    result = subprocess.run(args, capture_output=True, text=True, env=_gate_env_724(tmp_path, wt, py, path=path))
+    assert "hard links unavailable, copying dependencies" in result.stdout
+    assert "simulated invalid cross-device link" not in result.stderr
+    assert "node-unit: SKIPPED" not in result.stdout
+    assert not (wt / "node_modules").exists()
+    assert not (wt / ".gate_owned").exists()
+    assert command.is_file() and sentinel.read_text() == "unmodified"
+    if copy_succeeds:
+        assert result.returncode == 0, (result.stdout, result.stderr)
+        assert "UNIT node-unit: 22 tests" in result.stdout
+    else:
+        assert result.returncode == 1, (result.stdout, result.stderr)
+        assert "copy blocked" in result.stderr
+        assert "GATE_FAIL: cannot stage Node dependencies" in result.stdout
+        assert "TSC_OK" not in result.stdout and "UNIT:" not in result.stdout
+
+
 def test_gate_node_unit_preflight_runs_before_tsc():
     sh = (ROOT / "scripts" / "gate.sh").read_text()
     assert sh.index("gate_node_ready") < sh.index("npx tsc")
