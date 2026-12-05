@@ -89,7 +89,7 @@ def uncurated(monkeypatch):
 
 @pytest.fixture
 async def ws(monkeypatch, fresh_user_dir):
-    state = {"status": "completed", "submits": [], "polls": 0, "uploads": 0, "upload_bodies": {},
+    state = {"status": "completed", "submit_attempts": [], "submits": [], "polls": 0, "uploads": 0, "upload_bodies": {},
              "auth": set(), "submit_status": 200, "result_status": 200, "prices": {}, "quotes": []}
     wavespeed._quotes.clear()
     wavespeed._map_cache.clear()
@@ -113,9 +113,11 @@ async def ws(monkeypatch, fresh_user_dir):
 
     async def submit(request):
         state["auth"].add(request.headers.get("Authorization"))
+        attempt = (request.match_info["model"], await request.json())
+        state["submit_attempts"].append(attempt)
         if state["submit_status"] != 200:
             return web.json_response({"code": state.get("submit_code", state["submit_status"]), "message": state.get("submit_message", "nope")}, status=state["submit_status"])
-        state["submits"].append((request.match_info["model"], await request.json()))
+        state["submits"].append(attempt)
         if state.get("no_id"):  # #712: charged, but the reply lost its task id
             return web.json_response({"code": 200, "data": {"status": "created"}})
         tid = state["task_id"] if state.get("task_id") else f"task{len(state['submits'])}"  # #715: realistic long ids on demand
@@ -506,23 +508,21 @@ async def test_jobs_over_50_cents_need_confirmation(ws):
     job = {"feature": "split_layers", "model": "bytedance/seedream-v5.0-pro/layer-decomposition", "image": image}
     with pytest.raises(wavespeed.WaveSpeedError) as e:
         await wavespeed.submit(job)
-    assert e.value.status == 409 and e.value.confirm == 0.75 and not ws["submits"]
+    assert e.value.status == 409 and e.value.confirm == 0.75
+    assert ws["submit_attempts"] == []
     await wavespeed.submit({**job, "confirmed": True})
+    assert ws["submit_attempts"] == ws["submits"]
     assert ws["submits"][0][0] == "bytedance/seedream-v5.0-pro/layer-decomposition"
 
 
-async def test_confirmation_route_answers_409_with_price(ws):
-    import server
-    _input_png()
-    app = web.Application()
-    app.router.add_routes(server.PromptServer.instance.routes)
-    client = TestClient(TestServer(app))
-    await client.start_server()
-    try:
-        res = await client.post("/comfyart/wavespeed/run", json={"inputs": {"feature": "split_layers", "model": "bytedance/seedream-v5.0-pro/layer-decomposition", "image": "src.png [input]"}})
-        assert res.status == 409 and (await res.json())["error"]["confirm_usd"] == 0.75
-    finally:
-        await client.close()
+async def test_confirmation_route_answers_409_with_price(ws, bot_client):
+    model = "bytedance/seedream-v5.0-pro/layer-decomposition"
+    job = {"feature": "split_layers", "model": model, "image": _input_png()}
+    ws["prices"][model] = 0.75
+    res = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": job})
+    assert res.status == 409 and (await res.json())["error"]["confirm_usd"] == 0.75
+    assert ws["quotes"] == [{"model_id": model, "input": {}}]
+    assert ws["submit_attempts"] == [] and ws["uploads"] == 0
 
 
 def _input_file(name, data=b"x"):
@@ -1128,26 +1128,26 @@ async def test_failed_task_kind(ws, code, error, kind):
         assert "nothing was charged" in info["exception_message"] and wavespeed.TOP_UP_URL in info["exception_message"]
 
 
-@pytest.mark.parametrize("status,code,message,kind", [
-    (402, 402, "nope", "insufficientCredit"),
-    (400, 1407, "insufficient_credits", "insufficientCredit"),
-    (403, 403, "Insufficient balance", "insufficientCredit"),
-    (403, 403, "insufficient permissions", "failed"),
-    (400, 1401, "balance must be a number", "failed"),
-    (400, 1401, "credit field is invalid", "failed"),
-    (400, 1200, "The content contains sensitive information.", "moderation"),
-    (429, 429, "Too Many Requests", "rateLimit"),
-    (401, 401, "Unauthorized", "invalidKey"),
-    (500, 5000, "Internal Error xyz", "failed"),
+@pytest.mark.parametrize("status,code,message,route_status,kind", [
+    (402, 402, "nope", 402, "insufficientCredit"),
+    (400, 1407, "insufficient_credits", 402, "insufficientCredit"),
+    (403, 403, "Insufficient balance", 402, "insufficientCredit"),
+    (403, 403, "insufficient permissions", 403, "failed"),
+    (400, 1401, "balance must be a number", 400, "failed"),
+    (400, 1401, "credit field is invalid", 400, "failed"),
+    (400, 1200, "The content contains sensitive information.", 400, "moderation"),
+    (429, 429, "Too Many Requests", 429, "rateLimit"),
+    (401, 401, "Unauthorized", 401, "invalidKey"),
+    (500, 5000, "Internal Error xyz", 502, "failed"),
 ])
-async def test_submit_error_kind_reaches_route(ws, status, code, message, kind):
+async def test_submit_error_kind_reaches_route(ws, bot_client, status, code, message, route_status, kind):
     ws.update(submit_status=status, submit_code=code, submit_message=message)
-    with pytest.raises(wavespeed.WaveSpeedError) as e:
-        await wavespeed.submit({"feature": "text_to_image", "prompt": "x"})
-    assert e.value.kind == kind
-    body = json.loads(wavespeed._respond_error(e.value).body)
-    assert body["error"]["kind"] == kind
-    assert not ws["submits"]  # nothing was submitted, so nothing was charged
+    res = await bot_client.post("/comfyart/wavespeed/run", json={
+        "inputs": {"feature": "text_to_image", "prompt": "x"},
+    })
+    assert res.status == route_status and (await res.json())["error"]["kind"] == kind
+    assert ws["submit_attempts"] == [(T2I, {"prompt": "x"})]
+    assert ws["submits"] == []  # the mock returned no successful submit response
 
 
 def test_error_kind_1407_is_insufficient_credit():
@@ -1200,7 +1200,8 @@ async def test_170_video_insufficient_balance_on_submit(ws):
     assert not e.value.unpriced and e.value.confirm is None
     assert e.value.kind == "insufficientCredit" and e.value.status == 402 and RAW not in str(e.value)
     body = json.loads(wavespeed._respond_error(e.value).body)["error"]
-    assert body["kind"] == "insufficientCredit" and ws["submits"] == [] and not wavespeed._jobs
+    assert body["kind"] == "insufficientCredit" and not wavespeed._jobs
+    assert ws["submit_attempts"] == [("wavespeed-ai/minimax-h3/text-to-video", {"prompt": "waves", "duration": 5})]
     zh, en = _shown("insufficientCredit")
     assert "本次未扣费" in zh and "Nothing was charged" in en
 
@@ -1219,7 +1220,8 @@ async def test_170_3d_submit_server_error_is_readable(ws):
     with pytest.raises(wavespeed.WaveSpeedError) as e:
         await wavespeed.submit({"feature": "image_to_3d", "image": _input_png()})
     body = json.loads(wavespeed._respond_error(e.value).body)["error"]
-    assert body["kind"] == "failed" and e.value.status == 502 and ws["submits"] == []
+    assert body["kind"] == "failed" and e.value.status == 502
+    assert ws["submit_attempts"] == [("wavespeed-ai/trellis-2/image-to-3d", {"image": "https://cdn.test/up1.png"})]
     _shown("failed")
 
 
