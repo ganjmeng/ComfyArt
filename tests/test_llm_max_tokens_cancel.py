@@ -510,18 +510,27 @@ async def test_large_tools_plus_reasoning_does_not_hit_length(ledger, monkeypatc
 
 
 async def test_usage_charge_is_prompt_plus_completion(ledger, monkeypatch):
-    """Supplier usage is the bill. 12345 + 5000 is 17345, not a text-length estimate."""
+    """Real finish() path. Stop is not mocked. 12345 + 5000 is 17345, not 16546."""
+    from ComfyArt.bot.local_llm import count_tokens
     monkeypatch.delenv("COMFYART_LLM_USD_GATE", raising=False)
     bodies = []
     provider = _provider(bodies, usage={"prompt_tokens": 12345, "completion_tokens": 5000,
                                         "completion_tokens_details": {"reasoning_tokens": 100}})
     result = await _send(provider, monkeypatch, legacy=False)
-    assert result.run["log"]["tokens"] == 17345
+    assert result.run is not None
+    assert result.run["stop"]["reason"] == "done"
+    logged = result.run["log"]["tokens"]
+    assert logged == 12345 + 5000
+    assert logged == 17345
+    assert logged != 16546
+    assert logged != 12345 + count_tokens("ok")
     assert result.run["log"]["llm_prompt_tokens"] == 12345
     assert result.run["log"]["llm_completion_tokens"] == 5000
 
 
 async def test_agent_loop_length_reaches_the_ledger(ledger, monkeypatch):
+    """Real finish() path. Stop / StopReason are the production classes, not fakes."""
+    from ComfyArt.bot.llm_call_guard import truncated_text
     monkeypatch.delenv("COMFYART_LLM_USD_GATE", raising=False)
     bodies = []
 
@@ -534,17 +543,27 @@ async def test_agent_loop_length_reaches_the_ledger(ledger, monkeypatch):
     provider = LocalLlmProvider(base_url=lambda: "https://llm.wavespeed.ai/v1")
     provider._request_json = fake
     result = await _send(provider, monkeypatch, legacy=False)
-    assert "截断" in (result.error or "")
+    message = result.error or ""
+    assert message == truncated_text("zh")
+    assert "可修复" in message and "拆小" in message
+    assert "invalid sub-reason" not in message
+    assert "error:output_truncated" not in message
+    assert result.run is not None
+    assert result.run["stop"]["reason"] == "error"
     assert result.run["stop"]["sub"] == "output_truncated"
+    assert result.run["stop"]["code"] == "error:output_truncated"
     assert len(bodies) == 1
+    cap_amount = worst_case_usd(bodies[0]["max_tokens"])
     row = guard.calls()[-1]
     assert row["status"] == "unknown"
     assert row["possibly_billed"] is True
     assert row["note"] == "未知、可能已计费"
     assert row["reason"] == "length"
-    assert row["worst_case_usd"] == worst_case_usd(bodies[0]["max_tokens"])
+    assert row["worst_case_usd"] == cap_amount
     assert row["worst_case_usd"] > 0
     assert row["cost_usd"] is None
+    assert result.run["log"]["llm_worst_case_usd"] == cap_amount
+    assert result.run["log"]["llm_unknown_calls"] >= 1
 
 
 async def test_retry_cap_is_shared_and_logged(ledger, monkeypatch, caplog):
