@@ -1320,7 +1320,7 @@ async def test_summary_retry_and_overflow_each_preflight(tmp_path, monkeypatch):
     async def flaky(session, method, url, *, headers, json_body=None, timeout=120):
         calls.append(("summary" if json_body.get("temperature") == 0.1 else "chat", json_body.get("max_tokens")))
         if len([item for item in calls if item[0] == "chat"]) == 1 and json_body.get("temperature") != 0.1:
-            raise asyncio.TimeoutError()
+            raise LlmHttpError(503, "busy")
         return _usage(0, 1)
 
     provider = _provider(flaky, path, _zero_bound)
@@ -1343,7 +1343,7 @@ async def test_summary_retry_and_overflow_each_preflight(tmp_path, monkeypatch):
 
     async def once(session, method, url, *, headers, json_body=None, timeout=120):
         over_calls.append(json_body["max_tokens"])
-        raise asyncio.TimeoutError()
+        raise LlmHttpError(503, "busy")
 
     over_path = tmp_path / "retry-block.json"
     over = _provider(once, over_path, _zero_bound)
@@ -1543,7 +1543,9 @@ def test_primary_summary_retry_overflow_and_legacy_go_through_the_wrapper():
     assert send.count("_llm_request_fit(") >= 1
     assert "COMFYART_AGENT_BUDGET_LOOP" in send
     request = inspect.getsource(LocalLlmProvider._llm_request)
-    assert request.count("_request_json(") >= 1
+    post = inspect.getsource(LocalLlmProvider._post_cancellable)
+    assert "_post_cancellable(" in request
+    assert post.count("_request_json(") >= 1
     assert "while True" in request
     fit = inspect.getsource(LocalLlmProvider._llm_request_fit)
     assert fit.count("_llm_request(") >= 2
@@ -2011,7 +2013,7 @@ async def test_install_wrapper_uses_bound_two_dollar_scope_for_real_summary_retr
         if n == 1:
             return {"choices": [{"message": {"content": "sum"}}]}
         if n == 2:
-            raise asyncio.TimeoutError()
+            raise LlmHttpError(503, "busy")
         if n == 4:
             raise LlmHttpError(400, "maximum context length is 8192 tokens. prompt is too long")
         return _usage(0, 1)
@@ -2060,7 +2062,6 @@ async def test_install_wrapper_uses_bound_two_dollar_scope_for_real_summary_retr
     assert len(retained) == 3 and len(reconciled) == 3
     reasons = {row["retain_reason"] for row in retained}
     assert "missing_or_malformed_usage" in reasons
-    assert "transport:TimeoutError" in reasons
     assert "transport:LlmHttpError" in reasons
     held = (sum(row["reserved_nano"] for row in retained)
             + sum(row["actual_nano"] for row in reconciled))

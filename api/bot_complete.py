@@ -234,6 +234,8 @@ async def llm_complete(request: web.Request) -> web.Response:
     from ..bot.local_llm import LlmHttpError
     lock = None
     project_token = None
+    chat_body = None
+    completion_url = f"{base}/chat/completions"
     try:
         async with aiohttp.ClientSession(headers=headers, timeout=aiohttp.ClientTimeout(total=300)) as session:
             if route is None:
@@ -246,13 +248,16 @@ async def llm_complete(request: web.Request) -> web.Response:
             if route is not None:
                 lock = provider_admin._llm_lock.set(route)
                 project_token = bind_llm_project(project_id)
+            chat_body = {"model": model, "messages": messages, "stream": False}
             reply = await gated_llm_http(
-                session, "POST", f"{base}/chat/completions",
+                session, "POST", completion_url,
                 headers=headers,
-                json_body={"model": model, "messages": messages, "stream": False},
+                json_body=chat_body,
                 timeout=300,
                 transport=_completion_transport,
             )
+            from ..bot.llm_call_guard import record_response
+            record_response(completion_url, chat_body, reply)
     except LlmBudgetBlocked as exc:
         return _notice_response(exc.code, notice_lang)
     except RequestNotWritten as exc:
@@ -260,6 +265,9 @@ async def llm_complete(request: web.Request) -> web.Response:
     except LlmHttpError as exc:
         return error(f"LLM endpoint: HTTP {exc.status}", 502)
     except (TimeoutError, aiohttp.ClientError, ValueError) as exc:
+        if isinstance(exc, TimeoutError) and chat_body is not None:
+            from ..bot.llm_call_guard import record_unknown
+            record_unknown(completion_url, chat_body, "timeout")
         return error(f"LLM endpoint unreachable: {exc}", 502)
     finally:
         if project_token is not None:

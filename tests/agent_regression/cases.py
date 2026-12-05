@@ -57,15 +57,28 @@ def _gen_then_reply(tool, args, zh, en):
 
 
 _FAIL = {  # #232: zh UI accepts Chinese only, en UI English only
-    "timeout": {"zh": "模型响应超时，已重试 2 次仍失败", "en": "The model timed out; still failing after 2 retries"},
+    "timeout": {"zh": "模型响应超时，已断开上游连接，没有再次发送同一请求",
+                "en": "The model timed out. The upstream connection was closed and the same request was not sent again"},
     "429": {"zh": "模型请求过于频繁（HTTP 429），已重试 2 次仍失败", "en": "Too many requests to the model (HTTP 429); still failing after 2 retries"},
     "500": {"zh": "模型服务出错（HTTP 500），已重试 2 次仍失败", "en": "The model service failed (HTTP 500); still failing after 2 retries"},
 }
 
 
 def faults(kind):
-    """LLM fault after one paid image that never clears: retried twice (3 LLM attempts), then a bilingual
-    error listing the steps already done. The paid tool is not re-run."""
+    """LLM fault after one paid image that never clears.
+
+    429 and 5xx are retried twice (3 LLM attempts). A timeout is not resent: the supplier
+    can keep billing the first generation, so the turn stops after that one timed-out POST.
+    The paid tool is not re-run.
+    """
+    if kind == "timeout":
+        return Case(
+            id="15-timeout", title="fault injection: LLM timeout is not resent",
+            turns=[{"zh": "画一只猫", "en": "Draw a cat"}],
+            script=[Step(calls=[("generate_image", {"prompt": "a cat"})]), Step(fault="timeout"),
+                    Step(fault="timeout"), Step(fault="timeout"), done("已完成", "Done")],
+            tools=["generate_image"], paid=1, shapes={"image": 1}, status="error",
+            error=_FAIL["timeout"], llm_requests=2, extra="timeout_once")
     return Case(
         id=f"15-{kind}", title=f"fault injection: LLM {kind}, retries exhausted",
         turns=[{"zh": "画一只猫", "en": "Draw a cat"}],
@@ -76,7 +89,19 @@ def faults(kind):
 
 
 def faults_retry(kind):
-    """P1-a: retry the LLM call twice, then carry on; the paid tool is never re-run."""
+    """P1-a: retry the LLM call twice, then carry on; the paid tool is never re-run.
+
+    Timeout is the exception: it is not retried, so the turn stops instead of continuing
+    to wait_generation.
+    """
+    if kind == "timeout":
+        return Case(
+            id="15-timeout-retry", title="fault injection: LLM timeout is not retried",
+            turns=[{"zh": "画一只猫", "en": "Draw a cat"}],
+            script=[Step(calls=[("generate_image", {"prompt": "a cat"})]), Step(fault="timeout"),
+                    Step(fault="timeout"), Step(calls=[("wait_generation", ids)]), done("已完成", "Done")],
+            tools=["generate_image"], paid=1, shapes={"image": 1}, status="error",
+            error=_FAIL["timeout"], llm_requests=2, extra="timeout_once")
     return Case(
         id=f"15-{kind}-retry", title=f"fault injection: LLM {kind} retried x2 (P1-a)",
         turns=[{"zh": "画一只猫", "en": "Draw a cat"}],

@@ -886,12 +886,18 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             "dimension": stop.dimension, "compressions": ctx.compressions, "paid_calls": ctx.paid_calls,
             "skill_autofills": ctx.skill_autofills, "self_check": check.to_dict(), "status": status,
         }
+        from .llm_call_guard import summarize_accounts
+        record.update(summarize_accounts(getattr(provider, "llm_call_accounts", None)))
         _log.info("[ComfyArt/agent] %s", json.dumps(record, ensure_ascii=False))
         if ctx.store:
             ctx.store.add_run_log(run_id=ctx.run_id, record=record, owner_id=ctx.owner_id,
                                   workspace_id=ctx.workspace_id, project_id=ctx.project_id)
+            llm_amount = float(record.get("llm_cost_usd") or 0) + float(record.get("llm_worst_case_usd") or 0)
+            llm_reason = f"turn {stop.code} (tokens of this turn)"
+            if record.get("llm_unknown_calls"):
+                llm_reason += "；未知、可能已计费"
             ctx.usage_event(kind="llm_tokens", tokens=ctx.budget.used.tokens - first_tokens,
-                            reason=f"turn {stop.code} (tokens of this turn)")
+                            amount_usd=round(llm_amount, 6), reason=llm_reason)
             ctx.store.release_lease(ctx.run_id, ctx.lease_owner)
         await emit(BotEvent(t="run_stop", input=card))
         if ctx.mode == "unattended":  # nobody is watching: every stop reason notifies

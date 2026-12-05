@@ -139,9 +139,11 @@ _STEP_LIMIT_TEXT = {
     "en": "Reached the {n}-step limit and stopped; no further charges.",
 }
 _LLM_FAIL_TEXT = {
-    "timeout": {"zh": "模型响应超时，已重试 {r} 次仍失败，已停止，请稍后再试。",
-                "en": "The model timed out; still failing after {r} retries, so the task stopped. "
-                      "Please try again later."},
+    # Timeout is not retried: the supplier can keep generating (and billing) after the
+    # client gives up, so a second POST of the same long request is a second bill.
+    "timeout": {"zh": "模型响应超时，已断开上游连接，没有再次发送同一请求，请稍后再试。",
+                "en": "The model timed out. The upstream connection was closed and the same "
+                      "request was not sent again. Please try again later."},
     "429": {"zh": "模型请求过于频繁（HTTP 429），已重试 {r} 次仍失败，已停止，请稍后再试。",
             "en": "Too many requests to the model (HTTP 429); still failing after {r} retries, "
                   "so the task stopped. Please try again later."},
@@ -1708,6 +1710,33 @@ def _resolve_active_skill(run, messages, chat_id: str = "") -> str:
     return current_skill_from_messages(messages) or current_skill_from_chat(str(chat_id or "")) or ""
 
 
+async def abort_upstream(session, reason: str) -> None:
+    """Close the client session so an in-flight chat POST drops its connection.
+
+    aiohttp's total timeout already leaves the ``async with`` and closes the
+    response. Closing the session as well drops keep-alive sockets. A missing
+    or already-closed session is ignored. The reason is logged; headers and
+    bodies are not.
+    """
+    _log.warning("[ComfyArt/local-llm] closing upstream LLM connection (%s)", reason)
+    close = getattr(session, "close", None)
+    if close is None:
+        return
+    try:
+        result = close()
+        if asyncio.iscoroutine(result):
+            await result
+    except Exception:
+        _log.warning("[ComfyArt/local-llm] upstream close failed", exc_info=True)
+
+
+async def _drain_task(task: "asyncio.Task") -> None:
+    try:
+        await task
+    except (asyncio.CancelledError, Exception):
+        pass
+
+
 class LocalLlmProvider(AgentProvider):
     id = "local-llm"
     label = "Local LLM"
@@ -2055,21 +2084,71 @@ class LocalLlmProvider(AgentProvider):
             from .llm_usd_gate import LlmBudgetBlocked
             raise LlmBudgetBlocked("browser_tab_required", reason)
 
+    def _note_llm_account(self, account: dict) -> dict:
+        rows = getattr(self, "llm_call_accounts", None)
+        if not isinstance(rows, list):
+            rows = []
+            self.llm_call_accounts = rows
+        rows.append(account)
+        return account
+
+    async def _post_cancellable(self, session, url: str, body: dict, handle: TurnHandle) -> dict:
+        """One POST. Turn cancel cancels the in-flight task so the client connection closes."""
+        task = asyncio.create_task(self._request_json(
+            session, "POST", url, headers=self._api_headers(),
+            json_body=body, timeout=_LLM_TIMEOUT_S))
+        try:
+            while not task.done():
+                if handle.stop_requested:
+                    task.cancel()
+                    await _drain_task(task)
+                    raise asyncio.CancelledError()
+                await asyncio.wait({task}, timeout=0.05)
+            return task.result()
+        except asyncio.CancelledError:
+            if not task.done():
+                task.cancel()
+                await _drain_task(task)
+            raise
+
     async def _llm_request(self, session: aiohttp.ClientSession, url: str,
                            body: dict, emit: EmitFn, handle: TurnHandle) -> dict:
-        """POST to the LLM; a timeout, 429 or 5xx is retried _LLM_RETRIES times. Each wait shows as a
-        retry row in the chat (429: with a countdown). Tool calls never go through here, so a paid
-        run is never repeated."""
+        """POST to the LLM. 429 and 5xx are retried at most ``_LLM_RETRIES`` times and logged.
+
+        A timeout or a turn cancel closes the upstream connection and is not resent.
+        The supplier has kept generating after the client gave up; a second copy of
+        the same long request is another bill. Tool calls never go through here.
+        """
+        from .llm_call_guard import LlmCallAborted, prepare_chat_body, record_response, record_unknown
+
         self._refuse_blocked_model_post(handle)
+        body = prepare_chat_body(url, body)
         attempt = 0
         while True:
+            if handle.stop_requested:
+                await abort_upstream(session, "turn_cancelled")
+                raise LlmCallAborted(self._note_llm_account(record_unknown(url, body, "cancelled")))
             try:
-                return await self._request_json(
-                    session, "POST", url, headers=self._api_headers(),
-                    json_body=body, timeout=_LLM_TIMEOUT_S)
-            except (asyncio.TimeoutError, LlmHttpError) as e:
+                data = await self._post_cancellable(session, url, body, handle)
+            except asyncio.TimeoutError as e:
+                await abort_upstream(session, "timeout")
+                account = self._note_llm_account(record_unknown(url, body, "timeout"))
+                _log.warning(
+                    "[ComfyArt/local-llm] LLM timeout max_tokens=%s; closed the upstream connection; "
+                    "timeout retry cap is 0, not sending this request again",
+                    body.get("max_tokens") if isinstance(body, dict) else None)
+                raise LlmCallAborted(account) from e
+            except asyncio.CancelledError:
+                if not handle.stop_requested:
+                    raise
+                await abort_upstream(session, "turn_cancelled")
+                raise LlmCallAborted(self._note_llm_account(record_unknown(url, body, "cancelled")))
+            except LlmHttpError as e:
                 kind = _retry_kind(e)
                 if not kind or attempt >= _LLM_RETRIES or handle.stop_requested:
+                    if handle.stop_requested:
+                        await abort_upstream(session, "turn_cancelled")
+                        self._note_llm_account(record_unknown(url, body, "cancelled"))
                     raise
                 if kind == "429":
                     ra = getattr(e, "retry_after", None)
@@ -2088,7 +2167,15 @@ class LocalLlmProvider(AgentProvider):
                 while not handle.stop_requested and time.monotonic() < end:
                     await asyncio.sleep(min(0.25, max(0.0, end - time.monotonic())))
                 if handle.stop_requested:
-                    raise e
+                    await abort_upstream(session, "turn_cancelled")
+                    raise LlmCallAborted(self._note_llm_account(record_unknown(url, body, "cancelled")))
+            except aiohttp.ClientError:
+                await abort_upstream(session, "disconnect")
+                self._note_llm_account(record_unknown(url, body, "disconnect"))
+                raise
+            else:
+                self._note_llm_account(record_response(url, body, data))
+                return data
 
     def remember_window(self, model: str, window: int) -> None:
         """#493: store a window for (current endpoint, model), e.g. one learnt from an overflow."""
@@ -2131,14 +2218,30 @@ class LocalLlmProvider(AgentProvider):
 
     async def _summarize_llm(self, session, base: str, model: str, previous: str, new_turns: str) -> str:
         """One model call: previous summary + newly pushed-out turns -> updated summary. No retries."""
+        from .llm_call_guard import prepare_chat_body, record_response, record_unknown
+
         self._refuse_blocked_model_post()
-        data = await self._request_json(
-            session, "POST", f"{base}/chat/completions", headers=self._api_headers(),
-            json_body={"model": model, "temperature": 0.1, "messages": [
-                {"role": "system", "content": _rb.SUMMARY_PROMPT},
-                {"role": "user", "content": f"Previous summary:\n{previous or '(none)'}\n\n"
-                                            f"Turns that just left the context:\n{new_turns}"}]},
-            timeout=_rb.DEFAULTS["summary_timeout_s"])
+        url = f"{base}/chat/completions"
+        body = prepare_chat_body(url, {"model": model, "temperature": 0.1, "messages": [
+            {"role": "system", "content": _rb.SUMMARY_PROMPT},
+            {"role": "user", "content": f"Previous summary:\n{previous or '(none)'}\n\n"
+                                        f"Turns that just left the context:\n{new_turns}"}]})
+        try:
+            data = await self._request_json(
+                session, "POST", url, headers=self._api_headers(),
+                json_body=body, timeout=_rb.DEFAULTS["summary_timeout_s"])
+        except asyncio.TimeoutError:
+            await abort_upstream(session, "summary_timeout")
+            self._note_llm_account(record_unknown(url, body, "timeout"))
+            _log.warning(
+                "[ComfyArt/local-llm] summary timeout; closed the upstream connection; "
+                "timeout retry cap is 0, not sending this request again")
+            raise
+        except asyncio.CancelledError:
+            await abort_upstream(session, "summary_cancelled")
+            self._note_llm_account(record_unknown(url, body, "cancelled"))
+            raise
+        self._note_llm_account(record_response(url, body, data))
         msg = (data.get("choices") or [{}])[0].get("message") or {}
         return _THINK_RE.sub("", self._extract_text(msg.get("content") or "")).strip()
 
@@ -3009,6 +3112,7 @@ class LocalLlmProvider(AgentProvider):
         from .llm_usd_gate import LlmBudgetBlocked
         self._model_blocked = ""
         handle.model_blocked = ""
+        self.llm_call_accounts = []
         project = str(getattr(turn, "project_id", "") or "")
         # "local" is the run-log sentinel, not a canvas project. A requested canvas
         # project must already be the live browser tab; this does not register one.

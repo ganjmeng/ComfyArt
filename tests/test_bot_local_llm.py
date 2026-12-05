@@ -474,12 +474,12 @@ class TestRetry232:
 
     async def test_exhausted_is_bilingual_with_done_steps(self, monkeypatch):
         import asyncio
-        for lang, want in (("zh", "模型响应超时，已重试 2 次仍失败，已停止，请稍后再试。已完成：生成图像"),
-                           ("en", "The model timed out; still failing after 2 retries, so the task stopped. "
-                                  "Please try again later. Done so far: Generate image.")):
+        for lang, want in (("zh", "模型响应超时，已断开上游连接，没有再次发送同一请求，请稍后再试。已完成：生成图像"),
+                           ("en", "The model timed out. The upstream connection was closed and the same "
+                                  "request was not sent again. Please try again later. Done so far: Generate image.")):
             result, _, llm, paid, _ = await self._run(
-                monkeypatch, [asyncio.TimeoutError()] * 3, lang=lang)
-            assert result.error == want and len(llm) == 4 and paid == ["generate_image"]
+                monkeypatch, [asyncio.TimeoutError()], lang=lang)
+            assert result.error == want and len(llm) == 2 and paid == ["generate_image"]
 
     async def test_4xx_not_retried(self, monkeypatch):
         from ComfyArt.bot.local_llm import LlmHttpError

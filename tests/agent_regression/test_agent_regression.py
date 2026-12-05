@@ -157,6 +157,9 @@ def _check(r: dict) -> None:
     assert r["status"] == c.status, (r["status"], r["notices"])
     if c.llm_requests is not None:
         assert len(r["llm"].requests) == c.llm_requests
+    for body in r["llm"].requests:
+        cap = body.get("max_tokens")
+        assert type(cap) is int and 1 <= cap <= 131072, body.keys()
     if r["llm"].requests:
         assert set(r["llm"].auth) == {f"Bearer {LLM_KEY}"}
     EXTRA.get(c.extra or "", lambda r: None)(r)
@@ -244,6 +247,13 @@ def _x_retry_rows(r):
 def _x_fail_done(r):
     _x_retry_rows(r)
     assert ("已完成：生成图像" if r["lang"] == "zh" else "Done so far: Generate image.") in r["notices"][-1]
+
+
+def _x_timeout_once(r):
+    """A timed-out chat POST is not resent, so there is no retry row."""
+    assert r["retries"] == []
+    note = r["notices"][-1]
+    assert ("没有再次发送" if r["lang"] == "zh" else "not sent again") in note
 
 
 _DONE_WORDS = ("完成", "已完成", "Done", "done")
