@@ -89,8 +89,8 @@ def test_u2_u6_roster_is_agent_plan_skills_in_user_ratios():
     assert set(derived) <= set(U2_U6)
     for sid in ("animated-poster", "crt-interface"):
         assert sid in USER_RATIOS and sid in OUTPUTS
-        # Not agent_plan on this branch, so the live roster does not name them.
-        # The predicate is the same one the parametrize calls.
+        # Membership follows the row. #1140 marks animated-poster agent_plan,
+        # so the live roster names it. crt-interface stays out until its branch.
         assert (sid in derived) is bool(OUTPUTS[sid].get("agent_plan"))
 
 
@@ -588,10 +588,13 @@ def _as_agent_plan(sid: str) -> dict:
 @pytest.mark.parametrize("sid", ["animated-poster", "crt-interface"])
 def test_u2_u6_cover_skills_once_registered_as_agent_plan(sid, monkeypatch):
     assert sid in USER_RATIOS
-    assert not OUTPUTS[sid].get("agent_plan")
-    outputs = dict(OUTPUTS)
-    outputs[sid] = _as_agent_plan(sid)
-    monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
+    if OUTPUTS[sid].get("agent_plan"):
+        # #1140 already registered animated-poster. The checks use that row.
+        assert sid == "animated-poster"
+    else:
+        outputs = dict(OUTPUTS)
+        outputs[sid] = _as_agent_plan(sid)
+        monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
     assert sid in agent_plan_user_ratio_ids()
 
     text = KUROBREW_BRIEF + " 首屏 16:9"
