@@ -1,0 +1,78 @@
+{
+  "revision": "31029f3216d9084c1c73b5aec78ee6dc10dcd684",
+  "provider_posts": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "body": {
+        "aspect_ratio": "16:9",
+        "resolution": "2k",
+        "prompt": "Brand direction overview"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "body": {
+        "aspect_ratio": "1:1",
+        "resolution": "2k",
+        "prompt": "Mark composition"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "body": {
+        "aspect_ratio": "1:1",
+        "resolution": "2k",
+        "prompt": "Color study"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "body": {
+        "aspect_ratio": "1:1",
+        "resolution": "2k",
+        "prompt": "Typography study"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "body": {
+        "aspect_ratio": "3:4",
+        "resolution": "2k",
+        "prompt": "Print identity"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "body": {
+        "aspect_ratio": "3:4",
+        "resolution": "2k",
+        "prompt": "Retail identity"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "body": {
+        "aspect_ratio": "3:4",
+        "resolution": "2k",
+        "prompt": "Digital identity"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "body": {
+        "aspect_ratio": "16:9",
+        "resolution": "2k",
+        "prompt": "Guideline overview"
+      }
+    }
+  ],
+  "run_stop": {
+    "reason": "done",
+    "sub": "",
+    "code": "done",
+    "dimension": "",
+    "step": 5,
+    "detail": ""
+  },
+  "result_error": ""
+}

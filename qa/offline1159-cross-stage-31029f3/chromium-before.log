@@ -1,0 +1,32 @@
+/workspace/.comfyart-test/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+1 tests collected
+stage 1: 1 lines, submits before Start=0, Start=202
+stage 2: 3 lines, submits before Start=1, Start=202
+F
+=================================== FAILURES ===================================
+________________ test_brand_implicit_quotes_through_real_start _________________
+../../brand-stage-cross-history-before/brand_stage_browser.py:84: in test_brand_implicit_quotes_through_real_start
+    assert len(pending.spec["lines"]) == count, (index, pending.spec["lines"])
+E   AssertionError: (3, [{'text': '生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）', 'price': '1 积分', 'source': 'quote'}, {'text': '生成图像 · ...', 'source': 'quote'}, {'text': '生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）', 'price': '1 积分', 'source': 'quote'}])
+E   assert 5 == 4
+E    +  where 5 = len([{'text': '生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）', 'price': '1 积分', 'source': 'quote'}, {'text': '生成图像 · Auto...分', 'source': 'quote'}, {'text': '生成图像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）', 'price': '1 积分', 'source': 'quote'}])
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:2844 P1 size check failed for charged task task1 (model=openai/gpt-image-2.6-flare/text-to-image, requested={'width': 2048, 'height': 1152}, provider={'width': 512, 'height': 512}, mode=ratio); delivered as returned: 出图尺寸低于预期（实际 512×512），已按原图交付。 / Output is smaller than expected (512×512). Delivered as generated.
+WARNING  comfyart.wavespeed:wavespeed.py:2844 P1 size check failed for charged task task2 (model=openai/gpt-image-2.6-flare/text-to-image, requested={'width': 2048, 'height': 2048}, provider={'width': 512, 'height': 512}, mode=ratio); delivered as returned: 出图尺寸低于预期（实际 512×512），已按原图交付。 / Output is smaller than expected (512×512). Delivered as generated.
+WARNING  comfyart.wavespeed:wavespeed.py:2844 P1 size check failed for charged task task3 (model=openai/gpt-image-2.6-flare/text-to-image, requested={'width': 2048, 'height': 2048}, provider={'width': 512, 'height': 512}, mode=ratio); delivered as returned: 出图尺寸低于预期（实际 512×512），已按原图交付。 / Output is smaller than expected (512×512). Delivered as generated.
+WARNING  comfyart.wavespeed:wavespeed.py:2844 P1 size check failed for charged task task4 (model=openai/gpt-image-2.6-flare/text-to-image, requested={'width': 2048, 'height': 2048}, provider={'width': 512, 'height': 512}, mode=ratio); delivered as returned: 出图尺寸低于预期（实际 512×512），已按原图交付。 / Output is smaller than expected (512×512). Delivered as generated.
+=============================== warnings summary ===============================
+../../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ../../brand-stage-cross-history-before/brand_stage_browser.py::test_brand_implicit_quotes_through_real_start
+1 failed, 1 warning in 9.35s

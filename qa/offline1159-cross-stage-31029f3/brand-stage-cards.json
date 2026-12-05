@@ -1,0 +1,54 @@
+[
+  {
+    "revision": "4078f1821b635170fcb46fbcfe44adfbf1c04c78",
+    "stages": [
+      {
+        "stage": 1,
+        "submits_before_Start": 0,
+        "quote_lines": 1,
+        "total": "1 积分",
+        "Start_status": 202
+      },
+      {
+        "stage": 2,
+        "submits_before_Start": 1,
+        "quote_lines": 3,
+        "total": "3 积分",
+        "Start_status": 202
+      },
+      {
+        "stage": 3,
+        "submits_before_Start": 4,
+        "quote_lines": 5,
+        "total": "5 积分",
+        "Start_status": null
+      }
+    ]
+  },
+  {
+    "revision": "31029f3216d9084c1c73b5aec78ee6dc10dcd684",
+    "stages": [
+      {
+        "stage": 1,
+        "submits_before_Start": 0,
+        "quote_lines": 1,
+        "total": "1 积分",
+        "Start_status": 202
+      },
+      {
+        "stage": 2,
+        "submits_before_Start": 1,
+        "quote_lines": 3,
+        "total": "3 积分",
+        "Start_status": 202
+      },
+      {
+        "stage": 3,
+        "submits_before_Start": 4,
+        "quote_lines": 4,
+        "total": "4 积分",
+        "Start_status": 202
+      }
+    ]
+  }
+]
