@@ -227,13 +227,15 @@ def test_premium_website_1124_fix_generic_rules_present_and_example_free():
     """#1124 live FAIL follow-up: template rules, generic, no example words."""
     instr = _instructions(_skill_entry())
     low = instr.lower()
-    # anchor picture: product-only, dark textured surface, near-black backdrop (design's sentence)
+    # anchor picture: product-only; backdrop/surface/light come from the brief (no hardcoded dark look)
     assert (
         "Products only, shown at eye level (side by side when there are several) and filling most of the frame height, "
-        "on a dark textured surface with a soft reflection against a near-black backdrop; "
+        "on a textured surface with a soft reflection; take the backdrop tone, surface material and light mood from the brief's stated look; "
         "no pedestal, no extra props or plants unless the user asks for them."
     ) in instr
     assert "Every later frame also keeps the anchor's backdrop tone, surface, and light" in instr
+    assert "near-black" not in instr
+    assert "dark textured" not in instr.lower()
     # on-product brand text: copied exactly from the brief, short (no routing / model change here)
     assert "any brand name or text on a product is copied exactly from the brief and kept short" in instr
     # first card: topic order and option structure, still written live
