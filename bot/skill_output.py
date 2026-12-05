@@ -1901,37 +1901,83 @@ def _quote_result_confirmed(block: dict) -> bool:
     return bool(data.get("start") or data.get("ok"))
 
 
-def confirmed_quote_key() -> str:
-    """Id of the latest confirmed quote_plan, or "" when the count is still open."""
-    from .generation_bind import current_turn_blocks
-    key = ""
-    for block in current_turn_blocks():
+def _quote_from_blocks(blocks) -> tuple[str, int | None]:
+    """Latest confirmed quote_plan in ``blocks``: (tool_result id, image count)."""
+    uses: dict[str, dict] = {}
+    found: tuple[str, int | None] = ("", None)
+    for block in blocks or []:
         if not isinstance(block, dict):
             continue
-        if _tool_base_name(block.get("name")) != "quote_plan" or block.get("type") != "tool_result":
+        name = _tool_base_name(block.get("name"))
+        if block.get("type") == "tool_use" and name == "quote_plan":
+            uses[str(block.get("id") or "")] = block.get("input") if isinstance(block.get("input"), dict) else {}
             continue
-        if _quote_result_confirmed(block):
-            key = str(block.get("id") or "")
-    return key
+        if block.get("type") != "tool_result" or name != "quote_plan":
+            continue
+        if not _quote_result_confirmed(block):
+            continue
+        plan = uses.get(str(block.get("id") or "")) or (list(uses.values())[-1] if uses else {})
+        n = 0
+        for step in plan.get("steps") or []:
+            if not isinstance(step, dict):
+                continue
+            if _tool_base_name(step.get("tool")) != "generate_image":
+                continue
+            step_args = step.get("arguments") if isinstance(step.get("arguments"), dict) else {}
+            try:
+                n += max(1, int(step_args.get("count") or 1))
+            except (TypeError, ValueError):
+                n += 1
+        if n:
+            found = (str(block.get("id") or ""), n)
+    return found
 
 
-def dispatched_under_quote(run, sid: str = "") -> int:
+def confirmed_quote_budget(run=None, chat_id: str = "") -> tuple[str, int | None]:
+    """(quote id, image count) for this dispatch.
+
+    The split runs before any MCP call, so BOT_CHAT_ID is not set. Read the
+    live turn by the chat id on the turn, and restored run.blocks after a
+    checkpoint. A later confirmation wins. ("", None) when nothing is confirmed.
+    """
+    sources: list = []
+    if run is not None:
+        sources.append(getattr(run, "blocks", None) or [])
+    if chat_id:
+        try:
+            from ..api.bot_turns import ACTIVE_TURNS
+            state = ACTIVE_TURNS.get(str(chat_id))
+        except Exception:
+            state = None
+        if state is not None:
+            sources.append(getattr(state, "blocks", None) or [])
+    key, count = "", None
+    for blocks in sources:
+        found_key, found_count = _quote_from_blocks(blocks)
+        if found_count:
+            key, count = found_key, found_count
+    return key, count
+
+
+def dispatched_under_quote(run, chat_id: str = "") -> int:
     """Calls already dispatched on this run for the current quote id."""
     bucket = getattr(run, "count_table_sent", None) if run is not None else None
     if not isinstance(bucket, dict):
         return 0
+    key, _count = confirmed_quote_budget(run, chat_id)
     try:
-        return int(bucket.get(confirmed_quote_key(), 0) or 0)
+        return int(bucket.get(key, 0) or 0)
     except (TypeError, ValueError):
         return 0
 
 
-def note_dispatched_generate(run, skill: object) -> None:
+def note_dispatched_generate(run, skill: object, chat_id: str = "") -> None:
     """Count one generate_image that is about to be sent, including a failed submit.
 
-    Skip and refuse are decided before this and are not counted. The bucket is
-    the run's ``count_table_sent``, keyed by the current confirmed quote id, so
-    a newly confirmed quote starts again at 0.
+    This is the only increment of ``count_table_sent``. Skip and refuse are
+    decided before the call and are not counted. The bucket is keyed by the
+    confirmed quote id read from ``chat_id`` and ``run.blocks``, so a new
+    quote starts again at 0.
     """
     from .plan_quote import _count_table_ceiling
     sid = resolve(skill or "")
@@ -1941,7 +1987,7 @@ def note_dispatched_generate(run, skill: object) -> None:
     if not isinstance(bucket, dict):
         bucket = {}
         setattr(run, "count_table_sent", bucket)
-    key = confirmed_quote_key()
+    key, _count = confirmed_quote_budget(run, chat_id)
     try:
         n = int(bucket.get(key, 0) or 0)
     except (TypeError, ValueError):
@@ -1949,7 +1995,7 @@ def note_dispatched_generate(run, skill: object) -> None:
     bucket[key] = n + 1
 
 
-def split_confirmed_generate_calls(items: list, lang: str = "zh", run=None) -> list:
+def split_confirmed_generate_calls(items: list, lang: str = "zh", run=None, chat_id: str = "") -> list:
     """Prepare generate_image calls for a COUNT_TABLE skill.
 
     Only a skill whose text declares a COUNT_TABLE is touched. Its calls across
@@ -1965,6 +2011,7 @@ def split_confirmed_generate_calls(items: list, lang: str = "zh", run=None) -> l
     out: list = []
     used: dict[str, int] = {}
     allowance: dict[str, tuple[int, str | None] | None] = {}
+    _quote_key, quote_count = confirmed_quote_budget(run, chat_id)
 
     def allowance_for(sid: str) -> tuple[int, str | None] | None:
         if sid not in allowance:
@@ -1972,7 +2019,7 @@ def split_confirmed_generate_calls(items: list, lang: str = "zh", run=None) -> l
             if ceiling is None:
                 allowance[sid] = None
             else:
-                confirmed = confirmed_quote_image_count()
+                confirmed = quote_count
                 if confirmed is None or confirmed <= 0:
                     allowed, reply = 1, None
                 elif confirmed > ceiling:
@@ -1980,7 +2027,7 @@ def split_confirmed_generate_calls(items: list, lang: str = "zh", run=None) -> l
                 else:
                     allowed, reply = confirmed, None
                 allowance[sid] = (allowed, reply)
-                used.setdefault(sid, dispatched_under_quote(run, sid))
+                used.setdefault(sid, dispatched_under_quote(run, chat_id))
         return allowance[sid]
 
     for it in items or []:
@@ -2094,6 +2141,108 @@ def staged_ask(skill: object) -> bool:
     """#1067: the skill runs a second zero-cost ask_user (e.g. IA + 5 states) before quote_plan."""
     row = output_of(skill)
     return bool(row and row.get("staged_ask"))
+
+
+def _skill_instruction_text(sid: str) -> str:
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[1].joinpath("src/skills.ts").read_text(encoding="utf-8")
+    found = re.search(
+        rf"id: '{re.escape(sid)}', name: t\('[^']+'\), instructions: '((?:\\'|[^'])*)'",
+        src,
+    )
+    if not found:
+        return ""
+    return found.group(1).replace("\\n", "\n")
+
+
+def _structural_tables(sid: str) -> list[dict]:
+    """Option tables in the skill text, including the other-row line parts.
+
+    ``other_join`` keeps its spacing. The other line is prefix + joined
+    placeholder rows + suffix, all taken from the table.
+    """
+    instr = _skill_instruction_text(sid)
+    tables: list[dict] = []
+    for match in re.finditer(r"([A-Z0-9_]+_TABLE)\n(.*?)\nEND_\1", instr, re.S):
+        table = {"name": match.group(1), "options": [], "placeholders": [],
+                 "prefix": "", "suffix": "", "join": None}
+        for line in match.group(2).splitlines():
+            if "|" not in line:
+                continue
+            role, raw = line.split("|", 1)
+            role = role.strip()
+            if raw.startswith(" "):
+                raw = raw[1:]
+            raw = raw.rstrip("\r\n")
+            value = raw.strip()
+            if role.startswith("option"):
+                table["options"].append(value)
+            elif role == "placeholder":
+                table["placeholders"].append(value)
+            elif role == "other_prefix":
+                table["prefix"] = raw
+            elif role == "other_suffix":
+                table["suffix"] = raw
+            elif role == "other_join":
+                table["join"] = raw
+        if table["options"] or table["prefix"] or table["suffix"] or table["placeholders"]:
+            tables.append(table)
+    return tables
+
+
+def _other_line(table: dict) -> str:
+    items = table.get("placeholders") or []
+    joiner = table.get("join")
+    if joiner is None:
+        joiner = " / "
+    body = joiner.join(items) if items else ""
+    return f"{table.get('prefix') or ''}{body}{table.get('suffix') or ''}"
+
+
+def _question_labels(question: dict) -> list[str]:
+    labels = []
+    for opt in question.get("options") or []:
+        if isinstance(opt, dict):
+            labels.append(str(opt.get("label") or "").strip())
+        else:
+            labels.append(str(opt).strip())
+    return labels
+
+
+def fill_table_other_lines(args: dict, skill: object) -> dict:
+    """Overwrite other-row placeholders that a structural table already defines.
+
+    The model does not write those lines. A question whose options are not a
+    table's option rows, such as brief-derived modules, is left as written.
+    Each filled line is written once.
+    """
+    if not isinstance(args, dict):
+        return args
+    sid = resolve(skill or "")
+    if not sid:
+        return args
+    tables = [table for table in _structural_tables(sid) if _other_line(table)]
+    if not tables:
+        return args
+    questions = args.get("questions")
+    if not isinstance(questions, list):
+        return args
+    out = dict(args)
+    filled = []
+    for question in questions:
+        if not isinstance(question, dict):
+            filled.append(question)
+            continue
+        labels = _question_labels(question)
+        match = next((table for table in tables if table["options"] == labels), None)
+        if match is None:
+            filled.append(question)
+            continue
+        question = dict(question)
+        question["placeholder"] = _other_line(match)
+        filled.append(question)
+    out["questions"] = filled
+    return out
 
 
 def strip_ask_preselect(args: dict, skill: str | None) -> dict:

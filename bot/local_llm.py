@@ -2628,8 +2628,8 @@ class LocalLlmProvider(AgentProvider):
                 if not early_refuse:
                     args = preview
             if _tool_base(name) == "ask_user" and current_skill:
-                from .skill_output import strip_ask_preselect
-                args = strip_ask_preselect(args, current_skill)
+                from .skill_output import fill_table_other_lines, strip_ask_preselect
+                args = fill_table_other_lines(strip_ask_preselect(args, current_skill), current_skill)
             fn["arguments"] = json.dumps(args, ensure_ascii=False)
             key = _call_key(name, args)
             loop["repeat"] = loop["repeat"] + 1 if key == loop["last_key"] else 1
@@ -2689,7 +2689,8 @@ class LocalLlmProvider(AgentProvider):
         # the count was left open) before the quote is priced. Extra calls are
         # marked skip and the loop below does not run or charge them. A skill
         # with no COUNT_TABLE is left as main produced it.
-        parsed = split_confirmed_generate_calls(parsed, lang, run=loop.get("run"))
+        parsed = split_confirmed_generate_calls(
+            parsed, lang, run=loop.get("run"), chat_id=str(getattr(turn, "chat_id", "") or ""))
         quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
         paid = [it for it in parsed if it["name"] in PAID_TOOLS and not it.get("refuse") and not it.get("skip")]
         chunks: list[Optional[list]] = [None] * len(parsed)
@@ -2961,7 +2962,9 @@ class LocalLlmProvider(AgentProvider):
                 # Count the attempt, including noTaskId / timeout / 5xx. Skip and
                 # refuse returned above and never reach this line.
                 from .skill_output import note_dispatched_generate
-                note_dispatched_generate(run_for_plan, (it.get("args") or {}).get("skill"))
+                note_dispatched_generate(
+                    run_for_plan, (it.get("args") or {}).get("skill"),
+                    str(getattr(turn, "chat_id", "") or ""))
             await run_mcp(i)
             if name in PAID_TOOLS and chunks[i] and not model_call_failed(
                     name, it["args"], str(chunks[i][0].get("content") or "")):

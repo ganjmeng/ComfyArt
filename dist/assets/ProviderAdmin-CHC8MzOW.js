@@ -154,12 +154,16 @@ placeholder | 极客02
 placeholder | 复古02
 placeholder | 游戏01
 placeholder | 游戏02
-placeholder | 自定义 2–5 色
+placeholder | 如图
+other_prefix | 其它：
+other_join |  / 
+other_suffix | ，或自定义 2-5 色...
 END_PALETTE_TABLE
 COUNT_TABLE
 option | 1 张主视觉
 option | 3 张一套
 option | 5 张一套
+other_suffix | 其它张数...
 END_COUNT_TABLE
 RATIO_TABLE
 option | 3:4
@@ -168,13 +172,16 @@ option | 9:16
 option | 16:9
 placeholder | 1:1
 placeholder | 21:9
+other_prefix | 其他比例（直接输入，如 
+other_join | 、
+other_suffix | ）...
 END_RATIO_TABLE
 1) Turn 1 intake (zero cost): before any quote_plan or generate_image, call ask_user once as a single card with a questions[] array of exactly 4 questions. Do not split phosphor color and aspect ratio into two rounds. Nothing is preselected: never set defaults, never set a recommended label, and set preselect false. Set allow_other true on every question. Each question carries its own options array and its own placeholder for the other row. Do not write the option labels into the question prompt text. Write each question prompt live. Do not hardcode a pixel size or a model name. Wait for the user to submit. Zero quote and zero generation before that submit.
 BEGIN_QUESTION_RULES
-Question 1 is phosphor color, single-select, multi_select false. Its options are the PALETTE_TABLE rows whose role is option, in table order, the first 3. Do not copy palette names into this question rule. Rows whose role is placeholder go only in the other placeholder of this question. Do not list 5 palettes as options.
-Question 2 is interface information modules, multi-select, the only multi-select: set multi_select true. Write the question prompt and exactly 3 module options from the product context of this brief. Do not hardcode the question text or the module names, and do not hardcode a fixed option list for this question. Put a few further examples, also taken from that same brief, in the other placeholder.
-Question 3 is image count, single-select, multi_select false. Its options are the COUNT_TABLE rows whose role is option, in table order. Do not copy those count labels into this question rule. The other placeholder is for a different count.
-Question 4 is aspect ratio, single-select, multi_select false. Its options are the RATIO_TABLE rows whose role is option or option default, in table order. Do not copy those ratios into this question rule. Rows whose role is placeholder are not options; they appear only as examples inside the other placeholder of this question.
+Question 1 is phosphor color, single-select, multi_select false. Its options are the PALETTE_TABLE rows whose role is option, in table order, the first 3. Do not copy palette names into this question rule. The server fills the other placeholder of this question from the table; do not write it. The module question is the exception: write that placeholder yourself. Do not list 5 palettes as options.
+Question 2 is interface information modules, multi-select, the only multi-select: set multi_select true. Write the question prompt and exactly 3 module options from the product context of this brief. Do not hardcode the question text or the module names, and do not hardcode a fixed option list for this question. Write that other placeholder yourself on one line: 其它： followed by brief-derived items, ending with 等....
+Question 3 is image count, single-select, multi_select false. Its options are the COUNT_TABLE rows whose role is option, in table order. Do not copy those count labels into this question rule. The server fills the other placeholder from this table; do not write it.
+Question 4 is aspect ratio, single-select, multi_select false. Its options are the RATIO_TABLE rows whose role is option or option default, in table order. Do not copy those ratios into this question rule. Rows whose role is placeholder are not options. The server fills the other placeholder from them; do not write it.
 END_QUESTION_RULES
 2) One quote: after that submit, call quote_plan once (one price, skill="crt-interface", count = the confirmed image count, 1 when left open). Do not ask again and do not send one quote per question. Default ratio is the RATIO_TABLE row whose role is option default. If they named another ratio on the card, use that confirmed ratio. Take width and height from the Output lock ratio table. Image count follows the confirmed COUNT_TABLE answer: one quote_plan covering that many frames, all at the confirmed ratio, each generate_image with count=1. When count was left open, deliver one image. Wait for explicit confirmation before any generate_image. Do not quote a video.
 3) After the user confirms, call generate_image once per confirmed frame, each with count=1, the same palette and ratio, and a different composition per frame. Still exactly one quote_plan. Use the confirmed ratio (default is that same option-default row), then wait_generation, and stop cleanly. Never auto-continue and never generate video.

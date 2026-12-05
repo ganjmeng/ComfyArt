@@ -198,7 +198,9 @@ def test_turn1_card_template_is_four_structural_questions():
     palette_placeholder = [value for role, value in palette if role == "placeholder"]
     assert palette_options == ["经典", "极客01", "复古01"]
     assert palette[:3] == [("option", name) for name in palette_options]
-    assert palette_placeholder == ["粉黛", "极客02", "复古02", "游戏01", "游戏02", "自定义 2–5 色"]
+    assert palette_placeholder == ["粉黛", "极客02", "复古02", "游戏01", "游戏02", "如图"]
+    assert "Rows whose role is placeholder go only in the other placeholder" not in instr
+    assert "The server fills the other placeholder of this question from the table; do not write it." in instr
     palette_names = palette_options + palette_placeholder
     outside_palette = re.sub(r"PALETTE_TABLE\n.*?\nEND_PALETTE_TABLE", "", instr, count=1, flags=re.S)
     for name in palette_names:
@@ -399,8 +401,7 @@ async def test_dispatch_splits_crt_generate_into_count_1_calls(asked, delivered)
     provider._confirm_plan = confirm
     provider._mcp_call_tool = mcp.__get__(provider, LocalLlmProvider)
     from ComfyArt.api.bot_turns import ACTIVE_TURNS
-    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
-    token = _install_confirmed_quote(turn.chat_id, SID, asked)
+    _install_confirmed_quote(turn.chat_id, SID, asked)
 
     tool_calls = [{
         "id": "t-crt",
@@ -419,7 +420,6 @@ async def test_dispatch_splits_crt_generate_into_count_1_calls(asked, delivered)
             gate=_PlanGate(turn.chat_id), usage=None, llm_model="m",
         )
     finally:
-        BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(turn.chat_id, None)
     assert quotes and quotes[0] is not None
     assert quotes[0].units == delivered
@@ -520,7 +520,6 @@ async def test_no_quote_and_confirmed_one_match_a_single_call():
     assert not quotes or quotes[0] is None or quotes[0].units == 1
 
     from ComfyArt.api.bot_turns import ACTIVE_TURNS
-    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
 
     chat = "c-yingzao-one"
     ACTIVE_TURNS[chat] = type("S", (), {"blocks": [{
@@ -530,11 +529,9 @@ async def test_no_quote_and_confirmed_one_match_a_single_call():
         "type": "tool_result", "id": "q1", "name": "quote_plan", "status": "ok",
         "text": '{"ok": true, "start": true}',
     }]})()
-    token = BOT_CHAT_ID.set(chat)
     try:
         confirmed_calls, confirmed_quotes, _ = await _dispatch_one(sid, 5, chat)
     finally:
-        BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(chat, None)
     assert len(confirmed_calls) == 1
     assert confirmed_calls[0]["count"] == 1
@@ -546,7 +543,6 @@ async def test_no_quote_and_confirmed_one_match_a_single_call():
 
 def _install_confirmed_quote(chat: str, skill: str, count: int):
     from ComfyArt.api.bot_turns import ACTIVE_TURNS
-    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
 
     ACTIVE_TURNS[chat] = type("S", (), {"blocks": [{
         "type": "tool_use", "id": "q-confirmed", "name": "quote_plan",
@@ -558,7 +554,6 @@ def _install_confirmed_quote(chat: str, skill: str, count: int):
         "type": "tool_result", "id": "q-confirmed", "name": "quote_plan",
         "status": "ok", "text": '{"ok": true, "start": true}',
     }]})()
-    return BOT_CHAT_ID.set(chat)
 
 
 async def test_crt_open_count_is_one_call_even_if_model_says_five():
@@ -570,19 +565,135 @@ async def test_crt_open_count_is_one_call_even_if_model_says_five():
     assert "最多 5 张" not in "".join(notices)
 
 
+async def test_confirmed_three_is_read_without_bot_chat_id(monkeypatch):
+    """The quote is on the turn, not on BOT_CHAT_ID. Three confirmed frames stay three."""
+    monkeypatch.delenv("BOT_CHAT_ID", raising=False)
+    monkeypatch.delenv("GUARD_CHAT_ID", raising=False)
+    from ComfyArt.api.bot_turns import ACTIVE_TURNS
+    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID, GUARD_CHAT_ID
+
+    bot = BOT_CHAT_ID.set("")
+    guard = GUARD_CHAT_ID.set("")
+    chat = "c-crt-no-ctx-3"
+    _install_confirmed_quote(chat, SID, 3)
+    try:
+        calls, quotes, _notices = await _dispatch_one(SID, 3, chat)
+    finally:
+        BOT_CHAT_ID.reset(bot)
+        GUARD_CHAT_ID.reset(guard)
+        ACTIVE_TURNS.pop(chat, None)
+    assert len(calls) == 3
+    assert quotes and quotes[0] is not None and quotes[0].units == 3
+    assert all(frame["count"] == 1 for frame in calls)
+
+
+async def test_open_count_is_one_without_bot_chat_id(monkeypatch):
+    """With no confirmed quote and no chat context var, a COUNT_TABLE skill sends one image."""
+    monkeypatch.delenv("BOT_CHAT_ID", raising=False)
+    monkeypatch.delenv("GUARD_CHAT_ID", raising=False)
+    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID, GUARD_CHAT_ID
+
+    bot = BOT_CHAT_ID.set("")
+    guard = GUARD_CHAT_ID.set("")
+    try:
+        calls, quotes, _notices = await _dispatch_one(SID, 5, "c-crt-no-ctx-open")
+    finally:
+        BOT_CHAT_ID.reset(bot)
+        GUARD_CHAT_ID.reset(guard)
+    assert len(calls) == 1
+    assert calls[0]["count"] == 1
+    assert quotes and quotes[0] is not None and quotes[0].units == 1
+
+
+_PALETTE_OTHER = "其它：粉黛 / 极客02 / 复古02 / 游戏01 / 游戏02 / 如图，或自定义 2-5 色..."
+_RATIO_OTHER = "其他比例（直接输入，如 1:1、21:9）..."
+_COUNT_OTHER = "其它张数..."
+
+
+async def test_server_fills_table_placeholders_and_overwrites_the_model():
+    """Palette, ratio and count other-lines come from the tables. The model text is replaced once."""
+    import json as _json
+
+    from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
+    from ComfyArt.bot.providers import TurnHandle, TurnRequest
+
+    seen = {}
+
+    async def emit(ev):
+        if getattr(ev, "t", "") == "tool_use" and getattr(ev, "name", "") == "ask_user":
+            seen.update(getattr(ev, "input", {}) or {})
+
+    async def mcp(self, session, endpoint, name, args):
+        return _json.dumps({"ok": True}), []
+
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn = TurnRequest(
+        chat_id="c-crt-card", user_text="crt", lang="zh",
+        mcp_endpoint="http://127.0.0.1/mcp", model="m",
+    )
+    run = provider._paid_run_context(turn, window=270_000, lang="zh", policy=provider._run_policy())
+    run.current_skill = SID
+    provider._mcp_call_tool = mcp.__get__(provider, LocalLlmProvider)
+    card = {
+        "questions": [
+            {
+                "id": "color", "prompt": "磷光配色？", "placeholder": "模型写的配色",
+                "options": [{"id": "a", "label": "经典"}, {"id": "b", "label": "极客01"}, {"id": "c", "label": "复古01"}],
+            },
+            {
+                "id": "mods", "prompt": "界面模块？", "placeholder": "其它：波形 / 音序等...",
+                "options": [{"id": "m1", "label": "波形"}, {"id": "m2", "label": "音序"}, {"id": "m3", "label": "示波"}],
+            },
+            {
+                "id": "count", "prompt": "几张？", "placeholder": "模型写的张数",
+                "options": [
+                    {"id": "n1", "label": "1 张主视觉"},
+                    {"id": "n3", "label": "3 张一套"},
+                    {"id": "n5", "label": "5 张一套"},
+                ],
+            },
+            {
+                "id": "ratio", "prompt": "画幅？", "placeholder": "模型写的比例",
+                "options": [
+                    {"id": "r1", "label": "3:4"}, {"id": "r2", "label": "4:3"},
+                    {"id": "r3", "label": "9:16"}, {"id": "r4", "label": "16:9"},
+                ],
+            },
+        ],
+    }
+    await provider._dispatch_tools(
+        [{
+            "id": "ask-1",
+            "function": {"name": "ask_user", "arguments": _json.dumps(card, ensure_ascii=False)},
+        }],
+        session=None, turn=turn, emit=emit, handle=TurnHandle(),
+        messages=[], done=[], lang="zh", skill_cache={},
+        loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+        gate=_PlanGate(turn.chat_id), usage=None, llm_model="m",
+    )
+    by_id = {q["id"]: q for q in seen["questions"]}
+    assert by_id["color"]["placeholder"] == _PALETTE_OTHER
+    assert by_id["ratio"]["placeholder"] == _RATIO_OTHER
+    assert by_id["count"]["placeholder"] == _COUNT_OTHER
+    assert by_id["mods"]["placeholder"] == "其它：波形 / 音序等..."
+    blob = _json.dumps(seen, ensure_ascii=False)
+    assert blob.count(_PALETTE_OTHER) == 1
+    assert blob.count(_RATIO_OTHER) == 1
+    assert blob.count(_COUNT_OTHER) == 1
+    assert "模型写的" not in blob
+
+
 async def test_skill_without_count_table_confirmed_three_matches_main():
     """No COUNT_TABLE: a confirmed count of 3 does not split the model's count=3."""
     sid = "yingzao"
     expected = apply_generate({"skill": sid, "prompt": "frame", "count": 3}, sid)
     chat = "c-yingzao-confirmed-3"
     from ComfyArt.api.bot_turns import ACTIVE_TURNS
-    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
 
-    token = _install_confirmed_quote(chat, sid, 3)
+    _install_confirmed_quote(chat, sid, 3)
     try:
         calls, _quotes, _notices = await _dispatch_one(sid, 3, chat)
     finally:
-        BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(chat, None)
     assert len(calls) == 1
     assert calls[0]["count"] == expected["count"] == 1
@@ -673,15 +784,13 @@ async def _dispatch_many(skill: str, counts: list[int], chat: str, *, ratio: str
 async def test_crt_confirmed_three_skips_extra_count_1_calls():
     """Five count=1 calls with a confirmed 3: three run, two return the fixed skip."""
     from ComfyArt.api.bot_turns import ACTIVE_TURNS
-    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
     from ComfyArt.bot.skill_output import COUNT_TABLE_EXTRA_SKIP
 
     chat = "c-crt-five-singles"
-    token = _install_confirmed_quote(chat, SID, 3)
+    _install_confirmed_quote(chat, SID, 3)
     try:
         invocations, quotes, results, _run = await _dispatch_many(SID, [1, 1, 1, 1, 1], chat)
     finally:
-        BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(chat, None)
     assert len(invocations) == 3
     assert quotes and quotes[0] is not None and quotes[0].units == 3
@@ -706,11 +815,10 @@ async def test_crt_open_count_runs_one_of_three_count_1_calls():
 async def test_crt_confirmed_three_caps_a_later_iteration():
     """Three calls, then two more after wait_generation, still total three submits."""
     from ComfyArt.api.bot_turns import ACTIVE_TURNS
-    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
     from ComfyArt.bot.skill_output import COUNT_TABLE_EXTRA_SKIP
 
     chat = "c-crt-later-iteration"
-    token = _install_confirmed_quote(chat, SID, 3)
+    _install_confirmed_quote(chat, SID, 3)
     state = ACTIVE_TURNS[chat]
     try:
         first, quotes, _, run = await _dispatch_many(
@@ -722,7 +830,6 @@ async def test_crt_confirmed_three_caps_a_later_iteration():
         second, _later_quotes, later, _run = await _dispatch_many(
             SID, [1, 1], chat, id_prefix="b", prompt_from=4, turn_blocks=state.blocks, run=run)
     finally:
-        BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(chat, None)
     assert len(first) == 3 and len(second) == 0
     assert quotes and quotes[0] is not None and quotes[0].units == 3
@@ -733,20 +840,17 @@ async def test_crt_confirmed_three_caps_a_later_iteration():
 async def test_crt_open_count_caps_a_later_iteration():
     """An open count stays one image across two model iterations."""
     from ComfyArt.api.bot_turns import ACTIVE_TURNS
-    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
     from ComfyArt.bot.skill_output import COUNT_TABLE_EXTRA_SKIP
 
     chat = "c-crt-open-later"
     state = type("S", (), {"blocks": []})()
     ACTIVE_TURNS[chat] = state
-    token = BOT_CHAT_ID.set(chat)
     try:
         first, _q1, _r1, run = await _dispatch_many(
             SID, [1], chat, id_prefix="a", prompt_from=1, turn_blocks=state.blocks)
         second, _q2, later, _run = await _dispatch_many(
             SID, [1], chat, id_prefix="b", prompt_from=2, turn_blocks=state.blocks, run=run)
     finally:
-        BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(chat, None)
     assert len(first) == 1 and len(second) == 0
     assert later["b1"] == COUNT_TABLE_EXTRA_SKIP["zh"]
@@ -755,10 +859,9 @@ async def test_crt_open_count_caps_a_later_iteration():
 async def test_new_confirmed_quote_resets_the_generate_count():
     """A later confirmed quote starts the allowance over."""
     from ComfyArt.api.bot_turns import ACTIVE_TURNS
-    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
 
     chat = "c-crt-requote"
-    token = _install_confirmed_quote(chat, SID, 3)
+    _install_confirmed_quote(chat, SID, 3)
     state = ACTIVE_TURNS[chat]
     try:
         first, _q1, _r1, run = await _dispatch_many(
@@ -776,7 +879,6 @@ async def test_new_confirmed_quote_resets_the_generate_count():
         second, quotes, results, _run = await _dispatch_many(
             SID, [1, 1], chat, id_prefix="b", prompt_from=4, turn_blocks=state.blocks, run=run)
     finally:
-        BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(chat, None)
     assert len(first) == 3
     assert len(second) == 2
@@ -788,18 +890,16 @@ async def test_new_confirmed_quote_resets_the_generate_count():
 async def test_failed_submit_still_counts_against_the_quote():
     """A noTaskId submit counts. The model's resend is stopped at the same quote."""
     from ComfyArt.api.bot_turns import ACTIVE_TURNS
-    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
     from ComfyArt.bot.skill_output import COUNT_TABLE_EXTRA_SKIP
 
     chat = "c-crt-notask"
-    token = _install_confirmed_quote(chat, SID, 3)
+    _install_confirmed_quote(chat, SID, 3)
     try:
         first, _q1, _r1, run = await _dispatch_many(
             SID, [1, 1, 1], chat, id_prefix="a", prompt_from=1, fail_at=2)
         second, _q2, later, _run = await _dispatch_many(
             SID, [1, 1], chat, id_prefix="b", prompt_from=4, run=run)
     finally:
-        BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(chat, None)
     assert len(first) == 3 and len(second) == 0
     assert later["b1"] == COUNT_TABLE_EXTRA_SKIP["zh"]
@@ -809,14 +909,12 @@ async def test_failed_submit_still_counts_against_the_quote():
 
 async def test_crt_confirmed_three_splits_model_five_into_three_calls():
     from ComfyArt.api.bot_turns import ACTIVE_TURNS
-    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
 
     chat = "c-crt-confirmed-3"
-    token = _install_confirmed_quote(chat, SID, 3)
+    _install_confirmed_quote(chat, SID, 3)
     try:
         calls, quotes, notices = await _dispatch_one(SID, 5, chat)
     finally:
-        BOT_CHAT_ID.reset(token)
         ACTIVE_TURNS.pop(chat, None)
     assert len(calls) == 3
     assert quotes and quotes[0] is not None and quotes[0].units == 3
