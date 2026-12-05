@@ -237,7 +237,7 @@ def test_u4_single_image_agent_plan_matches_main_contracts(sid):
 
     hint = run_hint(sid, "我要 B站 16:9 横版封面" if sid == "cover-design-director" else "Use 16:9 widescreen")
     assert "ratio=16:9" in hint
-    # Narrowed U4: a bare "16:9" in a sentence does not override the model's 4:5.
+    # U4a: the row declares images=1, so the user's own 16:9 replaces the model's 4:5.
     asked = "请按 16:9 出图"
     asked_hint = run_hint(sid, asked)
     assert "every image" in asked_hint
@@ -245,7 +245,7 @@ def test_u4_single_image_agent_plan_matches_main_contracts(sid):
     kept = apply_generate(
         {"skill": sid, "prompt": "one image", "ratio": "4:5"}, sid, user_text=asked,
     )
-    assert (kept["width"], kept["height"], kept["ratio"]) == (1638, 2048, "4:5")
+    assert (kept["width"], kept["height"], kept["ratio"]) == (2048, 1152, "16:9")
 
     if sid == "style-transfer":
         import io
@@ -273,12 +273,36 @@ _U4_TEXT = "请按 16:9 出图"
 
 
 @pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
+def test_u4a_row_images_1_forces_the_users_ratio(sid):
+    """No quote is passed. images=1 on the row is enough structure to force."""
+    assert int(OUTPUTS[sid]["images"]) == 1
+    out = apply_generate(
+        {"skill": sid, "prompt": "one", "ratio": "4:5"},
+        sid, user_text=_U4_TEXT,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == _fallback_pixels(sid, "16:9") + ("16:9",)
+
+
+@pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
 def test_u4_single_round_forces_the_users_ratio(sid):
     out = apply_generate(
         {"skill": sid, "prompt": "one", "ratio": "4:5"},
         sid, user_text=_U4_TEXT, confirmed_images=1,
     )
     assert (out["width"], out["height"], out["ratio"]) == _fallback_pixels(sid, "16:9") + ("16:9",)
+
+
+def test_u4a_row_images_above_1_does_not_force(monkeypatch):
+    sid = "style-transfer"
+    outputs = dict(OUTPUTS)
+    row = dict(outputs[sid])
+    row["images"] = 4
+    outputs[sid] = row
+    monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
+    out = apply_generate(
+        {"skill": sid, "prompt": "boards", "ratio": "4:5"}, sid, user_text=_U4_TEXT,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (1638, 2048, "4:5")
 
 
 @pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
@@ -311,12 +335,17 @@ def test_u7_ppt_visual_locked_brief_does_not_force(monkeypatch):
         frozenset(s for s in skill_output.CALL_PLAN_SKILLS if s != sid),
     )
     brief = f"{LOCKED_BRIEF_START}\n这套页面里有一屏 16:9。\n{LOCKED_BRIEF_END}"
-    assert "ratio=16:9" not in run_hint(sid, brief)
-    out = apply_generate(
-        {"skill": sid, "prompt": "hero", "ratio": "3:4"},
-        sid, user_text=brief, confirmed_images=1,
-    )
-    assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
+    plain = "这套页面用 16:9"
+    for text in (brief, plain):
+        hint = run_hint(sid, text)
+        assert "The user named ratio" not in hint
+        assert "on every image" not in hint
+        assert "ratio=16:9" not in hint
+        out = apply_generate(
+            {"skill": sid, "prompt": "hero", "ratio": "3:4"},
+            sid, user_text=text, confirmed_images=1,
+        )
+        assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
     templ = f"{TEMPLATE_BLOCK_START}\nuse 16:9 for the hero\n{TEMPLATE_BLOCK_END}"
     templated = apply_generate(
         {"skill": sid, "prompt": "hero", "ratio": "3:4"},
@@ -457,7 +486,7 @@ def _model_ratio_for_hold(sid: str) -> str:
 
 @pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
 def test_u8_card_label_beats_the_model_ratio_for_user_ratio_skills(sid):
-    """A labeled card answer is enforced. A bare 16:9 is not."""
+    """A labeled card answer is enforced. A bare 16:9 on a one-image row is too."""
     other = _model_ratio_for_hold(sid)
     card = apply_generate(
         {"skill": sid, "prompt": "frame", "ratio": other},
@@ -469,9 +498,7 @@ def test_u8_card_label_beats_the_model_ratio_for_user_ratio_skills(sid):
         {"skill": sid, "prompt": "frame", "ratio": other},
         sid, user_text="做一张图，16:9",
     )
-    assert (plain["width"], plain["height"], plain["ratio"]) == (
-        _frame_pixels(sid, other) + (other,)
-    )
+    assert (plain["width"], plain["height"], plain["ratio"]) == _fallback_pixels(sid, "16:9") + ("16:9",)
 
 
 def _frame_pixels(sid: str, ratio: str) -> tuple[int, int]:

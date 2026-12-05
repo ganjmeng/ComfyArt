@@ -1146,6 +1146,35 @@ def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, boo
     return ratio, from_label or scoped, frame_only
 
 
+def _user_ratio_hint(sid: str, user_text: object) -> tuple[str | None, bool]:
+    """(picked, frame_only) for the output lock.
+
+    A skill outside USER_RATIOS does not get the unbound "on every image"
+    sentence. A frame binding or a scope word still names that ratio. The
+    lock always lists the row's ratio table.
+    """
+    picked, enforce, frame_only = agent_plan_named_ratio(sid, user_text) if user_text else (None, False, False)
+    if sid not in USER_RATIOS and not frame_only and not enforce:
+        return None, False
+    return picked, frame_only
+
+
+def _bare_ratio_sits_with_a_direction_word(user_text: object, ratio: str) -> bool:
+    """A number written next to 横版/竖版/方图 inside a sentence is not a label.
+
+    That phrase stays a description. It is not the single-image force.
+    """
+    text = own_user_text(user_text)
+    for match in _RATIO_RE.finditer(text):
+        got = f"{int(match.group(1))}:{int(match.group(2))}"
+        if got != ratio or _ratio_is_label(text, match.start(), match.end()):
+            continue
+        left, right = _clause_bounds(text, match.start(), match.end())
+        if re.search(r"横版|竖版|方图|正方形", text[left:right]):
+            return True
+    return False
+
+
 def follows_ref(name: object) -> bool:
     sid = resolve(name)
     return bool(sid) and sid in FOLLOW_REF_SIZES
@@ -1177,8 +1206,18 @@ def ref_ratio(sid: str, data: bytes | None) -> str | None:
 
 
 def _declared_single_image(sid: str) -> bool:
-    """The output row itself fixes the delivery at one image. An agent_plan row
-    does not: its count follows the confirmed quote, so this is false there."""
+    """The output row itself says this skill delivers one image.
+
+    ``images`` on the row is that declaration, including an agent_plan row.
+    A confirmed quote_plan for this round is checked separately and wins when
+    it is present. Wording in the user text is not a count.
+    """
+    row = OUTPUTS.get(sid) or {}
+    try:
+        if int(row.get("images") or 0) == 1:
+            return True
+    except (TypeError, ValueError):
+        pass
     return accepted_image_counts(sid) == (1, 1)
 
 
@@ -1299,7 +1338,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     # #994: the authoritative user turn can clear a stale relay marker. A
     # relay without that turn retains the validated marker/refusal, not args.ratio.
     args.pop(STRICT_RATIO_994, None)
-    if sid in TYPE_OUTPUTS_982:
+    if sid in TYPE_OUTPUTS_982 and sid in USER_RATIOS:
         requested = (requested_ratio_994(user_text) if user_text is not None
                      else str(args.get(USER_RATIO_KEY) or "") or None)
         if user_text is not None:
@@ -1324,7 +1363,8 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         # text are already gone from own_user_text, so they never become `named`.
         if (named and not enforce and not frame_only and sid in USER_RATIOS
                 and (OUTPUTS.get(sid) or {}).get("agent_plan")
-                and _round_is_single(sid, confirmed_images)):
+                and _round_is_single(sid, confirmed_images)
+                and not _bare_ratio_sits_with_a_direction_word(user_text, named)):
             enforce = True
         if enforce and named:
             picked = named
@@ -1542,10 +1582,8 @@ def _preset_hint(sid: str, preset_id: str, user_text: str) -> str:
     total = plan["total_images"]
     default = " (skill default template: none was selected)" if plan["default_template"] else ""
     if row.get("agent_plan") and not str(preset or "").strip():
-        if sid in USER_RATIOS:
-            named, _enforce, frame_only = agent_plan_named_ratio(sid, user_text) if user_text else (None, False, False)
-            return _agent_plan_hint(sid, row, named, frame_only=frame_only)
-        return _agent_plan_hint(sid, row, picked)
+        named, frame_only = _user_ratio_hint(sid, user_text)
+        return _agent_plan_hint(sid, row, named, frame_only=frame_only)
     if stages:
         parts = []
         call_at = 1
@@ -1723,7 +1761,7 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
     # and crt-interface pick up the per-frame path when a branch marks them
     # agent_plan; they do not need a special case here.
     if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
-        picked, _enforce, frame_only = agent_plan_named_ratio(sid, user_text) if user_text else (None, False, False)
+        picked, frame_only = _user_ratio_hint(sid, user_text)
         return _agent_plan_hint(sid, row, picked, frame_only=frame_only)
     if sid in TYPE_OUTPUTS_982:
         requested = requested_ratio_994(user_text)
@@ -1745,7 +1783,7 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
     if sid in PRESET_PLAN_SKILLS:
         return _preset_hint(sid, preset_id, user_text)
     if row.get("agent_plan"):
-        picked, _enforce, frame_only = agent_plan_named_ratio(sid, user_text) if user_text else (None, False, False)
+        picked, frame_only = _user_ratio_hint(sid, user_text)
         return _agent_plan_hint(sid, row, picked, frame_only=frame_only)
     if sid in FOLLOW_REF_SIZES:
         # #911: the server sets width/height/ratio from image 1; the model must not pick one.
