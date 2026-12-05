@@ -12,7 +12,8 @@ An exact pixel pair on the wire determines the mock PNG dimensions. For aspect-r
 | --- | --- | --- |
 | `test_e2e_fullapp_982.py`, `test_skill_e2e_994_user_ratio.py` | The real application's provider POST and the normalized MCP call. The #994 rollback cases exercise a different POST. A single POST does not prove how many outputs a provider delivers. | The shared server renders PNG dimensions from the submitted geometry. |
 | `test_e2e_skill_canvas_707.py`, `test_e2e_skill_sunburst_size_911.py` | POST model and geometry, and how the canvas handles files selected to match or differ from that request. | Controlled PNGs for placement and size notices. Their pixels answer only what the application did with the supplied file. |
-| `test_e2e_953_studio_quote.py`, `test_skill_e2e_portrait_studio_redo.py` | The actual submitted model and body, or task count and requested edit. | Fixed or labeled result images for the routing and redo scenarios. |
+| `test_e2e_953_studio_quote.py` | Studio model selection and the provider POST. Agent cases also check quote and history labels. | Task-specific PNGs and request echoes from the shared geometry helpers. The scripted Agent quote prices remain fixture values. |
+| `test_skill_e2e_portrait_studio_redo.py` | The actual submitted model, prompt, and task count. | Fixed-size labeled result images for redo placement. |
 | `test_wavespeed.py` and its consumers | Captured HTTP request bodies or deterministic request behaviors exercised in each test. | Catalog, prices, failure states, and result bytes chosen for the particular adapter test. |
 | `agent_regression/harness.py` | Scripted loop behavior, submit routes and call counts. | The fake page constructs jobs. That entry point cannot verify which payload the production page would submit. |
 
@@ -23,3 +24,5 @@ The Logo Material Explorer browser case in `test_e2e_fullapp_982.py` chooses a m
 The Character Sheet Design case uses the same browser question and quote flow with a portrait reference. The test selects a wide expression and pose sheet on the question card and verifies one 16:9, 2k provider request and a 2048×1152 image on the canvas. The browser case uses the current plaza entry. `test_skill_output_982.py` still verifies the legacy named presets independently.
 
 The Mobile App Visual Design case adds a free review of the planned screens and five states before the quote. It checks that neither question reaches the provider, then approves one default widescreen direction board and verifies the corresponding POST and 2048×1152 canvas image. The final direction card waits for a choice without submitting another image. `test_mobile_app_visual_design_1066.py` separately covers the explicit 9:21 override.
+
+The Studio fixture's self-check posts two different image geometries and downloads them in reverse order. The previous fixed CDN image gave a 1024×1024 file even for a 3:4, 2k request. The check verifies both downloaded sizes independently of the dimensions echoed in JSON.

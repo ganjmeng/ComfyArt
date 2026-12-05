@@ -10,11 +10,13 @@ quote cards and real hover tips). Tracked docs/qa PNGs are not written.
 from __future__ import annotations
 
 import copy
+import io
 import json
 import os
 import re
 from pathlib import Path
 
+import aiohttp
 import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestServer
@@ -24,6 +26,7 @@ from ComfyArt.api import wavespeed
 from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.bot.providers import BotEvent, register_provider
 from conftest import FakeProvider, write_settings
+from mock_wavespeed_images import requested_image, result_png
 from test_wavespeed import MODELS
 
 pw = pytest.importorskip("playwright.async_api")
@@ -62,8 +65,9 @@ async def mock_ws(monkeypatch, fresh_user_dir):
     monkeypatch.delenv("WAVESPEED_API_KEY", raising=False)
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     monkeypatch.delenv("KIE_API_KEY", raising=False)
-    out = _label_png(SHOT / "mock-result.png", 1024, 1024, (32, 96, 64), "MOCK #953 (no paid call)")
-    state = {"submits": [], "uploads": 0, "png": out}
+    state = {"submits": [], "uploads": 0}
+    submitted_tasks = {}
+    upload_placeholder = result_png({"size": "1024*1024"})
     for bucket in (wavespeed._quotes, wavespeed._map_cache, wavespeed._jobs, wavespeed._submits):
         bucket.clear()
     models = list({m["model_id"]: m for m in MODELS + list(FIXTURE.values())}.values())
@@ -84,19 +88,35 @@ async def mock_ws(monkeypatch, fresh_user_dir):
         return web.json_response({"code": 200, "data": {"download_url": str(request.url.with_path(f"/cdn/up{state['uploads']}.png").with_query(None))}})
 
     async def submit(request):
-        state["submits"].append((request.match_info["model"], await request.json()))
-        return web.json_response({"code": 200, "data": {"id": f"task{len(state['submits'])}", "status": "created"}})
+        model, payload = request.match_info["model"], await request.json()
+        state["submits"].append((model, payload))
+        task = f"task{len(state['submits'])}"
+        submitted_tasks[task] = (model, payload)
+        return web.json_response({"code": 200, "data": {
+            "id": task, "status": "created", "requested": requested_image(model, payload),
+        }})
+
+    def submission(task):
+        if task not in submitted_tasks:
+            raise web.HTTPNotFound()
+        return submitted_tasks[task]
 
     async def result(request):
-        data = {"id": request.match_info["id"], "status": "completed",
-                "outputs": [str(request.url.with_path("/cdn/out.png").with_query(None))], "error": ""}
+        task = request.match_info["id"]
+        model, payload = submission(task)
+        data = {"id": task, "status": "completed", "requested": requested_image(model, payload),
+                "outputs": [str(request.url.with_path(f"/cdn/{task}.png"))], "error": ""}
         return web.json_response({"code": 200, "data": data})
 
     async def balance(_request):
         return web.json_response({"code": 200, "data": {"balance": 10}})
 
-    async def cdn(_request):
-        return web.Response(body=state["png"], content_type="image/png")
+    async def uploaded_image(_request):
+        return web.Response(body=upload_placeholder, content_type="image/png")
+
+    async def generated_image(request):
+        _, payload = submission(request.match_info["task"])
+        return web.Response(body=result_png(payload), content_type="image/png")
 
     app.router.add_get("/api/v3/models", models_route)
     app.router.add_get("/api/v3/balance", balance)
@@ -104,10 +124,11 @@ async def mock_ws(monkeypatch, fresh_user_dir):
     app.router.add_post("/api/v3/media/upload/binary", upload)
     app.router.add_get("/api/v3/predictions/{id}/result", result)
     app.router.add_post("/api/v3/{model:.+}", submit)
-    app.router.add_get("/cdn/out.png", cdn)
-    app.router.add_get("/cdn/{name}", cdn)
+    app.router.add_get(r"/cdn/{task:task[0-9]+}.png", generated_image)
+    app.router.add_get(r"/cdn/up{number:[0-9]+}.png", uploaded_image)
     server = TestServer(app)
     await server.start_server()
+    state["url"] = server.make_url("")
     monkeypatch.setenv("WAVESPEED_BASE_URL", str(server.make_url("")))
     monkeypatch.setenv("WAVESPEED_API_KEY", "mock-not-a-real-key")
     monkeypatch.setattr(wavespeed, "POLL_MIN", 0.0)
@@ -129,6 +150,34 @@ async def mock_ws(monkeypatch, fresh_user_dir):
     monkeypatch.setattr(canvas, "load_config", fixture_config)
     yield state
     await server.close()
+
+
+async def test_studio_mock_downloads_each_submitted_geometry(mock_ws):
+    server = mock_ws["url"]
+    cases = (
+        (QEDIT, {"size": "960*720"}, (960, 720), "4:3"),
+        (FLARE, {"aspect_ratio": "3:4", "resolution": "2k"}, (1536, 2048), "3:4"),
+    )
+    async with aiohttp.ClientSession() as session:
+        jobs = []
+        for model, payload, pixels, ratio in cases:
+            async with session.post(server.with_path(f"/api/v3/{model}"), json=payload) as response:
+                response.raise_for_status()
+                job = (await response.json())["data"]
+            jobs.append((job, model, payload, pixels, ratio))
+
+        for job, model, payload, pixels, ratio in reversed(jobs):
+            async with session.get(server.with_path(f"/api/v3/predictions/{job['id']}/result")) as response:
+                response.raise_for_status()
+                result = (await response.json())["data"]
+            async with session.get(result["outputs"][0]) as response:
+                response.raise_for_status()
+                with Image.open(io.BytesIO(await response.read())) as image:
+                    assert image.size == pixels
+            width, height = pixels if "size" in payload else (None, None)
+            expected = {"model": model, "width": width, "height": height, "ratio": ratio, "count": None}
+            assert job["requested"] == result["requested"] == expected
+        assert mock_ws["submits"] == [(model, payload) for model, payload, _, _ in cases]
 
 
 @pytest.fixture
@@ -254,7 +303,6 @@ class ChoiceProvider(FakeProvider):
 async def test_studio_manual_gpt_image_2_is_the_submitted_model(app_url, mock_ws):
     """Full App Studio: Auto off, GPT Image 2 checked → that id is the sole submit."""
     SHOT.mkdir(parents=True, exist_ok=True)
-    mock_ws["png"] = _label_png(SHOT / "studio-mock.png", 1024, 1024, (32, 96, 64), "MOCK #953 studio")
     intended = GPT2
     async with pw.async_playwright() as p:
         browser = await _launch(p)
@@ -309,7 +357,6 @@ async def test_studio_manual_pick_of_the_same_model_after_auto_is_manual(app_url
     user's manual pick (no Auto), in zh and en. Full App mock, $0.
     """
     SHOT.mkdir(parents=True, exist_ok=True)
-    mock_ws["png"] = _label_png(SHOT / f"studio-same-mock-{lang}.png", 1024, 1024, (32, 96, 64), "MOCK #953 same-id")
     estimates: list[dict] = []
     async with pw.async_playwright() as p:
         browser = await _launch(p)
@@ -419,7 +466,6 @@ async def test_studio_auto_estimate_then_reference_does_not_use_a_stale_t2i_reco
     image_edit for a text-to-image id (400). The model and its source must follow the card.
     """
     SHOT.mkdir(parents=True, exist_ok=True)
-    mock_ws["png"] = _label_png(SHOT / "studio-ref-mock.png", 1024, 1024, (32, 96, 64), "MOCK #953 reference")
     ref = SHOT / "upload-subject-953.png"
     _label_png(ref, 768, 768, (120, 64, 32), "MOCK #953 reference input")
     estimates: list[dict] = []
@@ -537,8 +583,6 @@ async def test_agent_quote_and_history_agree(app_url, mock_ws, monkeypatch, case
     SHOT.mkdir(parents=True, exist_ok=True)
     upload = SHOT / "upload-subject.png"
     _label_png(upload, 480, 640, (100, 50, 80), "MOCK #953 uploaded subject")
-    dims = {"auto": (1920, 1080), "pose-fission": (1536, 2048)}.get(case, (1024, 1024))
-    mock_ws["png"] = _label_png(SHOT / "mock-result.png", *dims, (32, 96, 64), "MOCK #953 (no paid call)")
     args, user = CASES[case]
     if isinstance(user, dict):
         user = user[lang]
