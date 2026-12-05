@@ -2778,6 +2778,7 @@ def _audit_locked_files(job: dict, refs: list) -> dict | None:
     requested = (int(expect[0]), int(expect[1]))
     mode = str(job.get("size_mode") or "")
     measured = None
+    failure = None
     for ref in refs:
         path = _ref_path(ref) if isinstance(ref, dict) else ""
         ext = os.path.splitext(path)[1].lower()
@@ -2793,9 +2794,11 @@ def _audit_locked_files(job: dict, refs: list) -> dict | None:
             }
         elif isinstance(ref, dict) and audit.get("provider_output"):
             ref["metadata"] = {"width": audit["provider_output"]["width"], "height": audit["provider_output"]["height"]}
-        if not audit["match"]:
-            return audit
+        if not audit["match"] and (failure is None or (not failure.get("notice") and audit.get("notice"))):
+            failure = audit
         measured = audit
+    if failure is not None:
+        return failure
     if measured is None:
         return {"match": False, "requested": {"width": requested[0], "height": requested[1]},
                 "provider_output": None, "delivered": None, "read_error": True, "error": size_reject(requested, None),

@@ -507,7 +507,7 @@ def test_self_check_still_reports_a_failed_set(lang, goal, warn):
 # computed once from those same pinned bytes. A one-byte edit still fails.
 PINNED_SHA256 = {
     "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
-    "api/skill_size.py": "0e432deb3ced3b6945ee27062247d6c3b9457c1f9113051fbd73970dcf1753c3",
+    "api/skill_size.py": "c01a22fe8d17b50f6e69d60ae080a0e6c969534ac7ec5e7c603c480d101cfc2b",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
     "bot/skill_output.py": "fdf40687c27524a34e886f5acd59a0eebe89e635490bca5dedfd8f9f783d7514",  # main@89c843fd plus #1133 ppt-visual row and ask_keep_recommended

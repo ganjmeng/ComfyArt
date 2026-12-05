@@ -113,6 +113,10 @@ def schema_is_tier_only(schema: dict | None) -> bool:
 class CoverCropError(Exception):
     """The provider file cannot be fitted to the output lock without upscaling or over-cropping."""
 
+    def __init__(self, message: str, *, read_error: bool = False):
+        super().__init__(message)
+        self.read_error = read_error
+
 
 def cover_crop_to_lock(data: bytes, lock_w: int, lock_h: int, *, save_format: str = "PNG") -> tuple[bytes, dict]:
     """Lanczos-scale so the image just covers the lock, then center-crop.
@@ -179,7 +183,8 @@ def cover_crop_to_lock(data: bytes, lock_w: int, lock_h: int, *, save_format: st
     except Exception as exc:  # noqa: BLE001 - unreadable bytes are a failed fit, not a delivery
         raise CoverCropError(
             "没有通过：原图读不出像素，没有裁切。"
-            " / Not accepted: the provider file could not be read, so nothing was cropped."
+            " / Not accepted: the provider file could not be read, so nothing was cropped.",
+            read_error=True,
         ) from exc
     info = {
         "raw": {"width": int(raw_w), "height": int(raw_h)},
@@ -330,16 +335,17 @@ def audit_file(data: bytes, requested: tuple[int, int], mode: str = "", *, save_
         else:
             try:
                 fitted, info = cover_crop_to_lock(data, lock[0], lock[1], save_format=save_format)
-            except CoverCropError:
-                # Would upscale, or the ratio is past the tolerance. Keep the raw file.
+            except CoverCropError as exc:
+                # Keep the raw file if it cannot be read or fitted.
                 out["match"] = False
+                out["read_error"] = exc.read_error
             else:
                 out["fitted"] = fitted
                 out["provider_output"] = dict(info["raw"])
                 out["delivered"] = dict(info["final"])
                 out["crop_px"] = dict(info["crop_px"])
     # Exact pixels can differ while the #924 ratio rule still passes. That is not a user notice.
-    notice = None if out["match"] else size_notice(requested, got, mode)
+    notice = None if out["match"] else size_notice(requested, None if out["read_error"] else got, mode)
     out["notice"] = notice
     out["error"] = None if notice is None else f"{notice['zh']} / {notice['en']}"
     return out

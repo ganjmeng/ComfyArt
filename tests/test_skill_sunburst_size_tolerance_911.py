@@ -103,6 +103,42 @@ def test_qa4_long_side_shorter_than_target_rejected():
     assert ratio_ok((2048, 1536), (1024, 768)) is False
 
 
+def test_crop_decode_failure_reports_unreadable_output():
+    source = _png(1664, 2224)
+    truncated = source[:len(source) // 2]
+    out = audit_file(truncated, (1536, 2048), RATIO_MODE)
+    assert out["provider_output"] == {"width": 1664, "height": 2224}
+    assert out["match"] is False and out["read_error"] is True
+    assert out["notice"] == size_notice((1536, 2048), None)
+    assert "fitted" not in out
+
+
+@pytest.mark.parametrize("order", [("fit-a", "small", "fit-b"), ("small", "fit-b", "fit-a")])
+async def test_poll_audits_outputs_after_a_size_mismatch(ws, sunburst_catalog, order):
+    sizes = {"fit-a": (1664, 2224), "small": (768, 1024), "fit-b": (1800, 2400)}
+    ws["cdn_by_file"] = {name: _png(*size) for name, size in sizes.items()}
+    base = os.environ["WAVESPEED_BASE_URL"].rstrip("/")
+    ws["outputs"] = [f"{base}/cdn/out.png?file={name}" for name in order]
+    _task, _payload, out = await _locked(ws, SB_T2I, "text_to_image", b"")
+
+    assert out["generation_succeeded"] is True
+    assert out["size_check"]["match"] is False
+    assert out["size_notice"] == size_notice((1536, 2048), sizes["small"], RATIO_MODE)
+    refs = out["outputs"]["ws"]["images"]
+    assert len(refs) == len(order)
+    for name, ref in zip(order, refs):
+        data = wavespeed._ref_bytes(ref)
+        if name == "small":
+            assert data == ws["cdn_by_file"][name]
+            assert ref["metadata"] == {"width": 768, "height": 1024}
+        else:
+            with Image.open(io.BytesIO(data)) as img:
+                assert img.size == (1536, 2048)
+            raw_w, raw_h = sizes[name]
+            assert ref["metadata"] == {"width": 1536, "height": 2048, "raw_width": raw_w, "raw_height": raw_h}
+    assert len(ws["submits"]) == 1
+
+
 def test_only_sunburst_ids_get_ratio_mode():
     assert is_sunburst(SB_EDIT) and is_sunburst(SB_T2I)
     assert not is_sunburst("openai/gpt-image-2.5-flare/edit")
