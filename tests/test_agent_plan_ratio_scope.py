@@ -190,15 +190,58 @@ def test_whole_line_card_label_portrait_overrides_model(sid, text):
     assert (out["width"], out["height"]) == (OUTPUTS[sid].get("ratio_pixels") or AGENT_PLAN_RATIO_PIXELS)["3:4"]
 
 
+_IN_SENTENCE = "做一张 3:4 竖版的图"
+
+
 @pytest.mark.parametrize("sid", GENERIC)
-def test_ratio_inside_a_sentence_does_not_override_the_model(sid):
+def test_ratio_inside_a_sentence_is_not_a_first_card_label(sid):
+    """Not a card label. A one-image USER_RATIOS row still uses the number the user wrote."""
     out = apply_generate(
         {"skill": sid, "prompt": "frame", "ratio": "9:16"},
-        sid, user_text="做一张 3:4 竖版的图",
+        sid, user_text=_IN_SENTENCE,
     )
-    assert (out["width"], out["height"], out["ratio"]) == (
-        (OUTPUTS[sid].get("ratio_pixels") or AGENT_PLAN_RATIO_PIXELS)["9:16"] + ("9:16",)
+    single = sid in USER_RATIOS and int(OUTPUTS[sid].get("images") or 0) == 1
+    if single:
+        assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
+    else:
+        assert (out["width"], out["height"], out["ratio"]) == (
+            (OUTPUTS[sid].get("ratio_pixels") or AGENT_PLAN_RATIO_PIXELS)["9:16"] + ("9:16",)
+        )
+
+
+@pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
+def test_u4b_single_image_forces_a_ratio_next_to_a_direction_word(sid):
+    assert int(OUTPUTS[sid]["images"]) == 1
+    out = apply_generate(
+        {"skill": sid, "prompt": "one", "ratio": "9:16"},
+        sid, user_text=_IN_SENTENCE,
     )
+    assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
+
+
+def test_u4b_multi_frame_sentence_keeps_the_model_ratio(monkeypatch):
+    sid = "style-transfer"
+    outputs = dict(OUTPUTS)
+    row = dict(outputs[sid])
+    row["images"] = 4
+    outputs[sid] = row
+    monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
+    out = apply_generate(
+        {"skill": sid, "prompt": "boards", "ratio": "9:16"},
+        sid, user_text=_IN_SENTENCE,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (1152, 2048, "9:16")
+
+
+def test_u4b_quote_of_three_is_not_single_even_when_the_row_says_one():
+    """Row images=1 and a confirmed quote of 3 images: the quote is the round."""
+    sid = "style-transfer"
+    assert int(OUTPUTS[sid]["images"]) == 1
+    out = apply_generate(
+        {"skill": sid, "prompt": "boards", "ratio": "9:16"},
+        sid, user_text=_IN_SENTENCE, confirmed_images=3,
+    )
+    assert (out["width"], out["height"], out["ratio"]) == (1152, 2048, "9:16")
 
 
 @pytest.mark.parametrize("sid", GENERIC)

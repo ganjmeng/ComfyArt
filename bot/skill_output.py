@@ -1159,22 +1159,6 @@ def _user_ratio_hint(sid: str, user_text: object) -> tuple[str | None, bool]:
     return picked, frame_only
 
 
-def _bare_ratio_sits_with_a_direction_word(user_text: object, ratio: str) -> bool:
-    """A number written next to 横版/竖版/方图 inside a sentence is not a label.
-
-    That phrase stays a description. It is not the single-image force.
-    """
-    text = own_user_text(user_text)
-    for match in _RATIO_RE.finditer(text):
-        got = f"{int(match.group(1))}:{int(match.group(2))}"
-        if got != ratio or _ratio_is_label(text, match.start(), match.end()):
-            continue
-        left, right = _clause_bounds(text, match.start(), match.end())
-        if re.search(r"横版|竖版|方图|正方形", text[left:right]):
-            return True
-    return False
-
-
 def follows_ref(name: object) -> bool:
     sid = resolve(name)
     return bool(sid) and sid in FOLLOW_REF_SIZES
@@ -1367,8 +1351,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         # text are already gone from own_user_text, so they never become `named`.
         if (named and not enforce and not frame_only and sid in USER_RATIOS
                 and (OUTPUTS.get(sid) or {}).get("agent_plan")
-                and _round_is_single(sid, confirmed_images)
-                and not _bare_ratio_sits_with_a_direction_word(user_text, named)):
+                and _round_is_single(sid, confirmed_images)):
             enforce = True
         if enforce and named:
             picked = named
