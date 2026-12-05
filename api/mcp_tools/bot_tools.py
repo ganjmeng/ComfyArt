@@ -81,6 +81,12 @@ async def ask_user(args: dict) -> dict:
         # #1067: same card rules on every provider path (allow_other, no preselect / （推荐）).
         from ...bot.skill_output import output_of, strip_ask_preselect
         if (output_of(skill) or {}).get("ask_allow_other"):
+            # preselect is removed and allow_other forced by the strip below.
+            # Reject choice questions and prompt-embedded option lists first.
+            questions = args.get("questions") if isinstance(args, dict) else None
+            if isinstance(questions, list):
+                for index, question in enumerate(questions):
+                    bot_asks.reject_optionless_choice(question, index)
             args = strip_ask_preselect(args, skill)
     try:
         spec = bot_asks.validate_spec(args)
@@ -199,9 +205,21 @@ PLAN_SCHEMA = {
 ASK_USER_SCHEMA = {
     "type": "object",
     "properties": {
-        "prompt": {"type": "string"},
+        "prompt": {
+            "type": "string",
+            "description": (
+                "Legacy single question. Required together with options when "
+                "questions is omitted. Pass a non-empty questions[] or both "
+                "prompt and options."
+            ),
+        },
         "options": {
             "type": "array",
+            "description": (
+                "Legacy single-question choices (2 to 12). Required together "
+                "with prompt when questions is omitted. Pass a non-empty "
+                "questions[] or both prompt and options."
+            ),
             "items": {
                 "type": "object",
                 "properties": {
@@ -230,13 +248,30 @@ ASK_USER_SCHEMA = {
         "page_count": {"type": "integer"},
         "questions": {
             "type": "array",
+            "description": (
+                "One card of text, single-select, and multi-select questions. "
+                "Required unless both prompt and options are set. Pass a "
+                "non-empty questions[] or both prompt and options."
+            ),
             "items": {
                 "type": "object",
                 "properties": {
                     "id": {"type": "string"},
-                    "prompt": {"type": "string"},
+                    "prompt": {
+                        "type": "string",
+                        "description": (
+                            "Question text. Do not embed the choice list here "
+                            "(lines like A. / A) / 1. / 2.). Pass those as options."
+                        ),
+                    },
                     "options": {
                         "type": "array",
+                        "description": (
+                            "Choice question: 2 to 12 items. Required when "
+                            "multi_select, min_selections, max_selections, or "
+                            "preselect is set. A text question sets placeholder "
+                            "and may omit options."
+                        ),
                         "items": {
                 "type": "object",
                 "properties": {
@@ -251,22 +286,53 @@ ASK_USER_SCHEMA = {
                 "additionalProperties": False,
             },
                     },
-                    "min_selections": {"type": "integer"},
-                    "max_selections": {"type": "integer"},
+                    "min_selections": {
+                        "type": "integer",
+                        "description": "Above 0 this is a choice question and options must have 2 to 12 items.",
+                    },
+                    "max_selections": {
+                        "type": "integer",
+                        "description": "Above 0 this is a choice question and options must have 2 to 12 items.",
+                    },
                     "multi_select": {"type": "boolean",
-                                     "description": "true when the user may pick several options; the card then allows all of them."},
+                                     "description": "true when the user may pick several options; the card then allows all of them. Setting this makes a choice question and requires options (2 to 12)."},
                     "allow_other": {"type": "boolean"},
                     "defaults": {
                         "type": "array",
                         "items": {"type": "string"},
                     },
                     "page": {"type": "integer"},
-                    "placeholder": {"type": "string"},
+                    "placeholder": {
+                        "type": "string",
+                        "description": (
+                            "Text question: set placeholder and allow_other, and "
+                            "omit options so the card is a free-text field."
+                        ),
+                    },
                     "preselect": {"type": "boolean",
-                                  "description": "false keeps the recommended badge but selects nothing."},
+                                  "description": "false keeps the recommended badge but selects nothing. Setting preselect makes a choice question and requires options (2 to 12)."},
                 },
                 "required": ["id", "prompt"],
                 "additionalProperties": False,
+                "anyOf": [
+                    {
+                        "description": (
+                            "Text question. Set placeholder and omit options. "
+                            "Do not set multi_select or preselect."
+                        ),
+                        "required": ["id", "prompt", "placeholder"],
+                        "properties": {"options": {"maxItems": 0}},
+                    },
+                    {
+                        "description": (
+                            "Choice question. Pass options with 2 to 12 items. "
+                            "Use this when multi_select, min_selections, "
+                            "max_selections, or preselect is set."
+                        ),
+                        "required": ["id", "prompt", "options"],
+                        "properties": {"options": {"minItems": 2, "maxItems": 12}},
+                    },
+                ],
             },
         },
     },
