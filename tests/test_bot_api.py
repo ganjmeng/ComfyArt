@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
 from aiohttp import web
 from conftest import SENT, wait_bot_done, write_settings
 
-from ComfyArt.api import bot_asks, chat_store
-from ComfyArt.api.bot import reap_stale_messages
+from ComfyArt.api import bot_asks, chat_store, providers
+from ComfyArt.api.bot import EXTERNAL_NEEDS_MCP, reap_stale_messages
 from ComfyArt.api.bot_turns import ACTIVE_TURNS
+from ComfyArt.api.run_store_sqlite import SqliteRunStore
 from ComfyArt.bot.providers import BotEvent
 
 
@@ -31,6 +33,37 @@ async def test_bot_works_without_mcp_but_external_send_needs_it(bot_client, fake
     assert (await bot_client.get("/comfyart/bot/chats?project=p")).status == 200
     chat = (await (await bot_client.post("/comfyart/bot/chats", json={"project": "p", "provider": "fake-test"})).json())["chat"]
     assert (await bot_client.post(f"/comfyart/bot/chats/{chat['id']}/send", json={"text": "hi"})).status == 403
+
+
+@pytest.mark.parametrize("provider_id", ["hermes", "deepseek-harness"])
+async def test_managed_continue_needs_mcp_before_acquiring_a_lease(bot_client, monkeypatch, provider_id):
+    chat_id = (await _chat(bot_client, provider_id))["id"]
+    store = SqliteRunStore()
+    monkeypatch.setattr(providers, "ensure_run_store", lambda: store)
+    run_id = "run-acp-paused"
+    store.create_run(run_id=run_id, chat_id=chat_id, message_id="previous", mode="interactive", goal="Generate an image")
+    assert store.acquire_lease(run_id, "fixture", 60)
+    assert store.save_checkpoint(run_id, "fixture", status="paused", step=0, state={})
+    store.release_lease(run_id, "fixture")
+    paused = store.get_run(run_id)
+    lease_requests = []
+
+    def reject_lease(*args):
+        lease_requests.append(args)
+        return False
+
+    monkeypatch.setattr(store, "acquire_lease", reject_lease)
+    write_settings(**{"enable-mcp": False, "enable-bot": True})
+    send = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/send", json={"text": "Generate an image"})
+    continued = await bot_client.post(f"/comfyart/bot/runs/{run_id}/continue", json={"lang": "en"})
+    for response in (send, continued):
+        assert response.status == 403
+        assert (await response.json())["error"] == EXTERNAL_NEEDS_MCP
+    assert not lease_requests
+    assert store.get_run(run_id) == paused
+    assert chat_id not in ACTIVE_TURNS
+    assert chat_store.list_messages(chat_id) == []
+    assert not any(event == "comfyart-bot" and row.get("event") == "turn_start" for event, row in SENT)
 
 
 async def test_create_requires_project_and_known_provider(bot_client, fake_provider):

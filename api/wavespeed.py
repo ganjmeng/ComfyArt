@@ -2028,7 +2028,16 @@ async def _prepare(session: aiohttp.ClientSession, model: str, inputs: dict) -> 
     return inputs
 
 
+def _approved_image_model_error() -> WaveSpeedError:
+    return WaveSpeedError("The approved image model changed or is unavailable.", 409,
+                          kind="approved_model_changed", charged=0.0)
+
+
 async def submit(inputs: dict) -> str:
+    approved = inputs.get("approved_model")
+    if approved and (inputs.get("feature") not in ("text_to_image", "image_edit")
+                     or inputs.get("paste") is not None or isinstance(inputs.get("scenes"), list)):
+        raise _approved_image_model_error()
     if inputs.get("feature") == "move_object":
         return await _submit_move(inputs)
     if inputs.get("paste") is not None:
@@ -2044,17 +2053,34 @@ async def submit(inputs: dict) -> str:
         raise WaveSpeedError(err["message"], 400, kind=err["kind"])
     inputs = routed
     feature = feature_of(str(inputs.get("feature") or ""))
-    if inputs.get("custom"):
-        model = custom_model(inputs.get("model"), await catalog())
-        model_choice = None
-    else:
-        model, model_choice = resolve_model_choice(feature, inputs)
+    try:
+        if inputs.get("custom"):
+            model = custom_model(inputs.get("model"), await catalog())
+            model_choice = None
+        else:
+            model, model_choice = resolve_model_choice(feature, inputs)
+    except WaveSpeedError:
+        if approved:
+            raise _approved_image_model_error() from None
+        raise
+    if approved and (feature not in ("text_to_image", "image_edit") or model != approved):
+        raise _approved_image_model_error()
     _check_limits()
-    meta = (await catalog()).get(model)
-    validate_user_ratio(_schema(meta), inputs, model)
-    if meta and needs_voice_sample(model, feature, _schema(meta), inputs):
+    try:
+        meta = (await catalog()).get(model)
+    except WaveSpeedError:
+        if approved:
+            raise _approved_image_model_error() from None
+        raise
+    schema = _schema(meta)
+    if approved:
+        properties = schema.get("properties") if isinstance(schema, dict) else None
+        if not isinstance(properties, dict) or not properties:
+            raise _approved_image_model_error()
+    validate_user_ratio(schema, inputs, model)
+    if meta and needs_voice_sample(model, feature, schema, inputs):
         raise WaveSpeedError(VOICE_SAMPLE_MISSING, 400)
-    lora_payload(_schema(meta).get("properties") or {}, inputs)  # #202: bad URL / unsupported model fails before any quote
+    lora_payload(schema.get("properties") or {}, inputs)  # #202: bad URL / unsupported model fails before any quote
     if feature == "segment" or model == SAM3_MODEL:
         inputs = await seg_prompts(inputs)
     if not inputs.get("confirmed"):
@@ -2084,7 +2110,9 @@ async def submit(inputs: dict) -> str:
         inputs["prompt"] = final
         inputs.pop("ref_hints", None)
     async with aiohttp.ClientSession(headers=_headers()) as session:
-        payload = await build_payload(session, _schema(meta), await _prepare(session, model, inputs), model)
+        payload = await build_payload(session, schema, await _prepare(session, model, inputs), model)
+        if approved and not payload:
+            raise _approved_image_model_error()
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:

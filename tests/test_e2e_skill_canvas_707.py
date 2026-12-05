@@ -16,6 +16,7 @@ import asyncio
 import io
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from aiohttp import web
@@ -173,6 +174,56 @@ async def _boot(page, app_url: str):
     if await page.locator(".ca-modal").count():
         await page.locator(".ca-modal button").nth(-2).click()
     await page.wait_for_function("() => window.__comfyartE2E && window.__comfyartE2E.listed().includes('openai/gpt-image-2.5-flare/text-to-image')")
+
+
+async def test_approved_image_model_stays_fixed_in_the_built_browser(app_url, mock_ws):
+    async with pw.async_playwright() as p:
+        browser = await p.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": 1280, "height": 800})
+            origin = urlsplit(app_url).netloc
+
+            async def local_only(route):
+                if urlsplit(route.request.url).netloc == origin:
+                    await route.continue_()
+                else:
+                    await route.abort()
+
+            await page.route("**/*", local_only)
+            await _boot(page, app_url)
+            await page.evaluate("() => window.__comfyartE2E.setPrefs({ auto: true, enabled: [] })")
+            args = _auto_banner_args()
+            real_requests = []
+            page.on("request", lambda request: real_requests.append(request.post_data_json)
+                    if request.url.endswith("/comfyart/wavespeed/run") else None)
+
+            async def command(approved):
+                return await page.evaluate("async (args) => window.__comfyartE2E.command('generate_image', args)",
+                                           {**args, "approved_model": approved})
+
+            async def server_refusal(route):
+                failure = {"kind": "approved_model_changed", "message": "Mock final routing refusal", "charged_usd": 0}
+                await route.fulfill(status=409, json={"error": failure})
+
+            def assert_refused(result):
+                assert result["ok"]
+                refusal = result["result"]
+                assert refusal["kind"] == "approved_model_changed"
+                assert refusal["submitted"] is refusal["charged"] is False and "possibly_billed" not in refusal
+
+            assert_refused(await command("offline/other-approved-model"))
+            assert real_requests == [] and mock_ws["submits"] == []
+            route_pattern = "**/comfyart/wavespeed/run"
+            await page.route(route_pattern, server_refusal)
+            assert_refused(await command(QWEN))
+            await page.unroute(route_pattern, server_refusal)
+            assert mock_ws["submits"] == []
+            success = await command(QWEN)
+            assert success["ok"] and success["result"]["model"] == QWEN
+            assert [(r["inputs"]["model"], r["inputs"]["approved_model"]) for r in real_requests] == [(QWEN, QWEN)] * 2
+            assert [model for model, _payload in mock_ws["submits"]] == [QWEN]
+        finally:
+            await browser.close()
 
 
 async def test_auto_entry_respects_disabled_qwen_and_does_not_call_upstream(app_url, mock_ws):
