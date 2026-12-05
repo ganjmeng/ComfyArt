@@ -1,0 +1,171 @@
+{
+  "request_method": "GET",
+  "endpoint": "https://api.wavespeed.ai/api/v3/models",
+  "http_status": 200,
+  "observed_at": "2026-12-05T23:45:38.481106+00:00",
+  "source_revision": "0c3fa5f317bfae9ef8007f25610c7de788cc5d68",
+  "raw_public_catalog_sha256": "6d3c648b930ae1f7c68274fab1f208be8115f86f2b40d1150298a3e29a9490f9",
+  "catalog_model_count": 1198,
+  "registered_catalog_checks": [
+    {
+      "model_id": "bytedance/seedance-2.0/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "kwaivgi/kling-v3.0-std/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "google/veo3.1-fast/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "wavespeed-ai/minimax-h3/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "bytedance/seedance-2.5/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "bytedance/seedance-2.0-fast/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "bytedance/seedance-2.0-mini/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "bytedance/seedance-v1-pro-i2v-720p",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "kwaivgi/kling-v4.0/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "kwaivgi/kling-video-o3-std/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "kwaivgi/kling-video-o1/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "kwaivgi/kling-v2.6-std/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "last_image"
+    },
+    {
+      "model_id": "kwaivgi/kling-v2.5-turbo-std/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "last_image"
+    },
+    {
+      "model_id": "google/veo3.1/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "google/veo3/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "last_image"
+    },
+    {
+      "model_id": "google/veo3-fast/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "last_image"
+    },
+    {
+      "model_id": "google/gemini-omni-1.1-flash/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "google/gemini-omni-flash/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "last_image"
+    },
+    {
+      "model_id": "alibaba/wan-3.0/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "alibaba/wan-3.0-prime/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "alibaba/wan-2.6/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "last_image"
+    },
+    {
+      "model_id": "alibaba/wan-2.5/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "last_image"
+    },
+    {
+      "model_id": "vidu/q3/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "last_image"
+    },
+    {
+      "model_id": "vidu/image-to-video-q2-pro",
+      "catalog_present": true,
+      "first_unsupported_field": "last_image"
+    },
+    {
+      "model_id": "vidu/image-to-video-q2-turbo",
+      "catalog_present": true,
+      "first_unsupported_field": "last_image"
+    },
+    {
+      "model_id": "vidu/image-to-video-q1",
+      "catalog_present": false,
+      "first_unsupported_field": "first frame"
+    },
+    {
+      "model_id": "minimax/hailuo-02/i2v-standard",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    },
+    {
+      "model_id": "minimax/hailuo-2.3/i2v-standard",
+      "catalog_present": true,
+      "first_unsupported_field": "last_image"
+    },
+    {
+      "model_id": "minimax/hailuo-2.3/fast",
+      "catalog_present": true,
+      "first_unsupported_field": "last_image"
+    },
+    {
+      "model_id": "lightricks/ltx-2-pro/image-to-video",
+      "catalog_present": true,
+      "first_unsupported_field": "last_image"
+    },
+    {
+      "model_id": "wavespeed-ai/wan-2.2/i2v-480p-lora",
+      "catalog_present": true,
+      "first_unsupported_field": "reference_images"
+    }
+  ],
+  "linked_loop_without_extra_refs_model": "bytedance/seedance-2.0/image-to-video",
+  "linked_loop_with_extra_refs_model": "",
+  "unsupported_kind": "animationOptionUnsupported",
+  "pricing_requests": 0,
+  "generation_submits": 0
+}

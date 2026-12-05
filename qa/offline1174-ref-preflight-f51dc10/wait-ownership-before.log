@@ -1,0 +1,65 @@
+2 tests collected
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+__________ test_private_wait_receipt_only_updates_its_own_turn[True] ___________
+
+bot_client = <aiohttp.test_utils.TestClient object at 0x7f12cc38f470>
+replace_turn = True
+
+    @pytest.mark.parametrize("replace_turn", [False, True])
+    async def test_private_wait_receipt_only_updates_its_own_turn(bot_client, replace_turn):
+        await _open(bot_client)
+        chat = chat_store.create_chat(user="default", project="p", provider="local-llm")
+        chat_id = chat["id"]
+        holder = "shape:test-holder"
+    
+        def start_turn():
+            guard = paid_guard.begin_turn(chat_id, text="Draw one image", provider_text="", lang="en")
+            paid_guard.after_call(chat_id, "generate_image", {"count": 1}, {"ids": [holder]}, True)
+            return guard
+    
+        original = start_turn()
+        current = original
+        initial_summary = original.done[:]
+    
+        async def deliver(*, replace=False):
+            request = _rpc("tools/call", {"name": "wait_generation", "arguments": {
+                "ids": [holder], "_approved_receipt": True,
+            }})
+            pending = asyncio.create_task(bot_client.post(
+                f"/comfyart/mcp?bot_chat={chat_id}", json=request,
+                headers={mcp.INTERNAL_HEADER: mcp.INTERNAL_TOKEN}))
+    
+            def reply(command):
+                nonlocal current
+                assert command["action"] == "wait_generation" and command["args"]["ids"] == [holder]
+                if replace:
+                    paid_guard.end_turn(chat_id)
+                    current = start_turn()
+                return {"ok": True, "client_id": "tab-1", "project": "p", "action": "wait_generation",
+                        "result": {"results": [{"id": holder, "status": "error", "refunded": True}]}}
+    
+            try:
+                await _answer_commands(bot_client, reply)
+                result = (await (await pending).json())["result"]
+                assert not result["isError"]
+                assert json.loads(result["content"][0]["text"])["results"][0]["refunded"] is True
+            finally:
+                if not pending.done():
+                    pending.cancel()
+                    await asyncio.gather(pending, return_exceptions=True)
+    
+        try:
+            await deliver(replace=replace_turn)
+            if replace_turn:
+                assert current is not original
+>               assert current.done == original.done == initial_summary
+E               AssertionError: assert ['Generate im... for results'] == ['Generate image']
+E                 
+E                 Left contains one more item: 'Wait for results'
+E                 Use -v to get more diff
+
+tests/test_mcp.py:152: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_mcp.py::test_private_wait_receipt_only_updates_its_own_turn[True]
+1 failed, 1 passed, 14 deselected in 0.31s

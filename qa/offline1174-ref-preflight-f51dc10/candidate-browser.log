@@ -1,0 +1,16 @@
+1 tests collected
+OPENED http://127.0.0.1:41537/comfyart/?project=40b16d03
+SENT EXACT LOCKED BRIEF
+ANSWERED ONE CARD {'composition': {'selected': ['A']}, 'motion': {'selected': ['A', 'B', 'C'], 'other_text': '同意 4 秒静音循环，不要推镜、不要品牌蓝、不指定字体。'}, 'ratio': {'selected': ['A']}}
+LLM 1 {"status": "answered", "selected": [], "other_text": "", "answers": {"composition": {"selected": ["A"]}, "motion": {"selected": ["A", "B", "C"], "other_text": "同意 4 秒静音循环，不要推镜、不要品牌蓝、不指定字体。"}, "ratio": {"selected": ["A"]}}, "note": "user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still re
+.
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 1 warning in 6.12s
