@@ -984,7 +984,8 @@ def record_image_approval(run, quote, confirmation_id: str) -> None:
     run.confirmed_image_quote = (confirmation_id, quote.image_units)
     run.confirmed_image_rows = [
         {"key": line.key, "raw_key": line.raw_key, "remaining": line.units,
-         "unit_price": None if line.unpriced else line.amount / line.units}
+         "unit_price": None if line.unpriced else line.amount / line.units,
+         "routed_model": line.routed_model}
         for line in quote.lines if line.units > 0 and line.key[0] == "generate_image"
     ]
 
@@ -1193,7 +1194,8 @@ def note_submit_outcome(run, args: dict, text: str, *, model_args: dict | None =
     charge = _submit_charge(text)
     if charge is None:
         data = _payload_of(text) or {}
-        if _generation_submitted(data) or data.get("cancelled"):
+        if (_generation_submitted(data) or data.get("cancelled")
+                or (data.get("kind") == "approved_model_changed" and data.get("charged") is False)):
             row["frames"].pop(fingerprint, None)
         return None
     row["frames"][fingerprint] = charge
@@ -2691,7 +2693,9 @@ class LocalLlmProvider(AgentProvider):
 
     async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None,
                            force_confirm: bool = False):
+        from ..api.mcp_tools.canvas import warm_image_quote_routes
         from .plan_quote import build_quote
+        await warm_image_quote_routes(steps)
         return await build_quote(steps, lang, threshold=self._threshold(),
                                  pricer=self._price_one, models_for=self._models_for, router=self._quote_route,
                                  active_skill=active_skill, force_confirm=force_confirm)

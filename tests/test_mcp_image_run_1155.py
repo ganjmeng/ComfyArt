@@ -8,6 +8,7 @@ import pytest
 from ComfyArt.api.run_store_sqlite import SqliteRunStore
 from ComfyArt.bot.mcp_image_run import McpImageRun
 from ComfyArt.bot.providers import TurnHandle, TurnRequest
+from test_1150_next_extra import RECRAFT, Rig, subset  # noqa: F401
 
 
 IMAGE = {"prompt": "A navy square on a plain background", "ratio": "1:1"}
@@ -26,6 +27,119 @@ def set_pricing(monkeypatch, adapter, get_price):
 
     monkeypatch.setattr(adapter.provider, "_quote_route", lambda _name, args, position=0: ("test/image", args))
     monkeypatch.setattr(adapter.provider, "_price_one", price)
+
+
+@pytest.mark.parametrize("mode", ["cold", "relay_drift"])
+@pytest.mark.asyncio
+async def test_locked_logo_quote_matches_the_browser_route(image_run, monkeypatch, subset, mode):
+    adapter, store = image_run
+    rig = Rig(monkeypatch, subset)
+    prices, asks = [], []
+
+    async def price(model, inputs):
+        prices.append((model, bool(rig.ws.cached_models())))
+        await rig.ws.priced_inputs(model, inputs)
+        return 0.09, "quote", ""
+
+    async def confirm(spec, *_args, **_kwargs):
+        asks.extend(spec["lines"])
+        spec["confirmation_id"] = "logo-start"
+        return "start"
+
+    async def dispatch(args):
+        if mode == "relay_drift":
+            monkeypatch.setitem(rig.ws._catalog, "models", {k: v for k, v in subset.items() if k != RECRAFT})
+        return await rig.canvas._relay("generate_image")(args, approval_checked=True)
+
+    monkeypatch.setattr(adapter.provider, "_price_one", price)
+    monkeypatch.setattr(adapter.provider, "_confirm_plan", confirm)
+    args = {"prompt": "Design a logo for a coffee roaster", "skill": "premium-website", "ratio": "3:2",
+            "approved_model": "untrusted-tool-input"}
+    try:
+        result = await adapter.generate(args, dispatch)
+        flare = "openai/gpt-image-2.6-flare/text-to-image"
+        [row] = adapter.run.confirmed_image_rows
+        [usage] = store.list_usage_events(run_id=adapter.run.run_id)
+        assert row["routed_model"] == flare and row["remaining"] == 0
+        assert prices == [(flare, True), (flare, True)] and rig.fetches == 1
+        assert "Flare" in asks[0]["text"] and "Recraft" not in asks[0]["text"].split("（")[0]
+        if mode == "cold":
+            [command] = rig.submitted
+            assert command["approved_model"] == command["model"] == flare and command["auto_model"] is False
+            assert result["ids"] == ["shape:x"] and usage["status"] == "done"
+        else:
+            assert result["kind"] == "approved_model_changed"
+            assert result["submitted"] is result["charged"] is False and "possibly_billed" not in result
+            assert rig.submitted == [] and usage["status"] == "failed" and usage["amount_usd"] == 0
+            assert adapter.run.quote_submit_charge["logo-start"]["frames"] == {}
+    finally:
+        adapter.close("done")
+
+
+@pytest.mark.parametrize("replacement_price", [0.09, 0.05])
+@pytest.mark.asyncio
+async def test_same_or_lower_price_does_not_authorize_a_replacement_model(image_run, monkeypatch, replacement_price):
+    adapter, store = image_run
+    model = "test/approved"
+
+    async def price(picked, _inputs):
+        return 0.09 if picked == "test/approved" else replacement_price
+
+    async def confirm(spec, *_args, **_kwargs):
+        spec["confirmation_id"] = "original-start"
+        return "start"
+
+    async def dispatch(_args):
+        pytest.fail("A replacement model must not reach dispatch")
+
+    monkeypatch.setattr(adapter.provider, "_quote_route", lambda _name, args, position=0: (model, args))
+    monkeypatch.setattr(adapter.provider, "_price_one", price)
+    monkeypatch.setattr(adapter.provider, "_confirm_plan", confirm)
+    try:
+        assert (await adapter.quote({"steps": [{"tool": "generate_image", "arguments": IMAGE}]}))["start"]
+        model = "test/replacement"
+        result = await adapter.generate(IMAGE, dispatch)
+        assert result["kind"] == "approved_model_changed" and result["submitted"] is result["charged"] is False
+        assert adapter.run.confirmed_image_rows[0]["remaining"] == 1
+        assert store.list_usage_events(run_id=adapter.run.run_id) == []
+    finally:
+        adapter.close("done")
+
+
+@pytest.mark.parametrize("recorded", [False, True])
+@pytest.mark.asyncio
+async def test_old_quote_without_routed_model_needs_start_but_keeps_recorded_receipts(image_run, monkeypatch, recorded):
+    adapter, store = image_run
+    set_pricing(monkeypatch, adapter, lambda: 0.09)
+    sent = []
+
+    async def confirm(spec, *_args, **_kwargs):
+        spec["confirmation_id"] = "legacy-start"
+        return "start"
+
+    async def dispatch(_args):
+        sent.append(True)
+        return {"ids": ["stored-image"], "submitted": True}
+
+    monkeypatch.setattr(adapter.provider, "_confirm_plan", confirm)
+    assert (await adapter.quote({"steps": [{"tool": "generate_image", "arguments": IMAGE}]}))["start"]
+    if recorded:
+        await adapter.generate(IMAGE, dispatch)
+    adapter.run.confirmed_image_rows[0].pop("routed_model")
+    adapter.close("paused")
+
+    resumed = McpImageRun.open(replace(adapter.turn, resume_run_id=adapter.run.run_id),
+                              TurnHandle(), store, "resumed-message")
+    try:
+        result = await resumed.generate(IMAGE, dispatch)
+        if recorded:
+            assert result["replayed"] and result["ids"] == ["stored-image"]
+        else:
+            assert result["kind"] == "approved_model_changed" and result["charged"] is False
+        assert len(sent) == int(recorded)
+        assert len(store.list_usage_events(run_id=resumed.run.run_id)) == int(recorded)
+    finally:
+        resumed.close("done")
 
 
 @pytest.mark.asyncio

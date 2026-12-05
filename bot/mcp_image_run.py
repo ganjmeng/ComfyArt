@@ -8,6 +8,7 @@ import json
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
+from ..api.mcp_tools._context import APPROVED_IMAGE_MODEL
 from . import agent_loop
 from .local_llm import (
     LocalLlmProvider,
@@ -162,8 +163,8 @@ class McpImageRun:
         if self._stopped():
             return self._refuse()
         if (quote is None or not quote.ask or not quote.image_units
-                or any(line.unpriced and line.units > 0 for line in quote.lines)):
-            return _refused("An image price is unavailable. Request a new quote.", "unpriced")
+                or any(line.units > 0 and (line.unpriced or not line.routed_model) for line in quote.lines)):
+            return _refused("An image model or price is unavailable. Request a new quote.", "unpriced")
         keys = [line.key for line in quote.lines if line.units > 0]
         raw_keys = [line.raw_key for line in quote.lines if line.units > 0 and line.raw_key is not None]
         if len(keys) != len(set(keys)) or len(raw_keys) != len(set(raw_keys)):
@@ -187,6 +188,8 @@ class McpImageRun:
         return {"ok": True, "start": True}
 
     async def generate(self, args: dict, dispatch, *, before_admission=None) -> dict:
+        from ..api.mcp_tools.canvas import approved_model_changed
+
         run = self.run
         name = "generate_image"
         # The existing turn cap counts completed admissions. Serialize through the
@@ -213,6 +216,8 @@ class McpImageRun:
                         replay = (_uncertain(self.lang) if previous["status"] == "unknown" else
                                   {"status": "submitted", "submitted": True, "ids": previous.get("ids", [])})
                     return {**replay, "replayed": True}
+                if not row.get("routed_model"):
+                    return approved_model_changed(self.lang)
                 if row["remaining"] < units:
                     return self._refuse()
             if before_admission is not None:
@@ -229,7 +234,10 @@ class McpImageRun:
                     return self._refuse()
                 call_id = _row_call_id(quote_id, row)
 
+            approved_model = row["routed_model"]
             live = await self._price(steps)
+            if live is not None and len(live.lines) == 1 and live.lines[0].routed_model != approved_model:
+                return approved_model_changed(self.lang)
             if (live is None or len(live.lines) != 1 or live.lines[0].unpriced
                     or live.lines[0].units != units or row.get("unit_price") is None
                     or round(live.total, 4) > round(row["unit_price"] * units, 4)):
@@ -257,10 +265,15 @@ class McpImageRun:
                 if self._stopped():
                     result = self._refuse()
                 else:
+                    token = APPROVED_IMAGE_MODEL.set(approved_model)
                     try:
                         result = await dispatch(prepared)
                     except Exception:
                         result = _uncertain(self.lang)
+                    finally:
+                        APPROVED_IMAGE_MODEL.reset(token)
+                if result.get("kind") == "approved_model_changed" and result.get("charged") is False:
+                    result = approved_model_changed(self.lang)
                 if result.get("status") == "unknown":
                     result = {**result, "possibly_billed": True, "fallback_blocked": True}
                 text = json.dumps(result, ensure_ascii=False)
