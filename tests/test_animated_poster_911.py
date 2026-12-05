@@ -155,7 +155,6 @@ def test_one_ask_then_still_only_quote_and_no_hardcoded_copy():
     bans = [s for s in re.split(r"(?<=\.)\s+", instr) if "fixed question stem" in s]
     assert len(bans) == 1
     assert "Q2" in bans[0] and "Q3" in bans[0] and "Q1" not in bans[0]
-    assert "every question carries its own 其它 placeholder" in instr
     assert "q2 is multi-select" in low and "multi_select: true" in low
     assert "motion scope" in low
     assert "q3 is single-select" in low and "aspect ratio" in low
@@ -307,57 +306,55 @@ def test_ask_allow_other_strips_preselect_on_every_question():
     assert spec["questions"][2]["max_selections"] == 1
 
 
-def _require_other_placeholder(questions):
-    """Flow check: every question needs allow_other and its own 其它 placeholder."""
-    missing = [
-        q.get("id") for q in questions
-        if q.get("allow_other") is not True or "其它" not in str(q.get("placeholder") or "")
-    ]
-    if missing:
-        raise ValueError(f"missing allow_other or 其它 placeholder: {missing}")
+def test_server_forces_allow_other_when_one_question_omits_it():
+    """ask_allow_other writes allow_other true on every question of a 3-question card.
 
-
-def _three_question_card(drop_other_on=None):
-    questions = []
-    for qid, prompt, multi in (
-        ("layout", "构图", False),
-        ("motion", "动效", True),
-        ("ratio", "画幅", False),
-    ):
-        q = {
-            "id": qid,
-            "prompt": prompt,
-            "allow_other": True,
-            "placeholder": "其它",
-            "options": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
-        }
-        if multi:
-            q["multi_select"] = True
-        if drop_other_on == qid:
-            q.pop("placeholder")
-            q["allow_other"] = False
-        questions.append(q)
-    return {"questions": questions}
-
-
-def test_three_question_spec_missing_other_fails():
-    """Template rule, and a 3-question spec: one question without 其它 fails the check."""
-    instr = _instructions()
-    assert "every question carries its own 其它 placeholder" in instr
-    assert "allow_other: true on every question" in instr
-    ok = bot_asks.validate_spec(strip_ask_preselect(_three_question_card(), SID))
-    assert len(ok["questions"]) == 3
-    _require_other_placeholder(ok["questions"])
-    broken = bot_asks.validate_spec(
-        strip_ask_preselect(_three_question_card(drop_other_on="motion"), SID)
-    )
-    assert len(broken["questions"]) == 3
-    try:
-        _require_other_placeholder(broken["questions"])
-    except ValueError as exc:
-        assert "motion" in str(exc) and "其它" in str(exc)
-    else:
-        raise AssertionError("a question missing 其它 must fail")
+    One question sets allow_other false and another omits it. The server output
+    still opens 其它 on all three, with nothing preselected and no （推荐）.
+    """
+    raw = {
+        "questions": [
+            {
+                "id": "layout",
+                "prompt": "构图",
+                "allow_other": False,
+                "preselect": "axial",
+                "defaults": ["axial"],
+                "options": [
+                    {"id": "axial", "label": "中轴（推荐）", "recommended": True},
+                    {"id": "offset", "label": "偏移"},
+                ],
+            },
+            {
+                "id": "motion",
+                "prompt": "动效",
+                "multi_select": True,
+                "options": [
+                    {"id": "fog", "label": "暖雾 (Recommended)", "description": "Recommended: drift"},
+                    {"id": "shine", "label": "反光"},
+                ],
+            },
+            {
+                "id": "ratio",
+                "prompt": "画幅",
+                "options": [
+                    {"id": "portrait", "label": "3:4"},
+                    {"id": "square", "label": "方图"},
+                ],
+            },
+        ],
+    }
+    assert raw["questions"][0]["allow_other"] is False
+    assert "allow_other" not in raw["questions"][1]
+    out = strip_ask_preselect(raw, SID)
+    spec = bot_asks.validate_spec(out)
+    assert len(spec["questions"]) == 3
+    blob = json.dumps(spec, ensure_ascii=False)
+    assert "推荐" not in blob and "Recommended" not in blob and "preselect" not in blob
+    for q in spec["questions"]:
+        assert q["allow_other"] is True
+        assert "preselect" not in q
+        assert not q.get("defaults")
 
 
 async def _quote(steps):
