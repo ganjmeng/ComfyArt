@@ -28,3 +28,5 @@ The Mobile App Visual Design case adds a free review of the planned screens and 
 The Studio fixture's self-check posts two different image geometries and downloads them in reverse order. The previous fixed CDN image gave a 1024×1024 file even for a 3:4, 2k request. The check verifies both downloaded sizes independently of the dimensions echoed in JSON.
 
 The storyboard flow in `test_storyboard_flow.py` uses clips whose first and last frames have different colors. It checks the actual provider POST's reference URL against the bytes received by the upload endpoint. Reusing the first clip's last frame in the third scene still produces the fixture's joined video, but the same request assertion catches the wrong reference.
+
+The four-image product packaging browser test compares the quoted model with the model received on the mock server's submit route, matched by prompt. The alternate-route case changes one HTTP path and keeps the payload and mock images the same. Its quote-to-submit assertion detects the changed model even though the four results still reach the canvas.
