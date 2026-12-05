@@ -1,6 +1,6 @@
 import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLParentId, type JsonValue, type TLAssetId, type TLImageAsset, type TLShape, type TLShapeId, type TLVideoAsset } from 'tldraw'
 
-import { ApprovedModelChanged, cancelPrompt, CostDeclined, NeedKeyError, UncertainResultError, mediaMeta, planBypassNow, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, type ImageRef } from './comfy'
+import { ApprovedModelChanged, cancelPrompt, CostDeclined, NeedKeyError, UncertainResultError, WaveSpeedHistoryError, mediaMeta, planBypassNow, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, type ImageRef } from './comfy'
 import { placedFile } from './gifFile'
 import { svgAsset } from './svgFile'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -74,6 +74,7 @@ export function localizeError(msg: string): string {
   return mapUnknownError(msg)
 }
 export const errorText = (e: unknown) => {
+  if (e instanceof WaveSpeedHistoryError) return e.message
   // CostDeclined / NeedKeyError / UncertainResultError already carry localized copy
   if (e && typeof e === 'object' && 'name' in e && ((e as { name?: string }).name === 'CostDeclined' || (e as { name?: string }).name === 'NeedKeyError' || (e as { name?: string }).name === 'UncertainResultError')) {
     return rawText(e)
