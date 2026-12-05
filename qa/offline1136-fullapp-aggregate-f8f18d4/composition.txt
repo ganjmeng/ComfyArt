@@ -1,0 +1,43 @@
+candidate f8f18d4933f54b117b50a3b4d241fa6823967989
+parents fc27691f9b77b51bf95692f580e870a5bc6a7ef8 d146b0dbbbc9ae87cce3e7a3fcc5eeeba3024797 e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e
+tree 9dbd762e1f4c5a231b1e1ee9054ee4a49888afc2
+dist tree 903a1dca03ab075a4023ae22b13d565f5f8ad138
+dist file count 148
+## codex/local-911-ppt-crt-integration
+ 18 files changed, 34 insertions(+), 33 deletions(-)
+M	api/skill_size.py
+M	api/wavespeed.py
+M	bot/agent_loop.py
+M	bot/closing_copy.py
+M	bot/local_llm.py
+M	bot/skill_output.py
+M	src/sizeLockPref.ts
+M	src/skills.ts
+M	tests/js/size_tolerance_911_run.ts
+M	tests/test_994_ratio_audit.py
+M	tests/test_agent_plan_ratio_scope.py
+M	tests/test_closing_copy_1137.py
+M	tests/test_clothing_swap_911.py
+A	tests/test_crt_interface_911.py
+M	tests/test_e2e_skill_sunburst_size_911.py
+A	tests/test_e2e_skills_crt_interface_1135.py
+M	tests/test_multi_angle_974.py
+M	tests/test_portrait_studio_flow.py
+A	tests/test_ppt_visual_911.py
+M	tests/test_product_packaging_flow.py
+M	tests/test_skill_cards_494.py
+M	tests/test_skill_dialog_494.py
+M	tests/test_skill_e2e_994_user_ratio.py
+M	tests/test_skill_output_982.py
+M	tests/test_skill_sunburst_size_tolerance_911.py
+M	tests/test_skills_phase2_636.py
+M	tests/test_template_prompt_978.py
+A	tests/test_tier_cover_crop.py
+M	tests/test_wavespeed.py
+
+Compiled asset checks
+1672 dist/index.html
+dist/assets/ProviderAdmin-CE8DVEGO.js
+dist/assets/ProviderAdmin-CE8DVEGO.js
+dist/assets/i18n-5dm_az_W.js
+dist/assets/i18n-5dm_az_W.js
