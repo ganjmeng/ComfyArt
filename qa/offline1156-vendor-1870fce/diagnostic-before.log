@@ -1,0 +1,18 @@
+Synthetic-only marker diagnostic baseline at 9e15902782113422fd41429b9a419ce42660e721
+E     - Session startup failed ([redacted]); adapter detail retained.
+E     + Session startup failed (offline-test-acp-header-marker); adapter detail retained.
+E     - Session startup failed ([redacted]); adapter detail retained.
+E     + Session startup failed (offline-test-acp-header-marker); adapter detail retained.
+ValueError: Mock transport diagnostic (offline-test-acp-header-marker)
+RuntimeError: Session startup failed (offline-test-acp-header-marker); adapter detail retained.
+E     - Session startup failed ([redacted]); adapter detail retained.
+E     + Session startup failed (offline-test-acp-header-marker); adapter detail retained.
+E     - Session startup failed ([redacted]); adapter detail retained.
+E     + Session startup failed (offline-test-acp-header-marker); adapter detail retained.
+ValueError: Mock transport diagnostic (offline-test-acp-header-marker)
+RuntimeError: Session startup failed (offline-test-acp-header-marker); adapter detail retained.
+FAILED tests/test_acp_mcp_paid_1155.py::test_managed_turn_diagnostics_remove_the_current_header[hermes-return]
+FAILED tests/test_acp_mcp_paid_1155.py::test_managed_turn_diagnostics_remove_the_current_header[hermes-raise]
+FAILED tests/test_acp_mcp_paid_1155.py::test_managed_turn_diagnostics_remove_the_current_header[deepseek-harness-return]
+FAILED tests/test_acp_mcp_paid_1155.py::test_managed_turn_diagnostics_remove_the_current_header[deepseek-harness-raise]
+4 failed, 12 deselected in 0.92s

@@ -1,0 +1,10 @@
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+____________________ test_vendored_kit_files_are_unmodified ____________________
+tests/test_agentkit_vendored.py:21: in test_vendored_kit_files_are_unmodified
+    assert not edited, f"{edited} are unmodified kit copies; customize via a wrapper instead"
+E   AssertionError: ['_acp_provider.py'] are unmodified kit copies; customize via a wrapper instead
+E   assert not ['_acp_provider.py']
+=========================== short test summary info ============================
+FAILED tests/test_agentkit_vendored.py::test_vendored_kit_files_are_unmodified
+1 failed, 1 passed in 0.17s
