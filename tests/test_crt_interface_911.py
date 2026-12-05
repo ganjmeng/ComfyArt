@@ -134,7 +134,7 @@ def test_instructions_are_one_round_zero_preselect_and_one_hero():
     assert "wait for explicit confirmation" in low
     assert "image count follows the confirmed count_table answer: one quote_plan covering that many frames, all at the confirmed ratio, each generate_image with count=1. when count was left open, deliver one image." in low
     assert "a 3-set or a 5-set answer does not become extra quotes or extra images" not in low
-    assert "call generate_image per the confirmed count" in low
+    assert "the server splits that call into one generate_image per confirmed frame" in low
     assert "different composition per frame" in low
     assert "still exactly one quote_plan" in low
     assert "wait_generation" in low
@@ -350,56 +350,80 @@ class _QuoteRun:
 
 
 @pytest.mark.parametrize("asked,delivered", [(1, 1), (3, 3), (5, 5), (8, 5)])
-async def test_confirmed_count_is_one_quote_and_n_frames(asked, delivered):
-    """Quote units match the generate_image calls. 8 is capped at the table max of 5."""
-    from ComfyArt.bot.local_llm import LocalLlmProvider
+async def test_dispatch_splits_crt_generate_into_count_1_calls(asked, delivered):
+    """A fake model emits one generate_image(count=asked). Dispatch quotes and calls N times."""
+    import json as _json
 
-    raw = [{
-        "tool": "generate_image",
-        "arguments": {"skill": SID, "prompt": "crt hero", "ratio": "4:3", "count": asked},
-    }]
-    steps = LocalLlmProvider._prepared_plan_steps(object(), raw, _QuoteTurn(), _QuoteRun())
-    assert len(steps) == 1
-    quoted = steps[0]["arguments"]
-    assert quoted["count"] == delivered
-    assert (quoted["width"], quoted["height"], quoted["ratio"]) == (2048, 1536, "4:3")
-    if asked > 5:
-        assert steps[0]["cap_reply"] == "最多 5 张，本次按 5 张"
-        assert pq.count_cap_reply(SID, asked, "en") == "At most 5 images; this run uses 5."
-    else:
-        assert "cap_reply" not in steps[0]
+    from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
+    from ComfyArt.bot.providers import TurnHandle, TurnRequest
 
-    async def _pricer(_model: str, _params: dict):
+    calls: list[dict] = []
+    notices: list[str] = []
+
+    async def emit(ev):
+        if getattr(ev, "t", "") == "delta" and getattr(ev, "text", ""):
+            notices.append(str(ev.text))
+        if getattr(ev, "t", "") == "tool_use" and getattr(ev, "name", "") == "generate_image":
+            calls.append(dict(getattr(ev, "input", {}) or {}))
+
+    async def mcp(self, session, endpoint, name, args):
+        return _json.dumps({"id": f"job-{len(calls)}", "status": "submitted", "submitted": True}), []
+
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn = TurnRequest(
+        chat_id=f"c-crt-split-{asked}", user_text="crt", lang="zh",
+        mcp_endpoint="http://127.0.0.1/mcp", model="m",
+    )
+    run = provider._paid_run_context(turn, window=270_000, lang="zh", policy=provider._run_policy())
+    run.current_skill = SID
+
+    async def pricer(model, inputs):
         return 0.04
 
-    async def _models(_kind: str):
+    async def models_for(feature):
         return [("openai/gpt-image-2.6-flare/edit", 0.04)]
 
-    q = await pq.build_quote(
-        [{"tool": "generate_image", "arguments": dict(quoted)}],
-        "zh",
-        threshold=100.0,
-        pricer=_pricer,
-        models_for=_models,
-    )
-    assert q is not None and q.ask is True
-    assert len(q.lines) == 1
-    assert q.lines[0].units == delivered
-    assert len(range(delivered)) == q.lines[0].units
-    assert q.total == round(0.04 * delivered, 4)
+    quotes = []
 
-    frames = [
-        apply_generate(
-            {"skill": SID, "prompt": f"frame {i}", "ratio": "4:3", "count": 1},
-            SID,
-            confirmed_images=delivered,
-        )
-        for i in range(delivered)
-    ]
-    assert len(frames) == q.lines[0].units == delivered
-    for frame in frames:
+    async def quote_steps(steps, lang, active_skill=None):
+        q = await LocalLlmProvider._quote_steps(provider, steps, lang, active_skill=active_skill)
+        quotes.append(q)
+        return q
+
+    async def confirm(spec, turn, handle, **_kw):
+        return "start"
+
+    provider._price_one = pricer
+    provider._models_for = models_for
+    provider._quote_steps = quote_steps
+    provider._confirm_plan = confirm
+    provider._mcp_call_tool = mcp.__get__(provider, LocalLlmProvider)
+
+    tool_calls = [{
+        "id": "t-crt",
+        "function": {
+            "name": "generate_image",
+            "arguments": _json.dumps({
+                "skill": SID, "prompt": "crt hero", "ratio": "4:3", "count": asked,
+            }),
+        },
+    }]
+    await provider._dispatch_tools(
+        tool_calls, session=None, turn=turn, emit=emit, handle=TurnHandle(),
+        messages=[], done=[], lang="zh", skill_cache={},
+        loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+        gate=_PlanGate(turn.chat_id), usage=None, llm_model="m",
+    )
+    assert quotes and quotes[0] is not None
+    assert quotes[0].units == delivered
+    assert len(calls) == quotes[0].units == delivered
+    for frame in calls:
         assert frame["count"] == 1
         assert (frame["width"], frame["height"], frame["ratio"]) == (2048, 1536, "4:3")
+    if asked > 5:
+        assert "最多 5 张，本次按 5 张" in notices
+    else:
+        assert "最多 5 张" not in "".join(notices)
 
 
 def test_other_skill_keeps_the_global_unit_cap():

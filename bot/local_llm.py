@@ -2539,10 +2539,13 @@ class LocalLlmProvider(AgentProvider):
                 it["refuse"] = refuse
         # #994: explicit unsupported user ratio is an ordinary visible tool
         # refusal BEFORE any budget quote/approval, never a silently typed call.
-        from .skill_output import RATIO_REFUSAL_994
+        from .skill_output import RATIO_REFUSAL_994, expand_crt_generate_calls
         for it in parsed:
             if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
+        # #1135: one model generate_image(count=N) for crt-interface becomes N
+        # calls of count=1, capped at the COUNT_TABLE maximum, before the quote.
+        parsed = expand_crt_generate_calls(parsed, lang)
         quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
         paid = [it for it in parsed if it["name"] in PAID_TOOLS and not it.get("refuse") and not it.get("skip")]
         chunks: list[Optional[list]] = [None] * len(parsed)
@@ -2593,6 +2596,10 @@ class LocalLlmProvider(AgentProvider):
         if covered:
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
+            for it in parsed:
+                if isinstance(it, dict) and it.get("cap_reply"):
+                    await emit(BotEvent(t="delta", text=str(it["cap_reply"])))
+                    break
             if quote_item is not None:
                 steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, loop.get("run"))
                 # Ordinary reply text before the quote card. Not an option on the card.

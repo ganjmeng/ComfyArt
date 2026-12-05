@@ -1856,6 +1856,53 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
     return hint
 
 
+def expand_crt_generate_calls(items: list, lang: str = "zh") -> list:
+    """Split one crt-interface generate_image(count=N) into N calls of count=1.
+
+    N is the model's count, capped at the COUNT_TABLE maximum. A count above
+    that maximum is still only that many calls, and the first call carries the
+    plain reply that says so. Other skills are unchanged.
+    """
+    from .plan_quote import count_cap_reply, _CRT_COUNT_TABLE_CEILING
+    out: list = []
+    for it in items or []:
+        if not isinstance(it, dict) or it.get("name") != "generate_image":
+            out.append(it)
+            continue
+        args = dict(it.get("args") or {})
+        model_args = it.get("model_args") if isinstance(it.get("model_args"), dict) else {}
+        sid = resolve(args.get("skill") or model_args.get("skill") or "")
+        if sid != "crt-interface":
+            out.append(it)
+            continue
+        raw_count = model_args.get("count")
+        if raw_count is None:
+            raw_count = args.get("count") or 1
+        try:
+            asked = max(1, int(raw_count))
+        except (TypeError, ValueError):
+            asked = 1
+        delivered = min(asked, _CRT_COUNT_TABLE_CEILING)
+        reply = count_cap_reply(sid, asked, lang)
+        base_id = str(it.get("id") or "gen")
+        prompt = str(args.get("prompt") or "")
+        for i in range(delivered):
+            frame_args = dict(args)
+            frame_args["skill"] = sid
+            frame_args["count"] = 1
+            if delivered > 1:
+                frame_args["prompt"] = f"{prompt}\nframe {i + 1} of {delivered}"
+            clone = dict(it)
+            clone["args"] = frame_args
+            clone["id"] = base_id if i == 0 else f"{base_id}-f{i + 1}"
+            if reply and i == 0:
+                clone["cap_reply"] = reply
+            else:
+                clone.pop("cap_reply", None)
+            out.append(clone)
+    return out
+
+
 def single_image_skip(tool: str, skill: object, lang: str, generated: int,
                       preset_id: object = "") -> str | None:
     """Canned result for a detour or a second generate on a single-image skill. None = run the tool.
