@@ -1,0 +1,11 @@
+2026-12-05T21:25:41.4894473Z Image: ubuntu-22.04
+2026-12-05T21:25:50.8925885Z HEAD is now at 2cf28cf Merge 81725b684870fd80b7e879f32843a572c1862e77 into 9db927553255a86a232e4efd698da977db7cac9e
+2026-12-05T21:25:50.9022496Z [command]/usr/bin/git log -1 --format=%H
+2026-12-05T21:25:50.9050769Z 2cf28cfe4cfb512c19430753a2b9d3beb38d389a
+2026-12-05T21:26:00.8847938Z   tests/test_svg_826.py::test_isolation_failure_does_not_parse_or_render \
+2026-12-05T21:26:00.8848253Z   tests/test_svg_826.py::test_isolated_path_preview_requires_real_net_and_file_sandbox \
+2026-12-05T21:26:00.8848558Z   tests/test_svg_826.py::test_download_saves_svg_and_png_and_rejects_script \
+2026-12-05T21:26:00.8848853Z   tests/test_svg_826.py::test_thumb_rejects_script_and_download_keeps_safe_failure \
+2026-12-05T21:26:00.8849155Z   tests/test_thumbs.py::test_svg_thumb_is_a_png_and_unreadable_files_are_not_found
+2026-12-05T21:26:00.8922085Z 6.8.0-1073-azure
+2026-12-05T21:26:02.7638905Z 5 passed in 0.96s
