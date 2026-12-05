@@ -2264,14 +2264,15 @@ class LocalLlmProvider(AgentProvider):
             new["_raw_key"] = canon_key(tool, raw_args, "", plan=True, plan_position=position)
             if _tool_base(tool) == "generate_image":
                 try:
-                    from .skill_output import apply_generate
+                    from .skill_output import apply_generate, confirmed_quote_image_count
                     from .ref_orientation import ref_image_bytes
                     _ut = getattr(turn, "user_text", "") or ""
                     prepared = apply_generate(
                         dict(raw_args), getattr(run, "current_skill", "") if run is not None else "",
                         user_text=_ut,
                         ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
-                        current_preset=getattr(run, "current_preset", "") if run is not None else "")
+                        current_preset=getattr(run, "current_preset", "") if run is not None else "",
+                        confirmed_images=confirmed_quote_image_count())
                 except Exception:
                     _log.warning("[ComfyArt/local-llm] quote step prep failed; pricing as written", exc_info=True)
                     prepared = dict(raw_args)
@@ -2454,7 +2455,7 @@ class LocalLlmProvider(AgentProvider):
                 # #707: declared skill pixels, then the shot prompt, before the #706 identity check
                 # so multi-shot calls differ by angle and a repeated placeholder does not look identical.
                 from .shot_plan import bind_generate
-                from .skill_output import apply_generate
+                from .skill_output import apply_generate, confirmed_quote_image_count
                 from .ref_orientation import ref_image_bytes
                 _ut = getattr(turn, "user_text", "") or ""
                 # #905: user_text lets before-after honor a ratio the user named.
@@ -2463,7 +2464,8 @@ class LocalLlmProvider(AgentProvider):
                 # card orientation and for FOLLOW_REF_SIZES skills (clothing-swap).
                 args = apply_generate(args, current_skill, user_text=_ut,
                                       ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
-                                      current_preset=getattr(run, "current_preset", "") if run is not None else "")
+                                      current_preset=getattr(run, "current_preset", "") if run is not None else "",
+                                      confirmed_images=confirmed_quote_image_count())
                 preview, early_refuse = bind_generate(run, args, consume=False)
                 if not early_refuse:
                     args = preview
