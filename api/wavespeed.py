@@ -660,7 +660,10 @@ def resolve_model_choice(feature: str, inputs: dict) -> tuple[str, dict | None]:
         return model, choice
     masked = bool(inputs.get("mask") or inputs.get("mask_image") or inputs.get("region"))
     prompt = str(inputs.get("prompt") or "")
-    choice = choose(feature, prompt, named, load_config(), masked=masked)
+    # #1148: same size-lock rule as the tool path. Schema comes from the warm catalog only.
+    choice = choose(feature, prompt, named, load_config(), masked=masked,
+                    size_lock=size_lock, width=inputs.get("width"), height=inputs.get("height"),
+                    ratio=inputs.get("ratio"), schemas=cached_models() or None)
     # resolve_model validates / applies size_lock; prefer choice model id
     model = resolve_model(feature, choice.get("model"), size_lock=size_lock)
     if model != choice.get("model"):

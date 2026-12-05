@@ -184,6 +184,11 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             except Exception as e:  # catalog down must not block Auto / pin
                 log.warning("WaveSpeed catalog unavailable; skipping exact-size routing: %s", e)
                 catalog = None
+        elif action == "generate_image" and args.get("size_lock"):
+            # #1148: a warm catalog lets Auto skip a row that cannot hit the locked ratio.
+            # No fetch here — a cold cache keeps the unlocked pick (tests stay offline).
+            from ..wavespeed import cached_models
+            catalog = cached_models() or None
         choice = select_model(action, args, catalog=catalog, cfg=load_config())
         if choice and choice.get("block"):
             return choice["block"]
@@ -688,7 +693,7 @@ def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dic
         choice = dict(decision["choice"])
         choice["_exact_args"] = decision["args"]
         return relabel_agent_filled_choice(choice, args, text)
-    return relabel_agent_filled_choice(_auto_table_choice(action, args, cfg), args, text)
+    return relabel_agent_filled_choice(_auto_table_choice(action, args, cfg, schemas=catalog), args, text)
 
 
 def _auto_choice(action: str, args: dict, catalog: dict | None = None, cfg: dict | None = None) -> dict | None:
@@ -799,7 +804,7 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     return model, inputs
 
 
-def _auto_table_choice(action: str, args: dict, cfg: dict | None = None) -> dict | None:
+def _auto_table_choice(action: str, args: dict, cfg: dict | None = None, schemas=None) -> dict | None:
     """#133 Auto table only. Not a public entry — select_model runs pin and exact-size first."""
     feature = tool_feature(action)
     if not feature:
@@ -832,7 +837,10 @@ def _auto_table_choice(action: str, args: dict, cfg: dict | None = None) -> dict
             out["edit_model"] = default
         return out
     masked = action in (load_table()[feature].get("masked") or {}).get("tools", [])
-    return choose(feature, str(args.get("prompt") or ""), named, cfg, masked=masked)
+    # #1148: Output lock (size_lock + exact width/height, or a ratio) is part of the Auto pick.
+    return choose(feature, str(args.get("prompt") or ""), named, cfg, masked=masked,
+                  size_lock=bool(args.get("size_lock")), width=args.get("width"),
+                  height=args.get("height"), ratio=args.get("ratio"), schemas=schemas)
 
 
 def _tool(description: str, properties: dict, required: list[str] = (), **relay) -> dict:
