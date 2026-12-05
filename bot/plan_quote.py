@@ -350,6 +350,7 @@ class Line:
     source: str = SOURCE_QUOTE
     reason: str = ""
     credits: int = 0
+    raw_key: tuple | None = None
 
 
 @dataclass
@@ -467,6 +468,7 @@ def normalize_steps(raw: object) -> list[dict]:
             "tool": tool,
             "model": model,
             "arguments": args,
+            "_raw_key": step.get("_raw_key"),
         })
     return out
 
@@ -774,7 +776,7 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         lines.append(Line(
             text=text, price="", amount=amount_n, approx=approx or unpriced,
             unpriced=unpriced, key=canon_key(step["tool"], step["arguments"], step["model"], plan=True, plan_position=position),
-            units=units, source=source, reason=reason, credits=0,
+            units=units, source=source, reason=reason, credits=0, raw_key=step.get("_raw_key"),
         ))
     total = round(sum(ln.amount for ln in lines), 4)
     # #904: only a billable line with an unknown price (#968 source=unpriced) forces the card.

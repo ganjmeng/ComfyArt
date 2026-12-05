@@ -290,14 +290,16 @@ class RunContext:
     shot_cursor: int = 0
     # The application ask id and billable image units accepted with Start.
     confirmed_image_quote: tuple[str, int] | None = None
+    # Keys and remaining units for each paid image line on that approval.
+    confirmed_image_rows: list[dict] | None = None
+    confirmed_plan_scope: dict | None = None
     # Confirmed-quote id -> generate_image units already dispatched. A new quote id
     # starts at 0. A failed submit still counts; skip and refuse never reach this.
     # #1144: every skill, not only a COUNT_TABLE skill. #1136 (unmerged) reads the
     # same dict; its note_dispatched_generate must not increment a second time.
     count_table_sent: dict = field(default_factory=dict)
     single_image_gens: int = 0
-    # quote id -> {"frames": {fingerprint: "not_charged"|"possibly_billed"}, "last": status}
-    # so a restored run can refuse the failed frame and say whether it was charged.
+    # Quote id or unquoted attempts -> frame outcomes, including pending transfers.
     quote_submit_charge: dict = field(default_factory=dict)
 
     # -- persistence -------------------------------------------------------------
@@ -319,7 +321,9 @@ class RunContext:
                 "selfcheck_nudged": self.selfcheck_nudged, "window": self.window, "lang": self.lang,
                 "single_image_gens": gens, "count_table_sent": sent,
                 "quote_submit_charge": json.loads(json.dumps(charge, default=str)),
-                "confirmed_image_quote": self.confirmed_image_quote}
+                "confirmed_image_quote": self.confirmed_image_quote,
+                "confirmed_image_rows": self.confirmed_image_rows,
+                "confirmed_plan_scope": self.confirmed_plan_scope}
 
     def load_persisted_counters(self, state: Optional[dict]) -> None:
         """Restore quote-attempt counters from a checkpoint. A missing key stays 0.
@@ -342,10 +346,12 @@ class RunContext:
                     continue
         self.count_table_sent = sent
         raw_charge = st.get("quote_submit_charge")
+        self.quote_submit_charge = {}
         if isinstance(raw_charge, dict):
-            self.quote_submit_charge = json.loads(json.dumps(raw_charge, default=str))
-        else:
-            self.quote_submit_charge = {}
+            for key, row in raw_charge.items():
+                if isinstance(row, dict):
+                    frames = row.get("frames")
+                    self.quote_submit_charge[key] = {**row, "frames": dict(frames) if isinstance(frames, dict) else {}}
         self.confirmed_image_quote = None
         if "confirmed_image_quote" in st:
             raw_quote = st["confirmed_image_quote"]
@@ -359,6 +365,14 @@ class RunContext:
             key, units = _quote_from_blocks(st.get("blocks"))
             if key and units:
                 self.confirmed_image_quote = (key, units)
+        self.confirmed_image_rows = None
+        if self.confirmed_image_quote is not None:
+            # An old quote's total cannot identify which lines are still authorized.
+            # Require fresh approval for new calls, while retaining stored paid replays.
+            rows = st.get("confirmed_image_rows")
+            self.confirmed_image_rows = [dict(row) for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+        scope = st.get("confirmed_plan_scope")
+        self.confirmed_plan_scope = scope if isinstance(scope, dict) else None
 
     def checkpoint(self, messages: Optional[list] = None, *, status: str = "running", detail: str = "",
                    stop: Optional[Stop] = None) -> None:
@@ -986,7 +1000,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     gens: dict[str, dict] = {}
     loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "budget_loop": True, "run": ctx,
             "identical": IdenticalCallGuard()}
-    gate = _PlanGate(turn.chat_id)
+    gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
         if resumed is None:
@@ -1271,7 +1285,7 @@ def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
 
 async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
                     call_id: str = "", *,
-                    on_admitted: Callable[[], None] | None = None) -> tuple[str, Optional[str], float]:
+                    on_admitted: Callable[[], str | None] | None = None) -> tuple[str, Optional[str], float]:
     """Decide one paid call. Returns (action, text, price): action 'call' (run it, charge `price`),
     'reuse' (idempotent resume: `text` is the stored result), 'skip' (nothing called, `text` explains)."""
     key = paid_key(ctx, name, args, call_id)
@@ -1308,7 +1322,9 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         # Confirmed: raise the ceiling by exactly this quote, never more (no auto-continue).
         ctx.budget.limits.credits = round(ctx.budget.used.credits + price, 6)
     if on_admitted is not None:
-        on_admitted()
+        refusal = on_admitted()
+        if refusal:
+            return "skip", refusal, 0.0
     ctx.paid[key] = {"status": "pending", "price": price}
     ctx.paid_sent.add(key)
     # The pending marker AND its pending usage event are durable (one transaction) before the paid

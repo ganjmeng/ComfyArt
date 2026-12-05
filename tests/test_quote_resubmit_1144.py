@@ -17,6 +17,7 @@ from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
 from ComfyArt.bot import agent_loop
 from ComfyArt.bot.local_llm import (
     LocalLlmProvider,
+    _PLAN_REFUSE,
     _PlanGate,
     _QUOTE_COUNT_USED,
     _SUBMIT_FAIL_NOT_CHARGED,
@@ -100,11 +101,15 @@ def _body(kind: str, n: int) -> str:
             "ok": False, "kind": "noTaskId", "submitted": False,
             "error": "submit interrupted (ServerDisconnectedError)",
         })
+    if kind == "relay_timeout":
+        return ("[tool error] ValueError: the ComfyArt page did not finish 'generate_image' within 90s; "
+                "it may still complete — check get_canvas before retrying")
     raise AssertionError(kind)
 
 
-async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str], submits: list,
-                    *, quote_id: str = "", quote_count: int = 1, gate=None):
+async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str | BaseException], submits: list,
+                    *, quote_id: str = "", quote_count: int = 1, quote_steps: list[dict] | None = None,
+                    gate=None):
     """One _dispatch_tools batch. ``outcomes`` are consumed only by real provider submits."""
     results: dict[str, str] = {}
 
@@ -128,7 +133,10 @@ async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str],
         assert name == "generate_image", name
         sent += 1
         submits.append(dict(args))
-        return _body(outcomes[sent - 1], sent), []
+        outcome = outcomes[sent - 1]
+        if isinstance(outcome, BaseException):
+            raise outcome
+        return _body(outcome, sent), []
 
     provider._mcp_call_tool = mcp.__get__(provider, LocalLlmProvider)
     tool_calls = [{
@@ -143,13 +151,15 @@ async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str],
         },
     } for call in calls]
     if quote_id:
-        tool_calls.append({"id": quote_id, "function": {
-            "name": "quote_plan",
-            "arguments": json.dumps({"steps": [{
+        if quote_steps is None:
+            quote_steps = [{
                 "text": "Retry the image",
                 "tool": "generate_image",
                 "arguments": {"skill": run.current_skill, "prompt": "single hero", "count": quote_count},
-            }]}),
+            }]
+        tool_calls.append({"id": quote_id, "function": {
+            "name": "quote_plan",
+            "arguments": json.dumps({"steps": quote_steps}),
         }})
     await provider._dispatch_tools(
         tool_calls, session=None, turn=turn, emit=emit, handle=TurnHandle(),
@@ -422,6 +432,154 @@ async def test_replaying_a_paid_call_reuses_its_result_after_the_quote_is_spent(
     assert '"submitted": true' in first[call["id"]] and '"submitted": true' in replay[call["id"]]
     assert run.count_table_sent == {"q-confirmed": 1}
     assert len(submits) == 1
+
+
+async def _approve_two_rows(monkeypatch, turn, run, provider, gate):
+    async def price(model, inputs):
+        return 0.04
+
+    async def confirm(spec, turn, handle, **kwargs):
+        spec["confirmation_id"] = "approved-rows"
+        return "start"
+
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_threshold", lambda: 0)
+    monkeypatch.setattr(provider, "_quote_route", lambda *args: ("test/image-model", {}))
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+    steps = [{"tool": "generate_image", "arguments": {"skill": PPT, "prompt": name, "count": 1}}
+             for name in ("A", "B")]
+    await _dispatch(provider, turn, run, [], [], [], quote_id="model-quote", quote_steps=steps, gate=gate)
+    assert run.confirmed_image_quote == ("approved-rows", 2)
+
+
+async def test_successful_row_cannot_spend_another_rows_approval(monkeypatch):
+    chat = "c-1144-row-allowance"
+    _install(chat, PPT, 2)
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn, run = _run(provider, chat, PPT)
+    gate = _PlanGate(chat)
+    submits: list[dict] = []
+    try:
+        await _approve_two_rows(monkeypatch, turn, run, provider, gate)
+        await _dispatch(provider, turn, run, [{"id": "a", "prompt": "A"}], ["ok"], submits, gate=gate)
+        results = await _dispatch(
+            provider, turn, run, [{"id": "duplicate", "prompt": "A"}, {"id": "b", "prompt": "B"}],
+            ["ok"], submits, gate=gate)
+    finally:
+        ACTIVE_TURNS.pop(chat, None)
+
+    assert results["duplicate"] == _PLAN_REFUSE["zh"]
+    assert [row["prompt"] for row in submits] == ["A", "B"]
+    assert run.count_table_sent == {"approved-rows": 2}
+
+
+@pytest.mark.parametrize("interrupted", [False, True])
+async def test_restored_approval_keeps_rows_and_pending_frames(monkeypatch, interrupted):
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    class Interrupted(BaseException):
+        pass
+
+    chat = "c-1144-restored-rows"
+    _install(chat, PPT, 2)
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn, run = _run(provider, chat, PPT)
+    store = run.store = SqliteRunStore()
+    store.create_run(run_id=run.run_id, chat_id=chat, message_id="", mode=run.mode, goal=run.goal,
+                     owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
+                     state=run.state())
+    assert store.acquire_lease(run.run_id, run.lease_owner, float(run.policy["lease_s"]))
+    gate = _PlanGate(chat)
+    submits: list[dict] = []
+    try:
+        await _approve_two_rows(monkeypatch, turn, run, provider, gate)
+        first = [{"id": "original", "prompt": "A"}]
+        if interrupted:
+            with pytest.raises(Interrupted):
+                await _dispatch(provider, turn, run, first, [Interrupted()], submits, gate=gate)
+        else:
+            await _dispatch(provider, turn, run, first, ["ok"], submits, gate=gate)
+            run.checkpoint()
+        saved = store.get_run(run.run_id)["state"]
+        _, restored = _run(provider, chat, PPT)
+        restored.paid = saved["paid"]
+        restored.load_persisted_counters(saved)
+        assert [row["remaining"] for row in restored.confirmed_image_rows] == [0, 1]
+        restored_gate = _PlanGate(chat, restored.confirmed_plan_scope)
+        replay = await _dispatch(provider, turn, restored, first, [], submits, gate=restored_gate)
+        results = await _dispatch(provider, turn, restored, [
+            {"id": "unquoted", "prompt": "C"},
+            {"id": "new-id", "prompt": "A"},
+            {"id": "approved", "prompt": "B"},
+        ], ["ok"], submits, gate=restored_gate)
+    finally:
+        ACTIVE_TURNS.pop(chat, None)
+
+    assert results["unquoted"] == _PLAN_REFUSE["zh"]
+    if interrupted:
+        assert results["new-id"] == _SUBMIT_FAIL_UNKNOWN["zh"]
+    else:
+        assert '"submitted": true' in replay["original"]
+        assert results["new-id"] == _PLAN_REFUSE["zh"]
+    assert [row["prompt"] for row in submits] == ["A", "B"]
+    assert restored.count_table_sent == {"approved-rows": 2}
+
+
+async def test_legacy_remaining_total_does_not_authorize_a_new_call():
+    chat = "c-1144-legacy-rows"
+    provider = _provider()
+    turn, run = _run(provider, chat, PPT)
+    run.load_persisted_counters({
+        "confirmed_image_quote": ["old-approval", 2],
+        "count_table_sent": {"old-approval": 1},
+    })
+    submits: list[dict] = []
+    result = await _dispatch(provider, turn, run, [{"id": "new-id", "prompt": "unverified"}], [], submits)
+
+    assert result["new-id"] == _PLAN_REFUSE["zh"]
+    assert run.count_table_sent == {"old-approval": 1} and not submits
+
+
+async def test_browser_relay_timeout_remains_pending_and_cannot_repeat(monkeypatch):
+    chat = "c-1144-relay-timeout"
+    _install(chat, PPT, 2)
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn, run = _run(provider, chat, PPT)
+    gate = _PlanGate(chat)
+    submits: list[dict] = []
+    try:
+        await _approve_two_rows(monkeypatch, turn, run, provider, gate)
+        await _dispatch(provider, turn, run, [{"id": "a", "prompt": "A"}], ["relay_timeout"], submits, gate=gate)
+        result = await _dispatch(provider, turn, run, [{"id": "retry", "prompt": "A"}], [], submits, gate=gate)
+    finally:
+        ACTIVE_TURNS.pop(chat, None)
+
+    assert result["retry"] == _SUBMIT_FAIL_UNKNOWN["zh"]
+    assert len(submits) == 1
+
+
+async def test_budget_increase_does_not_authorize_retry_after_unquoted_failure(monkeypatch):
+    chat = "c-1144-over-budget"
+    provider = _provider()
+    turn, run = _run(provider, chat, PPT)
+    submits, approvals = [], []
+    run.budget.limits.credits = 0
+
+    async def price(name, args):
+        return 0.04
+
+    async def confirm(turn, handle, lang, name, amount, left):
+        approvals.append(name)
+        return True
+
+    run.pricer = price
+    monkeypatch.setattr(provider, "_confirm_over_quote", confirm)
+    await _dispatch(provider, turn, run, [{"id": "a", "prompt": "A"}], ["disconnect"], submits)
+    result = await _dispatch(provider, turn, run, [{"id": "retry", "prompt": "A"}], [], submits)
+
+    assert approvals == ["generate_image"]
+    assert result["retry"] == _SUBMIT_FAIL_UNKNOWN["zh"]
+    assert run.confirmed_image_quote is None and len(submits) == 1
 
 
 def test_failed_frame_of_n_is_not_resent_and_attempts_stay_within_n():

@@ -917,6 +917,7 @@ _QUOTE_COUNT_USED = {
 }
 _FRAME_KEYS = ("skill", "prompt", "preset", "ratio", "width", "height", "model", "base", "refs")
 _TIMEOUT_MARKS = ("ConnectionTimeoutError", "ServerTimeoutError", "TimeoutError", "asyncio.TimeoutError")
+_UNQUOTED_ATTEMPTS = "unquoted"
 
 
 def _frame_fingerprint(args: dict | None) -> str:
@@ -991,19 +992,39 @@ def _charge_book(run, key: str) -> dict:
 def _confirmed_submit_failure(run) -> dict | None:
     if run is None:
         return None
-    key, count = confirmed_quote_budget(run)
-    row = (getattr(run, "quote_submit_charge", None) or {}).get(key) if count else None
-    return row if isinstance(row, dict) and row.get("last") else None
+    key, _ = confirmed_quote_budget(run)
+    row = run.quote_submit_charge.get(key or _UNQUOTED_ATTEMPTS) or {}
+    if row.get("last"):
+        return row
+    if "pending" in (row.get("frames") or {}).values():
+        return {**row, "last": "pending"}
+    if run.confirmed_image_rows == []:
+        return {"last": "approval_missing", "single_image": bool(run.single_image_gens)}
+    return None
 
 
 def _fail_sentence(charge: str, lang: str) -> str:
     lk = "zh" if str(lang or "").lower().startswith("zh") else "en"
-    if charge == "possibly_billed":
+    if charge in ("possibly_billed", "pending"):
         return _SUBMIT_FAIL_UNKNOWN[lk]
+    if charge == "approval_missing":
+        return _PLAN_REFUSE[lk]
     return _SUBMIT_FAIL_NOT_CHARGED[lk]
 
 
-def quote_resubmit_block(run, args: dict | None, lang: str) -> str | None:
+def _approved_image_row(run, args: dict, model_args: dict | None, chat_id: str, units: int) -> dict | None:
+    key, raw_key = _quote_call_keys("generate_image", args, model_args, chat_id)
+    for row in run.confirmed_image_rows or []:
+        if (tuple(row.get("key") or ()) == key
+                or (raw_key is not None and tuple(row.get("raw_key") or ()) == raw_key)):
+            remaining = row.get("remaining")
+            if type(remaining) is int and remaining >= units:
+                return row
+    return None
+
+
+def quote_resubmit_block(run, args: dict, lang: str, *, model_args: dict | None = None,
+                         chat_id: str = "", frame_args: dict | None = None) -> str | None:
     """Canned result when this generate_image must not be sent. None = send it.
 
     A confirmed quote authorizes only its count. A failed frame is not sent
@@ -1012,52 +1033,47 @@ def quote_resubmit_block(run, args: dict | None, lang: str) -> str | None:
     if run is None:
         return None
     key, count = confirmed_quote_budget(run)
+    row = run.quote_submit_charge.get(key or _UNQUOTED_ATTEMPTS) or {}
+    frames = row.get("frames") or {}
+    frame_charge = frames.get(_frame_fingerprint(args if frame_args is None else frame_args))
+    if frame_charge:
+        return _fail_sentence(frame_charge, lang)
     if not count:
         return None
-    try:
-        sent = int((getattr(run, "count_table_sent", None) or {}).get(key, 0) or 0)
-    except (TypeError, ValueError):
-        sent = 0
-    row = (getattr(run, "quote_submit_charge", None) or {}).get(key) or {}
-    frames = row.get("frames") if isinstance(row, dict) else {}
-    if not isinstance(frames, dict):
-        frames = {}
-    fp = _frame_fingerprint(args)
-    if fp in frames:
-        return _fail_sentence(str(frames.get(fp) or ""), lang)
     from .plan_quote import units_of
-    if sent + units_of("generate_image", args or {}) > count:
-        last = str(row.get("last") or "") if isinstance(row, dict) else ""
+    units = units_of("generate_image", args)
+    lk = "zh" if str(lang or "").lower().startswith("zh") else "en"
+    if run.count_table_sent.get(key, 0) + units > count:
+        last = row.get("last")
         if last:
             return _fail_sentence(last, lang)
-        lk = "zh" if str(lang or "").lower().startswith("zh") else "en"
         return _QUOTE_COUNT_USED[lk]
+    if run.confirmed_image_rows is not None and _approved_image_row(run, args, model_args, chat_id, units) is None:
+        return _PLAN_REFUSE[lk]
     return None
 
 
-def note_quote_dispatched(run, args: dict) -> None:
-    """Count generate_image units about to be sent, including a failed submit.
-
-    Skip and refuse are decided before this and are not counted. The bucket is
-    ``count_table_sent``, keyed by the confirmed quote id, so a new quote starts
-    at 0. Same field #1136 increments for COUNT_TABLE skills; this one counts
-    every skill, so that call must not also increment.
-    """
-    if run is None:
-        return
+def reserve_image_attempt(run, args: dict, frame_args: dict, model_args: dict | None, chat_id: str,
+                          lang: str) -> str | None:
+    """Reserve the approved units and mark this frame pending before paid_gate saves the attempt."""
+    refusal = quote_resubmit_block(run, args, lang, model_args=model_args, chat_id=chat_id, frame_args=frame_args)
+    if refusal:
+        return refusal
     key, count = confirmed_quote_budget(run)
-    if not count:
-        return
-    bucket = getattr(run, "count_table_sent", None)
-    if not isinstance(bucket, dict):
-        bucket = {}
-        run.count_table_sent = bucket
-    try:
-        n = int(bucket.get(key, 0) or 0)
-    except (TypeError, ValueError):
-        n = 0
     from .plan_quote import units_of
-    bucket[key] = n + units_of("generate_image", args)
+    from .skill_output import is_single
+    if count:
+        units = units_of("generate_image", args)
+        if run.confirmed_image_rows is not None:
+            line = _approved_image_row(run, args, model_args, chat_id, units)
+            line["remaining"] -= units
+        run.count_table_sent[key] = run.count_table_sent.get(key, 0) + units
+    row = _charge_book(run, key or _UNQUOTED_ATTEMPTS)
+    row["frames"][_frame_fingerprint(frame_args)] = "pending"
+    if is_single(args.get("skill"), args.get("preset")):
+        run.single_image_gens += 1
+        row["single_image"] = True
+    return None
 
 
 def _submit_charge(text: str) -> str | None:
@@ -1136,15 +1152,18 @@ def _book_submit_failure(text: str, charge: str, args: dict | None) -> None:
 
 def note_submit_outcome(run, args: dict | None, text: str) -> None:
     """Remember a noTaskId / timeout / 5xx so the next generate_image is not sent again."""
+    if run is None:
+        return
+    key, _ = confirmed_quote_budget(run)
+    row = _charge_book(run, key or _UNQUOTED_ATTEMPTS)
+    fingerprint = _frame_fingerprint(args)
     charge = _submit_charge(text)
-    if run is None or charge is None:
+    if charge is None:
+        data = _payload_of(text) or {}
+        if _generation_submitted(data) or data.get("cancelled"):
+            row["frames"].pop(fingerprint, None)
         return
-    key, count = confirmed_quote_budget(run)
-    if not count:
-        _book_submit_failure(text, charge, args)
-        return
-    row = _charge_book(run, key)
-    row["frames"][_frame_fingerprint(args)] = charge
+    row["frames"][fingerprint] = charge
     row["last"] = charge
     from .skill_output import is_single
     row["single_image"] = is_single((args or {}).get("skill"), (args or {}).get("preset"))
@@ -1816,6 +1835,17 @@ def _raw_keys(steps) -> set:
     return {st["_raw_key"] for st in (steps or []) if isinstance(st, dict) and st.get("_raw_key")}
 
 
+def _quote_call_keys(name: str, args: dict, model_args: dict | None, chat_id: str):
+    # #963: only the placed packaging anchor matches the semantic slot shown on the quote.
+    anchor = ""
+    if chat_id and name == "generate_image":
+        from ..api import product_packaging
+        anchor = product_packaging.anchor_for(chat_id)
+    key = canon_key(name, args, plan=True, anchor=anchor)
+    raw_key = canon_key(name, model_args, plan=True, anchor=anchor) if model_args is not None else None
+    return key, raw_key
+
+
 class _PlanGate:
     """#235: after the user presses 开始, only the quoted calls may run.
 
@@ -1824,11 +1854,15 @@ class _PlanGate:
     item the user can still approve one at a time.
     """
 
-    def __init__(self, chat_id: str = "") -> None:
-        self.strict = False
-        self.keys: set[tuple] = set()
-        self.raw_keys: set[tuple] = set()
+    def __init__(self, chat_id: str = "", scope: dict | None = None) -> None:
+        self.strict = scope is not None
+        saved = scope or {}
+        self.keys = {tuple(key) for key in saved.get("keys", [])}
+        self.raw_keys = {tuple(key) for key in saved.get("raw_keys", [])}
         self.chat_id = chat_id
+
+    def snapshot(self) -> dict:
+        return {"keys": sorted(self.keys), "raw_keys": sorted(self.raw_keys)}
 
     def allow(self, quote, strict: bool, raw_keys=()) -> None:
         self.strict = strict
@@ -1840,18 +1874,8 @@ class _PlanGate:
     def blocks(self, name: str, args: dict, model_args: Optional[dict] = None) -> bool:
         if not self.strict or name not in PAID_TOOLS:
             return False
-        # #963: plan keys compare a packaging anchor slot semantically -- the quote names a
-        # future anchor, the submit names the shape placed by image 1 -- but the submit side
-        # is only canonicalized when it is that placed anchor id. Everything else stays
-        # strict; dedupe (paid_key) keeps the exact key.
-        anchor = ""
-        if self.chat_id and name == "generate_image":
-            from ..api import product_packaging
-            anchor = product_packaging.anchor_for(self.chat_id)
-        if canon_key(name, args, plan=True, anchor=anchor) in self.keys:
-            return False
-        return not (model_args is not None and self.raw_keys
-                    and canon_key(name, model_args, plan=True, anchor=anchor) in self.raw_keys)
+        key, raw_key = _quote_call_keys(name, args, model_args, self.chat_id)
+        return key not in self.keys and raw_key not in self.raw_keys
 
 
 TEST_TIMEOUT_S = 10.0
@@ -2727,15 +2751,13 @@ class LocalLlmProvider(AgentProvider):
             async def ask(n, a, p, left):
                 return await self._confirm_over_quote(turn, handle, lang, n, p, left)
 
-            def reserve_image_attempt():
-                from .skill_output import is_single
-                if is_single(args.get("skill"), args.get("preset")):
-                    run.single_image_gens += 1
-                note_quote_dispatched(run, args)
+            def reserve():
+                return reserve_image_attempt(
+                    run, args, item.get("quote_args", args), item.get("model_args"), turn.chat_id, lang)
 
             action, text, price = await agent_loop.paid_gate(
                 run, name, args, ask, call_id=tc_id or "",
-                on_admitted=reserve_image_attempt if name == "generate_image" else None)
+                on_admitted=reserve if name == "generate_image" else None)
             if action != "call":
                 # #706: a skip with no text (quote / refuse that never said why) must not look like success.
                 shown = text or ""
@@ -2976,11 +2998,17 @@ class LocalLlmProvider(AgentProvider):
             if it["replay"]:
                 await run_mcp(i)
                 continue
+            if quote_item is None and not it.get("refuse") and gate.blocks(
+                    it["name"], it["args"], it.get("model_args")):
+                lk = "zh" if lang == "zh" else "en"
+                chunks[i] = await self._emit_result(
+                    it, _PLAN_REFUSE[lk], emit=emit, done=done, lang=lang, is_error=True)
+                continue
             # #1144: a failed submit already spent this quote. Say so instead of the
             # generic single-image skip, and do not send the call.
-            if (it["name"] == "generate_image" and not it.get("refuse") and quote_item is None
-                    and not gate.blocks(it["name"], it["args"], it.get("model_args"))):
-                block = quote_resubmit_block(run_for_plan, it["args"], lang)
+            if it["name"] == "generate_image" and not it.get("refuse") and quote_item is None:
+                block = quote_resubmit_block(
+                    run_for_plan, it["args"], lang, model_args=it.get("model_args"), chat_id=chat_id)
                 if block:
                     it["skip"] = block
             if it.get("skip"):
@@ -3118,11 +3146,17 @@ class LocalLlmProvider(AgentProvider):
                             approved_images = bool(confirmation_id and image_units > 0)
                             if run is not None and approved_images:
                                 run.confirmed_image_quote = (confirmation_id, image_units)
+                                run.confirmed_image_rows = [
+                                    {"key": line.key, "raw_key": line.raw_key, "remaining": line.units}
+                                    for line in quote.lines if line.units > 0 and line.key[0] == "generate_image"
+                                ]
                             retry_approved = retry_image_quote and approved_images
                             if retry_approved and failed_quote.get("single_image"):
                                 run.single_image_gens = 0
                             if not single or narrowed:  # #418: one OK covers this call only; don't arm the plan gate
                                 gate.allow(quote, True, _raw_keys(rest if narrowed else steps))
+                                if run is not None and confirmation_id:
+                                    run.confirmed_plan_scope = gate.snapshot()
                             decision = "start"
                         else:
                             decision = "cancel"
@@ -3235,7 +3269,8 @@ class LocalLlmProvider(AgentProvider):
                 if failed_quote and not retry_approved:
                     block = _fail_sentence(failed_quote["last"], lang)
                 else:
-                    block = quote_resubmit_block(run_for_plan, quote_args, lang)
+                    block = quote_resubmit_block(
+                        run_for_plan, quote_args, lang, model_args=it.get("model_args"), chat_id=chat_id)
                 if block:
                     chunks[i] = await self._emit_result(it, block, emit=emit, done=done, lang=lang)
                     continue
