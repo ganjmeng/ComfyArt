@@ -225,8 +225,14 @@ TOOL_ARG_REPEAT_MIN_CHARS = 16
 # the 95th is the high end of ordinary tool-argument sizes.
 TOOL_ARG_LIMIT_PERCENTILE = 0.95
 # Below this many recorded sizes the 95th nearest rank is just the maximum,
-# so one overrun would raise the ceiling. The floor covers that gap.
+# so the length trigger stays off. A repeating argument, and a
+# finish_reason=length reply with no tool call, are still cut.
 TOOL_ARG_LIMIT_MIN_SAMPLES = 20
+# Headroom over that percentile. The 95th is already a large legitimate tool
+# call, so twice it leaves room for a card near the top of history. The
+# product is the whole threshold: it is not raised to the 32768 chat cap,
+# which would only stop tokens past that cap.
+TOOL_ARG_LIMIT_MULTIPLIER = 2
 
 
 def repeated_segment(text: str, *, min_chars: int = TOOL_ARG_REPEAT_MIN_CHARS,
@@ -291,16 +297,6 @@ def _tool_arg_token_samples() -> list[int]:
     return samples
 
 
-def tool_arg_limit_floor() -> int:
-    """Smallest tool-argument length that may be cut for size.
-
-    The chat output cap is already the ceiling a normal card is allowed to
-    fill. Cutting below it on an empty or short ledger would drop a long
-    Chinese option list. The number is that cap, not a second constant.
-    """
-    return conversation_max_tokens()
-
-
 def _percentile_nearest_rank(samples: list[int], fraction: float) -> int:
     ordered = sorted(samples)
     rank = math.ceil(fraction * len(ordered)) - 1
@@ -311,18 +307,21 @@ def _percentile_nearest_rank(samples: list[int], fraction: float) -> int:
     return ordered[rank]
 
 
-def tool_arg_stream_limit() -> int:
-    """Tool-argument tokens at which a live stream is cut.
+def tool_arg_stream_limit() -> Optional[int]:
+    """Tool-argument tokens at which a live stream is cut, or None when off.
 
-    With enough recorded sizes this is the high percentile of those sizes,
-    and never below the floor. Fewer samples than that keep the floor, so
-    one overrun cannot become the new ceiling.
+    The limit is the ledger's 95th percentile of parseable tool-argument
+    sizes times ``TOOL_ARG_LIMIT_MULTIPLIER``. Fewer than
+    ``TOOL_ARG_LIMIT_MIN_SAMPLES`` rows, or a non-positive percentile, leave
+    the length trigger off. The chat output cap is not a floor.
     """
-    floor = tool_arg_limit_floor()
     samples = _tool_arg_token_samples()
     if len(samples) < TOOL_ARG_LIMIT_MIN_SAMPLES:
-        return floor
-    return max(floor, _percentile_nearest_rank(samples, TOOL_ARG_LIMIT_PERCENTILE))
+        return None
+    percentile = _percentile_nearest_rank(samples, TOOL_ARG_LIMIT_PERCENTILE)
+    if percentile <= 0:
+        return None
+    return percentile * TOOL_ARG_LIMIT_MULTIPLIER
 
 
 def _as_int(value: Any) -> Optional[int]:

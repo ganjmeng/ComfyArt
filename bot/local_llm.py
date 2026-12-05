@@ -1769,7 +1769,7 @@ class _ToolArgWatch:
     watched too. The same rules apply to every tool name.
     """
 
-    def __init__(self, limit: int) -> None:
+    def __init__(self, limit: Optional[int]) -> None:
         self.limit = limit
         self.s = ""
         self.i = 0
@@ -1834,7 +1834,7 @@ class _ToolArgWatch:
     def _check(self, *, final: bool) -> str:
         if self.cut:
             return self.cut
-        if self.tokens() > self.limit:
+        if self.limit is not None and self.tokens() > self.limit:
             self.cut = "tool_arg_length"
             return self.cut
         if final or self.since >= 32:

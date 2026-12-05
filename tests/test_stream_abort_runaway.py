@@ -12,6 +12,7 @@ import pytest
 from ComfyArt.bot import llm_call_guard as guard
 from ComfyArt.bot.llm_call_guard import (
     TOOL_ARG_LIMIT_MIN_SAMPLES,
+    TOOL_ARG_LIMIT_MULTIPLIER,
     TRUNCATED_TOOL_ARGUMENTS,
     conversation_max_tokens,
     repeated_segment,
@@ -299,15 +300,19 @@ def test_repeated_sentence_is_detected_and_a_chinese_option_list_is_not():
     assert repeated_segment("abcdefghijklmnop" * 8) is True
 
 
-def test_limit_comes_from_the_ledger_percentile_not_the_max_or_a_short_sample(ledger):
-    floor = conversation_max_tokens()
-    assert tool_arg_stream_limit() == floor
-    _seed(ledger, [floor + 9_000] * (TOOL_ARG_LIMIT_MIN_SAMPLES - 1))
-    assert tool_arg_stream_limit() == floor
-    high = floor + 2_000
-    _seed(ledger, [high] * (TOOL_ARG_LIMIT_MIN_SAMPLES - 1) + [floor + 80_000])
-    assert tool_arg_stream_limit() == high
-    assert tool_arg_stream_limit() != floor + 80_000
+def test_limit_is_percentile_times_multiplier_and_off_below_twenty_samples(ledger):
+    assert tool_arg_stream_limit() is None
+    _seed(ledger, [1_000] * (TOOL_ARG_LIMIT_MIN_SAMPLES - 1))
+    assert tool_arg_stream_limit() is None
+    _seed(ledger, [0] * TOOL_ARG_LIMIT_MIN_SAMPLES)
+    assert tool_arg_stream_limit() is None
+    p95 = 1_000
+    _seed(ledger, [p95] * (TOOL_ARG_LIMIT_MIN_SAMPLES - 1) + [80_000])
+    limit = p95 * TOOL_ARG_LIMIT_MULTIPLIER
+    assert tool_arg_stream_limit() == limit
+    assert limit != 80_000 * TOOL_ARG_LIMIT_MULTIPLIER
+    assert limit < 32_768
+    assert limit != conversation_max_tokens()
 
 
 def test_parseable_tool_args_are_sampled_and_a_blob_is_not(ledger):
@@ -380,6 +385,7 @@ async def test_repeating_tool_args_abort_early_and_stay_out_of_history(
     row = guard.calls()[-1]
     assert row["status"] == "known"
     assert 0 < row["completion_tokens"] < 2_000
+    assert row["completion_tokens"] < 32_768
     assert row["completion_tokens"] != 40_960
     assert "tool_arg_tokens" not in row
 
@@ -387,8 +393,8 @@ async def test_repeating_tool_args_abort_early_and_stay_out_of_history(
 async def test_long_chinese_ask_user_is_not_aborted(ledger, store, monkeypatch):
     aborts = []
     argument = json.dumps(_long_card(), ensure_ascii=False)
+    assert tool_arg_stream_limit() is None
     assert count_tokens(argument) > 2_000
-    assert count_tokens(argument) < tool_arg_stream_limit()
     assert repeated_segment(argument) is False
     first = _chunks(_completion("ask_user", argument, usage={"prompt_tokens": 20, "completion_tokens": 30}))
     second = _chunks(_completion(
@@ -407,15 +413,16 @@ async def test_long_chinese_ask_user_is_not_aborted(ledger, store, monkeypatch):
     assert len(session.chat_bodies) == 2
 
 
-async def test_over_threshold_stream_uses_the_ledger_limit(ledger, store, monkeypatch):
-    floor = conversation_max_tokens()
-    high = floor + 2_000
-    _seed(ledger, [high] * (TOOL_ARG_LIMIT_MIN_SAMPLES - 1) + [floor + 80_000])
-    assert tool_arg_stream_limit() == high
+async def test_p95_overrun_aborts_well_below_the_chat_cap(ledger, store, monkeypatch):
+    p95 = 800
+    _seed(ledger, [p95] * (TOOL_ARG_LIMIT_MIN_SAMPLES - 1) + [50_000])
+    limit = p95 * TOOL_ARG_LIMIT_MULTIPLIER
+    assert tool_arg_stream_limit() == limit
+    assert limit < 32_768
 
     aborts = []
-    under_text = _unique_text(floor + 400)
-    assert floor < count_tokens(under_text) < high
+    under_text = _unique_text(limit - 200)
+    assert count_tokens(under_text) < limit
     assert repeated_segment(under_text) is False
     under = _chunks(_completion("ask_user", under_text, usage={
         "prompt_tokens": 10, "completion_tokens": count_tokens(under_text),
@@ -426,15 +433,14 @@ async def test_over_threshold_stream_uses_the_ledger_limit(ledger, store, monkey
     assert aborts == []
     assert under.yielded == len(under.pieces)
     assert under_result.run is not None
-    assert SENTINEL not in _flat_state(store, under_result)
 
     aborts.clear()
-    over_text = _unique_text(high + 150)
-    assert count_tokens(over_text) > high
+    over_text = _unique_text(limit + 80)
+    assert limit < count_tokens(over_text) < 32_768
     assert repeated_segment(over_text) is False
-    blob = over_text + (SENTINEL * 80)
+    blob = over_text + (SENTINEL * 40)
     over = _chunks(_completion("update_plan", blob, usage={
-        "prompt_tokens": 17_584, "completion_tokens": 40_960, "cost": 0.06,
+        "prompt_tokens": 1_200, "completion_tokens": 40_960, "cost": 0.06,
     }))
     session = _Session([over])
     provider = _provider(monkeypatch, session, aborts)
@@ -453,7 +459,8 @@ async def test_over_threshold_stream_uses_the_ledger_limit(ledger, store, monkey
     assert _stored_arguments(store, result) == [TRUNCATED_TOOL_ARGUMENTS]
     row = guard.calls()[-1]
     assert row["status"] == "known"
-    assert high < row["completion_tokens"] < high + 150
+    assert limit < row["completion_tokens"] < limit + 150
+    assert row["completion_tokens"] < 32_768
     assert row["completion_tokens"] != 40_960
 
 
@@ -502,6 +509,7 @@ async def test_length_finish_without_a_tool_call_books_actual_and_skips_history(
     assert row["status"] == "known"
     assert row["prompt_tokens"] == 1_200
     assert row["completion_tokens"] == 5_000
+    assert row["completion_tokens"] < 32_768
     assert row["cost_usd"] == 0.0072
     assert row["cost_source"] == "provider"
     assert row["completion_tokens"] != conversation_max_tokens()
