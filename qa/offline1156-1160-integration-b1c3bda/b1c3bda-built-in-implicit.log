@@ -1,0 +1,2 @@
+{"checkpoint_roundtrip": false, "cards": [2, 1, 1], "mock_submissions": ["Alpha", "Beta", "Gamma", "Delta"], "older_alpha_refused": true}
+{"checkpoint_roundtrip": true, "cards": [2, 1, 1], "mock_submissions": ["Alpha", "Beta", "Gamma", "Delta"], "older_alpha_refused": true}
