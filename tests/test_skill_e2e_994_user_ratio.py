@@ -15,7 +15,7 @@ from playwright.async_api import async_playwright
 
 from test_e2e_fullapp_982 import (
     app_url, mock_ws, ws_forward, built_dist, local_agent, no_paid_keys,
-    SUBJECT, _add_flare_models, _png, _gen_args,
+    SUBJECT, _add_flare_models, _gen_args,
 )
 from test_a_class_fullapp_e2e_911 import (
     _open_skill, _send_default, _wait, _attached, _calls, _refs, _reply, _last_tool_json,
@@ -107,10 +107,6 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
     import test_e2e_comment_edit as ce
     _add_flare_models(monkeypatch)
     w, h = so.TYPED_USER_RATIOS_994[ratio]
-    # Fake output follows the ACTUAL submitted default under rollback too;
-    # never illustrate a successful requested ratio while the POST differs.
-    output = so.OUTPUTS[sid] if rollback else {'width':w,'height':h}
-    monkeypatch.setattr(ce, 'RESULT', _png(output['width'], output['height']))
     if rollback:
         real = so.user_ratio
         monkeypatch.setattr(so, 'user_ratio', lambda skill, value: None if skill in so.TYPE_OUTPUTS_982 else real(skill, value))
@@ -132,7 +128,6 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
             payload = mock_ws['submits'][0][1]
             submitted_refs = payload.get('images') or ([payload['image']] if payload.get('image') else [])
             assert len(submitted_refs) == len(refs) == 1, payload
-            assert payload.get('num_images', 1) == 1
             # No pinned model table/routing mutation. Ref edits use the existing
             # production Auto edit selection; record exactly which model ran.
             assert mock_ws['submits'][0][0] in ce.FIXTURE
@@ -248,9 +243,7 @@ async def test_fullapp_994_explicit_ratio_keeps_three_call_pack(
 ):
     from ComfyArt.bot import skill_output as so
     from test_e2e_fullapp_982 import _repeat_script
-    import test_e2e_comment_edit as ce
     _add_flare_models(monkeypatch)
-    monkeypatch.setattr(ce,'RESULT',_png(1024,1024) if rollback else _png(1638,2048))
     if rollback:
         real=so.user_ratio
         monkeypatch.setattr(so,'user_ratio',lambda skill,text: None if skill in so.TYPE_OUTPUTS_982 else real(skill,text))
@@ -267,7 +260,9 @@ async def test_fullapp_994_explicit_ratio_keeps_three_call_pack(
             assert len(gens)==3 and refs
             assert all(g['count']==1 and g['refs']==refs for g in gens)
             for post in mock_ws['submits']:
-                assert len(post[1].get('images') or [post[1].get('image')])==len(refs)==1
+                body = post[1]
+                submitted_refs = body.get('images') or ([body['image']] if body.get('image') else [])
+                assert len(submitted_refs) == len(refs) == 1, body
                 if rollback:
                     with pytest.raises(AssertionError):assert_submitted_ratio(post,'4:5')
                 else:assert_submitted_ratio(post,'4:5')

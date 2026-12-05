@@ -10,11 +10,13 @@ quote cards and real hover tips). Tracked docs/qa PNGs are not written.
 from __future__ import annotations
 
 import copy
+import io
 import json
 import os
 import re
 from pathlib import Path
 
+import aiohttp
 import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestServer
@@ -24,6 +26,7 @@ from ComfyArt.api import wavespeed
 from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.bot.providers import BotEvent, register_provider
 from conftest import FakeProvider, write_settings
+from mock_wavespeed_images import requested_image, result_png
 from test_wavespeed import MODELS
 
 pw = pytest.importorskip("playwright.async_api")
@@ -62,8 +65,9 @@ async def mock_ws(monkeypatch, fresh_user_dir):
     monkeypatch.delenv("WAVESPEED_API_KEY", raising=False)
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     monkeypatch.delenv("KIE_API_KEY", raising=False)
-    out = _label_png(SHOT / "mock-result.png", 1024, 1024, (32, 96, 64), "MOCK #953 (no paid call)")
-    state = {"submits": [], "uploads": 0, "png": out}
+    state = {"submits": [], "uploads": 0}
+    submitted_tasks = {}
+    upload_placeholder = result_png({"size": "1024*1024"})
     for bucket in (wavespeed._quotes, wavespeed._map_cache, wavespeed._jobs, wavespeed._submits):
         bucket.clear()
     models = list({m["model_id"]: m for m in MODELS + list(FIXTURE.values())}.values())
@@ -84,19 +88,35 @@ async def mock_ws(monkeypatch, fresh_user_dir):
         return web.json_response({"code": 200, "data": {"download_url": str(request.url.with_path(f"/cdn/up{state['uploads']}.png").with_query(None))}})
 
     async def submit(request):
-        state["submits"].append((request.match_info["model"], await request.json()))
-        return web.json_response({"code": 200, "data": {"id": f"task{len(state['submits'])}", "status": "created"}})
+        model, payload = request.match_info["model"], await request.json()
+        state["submits"].append((model, payload))
+        task = f"task{len(state['submits'])}"
+        submitted_tasks[task] = (model, payload)
+        return web.json_response({"code": 200, "data": {
+            "id": task, "status": "created", "requested": requested_image(model, payload),
+        }})
+
+    def submission(task):
+        if task not in submitted_tasks:
+            raise web.HTTPNotFound()
+        return submitted_tasks[task]
 
     async def result(request):
-        data = {"id": request.match_info["id"], "status": "completed",
-                "outputs": [str(request.url.with_path("/cdn/out.png").with_query(None))], "error": ""}
+        task = request.match_info["id"]
+        model, payload = submission(task)
+        data = {"id": task, "status": "completed", "requested": requested_image(model, payload),
+                "outputs": [str(request.url.with_path(f"/cdn/{task}.png"))], "error": ""}
         return web.json_response({"code": 200, "data": data})
 
     async def balance(_request):
         return web.json_response({"code": 200, "data": {"balance": 10}})
 
-    async def cdn(_request):
-        return web.Response(body=state["png"], content_type="image/png")
+    async def uploaded_image(_request):
+        return web.Response(body=upload_placeholder, content_type="image/png")
+
+    async def generated_image(request):
+        _, payload = submission(request.match_info["task"])
+        return web.Response(body=result_png(payload), content_type="image/png")
 
     app.router.add_get("/api/v3/models", models_route)
     app.router.add_get("/api/v3/balance", balance)
@@ -104,10 +124,11 @@ async def mock_ws(monkeypatch, fresh_user_dir):
     app.router.add_post("/api/v3/media/upload/binary", upload)
     app.router.add_get("/api/v3/predictions/{id}/result", result)
     app.router.add_post("/api/v3/{model:.+}", submit)
-    app.router.add_get("/cdn/out.png", cdn)
-    app.router.add_get("/cdn/{name}", cdn)
+    app.router.add_get(r"/cdn/{task:task[0-9]+}.png", generated_image)
+    app.router.add_get(r"/cdn/up{number:[0-9]+}.png", uploaded_image)
     server = TestServer(app)
     await server.start_server()
+    state["url"] = server.make_url("")
     monkeypatch.setenv("WAVESPEED_BASE_URL", str(server.make_url("")))
     monkeypatch.setenv("WAVESPEED_API_KEY", "mock-not-a-real-key")
     monkeypatch.setattr(wavespeed, "POLL_MIN", 0.0)
@@ -129,6 +150,34 @@ async def mock_ws(monkeypatch, fresh_user_dir):
     monkeypatch.setattr(canvas, "load_config", fixture_config)
     yield state
     await server.close()
+
+
+async def test_studio_mock_downloads_each_submitted_geometry(mock_ws):
+    server = mock_ws["url"]
+    cases = (
+        (QEDIT, {"size": "960*720"}, (960, 720), "4:3"),
+        (FLARE, {"aspect_ratio": "3:4", "resolution": "2k"}, (1536, 2048), "3:4"),
+    )
+    async with aiohttp.ClientSession() as session:
+        jobs = []
+        for model, payload, pixels, ratio in cases:
+            async with session.post(server.with_path(f"/api/v3/{model}"), json=payload) as response:
+                response.raise_for_status()
+                job = (await response.json())["data"]
+            jobs.append((job, model, payload, pixels, ratio))
+
+        for job, model, payload, pixels, ratio in reversed(jobs):
+            async with session.get(server.with_path(f"/api/v3/predictions/{job['id']}/result")) as response:
+                response.raise_for_status()
+                result = (await response.json())["data"]
+            async with session.get(result["outputs"][0]) as response:
+                response.raise_for_status()
+                with Image.open(io.BytesIO(await response.read())) as image:
+                    assert image.size == pixels
+            width, height = pixels if "size" in payload else (None, None)
+            expected = {"model": model, "width": width, "height": height, "ratio": ratio, "count": None}
+            assert job["requested"] == result["requested"] == expected
+        assert mock_ws["submits"] == [(model, payload) for model, payload, _, _ in cases]
 
 
 @pytest.fixture
@@ -254,7 +303,6 @@ class ChoiceProvider(FakeProvider):
 async def test_studio_manual_gpt_image_2_is_the_submitted_model(app_url, mock_ws):
     """Full App Studio: Auto off, GPT Image 2 checked → that id is the sole submit."""
     SHOT.mkdir(parents=True, exist_ok=True)
-    mock_ws["png"] = _label_png(SHOT / "studio-mock.png", 1024, 1024, (32, 96, 64), "MOCK #953 studio")
     intended = GPT2
     async with pw.async_playwright() as p:
         browser = await _launch(p)
@@ -309,7 +357,6 @@ async def test_studio_manual_pick_of_the_same_model_after_auto_is_manual(app_url
     user's manual pick (no Auto), in zh and en. Full App mock, $0.
     """
     SHOT.mkdir(parents=True, exist_ok=True)
-    mock_ws["png"] = _label_png(SHOT / f"studio-same-mock-{lang}.png", 1024, 1024, (32, 96, 64), "MOCK #953 same-id")
     estimates: list[dict] = []
     async with pw.async_playwright() as p:
         browser = await _launch(p)
@@ -419,7 +466,6 @@ async def test_studio_auto_estimate_then_reference_does_not_use_a_stale_t2i_reco
     image_edit for a text-to-image id (400). The model and its source must follow the card.
     """
     SHOT.mkdir(parents=True, exist_ok=True)
-    mock_ws["png"] = _label_png(SHOT / "studio-ref-mock.png", 1024, 1024, (32, 96, 64), "MOCK #953 reference")
     ref = SHOT / "upload-subject-953.png"
     _label_png(ref, 768, 768, (120, 64, 32), "MOCK #953 reference input")
     estimates: list[dict] = []
@@ -528,6 +574,23 @@ AGENT_CASES = [("auto", "zh"), ("auto", "en"), ("manual", "zh"), ("manual", "en"
                ("pose-fission", "zh"), ("pose-fission", "en")]
 
 
+async def _visible_text(locator, name):
+    assert await locator.is_visible(), f"missing visible {name}"
+    return (await locator.inner_text()).strip()
+
+
+async def _reject_hidden_text(locator, name, region, screenshot):
+    # Keep the server's data and other DOM surfaces intact while hiding this one element.
+    previous = await locator.evaluate("node => node.style.visibility")
+    await locator.evaluate("node => { node.style.visibility = 'hidden' }")
+    try:
+        with pytest.raises(AssertionError, match=f"missing visible {name}"):
+            await _visible_text(locator, name)
+        await region.screenshot(path=str(screenshot))
+    finally:
+        await locator.evaluate("(node, value) => { node.style.visibility = value }", previous)
+
+
 @pytest.mark.parametrize("case,lang", AGENT_CASES)
 async def test_agent_quote_and_history_agree(app_url, mock_ws, monkeypatch, case, lang):
     """Quote copy, task-history pill, and the submitted model must agree."""
@@ -537,8 +600,6 @@ async def test_agent_quote_and_history_agree(app_url, mock_ws, monkeypatch, case
     SHOT.mkdir(parents=True, exist_ok=True)
     upload = SHOT / "upload-subject.png"
     _label_png(upload, 480, 640, (100, 50, 80), "MOCK #953 uploaded subject")
-    dims = {"auto": (1920, 1080), "pose-fission": (1536, 2048)}.get(case, (1024, 1024))
-    mock_ws["png"] = _label_png(SHOT / "mock-result.png", *dims, (32, 96, 64), "MOCK #953 (no paid call)")
     args, user = CASES[case]
     if isinstance(user, dict):
         user = user[lang]
@@ -603,29 +664,29 @@ async def test_agent_quote_and_history_agree(app_url, mock_ws, monkeypatch, case
         if await quote_max.count() and await quote_max.first.is_visible():
             await quote_max.first.click()
             await page.wait_for_timeout(300)
+        quote = page.get_by_test_id("chat-inline-planquote")
+        line = quote.locator(".ca-keys__row:not(.ca-plan__head) .ca-lib__name")
+        prove_detection = case == "generic-auto" and lang == "en"
+        if prove_detection:
+            await _reject_hidden_text(
+                line, "quote line", quote, SHOT / "generic-auto-en-quote-line-hidden.png",
+            )
+        quote_line = await _visible_text(line, "quote line")
+        model_name = {"auto": "Qwen", "pose-fission": "Nano Banana Pro"}.get(case, "GPT Image 2.6 Flare")
+        assert model_name in quote_line
+        assert ("Auto ·" in quote_line) == (case != "manual")
+        assert "你指定了这个模型" not in quote_line and "you named this model" not in quote_line.lower()
+        assert "text-to-image" not in quote_line
+        if case == "generic-auto":
+            assert "通用生图" in quote_line or "general image" in quote_line
+        elif case == "agent-fill":
+            assert "自动选择" in quote_line or "Auto picked" in quote_line
+        elif case == "pose-fission":
+            assert "pose-fission" in quote_line
+        await quote.screenshot(path=str(SHOT / f"{case}-{lang}-quote-region.png"))
         await page.screenshot(path=str(SHOT / f"{case}-{lang}-quote.png"))
-        quote_text = (await page.locator("[data-testid=chat-inline-planquote]").inner_text()).strip()
-        lines = [x.text for x in fake.quote.lines]
-        blob = quote_text + "\n" + "\n".join(lines)
-        if case == "auto":
-            assert "你指定了这个模型" not in blob and "you named this model" not in blob.lower()
-            assert any("Auto ·" in t for t in lines)
-            assert any("before-after" in t or "Qwen" in t for t in lines)
-        elif case == "manual":
-            assert "你指定了这个模型" not in blob and "you named this model" not in blob.lower()
-            assert all("Auto ·" not in t for t in lines)
-        else:
-            # Auto / agent-filled / skill-pinned: never wording the user's own pick, always Auto copy.
-            assert "你指定了这个模型" not in blob and "you named this model" not in blob.lower()
-            assert any("Auto ·" in t for t in lines)
-            assert "text-to-image" not in blob  # endpoint slug is not a model name
-            if case == "generic-auto":
-                assert "通用生图" in blob or "general image" in blob
-            elif case == "agent-fill":
-                assert "自动选择" in blob or "Auto picked" in blob
-            else:  # pose-fission: the skill pin wording, not a user pick
-                assert "pose-fission" in blob and "Nano Banana Pro" in blob
-        await page.locator(".ca-chat-confirm button").last.click()
+        assert not mock_ws["submits"], "provider POST before quote approval"
+        await quote.get_by_test_id("chat-inline-confirm-ok").click()
         for _ in range(150):
             if fake.results and len(fake.results) > 1:
                 break
@@ -637,36 +698,38 @@ async def test_agent_quote_and_history_agree(app_url, mock_ws, monkeypatch, case
             "() => [...document.querySelectorAll('img.tl-image, .tl-image img')].some(e => e.naturalWidth > 0)"
         )
         await page.wait_for_timeout(400)
-        target = page.get_by_test_id("auto-model-label")
-        if await target.count():
-            maximize = page.locator(".ca-agent .ca-wide-only")
-            if await maximize.count() and await maximize.first.is_visible():
-                await maximize.first.click()
-                await page.wait_for_timeout(300)
-            await target.first.hover()
-            await page.wait_for_timeout(900)
-            await page.screenshot(path=str(SHOT / f"{case}-{lang}-hover.png"))
-            label = (await target.first.inner_text()).strip()
-            tip = page.locator(".ca-tip")
-            tip_text = (await tip.first.inner_text()).strip() if await tip.count() else ""
+        history = page.locator('.ca-process__row[data-kind="image"]')
+        target = history.get_by_test_id("auto-model-label")
+        maximize = page.locator(".ca-agent .ca-wide-only")
+        if await maximize.count() and await maximize.first.is_visible():
+            await maximize.first.click()
+            await page.wait_for_timeout(300)
+        if prove_detection:
+            await _reject_hidden_text(
+                target, "chat history model pill", history, SHOT / "generic-auto-en-history-pill-hidden.png",
+            )
+        label = await _visible_text(target, "chat history model pill")
+        assert model_name in label
+        assert ("Auto ·" in label) == (case != "manual")
+        assert "text-to-image" not in label
+        await history.screenshot(path=str(SHOT / f"{case}-{lang}-history-region.png"))
+        await target.hover()
+        tip = page.get_by_test_id("auto-model-tip")
+        if case == "manual":
+            assert not await tip.is_visible()
+        else:
+            await tip.wait_for()
+            tip_text = await _visible_text(tip, "model hover reason")
+            assert "你指定了这个模型" not in tip_text and "you named this model" not in tip_text.lower()
             if case == "auto":
-                assert "Auto ·" in label
-                assert "你指定了这个模型" not in tip_text and "you named this model" not in tip_text.lower()
                 assert "before-after" in tip_text or "1920" in tip_text or "Qwen" in tip_text
-            elif case == "manual":
-                assert "Auto ·" not in label
-                assert await tip.count() == 0
-            else:
-                # task-history pill + hover reason agree with the quote card (no user-named copy)
-                assert "Auto ·" in label
-                assert "你指定了这个模型" not in tip_text and "you named this model" not in tip_text.lower()
-                assert "text-to-image" not in label
-                if case == "generic-auto":
-                    assert "通用生图" in tip_text or "general image" in tip_text
-                elif case == "agent-fill":
-                    assert "自动选择" in tip_text or "Auto picked" in tip_text
-                else:  # pose-fission
-                    assert "pose-fission" in tip_text and "Nano Banana Pro" in label
+            elif case == "generic-auto":
+                assert "通用生图" in tip_text or "general image" in tip_text
+            elif case == "agent-fill":
+                assert "自动选择" in tip_text or "Auto picked" in tip_text
+            else:  # pose-fission
+                assert "pose-fission" in tip_text
+        await page.screenshot(path=str(SHOT / f"{case}-{lang}-hover.png"))
         assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
         submitted = mock_ws["submits"][0][0]
         if case == "auto":
