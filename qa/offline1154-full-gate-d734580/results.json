@@ -1,0 +1,111 @@
+{
+  "commit": "d734580458747bfc02253facc65b2feb16bedcb3",
+  "main_base": "9db927553255a86a232e4efd698da977db7cac9e",
+  "older_main_control": "84de8f33d891022a4211e735701bfba7602c631c",
+  "full_gate_control": "612eb471a0b6ed18801f08783dbcff827633e775",
+  "gate_exit": 1,
+  "checkout": "complete worktree; sparse checkout disabled",
+  "tsc": "pass",
+  "build": "pass",
+  "node_unit_count": 462,
+  "node_version": "24.22.3",
+  "stages": {
+    "UNIT": {
+      "collected": 6547,
+      "passed": 6441,
+      "failed": 20,
+      "setup_errors": 56,
+      "skipped": 30,
+      "collection_exit": 0,
+      "exit_code": 1,
+      "duration_seconds": 376
+    },
+    "E2E": {
+      "collected": 214,
+      "passed": 198,
+      "failed": 12,
+      "setup_errors": 4,
+      "skipped": 0,
+      "collection_exit": 0,
+      "exit_code": 1,
+      "duration_seconds": 498
+    }
+  },
+  "buckets": {
+    "UNIT.pure": {
+      "passed": 6360,
+      "failed": 8,
+      "setup_errors": 0,
+      "skipped": 20,
+      "deselected": 0,
+      "duration_seconds": 290.64
+    },
+    "UNIT.pw": {
+      "passed": 38,
+      "failed": 12,
+      "setup_errors": 55,
+      "skipped": 10,
+      "deselected": 0,
+      "duration_seconds": 60.63
+    },
+    "UNIT.serial": {
+      "passed": 43,
+      "failed": 0,
+      "setup_errors": 1,
+      "skipped": 0,
+      "deselected": 1,
+      "duration_seconds": 19.94
+    },
+    "E2E.pure": {
+      "passed": 197,
+      "failed": 12,
+      "setup_errors": 4,
+      "skipped": 0,
+      "deselected": 0,
+      "duration_seconds": 489.65
+    },
+    "E2E.serial": {
+      "passed": 1,
+      "failed": 0,
+      "setup_errors": 0,
+      "skipped": 0,
+      "deselected": 44,
+      "duration_seconds": 5.69
+    }
+  },
+  "failure_categories": {
+    "Chromium file:// policy": 71,
+    "English question-card text-range overflow on both commits": 1,
+    "Google Chrome channel unavailable": 1,
+    "Main locale normalized SHA pin mismatch": 1,
+    "Main repeated-call test observed one image call before guard stopped": 1,
+    "Offline media: Yingzao example image did not load": 1,
+    "Offline media: motion template playback unavailable": 4,
+    "Offline media: pinned thumbnail image unavailable": 2,
+    "Offline media: style-transfer cover replaced by placeholder": 4,
+    "SVG renderer isolation / output unavailable": 4,
+    "Shared main multistage brand workflow submitted 4 of 8 expected images": 2
+  },
+  "comparison": {
+    "same_case_and_state_as_1134": 88,
+    "additional_cases_reproduced_on_exact_main": [
+      "tests/test_bot_local_llm.py::TestLoopGuard::test_identical_call_three_times_stops",
+      "tests/test_brand_identity_1019.py::test_agent_planned_stages_each_confirm_and_all_run[agent_loop]",
+      "tests/test_brand_identity_1019.py::test_agent_planned_stages_each_confirm_and_all_run[local_llm]",
+      "tests/test_memory_once_423.py::test_locales_only_add_memory_retrieved_430"
+    ],
+    "other_cases_observed_at_1154_only": 0,
+    "main_controls": {
+      "9db9275": {
+        "passed": 6,
+        "failed": 4
+      },
+      "84de8f33": {
+        "passed": 10,
+        "failed": 0
+      }
+    }
+  },
+  "real_provider_calls": 0,
+  "actual_spend_usd": 0
+}

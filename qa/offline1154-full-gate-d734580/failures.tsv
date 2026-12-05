@@ -1,0 +1,93 @@
+gate_bucket	outcome	node_id	observed_cause	independent_comparison
+UNIT.pure	failed	tests/test_bot_local_llm.py::TestLoopGuard::test_identical_call_three_times_stops	Main repeated-call test observed one image call before guard stopped	reproduced on 9db9275 main; passed on prior 84de8f33 main
+UNIT.pure	failed	tests/test_brand_identity_1019.py::test_agent_planned_stages_each_confirm_and_all_run[agent_loop]	Shared main multistage brand workflow submitted 4 of 8 expected images	reproduced on 9db9275 main; passed on prior 84de8f33 main
+UNIT.pure	failed	tests/test_brand_identity_1019.py::test_agent_planned_stages_each_confirm_and_all_run[local_llm]	Shared main multistage brand workflow submitted 4 of 8 expected images	reproduced on 9db9275 main; passed on prior 84de8f33 main
+UNIT.pure	failed	tests/test_memory_once_423.py::test_locales_only_add_memory_retrieved_430	Main locale normalized SHA pin mismatch	reproduced on 9db9275 main; passed on prior 84de8f33 main
+UNIT.pure	failed	tests/test_svg_826.py::test_download_saves_svg_and_png_and_rejects_script	SVG renderer isolation / output unavailable	same status as #1134 exact full checkout
+UNIT.pure	failed	tests/test_svg_826.py::test_isolated_path_preview_requires_real_net_and_file_sandbox	SVG renderer isolation / output unavailable	same status as #1134 exact full checkout
+UNIT.pure	failed	tests/test_svg_826.py::test_thumb_rejects_script_and_download_keeps_safe_failure	SVG renderer isolation / output unavailable	same status as #1134 exact full checkout
+UNIT.pure	failed	tests/test_thumbs.py::test_svg_thumb_is_a_png_and_unreadable_files_are_not_found	SVG renderer isolation / output unavailable	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[brightness]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[canny]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[color]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[depth]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[lineart]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[mlsd]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[normal]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[pose]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[recolor]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[scribble]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[seg]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[shuffle]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[softedge]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_confirm_on_top_of_popover_and_clickable[tile]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_confirm_layer.py::test_every_structure_mode_has_extract	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	failed	tests/test_credits_shots_397.py::test_credits_ui_no_dollar[en-dark-cloud]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	failed	tests/test_credits_shots_397.py::test_credits_ui_no_dollar[en-dark-settings]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	failed	tests/test_credits_shots_397.py::test_credits_ui_no_dollar[en-light-cloud]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	failed	tests/test_credits_shots_397.py::test_credits_ui_no_dollar[en-light-settings]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	failed	tests/test_credits_shots_397.py::test_credits_ui_no_dollar[zh-dark-cloud]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	failed	tests/test_credits_shots_397.py::test_credits_ui_no_dollar[zh-dark-settings]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	failed	tests/test_credits_shots_397.py::test_credits_ui_no_dollar[zh-light-cloud]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	failed	tests/test_credits_shots_397.py::test_credits_ui_no_dollar[zh-light-settings]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	failed	tests/test_plan_quote_card_235.py::test_plan_card_reuses_confirm_styles[en-dark]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	failed	tests/test_plan_quote_card_235.py::test_plan_card_reuses_confirm_styles[en-light]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	failed	tests/test_plan_quote_card_235.py::test_plan_card_reuses_confirm_styles[zh-dark]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	failed	tests/test_plan_quote_card_235.py::test_plan_card_reuses_confirm_styles[zh-light]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_awaiting_confirm_still_renders[en]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_awaiting_confirm_still_renders[zh]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_buttons[en-budget-2]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_buttons[en-hard_cap-2]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_buttons[en-user_stop:quote_declined-1]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_buttons[zh-budget-2]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_buttons[zh-hard_cap-2]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_buttons[zh-user_stop:quote_declined-1]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_cancelled_continue_only_asks_the_server_to_resume	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_cancelled_is_not_error_styled[dark]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_cancelled_is_not_error_styled[light]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_continue_on_non_done_latest_unchanged	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_contrast_neutral_titles_details_and_danger[dark]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_contrast_neutral_titles_details_and_danger[light]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_details_collapsed_by_default[en]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_details_collapsed_by_default[zh]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_done_only_blocks_leave_empty_dom	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_done_reason_not_rendered_in_sheet	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_hard_cap_title_has_no_step_count[en]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_hard_cap_title_has_no_step_count[zh]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_no_cap_numbers[en]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_no_cap_numbers[zh]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_no_progress_bar_or_meter	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[en-budget]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[en-error:network]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[en-error]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[en-hard_cap]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[en-stuck:self_check_failed]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[en-stuck]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[en-user_stop:quote_declined]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[en-user_stop]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[zh-budget]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[zh-error:network]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[zh-error]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[zh-hard_cap]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[zh-stuck:self_check_failed]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[zh-stuck]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[zh-user_stop:quote_declined]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_non_done_reasons_still_render[zh-user_stop]	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.pw	setup error	tests/test_run_stop_render_393.py::test_zh_has_no_english_labels	Chromium file:// policy	same status as #1134 exact full checkout
+UNIT.serial	setup error	tests/test_svg826_canvas_tip.py::test_three_product_states_are_local_fixtures	Google Chrome channel unavailable	same status as #1134 exact full checkout
+E2E.pure	failed	tests/test_e2e_regression_644.py::test_thumbnail_upgrade_skill_regression[en-dark]	Offline media: pinned thumbnail image unavailable	same status as #1134 exact full checkout
+E2E.pure	failed	tests/test_e2e_regression_644.py::test_thumbnail_upgrade_skill_regression[zh-light]	Offline media: pinned thumbnail image unavailable	same status as #1134 exact full checkout
+E2E.pure	failed	tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[en-dark]	Offline media: style-transfer cover replaced by placeholder	same status as #1134 exact full checkout
+E2E.pure	failed	tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[en-light]	Offline media: style-transfer cover replaced by placeholder	same status as #1134 exact full checkout
+E2E.pure	failed	tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[zh-dark]	Offline media: style-transfer cover replaced by placeholder	same status as #1134 exact full checkout
+E2E.pure	failed	tests/test_e2e_skill_cards_494.py::test_cards_chips_bookmark[zh-light]	Offline media: style-transfer cover replaced by placeholder	same status as #1134 exact full checkout
+E2E.pure	failed	tests/test_e2e_skill_modal_541.py::test_example_stage_contain_no_crop[yingzao-True]	Offline media: Yingzao example image did not load	same status as #1134 exact full checkout
+E2E.pure	setup error	tests/test_e2e_skill_paused_continue_709.py::test_budget_exhausted_plain_reason_primary_continue_keeps_images	Chromium file:// policy	same status as #1134 exact full checkout
+E2E.pure	setup error	tests/test_e2e_skill_paused_continue_709.py::test_hard_cap_unified_title_plain_body_primary_continue	Chromium file:// policy	same status as #1134 exact full checkout
+E2E.pure	setup error	tests/test_e2e_skill_paused_continue_709.py::test_stuck_plain_reason_and_primary_continue_resumes_same_run	Chromium file:// policy	same status as #1134 exact full checkout
+E2E.pure	setup error	tests/test_e2e_skill_paused_continue_709.py::test_stuck_timeout_shows_still_generating_copy_without_continue	Chromium file:// policy	same status as #1134 exact full checkout
+E2E.pure	failed	tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-en-dark]	Offline media: motion template playback unavailable	same status as #1134 exact full checkout
+E2E.pure	failed	tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-en-light]	Offline media: motion template playback unavailable	same status as #1134 exact full checkout
+E2E.pure	failed	tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-zh-dark]	Offline media: motion template playback unavailable	same status as #1134 exact full checkout
+E2E.pure	failed	tests/test_e2e_skillrun_748.py::test_skillrun_748[motion-poster-generator-zh-light]	Offline media: motion template playback unavailable	same status as #1134 exact full checkout
+E2E.pure	failed	tests/test_skill_e2e_940_geometry.py::test_fullapp_940_cross_question_ink_and_native_thumb[en]	English question-card text-range overflow on both commits	same status as #1134 exact full checkout
