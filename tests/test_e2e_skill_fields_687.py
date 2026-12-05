@@ -49,8 +49,8 @@ async def _check(pg, sid, lang):
         await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
         return None
-    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "logo-animation", "cover-design-director", "interior-architectural-visualization"):
-        # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1073 / #1075 / #1078 / #1080 / #1081 / #1084 / #1127 / #1137 plaza default is composer chip + brief (no SkillRunDialog).
+    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "logo-animation", "cover-design-director", "interior-architectural-visualization", "motion-poster-generator"):
+        # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1073 / #1075 / #1078 / #1080 / #1081 / #1084 / #1127 / #1137 / #1125 plaza default is composer chip + brief (no SkillRunDialog).
         from tests.packaging_plaza_e2e import back_to_skills_wall
         chip = pg.get_by_test_id("composer-skill-chip")
         await chip.wait_for(timeout=20000)
@@ -69,6 +69,7 @@ async def _check(pg, sid, lang):
             "cover-design-director": ("封面设计", "Cover Design Director"),
             "logo-animation": ("LOGO动画视频", "Logo Animation Video"),
             "interior-architectural-visualization": ("室内与建筑可视化", "Interior & Architectural Visualization"),
+            "motion-poster-generator": ("动态海报", "Motion Poster"),
             "lifestyle-scene": ('电商生活场景设计师', 'E-commerce Lifestyle Scene Designer'),
             "person-swap": ('电商三图换人', 'E-commerce 3-Image Person Swap'),
             "commerce-strategist": ('电商视觉策略师', 'Commerce Visual Strategist'),
@@ -165,6 +166,11 @@ async def test_old_draft_and_link_keys_open_empty_687(app_url):  # noqa: F811
         await pg.get_by_test_id("skills-wall").wait_for()
         for sid in ("brand-identity-director", "motion-poster-generator"):
             dlg = await _check(pg, sid, "en")
+            if dlg is None:
+                # #1125: motion plaza Try is composer chip + brief. Old query keys must not throw.
+                assert sid == "motion-poster-generator"
+                assert await pg.get_by_test_id("skill-run-dialog").count() == 0
+                continue
             vals = await dlg.evaluate("""d => [...d.querySelectorAll('[data-testid="skill-run-field"]')].map(f =>
                 [f.dataset.key, f.matches('input,textarea') ? f.value : (f.querySelector('img,video') ? 'media' : '')])""")
             assert vals == [[k, ""] for k, *_ in SPEC[sid]], (sid, vals)
@@ -180,22 +186,16 @@ async def test_old_draft_and_link_keys_open_empty_687(app_url):  # noqa: F811
         await browser.close()
 
 
-async def test_motion_validates_only_after_start_click_687(app_url):  # noqa: F811
+async def test_motion_plaza_try_opens_composer_not_dialog_1125(app_url):  # noqa: F811
+    """#1125: plaza Try enters a blank canvas with the skill chip. It does not open SkillRunDialog."""
     async with pw.async_playwright() as p:
         browser, pg = await _page(p, "zh", "light")
         await pg.goto(app_url)
         await pg.get_by_test_id("rail-skills").click()
         await pg.get_by_test_id("skills-wall").wait_for()
         dlg = await _check(pg, "motion-poster-generator", "zh")
-        url0 = pg.url
-        await pg.get_by_test_id("skill-run-go").click(force=True)  # #748 aria-disabled look, still clickable
-        errs = await dlg.get_by_test_id("skill-run-field-error").evaluate_all("es => es.map(e => e.dataset.key)")
-        REQ = [r[0] for r in SPEC["motion-poster-generator"] if r[2]]  # #748 measured keys
-        assert errs == REQ, errs
-        assert pg.url == url0  # nothing started
-        await dlg.locator(f'[data-testid="skill-run-field"][data-key="{[r for r in SPEC["motion-poster-generator"] if r[1] != "image"][0][0]}"]').fill("swap product")
-        errs = await dlg.get_by_test_id("skill-run-field-error").evaluate_all("es => es.map(e => e.dataset.key)")
-        assert errs == [r[0] for r in SPEC["motion-poster-generator"] if r[2] and r[1] == "image"], errs
+        assert dlg is None
+        assert await pg.get_by_test_id("skill-run-dialog").count() == 0
         if SHOTS:
-            await pg.screenshot(path=str(Path(SHOTS) / "skill-fields-motion-after-start-zh-light.png"))
+            await pg.screenshot(path=str(Path(SHOTS) / "skill-fields-motion-plaza-composer-zh-light.png"))
         await browser.close()
