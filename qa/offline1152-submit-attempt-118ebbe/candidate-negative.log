@@ -1,0 +1,41 @@
+1 tests collected
+candidate-duplicate-500 provider attempts 2 app status 502
+F
+=================================== FAILURES ===================================
+_ test_submit_error_kind_reaches_route[500-5000-Internal Error xyz-502-failed] _
+
+ws = {'status': 'completed', 'submit_attempts': [('alibaba/qwen-image-3.0/text-to-image', {'prompt': 'x'}), ('alibaba/qwen-image-3.0/text-to-image', {'prompt': 'x'})], 'submits': [], 'polls': 0, ...}
+bot_client = <aiohttp.test_utils.TestClient object at 0x7fd93ce43080>
+status = 500, code = 5000, message = 'Internal Error xyz', route_status = 502
+kind = 'failed'
+
+    @pytest.mark.parametrize("status,code,message,route_status,kind", [
+        (402, 402, "nope", 402, "insufficientCredit"),
+        (400, 1407, "insufficient_credits", 402, "insufficientCredit"),
+        (403, 403, "Insufficient balance", 402, "insufficientCredit"),
+        (403, 403, "insufficient permissions", 403, "failed"),
+        (400, 1401, "balance must be a number", 400, "failed"),
+        (400, 1401, "credit field is invalid", 400, "failed"),
+        (400, 1200, "The content contains sensitive information.", 400, "moderation"),
+        (429, 429, "Too Many Requests", 429, "rateLimit"),
+        (401, 401, "Unauthorized", 401, "invalidKey"),
+        (500, 5000, "Internal Error xyz", 502, "failed"),
+    ])
+    async def test_submit_error_kind_reaches_route(ws, bot_client, status, code, message, route_status, kind):
+        ws.update(submit_status=status, submit_code=code, submit_message=message)
+        res = await bot_client.post("/comfyart/wavespeed/run", json={
+            "inputs": {"feature": "text_to_image", "prompt": "x"},
+        })
+        assert res.status == route_status and (await res.json())["error"]["kind"] == kind
+>       assert ws["submit_attempts"] == [(T2I, {"prompt": "x"})]
+E       AssertionError: assert [('alibaba/qw...rompt': 'x'})] == [('alibaba/qw...rompt': 'x'})]
+E         
+E         Left contains one more item: ('alibaba/qwen-image-3.0/text-to-image', {'prompt': 'x'})
+E         Use -v to get more diff
+
+tests/test_wavespeed.py:1149: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1665 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+=========================== short test summary info ============================
+FAILED tests/test_wavespeed.py::test_submit_error_kind_reaches_route[500-5000-Internal Error xyz-502-failed]
+1 failed, 9 deselected in 0.28s

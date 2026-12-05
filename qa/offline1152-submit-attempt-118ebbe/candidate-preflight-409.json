@@ -1,0 +1,51 @@
+{
+  "revision": "118ebbec122132624c467a542ceea6b7496ac050",
+  "test_assertion": "passed",
+  "server_received_model_post_attempts": [],
+  "accepted_mock_jobs": [],
+  "mock_uploads_received": 0,
+  "actual_loopback_http_exchange": [
+    {
+      "target": "mock-provider",
+      "method": "POST",
+      "path": "/api/v3/model/price",
+      "json": {
+        "model_id": "bytedance/seedream-v5.0-pro/layer-decomposition",
+        "input": {}
+      },
+      "status": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "model_id": "bytedance/seedream-v5.0-pro/layer-decomposition",
+          "unit_price": 0.75,
+          "price": 0.75,
+          "discounted_price": 0.75,
+          "discount_rate": 1,
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "target": "app",
+      "method": "POST",
+      "path": "/comfyart/wavespeed/run",
+      "json": {
+        "inputs": {
+          "feature": "split_layers",
+          "model": "bytedance/seedream-v5.0-pro/layer-decomposition",
+          "image": "src.png [input]"
+        }
+      },
+      "status": 409,
+      "response": {
+        "error": {
+          "message": "bytedance/seedream-v5.0-pro/layer-decomposition costs about $0.75 per run; confirm to continue",
+          "confirm_usd": 0.75,
+          "model": "bytedance/seedream-v5.0-pro/layer-decomposition"
+        }
+      }
+    }
+  ]
+}

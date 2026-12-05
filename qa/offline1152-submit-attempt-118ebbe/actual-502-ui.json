@@ -1,0 +1,47 @@
+{
+  "revision": "118ebbec122132624c467a542ceea6b7496ac050",
+  "provider_mock_http": [
+    {
+      "path": "/api/v3/openai/gpt-image-2.6-sunburst/edit",
+      "status": 500,
+      "request": {
+        "images": [
+          "http://127.0.0.1:36095/cdn/upload-2.png"
+        ],
+        "aspect_ratio": "1:1",
+        "resolution": "1k",
+        "prompt": "把背景变成夜晚. Keep everything else in the image unchanged."
+      },
+      "response": {
+        "code": 5000,
+        "message": "Controlled local provider failure"
+      }
+    }
+  ],
+  "browser_actual_run_http": {
+    "path": "/api/comfyart/wavespeed/run",
+    "status": 502,
+    "request": {
+      "inputs": {
+        "feature": "image_edit",
+        "image": "comfyart/src.png [input]",
+        "mask": "comfyart/mask-1796508802238.png [input]",
+        "paste": {
+          "x": 65,
+          "y": 65,
+          "w": 384,
+          "h": 384
+        },
+        "prompt": "把背景变成夜晚. Keep everything else in the image unchanged."
+      }
+    },
+    "response": {
+      "error": {
+        "message": "WaveSpeed request failed (500) Controlled local provider failure",
+        "kind": "failed"
+      }
+    }
+  },
+  "browser_visible_message": "任务没能完成，请检查输入后再试。",
+  "canvas_image_count": 1
+}

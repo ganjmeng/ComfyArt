@@ -1,0 +1,31 @@
+{
+  "revision": "dba098212767fd629bf93165e4832c208c7506f2",
+  "original_test": "passed",
+  "accepted_mock_jobs": [],
+  "actual_loopback_http_exchange": [
+    {
+      "method": "POST",
+      "path": "/api/v3/alibaba/qwen-image-3.0/text-to-image",
+      "json": {
+        "prompt": "x"
+      },
+      "status": 500,
+      "response": {
+        "code": 5000,
+        "message": "Internal Error xyz"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/alibaba/qwen-image-3.0/text-to-image",
+      "json": {
+        "prompt": "x"
+      },
+      "status": 500,
+      "response": {
+        "code": 5000,
+        "message": "Internal Error xyz"
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+2 tests collected
+candidate-single-500 provider attempts 1 app status 502
+.candidate-preflight-409 provider attempts 0 app status 409
+.
+2 passed, 9 deselected in 0.22s
