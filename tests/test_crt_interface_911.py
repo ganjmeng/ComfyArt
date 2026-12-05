@@ -298,3 +298,97 @@ async def test_dispatch_quotes_and_sends_at_most_one_hero(monkeypatch, choice):
         assert frame["prompt"] == args["prompt"]
     else:
         assert submits == []
+
+
+async def test_mixed_quote_preserves_each_approved_row_across_restore(monkeypatch):
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+    from ComfyArt.bot.local_llm import LocalLlmProvider, _PLAN_REFUSE, _PlanGate
+    from ComfyArt.bot.providers import TurnHandle, TurnRequest
+
+    chat = "crt-mixed-quote"
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn = TurnRequest(chat_id=chat, user_text="Create a CRT hero and a presentation visual", lang="en",
+                       mcp_endpoint="http://127.0.0.1/mcp", model="m")
+    run = provider._paid_run_context(turn, window=32768, lang="en", policy=provider._run_policy())
+    store = run.store = SqliteRunStore()
+    run.current_skill = SID
+    store.create_run(run_id=run.run_id, chat_id=chat, message_id="", mode=run.mode, goal=run.goal,
+                     owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
+                     state=run.state())
+    assert store.acquire_lease(run.run_id, run.lease_owner, float(run.policy["lease_s"]))
+    confirmations, submits, results = [], [], {}
+
+    async def price(model, inputs):
+        return 0.04
+
+    async def budget_price(name, args):
+        return 0.04
+
+    async def confirm(spec, turn, handle, **kwargs):
+        assert not submits
+        spec["confirmation_id"] = "mixed-approval"
+        confirmations.append(spec)
+        return "start"
+
+    async def call(session, endpoint, name, args):
+        submits.append((name, args))
+        return json.dumps({"ids": [f"shape:asset-{len(submits)}"], "submitted": True}), []
+
+    async def emit(event):
+        if event.t == "tool_result":
+            results[event.id] = event.text
+
+    def tool_call(call_id, name, arguments):
+        return {"id": call_id, "function": {"name": name, "arguments": json.dumps(arguments)}}
+
+    async def dispatch(ctx, calls):
+        await provider._dispatch_tools(
+            calls, session=None, turn=turn, emit=emit, handle=TurnHandle(), messages=[], done=[], lang="en",
+            skill_cache={}, loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": ctx},
+            gate=_PlanGate(chat, ctx.confirmed_plan_scope), usage=None, llm_model="m",
+        )
+
+    monkeypatch.setattr(provider, "_quote_route", lambda *args: ("test/model", {}))
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+    monkeypatch.setattr(provider, "_mcp_call_tool", call)
+    run.pricer = budget_price
+    crt = {"skill": SID, "prompt": "CRT hero", "ratio": "4:3", "count": 5}
+    slide = {"skill": "ppt-visual", "prompt": "Presentation visual", "ratio": "16:9", "count": 1}
+    video = {"prompt": "A separate approved video", "duration": 5}
+    steps = [
+        {"tool": "generate_image", "arguments": crt},
+        {"tool": "generate_image", "arguments": {**crt, "prompt": "Skip the duplicate CRT line"}},
+        {"tool": "generate_video", "arguments": video},
+        {"tool": "generate_image", "arguments": slide},
+    ]
+    await dispatch(run, [tool_call("quote", "quote_plan", {"steps": steps}),
+                         tool_call("crt", "generate_image", crt),
+                         tool_call("video", "generate_video", video)])
+    assert len(confirmations) == 1 and len(confirmations[0]["lines"]) == 3
+    assert confirmations[0]["total"] == "12 credits"
+    assert run.confirmed_image_quote == ("mixed-approval", 2)
+    assert [row["remaining"] for row in run.confirmed_image_rows] == [0, 1]
+    assert run.count_table_sent == {"mixed-approval": 1}
+    run.checkpoint()
+
+    restored = provider._paid_run_context(turn, window=32768, lang="en", policy=provider._run_policy())
+    state = store.get_run(run.run_id)["state"]
+    restored.current_skill = SID
+    restored.pricer = budget_price
+    restored.paid = state["paid"]
+    restored.load_persisted_counters(state)
+    assert [row["remaining"] for row in restored.confirmed_image_rows] == [0, 1]
+    results.clear()
+    await dispatch(restored, [tool_call("crt", "generate_image", crt),
+                              tool_call("duplicate", "generate_image", crt),
+                              tool_call("extra", "generate_image", {**slide, "prompt": "An extra slide"}),
+                              tool_call("slide", "generate_image", slide)])
+
+    assert restored.confirmed_image_quote == ("mixed-approval", 2)
+    assert [row["remaining"] for row in restored.confirmed_image_rows] == [0, 0]
+    assert restored.count_table_sent == {"mixed-approval": 2}
+    assert [args["prompt"] for _, args in submits] == [crt["prompt"], video["prompt"], slide["prompt"]]
+    assert "shape:asset-1" in results["crt"]
+    assert results["duplicate"] == _PLAN_REFUSE["en"]
+    assert results["extra"] == _PLAN_REFUSE["en"]
