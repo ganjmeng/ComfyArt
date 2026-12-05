@@ -6,6 +6,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 from ComfyArt.api import bot_asks
 from ComfyArt.bot import plan_quote as pq
 from ComfyArt.bot.skill_output import (
@@ -229,18 +231,14 @@ def test_turn1_card_template_is_four_structural_questions():
 
 
 def test_apply_generate_quotes_one_4_3_and_skips_placeholder():
-    explicit = apply_generate(
-        {"skill": SID, "prompt": "PULSE-84 crt hero", "ratio": "4:3", "count": 3},
+    """One generate_image call is one frame. The quote count is not squashed here."""
+    frame = apply_generate(
+        {"skill": SID, "prompt": "crt hero", "ratio": "4:3", "count": 1},
         SID,
     )
-    assert (explicit["width"], explicit["height"], explicit["ratio"], explicit["count"]) == (2048, 1536, "4:3", 1)
-    assert explicit["size_lock"] is True
-    assert explicit["skill"] == SID
-    five = apply_generate(
-        {"skill": SID, "prompt": "PULSE-84 crt hero", "ratio": "4:3", "count": 5},
-        SID,
-    )
-    assert five["count"] == 1 and five["ratio"] == "4:3"
+    assert (frame["width"], frame["height"], frame["ratio"], frame["count"]) == (2048, 1536, "4:3", 1)
+    assert frame["size_lock"] is True
+    assert frame["skill"] == SID
     bare = apply_generate({"skill": SID, "prompt": "hero"}, SID)
     assert "width" not in bare and "height" not in bare and "size_lock" not in bare
     hint = run_hint(SID)
@@ -326,8 +324,31 @@ async def test_single_hero_quote_always_confirms_under_the_line():
     assert (one["width"], one["height"], one["ratio"], one["count"]) == (2048, 1536, "4:3", 1)
 
 
-async def test_choosing_three_is_one_quote_plan_with_count_3():
-    """Choosing 3 is one quote covering three frames, not three quotes."""
+class _QuoteTurn:
+    user_text = ""
+    attachments = None
+
+
+class _QuoteRun:
+    current_skill = SID
+    current_preset = ""
+
+
+@pytest.mark.parametrize("n", [1, 3, 5])
+async def test_confirmed_count_is_one_quote_and_n_frames(n):
+    """Quote count N is not squashed. N generate_image calls are each count=1 at 4:3."""
+    from ComfyArt.bot.local_llm import LocalLlmProvider
+
+    raw = [{
+        "tool": "generate_image",
+        "arguments": {"skill": SID, "prompt": "crt hero", "ratio": "4:3", "count": n},
+    }]
+    steps = LocalLlmProvider._prepared_plan_steps(object(), raw, _QuoteTurn(), _QuoteRun())
+    assert len(steps) == 1
+    quoted = steps[0]["arguments"]
+    assert quoted["count"] == n
+    assert (quoted["width"], quoted["height"], quoted["ratio"]) == (2048, 1536, "4:3")
+
     async def _pricer(_model: str, _params: dict):
         return 0.04
 
@@ -335,15 +356,7 @@ async def test_choosing_three_is_one_quote_plan_with_count_3():
         return [("openai/gpt-image-2.6-flare/edit", 0.04)]
 
     q = await pq.build_quote(
-        [{
-            "tool": "generate_image",
-            "arguments": {
-                "prompt": "crt set",
-                "count": 3,
-                "skill": SID,
-                "ratio": "4:3",
-            },
-        }],
+        [{"tool": "generate_image", "arguments": dict(quoted)}],
         "zh",
         threshold=100.0,
         pricer=_pricer,
@@ -351,5 +364,34 @@ async def test_choosing_three_is_one_quote_plan_with_count_3():
     )
     assert q is not None and q.ask is True
     assert len(q.lines) == 1
-    assert q.lines[0].units == 3
-    assert q.total == 0.12
+    # The plan argument stays N. units_of caps one generate_image line at 4,
+    # which is not this skill rewriting 3 or 5 down to the row's images=1.
+    assert quoted["count"] == n
+    assert q.lines[0].units == min(4, n)
+    assert q.total == round(0.04 * min(4, n), 4)
+
+    frames = []
+    for i in range(n):
+        frame = apply_generate(
+            {"skill": SID, "prompt": f"frame {i}", "ratio": "4:3", "count": n},
+            SID,
+            confirmed_images=n,
+        )
+        frames.append(frame)
+    assert len(frames) == n
+    for frame in frames:
+        assert frame["count"] == 1
+        assert (frame["width"], frame["height"], frame["ratio"]) == (2048, 1536, "4:3")
+
+
+def test_unanswered_count_delivers_one_frame():
+    from ComfyArt.bot.local_llm import LocalLlmProvider
+
+    raw = [{
+        "tool": "generate_image",
+        "arguments": {"skill": SID, "prompt": "crt hero", "ratio": "4:3"},
+    }]
+    steps = LocalLlmProvider._prepared_plan_steps(object(), raw, _QuoteTurn(), _QuoteRun())
+    quoted = steps[0]["arguments"]
+    assert quoted["count"] == 1
+    assert (quoted["width"], quoted["height"], quoted["ratio"]) == (2048, 1536, "4:3")

@@ -829,6 +829,12 @@ def is_single(name: object, preset_id: object = "") -> bool:
         # #982: a video skill is never a one-shot still skill; its still path may
         # legitimately run more than once (storyboard/style candidates).
         return False
+    # A confirmed quote_plan count wins over a row that says images=1.
+    # No confirmed quote leaves the row's own rule.
+    if _row_images(sid) == 1:
+        quoted = confirmed_quote_image_count()
+        if quoted is not None:
+            return quoted == 1
     counts = accepted_image_counts(name, preset_id)
     return counts == (1, 1)
 
@@ -1012,8 +1018,58 @@ def ref_ratio(sid: str, data: bytes | None) -> str | None:
     return _nearest(list(table), size[0] / size[1])
 
 
+def _row_images(sid: str) -> int | None:
+    """The skill row's ``images`` value, or None when the row does not declare one."""
+    row = OUTPUTS.get(sid) or {}
+    if "images" not in row or row.get("images") is None:
+        return None
+    try:
+        return int(row["images"])
+    except (TypeError, ValueError):
+        return None
+
+
+def _confirmed_quote_images() -> int | None:
+    """Image steps in this turn's confirmed quote_plan.
+
+    None when this turn has no confirmed quote. A zero from the counter means
+    the same thing: there is nothing confirmed to count.
+    """
+    try:
+        from .generation_bind import current_turn_blocks
+        from .self_check import confirmed_plan_count
+        count = confirmed_plan_count(current_turn_blocks(), "image")
+    except Exception:
+        return None
+    return count or None
+
+
+def confirmed_quote_image_count() -> int | None:
+    """Image count of this turn's confirmed quote_plan, or None when there is none."""
+    return _confirmed_quote_images()
+
+
+def _round_is_single(sid: str, confirmed_images: int | None) -> bool:
+    """One image only when a structured count says so.
+
+    The two structured values are the skill row's ``images`` and the confirmed
+    quote_plan image count (passed in, or read from this turn). A quote count
+    that is present wins. When neither value is available, this is not a
+    one-image round. Wording in the user text is not a count.
+    """
+    if confirmed_images is None:
+        confirmed_images = confirmed_quote_image_count()
+    row_images = _row_images(sid)
+    if confirmed_images is None and row_images is None:
+        return False
+    if confirmed_images is not None:
+        return confirmed_images == 1
+    return row_images == 1
+
+
 def apply_generate(args: dict | None, current_skill: str = "", user_text: str | None = None,
-                   ref_image: bytes | None = None, current_preset: str = "") -> dict:
+                   ref_image: bytes | None = None, current_preset: str = "",
+                   confirmed_images: int | None = None) -> dict:
     """Fill the skill id and its declared pixels.
 
     #982: skills without a declared canvas (and without a registered pin) get the
@@ -1185,6 +1241,11 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
                 args["ratio"] = ratio
             else:
                 args.pop("ratio", None)
+    # One frame per generate_image. A confirmed quote of 3 or 5 wins over the
+    # row's images=1 for single-vs-multi (see _round_is_single); it is N calls,
+    # not count=N on this call. Unanswered count stays one frame.
+    if sid:
+        _round_is_single(sid, confirmed_images)
     args["count"] = 1
     # The page audits the downloaded file against these pixels. This does not change the model.
     if "width" in args and "height" in args:
