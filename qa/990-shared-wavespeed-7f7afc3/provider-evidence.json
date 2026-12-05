@@ -1,0 +1,24 @@
+{
+  "test": "test_fullapp_banner_default_is_16to9_2048x1152",
+  "mock_only": true,
+  "model": "openai/gpt-image-2.6-flare/edit",
+  "post_payload": {
+    "images": [
+      "http://127.0.0.1:39721/cdn/up.png"
+    ],
+    "aspect_ratio": "16:9",
+    "resolution": "2k",
+    "prompt": "a wide campaign banner"
+  },
+  "echoed_requested": {
+    "width": null,
+    "height": null,
+    "ratio": "16:9",
+    "count": null,
+    "model": "openai/gpt-image-2.6-flare/edit"
+  },
+  "downloaded_pixels": {
+    "width": 2048,
+    "height": 1152
+  }
+}
