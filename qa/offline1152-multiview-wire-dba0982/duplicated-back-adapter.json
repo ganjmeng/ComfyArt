@@ -1,0 +1,44 @@
+{
+  "revision": "dba098212767fd629bf93165e4832c208c7506f2",
+  "case": "duplicated-back",
+  "actual_mock_provider_posts": [
+    {
+      "path": "/api/v3/wavespeed-ai/trellis-2/image-to-3d",
+      "body": {
+        "image": "https://cdn.test/up1.png"
+      }
+    },
+    {
+      "path": "/api/v3/tripo3d/h3.1/multiview-to-3d",
+      "body": {
+        "images": [
+          "https://cdn.test/up1.png",
+          "https://cdn.test/up2.png",
+          "https://cdn.test/up1.png",
+          "https://cdn.test/up4.png"
+        ]
+      }
+    }
+  ],
+  "expected_sha256_by_view": {
+    "front": "c2a5a162259db11b2f862c3540883fae11cff377e3948f544d133fa5d2974be2",
+    "left": "dc0bd8986c71eccc8719c8c5df29844653cee1efe7cc375088018e0bd309f7d7",
+    "back": "9cc43027a91cbe4fe35fc4bd4f475ffaf536856c9cd84434fd5357b436b104ca",
+    "right": "908527a7a19b47c5beffb55fadf2edab88308da198fed30dfb69b3a34818fd47"
+  },
+  "uploaded_sha256_by_url": {
+    "https://cdn.test/up1.png": "c2a5a162259db11b2f862c3540883fae11cff377e3948f544d133fa5d2974be2",
+    "https://cdn.test/up2.png": "dc0bd8986c71eccc8719c8c5df29844653cee1efe7cc375088018e0bd309f7d7",
+    "https://cdn.test/up3.png": "9cc43027a91cbe4fe35fc4bd4f475ffaf536856c9cd84434fd5357b436b104ca",
+    "https://cdn.test/up4.png": "908527a7a19b47c5beffb55fadf2edab88308da198fed30dfb69b3a34818fd47"
+  },
+  "actual_view_roles": [
+    "front",
+    "left",
+    "front",
+    "right"
+  ],
+  "multiview_completed": {
+    "task2": true
+  }
+}

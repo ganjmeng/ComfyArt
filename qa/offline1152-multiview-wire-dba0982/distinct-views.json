@@ -1,0 +1,50 @@
+{
+  "revision": "dba098212767fd629bf93165e4832c208c7506f2",
+  "clicked_tool": "Multi-view to 3D",
+  "tooltip": "Pixal3D multi-view: the selected images, left to right, are the front, left, back and right views",
+  "browser_run_inputs": {
+    "feature": "image_to_3d",
+    "model": "tripo3d/h3.1/multiview-to-3d",
+    "images": [
+      "front.png [input]",
+      "left.png [input]",
+      "back.png [input]",
+      "right.png [input]"
+    ]
+  },
+  "browser_run_result": {
+    "prompt_id": "ws:task1"
+  },
+  "actual_mock_provider_request": {
+    "path": "/api/v3/tripo3d/h3.1/multiview-to-3d",
+    "body": {
+      "images": [
+        "http://127.0.0.1:34769/cdn/upload-1.png",
+        "http://127.0.0.1:34769/cdn/upload-2.png",
+        "http://127.0.0.1:34769/cdn/upload-3.png",
+        "http://127.0.0.1:34769/cdn/upload-4.png"
+      ]
+    }
+  },
+  "actual_uploads": {
+    "http://127.0.0.1:34769/cdn/upload-1.png": "3971aa49fc925c4b30ab4b20cfb6bfd84b3325b14262b9b24a77c7e8f3d24121",
+    "http://127.0.0.1:34769/cdn/upload-2.png": "3252a38221e95a8b4f9d017a3722833611b8b9fca2b4e726e5fc5968875ef5f8",
+    "http://127.0.0.1:34769/cdn/upload-3.png": "d2827c003c0d75ccdbca8ba311d96b0e2251b3d547eb8365e414a324d18b072b",
+    "http://127.0.0.1:34769/cdn/upload-4.png": "657130462d067c8dd3b38d0e2f4bd575a0d9546e45051f02264bfeced40d3c55"
+  },
+  "expected_sha256_by_view": {
+    "front": "3971aa49fc925c4b30ab4b20cfb6bfd84b3325b14262b9b24a77c7e8f3d24121",
+    "left": "3252a38221e95a8b4f9d017a3722833611b8b9fca2b4e726e5fc5968875ef5f8",
+    "back": "d2827c003c0d75ccdbca8ba311d96b0e2251b3d547eb8365e414a324d18b072b",
+    "right": "657130462d067c8dd3b38d0e2f4bd575a0d9546e45051f02264bfeced40d3c55"
+  },
+  "actual_view_roles": [
+    "front",
+    "left",
+    "back",
+    "right"
+  ],
+  "canvas_model_count": 1,
+  "canvas_model_sha256": "0599b5a45d901122a980579b332a95e20b270542f3355bbb346657321074f9c2",
+  "screenshot": "multiview-canvas.png"
+}

@@ -1,0 +1,25 @@
+{
+  "revision": "260b298ebb8dd4d6321b041a7ba77d62aa784e29",
+  "existing_test": "passed",
+  "mock_provider_posts": [
+    {
+      "path": "/api/v3/wavespeed-ai/trellis-2/image-to-3d",
+      "body": {
+        "image": "https://cdn.test/up1.png"
+      }
+    },
+    {
+      "path": "/api/v3/tripo3d/h3.1/multiview-to-3d",
+      "body": {
+        "images": [
+          "https://cdn.test/up1.png",
+          "https://cdn.test/up1.png"
+        ]
+      }
+    }
+  ],
+  "uploaded_sha256_by_url": {
+    "https://cdn.test/up1.png": "4a0945534329d26ce523a2f096e203aae59a9fffaec71895599fa3ef42d23f22",
+    "https://cdn.test/up2.png": "4a0945534329d26ce523a2f096e203aae59a9fffaec71895599fa3ef42d23f22"
+  }
+}

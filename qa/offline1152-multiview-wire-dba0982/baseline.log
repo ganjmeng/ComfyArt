@@ -1,0 +1,4 @@
+1 tests collected
+tripo3d/h3.1/multiview-to-3d {'images': ['https://cdn.test/up1.png', 'https://cdn.test/up1.png']}
+.
+1 passed in 0.41s

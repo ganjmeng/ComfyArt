@@ -1,0 +1,5 @@
+2 tests collected
+distinct-views ['front', 'left', 'back', 'right']
+.duplicated-back ['front', 'left', 'front', 'right']
+.
+2 passed in 0.33s
