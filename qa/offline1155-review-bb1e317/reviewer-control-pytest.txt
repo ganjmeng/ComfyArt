@@ -1,0 +1,29 @@
+7 tests collected
+.....FF                                                                  [100%]
+=================================== FAILURES ===================================
+________________ test_identical_quoted_rows_must_use_one_count _________________
+tests/test_1155_before_late_receipt_local.py:144: in test_identical_quoted_rows_must_use_one_count
+    assert "single quoted step with a count" in refused["error"]
+                                                ^^^^^^^^^^^^^^^^
+E   KeyError: 'error'
+_______ test_late_receipt_settles_old_sqlite_run_not_the_new_chat_guard ________
+tests/test_1155_before_late_receipt_local.py:189: in test_late_receipt_settles_old_sqlite_run_not_the_new_chat_guard
+    assert new_guard.used == {} and new_guard.declined_items == set()
+E   AssertionError: assert ({'': 1} == {}
+E     
+E     Left contains 1 more item:
+E     {'': 1}
+E     Use -v to get more diff)
+
+During handling of the above exception, another exception occurred:
+tests/test_1155_before_late_receipt_local.py:198: in test_late_receipt_settles_old_sqlite_run_not_the_new_chat_guard
+    adapter.close("done")
+bot/mcp_image_run.py:86: in close
+    run.checkpoint(status="paused" if pending else status, detail=detail, stop=run.pending_stop)
+bot/agent_loop.py:389: in checkpoint
+    raise LeaseLost(self.run_id)
+E   ComfyArt.bot.agent_loop.LeaseLost: run-acp-33a850e6be894802
+=========================== short test summary info ============================
+FAILED tests/test_1155_before_late_receipt_local.py::test_identical_quoted_rows_must_use_one_count
+FAILED tests/test_1155_before_late_receipt_local.py::test_late_receipt_settles_old_sqlite_run_not_the_new_chat_guard
+2 failed, 5 passed in 0.59s
