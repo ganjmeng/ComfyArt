@@ -4,7 +4,13 @@ within ±1%. Mocked catalog only — no WaveSpeed, DeepSeek, Replicate, or kie c
 """
 from __future__ import annotations
 
+import asyncio
+import uuid
+
+from ComfyArt.api import paid_guard, wavespeed
 from ComfyArt.api.auto_models import choose
+from ComfyArt.api.mcp_tools import canvas
+from ComfyArt.api.mcp_tools._context import GUARD_CHAT_ID
 from ComfyArt.api.wavespeed import load_config
 
 RECRAFT = "recraft-ai/recraft-v3"
@@ -128,3 +134,86 @@ def test_unlocked_calls_match_the_main_routes():
     board = "A mobile app UI kit board with icon buttons, tab bar icons and flat vector UI components"
     ui = choose("text_to_image", board, None, cfg)
     assert ui["category"] != "logo" and ui["model"] != RECRAFT
+
+
+def _empty_catalog():
+    saved = dict(wavespeed._catalog)
+    wavespeed._catalog.clear()
+    wavespeed._catalog.update({"at": 0.0, "models": {}})
+    return saved
+
+
+def _restore_catalog(saved: dict) -> None:
+    wavespeed._catalog.clear()
+    wavespeed._catalog.update(saved)
+
+
+def _run_generate(monkeypatch, prompt: str, **extra):
+    async def submit(action, args, project, timeout, chat=""):
+        return {"ids": ["shape:g1"]}
+
+    async def no_approval(label):
+        return None
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    monkeypatch.setattr(canvas, "maybe_ask_run_approval", no_approval)
+    chat = paid_guard.noturn_key(f"logo-1148-{uuid.uuid4().hex}")
+    token = GUARD_CHAT_ID.set(chat)
+    try:
+        return asyncio.run(canvas.TOOLS["generate_image"]["handler"]({
+            "prompt": prompt, "size_lock": True, "width": 2048, "height": 1366, "ratio": "3:2", **extra,
+        }))
+    finally:
+        GUARD_CHAT_ID.reset(token)
+        paid_guard.TURNS.pop(chat, None)
+
+
+def test_size_lock_loads_catalog_when_the_cache_is_empty(monkeypatch):
+    """A cold cache still skips a row once the mocked catalog() returns schemas."""
+    saved = _empty_catalog()
+    called = {"n": 0}
+    cannot = {
+        RECRAFT: _schema(["1:1", "16:9", "9:16", "4:3", "3:4"], ["1024x1024", "1365x1024"]),
+        FLARE: _schema(["1:1", "3:2", "4:3", "16:9"]),
+    }
+
+    async def fake_catalog(refresh=False):
+        assert wavespeed.cached_models() == {}
+        called["n"] += 1
+        # Real catalog() stores what it loaded; resolve_model_choice then sees it.
+        wavespeed._catalog["models"] = cannot
+        wavespeed._catalog["at"] = 1.0
+        return cannot
+
+    monkeypatch.setattr(wavespeed, "catalog", fake_catalog)
+    try:
+        out = _run_generate(monkeypatch, LOGO_BRIEF)
+    finally:
+        _restore_catalog(saved)
+    assert called["n"] == 1
+    assert out.get("status") != "failed", out
+    choice = out["model_choice"]
+    assert choice["model"] != RECRAFT, choice
+    assert choice["model"] == FLARE
+    assert "1%" in choice["reason"]["en"]
+
+
+def test_size_lock_keeps_the_pick_when_the_catalog_raises(monkeypatch):
+    """A failed catalog load does not block generation and says the ratio was not checked."""
+    saved = _empty_catalog()
+
+    async def broken_catalog(refresh=False):
+        raise RuntimeError("catalog down")
+
+    monkeypatch.setattr(wavespeed, "catalog", broken_catalog)
+    try:
+        out = _run_generate(monkeypatch, LOGO_BRIEF)
+    finally:
+        _restore_catalog(saved)
+    assert isinstance(out, dict)
+    assert out.get("status") != "failed", out
+    assert out.get("ids") == ["shape:g1"]
+    choice = out["model_choice"]
+    assert choice["model"] == RECRAFT and choice["category"] == "logo", choice
+    assert "catalog unavailable, ratio not verified" in choice["reason"]["en"]
+    assert "catalog unavailable, ratio not verified" in choice.get("note", "")

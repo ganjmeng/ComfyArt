@@ -12,6 +12,8 @@ from .bot_tools import maybe_ask_run_approval
 log = logging.getLogger("comfyart")
 WAIT_MAX_S = 170
 SLOW_S = 90.0
+# #1148: a size lock cannot check ±1% when the catalog did not load. Keep the unlocked pick.
+_RATIO_UNVERIFIED_EN = "catalog unavailable, ratio not verified"
 
 _ID = {"type": "string", "description": "shape id exactly as get_canvas returns it, e.g. shape:abc"}
 _IDS = {"type": "array", "items": {"type": "string"}}
@@ -102,6 +104,19 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     return handler
 
 
+def _ratio_unverified(choice: dict) -> dict:
+    """Catalog load failed on a size-locked call. Keep the pick; say the ratio was not checked."""
+    reason = choice.get("reason") if isinstance(choice.get("reason"), dict) else {}
+    en = str(reason.get("en") or "")
+    zh = str(reason.get("zh") or "")
+    if _RATIO_UNVERIFIED_EN not in en:
+        en = f"{en} ({_RATIO_UNVERIFIED_EN})" if en else _RATIO_UNVERIFIED_EN
+    note_zh = "目录不可用，比例未核对"
+    if note_zh not in zh:
+        zh = f"{zh}（{note_zh}）" if zh else note_zh
+    return {**choice, "reason": {**reason, "zh": zh, "en": en}}
+
+
 def _unregistered_copy() -> str:
     """#712: the same zh/en copy as src/locales wsErr.unregisteredModel (the UI shows it for kind=unregisteredModel)."""
     import json as _json
@@ -177,6 +192,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         # unmocked. A failed or missing catalog is passed as None: select_model then
         # skips linkedin_decision instead of treating the catalog as {}.
         catalog = None
+        ratio_unverified = False
         if action == "generate_image" and args.get("skill") in EXACT_SKILLS:
             from .. import wavespeed
             try:
@@ -184,12 +200,21 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             except Exception as e:  # catalog down must not block Auto / pin
                 log.warning("WaveSpeed catalog unavailable; skipping exact-size routing: %s", e)
                 catalog = None
+                if args.get("size_lock"):
+                    ratio_unverified = True
         elif action == "generate_image" and args.get("size_lock"):
-            # #1148: a warm catalog lets Auto skip a row that cannot hit the locked ratio.
-            # No fetch here — a cold cache keeps the unlocked pick (tests stay offline).
-            from ..wavespeed import cached_models
-            catalog = cached_models() or None
+            # #1148: same load as the exact-size branch, so a cold cache is warmed
+            # before choose() and before resolve_model_choice reads cached_models().
+            from .. import wavespeed
+            try:
+                catalog = await wavespeed.catalog()
+            except Exception as e:  # catalog down must not block Auto / pin
+                log.warning("WaveSpeed catalog unavailable; skipping exact-size routing: %s", e)
+                catalog = None
+                ratio_unverified = True
         choice = select_model(action, args, catalog=catalog, cfg=load_config())
+        if ratio_unverified and isinstance(choice, dict) and not choice.get("block") and not choice.get("svg_error"):
+            choice = _ratio_unverified(choice)
         if choice and choice.get("block"):
             return choice["block"]
         if choice and choice.get("_exact_args") is not None:
