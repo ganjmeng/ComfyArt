@@ -57,7 +57,7 @@ async def test_animation_quote_and_submit_preserve_approved_options(provider, mo
             "params": {"generate_audio": args["generate_audio"]},
             "animation_constraints": args["_animation_constraints"], "confirmed": True,
         })
-        return {"ids": [task]}
+        return {"ids": [task], "model": WAN}
 
     monkeypatch.setattr(canvas, "maybe_ask_run_approval", allow_ask)
     monkeypatch.setattr(canvas, "submit_command", browser)
@@ -65,6 +65,7 @@ async def test_animation_quote_and_submit_preserve_approved_options(provider, mo
         **REQUEST, "_approved_animation": approval, "_approved_source": source,
     })
     assert result["ids"] == ["task1"]
+    assert result["model_choice"] == {"hidden": True} and "model" not in result
     assert provider["quotes"] == [actual_price, actual_price]
     ((model, payload),) = provider["submits"]
     assert model == WAN

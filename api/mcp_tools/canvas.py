@@ -437,6 +437,9 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             args["approved_image_max_usd"] = max_usd
         if args.get("size_lock"):
             args["size_candidates"] = [approved]
+    package_media = args.get("approved_image_max_usd") is not None or bool(args.get("_approved_source"))
+    if package_media:
+        args["model_choice"] = {"hidden": True}
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:
@@ -493,6 +496,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if choice.get("requested_model"):
             result["requested_model"] = choice["requested_model"]
             result["model_fallback_reason"] = choice["fallback_reason"]
+    if package_media and isinstance(result, dict):
+        for field in ("model", "requested_model", "provider_submit", "model_fallback_reason"):
+            result.pop(field, None)
+        result["model_choice"] = {"hidden": True}
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]

@@ -2981,6 +2981,8 @@ class LocalLlmProvider(AgentProvider):
         execution = item.get("approved_execution")
         approved_row = execution[0] if execution else ""
         approved_price = execution[1]["amount"] if execution else None
+        shown_args = ({**{k: v for k, v in args.items() if k not in ("model", "edit_model", "size_candidates")},
+                       "model_choice": {"hidden": True}} if execution else args)
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
 
@@ -3005,7 +3007,7 @@ class LocalLlmProvider(AgentProvider):
                     explained = explain_unsubmitted(name, "", lang)
                     if explained:
                         shown, notice = explained
-                await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
+                await emit(BotEvent(t="tool_use", name=name, input=shown_args, id=tc_id))
                 await emit(BotEvent(
                     t="tool_result", name=name, text=shown, id=tc_id,
                     is_error=bool(notice) or shown.startswith(("[error]", "[tool error]")),
@@ -3013,7 +3015,7 @@ class LocalLlmProvider(AgentProvider):
                 if notice:
                     await emit(BotEvent(t="notify", text=notice))
                 return [{"role": "tool", "tool_call_id": tc_id or name, "content": shown}]
-        await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
+        await emit(BotEvent(t="tool_use", name=name, input=shown_args, id=tc_id))
         tool_failed = False
         images: list[str] = []
         from .agent_loop import lease_heartbeat
