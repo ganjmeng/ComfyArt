@@ -164,6 +164,13 @@ def test_one_ask_then_still_only_quote_and_no_hardcoded_copy():
     assert "do not ask to export a gif" in low
     assert "second confirm card" in low
     assert "one primary motion and at most two secondary" in low
+    atmosphere = (
+        "Render any atmosphere the brief names (mist, haze, glow, smoke) as clearly visible volume "
+        "around and behind the subject, lit from behind; keep the overall tone as light as the brief "
+        "implies and do not switch to a dark or night background unless the user asks for one."
+    )
+    craft = instr.split("5) Craft:", 1)[1].split("\n6) Refs:", 1)[0]
+    assert craft.rstrip().endswith(atmosphere)
     assert "camera push-in" in low
     assert "only words the user gave" in low
     assert "do not invent a brand color" in low
