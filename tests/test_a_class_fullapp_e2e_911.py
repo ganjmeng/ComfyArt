@@ -885,10 +885,15 @@ async def test_fullapp_pose_fission_plan_confirmed_four_bound_nano_pro_submits(
             assert base_refs, state["attached"]
             assert all(a["refs"] == base_refs for _n, a in gens), (base_refs, [a["refs"] for _n, a in gens])
 
-            for model, body in mock_ws["submits"]:
+            expected_photo = PERSON.read_bytes()
+            uploads = mock_ws["uploads"]
+            for index, (model, body) in enumerate(mock_ws["submits"], start=1):
                 assert model == NANO_PRO_EDIT, model
                 assert body.get("aspect_ratio") == "3:4" and body.get("resolution") == "2k", body
                 assert len(body.get("images") or []) == 1, body
+                (photo_url,) = body["images"]
+                photo_bytes = uploads.get(photo_url, {}).get("data")
+                assert photo_bytes == expected_photo, f"Pose Fission shot {index} POST did not use the selected portrait"
             prompts = [body.get("prompt") for _m, body in mock_ws["submits"]]
             assert len(set(prompts)) == 4, prompts
             # What reached the supplier is the same four prompts (sha256-equal, in order).
@@ -915,6 +920,7 @@ async def test_fullapp_pose_fission_plan_confirmed_four_bound_nano_pro_submits(
                      "prompt_head": a["prompt"][:120]} for _n, a in gens]},
                 "submits": [{"model": m, "aspect_ratio": b.get("aspect_ratio"),
                              "resolution": b.get("resolution"), "images": len(b.get("images") or []),
+                             "reference_sha256": hashlib.sha256(uploads[b["images"][0]]["data"]).hexdigest(),
                              "prompt_sha256": _sha(b.get("prompt"))}
                             for m, b in mock_ws["submits"]],
                 "canvas": {"generated_shapes": sorted(generated), "image_shapes": len(shapes)},
