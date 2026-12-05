@@ -2215,8 +2215,9 @@ def fill_table_other_lines(args: dict, skill: object) -> dict:
     The model does not write those lines. Labels are matched as a set after
     stripping whitespace (including full-width spaces) and recommend markers,
     so order, a stray space, or （推荐） still hits. A match always overwrites
-    the placeholder with the server line. A question whose options are not a
-    table's option rows, such as brief-derived modules, is left as written.
+    the placeholder with the server line and writes each option label back
+    from the table, in the order the model gave. A question whose options are
+    not a table's option rows, such as brief-derived modules, is left as written.
     """
     def _option_key(text: str) -> str:
         cleaned = strip_recommended_marks(text).replace("\u3000", "")
@@ -2247,8 +2248,23 @@ def fill_table_other_lines(args: dict, skill: object) -> dict:
         if match is None:
             filled.append(question)
             continue
+        canonical: dict[str, str] = {}
+        for official in match["options"]:
+            canonical.setdefault(_option_key(official), official)
         question = dict(question)
         question["placeholder"] = _other_line(match)
+        options = []
+        for opt in question.get("options") or []:
+            if isinstance(opt, dict):
+                opt = dict(opt)
+                key = _option_key(str(opt.get("label") or ""))
+                if key in canonical:
+                    opt["label"] = canonical[key]
+                options.append(opt)
+            else:
+                key = _option_key(str(opt))
+                options.append(canonical.get(key, opt))
+        question["options"] = options
         filled.append(question)
     out["questions"] = filled
     return out

@@ -721,6 +721,11 @@ def test_messy_option_labels_still_get_the_server_line():
     assert by_id["color"]["placeholder"] == _PALETTE_OTHER
     assert by_id["ratio"]["placeholder"] == _RATIO_OTHER
     assert by_id["count"]["placeholder"] == _COUNT_OTHER
+    assert [opt["label"] for opt in by_id["color"]["options"]] == ["极客01", "复古01", "经典"]
+    assert [opt["label"] for opt in by_id["ratio"]["options"]] == ["16:9", "3:4", "9:16", "4:3"]
+    assert [opt["label"] for opt in by_id["count"]["options"]] == ["5 张一套", "1 张主视觉", "3 张一套"]
+    blob = json.dumps(out, ensure_ascii=False)
+    assert "推荐" not in blob and "Recommended" not in blob
 
 
 def test_model_placeholder_hint_is_fully_replaced():
