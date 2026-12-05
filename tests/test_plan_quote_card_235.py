@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from loopback_static import serve_static_directory
+
 ROOT = Path(__file__).resolve().parent.parent
 pw = pytest.importorskip("playwright.sync_api")
 pytestmark = pytest.mark.skipif(
@@ -26,7 +28,8 @@ def bundle(tmp_path_factory):
     (d / "index.html").write_text(
         f"<!doctype html><style>html,body{{margin:0;background:#888}}{css}</style>"
         f"<div id=root></div><script src=app.js></script>")
-    return d
+    with serve_static_directory(d) as origin:
+        yield origin
 
 
 @pytest.fixture(scope="module")
@@ -45,7 +48,7 @@ def browser():
 
 def _open(browser, bundle, lang, theme):
     page = browser.new_page(viewport={"width": 900, "height": 700}, color_scheme="dark" if theme == "dark" else "light")
-    page.goto(f"{(bundle / 'index.html').as_uri()}?lang={lang}&theme={theme}")
+    page.goto(f"{bundle}/index.html?lang={lang}&theme={theme}")
     page.wait_for_selector(".ca-modal__card")
     return page
 

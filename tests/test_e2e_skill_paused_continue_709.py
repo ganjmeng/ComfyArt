@@ -9,15 +9,13 @@ from concurrent.futures import ThreadPoolExecutor
 import os
 import shutil
 import subprocess
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
 
 import pytest
 
 from ComfyArt.bot import agent_loop, run_budget
 
+from loopback_static import serve_static_directory
 from test_agent_budget_391 import Clock, Rig, calls, card, reply, stop_of, store  # noqa: F401
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,15 +34,8 @@ def bundle(tmp_path_factory):
     (d / "index.html").write_text(f"<!doctype html><meta charset=utf-8><style>{css}</style><div id=root></div>"
         "<script>window.WebSocket = class { constructor() {} send() {} close() {} addEventListener() {} }</script>"
         "<script src=app.js></script>")
-    handler = partial(SimpleHTTPRequestHandler, directory=str(d))
-    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
-        thread = Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        try:
-            yield f"http://127.0.0.1:{server.server_port}"
-        finally:
-            server.shutdown()
-            thread.join()
+    with serve_static_directory(d) as origin:
+        yield origin
 
 
 @pytest.fixture(scope="module")
