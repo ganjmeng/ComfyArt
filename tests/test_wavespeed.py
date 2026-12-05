@@ -292,6 +292,59 @@ async def test_approved_image_model_removed_from_catalog_is_not_submitted(ws, bo
     assert ws["submits"] == [] and ws["uploads"] == 0 and ws["quotes"] == []
 
 
+@pytest.mark.parametrize("api_schema", [None, {"api_schemas": [{"request_schema": {"properties": {}}}]}],
+                         ids=["missing-schema", "empty-properties"])
+async def test_approved_image_model_without_request_properties_is_not_submitted(ws, bot_client, monkeypatch, api_schema):
+    import folder_paths
+
+    async def refreshed_catalog():
+        models = {row["model_id"]: row for row in MODELS}
+        models[EDIT] = {**models[EDIT], "api_schema": api_schema}
+        return models
+
+    monkeypatch.setattr(wavespeed, "catalog", refreshed_catalog)
+    input_dir = folder_paths.get_input_directory()
+    os.makedirs(input_dir, exist_ok=True)
+    wavespeed._write(os.path.join(input_dir, "fixture.png"), _png(8, 8))
+    inputs = {"feature": "image_edit", "model": EDIT, "approved_model": EDIT,
+              "image": "fixture.png [input]", "prompt": "fixture", "confirmed": True}
+
+    response = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": inputs})
+
+    assert response.status == 409
+    failure = (await response.json())["error"]
+    assert failure["kind"] == "approved_model_changed" and failure["charged_usd"] == 0
+    assert ws["submits"] == [] and ws["uploads"] == 0 and ws["quotes"] == []
+
+
+async def test_approved_image_model_accepts_valid_promptless_schema(ws, bot_client, monkeypatch):
+    async def refreshed_catalog():
+        return {EDIT: _meta(EDIT, {"image": {"type": "string"}}, ("image",))}
+
+    monkeypatch.setattr(wavespeed, "catalog", refreshed_catalog)
+    image = "https://cdn.test/source.png"
+    inputs = {"feature": "image_edit", "model": EDIT, "approved_model": EDIT,
+              "image": image, "confirmed": True}
+
+    response = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": inputs})
+
+    assert response.status == 200
+    assert ws["submits"] == [(EDIT, {"image": image})]
+
+
+async def test_legacy_image_submit_keeps_empty_schema_behavior(ws, bot_client, monkeypatch):
+    async def refreshed_catalog():
+        return {T2I: {"model_id": T2I, "base_price": 0.03}}
+
+    monkeypatch.setattr(wavespeed, "catalog", refreshed_catalog)
+    inputs = {"feature": "text_to_image", "model": T2I, "prompt": "fixture", "confirmed": True}
+
+    response = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": inputs})
+
+    assert response.status == 200
+    assert ws["submits"] == [(T2I, {})]
+
+
 async def test_model_choice_is_honored_and_validated(ws):
     await wavespeed.submit({"feature": "text_to_image", "model": "wavespeed-ai/z-image/turbo", "prompt": "x"})
     assert ws["submits"][0][0] == "wavespeed-ai/z-image/turbo"
