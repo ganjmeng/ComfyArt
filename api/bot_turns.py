@@ -4,6 +4,7 @@ import logging
 import re
 import secrets
 import time
+import traceback
 from typing import TYPE_CHECKING, Optional
 
 from server import PromptServer
@@ -58,6 +59,10 @@ def broadcast(event: str, payload: dict) -> None:
 
 def _mcp_endpoint(chat_id: str) -> str:
     return f"http://127.0.0.1:{PromptServer.instance.port}/comfyart/mcp?bot_chat={chat_id}"
+
+
+def _redact_mcp_turn_token(diagnostic: str, token: str) -> str:
+    return diagnostic.replace(token, "[redacted]") if token else diagnostic
 
 
 def _comfy_mcp_argv() -> list[str]:
@@ -442,6 +447,7 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                           provider_text=provider_text if provider_text is not None else text,
                           lang=lang, on_stop=paid_guard.stop_later(provider, state.handle))
     status, error = "aborted", ""
+    mcp_turn_token = ""  # Retain the token for redaction after clearing the live capability.
     try:
         turn = TurnRequest(
             chat_id=chat_id,
@@ -472,8 +478,9 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                 if resume_run_id and lease_owner:
                     store.release_lease(resume_run_id, lease_owner)
                 raise
-            state.mcp_turn_token = secrets.token_urlsafe(32)
-            turn.mcp_headers[MCP_TURN_HEADER] = state.mcp_turn_token
+            mcp_turn_token = secrets.token_urlsafe(32)
+            state.mcp_turn_token = mcp_turn_token
+            turn.mcp_headers[MCP_TURN_HEADER] = mcp_turn_token
             async with lease_heartbeat(state.mcp_image_run.run):
                 try:
                     result = await provider.send(turn, emit, state.handle)
@@ -482,7 +489,12 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
         else:
             result = await provider.send(turn, emit, state.handle)
     except Exception as e:
-        _log.exception("[ComfyArt/bot] turn failed for chat %s", chat_id)
+        if mcp_turn_token:
+            # A raw exc_info could include the capability in a chained exception.
+            trace = _redact_mcp_turn_token(traceback.format_exc().rstrip(), mcp_turn_token)
+            _log.error("[ComfyArt/bot] turn failed for chat %s\n%s", chat_id, trace)
+        else:
+            _log.exception("[ComfyArt/bot] turn failed for chat %s", chat_id)
         result = None
         error = str(e) or type(e).__name__
         status = "error"
@@ -493,6 +505,8 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
         paid_stop = paid_guard.end_turn(chat_id)
         if paid_stop:  # #142: the paid cap stopped this turn -> its notice, whatever the provider returned
             error, status = paid_stop, "error"
+        if error:
+            error = _redact_mcp_turn_token(error, mcp_turn_token)
         state.mcp_turn_token = ""
         if state.mcp_image_run is not None:
             try:
