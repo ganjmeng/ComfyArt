@@ -20,13 +20,14 @@ ANIMATION = {"prompt": "Warm mist rises and returns", "ratio": "3:4", "duration"
 STILL_JOB = "shape:still-job"
 STILL_SHAPE = "shape:completed-still"
 PLACED = {"shape_id": STILL_SHAPE, "asset_id": "asset:placed-still", "kind": "image", "src": "fixture:still"}
+USER_TEXT = "请做一张竖版动态海报，先和我确认动效。"
 
 
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.asyncio
 async def test_explicit_package_binds_the_received_still_and_only_submits_each_row_once(monkeypatch, resume):
     store = SqliteRunStore()
-    turn = TurnRequest(chat_id="animated-package-mcp", user_text="Draw a still and make it loop", lang="en",
+    turn = TurnRequest(chat_id="animated-package-mcp", user_text=USER_TEXT, lang="en",
                        project_id="package-mcp-project")
     handle = TurnHandle()
     adapter = McpImageRun.open(turn, handle, store, "message")
@@ -81,7 +82,8 @@ async def test_explicit_package_binds_the_received_still_and_only_submits_each_r
     monkeypatch.setattr(canvas, "submit_command", browser_wait)
     chat_token = BOT_CHAT_ID.set(turn.chat_id)
     run_token = mcp._MCP_IMAGE_RUN.set(adapter)
-    paid_guard.begin_turn(turn.chat_id, text=turn.user_text, provider_text=turn.user_text, lang="en")
+    guard = paid_guard.begin_turn(turn.chat_id, text=turn.user_text, provider_text=turn.user_text, lang="en")
+    assert guard.cap == guard.user_count == 1
     try:
         args = {**ANIMATION, "id": STILL_SHAPE}
         assert (await call("generate_image", STILL))["submitted"] is False
@@ -122,6 +124,8 @@ async def test_explicit_package_binds_the_received_still_and_only_submits_each_r
         assert (await call("animate_image", args))["ids"] == ["shape:animation-job"]
         assert (await call("animate_image", args))["replayed"]
         assert [name for name, _ in relays] == ["still", "motion"] and len(confirmations) == 1
+        assert guard.used == {"": 1}
+        assert guard.cap == 1
         events = store.list_usage_events(run_id=adapter.run.run_id)
         assert {(row["tool"], row["status"], row["amount_usd"]) for row in events} == {
             ("generate_image", "done", 0.02), ("animate_image", "done", 0.08),
@@ -130,6 +134,40 @@ async def test_explicit_package_binds_the_received_still_and_only_submits_each_r
         adapter.close("done")
         paid_guard.end_turn(turn.chat_id)
         mcp._MCP_IMAGE_RUN.reset(run_token)
+        BOT_CHAT_ID.reset(chat_token)
+
+
+@pytest.mark.asyncio
+async def test_internal_approved_dependency_does_not_open_ordinary_paid_capacity(monkeypatch):
+    chat_id = "approved-dependency-internal"
+    chat_token = BOT_CHAT_ID.set(chat_id)
+    guard = paid_guard.begin_turn(chat_id, text=USER_TEXT, provider_text=USER_TEXT, lang="en")
+    calls = []
+
+    async def animate(args, *, approval_checked=False):
+        assert approval_checked
+        calls.append(args)
+        return {"status": "submitted", "submitted": True, "ids": ["shape:movie"]}
+
+    monkeypatch.setitem(mcp.TOOLS, "animate_image", {**mcp.TOOLS["animate_image"], "handler": animate})
+    image_result = {"status": "submitted", "submitted": True, "ids": [STILL_JOB]}
+    paid_guard.after_call(chat_id, "generate_image", STILL, image_result, True)
+    args = {**ANIMATION, "id": STILL_SHAPE, "_approved_source": PLACED,
+            "_approved_animation": {"model": "test/video", "max_usd": 0.08}}
+    try:
+        forged = await mcp._tools_call({"name": "animate_image", "arguments": args}, external=True)
+        assert forged["isError"] and "Invalid approval parameters" in forged["content"][0]["text"]
+        invalid = await mcp._tools_call({"name": "animate_image", "arguments": {**args, "id": "shape:wrong"}})
+        assert invalid["isError"] and "Invalid approved animation source" in invalid["content"][0]["text"]
+        assert not calls
+        approved = await mcp._tools_call({"name": "animate_image", "arguments": args})
+        assert not approved["isError"] and calls == [args]
+        assert guard.cap == guard.user_count == guard.used[""] == 1
+        extra = await mcp._tools_call({"name": "generate_image", "arguments": {**STILL, "prompt": "Extra still"}})
+        assert extra["isError"] and "Generated 1 images" in extra["content"][0]["text"]
+        assert guard.stopped
+    finally:
+        paid_guard.end_turn(chat_id)
         BOT_CHAT_ID.reset(chat_token)
 
 
