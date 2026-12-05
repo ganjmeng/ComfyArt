@@ -165,6 +165,62 @@ async def test_mock_model_quotes_one_3_4_frame_when_the_brief_names_16_9():
     assert (out["width"], out["height"], out["ratio"], out["count"]) == (1536, 2048, "3:4", 1)
 
 
+POSE = (
+    "The product stands upright at eye level, centered, on a dark floor with a soft reflection "
+    "and generous empty margin; no tilt, no floating three-quarter angle unless the user asks for it."
+)
+_NO_ASK = (
+    "do not ask about product form, camera angle, floating, a three-quarter view, "
+    "or layout as product placement"
+)
+
+
+def test_first_card_covers_lovart_topics_without_angle_or_product_form():
+    instr = _instructions().replace("\\n", "\n")
+    low = instr.lower()
+    assert POSE in instr
+    for topic in ("style direction", "color palette", "page-count range", "parameters or data"):
+        assert topic in low
+    assert _NO_ASK in low
+    assert "how the product should be shown" not in low
+    assert "A. " not in instr and "B. " not in instr and "C. " not in instr
+
+
+def test_flare_3_4_wire_payload_maps_1536x2048_without_inventing_pixels():
+    """Flare's schema has no size/width/height. 1536x2048 is the row we hand it.
+
+    build_payload can only send aspect_ratio plus a resolution tier. 1664x2224 is
+    the provider's native 2k 3:4 file, not a size this payload contains.
+    """
+    import asyncio
+    import json
+
+    from ComfyArt.api.wavespeed import _schema, build_payload
+    from ComfyArt.api.mcp_tools.canvas import select_model
+
+    catalog = json.loads((ROOT / "tests/fixtures/wavespeed_catalog_subset.json").read_text())
+    args = so.apply_generate(
+        {"skill": SID, "prompt": "product hero", "ratio": "3:4", "count": 1}, SID,
+    )
+    assert (args["width"], args["height"], args["ratio"]) == (1536, 2048, "3:4")
+    choice = select_model("generate_image", args, catalog=catalog)
+    assert choice["model"] == "openai/gpt-image-2.6-flare/text-to-image"
+    assert choice["auto"] is True
+    schema = _schema(catalog[choice["model"]])
+    props = schema.get("properties") or {}
+    assert "size" not in props and "width" not in props and "height" not in props
+    payload = asyncio.run(build_payload(None, schema, {
+        "prompt": args["prompt"], "width": args["width"], "height": args["height"],
+        "ratio": args["ratio"],
+    }, choice["model"]))
+    assert payload["aspect_ratio"] == "3:4"
+    assert payload["resolution"] == "2k"
+    assert "size" not in payload and "width" not in payload and "height" not in payload
+    blob = json.dumps(payload)
+    assert "1536" not in blob and "2048" not in blob
+    assert "1664" not in blob and "2224" not in blob
+
+
 def test_u7_locked_16_9_text_does_not_steer_this_frame():
     assert "16:9" in LOCKED_16_9
     hint = so.run_hint(SID, user_text=LOCKED_16_9)
