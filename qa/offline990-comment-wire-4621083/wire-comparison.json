@@ -1,0 +1,105 @@
+{
+  "commit": "46210839a042756accf28beb03bbd2e80b704bc6",
+  "changes_between_cases": "The edit POST references the original upload instead of the separately uploaded crop",
+  "identical_original_crop_mask_and_canvas_bytes": true,
+  "cases": [
+    {
+      "case": "expected crop reference",
+      "sam_POST": {
+        "model": "wavespeed-ai/sam3-image",
+        "image": "/cdn/upload-1.png",
+        "point_prompts": [
+          {
+            "x": 256,
+            "y": 256,
+            "label": 1
+          }
+        ]
+      },
+      "edit_POST": {
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "images": [
+          "/cdn/upload-2.png"
+        ],
+        "resolution": "1k",
+        "aspect_ratio": "1:1",
+        "has_mask_image": false
+      },
+      "original_upload": {
+        "url_path": "/cdn/upload-1.png",
+        "sha256": "75de85484b1e201783ec8729a1378e5c193a242f212927c03aac13eebc8667a6",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      "crop_upload": {
+        "url_path": "/cdn/upload-2.png",
+        "sha256": "91f6f96aa0c9cab19bb824adbc2e23892b32f93a9a757779ccd50f024ae6933e",
+        "dimensions": [
+          384,
+          384
+        ]
+      },
+      "region_xywh": {
+        "x": 65,
+        "y": 65,
+        "w": 384,
+        "h": 384
+      },
+      "local_mask_sha256": "717571f4b41e37fbdf2b12d4422f38733f7311c787f82204a9c6fc83ffcbc1c4",
+      "pasted_canvas_sha256": "59bac107767a8af187699072a0e8044b68f667066ac907e26bf22c332bc54856",
+      "wire_crop_check": "passed"
+    },
+    {
+      "case": "wrong original reference",
+      "sam_POST": {
+        "model": "wavespeed-ai/sam3-image",
+        "image": "/cdn/upload-1.png",
+        "point_prompts": [
+          {
+            "x": 256,
+            "y": 256,
+            "label": 1
+          }
+        ]
+      },
+      "edit_POST": {
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "images": [
+          "/cdn/upload-1.png"
+        ],
+        "resolution": "1k",
+        "aspect_ratio": "1:1",
+        "has_mask_image": false
+      },
+      "original_upload": {
+        "url_path": "/cdn/upload-1.png",
+        "sha256": "75de85484b1e201783ec8729a1378e5c193a242f212927c03aac13eebc8667a6",
+        "dimensions": [
+          512,
+          512
+        ]
+      },
+      "crop_upload": {
+        "url_path": "/cdn/upload-2.png",
+        "sha256": "91f6f96aa0c9cab19bb824adbc2e23892b32f93a9a757779ccd50f024ae6933e",
+        "dimensions": [
+          384,
+          384
+        ]
+      },
+      "region_xywh": {
+        "x": 65,
+        "y": 65,
+        "w": 384,
+        "h": 384
+      },
+      "local_mask_sha256": "717571f4b41e37fbdf2b12d4422f38733f7311c787f82204a9c6fc83ffcbc1c4",
+      "pasted_canvas_sha256": "59bac107767a8af187699072a0e8044b68f667066ac907e26bf22c332bc54856",
+      "wire_crop_check": "rejected wrong reference"
+    }
+  ],
+  "real_provider_calls": 0,
+  "actual_spend_usd": 0
+}
