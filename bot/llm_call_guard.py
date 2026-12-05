@@ -221,9 +221,9 @@ def _as_float(value: Any) -> Optional[float]:
     return float(value)
 
 
-# Smallest whole ratio at which a completion has come back above the request
-# (five tokens returned for every four asked for). Ledger rows can only raise it.
-_OVERRUN_FLOOR = 5 / 4
+# The two runaways on 2026-12-05 each returned 40,960 completion tokens against
+# the chat cap of 32,768, and 40,960 / 32,768 = 1.25. Ledger rows can only raise it.
+_OVERRUN_FLOOR = 40_960 / 32_768
 
 
 def _observed_overrun_factor(extra_completion: Optional[int] = None, extra_cap: Optional[int] = None) -> float:

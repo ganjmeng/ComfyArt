@@ -350,6 +350,24 @@ def test_record_unknown_prices_the_prompt_and_covers_the_runaway_bill(ledger):
     assert sized["worst_case_usd"] > small["worst_case_usd"]
 
 
+def test_a_higher_ledger_overrun_raises_the_factor_above_the_floor(ledger):
+    """A recorded completion/cap ratio above 40,960/32,768 replaces the cold floor."""
+    cap = 1_000
+    completion = 4_000
+    assert completion / cap > guard._OVERRUN_FLOOR
+    guard.record_response(
+        "http://127.0.0.1:9/v1/chat/completions",
+        {"model": "m", "max_tokens": cap, "messages": [{"role": "user", "content": "hi"}]},
+        {"choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": "ok"}}],
+         "usage": {"prompt_tokens": 10, "completion_tokens": completion}},
+    )
+    assert guard._observed_overrun_factor() == completion / cap
+    assert guard._observed_overrun_factor() > guard._OVERRUN_FLOOR
+    floor_only = round(
+        conversation_max_tokens() * guard._OVERRUN_FLOOR * FLASH_OUTPUT_USD_PER_MILLION / 1_000_000, 6)
+    assert guard.worst_case_usd(conversation_max_tokens()) > floor_only
+
+
 _PLAN_FIXTURE = json.loads(
     (pathlib.Path(__file__).resolve().parent / "askuser_fixtures" / "runaway_update_plan_response.json").read_text())
 _PLAN_SENTENCE = _PLAN_FIXTURE["_meta"]["repeat_sentence"]
