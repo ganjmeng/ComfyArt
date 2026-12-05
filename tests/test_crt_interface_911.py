@@ -398,6 +398,9 @@ async def test_dispatch_splits_crt_generate_into_count_1_calls(asked, delivered)
     provider._quote_steps = quote_steps
     provider._confirm_plan = confirm
     provider._mcp_call_tool = mcp.__get__(provider, LocalLlmProvider)
+    from ComfyArt.api.bot_turns import ACTIVE_TURNS
+    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
+    token = _install_confirmed_quote(turn.chat_id, SID, asked)
 
     tool_calls = [{
         "id": "t-crt",
@@ -408,12 +411,16 @@ async def test_dispatch_splits_crt_generate_into_count_1_calls(asked, delivered)
             }),
         },
     }]
-    await provider._dispatch_tools(
-        tool_calls, session=None, turn=turn, emit=emit, handle=TurnHandle(),
-        messages=[], done=[], lang="zh", skill_cache={},
-        loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
-        gate=_PlanGate(turn.chat_id), usage=None, llm_model="m",
-    )
+    try:
+        await provider._dispatch_tools(
+            tool_calls, session=None, turn=turn, emit=emit, handle=TurnHandle(),
+            messages=[], done=[], lang="zh", skill_cache={},
+            loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+            gate=_PlanGate(turn.chat_id), usage=None, llm_model="m",
+        )
+    finally:
+        BOT_CHAT_ID.reset(token)
+        ACTIVE_TURNS.pop(turn.chat_id, None)
     assert quotes and quotes[0] is not None
     assert quotes[0].units == delivered
     assert len(calls) == quotes[0].units == delivered
@@ -534,6 +541,49 @@ async def test_no_quote_and_confirmed_one_match_a_single_call():
         expected["width"], expected["height"],
     )
     assert not confirmed_quotes or confirmed_quotes[0] is None or confirmed_quotes[0].units == 1
+
+
+def _install_confirmed_quote(chat: str, skill: str, count: int):
+    from ComfyArt.api.bot_turns import ACTIVE_TURNS
+    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
+
+    ACTIVE_TURNS[chat] = type("S", (), {"blocks": [{
+        "type": "tool_use", "id": "q-confirmed", "name": "quote_plan",
+        "input": {"steps": [{
+            "tool": "generate_image",
+            "arguments": {"count": count, "skill": skill},
+        }]},
+    }, {
+        "type": "tool_result", "id": "q-confirmed", "name": "quote_plan",
+        "status": "ok", "text": '{"ok": true, "start": true}',
+    }]})()
+    return BOT_CHAT_ID.set(chat)
+
+
+async def test_crt_open_count_is_one_call_even_if_model_says_five():
+    """No confirmed quote: a COUNT_TABLE skill does not split on the model's count."""
+    calls, quotes, notices = await _dispatch_one(SID, 5, "c-crt-open")
+    assert len(calls) == 1
+    assert calls[0]["count"] == 1
+    assert quotes and quotes[0] is not None and quotes[0].units == 1
+    assert "最多 5 张" not in "".join(notices)
+
+
+async def test_crt_confirmed_three_splits_model_five_into_three_calls():
+    from ComfyArt.api.bot_turns import ACTIVE_TURNS
+    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
+
+    chat = "c-crt-confirmed-3"
+    token = _install_confirmed_quote(chat, SID, 3)
+    try:
+        calls, quotes, notices = await _dispatch_one(SID, 5, chat)
+    finally:
+        BOT_CHAT_ID.reset(token)
+        ACTIVE_TURNS.pop(chat, None)
+    assert len(calls) == 3
+    assert quotes and quotes[0] is not None and quotes[0].units == 3
+    assert all(frame["count"] == 1 for frame in calls)
+    assert "最多 5 张" not in "".join(notices)
 
 
 def test_other_skill_keeps_the_global_unit_cap():

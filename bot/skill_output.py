@@ -1859,11 +1859,10 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
 def split_confirmed_generate_calls(items: list, lang: str = "zh") -> list:
     """Split generate_image(count>1) into N calls of count=1.
 
-    N is a confirmed quote count when this turn has one, otherwise the model's
-    count only when the skill text declares a COUNT_TABLE. Either way N is
-    capped at that table's largest option. The ratio already resolved on the
-    call is kept. A skill with no confirmed multi-count and no COUNT_TABLE is
-    returned unchanged.
+    N is this turn's confirmed quote count, capped at the skill's COUNT_TABLE
+    maximum when it has one. A count left open (no confirmed quote) is one
+    image: a COUNT_TABLE skill is forced to a single count=1 call, and a skill
+    with no such table is left unchanged. The ratio already on the call is kept.
     """
     from .plan_quote import count_cap_reply, _count_table_ceiling
     out: list = []
@@ -1886,16 +1885,23 @@ def split_confirmed_generate_calls(items: list, lang: str = "zh") -> list:
             continue
         confirmed = confirmed_quote_image_count()
         ceiling = _count_table_ceiling(sid)
-        if confirmed is not None and confirmed > 0:
-            delivered = confirmed
+        if confirmed is None or confirmed <= 0:
+            # Open count is one image. Never split on the model's count.
             if ceiling is not None:
-                delivered = min(delivered, ceiling)
-        elif ceiling is not None:
-            delivered = min(asked, ceiling)
-        else:
-            out.append(it)
+                frame_args = dict(args)
+                frame_args["count"] = 1
+                clone = dict(it)
+                clone["args"] = frame_args
+                clone.pop("cap_reply", None)
+                out.append(clone)
+            else:
+                out.append(it)
             continue
-        reply = count_cap_reply(sid, asked, lang) if ceiling is not None else None
+        delivered = confirmed
+        reply = None
+        if ceiling is not None and delivered > ceiling:
+            reply = count_cap_reply(sid, delivered, lang)
+            delivered = ceiling
         base_id = str(it.get("id") or "gen")
         prompt = str(args.get("prompt") or "")
         for i in range(max(1, delivered)):
