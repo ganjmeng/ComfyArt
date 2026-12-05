@@ -968,6 +968,53 @@ def user_ratio(sid: str, user_text: object) -> str | None:
     return None
 
 
+# A ratio the user wrote for one frame is not a ratio for every frame.
+# 全部 / 每张 / 所有 / all / every are the only words that make it global.
+_SCOPE_RE = re.compile(r"全部|每张|所有|(?<![A-Za-z])(?:all|every)(?![A-Za-z])", re.I)
+# An ask-card option label ("4:5 · 约8秒"), not a ratio mentioned in the brief.
+_CARD_LABEL_RE = re.compile(r"\s*[·・•]")
+
+
+def is_generic_agent_plan(sid: str) -> bool:
+    """agent_plan skills that share this path: not a template plan, not a #982 typed row."""
+    row = OUTPUTS.get(sid) or {}
+    return bool(row.get("agent_plan")) and sid not in PRESET_PLAN_SKILLS and sid not in TYPE_OUTPUTS_982
+
+
+def _agent_plan_pixels(sid: str) -> dict[str, tuple[int, int]]:
+    """Ratios this agent_plan row can emit. The row's table wins on a shared key."""
+    row = OUTPUTS.get(sid) or {}
+    table = dict(USER_RATIOS.get(sid) or {})
+    table.update(row.get("ratio_pixels") or {})
+    return table
+
+
+def _ratios_in_text(text: str, table: dict) -> list[tuple[str, int]]:
+    found = []
+    for match in _RATIO_RE.finditer(text):
+        ratio = f"{int(match.group(1))}:{int(match.group(2))}"
+        if ratio in table:
+            found.append((ratio, match.end()))
+    return found
+
+
+def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, bool]:
+    """(picked, unify) for a generic agent_plan skill.
+
+    A first-card answer (an option label such as ``4:5 · …``) outranks a number
+    written in the brief. A direction word (横版 / 竖版 / 方图) is not a pick:
+    it stays in the brief so the model can narrow the card, and it does not
+    enter the lock. Only a scope word unifies the picked ratio onto every frame.
+    """
+    table = _agent_plan_pixels(sid)
+    text = own_user_text(user_text)
+    labeled = [ratio for ratio, end in _ratios_in_text(text, table)
+               if _CARD_LABEL_RE.match(text[end:end + 8])]
+    numbered = [ratio for ratio, _end in _ratios_in_text(text, table)]
+    picked = (labeled[-1] if labeled else None) or (numbered[0] if numbered else None)
+    return picked, bool(picked) and bool(_SCOPE_RE.search(text))
+
+
 def follows_ref(name: object) -> bool:
     sid = resolve(name)
     return bool(sid) and sid in FOLLOW_REF_SIZES
@@ -1094,8 +1141,25 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             args[RATIO_REFUSAL_994] = ratio_refusal_994(requested)
         if args.get(RATIO_REFUSAL_994):
             return args
+    scoped_plan = is_generic_agent_plan(sid)
+    keep_model_ratio = False
     picked = None
-    if sid in USER_RATIOS:
+    if scoped_plan and user_text is not None:
+        # Direction words are not a pick. Without a scope word, a ratio the model
+        # passed from this row's table is kept and only the pixels are filled.
+        # A missing or out-of-table model ratio falls back to the named user ratio.
+        named, unify = agent_plan_named_ratio(sid, user_text)
+        asked = str(args.get("ratio") or "").strip()
+        if unify and named:
+            picked = named
+        elif asked in (row.get("ratio_pixels") or {}):
+            keep_model_ratio = True
+        elif named:
+            picked = named
+    elif scoped_plan:
+        marker = str(args.get(USER_RATIO_KEY) or "")
+        picked = marker if marker in _agent_plan_pixels(sid) else None
+    elif sid in USER_RATIOS:
         # #905: user_text is given only where the user's own message is known (the chat loop); it sets
         # or clears the marker. Without it (the relay), only a marker matching the table is kept.
         if user_text is not None:
@@ -1110,7 +1174,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             picked = str(args.get(USER_RATIO_KEY) or "")
             picked = picked if picked in USER_RATIOS.get(sid, {}) else None
     user_picked = bool(picked)
-    if not picked and sid in FOLLOW_REF_SIZES:
+    if not picked and not keep_model_ratio and sid in FOLLOW_REF_SIZES:
         picked = ref_ratio(sid, ref_image) if ref_image is not None else None
         if picked is None and ref_image is None:
             marker = str(args.get(REF_RATIO_KEY) or "")
@@ -1120,7 +1184,14 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     args.pop(USER_RATIO_KEY, None)
     args.pop(REF_RATIO_KEY, None)
     if user_picked:
-        w, h = USER_RATIOS[sid][picked]
+        # A skill that already publishes USER_RATIOS keeps those pixels when the
+        # user's ratio is the one we apply (scope word, or the model named none).
+        # ratio_pixels only supplies a ratio that table does not list.
+        user_table = USER_RATIOS.get(sid) or {}
+        if picked in user_table:
+            w, h = user_table[picked]
+        else:
+            w, h = _agent_plan_pixels(sid)[picked]
         args["width"], args["height"], args["ratio"] = w, h, picked
         args[USER_RATIO_KEY] = picked
         if sid in TYPE_OUTPUTS_982:
@@ -1376,7 +1447,7 @@ def apply_agent_visible_skill_read(result: object, args: object = None) -> objec
     return {**result, "output": visible}
 
 
-def _agent_plan_hint(sid: str, row: dict, picked: str | None) -> str:
+def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, named_only: bool = False) -> str:
     """No template on an agent-planned row: constraints only. The brief and the cards decide the plan."""
     visible = agent_visible_output(row, "") or row
     table = visible.get("ratio_pixels") or {}
@@ -1384,7 +1455,14 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None) -> str:
     # and pinned Qwen over the shared router. The server fills width/height from the stored table.
     sizes = ", ".join(str(r) for r in table)
     override = ""
-    if picked:
+    if picked and named_only:
+        # The named ratio covers the frame the user named. Other frames stay on the table.
+        override = (
+            f" The user named ratio {picked} for one specific image only; "
+            f"use ratio={picked} on that image. "
+            "Other images each take one ratio from the table above."
+        )
+    elif picked:
         override = f" The user named ratio {picked}, so use ratio={picked} on every image."
     return (
         "Output lock: no template selected. Plan the images from the skill brief and the user's answers; "
@@ -1476,20 +1554,20 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
                     "The selected provider schema must support it; otherwise refuse with alternatives, do not switch models. "
                     + ("This applies only to image/still calls, not the video contract. " if sid in VIDEO_SKILLS else ""))
     if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
-        picked = user_ratio(sid, user_text) if user_text else None
-        return _agent_plan_hint(sid, row, picked)
+        picked, unify = agent_plan_named_ratio(sid, user_text) if user_text else (None, False)
+        return _agent_plan_hint(sid, row, picked, named_only=bool(picked) and not unify)
     if sid in CALL_PLAN_SKILLS:
         return _calls_hint(sid, row)
     if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
-        picked = user_ratio(sid, user_text) if user_text else None
-        return _agent_plan_hint(sid, row, picked)
+        picked, unify = agent_plan_named_ratio(sid, user_text) if user_text else (None, False)
+        return _agent_plan_hint(sid, row, picked, named_only=bool(picked) and not unify)
     if sid in VIDEO_SKILLS:
         return _video_hint(sid, row)
     if sid in PRESET_PLAN_SKILLS:
         return _preset_hint(sid, preset_id, user_text)
     if row.get("agent_plan"):
-        picked = user_ratio(sid, user_text) if user_text else None
-        return _agent_plan_hint(sid, row, picked)
+        picked, unify = agent_plan_named_ratio(sid, user_text) if user_text else (None, False)
+        return _agent_plan_hint(sid, row, picked, named_only=bool(picked) and not unify)
     if sid in FOLLOW_REF_SIZES:
         # #911: the server sets width/height/ratio from image 1; the model must not pick one.
         size = "the size and ratio of image 1 (the server fills width, height and ratio; do not pass them)"
