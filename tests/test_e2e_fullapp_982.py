@@ -10,7 +10,7 @@ width/height (`GENERATOR_DEFAULTS.resolution='1K'` -> `targetSize` -> `pixelSize
 this file asserts the *typed* size the contract chooses, not the mock file.
 
 Covered:
-  logo-material-explorer: a single agent-planned 2048x2048 logo study, ref preserved.
+  logo-material-explorer: plaza, material choice, approved quote, one 2048x2048 logo study.
   character-sheet-design (expression): 1x2048x1152 (16:9), preset=expression.
   yingzao: 1x1536x2048 (3:4), poster's instruction default.
   banner-design-director: 1x2048x1152 (16:9), the wide type default.
@@ -18,18 +18,20 @@ Covered:
 """
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 
 import pytest
 from PIL import Image, ImageDraw
 
+from ask_card_pages import read_page, wait_dock
 from mock_wavespeed_images import assert_provider_canvas
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401  (real routes + local mock WaveSpeed)
 from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
 from test_a_class_fullapp_e2e_911 import (  # noqa: F401
     _all_ids, _attached, _calls, _canvas_images, _last_tool_json, _open_skill, _refs, _reply,
-    _send_default, _wait, built_dist, local_agent, no_paid_keys,
+    _send_default, _submit_option, _wait, built_dist, local_agent, no_paid_keys,
 )
 
 pw = pytest.importorskip("playwright.async_api")
@@ -126,13 +128,63 @@ def _add_flare_models(monkeypatch) -> None:
     monkeypatch.setattr(ce, "MODELS", current)
 
 
+def _logo_study_script(state):
+    finishes = {"titanium": "Brushed titanium", "bronze": "Cast bronze"}
+
+    def respond(messages, step):
+        if step == 0:
+            state["attached"] = _attached(messages)
+            return _calls(
+                ("skill", {"action": "read", "name": LOGO}),
+                ("ask_user", {"questions": [{
+                    "id": "finish", "prompt": "Which material should the logo use?", "allow_other": True,
+                    "options": [{"id": key, "label": label} for key, label in finishes.items()],
+                }]}),
+            )
+        if step == 1:
+            answer = _last_tool_json(messages, "answers")
+            (picked,) = answer["answers"]["finish"]["selected"]
+            state["logo_job"] = {
+                "skill": LOGO, "prompt": f"{finishes[picked]} 3D logo material study preserving the original mark",
+                "refs": _refs(state["attached"]), "ref_modes": ["content"], "ratio": "1:1", "count": 1,
+            }
+            return _calls(("quote_plan", {"steps": [{"tool": "generate_image", "arguments": state["logo_job"]}]}))
+        if step == 2:
+            if not _last_tool_json(messages, "start"):
+                return _reply("The material study was not confirmed.")
+            return _calls(("generate_image", state["logo_job"]))
+        if step == 3:
+            return _calls(("wait_generation", {"ids": _all_ids(messages)}))
+        return _reply("The logo material study is ready.")
+
+    return respond
+
+
+@pytest.mark.parametrize("wrong_submit_geometry", [False, True], ids=["approved-post", "wrong-provider-geometry"])
 async def test_fullapp_logo_agent_plan_submits_one_2k_square(app_url, mock_ws, local_agent,  # noqa: F811
-                                                            ws_forward, monkeypatch, tmp_path):
-    # #1052: plaza Try opens an empty project with the skill chip in the composer (no SkillRunDialog)
-    # and runs agent-planned generation without hardcoded 4x1254 locks.
+                                                            ws_forward, monkeypatch, tmp_path, wrong_submit_geometry):
+    from ComfyArt.api import wavespeed
+
     _add_flare_models(monkeypatch)
-    _provider, state = local_agent
-    state["respond"] = _still_script(state, LOGO, "brushed metal 3D logo material study", ratio="1:1")
+    provider, state = local_agent
+    # Use the normal price and confirmation path with the local catalog and price endpoints.
+    for name in ("_price_one", "_models_for", "_threshold"):
+        monkeypatch.delattr(provider, name)
+    state["respond"] = _logo_study_script(state)
+    if wrong_submit_geometry:
+        build_payload = wavespeed.build_payload
+
+        async def build_small_image(session, schema, inputs, model):
+            payload = await build_payload(session, schema, inputs, model)
+            if "resolution" in payload:
+                payload["resolution"] = "1k"
+            elif "size" in payload:
+                payload["size"] = "1024*1024"
+            else:
+                payload.update(width=1024, height=1024)
+            return payload
+
+        monkeypatch.setattr(wavespeed, "build_payload", build_small_image)
     logo = tmp_path / "logo-982.png"
     img = Image.new("RGB", (1024, 1024), (246, 246, 246))
     d = ImageDraw.Draw(img)
@@ -142,13 +194,26 @@ async def test_fullapp_logo_agent_plan_submits_one_2k_square(app_url, mock_ws, l
 
     async with pw.async_playwright() as p:
         browser, pg = await _open_skill(p, app_url, "en", LOGO, ws_forward,  # noqa: F811
-                                        composer_name="Logo Material Explorer")
+                                        plaza_direct=True)
         try:
-            await pg.locator('[data-testid="chat-input"] input[type="file"]').set_input_files(str(logo))
-            await pg.get_by_test_id("chat-textarea").fill("brushed metal 3D material study")
-            await pg.get_by_test_id("chat-send").click()
-            await _wait(lambda: len(mock_ws["submits"]) >= 1, timeout=150.0)
-            await _wait(lambda: state.get("wait"), timeout=150.0)
+            await pg.locator('.ca-composer input[type="file"]').set_input_files(str(logo))
+            await pg.get_by_test_id("composer-capsule").first.wait_for(timeout=15000)
+            await pg.locator(".ca-composer__input").fill("Make one square finish study of this logo; skip the white-model preview.")
+            await _send_default(pg)
+            question = await read_page(await wait_dock(pg))
+            assert question["selected"] == [0], question
+            assert question["placeholders"][0] is not None, question
+            assert "Cast bronze" in question["labels"][0], question
+            assert not mock_ws["quotes"] and not mock_ws["submits"] and not mock_ws["uploads"]
+            await _submit_option(pg, 1)
+
+            quote = pg.get_by_test_id("chat-inline-planquote")
+            await quote.wait_for(timeout=20000)
+            assert not mock_ws["submits"] and not mock_ws["uploads"]
+            (price_request,) = mock_ws["quotes"]
+            assert_provider_canvas(price_request["input"], 2048, 2048)
+            await quote.get_by_test_id("chat-inline-confirm-ok").click()
+            await _wait(lambda: state.get("wait"), timeout=30)
             gens = _gen_args(state)
             assert len(gens) == 1, gens
             args = gens[0]
@@ -157,8 +222,22 @@ async def test_fullapp_logo_agent_plan_submits_one_2k_square(app_url, mock_ws, l
             assert args.get("size_lock") is True and args.get("skill") == LOGO
             base_refs = _refs(state.get("attached") or [])
             assert base_refs and args.get("refs") == base_refs, (base_refs, args)
-            assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
-            assert_provider_canvas(mock_ws["submits"][0][1], 2048, 2048)
+            ((submitted_model, submitted_body),) = mock_ws["submits"]
+            assert submitted_model == price_request["model_id"]
+            assert submitted_body["images"] == [str(mock_ws["url"].with_path("/cdn/up.png"))]
+            assert mock_ws["uploads"] == [hashlib.sha256(logo.read_bytes()).hexdigest()]
+            assert "Cast bronze" in submitted_body["prompt"]
+            if wrong_submit_geometry:
+                assert_provider_canvas(submitted_body, 1024, 1024)
+                with pytest.raises(AssertionError):
+                    assert_provider_canvas(submitted_body, 2048, 2048)
+            else:
+                assert_provider_canvas(submitted_body, 2048, 2048)
+                (result,) = state["wait"]["results"]
+                (generated_id,) = result["shapes"]
+                images = await _canvas_images(state["chat"])
+                (placed,) = [shape for shape in images if shape["id"] == generated_id]
+                assert placed["pixels"] == "2048x2048", placed
         finally:
             await browser.close()
 

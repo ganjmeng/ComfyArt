@@ -8,6 +8,7 @@ No network, no key, $0. Skipped when Playwright + Chromium are not installed (CI
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -48,7 +49,7 @@ RESULT: bytes | None = None
 @pytest.fixture
 async def mock_ws(monkeypatch, fresh_user_dir):
     monkeypatch.delenv("WAVESPEED_API_KEY", raising=False)
-    state = {"status": "completed", "submits": [], "quotes": [], "price": {EDIT: 0.039, SAM: 0.005}}
+    state = {"status": "completed", "submits": [], "quotes": [], "uploads": [], "price": {EDIT: 0.039, SAM: 0.005}}
     for c in (wavespeed._quotes, wavespeed._map_cache, wavespeed._seg_cats, wavespeed._seg_masks, wavespeed._jobs, wavespeed._submits):
         c.clear()
     app = web.Application(client_max_size=50 * 2**20)
@@ -89,7 +90,8 @@ async def mock_ws(monkeypatch, fresh_user_dir):
 
     async def upload(r):
         async for part in await r.multipart():
-            await part.read()
+            if part.name == "file":
+                state["uploads"].append(hashlib.sha256(await part.read()).hexdigest())
         return web.json_response({"code": 200, "data": {"download_url": str(r.url.with_path("/cdn/up.png"))}})
 
     app.router.add_get("/api/v3/models", models)
