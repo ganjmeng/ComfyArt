@@ -5,6 +5,7 @@ No WaveSpeed, DeepSeek, Replicate, or kie call, and no provider secret is read.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 
 import pytest
@@ -15,8 +16,11 @@ from ComfyArt.bot.llm_call_guard import (
     FLASH_INPUT_USD_PER_MILLION,
     FLASH_OUTPUT_USD_PER_MILLION,
     conversation_max_tokens,
+    max_attempts,
     prepare_chat_body,
+    route_max_tokens,
     summarize_accounts,
+    summary_max_tokens,
     worst_case_usd,
 )
 from ComfyArt.bot.local_llm import LlmHttpError, LocalLlmProvider
@@ -49,17 +53,30 @@ def _user_body(**extra):
     return body
 
 
+def test_config_is_the_single_source():
+    from ComfyArt.bot import local_llm
+    from ComfyArt.bot.llm_call_guard import LLM_CALL_CONFIG
+    assert LLM_CALL_CONFIG == {
+        "chat_max_tokens": 16384,
+        "summary_max_tokens": 1024,
+        "route_max_tokens": 2048,
+        "max_attempts": 3,
+        "chat_timeout_s": 180,
+    }
+    assert local_llm._LLM_TIMEOUT_S == LLM_CALL_CONFIG["chat_timeout_s"]
+
+
 def test_prepare_sets_cap_and_clamps_thinking_budgets():
     body = _user_body(
         thinking={"type": "enabled", "budget_tokens": 100_000},
         reasoning={"effort": "low", "max_tokens": 50_000, "budget_tokens": 40_000},
     )
     out = prepare_chat_body(WAVESPEED, body)
-    assert out["max_tokens"] == 8192
-    assert out["thinking"]["budget_tokens"] == 8192
+    assert out["max_tokens"] == conversation_max_tokens()
+    assert out["thinking"]["budget_tokens"] == conversation_max_tokens()
     assert out["thinking"]["type"] == "enabled"
-    assert out["reasoning"]["max_tokens"] == 8192
-    assert out["reasoning"]["budget_tokens"] == 8192
+    assert out["reasoning"]["max_tokens"] == conversation_max_tokens()
+    assert out["reasoning"]["budget_tokens"] == conversation_max_tokens()
     assert out["reasoning"]["effort"] == "low"
     assert body["thinking"]["budget_tokens"] == 100_000
     assert "max_tokens" not in body
@@ -68,23 +85,37 @@ def test_prepare_sets_cap_and_clamps_thinking_budgets():
 def test_prepare_keeps_a_lower_explicit_cap_and_reads_the_env(monkeypatch):
     kept = prepare_chat_body(WAVESPEED, _user_body(max_tokens=1000))
     assert kept["max_tokens"] == 1000
-    monkeypatch.setenv("COMFYART_LLM_MAX_TOKENS", "4096")
+    monkeypatch.setenv("COMFYART_LLM_MAX_TOKENS_CHAT", "4096")
     assert conversation_max_tokens() == 4096
     assert prepare_chat_body(WAVESPEED, _user_body())["max_tokens"] == 4096
-    monkeypatch.setenv("COMFYART_LLM_MAX_TOKENS", "nope")
-    assert conversation_max_tokens() == 8192
-    monkeypatch.setenv("COMFYART_LLM_MAX_TOKENS", "999999")
+    monkeypatch.setenv("COMFYART_LLM_MAX_TOKENS_SUMMARY", "512")
+    assert summary_max_tokens() == 512
+    monkeypatch.setenv("COMFYART_LLM_MAX_TOKENS_ROUTE", "1024")
+    assert route_max_tokens() == 1024
+    monkeypatch.setenv("COMFYART_LLM_MAX_ATTEMPTS", "4")
+    assert max_attempts() == 4
+    monkeypatch.setenv("COMFYART_LLM_MAX_TOKENS_CHAT", "nope")
+    assert conversation_max_tokens() == 16384
+    monkeypatch.setenv("COMFYART_LLM_MAX_TOKENS_CHAT", "999999")
     assert conversation_max_tokens() == 131072
 
 
-def test_prepare_does_not_rewrite_a_gated_official_max_tokens(monkeypatch):
+def test_cap_applies_on_official_deepseek_even_when_the_usd_gate_is_on(monkeypatch):
+    """Reasoning is inside the same ceiling. The gate must not be required to set it."""
     monkeypatch.setenv("COMFYART_LLM_USD_GATE", "1")
     token = provider_admin._llm_lock.set(_route())
     try:
-        out = prepare_chat_body(OFFICIAL, {"model": "deepseek-flash", "messages": [{"role": "user", "content": "hi"}]})
+        out = prepare_chat_body(OFFICIAL, {
+            "model": "deepseek-flash",
+            "messages": [{"role": "user", "content": "hi"}],
+            "reasoning_effort": "low",
+            "thinking": {"type": "enabled", "budget_tokens": 100_000},
+        })
     finally:
         provider_admin._llm_lock.reset(token)
-    assert "max_tokens" not in out
+    assert out["max_tokens"] == conversation_max_tokens()
+    assert out["thinking"]["budget_tokens"] == conversation_max_tokens()
+    assert out["reasoning_effort"] == "low"
 
 
 def _provider(bodies, *, usage=None, faults=None):
@@ -109,6 +140,7 @@ def _provider(bodies, *, usage=None, faults=None):
 
 
 async def _send(provider, monkeypatch, *, legacy=False):
+    monkeypatch.delenv("COMFYART_LLM_USD_GATE", raising=False)
     if legacy:
         monkeypatch.setenv("COMFYART_AGENT_BUDGET_LOOP", "0")
     else:
@@ -144,7 +176,7 @@ async def test_chat_loop_bodies_carry_max_tokens(monkeypatch, ledger, legacy):
     result = await _send(provider, monkeypatch, legacy=legacy)
     assert bodies
     for body in bodies:
-        assert body["max_tokens"] == 8192
+        assert body["max_tokens"] == conversation_max_tokens()
         assert body["model"] == "deepseek/deepseek-v4.1-flash-1017"
         assert body.get("stream") is not True
         assert "thinking" not in body
@@ -168,6 +200,7 @@ async def test_chat_loop_bodies_carry_max_tokens(monkeypatch, ledger, legacy):
 
 
 async def test_summary_body_has_max_tokens_and_rate_card_cost(monkeypatch, ledger):
+    monkeypatch.delenv("COMFYART_LLM_USD_GATE", raising=False)
     bodies = []
 
     async def fake(session, method, url, *, headers, json_body=None, timeout=120):
@@ -179,7 +212,7 @@ async def test_summary_body_has_max_tokens_and_rate_card_cost(monkeypatch, ledge
     provider._request_json = fake
     text = await provider._summarize_llm(None, "https://llm.wavespeed.ai/v1", "deepseek/deepseek-v4.1-flash-1017", "", "old")
     assert text == "short"
-    assert bodies[0]["max_tokens"] == 8192
+    assert bodies[0]["max_tokens"] == summary_max_tokens()
     assert "tools" not in bodies[0]
     row = guard.calls()[-1]
     expected = round((4 * FLASH_INPUT_USD_PER_MILLION + 2 * FLASH_OUTPUT_USD_PER_MILLION) / 1_000_000, 6)
@@ -190,7 +223,8 @@ async def test_summary_body_has_max_tokens_and_rate_card_cost(monkeypatch, ledge
     assert row["reasoning_tokens"] == 1
 
 
-async def test_oneshot_wavespeed_body_has_max_tokens(ledger):
+async def test_oneshot_wavespeed_body_has_max_tokens(ledger, monkeypatch):
+    monkeypatch.delenv("COMFYART_LLM_USD_GATE", raising=False)
     seen = []
 
     async def transport(session, method, url, *, headers, json_body=None, timeout=120):
@@ -198,13 +232,16 @@ async def test_oneshot_wavespeed_body_has_max_tokens(ledger):
         return {"choices": [{"message": {"content": "ok"}}],
                 "usage": {"prompt_tokens": 8, "completion_tokens": 3, "cost_usd": 0.004}}
 
-    await provider_admin.gated_llm_http(
-        None, "POST", WAVESPEED, headers={},
-        json_body={"model": "deepseek/deepseek-v4.1-flash-1017", "messages": [{"role": "user", "content": "hi"}],
-                   "stream": False},
-        transport=transport,
+    body = prepare_chat_body(
+        WAVESPEED,
+        {"model": "deepseek/deepseek-v4.1-flash-1017", "messages": [{"role": "user", "content": "hi"}],
+         "stream": False},
+        tier="route",
     )
-    assert seen[0]["max_tokens"] == 8192
+    await provider_admin.gated_llm_http(
+        None, "POST", WAVESPEED, headers={}, json_body=body, transport=transport,
+    )
+    assert seen[0]["max_tokens"] == route_max_tokens()
     assert seen[0]["stream"] is False
     assert seen[0]["model"] == "deepseek/deepseek-v4.1-flash-1017"
 
@@ -240,8 +277,9 @@ class _Session:
         self.closed += 1
 
 
-async def test_timeout_closes_the_connection_and_is_not_retried(ledger, caplog):
+async def test_timeout_stays_inside_the_attempt_cap_and_is_unknown(ledger, caplog, monkeypatch):
     caplog.set_level(logging.WARNING)
+    monkeypatch.setattr("ComfyArt.bot.local_llm._RETRY_BACKOFF_S", (0.0, 0.0))
 
     async def hang():
         raise asyncio.TimeoutError()
@@ -255,23 +293,25 @@ async def test_timeout_closes_the_connection_and_is_not_retried(ledger, caplog):
 
     with pytest.raises(asyncio.TimeoutError):
         await provider._llm_request(session, WAVESPEED, _user_body(), emit, TurnHandle())
-    assert session.entered == 1
-    assert session.exited == 1
+    assert session.entered == max_attempts()
+    assert session.exited == max_attempts()
     assert session.closed == 1
-    assert events == []
-    assert "timeout retry cap is 0" in caplog.text
-    row = guard.calls()[-1]
-    assert row["status"] == "unknown"
-    assert row["possibly_billed"] is True
-    assert row["reason"] == "timeout"
-    assert row["note"] == "未知、可能已计费"
-    assert row["cost_usd"] is None
-    assert row["max_tokens"] == 8192
-    assert row["worst_case_usd"] == worst_case_usd(8192)
-    assert row["worst_case_usd"] > 0
+    assert len(events) == max_attempts() - 1
+    assert "not sending this step again" in caplog.text
+    rows = guard.calls()
+    assert len(rows) == max_attempts()
+    for row in rows:
+        assert row["status"] == "unknown"
+        assert row["possibly_billed"] is True
+        assert row["reason"] == "timeout"
+        assert row["note"] == "未知、可能已计费"
+        assert row["cost_usd"] is None
+        assert row["max_tokens"] == conversation_max_tokens()
+        assert row["worst_case_usd"] == worst_case_usd(conversation_max_tokens())
+        assert row["worst_case_usd"] > 0
     totals = summarize_accounts(provider.llm_call_accounts)
-    assert totals["llm_worst_case_usd"] == row["worst_case_usd"]
-    assert totals["llm_unknown_calls"] == 1
+    assert totals["llm_unknown_calls"] == max_attempts()
+    assert totals["llm_worst_case_usd"] == round(worst_case_usd(conversation_max_tokens()) * max_attempts(), 6)
     assert totals["llm_cost_usd"] == 0
 
 
@@ -302,10 +342,106 @@ async def test_turn_cancel_closes_the_connection(ledger):
     assert row["status"] == "unknown"
     assert row["reason"] == "cancelled"
     assert row["possibly_billed"] is True
-    assert row["worst_case_usd"] == worst_case_usd(8192)
+    assert row["worst_case_usd"] == worst_case_usd(conversation_max_tokens())
 
 
-async def test_retry_cap_is_two_and_logged(ledger, monkeypatch, caplog):
+async def test_finish_reason_length_is_not_retried_and_books_the_cap(ledger, caplog):
+    caplog.set_level(logging.WARNING)
+    bodies = []
+
+    async def fake(session, method, url, *, headers, json_body=None, timeout=120):
+        bodies.append(json_body)
+        return {"choices": [{"message": {"role": "assistant", "content": "cut"}, "finish_reason": "length"}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 8192, "cost": 0.01}}
+
+    provider = LocalLlmProvider(base_url=lambda: "https://llm.wavespeed.ai/v1")
+    provider._request_json = fake
+    with pytest.raises(Exception) as caught:
+        await provider._llm_request(None, WAVESPEED, _user_body(), lambda _event: _async_none(), TurnHandle())
+    assert "截断" in str(caught.value)
+    assert len(bodies) == 1
+    assert bodies[0]["max_tokens"] == conversation_max_tokens()
+    assert "not retrying" in caplog.text
+    row = guard.calls()[-1]
+    assert row["status"] == "unknown"
+    assert row["reason"] == "length"
+    assert row["note"] == "未知、可能已计费"
+    assert row["cost_usd"] is None
+    assert row["worst_case_usd"] == worst_case_usd(conversation_max_tokens())
+    assert row["worst_case_usd"] > 0
+
+
+async def test_overflow_and_timeout_share_one_attempt_cap(ledger, monkeypatch):
+    monkeypatch.setattr("ComfyArt.bot.local_llm._RETRY_BACKOFF_S", (0.0, 0.0))
+    bodies = []
+    script = [
+        LlmHttpError(400, "maximum context length is 100000 tokens. prompt is too long"),
+        asyncio.TimeoutError(),
+        asyncio.TimeoutError(),
+        asyncio.TimeoutError(),
+    ]
+
+    async def fake(session, method, url, *, headers, json_body=None, timeout=120):
+        bodies.append(json_body)
+        raise script.pop(0)
+
+    provider = LocalLlmProvider(base_url=lambda: "https://llm.wavespeed.ai/v1")
+    provider._request_json = fake
+    with pytest.raises(asyncio.TimeoutError):
+        await provider._llm_request_fit(
+            None, WAVESPEED, _user_body(), lambda _event: _async_none(), TurnHandle(),
+            model="deepseek/deepseek-v4.1-flash-1017", window=200_000, refit=lambda messages, _w: messages)
+    assert len(bodies) <= max_attempts()
+    assert len(bodies) == max_attempts()
+    assert all(body["max_tokens"] == conversation_max_tokens() for body in bodies)
+
+
+def test_chat_cap_fits_four_question_ask_user_plus_quote_plan():
+    from ComfyArt.api.bot_asks import validate_spec
+    from ComfyArt.bot.local_llm import count_tokens
+
+    questions = []
+    for i in range(4):
+        options = []
+        for j in range(12):
+            options.append({
+                "id": f"q{i}o{j}",
+                "label": f"方向 {i}-{j} 棚拍正面三分之四",
+                "description": "保留服装轮廓和主色，换背景光线，不要改身份。",
+                "recommended": j == 0,
+                "image_url": f"https://cdn.example.invalid/thumb-{i}-{j}.jpg",
+            })
+        questions.append({
+            "id": f"q{i}",
+            "prompt": f"第 {i + 1} 题：这一组图接下来用哪种方向？",
+            "options": options,
+            "min_selections": 1,
+            "max_selections": 12,
+            "multi_select": True,
+            "allow_other": True,
+            "defaults": [f"q{i}o0"],
+            "page": i + 1,
+            "placeholder": "以上都不是，我自己写",
+            "preselect": False,
+        })
+    ask = {"questions": questions, "page": 1, "page_count": 4, "allow_skip": True}
+    validate_spec(ask)
+    quote = {"steps": [
+        {"text": "主图", "tool": "generate_image", "model": "wavespeed-ai/z-image/turbo",
+         "arguments": {"prompt": "产品主图，白底，正面，保留标签文字", "ratio": "1:1", "count": 1}},
+        {"text": "场景", "tool": "generate_image", "model": "wavespeed-ai/z-image/turbo",
+         "arguments": {"prompt": "同一产品放在木质桌面，自然光，不要改包装文字", "ratio": "3:4", "count": 1}},
+    ]}
+    payload = json.dumps({
+        "tool_calls": [
+            {"function": {"name": "ask_user", "arguments": json.dumps(ask, ensure_ascii=False)}},
+            {"function": {"name": "quote_plan", "arguments": json.dumps(quote, ensure_ascii=False)}},
+        ]
+    }, ensure_ascii=False)
+    assert count_tokens(payload) <= conversation_max_tokens()
+
+
+async def test_retry_cap_is_shared_and_logged(ledger, monkeypatch, caplog):
     caplog.set_level(logging.WARNING)
     monkeypatch.setattr("ComfyArt.bot.local_llm._RETRY_BACKOFF_S", (0.0, 0.0))
     monkeypatch.setattr("ComfyArt.bot.local_llm._RATE_LIMIT_WAIT_S", (0.0, 0.0))
@@ -313,7 +449,8 @@ async def test_retry_cap_is_two_and_logged(ledger, monkeypatch, caplog):
     provider = _provider(bodies, faults=[LlmHttpError(429, "slow", 0.0), LlmHttpError(503, "busy")])
     await provider._llm_request(None, WAVESPEED, _user_body(), lambda _event: _async_none(), TurnHandle())
     assert len(bodies) == 3
-    assert all(body["max_tokens"] == 8192 for body in bodies)
-    assert "retry 1/2" in caplog.text
-    assert "retry 2/2" in caplog.text
+    assert len(bodies) <= max_attempts()
+    assert all(body["max_tokens"] == conversation_max_tokens() for body in bodies)
+    assert "retry 1/3" in caplog.text
+    assert "retry 2/3" in caplog.text
     assert "retry 3/" not in caplog.text

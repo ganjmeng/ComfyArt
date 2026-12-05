@@ -18,7 +18,7 @@ import pytest
 
 from ComfyArt.api import db, provider_admin
 from ComfyArt.api.run_store_sqlite import SqliteRunStore
-from ComfyArt.bot import agent_loop, llm_usd_gate, local_llm
+from ComfyArt.bot import agent_loop, llm_call_guard, llm_usd_gate, local_llm
 from ComfyArt.bot.local_llm import LocalLlmProvider
 from ComfyArt.bot.providers import TurnHandle, TurnRequest
 from ComfyArt.bot.run_budget import resolve_policy
@@ -162,7 +162,7 @@ async def test_actual_memory_boost_two_tool_rounds_sqlite_restart(protocol_db, t
     # Actual memory tool success -> recorded blocks -> wrote_memory -> boost.
     assert first.bodies[1]["thinking"] == {"type": "enabled"}
     assert first.bodies[1]["reasoning_effort"] == "low"
-    assert first.bodies[1]["max_tokens"] == llm_usd_gate.THINKING_DEFAULT
+    assert first.bodies[1]["max_tokens"] == llm_call_guard.conversation_max_tokens()
     (run,) = store.list_runs(chat_id="protocol-1004")
     compact = run["state"]["messages_compact"]
     thoughts = [m.get("reasoning_content") for m in compact if m.get("tool_calls")]

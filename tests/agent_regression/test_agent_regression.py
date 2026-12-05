@@ -238,22 +238,17 @@ def _retry_kind(r):
 
 
 def _x_retry_rows(r):
-    """#232: two retry rows (attempt 1/2, 2/2) of the fault kind; the paid tool ran once."""
+    """Two retries inside the shared per-step cap; the paid tool ran once."""
+    from ComfyArt.bot.llm_call_guard import max_attempts
     rows = r["retries"]
-    assert [(b["kind"], b["attempt"], b["max"]) for b in rows] == [(_retry_kind(r), 1, 2), (_retry_kind(r), 2, 2)]
+    cap = max_attempts()
+    assert [(b["kind"], b["attempt"], b["max"]) for b in rows] == [(_retry_kind(r), 1, cap), (_retry_kind(r), 2, cap)]
     assert all(b["until"] > 0 and b["wait_s"] >= 0 for b in rows)
 
 
 def _x_fail_done(r):
     _x_retry_rows(r)
     assert ("已完成：生成图像" if r["lang"] == "zh" else "Done so far: Generate image.") in r["notices"][-1]
-
-
-def _x_timeout_once(r):
-    """A timed-out chat POST is not resent, so there is no retry row."""
-    assert r["retries"] == []
-    note = r["notices"][-1]
-    assert ("没有再次发送" if r["lang"] == "zh" else "not sent again") in note
 
 
 _DONE_WORDS = ("完成", "已完成", "Done", "done")

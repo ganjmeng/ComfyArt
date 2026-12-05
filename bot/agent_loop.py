@@ -971,13 +971,15 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     # #413: only the call right after a successful memory add asks for low reasoning
                     boost = reasoning_boost.reasoning_params(base, model) if reason_next else {}
                     reason_next = False
+                    from .llm_call_guard import AttemptBudget, LlmOutputTruncated
+                    attempts = AttemptBudget()
                     try:
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", {**body, **boost}, emit, handle, model=model, window=window,
                             refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
-                                                            policy["keep_screenshots"]))
+                                                            policy["keep_screenshots"]), attempts=attempts)
                     except LlmHttpError as e:
-                        if not boost or e.status != 400:
+                        if not boost or e.status != 400 or not attempts.allow():
                             raise
                         if is_context_overflow(e):
                             # #493 B1: overflow again after the one resend; never a "no boost" retry.
@@ -986,7 +988,11 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", body, emit, handle, model=model, window=window,
                             refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
-                                                            policy["keep_screenshots"]))
+                                                            policy["keep_screenshots"]), attempts=attempts)
+            except LlmOutputTruncated as e:
+                from .llm_call_guard import truncated_text
+                return await finish(Stop(StopReason.ERROR, "output_truncated", step=ctx.budget.used.steps,
+                                         detail=truncated_text(ctx.lang)), extra_error=truncated_text(ctx.lang))
             except (asyncio.TimeoutError, LlmHttpError) as e:
                 if handle.stop_requested:
                     return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps))

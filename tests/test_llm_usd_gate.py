@@ -1331,7 +1331,8 @@ async def test_summary_retry_and_overflow_each_preflight(tmp_path, monkeypatch):
         await provider._llm_request(None, URL, _text(max_tokens=1000), _emit, TurnHandle())
     finally:
         provider_admin._llm_lock.reset(token)
-    assert ("summary", 8192) in calls
+    from ComfyArt.bot.llm_call_guard import summary_max_tokens
+    assert ("summary", summary_max_tokens()) in calls
     assert calls.count(("chat", 1000)) == 2
     state = ledger_state(str(path))
     assert len(state["reservations"]) == 3
@@ -1343,19 +1344,19 @@ async def test_summary_retry_and_overflow_each_preflight(tmp_path, monkeypatch):
 
     async def once(session, method, url, *, headers, json_body=None, timeout=120):
         over_calls.append(json_body["max_tokens"])
-        raise LlmHttpError(503, "busy")
+        if len(over_calls) == 1:
+            raise asyncio.TimeoutError()
+        return _usage(0, 1)
 
     over_path = tmp_path / "retry-block.json"
     over = _provider(once, over_path, _zero_bound)
     token = provider_admin._llm_lock.set(_route())
     try:
-        with pytest.raises(LlmBudgetBlocked) as blocked:
-            await over._llm_request(None, URL, _text(max_tokens=25000), _emit, TurnHandle())
+        await over._llm_request(None, URL, _text(max_tokens=25000), _emit, TurnHandle())
     finally:
         provider_admin._llm_lock.reset(token)
-    assert blocked.value.code == "over_budget"
-    assert over_calls == [25000]
-    assert ledger_state(str(over_path))["accounted_nano"] == 30_000_000
+    from ComfyArt.bot.llm_call_guard import conversation_max_tokens
+    assert over_calls == [conversation_max_tokens(), conversation_max_tokens()]
 
     overflow_calls = []
 
@@ -1382,20 +1383,21 @@ async def test_summary_retry_and_overflow_each_preflight(tmp_path, monkeypatch):
     blocked_calls = []
 
     async def overflow_once(session, method, url, *, headers, json_body=None, timeout=120):
-        blocked_calls.append(1)
+        blocked_calls.append(json_body["max_tokens"])
         raise LlmHttpError(400, "context_length_exceeded maximum context length is 100000")
 
     blocked_path = tmp_path / "fit-block.json"
     blocked_fit = _provider(overflow_once, blocked_path, _zero_bound)
     token = provider_admin._llm_lock.set(_route())
     try:
-        with pytest.raises(LlmBudgetBlocked):
+        with pytest.raises(LlmHttpError):
             await blocked_fit._llm_request_fit(
                 None, URL, _text(max_tokens=25000), _emit, TurnHandle(),
                 model="deepseek-flash", window=1_000_000, refit=lambda messages, new_window: messages)
     finally:
         provider_admin._llm_lock.reset(token)
-    assert blocked_calls == [1]
+    from ComfyArt.bot.llm_call_guard import conversation_max_tokens as chat_cap
+    assert blocked_calls == [chat_cap(), chat_cap()]
 
 
 async def test_ordinary_mcp_function_tools_are_not_unbounded_tools(tmp_path):
@@ -2044,8 +2046,9 @@ async def test_install_wrapper_uses_bound_two_dollar_scope_for_real_summary_retr
         provider_admin._llm_http = saved_http
         provider_admin._llm_lock.reset(token)
 
+    from ComfyArt.bot.llm_call_guard import conversation_max_tokens, summary_max_tokens
     assert [row.get("max_tokens") for row in calls] == [
-        SUMMARY_OUTPUT_DEFAULT, 1000, 1000, 1000, 1000, MEMORY_BOOST_OUTPUT_DEFAULT,
+        summary_max_tokens(), 1000, 1000, 1000, 1000, conversation_max_tokens(),
     ]
     assert calls[0]["thinking"] == {"type": "disabled"}
     assert calls[1]["max_tokens"] == 1000 and calls[2]["max_tokens"] == 1000
@@ -2072,22 +2075,21 @@ async def test_install_wrapper_uses_bound_two_dollar_scope_for_real_summary_retr
     token = provider_admin._llm_lock.set(_route())
     try:
         provider_admin._llm_http = fake_http
-        with pytest.raises(LlmBudgetBlocked) as blocked:
-            await provider._llm_request(
-                None, URL,
-                {"model": "deepseek-flash", "messages": [{"role": "user", "content": "hi"}],
-                 "temperature": 0.2, "reasoning_effort": "low",
-                 "thinking": {"type": "enabled"}},
-                _emit, TurnHandle())
+        # The chat cap fits the default $0.05 scope. Unbinding must not charge the $2 ledger.
+        await provider._llm_request(
+            None, URL,
+            {"model": "deepseek-flash", "messages": [{"role": "user", "content": "hi"}],
+             "temperature": 0.2, "reasoning_effort": "low",
+             "thinking": {"type": "enabled"}},
+            _emit, TurnHandle())
     finally:
         provider_admin._llm_http = saved_http
         provider_admin._llm_lock.reset(token)
-    assert blocked.value.code == "over_budget"
     assert ledger_state(str(two_path))["accounted_nano"] == held
     if default_path.exists():
         unused = ledger_state(str(default_path))
         assert unused["ceiling_nano"] == CEILING_NANO
-        assert unused["accounted_nano"] == 0
+        assert unused["accounted_nano"] > 0
 
 
 class _CrashAfter(Exception):

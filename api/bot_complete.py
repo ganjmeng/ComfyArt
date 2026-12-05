@@ -237,7 +237,9 @@ async def llm_complete(request: web.Request) -> web.Response:
     chat_body = None
     completion_url = f"{base}/chat/completions"
     try:
-        async with aiohttp.ClientSession(headers=headers, timeout=aiohttp.ClientTimeout(total=300)) as session:
+        from ..bot.llm_call_guard import chat_timeout_s
+        chat_timeout = chat_timeout_s()
+        async with aiohttp.ClientSession(headers=headers, timeout=aiohttp.ClientTimeout(total=chat_timeout)) as session:
             if route is None:
                 model = provider_model("local-llm")
                 if not model:
@@ -248,12 +250,14 @@ async def llm_complete(request: web.Request) -> web.Response:
             if route is not None:
                 lock = provider_admin._llm_lock.set(route)
                 project_token = bind_llm_project(project_id)
-            chat_body = {"model": model, "messages": messages, "stream": False}
+            from ..bot.llm_call_guard import prepare_chat_body
+            chat_body = prepare_chat_body(
+                completion_url, {"model": model, "messages": messages, "stream": False}, tier="route")
             reply = await gated_llm_http(
                 session, "POST", completion_url,
                 headers=headers,
                 json_body=chat_body,
-                timeout=300,
+                timeout=chat_timeout,
                 transport=_completion_transport,
             )
             from ..bot.llm_call_guard import record_response

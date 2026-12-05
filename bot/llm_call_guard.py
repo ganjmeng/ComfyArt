@@ -1,12 +1,8 @@
-"""Output cap and call ledger for chat completions.
+"""Output cap, attempt budget, and call ledger for chat completions.
 
-WaveSpeed chat requests were sent with no ``max_tokens``. The supplier then ran
-generation up to its own ceiling (measured at 131072 output tokens). This module
-puts an explicit ceiling on every chat body the official USD gate does not
-already price, caps numeric thinking/reasoning budgets, and records either the
-supplier's usage or an unknown worst-case amount.
-
-No network. No provider secrets.
+``LLM_CALL_CONFIG`` is the only place the ceilings, the per-step request cap,
+and the client timeout are written. Every chat POST reads them from here.
+The official USD gate is not required. No network and no provider secrets.
 """
 from __future__ import annotations
 
@@ -19,13 +15,28 @@ from urllib.parse import urlparse
 
 _log = logging.getLogger("comfyart.llm_call_guard")
 
-# Same number as the official non-thinking default (llm_usd_gate.NON_THINKING_DEFAULT).
-# A post-skill turn emits one assistant message (text and/or tool calls), not a 128k
-# completion. 8192 output tokens at the published flash output rate is about $0.01,
-# against the measured $0.157 for an uncapped 131072-token completion.
-DEFAULT_CONVERSATION_MAX_TOKENS = 8192
-MAX_CONFIGURABLE_OUTPUT = 131_072  # the ceiling that showed up on the bill; do not configure past it
-ENV_MAX_TOKENS = "COMFYART_LLM_MAX_TOKENS"
+# Single config for every chat POST. Call sites read this dict (via the
+# helpers below) and do not write the numbers themselves. DeepSeek reasoning
+# counts toward chat_max_tokens; it is not a second budget.
+# chat_max_tokens fits a 4-question ask_user (12 options each) plus quote_plan.
+LLM_CALL_CONFIG = {
+    "chat_max_tokens": 16_384,
+    "summary_max_tokens": 1_024,
+    "route_max_tokens": 2_048,
+    "max_attempts": 3,
+    "chat_timeout_s": 180,
+}
+MAX_CONFIGURABLE_OUTPUT = 131_072
+ENV_CHAT_MAX_TOKENS = "COMFYART_LLM_MAX_TOKENS_CHAT"
+ENV_SUMMARY_MAX_TOKENS = "COMFYART_LLM_MAX_TOKENS_SUMMARY"
+ENV_ROUTE_MAX_TOKENS = "COMFYART_LLM_MAX_TOKENS_ROUTE"
+ENV_MAX_ATTEMPTS = "COMFYART_LLM_MAX_ATTEMPTS"
+ENV_CHAT_TIMEOUT_S = "COMFYART_LLM_CHAT_TIMEOUT_S"
+_TIERS = {
+    "chat": (ENV_CHAT_MAX_TOKENS, "chat_max_tokens"),
+    "summary": (ENV_SUMMARY_MAX_TOKENS, "summary_max_tokens"),
+    "route": (ENV_ROUTE_MAX_TOKENS, "route_max_tokens"),
+}
 
 # Published DeepSeek-V4.1-Flash peak rates, USD per 1M tokens. 131072 * $1.20 / 1M
 # = $0.1572864, which matches the measured ~$0.157 WaveSpeed lines. Used only when
@@ -53,32 +64,88 @@ class LlmCallAborted(TimeoutError):
         super().__init__(str(account.get("reason") or "aborted"))
 
 
-def conversation_max_tokens() -> int:
-    """Env override, else 8192. Invalid values fall back. Never above 131072."""
-    raw = os.environ.get(ENV_MAX_TOKENS, "").strip()
+class LlmOutputTruncated(Exception):
+    """finish_reason=length. Not retried. The message says how to repair the step."""
+
+    def __init__(self, account: dict) -> None:
+        self.account = account
+        super().__init__(truncated_text("zh"))
+
+
+def truncated_text(lang: str) -> str:
+    if lang == "en":
+        return ("The model output was truncated at the output cap. This is repairable: "
+                "split this step or return less in one reply. It was not retried automatically.")
+    return ("模型输出被截断了（达到输出上限）。这是可修复的：请把这一步拆小，或减少一次返回的内容后再试。"
+            "没有自动重试。")
+
+
+def _configured_int(env: str, default: int, lo: int, hi: int) -> int:
+    raw = os.environ.get(env, "").strip()
     if not raw:
-        return DEFAULT_CONVERSATION_MAX_TOKENS
+        return default
     try:
         n = int(raw)
     except ValueError:
-        return DEFAULT_CONVERSATION_MAX_TOKENS
-    if n < 1:
-        return DEFAULT_CONVERSATION_MAX_TOKENS
-    return min(n, MAX_CONFIGURABLE_OUTPUT)
+        return default
+    if n < lo:
+        return default
+    return min(n, hi)
 
 
-def official_gate_owns(url: str) -> bool:
-    """True when the official USD gate will write its own documented max_tokens.
+def max_tokens_for(tier: str) -> int:
+    """Cap for one call tier, from LLM_CALL_CONFIG. Invalid env values fall back."""
+    env, key = _TIERS[tier]
+    return _configured_int(env, int(LLM_CALL_CONFIG[key]), 1, MAX_CONFIGURABLE_OUTPUT)
 
-    That path already puts an explicit ceiling on the body and prices the hold
-    from it. Clamping it here would make the reservation and the wire disagree.
-    """
-    try:
-        from ..api.provider_admin import _llm_lock
-        from .llm_usd_gate import route_requires_gate
-        return bool(route_requires_gate("POST", url, _llm_lock.get()))
-    except Exception:
+
+def conversation_max_tokens() -> int:
+    """Chat-tier cap (main loop and the legacy loop)."""
+    return max_tokens_for("chat")
+
+
+def summary_max_tokens() -> int:
+    return max_tokens_for("summary")
+
+
+def route_max_tokens() -> int:
+    return max_tokens_for("route")
+
+
+def max_attempts() -> int:
+    """Total chat POSTs allowed inside one step, including the first send."""
+    return _configured_int(ENV_MAX_ATTEMPTS, int(LLM_CALL_CONFIG["max_attempts"]), 1, 20)
+
+
+def chat_timeout_s() -> float:
+    """Client timeout for a chat POST. The summary call keeps its own shorter timeout."""
+    return float(_configured_int(ENV_CHAT_TIMEOUT_S, int(LLM_CALL_CONFIG["chat_timeout_s"]), 1, 600))
+
+
+class AttemptBudget:
+    """One step's shared POST budget: timeouts, 429, 5xx, overflow, and reasoning resends."""
+
+    def __init__(self, limit: Optional[int] = None) -> None:
+        self.limit = max_attempts() if limit is None else int(limit)
+        self.used = 0
+
+    def allow(self) -> bool:
+        return self.used < self.limit
+
+    def take(self) -> int:
+        if not self.allow():
+            raise RuntimeError("attempt cap already used")
+        self.used += 1
+        return self.used
+
+
+def output_truncated(data: Any) -> bool:
+    if not isinstance(data, dict):
         return False
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        return False
+    return choices[0].get("finish_reason") == "length"
 
 
 def _as_int(value: Any) -> Optional[int]:
@@ -132,21 +199,20 @@ def _apply_max_tokens(body: dict, cap: int) -> dict:
     return out
 
 
-def prepare_chat_body(url: str, body: Any) -> Any:
-    """Copy a chat body onto the conversation ceiling.
+def prepare_chat_body(url: str, body: Any, *, tier: str = "chat") -> Any:
+    """Copy a chat body onto that tier's ceiling.
 
-    Non-chat and non-dict bodies pass through. When the official gate owns the
-    URL, max_tokens is left for that gate; numeric thinking/reasoning budgets
-    that already exceed the ceiling are still clamped.
+    The cap is applied even when the official USD gate is on. On DeepSeek that
+    ceiling is the whole completion, reasoning included: a separate thinking
+    budget is clamped to the same number and is not added on top. Call sites
+    pass the tier; they do not write the number.
     """
     if not isinstance(body, dict):
         return body
     if not str(url or "").rstrip("/").endswith("/chat/completions"):
         return body
-    cap = conversation_max_tokens()
+    cap = max_tokens_for(tier)
     out = _cap_budget_fields(body, cap)
-    if official_gate_owns(url):
-        return out
     return _apply_max_tokens(out, cap)
 
 
@@ -195,7 +261,7 @@ def _max_tokens_of(body: Any) -> int:
         current = _as_int(body.get("max_tokens"))
         if current is not None and current >= 1:
             return current
-    return conversation_max_tokens()
+    return max_tokens_for("chat")
 
 
 def _model_of(body: Any) -> str:
