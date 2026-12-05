@@ -560,14 +560,41 @@ async def test_image_to_video_with_last_frame(ws):
 
 
 async def test_reference_motion_lipsync(ws):
-    img, vid, aud = _input_png(), _input_file("m.mp4"), _input_file("s.wav")
+    import wave
+
+    import av
+    import numpy as np
+
+    image_bytes = _png(32, 32)
+    video = io.BytesIO()
+    with av.open(video, mode="w", format="mp4") as clip:
+        stream = clip.add_stream("mpeg4", rate=4)
+        stream.width, stream.height, stream.pix_fmt = 32, 32, "yuv420p"
+        pixels = np.zeros((32, 32, 3), dtype=np.uint8)
+        pixels[:, :, 1] = 190
+        clip.mux(stream.encode(av.VideoFrame.from_ndarray(pixels, format="rgb24")))
+        clip.mux(stream.encode())
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as recording:
+        recording.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+        recording.writeframes((b"\x00\x10" * 10 + b"\x00\xf0" * 10) * 100)
+    video_bytes, audio_bytes = video.getvalue(), audio.getvalue()
+    img = _input_file("src.png", image_bytes)
+    vid = _input_file("m.mp4", video_bytes)
+    aud = _input_file("s.wav", audio_bytes)
     await wavespeed.submit({"feature": "reference_to_video", "prompt": "p", "reference_images": [img], "reference_videos": [vid], "reference_audios": [aud]})
     await wavespeed.submit({"feature": "motion_control", "image": img, "video": vid})
     await wavespeed.submit({"feature": "lip_sync", "image": img, "audio": aud})
     (m1, p1), (m2, p2), (m3, p3) = ws["submits"]
-    assert m1 == "wavespeed-ai/minimax-h3/reference-to-video" and len(p1["reference_images"]) == len(p1["reference_videos"]) == len(p1["reference_audios"]) == 1
+    assert m1 == "wavespeed-ai/minimax-h3/reference-to-video"
     assert m2 == "wavespeed-ai/wan-2.2/animate" and set(p2) == {"image", "video"}
     assert m3 == "wavespeed-ai/infinitetalk-fast" and set(p3) == {"image", "audio"}
+    uploads = ws["upload_bodies"]
+    assert [uploads[url] for url in p1["reference_images"]] == [image_bytes]
+    assert [uploads[url] for url in p1["reference_videos"]] == [video_bytes], "reference_videos must use the selected video clip"
+    assert [uploads[url] for url in p1["reference_audios"]] == [audio_bytes], "reference_audios must use the selected recording"
+    assert (uploads[p2["image"]], uploads[p2["video"]]) == (image_bytes, video_bytes)
+    assert (uploads[p3["image"]], uploads[p3["audio"]]) == (image_bytes, audio_bytes)
 
 
 async def test_video_tools(ws):
