@@ -6,7 +6,7 @@ from typing import Any, Optional
 
 from .agent_host import AgentHost
 from ._acp import AcpError, AcpProcessError, AcpTransport
-from ._acp_provider import http_mcp_servers
+from .acp_mcp import http_mcp_servers
 from ._cli_common import (
     PROBE_CACHE_S,
     TOOL_RESULT_CAP,

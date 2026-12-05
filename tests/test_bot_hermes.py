@@ -134,12 +134,15 @@ class TestCommand:
         argv, _ = provider._command()
         assert argv == ["/usr/bin/ssh", "spark"]
         assert provider._version_argv(argv)[-2:] == ["spark", "sh -lc 'hermes -p comfyart --version'"]
-        launch, _ = await provider._launch(TurnRequest(chat_id="c1", user_text="hi", mcp_endpoint=ENDPOINT), argv)
+        launch, _ = await provider._launch(TurnRequest(chat_id="c1", user_text="hi", mcp_endpoint=ENDPOINT,
+                                                      mcp_headers={"X-Mock-Turn": "remote"}), argv)
         assert launch.argv == ["/usr/bin/ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
                                "-o", "ExitOnForwardFailure=yes", "-R", "31337:127.0.0.1:8188",
                                "spark", "sh -lc 'exec hermes -p comfyart acp'"]
         assert launch.session_cwd == "."
         assert launch.mcp_url == "http://127.0.0.1:31337/comfyart/mcp?bot_chat=c1"
+        assert provider._mcp_servers(launch) == [{"type": "http", "name": MCP_NAME, "url": launch.mcp_url,
+                                                 "headers": [{"name": "X-Mock-Turn", "value": "remote"}]}]
 
 
 class TestTurn:
@@ -150,12 +153,23 @@ class TestTurn:
         assert [k for k, _ in _seen(fake_hermes)] == ["argv", "new", "prompt"]
 
     async def test_switching_model_reattaches_the_mcp_server(self, fake_hermes, tmp_path):
-        result, _events = await _turn(_provider(tmp_path), TurnRequest(
-            chat_id="c1", user_text="hi", model="anthropic:claude-sonnet-5", mcp_endpoint=ENDPOINT))
+        provider = _provider(tmp_path)
+        result, _events = await _turn(provider, TurnRequest(
+            chat_id="c1", user_text="hi", model="anthropic:claude-sonnet-5", mcp_endpoint=ENDPOINT,
+            mcp_headers={"X-Mock-Turn": "first"}))
         assert result.error == ""
         rows = _seen(fake_hermes)
         assert [k for k, _ in rows] == ["argv", "new", "set_model", "resume", "prompt"]
-        assert rows[3][1]["mcpServers"] == [{"type": "http", "name": MCP_NAME, "url": ENDPOINT, "headers": []}]
+        assert rows[1][1]["mcpServers"] == rows[3][1]["mcpServers"] == [
+            {"type": "http", "name": MCP_NAME, "url": ENDPOINT,
+             "headers": [{"name": "X-Mock-Turn", "value": "first"}]}]
+
+        result, _events = await _turn(provider, TurnRequest(
+            chat_id="c1", user_text="again", resume_token=result.resume_token, mcp_endpoint=ENDPOINT))
+        assert result.error == ""
+        resumed = _seen(fake_hermes)[len(rows):]
+        assert [k for k, _ in resumed] == ["argv", "resume", "prompt"]
+        assert resumed[1][1]["mcpServers"] == [{"type": "http", "name": MCP_NAME, "url": ENDPOINT, "headers": []}]
 
     async def test_new_session_uses_hermes_default_model(self, fake_hermes, tmp_path):
         provider = _provider(tmp_path)

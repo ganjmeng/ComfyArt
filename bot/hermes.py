@@ -3,12 +3,14 @@ import logging
 import random
 import re
 import shutil
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import urlsplit, urlunsplit
 
 from ._acp import AcpTransport
 from ._acp_provider import SESSION_TIMEOUT_S, AcpLaunch, AcpProvider
+from .acp_mcp import http_mcp_servers
 from .agent_host import AgentHost
 from .providers import EmitFn, TurnHandle, TurnRequest, TurnResult
 
@@ -72,6 +74,11 @@ def model_options_from(models: object) -> list[dict]:
     return rows
 
 
+@dataclass
+class _HermesLaunch(AcpLaunch):
+    mcp_headers: dict[str, str] = field(repr=False)
+
+
 class HermesProvider(AcpProvider):
     id = "hermes"
     label = "Hermes"
@@ -132,15 +139,20 @@ class HermesProvider(AcpProvider):
             return [*argv[:-1], *_SSH_OPTIONS, argv[-1], f"sh -lc 'hermes {' '.join(self._hermes_args('--version'))}'"]
         return [*argv, *self._hermes_args("--version")]
 
-    async def _launch(self, turn: TurnRequest, argv: list[str]) -> tuple[Optional[AcpLaunch], str]:
+    async def _launch(self, turn: TurnRequest, argv: list[str]) -> tuple[Optional[_HermesLaunch], str]:
         cwd = str(chat_cwd(self._home_dir, turn.chat_id))
         if not self._ssh_host().strip():
-            return AcpLaunch(argv=[*argv, *self._hermes_args("acp")], cwd=cwd, session_cwd=cwd,
-                             mcp_url=turn.mcp_endpoint), ""
+            return _HermesLaunch(argv=[*argv, *self._hermes_args("acp")], cwd=cwd, session_cwd=cwd,
+                                 mcp_url=turn.mcp_endpoint, mcp_headers=turn.mcp_headers), ""
         forward, mcp_url = tunnel(turn.mcp_endpoint, random.randint(*TUNNEL_PORTS))
-        return AcpLaunch(argv=[*argv[:-1], "-T", *_SSH_OPTIONS, *forward, argv[-1],
-                               f"sh -lc 'exec hermes {' '.join(self._hermes_args('acp'))}'"],
-                         cwd=cwd, session_cwd=".", mcp_url=mcp_url), ""
+        return _HermesLaunch(argv=[*argv[:-1], "-T", *_SSH_OPTIONS, *forward, argv[-1],
+                                   f"sh -lc 'exec hermes {' '.join(self._hermes_args('acp'))}'"],
+                             cwd=cwd, session_cwd=".", mcp_url=mcp_url, mcp_headers=turn.mcp_headers), ""
+
+    def _mcp_servers(self, launch: AcpLaunch) -> list[dict]:
+        if not isinstance(launch, _HermesLaunch):
+            return super()._mcp_servers(launch)
+        return http_mcp_servers(self._host.name, launch.mcp_url, launch.mcp_headers)
 
     def _prompt_blocks(self, turn: TurnRequest, image_supported: bool) -> tuple[list[dict], str]:
         blocks, error = super()._prompt_blocks(turn, image_supported)
