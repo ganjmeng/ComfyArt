@@ -94,8 +94,38 @@ export const expand = (e: Editor, s: TLImageShape, pads: Pads, prompt: string, e
 export const editVideo = (e: Editor, s: TLVideoShape, edit: Edit, err: ErrorSink) =>
   run(e, s, t('common.edit'), err, (src) => timelineGraph(edit, src.w, src.h), { kind: 'video', runOn: 'local' })
 
-export const animate = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSink, loop = true) =>
-  run(e, s, t('common.animateImage'), err, (src) => cloud(wsBuilt({ feature: 'image_to_video', custom: 'animate', image: src.image, last_image: loop ? src.image : undefined, prompt: prompt || 'Subtle seamless motion. Keep the composition, text and layout unchanged.', duration: 3, ratio: nearestRatio(src.w / src.h, VIDEO_RATIOS) })))
+export interface AnimateOptions {
+  constraints: { model: string; max_usd?: number }
+  duration: number
+  ratio?: string
+  lastFrame?: string
+  generateAudio?: boolean
+  referenceImages?: string[]
+  referenceVideos?: string[]
+  referenceAudios?: string[]
+}
+
+export const animate = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSink, loop = true, options?: AnimateOptions) =>
+  run(e, s, t('common.animateImage'), err, (src) => {
+    const base = {
+      feature: 'image_to_video',
+      image: src.image,
+      prompt: prompt || 'Subtle seamless motion. Keep the composition, text and layout unchanged.',
+      last_image: options?.lastFrame ?? (loop ? src.image : undefined),
+      duration: options?.duration ?? 3,
+      ratio: options ? options.ratio : nearestRatio(src.w / src.h, VIDEO_RATIOS),
+    }
+    if (!options) return cloud(wsBuilt({ ...base, custom: 'animate' }))
+    const managed = {
+      animation_constraints: options.constraints,
+      model: options.constraints.model,
+      params: options.generateAudio === undefined ? undefined : { generate_audio: options.generateAudio },
+      reference_images: options.referenceImages,
+      reference_videos: options.referenceVideos,
+      reference_audios: options.referenceAudios,
+    }
+    return cloud(wsBuilt({ ...base, ...managed }))
+  }, { kind: options ? 'video' : undefined })
 
 /** #825: the toolbar still is a reference. Still-to-GIF is refused before estimate, confirm, and submit. */
 export const toGif = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSink, frames = 9, ms = 200) => {

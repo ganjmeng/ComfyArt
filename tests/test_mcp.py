@@ -73,6 +73,43 @@ async def test_canvas_tool_is_relayed_to_the_project_page(bot_client):
     assert '"page": "page:1"' in data["result"]["content"][0]["text"]
 
 
+async def test_paid_source_receipt_requires_the_dispatched_page(bot_client):
+    await _open(bot_client, "other", "tab-other")
+    await _open(bot_client, "p", "tab-owner")
+    pending = asyncio.create_task(mcp_commands.submit_command(
+        "wait_generation", {"ids": ["shape:holder"], "_approved_receipt": True}, "p", timeout=2))
+    try:
+        for _ in range(100):
+            if SENT:
+                break
+            await asyncio.sleep(0.01)
+        assert SENT
+        _, command = SENT[-1]
+        result = {"results": [{"id": "shape:holder", "status": "done"}]}
+        envelope = {"command_id": command["id"], "action": "wait_generation", "ok": True, "result": result}
+        rejected = await bot_client.post("/comfyart/mcp_command_result", json={
+            **envelope, "client_id": "tab-other", "project": "p"})
+        assert rejected.status == 403 and not pending.done()
+        accepted = await bot_client.post("/comfyart/mcp_command_result", json={
+            **envelope, "client_id": "tab-owner", "project": "p"})
+        assert accepted.status == 200 and await pending == result
+    finally:
+        if not pending.done():
+            pending.cancel()
+            await asyncio.gather(pending, return_exceptions=True)
+
+
+async def test_external_mcp_cannot_inject_dependent_approval(bot_client):
+    await _open(bot_client)
+    reply = await bot_client.post("/comfyart/mcp", json=_rpc("tools/call", {"name": "animate_image", "arguments": {
+        "id": "shape:existing", "prompt": "Drift", "_approved_source": {"shape_id": "shape:existing"},
+        "_approved_animation": {"model": "test/video", "max_usd": 1.0},
+    }}))
+    outcome = (await reply.json())["result"]
+    assert outcome["isError"] and "Invalid approval parameters" in outcome["content"][0]["text"]
+    assert not SENT
+
+
 async def test_view_canvas_png_becomes_an_image_block(bot_client):
     await _open(bot_client)
     call = asyncio.create_task(bot_client.post("/comfyart/mcp", json=_rpc("tools/call", {"name": "view_canvas", "arguments": {}})))

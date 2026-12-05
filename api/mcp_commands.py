@@ -10,6 +10,7 @@ COMMAND_EVENT = "comfyart-mcp-command"
 DEFAULT_TIMEOUT_S = 20.0
 
 _pending: dict[str, asyncio.Future] = {}
+_receipt_origins: dict[str, tuple[str, str, str]] = {}
 _pages: dict[str, str] = {}
 
 
@@ -70,6 +71,9 @@ async def submit_command(action: str, payload: dict, project: str,
     command_id = uuid.uuid4().hex
     future: asyncio.Future = asyncio.get_running_loop().create_future()
     _pending[command_id] = future
+    if (payload.get("_approved_receipt") is True or payload.get("_approved_source") is not None
+            or payload.get("approved_image_max_usd") is not None):
+        _receipt_origins[command_id] = (client, project, action)
     try:
         PromptServer.instance.send_sync(COMMAND_EVENT, {"id": command_id, "action": action, "project": project, "chat": chat, "args": payload}, client)
         try:
@@ -82,6 +86,7 @@ async def submit_command(action: str, payload: dict, project: str,
                 "check get_canvas before retrying") from exc
     finally:
         _pending.pop(command_id, None)
+        _receipt_origins.pop(command_id, None)
 
 
 @routes.post("/comfyart/mcp_page")
@@ -98,9 +103,14 @@ async def register_page(request: web.Request) -> web.Response:
 @routes.post("/comfyart/mcp_command_result")
 async def post_command_result(request: web.Request) -> web.Response:
     body = await json_body(request)
-    future = _pending.get(str(body.get("command_id") or ""))
+    command_id = str(body.get("command_id") or "")
+    future = _pending.get(command_id)
     if future is None or future.done():
         return web.json_response({"ok": False, "reason": "unknown or expired command"})
+    origin = _receipt_origins.get(command_id)
+    if origin and ((body.get("client_id"), body.get("project"), body.get("action")) != origin
+                   or _open_pages().get(origin[0]) != origin[1]):
+        return web.json_response({"ok": False, "reason": "command page changed"}, status=403)
     if body.get("ok"):
         result = body.get("result")
         future.set_result(result if isinstance(result, dict) else {"result": result})

@@ -258,6 +258,16 @@ def price_inputs(args: dict) -> dict:
 
 
 PLANNED_ANCHOR = "<planned-anchor>"  # #963: semantic slot for the packaging anchor a quote cannot name yet
+_QUOTE_SOURCE_PREFIX = "<quote-source:generate_image:"
+
+
+def is_quote_source_token(value: object) -> bool:
+    return isinstance(value, str) and value.startswith(_QUOTE_SOURCE_PREFIX)
+
+
+def _source_args(args: dict, source_step: int) -> dict:
+    # The placeholder exists only in identities. Pricing and submission use their own arguments.
+    return {**args, "id": f"{_QUOTE_SOURCE_PREFIX}{source_step}>"}
 
 
 def _planned_args(tool: str, args: dict, anchor: Optional[str] = None,
@@ -313,6 +323,16 @@ def canon_key(tool: str, args: dict, model: str = "", *, plan: bool = False,
     return (str(tool), picked, blob)
 
 
+def dependent_call_key(tool: str, args: dict, source_step: int, placed_shape_id: str) -> tuple | None:
+    """Build an approved-row key using a trusted, successfully placed predecessor receipt."""
+    if (tool != "animate_image" or type(source_step) is not int or source_step < 1
+            or not isinstance(args, dict)
+            or not isinstance(placed_shape_id, str) or not placed_shape_id.startswith("shape:")
+            or not placed_shape_id[6:] or args.get("id") != placed_shape_id):
+        return None
+    return canon_key(tool, _source_args(args, source_step), plan=True)
+
+
 def model_label(model_id: str) -> str:
     if not model_id:
         return ""
@@ -352,6 +372,7 @@ class Line:
     credits: int = 0
     raw_key: tuple | None = None
     routed_model: str = ""
+    source_step: int | None = None  # A one-based predecessor row in the same quote.
 
 
 @dataclass
@@ -422,10 +443,45 @@ class Quote:
         return json.dumps({"ok": True, "start": True}, ensure_ascii=False)
 
 
+def _is_single_still(args: dict) -> bool:
+    return (all(type(args[key]) is int and args[key] == 1 for key in ("count", "n") if key in args)
+            and not _gif().requests_gif(args) and not _svg().requests_svg(args))
+
+
+def validate_source_steps(raw: object) -> None:
+    """Validate quoted dependencies before argument preparation can change the source count."""
+    if not isinstance(raw, list):
+        return
+    for step in raw:
+        if (isinstance(step, dict) and step.get("tool") == "animate_image"
+                and isinstance(step.get("arguments"), dict) and is_quote_source_token(step["arguments"].get("id"))):
+            raise ValueError("Quote source tokens cannot be used as image IDs.")
+    if not any(isinstance(step, dict) and "source_step" in step for step in raw):
+        return
+    # Numbers address actual quote rows, so a package cannot contain rows normalization would drop.
+    if any(not isinstance(step, dict) or not isinstance(step.get("tool"), str) or step["tool"] not in PAID_TOOLS
+           or step.get("fallback") is True or not isinstance(step.get("arguments"), dict) for step in raw):
+        raise ValueError("A quote with source_step requires an ordered list of paid rows with arguments.")
+    for number, step in enumerate(raw, 1):
+        if "source_step" not in step:
+            continue
+        source = step["source_step"]
+        if (step["tool"] != "animate_image" or "id" in step["arguments"]
+                or type(source) is not int or not 1 <= source < number):
+            raise ValueError(f"Quote row {number}: source_step requires animate_image with no id and an earlier row number.")
+        predecessor = raw[source - 1]
+        args = predecessor["arguments"]
+        prompt = f"{args.get('prompt') or ''} {predecessor.get('text') or ''}"
+        if (predecessor["tool"] != "generate_image" or "source_step" in predecessor
+                or not _is_single_still({**args, "prompt": prompt})):
+            raise ValueError(f"Quote row {number}: source_step must point to a single still generate_image row.")
+
+
 def normalize_steps(raw: object) -> list[dict]:
     """Paid steps only. A fallback step is dropped; a fallback model is not priced."""
     if not isinstance(raw, list):
         return []
+    validate_source_steps(raw)
     out = []
     for step in raw:
         if not isinstance(step, dict) or step.get("fallback") is True:
@@ -471,6 +527,8 @@ def normalize_steps(raw: object) -> list[dict]:
             "arguments": args,
             "_raw_key": step.get("_raw_key"),
         })
+        if "source_step" in step:
+            out[-1]["source_step"] = step["source_step"]
     return out
 
 
@@ -526,6 +584,31 @@ def _plan_positions(steps: list[dict]) -> list[int]:
     return out
 
 
+def _line_keys(step: dict, position: int) -> tuple[tuple, tuple | None]:
+    tool, args = step["tool"], step["arguments"]
+    source = step.get("source_step")
+    if source is not None:
+        args = _source_args(args, source)
+        raw_key = canon_key(tool, args, plan=True)
+    else:
+        raw_key = step.get("_raw_key")
+    return canon_key(tool, args, step["model"], plan=True, plan_position=position), raw_key
+
+
+def _validate_source_keys(steps: list[dict], keys: list[tuple[tuple, tuple | None]]) -> set[int]:
+    source_rows = {step["source_step"] for step in steps if "source_step" in step}
+    if not source_rows:
+        return source_rows
+    for number, (step, (key, raw_key)) in enumerate(zip(steps, keys), 1):
+        if number not in source_rows and "source_step" not in step:
+            continue
+        if any(other != number and (key in (other_key, other_raw)
+                                   or (raw_key is not None and raw_key in (other_key, other_raw)))
+               for other, (other_key, other_raw) in enumerate(keys, 1)):
+            raise ValueError(f"Quote row {number}: the source or dependent row must have a distinct paid identity.")
+    return source_rows
+
+
 @dataclass
 class _StepPrice:
     """#968: one priced step; `source`/`reason` are the price contract from the pricer."""
@@ -548,7 +631,8 @@ class _StepPrice:
 
 
 async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
-                      router: Optional[Router] = None, position: int = 0) -> _StepPrice:
+                      router: Optional[Router] = None, position: int = 0, *,
+                      require_route: bool = False, source_row: bool = False) -> _StepPrice:
     """(line amount, approx, model id to show, optional model_choice for the quote copy,
     optional param-block, paid units, source, reason). Unknown prices use the dearest model of that type.
     #910: with a router, the step is shown and priced as the model it is routed to (Auto included), with its
@@ -570,9 +654,13 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
     if routed and isinstance(routed, tuple) and (routed[1] or {}).get("param_blocked"):
         # #956 / #957: do not price a silent text-to-image fallback when required params are missing.
         return _StepPrice(None, True, "", None, routed[1]["param_blocked"], 0, SOURCE_UNPRICED, "param_blocked")
+    if require_route and router is not None and (not routed or not routed[0]):
+        raise ValueError("A quote with source_step requires a supported route for every row.")
     if routed and routed[0]:
         model = routed_model = routed[0]
         payload = dict(routed[1] or {})
+        if source_row and not _is_single_still({**args, **payload}):
+            raise ValueError("Each quoted source row must produce one still image.")
         # Display-only. Never send the plan object to the pricer.
         quoted_plan = payload.pop("_quoted_plan", None)
         quoted_snapshot = payload.pop("_quoted_snapshot", None)
@@ -584,6 +672,10 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
         if isinstance(maybe, dict):
             choice = maybe
         inputs = {**inputs, **{k: v for k, v in payload.items() if k in _PRICE_KEYS or k in ("images", "width", "height")}}
+        if tool == "animate_image":
+            inputs.update({k: v for k, v in payload.items() if k in (
+                "feature", "animation_constraints", "params", "image", "last_image",
+                "reference_images", "reference_videos", "reference_audios")})
         # #956 / #957: units follow the validated args (e.g. packaging/portrait lock count to 1).
         if "count" in payload or "n" in payload:
             units = units_of(tool, {**args, **{k: payload[k] for k in ("count", "n") if k in payload}})
@@ -710,7 +802,9 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
     priced_currency = ""
     priced_keys: list[str] = []
     positions = _plan_positions(prepared)
-    for step, position in zip(prepared, positions):
+    line_keys = [_line_keys(step, position) for step, position in zip(prepared, positions)]
+    source_rows = _validate_source_keys(prepared, line_keys)
+    for row, (step, position, (key, raw_key)) in enumerate(zip(prepared, positions, line_keys), 1):
         if step.get("svg_blocked"):
             lines.append(Line(
                 text=step["svg_blocked"]["message"], price="", amount=0.0, approx=True,
@@ -718,7 +812,8 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
                 units=0, source=SOURCE_UNPRICED, reason="svg_blocked",
             ))
             continue
-        priced = await _price_step(step, pricer, models_for, router, position)
+        priced = await _price_step(step, pricer, models_for, router, position,
+                                   require_route=bool(source_rows), source_row=row in source_rows)
         show, routed_choice, blocked, units = priced.show, priced.choice, priced.blocked, priced.units
         if blocked:
             # #956 / #957: required params are missing; name the real refusal and price nothing.
@@ -768,7 +863,7 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         parts = [name]
         if source == SOURCE_ESTIMATE and reason == "list_price":
             parts.append(LIST_PRICE_NOTE[lang])
-        if label:
+        if label and not source_rows:
             parts.append(label)
         text = " · ".join(parts)
         if step["tool"] == "generate_image" and _gif().requests_gif(step["arguments"]):
@@ -778,18 +873,19 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         amount_n = 0.0 if unpriced else float(amount or 0)
         lines.append(Line(
             text=text, price="", amount=amount_n, approx=approx or unpriced,
-            unpriced=unpriced, key=canon_key(step["tool"], step["arguments"], step["model"], plan=True, plan_position=position),
-            units=units, source=source, reason=reason, credits=0, raw_key=step.get("_raw_key"),
-            routed_model=priced.routed_model,
+            unpriced=unpriced, key=key, units=units, source=source, reason=reason, credits=0, raw_key=raw_key,
+            routed_model=priced.routed_model, source_step=step.get("source_step"),
         ))
+    if source_rows and any(line.source != SOURCE_QUOTE or line.units == 0 or not line.routed_model for line in lines):
+        raise ValueError("A quote with source_step requires a price for every row.")
     total = round(sum(ln.amount for ln in lines), 4)
     # #904: only a billable line with an unknown price (#968 source=unpriced) forces the card.
     # A blocked/refused step has units 0 (it makes no paid call), so it must not force one.
     unknown_price = any(ln.unpriced and ln.units > 0 for ln in lines)
     ask = _needs_ask(total, threshold, unknown_price)
-    if (force_confirm or _forces_quote_card(prepared, active_skill=active_skill)) and any(ln.units > 0 for ln in lines):
+    if (force_confirm or source_rows or _forces_quote_card(prepared, active_skill=active_skill)) and any(ln.units > 0 for ln in lines):
         ask = True
-    always = force_confirm or _always_confirm(prepared, active_skill=active_skill)
+    always = force_confirm or bool(source_rows) or _always_confirm(prepared, active_skill=active_skill)
     if len(lines) == 1 and not ask and not lines[0].unpriced:
         # #904: a known 0-credit (or under-line) single call runs as before. A single refusal
         # line keeps the quote object it had before #904 (the line names the reason, #956).

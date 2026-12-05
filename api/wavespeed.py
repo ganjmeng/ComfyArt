@@ -918,6 +918,60 @@ MEDIA_FIELDS = ("video", "audio", "last_image")
 MEDIA_LISTS = ("reference_images", "reference_videos", "reference_audios")
 
 
+def animation_schema_error(schema: dict, inputs: dict) -> str:
+    """Describe a requested image-animation field that the provider would drop or change."""
+    props = schema.get("properties") or {}
+    if not inputs.get("image") or "image" not in props:
+        return "first frame"
+    for field in ("last_image", *MEDIA_LISTS):
+        values = inputs.get(field)
+        if not values:
+            continue
+        allowed = props.get(field)
+        if not isinstance(allowed, dict):
+            return field
+        limit = allowed.get("maxItems")
+        if field in MEDIA_LISTS and isinstance(limit, int) and len(values) > limit:
+            return field
+    duration = inputs.get("duration")
+    spec = props.get("duration")
+    if (not isinstance(spec, dict) or type(duration) is not int or duration <= 0
+            or (spec.get("enum") and duration not in spec["enum"])
+            or _clamp(spec, duration) != duration):
+        return "duration"
+    ratio = inputs.get("ratio")
+    if ratio and ratio not in (props.get("aspect_ratio") or {}).get("enum", ()):
+        return "aspect ratio"
+    params = inputs.get("params") or {}
+    if "generate_audio" in params:
+        spec = props.get("generate_audio")
+        if (not isinstance(spec, dict) or type(params["generate_audio"]) is not bool
+                or (spec.get("enum") and params["generate_audio"] not in spec["enum"])):
+            return "audio setting"
+    return ""
+
+
+def _validate_animation_model(model: str, schema: dict, inputs: dict, constraints: dict) -> None:
+    if model != constraints.get("model"):
+        raise WaveSpeedError("The approved animation model changed. Nothing was submitted.", 409,
+                             kind="animationModelChanged")
+    if field := animation_schema_error(schema, inputs):
+        raise WaveSpeedError(f"The animation model cannot preserve the requested {field}. Nothing was submitted.",
+                             400, kind="animationOptionUnsupported")
+
+
+async def _check_animation_quote(model: str, schema: dict, inputs: dict, constraints: dict) -> None:
+    _validate_animation_model(model, schema, inputs, constraints)
+    if "max_usd" not in constraints:
+        return
+    limit = constraints["max_usd"]
+    price, source, _ = await quote_detail(model, inputs, fresh=True)
+    if (type(limit) not in (float, int) or not math.isfinite(limit) or limit < 0
+            or source != "quote" or price is None or price > limit):
+        raise WaveSpeedError("The animation price could not be verified within the approved amount. Nothing was submitted.",
+                             409, kind="animationPriceChanged")
+
+
 async def _media_fields(session: aiohttp.ClientSession, props: dict, inputs: dict, payload: dict) -> None:
     for k in MEDIA_FIELDS:
         if inputs.get(k) and k in props:
@@ -1540,6 +1594,13 @@ async def priced_inputs(model: str, inputs: dict) -> dict:
         # #910: build_payload submits the mask as mask_image, and WaveSpeed prices it like one more input image
         # (2.6 edit: +$0.015, price API 2026-11-12), so the quote carries it too (a placeholder; only presence counts)
         out["mask_image"] = "mask-1"
+    if inputs.get("animation_constraints"):
+        params = inputs.get("params") or {}
+        if "generate_audio" in props and type(params.get("generate_audio")) is bool:
+            out["generate_audio"] = params["generate_audio"]
+        for field in ("image", "last_image", *MEDIA_LISTS):
+            if field in props and (media := inputs.get(field)):
+                out[field] = [f"ref-{i + 1}" for i in range(len(media))] if field in MEDIA_LISTS else field
     if model in DURATION_BILLED and "duration" not in props:
         out["duration"] = media_seconds(inputs) or DURATION_FALLBACK_S  # #185: pricing only
     if props and (loras := lora_payload(props, inputs)):
@@ -1568,14 +1629,14 @@ async def quote(model: str, inputs: dict) -> tuple[float | None, str]:
     return price, source
 
 
-async def quote_detail(model: str, inputs: dict) -> tuple[float | None, str, str]:
+async def quote_detail(model: str, inputs: dict, *, fresh: bool = False) -> tuple[float | None, str, str]:
     """#968: (amount, source, reason); `quote` returns the same contract without the reason.
 
     `reason` says why a price is not exact so the card can label it, e.g. `list_price` when the fallback
     used WaveSpeed's **undiscounted** published table (an upper bound, never the discount price) and
     `duration_fallback` when a per-second job was priced at the 60 s stand-in.
     """
-    answer = await _quote(model, inputs)
+    answer = await _quote(model, inputs, fresh=True) if fresh else await _quote(model, inputs)
     price, source = answer[0], answer[1]
     reason = str(getattr(answer, "reason", "") or "")
     if source == "quote" and duration_estimated(model, inputs):
@@ -1611,7 +1672,7 @@ def _official_price_amount(payload: object) -> float | None:
     return amount
 
 
-async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
+async def _quote(model: str, inputs: dict, *, fresh: bool = False) -> tuple[float | None, str]:
     """Price of one run via WaveSpeed's free POST /api/v3/model/price, cached 5 minutes, for the tier that will be
     submitted. #159: when the price API fails the catalog base_price is returned as source 'estimate' only if the
     submitted tier is the schema's default tier (the tier base_price is for), labelled 「估算价」/'Estimated'; otherwise
@@ -1644,7 +1705,7 @@ async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
             return _Quoted(float(stub), "estimate", "list_price")
         return _Quoted(None, "unpriced")
     hit = _quotes.get(ck)
-    if hit and time.time() - hit[1] < QUOTE_TTL:
+    if not fresh and hit and time.time() - hit[1] < QUOTE_TTL:
         return _Quoted(hit[0], "quote", "cache")
     # #968: cold starts can take longer than the old 10 s (paid acceptance 2026-11-13 hit 10.61 s). The
     # free price call is read-only and is never the submit, so one short retry cannot double-charge a job;
@@ -2035,9 +2096,21 @@ def _approved_image_model_error() -> WaveSpeedError:
 
 async def submit(inputs: dict) -> str:
     approved = inputs.get("approved_model")
+    approved_image_max_usd = inputs.get("approved_image_max_usd")
+    if approved_image_max_usd is not None and (
+            not approved or type(approved_image_max_usd) not in (int, float)
+            or not math.isfinite(approved_image_max_usd) or approved_image_max_usd < 0):
+        raise _approved_image_model_error()
     if approved and (inputs.get("feature") not in ("text_to_image", "image_edit")
                      or inputs.get("paste") is not None or isinstance(inputs.get("scenes"), list)):
         raise _approved_image_model_error()
+    constraints = inputs.get("animation_constraints")
+    if constraints is not None and (
+        not isinstance(constraints, dict) or feature_of(str(inputs.get("feature") or "")) != "image_to_video"
+        or inputs.get("custom") or inputs.get("paste") is not None or isinstance(inputs.get("scenes"), list)
+    ):
+        raise WaveSpeedError("The approved animation request changed. Nothing was submitted.", 409,
+                             kind="animationModelChanged")
     if inputs.get("feature") == "move_object":
         return await _submit_move(inputs)
     if inputs.get("paste") is not None:
@@ -2077,6 +2150,14 @@ async def submit(inputs: dict) -> str:
         properties = schema.get("properties") if isinstance(schema, dict) else None
         if not isinstance(properties, dict) or not properties:
             raise _approved_image_model_error()
+    if isinstance(constraints, dict):
+        await _check_animation_quote(model, schema, inputs, constraints)
+    if approved_image_max_usd is not None:
+        price, source, _ = await quote_detail(model, inputs, fresh=True)
+        if (source != "quote" or price is None or not math.isfinite(price)
+                or price < 0 or price > approved_image_max_usd + 1e-9):
+            raise WaveSpeedError("The approved image price changed. Nothing was submitted.", 409,
+                                 kind="approved_price_changed", charged=0.0)
     validate_user_ratio(schema, inputs, model)
     if meta and needs_voice_sample(model, feature, schema, inputs):
         raise WaveSpeedError(VOICE_SAMPLE_MISSING, 400)

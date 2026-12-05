@@ -2,6 +2,7 @@ import contextvars
 import hmac
 import json
 import logging
+import math
 import secrets
 import uuid
 
@@ -11,7 +12,8 @@ from . import chat_store, paid_guard
 from .bot_turns import ACTIVE_TURNS, MANAGED_MCP_PROVIDERS, MCP_TURN_HEADER
 from ._common import routes
 from .mcp_tools import TOOLS, bot_tools, canvas
-from .mcp_tools._context import BOT_CHAT_ID, GUARD_CHAT_ID, MCP_EXTERNAL, PROJECT
+from .mcp_tools._context import (APPROVED_IMAGE_MAX_USD, APPROVED_IMAGE_MODEL, BOT_CHAT_ID, GUARD_CHAT_ID,
+                                 MCP_EXTERNAL, PROJECT)
 
 from .settings import mcp_enabled
 from ..bot.guide import CORE_MCP_TOOLS, PAID_TOOLS
@@ -134,6 +136,20 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     arguments = params.get("arguments") or {}
     if not isinstance(arguments, dict):
         arguments = {}
+    reserved = {k for k in arguments if k.startswith("_approved_")}
+    private_image = not external and name == "generate_image" and reserved == {"_approved_image"}
+    private_animation = (not external and name == "animate_image"
+                         and reserved == {"_approved_source", "_approved_animation"})
+    private_wait = not external and name == "wait_generation" and reserved == {"_approved_receipt"}
+    if reserved and (image_run is not None or not (private_image or private_animation or private_wait)):
+        return {"content": [{"type": "text", "text": "[tool error] Invalid approval parameters."}], "isError": True}
+    if private_image:
+        arguments = dict(arguments)
+        image_approval = arguments.pop("_approved_image")
+        model = image_approval.get("model") if isinstance(image_approval, dict) else None
+        amount = image_approval.get("max_usd") if isinstance(image_approval, dict) else None
+        if not isinstance(model, str) or not model or type(amount) not in (int, float) or not math.isfinite(amount) or amount < 0:
+            return {"content": [{"type": "text", "text": "[tool error] Invalid image approval."}], "isError": True}
     managed_image = image_run is not None and name == "generate_image"
     raw_arguments = dict(arguments) if managed_image else arguments
     chat_id = paid_guard.resolve_guard_chat_id()
@@ -166,6 +182,8 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
         if managed_image:
             async def before_admission(prepared: dict) -> dict | None:
                 check_guard(arguments if arguments != raw_arguments else prepared)
+                if image_run.plan_gate.execution(name, prepared, raw_arguments, image_run.run) is not None:
+                    return None  # Start already approved this exact source row.
                 blocked = await canvas.request_run_approval(name, prepared)
                 if blocked is not None:
                     record_result(prepared, blocked)
@@ -175,9 +193,21 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
                 return await invoke(prepared, approval_checked=True)
 
             payload = await image_run.generate(raw_arguments, dispatch, before_admission=before_admission)
+        elif image_run is not None and name == "animate_image":
+            payload = await image_run.animate(arguments, invoke, before_admission=check_guard)
         else:
             check_guard(arguments)
-            if image_run is not None and name == "wait_generation":
+            if private_image:
+                model_token = APPROVED_IMAGE_MODEL.set(model)
+                price_token = APPROVED_IMAGE_MAX_USD.set(amount)
+                try:
+                    payload = await invoke(arguments, approval_checked=True)
+                finally:
+                    APPROVED_IMAGE_MAX_USD.reset(price_token)
+                    APPROVED_IMAGE_MODEL.reset(model_token)
+            elif private_animation:
+                payload = await invoke(arguments, approval_checked=True)
+            elif image_run is not None and name == "wait_generation":
                 payload = await image_run.wait_generation(arguments, invoke)
             else:
                 payload = await invoke(arguments)
@@ -231,8 +261,9 @@ def _tools_list() -> dict:
 
         tool = _QUOTE_PLAN_TOOL["function"]
         tools.append({"name": QUOTE_TOOL, "inputSchema": tool["parameters"], "description": (
-            "Quote a set of generate_image steps or a retry. Pass the exact arguments for each image "
-            "and wait for Start before generating. This tool does not generate or charge."
+            "Quote generate_image steps or a retry, with animate_image using source_step when it depends "
+            "on an earlier still. Pass the exact options for each step and wait for Start. Then wait_generation "
+            "on the still and pass the placed shape ID to animate_image. This tool does not generate or charge."
         )})
     return {"tools": tools}
 

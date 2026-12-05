@@ -617,10 +617,11 @@ def test_u2_u6_cover_skills_once_registered_as_agent_plan(sid, monkeypatch):
 @pytest.mark.parametrize("sid", ["animated-poster", "motion-poster-generator"])
 @pytest.mark.parametrize("text", _WHOLE_LINE_LABELS)
 def test_pr_skills_whole_line_label_is_3_4(sid, text, monkeypatch):
-    """#1140 animated-poster and #1126 motion-poster, once registered as agent_plan."""
-    outputs = dict(OUTPUTS)
-    outputs[sid] = _as_agent_plan(sid)
-    monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
+    """#1140 and #1126 share the whole-line ratio label behavior in agent_plan."""
+    if not OUTPUTS[sid].get("agent_plan"):
+        outputs = dict(OUTPUTS)
+        outputs[sid] = _as_agent_plan(sid)
+        monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
     out = apply_generate(
         {"skill": sid, "prompt": "frame", "ratio": "9:16"}, sid, user_text=text,
     )

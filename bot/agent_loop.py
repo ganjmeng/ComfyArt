@@ -11,6 +11,7 @@ import asyncio
 
 import aiohttp
 import json
+import math
 import re
 import logging
 import time
@@ -1277,6 +1278,11 @@ _PRICE_ERROR_NOTE = {
     "en": "[non-retryable] The price check failed ({err}); this paid call was not sent and nothing was charged.",
 }
 
+_QUOTED_ROW_BLOCKED = {
+    "zh": "[tool error] 这一报价项已使用，或当前价格超出已确认的范围。请核对结果或重新报价。",
+    "en": "[tool error] This approved step was already used or its current cost is outside the approval. Check the result or request a new quote.",
+}
+
 
 def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
     """Per-call idempotency id: the step plus the model's tool_call id. Two calls with identical
@@ -1288,18 +1294,22 @@ def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
 async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
                     call_id: str = "", *,
                     on_admitted: Callable[[], str | None] | None = None,
-                    should_stop: Callable[[], bool] | None = None) -> tuple[str, Optional[str], float]:
+                    should_stop: Callable[[], bool] | None = None,
+                    approved_row: str = "", approved_price: float | None = None) -> tuple[str, Optional[str], float]:
     """Decide one paid call. Returns (action, text, price): action 'call' (run it, charge `price`),
     'reuse' (idempotent resume: `text` is the stored result), 'skip' (nothing called, `text` explains)."""
-    key = paid_key(ctx, name, args, call_id)
+    key = approved_row or paid_key(ctx, name, args, call_id)
     lk = "zh" if ctx.lang == "zh" else "en"
     prev = ctx.paid.get(key)
     if prev and prev.get("status") == "unknown":
         return "reuse", prev["result"], 0.0
     if prev and prev.get("status") == "done":
-        return "reuse", f"{prev.get('result') or ''}\n{_PAID_DEDUPE_NOTE[lk]}", 0.0
+        result = prev.get("result") or ""
+        return "reuse", result if approved_row else f"{result}\n{_PAID_DEDUPE_NOTE[lk]}", 0.0
     if prev and prev.get("status") == "pending":
         return "skip", _PAID_PENDING_NOTE[lk], 0.0
+    if approved_row and prev is not None:
+        return "skip", _QUOTED_ROW_BLOCKED[lk], 0.0
     if should_stop is not None and should_stop():
         return "skip", _PAID_STOPPED_NOTE[lk], 0.0
     if ctx.pending_stop is not None:
@@ -1308,6 +1318,7 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         why = f"{ctx.pending_stop.reason.value}:{ctx.pending_stop.sub}"
         return "skip", (_STOP_TEXT.get(why) or {}).get(lk, ""), 0.0
     price = 0.0
+    p = None
     if ctx.pricer is not None:
         try:
             p = await ctx.pricer(name, args)
@@ -1320,6 +1331,9 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         if should_stop is not None and should_stop():
             return "skip", _PAID_STOPPED_NOTE[lk], 0.0
     over_budget = not ctx.budget.can_afford(price)
+    if approved_row and (p is None or not math.isfinite(price) or price < 0
+                         or approved_price is None or price > approved_price + 1e-9 or over_budget):
+        return "skip", _QUOTED_ROW_BLOCKED[lk], 0.0
     if over_budget:
         if confirm_policy(ctx.mode, "paid_confirm") == "skip":
             ctx.pending_stop = Stop(StopReason.BUDGET, "unattended_skipped", dimension="credits",
@@ -1381,13 +1395,14 @@ def paid_void(ctx: RunContext, ids: list) -> None:
 
 
 def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, failed: bool,
-              messages_ref: Optional[list] = None, call_id: str = "", *, billing_unknown: bool = False) -> None:
+              messages_ref: Optional[list] = None, call_id: str = "", *, billing_unknown: bool = False,
+              approved_row: str = "") -> None:
     from .run_budget import artifact_ids, generation_ids
-    key = paid_key(ctx, name, args, call_id)
+    key = approved_row or paid_key(ctx, name, args, call_id)
     ids = sorted(artifact_ids(text))
     eid = (ctx.paid.get(key) or {}).get("event_id")
     status = "unknown" if billing_unknown else "failed" if failed else "done"
-    if status == "failed":
+    if status == "failed" and not approved_row:
         ctx.paid.pop(key, None)
     else:
         ctx.paid[key] = {"status": status, "price": price if status == "done" else None,

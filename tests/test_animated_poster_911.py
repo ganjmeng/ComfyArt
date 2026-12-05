@@ -1,0 +1,258 @@
+"""#1138 (#911 #45 animated-poster) offline unit tests ($0):
+1. Locale, cover, featured examples, and hover pin stay. plazaComposerDefault sits before inputs.
+2. loop/punch presets are gone; inputs are REF_CARD_INPUTS_687. The preset floor no longer counts them.
+3. agent_plan + no_template_default + no_placeholder_quote + always_confirm + ask_allow_other
+   + AGENT_PLAN_RATIO_PIXELS + USER_RATIOS typed table. Ratio locked at 3:4. Out of
+   TYPE_OUTPUTS_982 and PROVISIONAL_982. media stays video.
+4. One zero-preselect ask_user, then one quote_plan for the still plus the short silent
+   seamless loop. Duration is not hardcoded. No brand color, font, or model name.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from ComfyArt.api import bot_asks
+from ComfyArt.bot.skill_output import (
+    AGENT_PLAN_RATIO_PIXELS,
+    OUTPUTS,
+    PROVISIONAL_982,
+    TYPE_OUTPUTS_982,
+    TYPED_USER_RATIOS_994,
+    USER_RATIOS,
+    VIDEO_SKILLS,
+    accepted_image_counts,
+    agent_visible_output,
+    apply_generate,
+    resolve,
+    run_hint,
+    strip_ask_preselect,
+)
+
+ROOT = Path(__file__).resolve().parent.parent
+SKILLS_TS = (ROOT / "src" / "skills.ts").read_text(encoding="utf-8")
+ZH = json.loads((ROOT / "src" / "locales" / "zh.json").read_text(encoding="utf-8"))
+EN = json.loads((ROOT / "src" / "locales" / "en.json").read_text(encoding="utf-8"))
+SID = "animated-poster"
+
+
+def _entry() -> str:
+    m = re.search(
+        rf"\{{ id: '{SID}', name: t\('[^']+'\), instructions: [\s\S]*?inputs: [^\n]+\}},",
+        SKILLS_TS,
+    )
+    assert m, "animated-poster skill entry missing"
+    return m.group(0)
+
+
+def _instructions() -> str:
+    m = re.search(r"instructions:\s*'((?:\\'|[^'])*)'", _entry())
+    assert m, "instructions missing"
+    return m.group(1).replace("\\'", "'").replace("\\n", "\n")
+
+
+def test_locales_cover_examples_and_hover_pin_stay():
+    assert ZH["skills.animatedPoster"] == "动态海报生成器"
+    assert EN["skills.animatedPoster"] == "Animated Poster Generator"
+    assert ZH["skills.desc.animated-poster"] == "海报构图→短循环动态海报"
+    assert EN["skills.desc.animated-poster"] == "Poster composition → short looping animated poster"
+    assert ZH["skills.cat.animated-poster"] == "广告创意"
+    assert EN["skills.cat.animated-poster"] == "Ads & Creative"
+    for alias in (SID, "动态海报生成器", "Animated Poster Generator"):
+        assert resolve(alias) == SID
+    names = OUTPUTS[SID]["names"]
+    assert names[0] == SID
+    assert "动态海报生成器" in names and "Animated Poster Generator" in names
+
+    e = _entry()
+    assert "cover: pinned('805/reuse/animated-poster', 'a6beae7242511404f6f295265f64d6b7ef00f49b', 'cover.webp')" in e
+    assert "examples: ex643('animated-poster', [1, 2], '54cc1199ee8eeaaee36c69d04cdbad21f345c8fd')" in e
+    assert "featured: []" in e
+    assert "video: pinned('805/reuse/animated-poster', '359b05ded3e5649acb69cf8aab33b13db454546b', 'cover.mp4')" in e
+    assert "quickStartCoverFit: 'contain'" in e
+
+
+def test_plaza_entry_drops_both_presets_and_uses_reference_card_inputs():
+    e = _entry()
+    assert "plazaComposerDefault: true" in e
+    assert e.index("plazaComposerDefault: true") < e.index("inputs:")
+    assert "inputs: REF_CARD_INPUTS_687" in e
+    assert "NEARMISS_INPUTS" not in e
+    assert "presets:" not in e
+    assert "P('" not in e
+    assert "P('loop'" not in e and "P('punch'" not in e
+
+
+def test_backend_and_frontend_lock_3_4_agent_plan():
+    assert SID not in TYPE_OUTPUTS_982
+    assert SID not in PROVISIONAL_982
+    assert SID in VIDEO_SKILLS
+    assert SID in USER_RATIOS
+    assert USER_RATIOS[SID] == dict(TYPED_USER_RATIOS_994)
+    assert USER_RATIOS[SID]["3:4"] == AGENT_PLAN_RATIO_PIXELS["3:4"] == (1536, 2048)
+
+    row = OUTPUTS[SID]
+    assert (row["width"], row["height"], row["ratio"], row["images"]) == (1536, 2048, "3:4", 1)
+    assert row["media"] == "video"
+    assert row["agent_plan"] is True
+    assert row["no_template_default"] is True
+    assert row["no_placeholder_quote"] is True
+    assert row["ratio_pixels"] is AGENT_PLAN_RATIO_PIXELS
+    assert row["always_confirm"] is True
+    assert row["confirm_ttl_s"] == 600
+    assert row["ask_allow_other"] is True
+    assert "provisional" not in row
+    assert "calls" not in row
+    assert accepted_image_counts(SID) is None
+
+    m = re.search(rf"'{SID}':\s*\{{([^}}]+)\}}", SKILLS_TS)
+    assert m, "SKILL_OUTPUT animated-poster missing"
+    body = m.group(1)
+    for needle in (
+        "width: 1536", "height: 2048", "ratio: '3:4'", "images: 1",
+        "media: 'video'", "agent_plan: true", "no_placeholder_quote: true",
+        "ratio_pixels: AGENT_PLAN_RATIO_PIXELS",
+    ):
+        assert needle in body, needle
+    assert "provisional:" not in body and "calls:" not in body
+
+    vis = agent_visible_output(row, "")
+    assert vis is not None
+    for key in ("width", "height", "ratio", "images"):
+        assert key not in vis
+    assert vis["ratio_pixels"] == list(AGENT_PLAN_RATIO_PIXELS)
+    assert vis["media"] == "video"
+
+    hint = run_hint(SID)
+    assert "no template selected" in hint
+    assert "quote_plan" in hint
+    assert "3:4" in hint
+    assert "PROVISIONAL" not in hint
+    assert "1536" not in hint and "2048" not in hint
+
+
+def test_one_neutral_ask_has_no_fixed_copy_or_duration():
+    intro, intake, quote, *_ = _instructions().splitlines()
+    assert intro.startswith("You are a production animated-poster designer")
+    assert "short silent seamless loop alongside the still" in intro
+    assert "ask_user exactly once" in intake
+    assert "nothing preselected" in intake and "allow_other: true on every question" in intake
+    for topic in ("composition hierarchy", "motion scope", "aspect ratio", "loop duration"):
+        assert topic in intake
+    assert "Wait for the answer before any quote or generation" in intake
+    assert "Wait for a confirmed duration before quoting" in quote
+    low = _instructions().lower()
+    for banned in (
+        "lovart", "seedance", "gpt image", "gpt-image", "gemini", "nano banana",
+        "wavespeed", "kling", "runway", "midjourney", "sunburst", "source han",
+        "思源", "品牌蓝", "brand blue", "brand-blue", "桐灯", "一室暖光",
+        "page_count", "1536", "2048", "1024",
+    ):
+        assert banned not in low, banned
+    assert not re.search(r"\b\d+\s*(?:s|sec|seconds?|秒)\b", low)
+
+
+def test_package_quote_uses_the_shared_predecessor_and_waits_for_canvas():
+    _, _, quote, delivery, craft, references = _instructions().splitlines()
+    assert "exactly one quote_plan with two steps in order: generate_image for one still, then animate_image" in quote
+    assert "animate_image quote step itself set source_step: 1" in quote
+    assert "preceding generate_image row and omit id from arguments" in quote
+    assert "confirmed duration and ratio, loop: true, and generate_audio: false" in quote
+    assert "default 3:4" in quote and "Wait for Start before generating" in quote
+    assert "use wait_generation and wait for the successfully placed still" in delivery
+    assert "genuine canvas shape id returned by wait_generation as id" in delivery
+    assert "quoted prompt, duration, ratio, loop, generate_audio, and any refs unchanged" in delivery
+    assert "source_step belongs only to the quote" in delivery
+    assert "If the still is unavailable, stop before animation" in delivery
+    assert "Wait for the loop, then close cleanly without another confirm card, auto-continue" in delivery
+    assert "export a GIF" in delivery
+    assert "one primary motion and at most two secondary motions" in craft
+    assert "matching start and end frame" in craft and "Avoid a camera push-in unless requested" in craft
+    assert "Use only the copy the user supplied" in craft
+    assert "Do not invent a brand color or lock a specific font" in craft
+    assert "No watermarks" in craft and "Keep model names and vendor paths out of user-facing text" in craft
+    assert "refs (ref_modes content on generate_image) in both quoted and actual calls" in references
+    assert "When none were provided, omit refs" in references
+
+def test_apply_generate_locks_3_4_and_passes_refs():
+    sized = apply_generate(
+        {"skill": SID, "prompt": "poster still", "ratio": "3:4", "refs": ["shape:ref"]},
+        SID,
+    )
+    assert (sized["width"], sized["height"], sized["ratio"], sized["count"]) == (1536, 2048, "3:4", 1)
+    assert sized["refs"] == ["shape:ref"]
+    assert sized["size_lock"] is True
+
+    named = apply_generate(
+        {"skill": SID, "prompt": "poster still"},
+        SID,
+        user_text="画幅用 3:4",
+    )
+    assert (named["width"], named["height"], named["ratio"]) == (1536, 2048, "3:4")
+
+    bare = apply_generate({"skill": SID, "prompt": "poster still"}, SID)
+    assert "width" not in bare and "height" not in bare and "size_lock" not in bare
+
+    placeholder = apply_generate(
+        {"skill": SID, "prompt": "poster still", "width": 1536, "height": 2048},
+        SID,
+    )
+    assert "width" not in placeholder and "height" not in placeholder
+
+    auto = (ROOT / "api" / "auto_models.json").read_text(encoding="utf-8")
+    assert SID not in auto
+
+
+def test_ask_allow_other_strips_preselect_on_every_question():
+    raw = {
+        "defaults": ["A"],
+        "recommended": True,
+        "questions": [
+            {
+                "id": "hierarchy",
+                "prompt": "构图层级？",
+                "allow_other": False,
+                "defaults": ["axial"],
+                "preselect": "axial",
+                "options": [
+                    {"id": "axial", "label": "中轴仪式（推荐）", "recommended": True},
+                    {"id": "offset", "label": "偏移"},
+                ],
+            },
+            {
+                "id": "motion",
+                "prompt": "动效范围？",
+                "options": [
+                    {"id": "fog", "label": "暖雾 (Recommended)", "description": "Recommended: drift"},
+                    {"id": "push", "label": "推镜"},
+                ],
+            },
+            {
+                "id": "ratio",
+                "prompt": "画幅？",
+                "allow_other": False,
+                "options": [
+                    {"id": "portrait", "label": "3:4"},
+                    {"id": "square", "label": "方图"},
+                ],
+            },
+            {
+                "id": "duration",
+                "prompt": "循环多久？",
+                "allow_other": False,
+                "options": [
+                    {"id": "short", "label": "短循环"},
+                    {"id": "longer", "label": "再长一点"},
+                ],
+            },
+        ],
+    }
+    out = strip_ask_preselect(raw, SID)
+    blob = json.dumps(out, ensure_ascii=False)
+    assert "推荐" not in blob and "Recommended" not in blob and "defaults" not in blob
+    assert "preselect" not in blob and "recommended" not in blob
+    assert all(q["allow_other"] is True for q in out["questions"])
+    spec = bot_asks.validate_spec(out)
+    assert len(spec["questions"]) == 4
+    assert all(q["allow_other"] is True and not q.get("defaults") for q in spec["questions"])
