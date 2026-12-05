@@ -1,0 +1,7 @@
+ede08248c3f88365977324b5c628da123011c10f 775b50822712433c054a8c81367c97140a29970c Integrate explicit completion for pre-submit tool results
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88 
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers

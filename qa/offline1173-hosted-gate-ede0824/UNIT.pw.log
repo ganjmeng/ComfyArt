@@ -1,0 +1,11 @@
+bringing up nodes...
+115 tests collected
+bringing up nodes...
+
+.................................................ssss................... [ 62%]
+.......s....s..............................                              [100%]
+=========================== short test summary info ============================
+SKIPPED [4] tests/test_run_stop_render_393.py:276: SHOT_DIR not set
+SKIPPED [1] tests/test_skills_create_audit_411.py:191: set AUDIT411_SHOTS to write PNGs
+SKIPPED [1] tests/test_agent_loop_audit_410.py:270: set AUDIT410_SHOTS to write PNGs
+109 passed, 6 skipped in 50.39s

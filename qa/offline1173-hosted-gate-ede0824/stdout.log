@@ -1,0 +1,17 @@
+hosted911 TSC_OK
+hosted911 UNIT: collected=6705 collect_exit=0
+hosted911 UNIT node-unit: 462 tests (node v24.22.3)
+hosted911 UNIT: duration=370s
+hosted911 UNIT: 6522 passed, 20 skipped in 292.97s (0:04:52)
+hosted911 UNIT: 109 passed, 6 skipped in 50.39s
+hosted911 UNIT: 48 passed, 1 deselected in 21.44s
+hosted911 UNIT: exit=0
+hosted911 BUILD_OK(local, not committed)
+hosted911 E2E: collected=217 collect_exit=0
+hosted911 E2E: duration=336s
+hosted911 E2E: 216 passed in 329.78s (0:05:29)
+hosted911 E2E: 1 passed, 48 deselected in 3.90s
+hosted911 E2E: exit=0
+ M docs/qa/707-local-canvas/before-after-placed.png
+ M docs/qa/707-local-canvas/game-art-placed.png
+hosted911 GATE_EXIT=0
