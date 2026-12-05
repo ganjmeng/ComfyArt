@@ -221,3 +221,34 @@ def test_premium_website_ratios_and_zero_preselect_card():
     assert q["allow_other"] is True
     assert q["options"][0]["label"] == "单页"
     assert "recommended" not in q["options"][0]
+
+
+def test_premium_website_1124_fix_generic_rules_present_and_example_free():
+    """#1124 live FAIL follow-up: template rules, generic, no example words."""
+    instr = _instructions(_skill_entry())
+    low = instr.lower()
+    # anchor picture: product-only, dark textured surface, near-black backdrop (design's sentence)
+    assert (
+        "Products only, shown at eye level (side by side when there are several) and filling most of the frame height, "
+        "on a dark textured surface with a soft reflection against a near-black backdrop; "
+        "no pedestal, no extra props or plants unless the user asks for them."
+    ) in instr
+    assert "Every later frame also keeps the anchor's backdrop tone, surface, and light" in instr
+    # on-product brand text: copied exactly from the brief, short (no routing / model change here)
+    assert "any brand name or text on a product is copied exactly from the brief and kept short" in instr
+    # first card: topic order and option structure, still written live
+    assert "page scope, visual direction strategy, and copy language, in that order, one question each" in instr
+    assert "page scope runs from the smallest to the largest site" in instr
+    assert "visual direction offers either two or three directions first or one direction delivered directly" in instr
+    assert "copy language offers the brief's own language as the lead, a bilingual choice, and the other likely language" in instr
+    assert "Do not bake fixed question text or fixed option labels" in instr
+    assert "Nothing is preselected" in instr and "Do not set defaults or a recommended tag" in instr
+    # No example words, counts, pixels, or model names introduced by the fix.
+    for banned in ("kurobrew", "kettle", "grinder", "coffee", "cork", "coaster", "cup", "92.5", "pid control",
+                   "recraft", "flare", "sunburst", "wavespeed", "gpt-image", "2016", "1344", "1600", "2000"):
+        assert banned not in low, banned
+    for banned_cn in ("单页长滚动", "壶", "磨豆机", "咖啡"):
+        assert banned_cn not in instr, banned_cn
+    # Pins and routing untouched: premium-website still has no per-skill auto routing entry.
+    auto = json.loads((ROOT / "api/auto_models.json").read_text(encoding="utf-8"))
+    assert SID not in (auto.get("skills") or {})
