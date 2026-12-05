@@ -2394,6 +2394,7 @@ class LocalLlmProvider(AgentProvider):
         if not isinstance(raw_steps, list):
             return []
         out = []
+        quoted_images: dict[str, int] = {}
         for position, st in enumerate(raw_steps):
             if not isinstance(st, dict):
                 out.append(st)
@@ -2404,33 +2405,26 @@ class LocalLlmProvider(AgentProvider):
             new["_raw_key"] = canon_key(tool, raw_args, "", plan=True, plan_position=position)
             if _tool_base(tool) == "generate_image":
                 try:
-                    from .skill_output import apply_generate, confirmed_quote_image_count, resolve
-                    from .plan_quote import count_cap_reply, _count_table_ceiling
+                    from .plan_quote import units_of
+                    from .skill_output import apply_generate, confirmed_quote_image_count, output_of, resolve
                     from .ref_orientation import ref_image_bytes
                     _ut = getattr(turn, "user_text", "") or ""
+                    current_skill = getattr(run, "current_skill", "")
                     prepared = apply_generate(
-                        dict(raw_args), getattr(run, "current_skill", "") if run is not None else "",
+                        dict(raw_args), current_skill,
                         user_text=_ut,
                         ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
                         confirmed_images=confirmed_quote_image_count())
-                    # A COUNT_TABLE in the skill text is the delivery-count constraint.
-                    # Keep that count on the quote (capped at the table max). Each
-                    # later generate_image stays count=1. Skills with no table are
-                    # left as apply_generate wrote them.
-                    sid = resolve(prepared.get("skill") or raw_args.get("skill") or "")
-                    ceiling = _count_table_ceiling(sid)
-                    if ceiling is not None and "count" in raw_args and raw_args.get("count") not in (None, ""):
-                        try:
-                            asked = max(1, int(raw_args["count"]))
-                        except (TypeError, ValueError):
-                            asked = 1
-                        reply_lang = getattr(turn, "lang", None) or "zh"
-                        reply = count_cap_reply(sid, asked, reply_lang)
-                        if reply:
-                            asked = ceiling
-                            new["cap_reply"] = reply
-                        prepared["count"] = asked
+                    sid = resolve(prepared.get("skill") or current_skill)
+                    limit = (output_of(sid) or {}).get("images_max")
+                    if sid and limit is not None:
+                        used = quoted_images.get(sid, 0)
+                        if used >= limit:
+                            continue
+                        units = min(units_of("generate_image", prepared), limit - used)
+                        prepared["count"] = units
+                        quoted_images[sid] = used + units
                 except Exception:
                     _log.warning("[ComfyArt/local-llm] quote step prep failed; pricing as written", exc_info=True)
                     prepared = dict(raw_args)
@@ -2628,8 +2622,8 @@ class LocalLlmProvider(AgentProvider):
                 if not early_refuse:
                     args = preview
             if _tool_base(name) == "ask_user" and current_skill:
-                from .skill_output import fill_table_other_lines, strip_ask_preselect
-                args = fill_table_other_lines(strip_ask_preselect(args, current_skill), current_skill)
+                from .skill_output import strip_ask_preselect
+                args = strip_ask_preselect(args, current_skill)
             fn["arguments"] = json.dumps(args, ensure_ascii=False)
             key = _call_key(name, args)
             loop["repeat"] = loop["repeat"] + 1 if key == loop["last_key"] else 1
@@ -2681,16 +2675,10 @@ class LocalLlmProvider(AgentProvider):
                 it["refuse"] = refuse
         # #994: explicit unsupported user ratio is an ordinary visible tool
         # refusal BEFORE any budget quote/approval, never a silently typed call.
-        from .skill_output import RATIO_REFUSAL_994, split_confirmed_generate_calls
+        from .skill_output import RATIO_REFUSAL_994
         for it in parsed:
             if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
-        # COUNT_TABLE skills only: cap this round at the confirmed count (1 when
-        # the count was left open) before the quote is priced. Extra calls are
-        # marked skip and the loop below does not run or charge them. A skill
-        # with no COUNT_TABLE is left as main produced it.
-        parsed = split_confirmed_generate_calls(
-            parsed, lang, run=loop.get("run"), chat_id=str(getattr(turn, "chat_id", "") or ""))
         quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
         paid = [it for it in parsed if it["name"] in PAID_TOOLS and not it.get("refuse") and not it.get("skip")]
         chunks: list[Optional[list]] = [None] * len(parsed)
@@ -2725,6 +2713,7 @@ class LocalLlmProvider(AgentProvider):
         quote = None
         quote_error = ""
         confirmation_id = ""
+        narrowed = False
         run = loop.get("run")
         if run is not None and turn is not None:
             from ..api import multi_angle as _ma_plan
@@ -2741,17 +2730,8 @@ class LocalLlmProvider(AgentProvider):
         if covered:
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
-            for it in parsed:
-                if isinstance(it, dict) and it.get("cap_reply"):
-                    await emit(BotEvent(t="delta", text=str(it["cap_reply"])))
-                    break
             if quote_item is not None:
                 steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, loop.get("run"))
-                # Ordinary reply text before the quote card. Not an option on the card.
-                for st in steps if isinstance(steps, list) else []:
-                    if isinstance(st, dict) and st.get("cap_reply"):
-                        await emit(BotEvent(t="delta", text=str(st["cap_reply"])))
-                        break
             else:
                 steps = []
                 for it in paid:
@@ -2916,6 +2896,11 @@ class LocalLlmProvider(AgentProvider):
                 continue
             name = it["name"]
             if name == QUOTE_TOOL:
+                if it is quote_item:
+                    it["args"] = {**it["args"], "steps": [
+                        {key: value for key, value in step.items() if key != "_raw_key"}
+                        for step in (rest if narrowed else steps) if isinstance(step, dict)
+                    ]}
                 if decision == "error":
                     chunks[i] = await self._emit_result(
                         it, quote_error, emit=emit, done=done, lang=lang, is_error=True)
@@ -2958,13 +2943,6 @@ class LocalLlmProvider(AgentProvider):
                 if run_for_plan is not None and is_single(
                         bound.get("skill"), str(bound.get("preset") or "")):
                     run_for_plan.single_image_gens = int(getattr(run_for_plan, "single_image_gens", 0) or 0) + 1
-            if name == "generate_image":
-                # Count the attempt, including noTaskId / timeout / 5xx. Skip and
-                # refuse returned above and never reach this line.
-                from .skill_output import note_dispatched_generate
-                note_dispatched_generate(
-                    run_for_plan, (it.get("args") or {}).get("skill"),
-                    str(getattr(turn, "chat_id", "") or ""))
             await run_mcp(i)
             if name in PAID_TOOLS and chunks[i] and not model_call_failed(
                     name, it["args"], str(chunks[i][0].get("content") or "")):

@@ -234,61 +234,8 @@ def feature_of_step(tool: str, args: dict) -> str:
     return _tool_features().get(tool, "")
 
 
-# Global per-generate_image billing cap. A skill raises it only by declaring
-# a COUNT_TABLE in its instructions; the ceiling is that table's largest option.
-_GLOBAL_IMAGE_UNIT_CAP = 4
-_COUNT_TABLE_CACHE: dict[str, int | None] = {}
-
-
-def _count_table_ceiling(skill: object) -> int | None:
-    """Largest COUNT_TABLE option for this skill, or None when it has no such table.
-
-    None keeps the global cap of 4. The table is read from the skill text, not
-    from a skill-id branch.
-    """
-    import re
-    from pathlib import Path
-
-    from .skill_output import resolve
-    sid = resolve(str(skill or "")) or ""
-    if not sid:
-        return None
-    if sid in _COUNT_TABLE_CACHE:
-        return _COUNT_TABLE_CACHE[sid]
-    ceiling = None
-    try:
-        src = Path(__file__).resolve().parents[1].joinpath("src/skills.ts").read_text(encoding="utf-8")
-        found = re.search(
-            rf"id: '{re.escape(sid)}', name: t\('[^']+'\), instructions: '((?:\\'|[^'])*)'",
-            src,
-        )
-        if found:
-            instr = found.group(1).replace("\\n", "\n")
-            block = re.search(r"COUNT_TABLE\n(.*?)\nEND_COUNT_TABLE", instr, re.S)
-            nums = []
-            if block:
-                for line in block.group(1).splitlines():
-                    if "|" not in line:
-                        continue
-                    role, value = [part.strip() for part in line.split("|", 1)]
-                    if not role.startswith("option"):
-                        continue
-                    hit = re.match(r"(\d+)", value)
-                    if hit:
-                        nums.append(int(hit.group(1)))
-            ceiling = max(nums) if nums else None
-    except Exception:
-        ceiling = None
-    _COUNT_TABLE_CACHE[sid] = ceiling
-    return ceiling
-
-
 def units_of(tool: str, args: dict) -> int:
-    """generate_image count is N runs (the page clamps it to 1..4). Everything else is one run.
-
-    A skill that declares a COUNT_TABLE may bill N above 4, up to that table's
-    largest option. Every other skill keeps the global cap of 4.
-    """
+    """generate_image count is N runs (the page clamps it to 1..4). Everything else is one run."""
     if tool != "generate_image":
         return 1
     if _svg().requests_svg(args):
@@ -297,29 +244,7 @@ def units_of(tool: str, args: dict) -> int:
         n = int(args.get("count") or 1)
     except (TypeError, ValueError):
         n = 1
-    n = max(1, n)
-    ceiling = _count_table_ceiling((args or {}).get("skill"))
-    if ceiling is not None and n > _GLOBAL_IMAGE_UNIT_CAP:
-        # Above 4, bill N itself, but never above this skill's COUNT_TABLE max.
-        return min(n, ceiling)
-    return min(_GLOBAL_IMAGE_UNIT_CAP, n)
-
-
-def count_cap_reply(skill: object, requested: int, lang: str = "zh") -> str | None:
-    """Plain reply before the quote when a typed count is above the COUNT_TABLE max.
-
-    Not a card option. None when the count is inside the table.
-    """
-    ceiling = _count_table_ceiling(skill)
-    try:
-        n = int(requested)
-    except (TypeError, ValueError):
-        return None
-    if ceiling is None or n <= ceiling:
-        return None
-    if str(lang or "zh").lower().startswith("zh"):
-        return f"最多 {ceiling} 张，本次按 {ceiling} 张"
-    return f"At most {ceiling} images; this run uses {ceiling}."
+    return min(4, max(1, n))
 
 
 def price_inputs(args: dict) -> dict:

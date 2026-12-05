@@ -348,13 +348,12 @@ def test_crt_is_agent_plan_4_3_not_a_flat_fill():
     row = OUTPUTS[sid]
     assert row["agent_plan"] is True and row["no_placeholder_quote"] is True
     assert (row["width"], row["height"], row["ratio"], row["images"]) == (2048, 1536, "4:3", 1)
-    # One generate_image call is one frame (count=1) at the 4:3 canvas.
-    # The quote_plan count is not this field; 3 and 5 stay on the quote.
+    # The CRT contract caps both the quote and execution at one 4:3 frame.
     explicit = apply_generate({"skill": sid, "prompt": "crt", "ratio": "4:3", "count": 5}, sid)
     assert (explicit["width"], explicit["height"], explicit["ratio"], explicit["count"]) == (2048, 1536, "4:3", 1)
     bare = apply_generate({"skill": sid, "prompt": "crt"}, sid)
     assert "width" not in bare and "height" not in bare
-    assert is_single(sid) is False
+    assert is_single(sid) is True
 
 
 @pytest.mark.parametrize("sid,want", sorted(VIDEO_STILL.items()))
