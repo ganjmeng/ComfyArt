@@ -10,10 +10,10 @@ width/height (`GENERATOR_DEFAULTS.resolution='1K'` -> `targetSize` -> `pixelSize
 this file asserts the *typed* size the contract chooses, not the mock file.
 
 Covered:
-  logo-material-explorer: 4x1254x1254 (1:1), 2k tier, logo ref preserved.
+  logo-material-explorer: a single agent-planned 2048x2048 logo study, ref preserved.
   character-sheet-design (expression): 1x2048x1152 (16:9), preset=expression.
-  poster-differentiated-compiler: 1x1024x1360 (3:4), poster's instruction default.
-  banner-design-director: 1x1824x1024 (16:9), the wide type default.
+  yingzao: 1x1536x2048 (3:4), poster's instruction default.
+  banner-design-director: 1x2048x1152 (16:9), the wide type default.
   meta-ads-creative-director: 3 calls (1:1/4:5/9:16), the multi-ratio pack.
 """
 from __future__ import annotations
@@ -24,6 +24,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
+from mock_wavespeed_images import assert_provider_canvas
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401  (real routes + local mock WaveSpeed)
 from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
 from test_a_class_fullapp_e2e_911 import (  # noqa: F401
@@ -42,8 +43,8 @@ MOBILE = "mobile-app-visual-design"
 SUBJECT = Path(__file__).parent / "fixtures" / "ma_subject_691.png"
 
 
-def _still_script(state: dict, sid: str, prompt: str):
-    """The default path: read the skill, generate once with NO size/count, wait, finish."""
+def _still_script(state: dict, sid: str, prompt: str, *, ratio: str | None = None):
+    """Read the skill, generate without width, height, or count, then wait and finish."""
     def respond(messages: list, n: int):
         attached = _attached(messages)
         if attached:
@@ -55,7 +56,7 @@ def _still_script(state: dict, sid: str, prompt: str):
                 "prompt": prompt,
                 "skill": sid,
                 "refs": _refs(state.get("attached") or []),
-                # width/height/ratio/count deliberately omitted.
+                **({"ratio": ratio} if ratio else {}),
             }))
         if n == 2:
             ids = (_last_tool_json(messages, "ids") or {}).get("ids") or []
@@ -114,32 +115,6 @@ def _gen_args(state: dict) -> list[dict]:
     return [args for name, args in state["mcp"] if name == "generate_image"]
 
 
-def _ratio(text: str) -> float:
-    a, b = text.replace("x", ":").replace("*", ":").split(":")[:2]
-    return float(a) / float(b)
-
-
-def _png(width: int, height: int) -> bytes:
-    import io
-    buf = io.BytesIO()
-    Image.new("RGB", (width, height), (235, 225, 210)).save(buf, format="PNG")
-    return buf.getvalue()
-
-
-def _assert_provider_canvas(body: dict, width: int, height: int) -> None:
-    """The WaveSpeed request must carry the locked canvas, not omit size."""
-    size = body.get("size")
-    if size:
-        assert abs(_ratio(str(size)) - width / height) < 0.02, body
-        return
-    ar = body.get("aspect_ratio")
-    assert ar, f"provider request has no size or aspect_ratio: {body}"
-    assert abs(_ratio(str(ar)) - width / height) < 0.02, body
-    res = body.get("resolution")
-    if res:
-        assert res == ("1k" if max(width, height) <= 1024 else "2k"), body
-
-
 def _add_flare_models(monkeypatch) -> None:
     """Expose the Auto defaults on the mock model list (the 911 e2e pattern)."""
     import test_e2e_comment_edit as ce
@@ -151,16 +126,13 @@ def _add_flare_models(monkeypatch) -> None:
     monkeypatch.setattr(ce, "MODELS", current)
 
 
-async def test_fullapp_logo_default_is_four_1254_squares(app_url, mock_ws, local_agent,  # noqa: F811
-                                                        ws_forward, monkeypatch, tmp_path):
+async def test_fullapp_logo_agent_plan_submits_one_2k_square(app_url, mock_ws, local_agent,  # noqa: F811
+                                                            ws_forward, monkeypatch, tmp_path):
     # #1052: plaza Try opens an empty project with the skill chip in the composer (no SkillRunDialog)
     # and runs agent-planned generation without hardcoded 4x1254 locks.
     _add_flare_models(monkeypatch)
-    import test_e2e_comment_edit as ce
-    monkeypatch.setattr(ce, "RESULT", _png(2048, 2048))
     _provider, state = local_agent
-    state["respond"] = _still_script(state, LOGO, "brushed metal 3D logo material study",
-                                     extra={"ratio": "1:1"})
+    state["respond"] = _still_script(state, LOGO, "brushed metal 3D logo material study", ratio="1:1")
     logo = tmp_path / "logo-982.png"
     img = Image.new("RGB", (1024, 1024), (246, 246, 246))
     d = ImageDraw.Draw(img)
@@ -186,7 +158,7 @@ async def test_fullapp_logo_default_is_four_1254_squares(app_url, mock_ws, local
             base_refs = _refs(state.get("attached") or [])
             assert base_refs and args.get("refs") == base_refs, (base_refs, args)
             assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
-            _assert_provider_canvas(mock_ws["submits"][0][1], 2048, 2048)
+            assert_provider_canvas(mock_ws["submits"][0][1], 2048, 2048)
         finally:
             await browser.close()
 
@@ -220,7 +192,7 @@ async def test_fullapp_character_expression_template_is_2048x1152(app_url, mock_
                 "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
                 "name": "Expression & Pose Sheet"}, read
             assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
-            _assert_provider_canvas(mock_ws["submits"][0][1], 2048, 1152)
+            assert_provider_canvas(mock_ws["submits"][0][1], 2048, 1152)
         finally:
             await browser.close()
 
@@ -230,12 +202,6 @@ async def test_fullapp_poster_default_is_provider_2k_3to4(app_url, mock_ws,  # n
     _add_flare_models(monkeypatch)
     _provider, state = local_agent
     state["respond"] = _still_script(state, POSTER, "a poster key visual")
-    # QA HOLD 6874585151: the fixed 512 mock cannot test the real 2K delivery.
-    # Return a contract-sized file; the exact size lock must accept it, and the
-    # placed shape's pixels must equal 1536x2048 (not merely the submitted args).
-    import test_e2e_comment_edit as ce
-    monkeypatch.setattr(ce, "RESULT", _png(1536, 2048))
-
     async with pw.async_playwright() as p:
         browser, pg = await _open_skill(p, app_url, "en", POSTER, ws_forward,  # noqa: F811
                                         dialog_ref=SUBJECT, dialog_text="a poster key visual")
@@ -252,9 +218,8 @@ async def test_fullapp_poster_default_is_provider_2k_3to4(app_url, mock_ws,  # n
             # This is the case the HOLD named: poster's instruction says default 3:4.
             assert args.get("ratio") != "1:1"
             assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
-            _assert_provider_canvas(mock_ws["submits"][0][1], 1536, 2048)
-            # Delivery pixel assertion: the downloaded file and canvas shape must
-            # equal the contract, not just the request args.
+            assert_provider_canvas(mock_ws["submits"][0][1], 1536, 2048)
+            # Verify the placement of the mock image produced from the captured POST.
             rows = (state.get("wait") or {}).get("results") or []
             generated = {sid for row in rows for sid in (row.get("shapes") or [])}
             assert len(generated) == 1, rows
@@ -286,7 +251,7 @@ async def test_fullapp_banner_default_is_16to9_2048x1152(app_url, mock_ws,  # no
             assert args.get("size_lock") is True
             assert (args.get("width"), args.get("height")) != (1024, 1024)
             assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
-            _assert_provider_canvas(mock_ws["submits"][0][1], 2048, 1152)
+            assert_provider_canvas(mock_ws["submits"][0][1], 2048, 1152)
         finally:
             await browser.close()
 
@@ -316,7 +281,7 @@ async def test_fullapp_meta_ads_pack_submits_three_ratios(app_url, mock_ws,  # n
             assert len(mock_ws["submits"]) == 3, mock_ws["submits"]
             for body, (w, h) in zip([b for _m, b in mock_ws["submits"]],
                                     [(2048, 2048), (1638, 2048), (1152, 2048)]):
-                _assert_provider_canvas(body, w, h)
+                assert_provider_canvas(body, w, h)
         finally:
             await browser.close()
 
@@ -326,7 +291,7 @@ async def test_fullapp_mobile_default_is_9to21_880x2048(app_url, mock_ws,  # noq
     """#1066: plaza Try opens composer chip directly (no SkillRunDialog); agent_plan supports 9:21 880x2048."""
     _add_flare_models(monkeypatch)
     _provider, state = local_agent
-    state["respond"] = _still_script(state, MOBILE, "a phone home screen mockup", extra={"ratio": "9:21"})
+    state["respond"] = _still_script(state, MOBILE, "a phone home screen mockup", ratio="9:21")
 
     async with pw.async_playwright() as p:
         browser = await p.chromium.launch()
@@ -356,6 +321,6 @@ async def test_fullapp_mobile_default_is_9to21_880x2048(app_url, mock_ws,  # noq
                 (880, 2048, "9:21", 1), args
             assert args.get("size_lock") is True
             assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
-            _assert_provider_canvas(mock_ws["submits"][0][1], 880, 2048)
+            assert_provider_canvas(mock_ws["submits"][0][1], 880, 2048)
         finally:
             await browser.close()

@@ -6,10 +6,12 @@ import io
 from pathlib import Path
 
 import aiohttp
+import pytest
 from PIL import Image
 
 from ComfyArt.api import wavespeed
 import test_e2e_comment_edit as comment_edit
+from mock_wavespeed_images import assert_provider_canvas
 from test_e2e_comment_edit import EDIT, SOURCE, mock_ws  # noqa: F401 (pytest fixture)
 from test_wavespeed import T2I
 
@@ -54,18 +56,39 @@ async def test_request_echo_and_png_follow_each_post_even_when_downloaded_in_rev
 
 
 async def test_fixed_result_override_cannot_change_the_payload_echo(mock_ws, monkeypatch):
-    """An image at the desired dimensions must not make a wrong provider request look correct."""
+    """A fixed success image cannot hide a wrong request in either direction."""
     buf = io.BytesIO()
-    Image.new("RGB", (960, 720)).save(buf, "PNG")
+    Image.new("RGB", (960, 960)).save(buf, "PNG")
     monkeypatch.setattr(comment_edit, "RESULT", buf.getvalue())
 
     server = mock_ws["url"]
     async with aiohttp.ClientSession() as session:
-        submit = await _data(await session.post(
-            server.with_path(f"/api/v3/{T2I}"), json={"size": "512*512"}))
-        result = await _result(session, server, submit["id"])
-        assert await _download_size(session, result) == (960, 720)
-        assert result["requested"] == {"model": T2I, "width": 512, "height": 512, "ratio": "1:1", "count": None}
+        for edge in (960, 512):
+            submit = await _data(await session.post(
+                server.with_path(f"/api/v3/{T2I}"), json={"size": f"{edge}*{edge}"}))
+            result = await _result(session, server, submit["id"])
+            assert await _download_size(session, result) == (960, 960)
+            assert result["requested"] == {"model": T2I, "width": edge, "height": edge, "ratio": "1:1", "count": None}
+            model, actual_body = mock_ws["submits"][-1]
+            assert model == T2I
+            if edge == 960:
+                assert_provider_canvas(actual_body, 960, 960)
+            else:
+                with pytest.raises(AssertionError):
+                    assert_provider_canvas(actual_body, 960, 960)
+
+
+@pytest.mark.parametrize("payload", [
+    {"aspect_ratio": "3:4", "resolution": "1k"},
+    {"aspect_ratio": "3:4"},
+    {"aspect_ratio": "4:3", "resolution": "2k"},
+    {"width": 768, "height": 1024},
+])
+def test_provider_canvas_rejects_wrong_dimensions_or_missing_tier(payload):
+    assert_provider_canvas({"aspect_ratio": "3:4", "resolution": "2k"}, 1536, 2048)
+    assert_provider_canvas({"width": 1536, "height": 2048}, 1536, 2048)
+    with pytest.raises(AssertionError):
+        assert_provider_canvas(payload, 1536, 2048)
 
 
 async def test_real_adapter_prices_submits_and_downloads_text_and_reference_images(mock_ws):

@@ -7,6 +7,7 @@ if os.environ.get("RV_DUMMY_KEY"): os.environ["WAVESPEED_API_KEY"]="mock-not-a-r
 os.environ["WAVESPEED_BASE_URL"] = "http://127.0.0.1:9392"
 from PIL import Image, ImageDraw
 from aiohttp import web
+from mock_wavespeed_images import requested_image, result_pixels
 from mock_wavespeed_pricing import load_catalog, mock_price
 import conftest  # installs ComfyUI stubs + imports ComfyArt
 import folder_paths
@@ -15,22 +16,35 @@ base = tempfile.mkdtemp(prefix="rv-"); folder_paths.STATE["base"] = __import__("
 for d in ("input","output","temp","user/default"): os.makedirs(os.path.join(base,d), exist_ok=True)
 spec = importlib.util.spec_from_file_location("tws", R+"/tests/test_wavespeed.py")
 tws = importlib.util.module_from_spec(spec); spec.loader.exec_module(tws)
-img = Image.new("RGB",(1024,1024),(40,90,160)); dr = ImageDraw.Draw(img)
-for i in range(0,512,64): dr.ellipse((i,i,1024-i,1024-i), outline=(255,200-i//8,80), width=6)
-dr.text((380,500),"MOCK WAVESPEED RESULT",fill="white"); buf=io.BytesIO(); img.save(buf,"PNG"); PNG=buf.getvalue()
+def preview_png(payload):
+    width, height = result_pixels(payload, fallback=(1024, 1024))
+    image = Image.new("RGB", (width, height), (40, 90, 160))
+    draw = ImageDraw.Draw(image)
+    edge = min(width, height)
+    for inset in range(0, edge // 2, max(1, edge // 16)):
+        draw.ellipse((inset, inset, width - 1 - inset, height - 1 - inset), outline=(255, 200, 80), width=4)
+    draw.text((width // 4, height // 2), "MOCK WAVESPEED RESULT", fill="white")
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
+    return buffer.getvalue()
+
+PNG = preview_png({})
 # mock wavespeed
 FX=json.load(open(R+"/tests/fixtures/wavespeed_catalog_subset.json"))
 tws.MODELS=tws.MODELS+[FX[m] for m in ("openai/gpt-image-2.5-sunburst/edit","openai/gpt-image-2.5-flare/edit") if m in FX and all(x["model_id"]!=m for x in tws.MODELS)]
-ws = web.Application(); n=[0]
+ws = web.Application()
+submissions = {}
 
 _cur=open(R+"/api/curated_models.json").read()
 tws.MODELS=tws.MODELS+[v for k,v in FX.items() if ('"'+k+'"') in _cur and all(x["model_id"]!=k for x in tws.MODELS)]
 async def models(r): return web.json_response({"code":200,"data":tws.MODELS})
 async def submit(r):
-    n[0]+=1; b=await r.json(); print("MOCK submit", r.match_info["model"], json.dumps({k:v for k,v in b.items() if k not in ("images","image","prompt")}), flush=True)
-    return web.json_response({"code":200,"data":{"id":f"task{n[0]}","status":"created"}})
+    model, payload = r.match_info["model"], await r.json()
+    task = f"task{len(submissions) + 1}"
+    submissions[task] = model, payload
+    print("MOCK submit", model, json.dumps({k: v for k, v in payload.items() if k not in ("images", "image", "prompt")}), flush=True)
+    return web.json_response({"code": 200, "data": {"id": task, "status": "created", "requested": requested_image(model, payload)}})
 MODE=os.environ.get("RV_MODE","ok")
-T0={}
 CAT=load_catalog(tws.MODELS)
 async def price(r):
     # #211: every model is priced at its catalog base_price; no placeholder for unknown models.
@@ -40,19 +54,34 @@ async def price(r):
     if p is None: return web.json_response({"code":404,"message":f"model {m} not in mock catalog"},status=404)
     return web.json_response({"code":200,"data":{"price":p}})
 async def result(r):
-    import time
     if MODE=="401": return web.json_response({"code":401,"message":"Unauthorized"},status=401)
-    if MODE=="fail": return web.json_response({"code":200,"data":{"id":r.match_info["id"],"status":"failed","outputs":[],"error":"mock model error"}})
-    if MODE=="timeout": return web.json_response({"code":200,"data":{"id":r.match_info["id"],"status":"processing","outputs":[],"error":""}})
-    return web.json_response({"code":200,"data":{"id":r.match_info["id"],"status":"completed","outputs":["http://127.0.0.1:9392/cdn/out.png"],"error":""}})
+    task = r.match_info["id"]
+    if task not in submissions:
+        raise web.HTTPNotFound()
+    model, payload = submissions[task]
+    data = {"id": task, "status": "completed", "outputs": [], "error": "", "requested": requested_image(model, payload)}
+    if MODE == "fail":
+        data.update(status="failed", error="mock model error")
+    elif MODE == "timeout":
+        data["status"] = "processing"
+    else:
+        data["outputs"] = [f"http://127.0.0.1:9392/cdn/{task}.png"]
+    return web.json_response({"code": 200, "data": data})
 async def upload(r):
     rd=await r.multipart()
     async for p in rd: await p.read()
     return web.json_response({"code":200,"data":{"download_url":"http://127.0.0.1:9392/cdn/out.png"}})
 async def cdn(r): return web.Response(body=PNG, content_type="image/png")
+async def generated_image(r):
+    task = r.match_info["task"]
+    if task not in submissions:
+        raise web.HTTPNotFound()
+    _, payload = submissions[task]
+    return web.Response(body=preview_png(payload), content_type="image/png")
 async def bal(r): return web.json_response({"code":200,"data":{"balance":12.5}})
 ws.router.add_get("/api/v3/balance",bal); ws.router.add_get("/api/v3/models",models); ws.router.add_post("/api/v3/model/price",price); ws.router.add_post("/api/v3/media/upload/binary",upload)
 ws.router.add_get("/api/v3/predictions/{id}/result",result); ws.router.add_post("/api/v3/{model:.+}",submit); ws.router.add_get("/cdn/out.png",cdn)
+ws.router.add_get(r"/cdn/{task:task[0-9]+}.png", generated_image)
 # host stub
 from server import PromptServer
 app = web.Application(client_max_size=200*2**20)

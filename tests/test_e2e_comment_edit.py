@@ -10,8 +10,6 @@ from __future__ import annotations
 import asyncio
 import io
 import json
-import re
-from math import gcd
 from pathlib import Path
 
 import pytest
@@ -20,6 +18,7 @@ from aiohttp.test_utils import TestServer
 from PIL import Image, ImageDraw
 
 from ComfyArt.api import wavespeed
+from mock_wavespeed_images import requested_image, result_png
 from test_wavespeed import MODELS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -44,42 +43,6 @@ SOURCE = _png(lambda d: (d.rectangle((0, 0, 512, 512), fill=(232, 222, 205)), d.
 MASK = _png(lambda d: d.ellipse((150, 150, 362, 362), fill=(255, 255, 255)))  # SAM: white object on black
 # Fault fixtures may override the output bytes without changing the recorded request.
 RESULT: bytes | None = None
-_PIXEL_SIZE = re.compile(r"([1-9][0-9]*)\s*[*x×]\s*([1-9][0-9]*)", re.IGNORECASE)
-_ASPECT_RATIO = re.compile(r"([1-9][0-9]*):([1-9][0-9]*)")
-_TIER_PIXELS = {"1k": 1024, "2k": 2048, "4k": 4096}
-
-
-def _requested_image(model: str, payload: dict) -> dict:
-    """Capture the model and dimensions that the provider POST actually specified."""
-    w, h = payload.get("width"), payload.get("height")
-    size = _PIXEL_SIZE.fullmatch(str(payload.get("size", "")))
-    if size:
-        w, h = map(int, size.groups())
-    elif not (type(w) is int and type(h) is int and w > 0 and h > 0):
-        w = h = None
-    ratio = payload.get("aspect_ratio") or payload.get("ratio")
-    if not ratio and w is not None and h is not None:
-        divisor = gcd(w, h)
-        ratio = f"{w // divisor}:{h // divisor}"
-    count = next((payload[key] for key in ("count", "n", "num_images") if key in payload), None)
-    return {"width": w, "height": h, "ratio": ratio, "count": count, "model": model}
-
-
-def _result_png(requested: dict, payload: dict) -> bytes:
-    w, h = requested["width"], requested["height"]
-    if w is None or h is None:
-        ratio = _ASPECT_RATIO.fullmatch(str(requested["ratio"] or ""))
-        if ratio:
-            a, b = map(int, ratio.groups())
-            edge = _TIER_PIXELS.get(str(payload.get("resolution", "")).lower(), 1024)
-            w, h = max(1, round(edge * a / max(a, b))), max(1, round(edge * b / max(a, b)))
-        else:
-            # The geometry is unspecified on the wire. Provide an image for tests
-            # that only exercise delivery and leave the request echo unspecified.
-            w = h = 512
-    buf = io.BytesIO()
-    Image.new("RGB", (w, h), (220, 30, 30)).save(buf, "PNG")
-    return buf.getvalue()
 
 
 @pytest.fixture
@@ -103,7 +66,7 @@ async def mock_ws(monkeypatch, fresh_user_dir):
         model, payload = r.match_info["model"], await r.json()
         state["submits"].append((model, payload))
         return web.json_response({"code": 200, "data": {
-            "id": f"task{len(state['submits'])}", "status": "created", "requested": _requested_image(model, payload),
+            "id": f"task{len(state['submits'])}", "status": "created", "requested": requested_image(model, payload),
         }})
 
     def submission(task_id):
@@ -116,7 +79,7 @@ async def mock_ws(monkeypatch, fresh_user_dir):
         tid = r.match_info["id"]
         model, payload = submission(tid)
         st = state["status"] if model == EDIT else "completed"
-        data = {"id": tid, "status": st, "outputs": [], "error": "", "requested": _requested_image(model, payload)}
+        data = {"id": tid, "status": st, "outputs": [], "error": "", "requested": requested_image(model, payload)}
         if st == "completed":
             path = "/cdn/mask.png" if model == SAM else f"/cdn/{tid}.png"
             data["outputs"] = [str(r.url.with_path(path).with_query(None))]
@@ -139,8 +102,8 @@ async def mock_ws(monkeypatch, fresh_user_dir):
         return web.Response(body=body, content_type="image/png")
 
     async def generated_image(r):
-        model, payload = submission(r.match_info["task"])
-        body = RESULT if RESULT is not None else _result_png(_requested_image(model, payload), payload)
+        _, payload = submission(r.match_info["task"])
+        body = RESULT if RESULT is not None else result_png(payload)
         return web.Response(body=body, content_type="image/png")
 
     app.router.add_get("/cdn/{name:mask|up}.png", cdn)
