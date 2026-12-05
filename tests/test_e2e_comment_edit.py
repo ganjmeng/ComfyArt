@@ -366,21 +366,34 @@ async def test_cost_dialog_decline_sends_nothing_accept_submits(page, mock_ws):
     assert _edits(mock_ws)[0]["prompt"].startswith("换成木头材质")
 
 
-@pytest.mark.parametrize("mode", ["failed", "timeout"])
-async def test_comment_edit_failure_and_timeout_are_reported(page, mock_ws, monkeypatch, mode):
+async def test_comment_edit_provider_failure_is_reported(page, mock_ws):
     pg = page
-    mock_ws["status"] = "failed" if mode == "failed" else "processing"
-    if mode == "timeout":
-        monkeypatch.setattr(wavespeed, "IMAGE_JOB_TIMEOUT", 2.0)
-    monkeypatch.setattr(wavespeed, "JOB_TIMEOUT", 2.0)
+    mock_ws["status"] = "failed"
     panel = await _point_comment(pg, mock_ws, "把背景变成夜晚")
     await panel.get_by_role("button", name=ZH["common.generate"]).click()
     await _until(lambda: _async(len(_edits(mock_ws)) == 1))
-    want = ZH["wsErr.failed"] if mode == "failed" else ZH["wsErr.timeout"].split("{0}")[0]
-    await _until(lambda: _body_has(pg, want), 25)
-    await pg.screenshot(path=str(SHOTS / f"e2e-05-{mode}-zh.png"))
+    await _until(lambda: _body_has(pg, ZH["wsErr.failed"]), 25)
+    await pg.screenshot(path=str(SHOTS / "e2e-05-failed-zh.png"))
     await pg.wait_for_timeout(500)
     assert await _images(pg) == 1  # nothing half-finished is left on the canvas
+
+
+async def test_comment_edit_delivers_late_result_from_the_original_task(page, mock_ws, monkeypatch):
+    pg = page
+    mock_ws["status"] = "processing"
+    monkeypatch.setattr(wavespeed, "IMAGE_JOB_TIMEOUT", 0.5)
+    panel = await _point_comment(pg, mock_ws, "把背景变成夜晚")
+    await panel.get_by_role("button", name=ZH["common.generate"]).click()
+    await _until(lambda: _async(len(_edits(mock_ws)) == 1))
+    task = f"task{len(mock_ws['submits'])}"
+    await _until(lambda: _async(wavespeed._jobs.get(task, {}).get("fallback_blocked")))
+    assert await _images(pg) == 1
+    assert not await _body_has(pg, ZH["wsErr.failed"])
+
+    mock_ws["status"] = "completed"
+    await pg.locator(".tl-image").nth(1).wait_for()
+    assert [model for model, _ in mock_ws["submits"]] == [SAM, EDIT]
+    assert wavespeed._jobs[task]["done"] is True
 
 
 async def _body_has(pg, s):
