@@ -119,30 +119,29 @@ class McpImageRun:
     async def _confirm(self, steps) -> dict:
         if self._stopped():
             return self._refuse()
-        async with agent_loop.lease_heartbeat(self.run):
-            quote = await self._price(steps)
-            if self._stopped():
-                return self._refuse()
-            if (quote is None or not quote.ask or not quote.image_units
-                    or any(line.unpriced and line.units > 0 for line in quote.lines)):
-                return _refused("An image price is unavailable. Request a new quote.", "unpriced")
-            if self.run.mode == "unattended":
-                return _refused("This quote requires confirmation in an interactive turn.", "awaiting_confirm")
-            spec = quote.ask_spec()
-            choice = await self.provider._confirm_plan(spec, self.turn, self.handle, run=self.run)
-            if self._stopped():
-                return self._refuse()
-            confirmation_id = spec.get("confirmation_id")
-            if choice == "expired":
-                return _refused(EXPIRED_TEXT[self.lang], "expired")
-            if choice != "start" or not confirmation_id:
-                self.run.pending_stop = Stop(StopReason.USER_STOP, "quote_declined", step=self.run.budget.used.steps)
-                return _refused(CANCEL_TEXT[self.lang], "cancelled")
-            paid = [{"name": st["tool"], "args": st["arguments"]} for st in steps]
-            apply_plan_limits(self.run, self.turn.chat_id, quote, confirmation_id, paid)
-            record_image_approval(self.run, quote, confirmation_id)
-            self.run.checkpoint()
-            return {"ok": True, "start": True}
+        quote = await self._price(steps)
+        if self._stopped():
+            return self._refuse()
+        if (quote is None or not quote.ask or not quote.image_units
+                or any(line.unpriced and line.units > 0 for line in quote.lines)):
+            return _refused("An image price is unavailable. Request a new quote.", "unpriced")
+        if self.run.mode == "unattended":
+            return _refused("This quote requires confirmation in an interactive turn.", "awaiting_confirm")
+        spec = quote.ask_spec()
+        choice = await self.provider._confirm_plan(spec, self.turn, self.handle, run=self.run)
+        if self._stopped():
+            return self._refuse()
+        confirmation_id = spec.get("confirmation_id")
+        if choice == "expired":
+            return _refused(EXPIRED_TEXT[self.lang], "expired")
+        if choice != "start" or not confirmation_id:
+            self.run.pending_stop = Stop(StopReason.USER_STOP, "quote_declined", step=self.run.budget.used.steps)
+            return _refused(CANCEL_TEXT[self.lang], "cancelled")
+        paid = [{"name": st["tool"], "args": st["arguments"]} for st in steps]
+        apply_plan_limits(self.run, self.turn.chat_id, quote, confirmation_id, paid)
+        record_image_approval(self.run, quote, confirmation_id)
+        self.run.checkpoint()
+        return {"ok": True, "start": True}
 
     async def generate(self, args: dict, dispatch, *, before_admission=None) -> dict:
         run = self.run
@@ -185,47 +184,45 @@ class McpImageRun:
                 if row is None:
                     return self._refuse()
 
-            async with agent_loop.lease_heartbeat(run):
-                live = await self._price(steps)
-                units = units_of(name, prepared)
-                if (live is None or len(live.lines) != 1 or live.lines[0].unpriced
-                        or live.lines[0].units != units or row.get("unit_price") is None
-                        or round(live.total, 4) > round(row["unit_price"] * units, 4)):
-                    return _refused("The price changed or is unavailable. Request a new quote.", "price_changed")
-                pending_usd = sum(entry["price"] for entry in run.paid.values() if entry.get("status") == "pending")
-                if pending_usd and not run.budget.can_afford(live.total + pending_usd):
-                    return _refused("A pending submission still holds part of the run budget.", "awaiting_result")
+            live = await self._price(steps)
+            units = units_of(name, prepared)
+            if (live is None or len(live.lines) != 1 or live.lines[0].unpriced
+                    or live.lines[0].units != units or row.get("unit_price") is None
+                    or round(live.total, 4) > round(row["unit_price"] * units, 4)):
+                return _refused("The price changed or is unavailable. Request a new quote.", "price_changed")
+            pending_usd = sum(entry["price"] for entry in run.paid.values() if entry.get("status") == "pending")
+            if pending_usd and not run.budget.can_afford(live.total + pending_usd):
+                return _refused("A pending submission still holds part of the run budget.", "awaiting_result")
 
-                async def price_call(_name, _args):
-                    return live.total
+            async def price_call(_name, _args):
+                return live.total
 
-                async def confirm_budget(tool, _args, price, left):
-                    return await self.provider._confirm_over_quote(self.turn, self.handle, self.lang, tool, price, left)
+            async def confirm_budget(tool, _args, price, left):
+                return await self.provider._confirm_over_quote(self.turn, self.handle, self.lang, tool, price, left)
 
-                run.pricer = price_call
-                action, message, price = await agent_loop.paid_gate(
-                    run, name, prepared, confirm_budget, call_id,
-                    on_admitted=lambda: reserve_image_attempt(run, prepared, prepared, args,
-                                                              self.turn.chat_id, self.lang),
-                    should_stop=self._stopped,
-                )
-                if action != "call":
-                    return _refused(message or _PLAN_REFUSE[self.lang])
-            async with agent_loop.lease_heartbeat(run):
-                if self._stopped():
-                    result = self._refuse()
-                else:
-                    try:
-                        result = await dispatch(prepared)
-                    except Exception:
-                        result = _uncertain(self.lang)
-                if self.closed:
-                    return result
-                if result.get("status") == "unknown":
-                    result = {**result, "possibly_billed": True, "fallback_blocked": True}
-                text = json.dumps(result, ensure_ascii=False)
-                charge = note_submit_outcome(run, prepared, text)
-                agent_loop.paid_done(run, name, prepared, text, price, not _generation_submitted(result),
-                                     call_id=call_id, billing_unknown=charge == "possibly_billed")
-                run.checkpoint()
+            run.pricer = price_call
+            action, message, price = await agent_loop.paid_gate(
+                run, name, prepared, confirm_budget, call_id,
+                on_admitted=lambda: reserve_image_attempt(run, prepared, prepared, args,
+                                                          self.turn.chat_id, self.lang),
+                should_stop=self._stopped,
+            )
+            if action != "call":
+                return _refused(message or _PLAN_REFUSE[self.lang])
+            if self._stopped():
+                result = self._refuse()
+            else:
+                try:
+                    result = await dispatch(prepared)
+                except Exception:
+                    result = _uncertain(self.lang)
+            if self.closed:
                 return result
+            if result.get("status") == "unknown":
+                result = {**result, "possibly_billed": True, "fallback_blocked": True}
+            text = json.dumps(result, ensure_ascii=False)
+            charge = note_submit_outcome(run, prepared, text)
+            agent_loop.paid_done(run, name, prepared, text, price, not _generation_submitted(result),
+                                 call_id=call_id, billing_unknown=charge == "possibly_billed")
+            run.checkpoint()
+            return result
