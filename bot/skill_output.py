@@ -981,6 +981,50 @@ def is_generic_agent_plan(sid: str) -> bool:
     return bool(row.get("agent_plan")) and sid not in PRESET_PLAN_SKILLS and sid not in TYPE_OUTPUTS_982
 
 
+def agent_plan_user_ratio_ids() -> list[str]:
+    """agent_plan skills registered in USER_RATIOS.
+
+    Derived from the tables, not a fixed roster. A skill such as animated-poster
+    or crt-interface joins this list when a branch marks it agent_plan and
+    registers it here; nothing else has to name it.
+    """
+    return sorted(
+        sid for sid, row in OUTPUTS.items()
+        if row.get("agent_plan") and sid in USER_RATIOS
+    )
+
+
+def _scope_agent_plan_ratio(sid: str, plan: dict | None) -> bool:
+    """Per-frame ratio on an agent_plan row with no template selected.
+
+    A selected template keeps that template's user-ratio lock. A preset skill
+    that is not in USER_RATIOS (character-sheet) keeps its previous default.
+    Any agent_plan skill in USER_RATIOS uses this path, including one that is
+    still listed as a typed row until its branch lands.
+    """
+    row = OUTPUTS.get(sid) or {}
+    if not row.get("agent_plan"):
+        return False
+    if plan is not None and str(plan.get("preset") or ""):
+        return False
+    if sid in PRESET_PLAN_SKILLS and sid not in USER_RATIOS:
+        return False
+    return True
+
+
+def _frame_ratio_pixels(sid: str) -> dict[str, tuple[int, int]]:
+    """Pixels for a ratio the model passed. The row table wins; USER_RATIOS
+    covers an agent_plan skill that was registered there before it grew a
+    ratio_pixels table."""
+    row = OUTPUTS.get(sid) or {}
+    pixels = row.get("ratio_pixels") or {}
+    if pixels:
+        return pixels
+    if row.get("agent_plan"):
+        return dict(USER_RATIOS.get(sid) or {})
+    return {}
+
+
 def _agent_plan_pixels(sid: str) -> dict[str, tuple[int, int]]:
     """Ratios this agent_plan row can emit. The row's table wins on a shared key."""
     row = OUTPUTS.get(sid) or {}
@@ -1141,7 +1185,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             args[RATIO_REFUSAL_994] = ratio_refusal_994(requested)
         if args.get(RATIO_REFUSAL_994):
             return args
-    scoped_plan = is_generic_agent_plan(sid)
+    scoped_plan = _scope_agent_plan_ratio(sid, plan)
     keep_model_ratio = False
     picked = None
     if scoped_plan and user_text is not None:
@@ -1152,7 +1196,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         asked = str(args.get("ratio") or "").strip()
         if unify and named:
             picked = named
-        elif asked in (row.get("ratio_pixels") or {}):
+        elif asked in _frame_ratio_pixels(sid):
             keep_model_ratio = True
         elif named:
             picked = named
@@ -1209,9 +1253,10 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         asked_ratio = str(args.get("ratio") or "").strip()
         if call:
             width, height, ratio = call["width"], call["height"], call.get("ratio")
-        elif agent is not None and asked_ratio in (agent.get("ratio_pixels") or {}):
+        elif agent is not None and asked_ratio in _frame_ratio_pixels(sid):
             # Agent-planned path: each call names its ratio from the declared table.
-            width, height = agent["ratio_pixels"][asked_ratio]
+            # USER_RATIOS supplies the table until the row grows ratio_pixels.
+            width, height = _frame_ratio_pixels(sid)[asked_ratio]
             ratio = asked_ratio
         elif agent is not None and row.get("no_placeholder_quote"):
             # #1047: the row's placeholder width/height/ratio/images must not be
@@ -1365,6 +1410,9 @@ def _preset_hint(sid: str, preset_id: str, user_text: str) -> str:
     total = plan["total_images"]
     default = " (skill default template: none was selected)" if plan["default_template"] else ""
     if row.get("agent_plan") and not str(preset or "").strip():
+        if sid in USER_RATIOS:
+            named, unify = agent_plan_named_ratio(sid, user_text) if user_text else (None, False)
+            return _agent_plan_hint(sid, row, named, named_only=bool(named) and not unify)
         return _agent_plan_hint(sid, row, picked)
     if stages:
         parts = []
@@ -1540,6 +1588,13 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
             "No final before the composition answer. No fixed output count; no repeated paid calls on resume."
         )
     row = OUTPUTS[sid]
+    # agent_plan wins over the typed strict lock. A typed skill that is not
+    # agent_plan keeps the #994 refusal and every-image behavior. animated-poster
+    # and crt-interface pick up the per-frame path when a branch marks them
+    # agent_plan; they do not need a special case here.
+    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
+        picked, unify = agent_plan_named_ratio(sid, user_text) if user_text else (None, False)
+        return _agent_plan_hint(sid, row, picked, named_only=bool(picked) and not unify)
     if sid in TYPE_OUTPUTS_982:
         requested = requested_ratio_994(user_text)
         if requested:
@@ -1553,14 +1608,8 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
                     "User ratio overrides typed default, call-plan and reference ratios; never substitute a default. "
                     "The selected provider schema must support it; otherwise refuse with alternatives, do not switch models. "
                     + ("This applies only to image/still calls, not the video contract. " if sid in VIDEO_SKILLS else ""))
-    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
-        picked, unify = agent_plan_named_ratio(sid, user_text) if user_text else (None, False)
-        return _agent_plan_hint(sid, row, picked, named_only=bool(picked) and not unify)
     if sid in CALL_PLAN_SKILLS:
         return _calls_hint(sid, row)
-    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
-        picked, unify = agent_plan_named_ratio(sid, user_text) if user_text else (None, False)
-        return _agent_plan_hint(sid, row, picked, named_only=bool(picked) and not unify)
     if sid in VIDEO_SKILLS:
         return _video_hint(sid, row)
     if sid in PRESET_PLAN_SKILLS:

@@ -12,12 +12,14 @@ from __future__ import annotations
 
 import pytest
 
+from ComfyArt.bot import skill_output
 from ComfyArt.bot.skill_output import (
     AGENT_PLAN_RATIO_PIXELS,
     OUTPUTS,
     PRESET_PLAN_SKILLS,
     TYPE_OUTPUTS_982,
     USER_RATIOS,
+    agent_plan_user_ratio_ids,
     apply_generate,
     is_generic_agent_plan,
     run_hint,
@@ -48,7 +50,18 @@ def _generic_ids() -> list[str]:
     return sorted(sid for sid in OUTPUTS if is_generic_agent_plan(sid))
 
 
+def _u2_u6_ids() -> list[str]:
+    """agent_plan skills in USER_RATIOS, plus every other generic agent_plan row.
+
+    The USER_RATIOS half is not a written-down roster. animated-poster and
+    crt-interface are already in USER_RATIOS; they enter this list when a
+    branch also marks them agent_plan.
+    """
+    return sorted(set(agent_plan_user_ratio_ids()) | set(_generic_ids()))
+
+
 GENERIC = _generic_ids()
+U2_U6 = _u2_u6_ids()
 
 
 def test_discovery_finds_every_generic_agent_plan_skill():
@@ -62,6 +75,21 @@ def test_discovery_finds_every_generic_agent_plan_skill():
         assert row.get("ratio_pixels") == AGENT_PLAN_RATIO_PIXELS
 
 
+def test_u2_u6_roster_is_agent_plan_skills_in_user_ratios():
+    derived = agent_plan_user_ratio_ids()
+    assert derived == sorted(
+        sid for sid, row in OUTPUTS.items()
+        if row.get("agent_plan") and sid in USER_RATIOS
+    )
+    assert MUST_COVER <= set(derived)
+    assert set(derived) <= set(U2_U6)
+    for sid in ("animated-poster", "crt-interface"):
+        assert sid in USER_RATIOS and sid in OUTPUTS
+        # Not agent_plan on this branch, so the live roster does not name them.
+        # The predicate is the same one the parametrize calls.
+        assert (sid in derived) is bool(OUTPUTS[sid].get("agent_plan"))
+
+
 @pytest.mark.parametrize("sid", GENERIC)
 def test_u1_kurobrew_brief_does_not_say_every_image(sid):
     hint = run_hint(sid, KUROBREW_BRIEF)
@@ -70,7 +98,7 @@ def test_u1_kurobrew_brief_does_not_say_every_image(sid):
     assert KUROBREW_BRIEF not in hint
 
 
-@pytest.mark.parametrize("sid", GENERIC)
+@pytest.mark.parametrize("sid", U2_U6)
 def test_u2_named_frame_keeps_each_frame_ratio(sid):
     text = KUROBREW_BRIEF + " 首屏 16:9"
     hint = run_hint(sid, text)
@@ -165,7 +193,15 @@ def test_u5_out_of_table_ratio_does_not_rewrite_model_frames(sid, model_ratio):
     assert out["ratio"] != "21:9"
 
 
-@pytest.mark.parametrize("sid", GENERIC)
+def _fallback_pixels(sid: str, ratio: str) -> tuple[int, int]:
+    """Pixels apply_generate uses when the model did not pass a ratio."""
+    table = USER_RATIOS.get(sid) or {}
+    if ratio in table:
+        return table[ratio]
+    return (OUTPUTS[sid].get("ratio_pixels") or AGENT_PLAN_RATIO_PIXELS)[ratio]
+
+
+@pytest.mark.parametrize("sid", U2_U6)
 def test_u6_direction_word_does_not_lock_before_the_card(sid):
     hint = run_hint(sid, VERTICAL_BRIEF)
     assert "use ratio=9:16" not in hint
@@ -180,13 +216,71 @@ def test_u6_direction_word_does_not_lock_before_the_card(sid):
     omitted = apply_generate(
         {"skill": sid, "prompt": "social frame"}, sid, user_text=answered,
     )
-    assert (omitted["width"], omitted["height"], omitted["ratio"]) == (1638, 2048, "4:5")
+    assert (omitted["width"], omitted["height"], omitted["ratio"]) == _fallback_pixels(sid, "4:5") + ("4:5",)
+    if sid in MUST_COVER:
+        assert (omitted["width"], omitted["height"]) == (1638, 2048)
 
     both = VERTICAL_BRIEF + " 首屏 16:9\n" + CARD_ANSWER
     card_wins = apply_generate(
         {"skill": sid, "prompt": "social frame"}, sid, user_text=both,
     )
-    assert (card_wins["width"], card_wins["height"], card_wins["ratio"]) == (1638, 2048, "4:5")
+    assert (card_wins["width"], card_wins["height"], card_wins["ratio"]) == _fallback_pixels(sid, "4:5") + ("4:5",)
+
+
+@pytest.mark.parametrize("sid", U2_U6)
+def test_u6_vertical_word_alone_then_card_selects_three_by_four(sid):
+    """原文只含「竖版」、没有比例数字。首卡之前不锁 9:16；首卡选 3:4 后出 1536×2048。"""
+    brief = "这条只要竖版"
+    assert "竖版" in brief
+    assert ":" not in brief and "：" not in brief
+    hint = run_hint(sid, brief)
+    assert "ratio=9:16" not in hint
+    answered = brief + "\n3:4"
+    chosen = apply_generate({"skill": sid, "prompt": "frame"}, sid, user_text=answered)
+    assert (chosen["width"], chosen["height"], chosen["ratio"]) == (1536, 2048, "3:4")
+    echoed = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": "3:4"}, sid, user_text=answered,
+    )
+    assert (echoed["width"], echoed["height"], echoed["ratio"]) == (1536, 2048, "3:4")
+
+
+def _as_agent_plan(sid: str) -> dict:
+    """The row a PR branch would register: agent_plan, still in USER_RATIOS."""
+    row = dict(OUTPUTS[sid])
+    row["agent_plan"] = True
+    row.setdefault("no_template_default", True)
+    row.setdefault("no_placeholder_quote", True)
+    row.setdefault("ratio_pixels", AGENT_PLAN_RATIO_PIXELS)
+    return row
+
+
+@pytest.mark.parametrize("sid", ["animated-poster", "crt-interface"])
+def test_u2_u6_cover_skills_once_registered_as_agent_plan(sid, monkeypatch):
+    assert sid in USER_RATIOS
+    assert not OUTPUTS[sid].get("agent_plan")
+    outputs = dict(OUTPUTS)
+    outputs[sid] = _as_agent_plan(sid)
+    monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
+    assert sid in agent_plan_user_ratio_ids()
+
+    text = KUROBREW_BRIEF + " 首屏 16:9"
+    hint = run_hint(sid, text)
+    assert "every image" not in hint
+    portrait = apply_generate(
+        {"skill": sid, "prompt": "frame", "ratio": "4:5"}, sid, user_text=text,
+    )
+    assert (portrait["width"], portrait["height"], portrait["ratio"]) == (1638, 2048, "4:5")
+    wide = apply_generate(
+        {"skill": sid, "prompt": "hero", "ratio": "16:9"}, sid, user_text=text,
+    )
+    assert (wide["width"], wide["height"], wide["ratio"]) == (2048, 1152, "16:9")
+
+    vertical = "这条只要竖版"
+    assert "ratio=9:16" not in run_hint(sid, vertical)
+    chosen = apply_generate(
+        {"skill": sid, "prompt": "frame"}, sid, user_text=vertical + "\n3:4",
+    )
+    assert (chosen["width"], chosen["height"], chosen["ratio"]) == (1536, 2048, "3:4")
 
 
 def test_u6_direction_word_does_not_preselect_the_first_card():
