@@ -2066,7 +2066,14 @@ async def submit(inputs: dict) -> str:
     if approved and (feature not in ("text_to_image", "image_edit") or model != approved):
         raise _approved_image_model_error()
     _check_limits()
-    meta = (await catalog()).get(model)
+    try:
+        meta = (await catalog()).get(model)
+    except WaveSpeedError:
+        if approved:
+            raise _approved_image_model_error() from None
+        raise
+    if approved and meta is None:
+        raise _approved_image_model_error()
     validate_user_ratio(_schema(meta), inputs, model)
     if meta and needs_voice_sample(model, feature, _schema(meta), inputs):
         raise WaveSpeedError(VOICE_SAMPLE_MISSING, 400)
