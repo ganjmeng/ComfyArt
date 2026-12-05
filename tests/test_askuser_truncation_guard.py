@@ -243,6 +243,42 @@ async def test_unterminated_tool_args_stop_without_retry_or_ask_user(ledger, sto
     assert guard.worst_case_usd(cap) == round(COMPLETION_TOKENS * FLASH_OUTPUT_USD_PER_MILLION / 1_000_000, 6)
 
 
+@pytest.mark.parametrize(("usage", "reported", "cost", "source"), [
+    ({"prompt_tokens": 2096, "completion_tokens": 600, "cost": 0.001234},
+     (2096, 600), 0.001234, "provider"),
+    ({"cost_usd": 0}, (None, None), 0.0, "provider"),
+    ({"prompt_tokens": False, "input_tokens": 0, "output_tokens": 0, "cost": float("nan")},
+     (0, 0), 0.0, "rate_card"),
+    ({"prompt_tokens": 2096, "completion_tokens": False, "cost": -1},
+     (2096, None), None, None),
+    ({"prompt_tokens": -1, "completion_tokens": 10**1000, "cost": float("inf"), "cost_usd": True},
+     (None, None), None, None),
+], ids=["provider-cost", "zero-cost-only", "zero-token-usage", "partial-usage", "invalid-usage"])
+async def test_malformed_tool_arguments_keep_available_billing(ledger, store, monkeypatch, usage, reported, cost, source):
+    response = _tool_message('{"questions":[')
+    response["usage"] = usage
+    http = _Http([response], execute_tools=False)
+    provider = _provider(monkeypatch, http)
+    result, _events = await _send(provider)
+    assert result.run["stop"]["sub"] == "output_truncated"
+    assert len(http.chat) == 1 and http.tools == []
+
+    (row,) = guard.calls()
+    prompt, completion = reported
+    assert (row["prompt_tokens"], row["completion_tokens"]) == reported
+    assert row["reason"] == "length"
+    assert row["status"] == ("unknown" if cost is None else "known")
+    assert row["cost_usd"] == cost and row["cost_source"] == source
+    assert result.run["log"]["llm_prompt_tokens"] == (prompt or 0)
+    assert result.run["log"]["llm_completion_tokens"] == (completion or 0)
+    assert result.run["log"]["llm_unknown_calls"] == int(cost is None)
+    if cost is None:
+        estimated_prompt = guard.prompt_tokens_of(http.chat[0]) if prompt is None else prompt
+        assert row["worst_case_usd"] == guard.worst_case_usd(conversation_max_tokens(), estimated_prompt)
+    else:
+        assert result.run["log"]["llm_cost_usd"] == cost
+
+
 @pytest.mark.parametrize("legacy_checkpoint", [False, True])
 async def test_resume_never_dispatches_a_truncated_batch(ledger, store, monkeypatch, legacy_checkpoint):
     response = _tool_message('{"questions":[')

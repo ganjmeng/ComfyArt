@@ -345,7 +345,7 @@ async def test_turn_cancel_closes_the_connection(ledger):
     assert row["worst_case_usd"] == worst_case_usd(conversation_max_tokens())
 
 
-async def test_finish_reason_length_is_not_retried_and_books_the_cap(ledger, caplog):
+async def test_finish_reason_length_is_not_retried_and_books_returned_usage(ledger, caplog):
     caplog.set_level(logging.WARNING)
     bodies = []
 
@@ -363,12 +363,70 @@ async def test_finish_reason_length_is_not_retried_and_books_the_cap(ledger, cap
     assert bodies[0]["max_tokens"] == conversation_max_tokens()
     assert "not retrying" in caplog.text
     row = guard.calls()[-1]
-    assert row["status"] == "unknown"
+    assert row["status"] == "known"
     assert row["reason"] == "length"
-    assert row["note"] == "未知、可能已计费"
-    assert row["cost_usd"] is None
+    assert row["prompt_tokens"] == 10
+    assert row["completion_tokens"] == 8192
+    assert row["cost_usd"] == 0.01
+    assert row["cost_source"] == "provider"
+
+
+@pytest.mark.parametrize("context", ["tools", "reasoning", "nested_args", "flat_args", "function_call", "image"])
+async def test_timeout_prices_text_and_tools_from_the_sent_body(ledger, context):
+    bodies = []
+
+    async def no_usage(session, method, url, *, headers, json_body=None, timeout=120):
+        bodies.append(json_body)
+        raise asyncio.TimeoutError
+
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1:9/v1")
+    provider._request_json = no_usage
+    endpoint = "http://127.0.0.1:9/v1/chat/completions"
+    baseline = _user_body(max_tokens=1000)
+    text = "计划" * 2500  # 5000 CJK tokens by the application's character rule.
+    if context == "tools":
+        expanded = {**baseline, "tools": [{"type": "function", "function": {
+            "name": "update_plan", "description": text, "parameters": {"type": "object"},
+        }}]}
+    elif context == "image":
+        expanded = _user_body(max_tokens=1000, messages=[{"role": "user", "content": [
+            {"type": "text", "text": "hi"},
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64," + "a" * 20000}},
+        ]}])
+    else:
+        previous = {"role": "assistant", "content": None}
+        if context == "reasoning":
+            previous["reasoning_content"] = text
+        elif context == "nested_args":
+            previous["tool_calls"] = [{"function": {"arguments": json.dumps({"plan": text}, ensure_ascii=False)}}]
+        elif context == "flat_args":
+            previous["tool_calls"] = [{"function": {"name": "update_plan"}, "arguments": {"plan": text}}]
+        else:
+            previous["function_call"] = {"name": "update_plan", "arguments": {"plan": text}}
+        expanded = {**baseline, "messages": [previous, *baseline["messages"]]}
+
+    for body in (baseline, expanded):
+        with pytest.raises(guard.LlmCallAborted):
+            await provider._llm_request(None, endpoint, body, lambda _event: _async_none(),
+                                        TurnHandle(), guard.AttemptBudget(limit=1))
+    assert bodies == [baseline, expanded]
+    original, changed = guard.calls()
+    assert changed["status"] == "unknown" and changed["cost_usd"] is None
+    if context == "image":
+        assert changed["worst_case_usd"] == original["worst_case_usd"]
+    else:
+        text_cost = len(text) * guard.FLASH_INPUT_USD_PER_MILLION / 1_000_000
+        assert changed["worst_case_usd"] >= round(original["worst_case_usd"] + text_cost, 6)
+
+
+def test_unknown_prompt_estimate_ignores_invalid_request_containers(ledger):
+    row = guard.record_unknown("http://127.0.0.1:9/v1/chat/completions", {
+        "model": "m",
+        "messages": [True, {"content": None, "reasoning_content": False, "tool_calls": [{"arguments": {1, 2}}]}],
+        "tools": [{"name": float("nan")}],
+    }, "timeout")
     assert row["worst_case_usd"] == worst_case_usd(conversation_max_tokens())
-    assert row["worst_case_usd"] > 0
+    assert row["status"] == "unknown"
 
 
 async def test_overflow_and_timeout_share_one_attempt_cap(ledger, monkeypatch):

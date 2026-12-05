@@ -2127,9 +2127,8 @@ class LocalLlmProvider(AgentProvider):
         calls never go through here.
         """
         from .llm_call_guard import (
-            AttemptBudget, LlmCallAborted, LlmOutputTruncated, _max_tokens_of,
-            output_truncated, parse_provider_usage, prepare_chat_body,
-            record_response, record_unknown, response_tool_args_unparseable,
+            AttemptBudget, LlmCallAborted, LlmOutputTruncated, output_truncated,
+            prepare_chat_body, record_response, record_unknown, response_tool_args_unparseable,
         )
 
         self._refuse_blocked_model_post(handle)
@@ -2185,21 +2184,15 @@ class LocalLlmProvider(AgentProvider):
                 raise
             else:
                 bad_args = response_tool_args_unparseable(data)
-                if output_truncated(data) or bad_args:
-                    parsed_usage = parse_provider_usage(data)
-                    completion = parsed_usage.get("completion_tokens") if parsed_usage else None
-                    cap = _max_tokens_of(body)
-                    over = isinstance(completion, int) and not isinstance(completion, bool) and completion > cap
-                    if over:
-                        account = self._note_llm_account(record_response(url, body, data))
-                    else:
-                        account = self._note_llm_account(record_unknown(url, body, "length"))
+                truncated = output_truncated(data) or bad_args
+                account = self._note_llm_account(record_response(
+                    url, body, data, reason="length" if truncated else "ok"))
+                if truncated:
                     why = "unparseable tool arguments" if bad_args else "finish_reason=length"
                     _log.warning(
                         "[ComfyArt/local-llm] %s request %d/%d; not retrying",
                         why, attempts.used, attempts.limit)
                     raise LlmOutputTruncated(account, data)
-                self._note_llm_account(record_response(url, body, data))
                 return data
 
     async def _emit_retry(self, emit, kind: str, ordinal: int, attempts, exc: BaseException) -> None:
