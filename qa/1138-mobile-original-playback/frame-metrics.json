@@ -1,0 +1,27 @@
+{
+  "decodedRgbPixels": [
+    417,
+    556
+  ],
+  "frames": 145,
+  "units": "0–255",
+  "firstLastMae": 1.3504822041647258,
+  "firstThreeSecondsMae": 10.523835607772774,
+  "neighbourMaeP95": 1.7175718418071297,
+  "typeStableStrokeMedian": {
+    "title": {
+      "strokePixels": 2097,
+      "p05P95": [
+        218.0,
+        222.0
+      ]
+    },
+    "subtitle": {
+      "strokePixels": 115,
+      "p05P95": [
+        206.0,
+        212.0
+      ]
+    }
+  }
+}

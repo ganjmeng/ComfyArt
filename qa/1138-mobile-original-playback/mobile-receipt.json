@@ -1,0 +1,146 @@
+{
+  "check": "archived video in an emulated mobile-sized viewport; no platform or native app",
+  "source": "/workspace/scratch/comfyart-1138-authorized-replay/recovery-live-6s-361578e/motion-original.mp4",
+  "sourceSha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8",
+  "browser": "156.0.8078.79",
+  "browserBinary": "/usr/bin/chromium",
+  "geometry": {
+    "viewport": [
+      390,
+      844
+    ],
+    "visualViewport": [
+      390,
+      844
+    ],
+    "screen": [
+      390,
+      844
+    ],
+    "devicePixelRatio": 1,
+    "touchPoints": 1,
+    "documentWidth": 390,
+    "cssMedia": {
+      "x": 0,
+      "y": 162,
+      "width": 390,
+      "height": 520,
+      "right": 390,
+      "bottom": 682,
+      "objectFit": "contain"
+    },
+    "nativePixels": [
+      834,
+      1112
+    ],
+    "duration": 6.041667,
+    "mediaOrigin": "http://127.0.0.1:34725",
+    "loop": true,
+    "muted": true,
+    "inline": true
+  },
+  "manualSeeks": 0,
+  "playback": {
+    "wraps": [
+      {
+        "before": {
+          "wallMs": 6248,
+          "mediaTime": 6,
+          "presentedFrames": 145
+        },
+        "after": {
+          "wallMs": 6331.4,
+          "mediaTime": 0,
+          "presentedFrames": 146
+        }
+      },
+      {
+        "before": {
+          "wallMs": 12331.1,
+          "mediaTime": 6,
+          "presentedFrames": 290
+        },
+        "after": {
+          "wallMs": 12397.7,
+          "mediaTime": 0,
+          "presentedFrames": 291
+        }
+      }
+    ],
+    "callbacks": 305,
+    "last": {
+      "wallMs": 12947.7,
+      "mediaTime": 0.583333,
+      "presentedFrames": 305
+    },
+    "waiting": 2
+  },
+  "screenshots": [
+    {
+      "file": "mobile-early.png",
+      "sha256": "6015a02eea39992680408a21815af0a11942a517ddb6393af606de6ad11dd481",
+      "before": {
+        "time": 0.4961,
+        "frame": {
+          "wallMs": 764.8,
+          "mediaTime": 0.5,
+          "presentedFrames": 13
+        }
+      },
+      "after": {
+        "time": 0.6241,
+        "frame": {
+          "wallMs": 848.2,
+          "mediaTime": 0.583333,
+          "presentedFrames": 15
+        }
+      }
+    },
+    {
+      "file": "mobile-mid.png",
+      "sha256": "28d1da8b28604d76e56e7e45e77ae9d1b21ad67a5c10debcc10dd73a89ae1c62",
+      "before": {
+        "time": 2.9793,
+        "frame": {
+          "wallMs": 3248.1,
+          "mediaTime": 3,
+          "presentedFrames": 73
+        }
+      },
+      "after": {
+        "time": 3.0963,
+        "frame": {
+          "wallMs": 3331.4,
+          "mediaTime": 3.083333,
+          "presentedFrames": 75
+        }
+      }
+    },
+    {
+      "file": "mobile-after-second-wrap.png",
+      "sha256": "6015a02eea39992680408a21815af0a11942a517ddb6393af606de6ad11dd481",
+      "before": {
+        "time": 0.5018,
+        "frame": {
+          "wallMs": 12897.8,
+          "mediaTime": 0.5,
+          "presentedFrames": 303
+        }
+      },
+      "after": {
+        "time": 0.6104,
+        "frame": {
+          "wallMs": 12947.7,
+          "mediaTime": 0.583333,
+          "presentedFrames": 305
+        }
+      }
+    }
+  ],
+  "pageRequests": [
+    "http://127.0.0.1:34725/",
+    "http://127.0.0.1:34725/motion.mp4"
+  ],
+  "externalRequestAttempts": [],
+  "pageErrors": []
+}
