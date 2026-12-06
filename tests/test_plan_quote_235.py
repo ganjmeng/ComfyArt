@@ -172,6 +172,7 @@ async def test_fallback_is_not_priced_and_count_is_multiplied():
     ]
     quote, seen = await _quote(steps, threshold=0.5, prices={POSTER: 0.04, VIDEO: 0.10, "acme/backup": 9})
     assert quote is not None and quote.n == 2
+    assert [line.step_label for line in quote.lines] == ["海报", "视频"]
     assert quote.lines[0].price == "16 积分"  # 0.04 x 4, the amount that is summed
     assert quote.lines[1].price == "10 积分"
     assert quote.total == 0.26 and quote.ask is False

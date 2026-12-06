@@ -352,6 +352,7 @@ class Line:
     credits: int = 0
     raw_key: tuple | None = None
     routed_model: str = ""
+    step_label: str = ""
 
 
 @dataclass
@@ -779,7 +780,7 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
             text=text, price="", amount=amount_n, approx=approx or unpriced,
             unpriced=unpriced, key=canon_key(step["tool"], step["arguments"], step["model"], plan=True, plan_position=position),
             units=units, source=source, reason=reason, credits=0, raw_key=step.get("_raw_key"),
-            routed_model=priced.routed_model,
+            routed_model=priced.routed_model, step_label=name,
         ))
     total = round(sum(ln.amount for ln in lines), 4)
     # #904: only a billable line with an unknown price (#968 source=unpriced) forces the card.

@@ -218,6 +218,11 @@ def test_creator_identity_saved_approval_requires_prepared_geometry():
     "one-final", "mixed-all", "same-item", "avatar-ratio", "one-cover", "counted-cover", "scoped-cover",
 ])
 async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkeypatch, submits, case):
+    from ComfyArt.bot import skill_output
+
+    # This fixture checks frame and quote routing with synthetic MCP receipts.
+    # The protected chooser requires real accepted-and-placed receipt tests.
+    monkeypatch.setattr(skill_output, "generated_choice_stage", lambda _skill, _preset="": None)
     brief = ("帮我为野白电台 YEBAI LAB 做一套创作者视觉识别系统，"
              "覆盖 YouTube、小红书、播客。没有现成标志或头像照片。")
     if case == "mixed-all":
