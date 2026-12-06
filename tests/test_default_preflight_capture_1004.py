@@ -19,6 +19,7 @@ from PIL import Image
 from ComfyArt.api import provider_admin
 from ComfyArt.api.mcp_tools import TOOLS
 from ComfyArt.bot import agent_loop, llm_usd_gate as gate, local_llm
+from ComfyArt.bot.llm_call_guard import LLM_CALL_CONFIG
 from ComfyArt.bot.providers import TurnHandle, TurnRequest
 from ComfyArt.bot.run_budget import resolve_policy
 from test_llm_usd_gate import _route
@@ -132,7 +133,7 @@ async def test_default_builder_zero_send_preflight(tmp_path, monkeypatch, branch
         assert max(sent_im.size) <= 1568
     assert body["tool_choice"] == "auto" and body["temperature"] == 0.2
     assert body["thinking"] == {"type": "enabled" if branch == "post_memory_thinking" else "disabled"}
-    assert item["mode_default_if_output_stage_reached"] == (65536 if scripts else 8192)
+    assert item["mode_default_if_output_stage_reached"] == LLM_CALL_CONFIG["chat_max_tokens"]
     assert fake_tools == (["memory"] if scripts else [])
     output_dir = os.environ.get("COMFYART_PREFLIGHT_CAPTURE_DIR")
     if output_dir:
