@@ -721,7 +721,7 @@ def choose(feature: str, prompt: str, named: str | None, catalog: dict, masked: 
         if not skipped or target is None:
             return out
         reason = _size_skip_reason(out.get("reason") or {}, skipped, ratio_label, out.get("model") in skipped)
-        return {**out, "reason": reason}
+        return {**out, "reason": reason, "_size_skipped_models": tuple(skipped)}
 
     def resolve(row_or_cat: dict, where: str) -> tuple[str, str | None]:
         if row_or_cat["model"] in ids:
@@ -769,7 +769,7 @@ def choose(feature: str, prompt: str, named: str | None, catalog: dict, masked: 
 def note(choice: dict) -> str:
     """One line the agent repeats in its reply: 用了 X，因为 Y / used X because Y.
 
-    X (and any fallback named in the line) is the short display name, never a
+    X and any fallback or skipped model use short display names, never a
     raw WaveSpeed model id — user-visible closing copy must not leak owner/slug ids.
     """
     raw_m, r = choice["model"], choice["reason"]
@@ -777,11 +777,11 @@ def note(choice: dict) -> str:
     m = short_name(raw_m) or raw_m
     failed = (short_name(raw_failed) or raw_failed) if raw_failed else raw_failed
     zh, en = r["zh"], r["en"]
-    for mid in (raw_m, raw_failed):
-        if mid:
-            label = short_name(mid) or mid
-            zh = zh.replace(mid, label)
-            en = en.replace(mid, label)
+    model_ids = (raw_m, raw_failed, *choice.get("_size_skipped_models", ()))
+    for mid in sorted({model for model in model_ids if model}, key=len, reverse=True):
+        label = short_name(mid) or mid
+        zh = zh.replace(mid, label)
+        en = en.replace(mid, label)
     # #872 tip-style rows (poster_text / masked / skill_fallback): name both models.
     # #236 category "fallback" already embeds the failure in reason — keep the old sentence.
     if raw_failed and choice.get("auto") and choice.get("category") not in (None, "fallback", "default", "user"):
