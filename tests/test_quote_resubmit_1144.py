@@ -867,6 +867,7 @@ async def test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay(b
     from server import PromptServer
 
     from ComfyArt.api import mcp_commands
+    from ComfyArt.api.bot_turns import _TurnState
     from ComfyArt.api.mcp_tools import canvas
     from ComfyArt.api.providers import AgentLlmProvider
     from ComfyArt.api.run_store_sqlite import SqliteRunStore
@@ -895,7 +896,10 @@ async def test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay(b
 
     monkeypatch.setattr(provider, "_mcp_call_tool", capture)
     turn, run = _run(provider, chat, PPT, ("confirmed-test", 1))
+    turn.project_id = run.project_id = "relay-project"
     turn.mcp_endpoint = str(bot_client.make_url(f"/comfyart/mcp?bot_chat={chat}"))
+    handle = TurnHandle()
+    monkeypatch.setitem(ACTIVE_TURNS, chat, _TurnState(handle, chat, "relay-message"))
     store = run.store = SqliteRunStore()
     store.create_run(run_id=run.run_id, chat_id=chat, message_id="", mode=run.mode, goal=run.goal,
                      owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
@@ -908,9 +912,9 @@ async def test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay(b
     run.pricer = price
     original = {"id": "first-image", "prompt": "One plain sample"}
     try:
-        result = await _dispatch(provider, turn, run, [original], None, [], session=bot_client.session)
+        result = await _dispatch(provider, turn, run, [original], None, [], session=bot_client.session, handle=handle)
         retry = await _dispatch(provider, turn, run, [{**original, "id": "second-id"}], None, [],
-                                session=bot_client.session)
+                                session=bot_client.session, handle=handle)
     finally:
         sockets.pop(client, None)
 
