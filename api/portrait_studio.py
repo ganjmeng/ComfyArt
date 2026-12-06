@@ -301,6 +301,12 @@ SHOTS: dict[str, dict] = {  # reply wording; the prompt's crop is SHOT_LINE abov
              "en_frame": "Full body (head to feet)", "aperture": "f/5.6"},
 }
 SHOTS_BY_ANSWER = SHOTS_BY_OPTION
+
+SHOT_SCOPE_REFUSAL = "portraitShotOutsideScope"
+_SHOT_SCOPE_ERROR = {
+    "zh": "请选择已确认的景别（{allowed}）。尚未提交，也未扣费。",
+    "en": "Use one of the confirmed shot sizes ({allowed}). Nothing was submitted or charged.",
+}
 FOCAL = "85mm"
 RATIO = "3:4"
 LIGHT = {
@@ -347,6 +353,115 @@ def shots_for(shots_answer: object) -> tuple[str, ...]:
     return SHOTS_BY_ANSWER.get(opt, SHOTS_BY_ANSWER["A"])
 
 
+def _explicit_plan_shots(raw: object) -> tuple[str, ...]:
+    if not isinstance(raw, list):
+        option, _ = _answer(raw)
+        return SHOTS_BY_ANSWER.get(option, ())
+    if (not 1 <= len(raw) <= len(SHOT_KEYS) or any(shot not in SHOT_KEYS for shot in raw)
+            or len(set(raw)) != len(raw)):
+        raise PlanError("shots must be a list of distinct shot keys")
+    return tuple(raw)
+
+
+def _selected_shots(block: dict) -> tuple[str, ...] | None:
+    """Read stored option labels so custom cards can reuse letters without inheriting their old meaning."""
+    if block.get("type") != "ask" or block.get("status") != "answered":
+        return None
+    questions = block.get("questions")
+    if not isinstance(questions, list):
+        return None
+    question = next((q for q in questions if _qid(q) == PS_SHOTS), None)
+    if question is None:
+        return None
+    answers = block.get("answers")
+    answer = answers.get(question.get("id") or PS_SHOTS) if isinstance(answers, dict) else None
+    if not isinstance(answer, dict) and len(questions) == 1:
+        answer = block
+    if not isinstance(answer, dict) or str(answer.get("other_text") or "").strip():
+        return ()
+    selected = answer.get("selected")
+    if not isinstance(selected, list) or len(selected) != 1:
+        return ()
+    options = question.get("options")
+    if not isinstance(options, list):
+        return ()
+    label = next((str(option.get("label") or "") for option in options
+                  if isinstance(option, dict) and option.get("id") == selected[0]), "")
+    for card in CARD.values():
+        for option in card[0]["options"]:
+            if label == option["label"]:
+                return SHOTS_BY_OPTION[option["id"]]
+
+    # Also recognize unambiguous crop lists. Freeform prose is left to the
+    # usual agent/user flow instead of extracting words that may be negated.
+    tokens_by_shot = {
+        key: {key, details["zh"], details.get("zh_short", ""), details["en"].casefold()}
+        for key, details in SHOTS.items()
+    }
+    tokens = _re.split(r"\s*[+、,，/]\s*", label.casefold().strip())
+    crops = tuple(next((key for key, names in tokens_by_shot.items() if token and token in names), "")
+                  for token in tokens)
+    return crops if all(crops) and len(set(crops)) == len(crops) else ()
+
+
+def answered_shot_scope(chat_id: str) -> tuple[str, ...] | None:
+    """Read this exchange's answered crop list; an empty tuple is an open answer."""
+    from . import chat_store, paid_guard
+    from .bot_turns import ACTIVE_TURNS
+
+    if not chat_id or chat_id.startswith(paid_guard.NOTURN_PREFIX):
+        return None
+    turn = ACTIVE_TURNS.get(chat_id)
+    if turn is not None:
+        recent = reversed(turn.blocks)
+    else:
+        # Legacy callers can inspect the last exchange. A new user message
+        # starts a new scope instead of inheriting past card answers.
+        blocks = []
+        for message in reversed(chat_store.list_messages(chat_id)):
+            if message["role"] == "user":
+                break
+            if message["role"] == "assistant":
+                blocks.extend(reversed(message["blocks"]))
+        recent = iter(blocks)
+    for block in recent:
+        if isinstance(block, dict) and (scope := _selected_shots(block)) is not None:
+            return scope
+    return None
+
+
+def _shot_scope(chat_id: str) -> tuple[str, ...]:
+    from .bot_turns import ACTIVE_TURNS
+
+    scope = answered_shot_scope(chat_id)
+    if scope is not None:
+        return scope
+    plan = PLANS.get(chat_id) or {}
+    turn = ACTIVE_TURNS.get(chat_id)
+    # An old in-memory plan must not constrain a new active assistant message.
+    if turn is not None and plan.get("scope_message_id") != turn.message_id:
+        return ()
+    return tuple(plan.get("shot_scope") or ())
+
+
+def shot_scope_refusal(args: dict, chat_id: str, *, lang: str | None = None) -> dict | None:
+    """Reject a valid crop outside the known current portrait scope."""
+    if args.get("skill") != SKILL:
+        return None
+    shot = str(args.get("shot") or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if shot not in SHOT_KEYS:
+        # The existing required-parameter guard owns omitted/invalid crop keys.
+        return None
+    scope = _shot_scope(chat_id)
+    if not scope or shot in scope:
+        return None
+    lang = card_lang(lang)
+    text = _SHOT_SCOPE_ERROR[lang].format(allowed=_shot_list(lang, scope))
+    return {"status": "failed", "generation_succeeded": False, "submitted": False, "charged": False,
+            "kind": SHOT_SCOPE_REFUSAL, "allowed_shots": list(scope), "lang": lang, "error": text,
+            "user_message": text, "note": text}
+
+
 def _items(raw: object) -> list[str]:
     if isinstance(raw, str):
         raw = [p for p in _re.split(r"[、,，/;；\n]+", raw)]
@@ -376,7 +491,8 @@ def make_plan(args: dict, lang: str | None = None) -> dict:
     refs = [str(r) for r in (args.get("refs") or []) if str(r).strip()]
     if not refs:
         raise PlanError("refs is required: the reference photo (shape id or URL)")
-    shots = shots_for(args.get("shots"))
+    shot_scope = _explicit_plan_shots(args.get("shots"))
+    shots = shot_scope or shots_for(args.get("shots"))
     outfit_opt, outfit_text = _answer(args.get("outfit") or "A")
     scene_opt, scene_text = _answer(args.get("scene") or "A")
     locked = _items(args.get("locked"))
@@ -388,7 +504,8 @@ def make_plan(args: dict, lang: str | None = None) -> dict:
         bad = [t for t in [*locked, outfit_desc, ref_bg, outfit_text, scene_text] if t and _CJK.search(t)]
         if bad:
             raise PlanError(f"the reply language is English: resend locked / outfit_desc / reference_background in English (got {bad!r})")
-    return {"lang": lang, "refs": refs, "shots": list(shots), "outfit": outfit_opt or outfit_text,
+    return {"lang": lang, "refs": refs, "shots": list(shots), "shot_scope": list(shot_scope),
+            "outfit": outfit_opt or outfit_text,
             "outfit_opt": outfit_opt, "outfit_text": outfit_text, "scene_opt": scene_opt, "scene_text": scene_text,
             "locked": locked, "outfit_desc": outfit_desc, "reference_background": ref_bg,
             "prompt": str(args.get("prompt") or "professional portrait of the same person as the reference photo").strip(),

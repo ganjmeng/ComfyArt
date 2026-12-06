@@ -628,6 +628,7 @@ OUTPUTS: dict[str, dict] = {
         "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
         "always_confirm": True,
         "confirm_ttl_s": 600,
+        "uploaded_image_source": True,
         "names": ("portrait-studio", "摄影级人像生图工具", "Portrait Studio Generator"),
     },
 }
@@ -1589,6 +1590,8 @@ def image_source_policy(skill: str, preset: str = "") -> ImageSourcePolicy | Non
     if row and preset not in row.get("image_source_exempt_presets", ()):
         if row.get("uploaded_image_deliveries") is not None:
             return ImageSourcePolicy(None, row["uploaded_image_deliveries"])
+        if row.get("uploaded_image_source") is True:
+            return ImageSourcePolicy(None)
         if row.get("single_image_source_stage") is not None:
             return ImageSourcePolicy(row["single_image_source_stage"])
     return None

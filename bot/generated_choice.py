@@ -24,7 +24,8 @@ def restore_input_source(value: object) -> dict | None:
         return None
     stage, deliveries = value.get("producer_stage"), value.get("delivery_count")
     if not ((type(stage) is int and stage > 0 and deliveries is None)
-            or (stage is None and type(deliveries) is int and deliveries > 0)):
+            or (stage is None and type(deliveries) is int and deliveries > 0)
+            or (stage is None and deliveries is None and value.get("uploaded") is True)):
         return None
     if value.get("ambiguous") is True:
         return value if "ref_id" not in value else None

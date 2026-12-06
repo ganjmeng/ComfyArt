@@ -7,7 +7,7 @@ from aiohttp import web
 from . import chat_store, paid_guard
 from ._common import routes
 from .mcp_commands import take_image_admission
-from .mcp_tools import TOOLS, bot_tools
+from .mcp_tools import TOOLS, bot_tools, canvas
 from .mcp_tools._context import APPROVED_IMAGE_ADMISSION, BOT_CHAT_ID, GUARD_CHAT_ID, MCP_EXTERNAL, PROJECT
 import hmac
 import secrets
@@ -104,6 +104,10 @@ def _wrap_paid_handler(name: str, original):
         blocked_params = _skill_param_block(name, arguments, chat_id)
         if blocked_params is not None:
             return blocked_params
+        if name == "generate_image":
+            blocked_source = canvas.missing_image_admission(str(BOT_CHAT_ID.get() or ""), APPROVED_IMAGE_ADMISSION.get())
+            if blocked_source is not None:
+                return blocked_source
         refused = paid_guard.before_call(chat_id, name, arguments, external=external)
         if refused:
             raise paid_guard.PaidRefused(refused)
@@ -166,6 +170,10 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     blocked_params = _skill_param_block(name, arguments, chat_id)
     if blocked_params is not None:
         return {"content": _payload_to_content(blocked_params), "isError": False}
+    if name == "generate_image":
+        blocked_source = canvas.missing_image_admission(str(BOT_CHAT_ID.get() or ""), admission)
+        if blocked_source is not None:
+            return {"content": _payload_to_content(blocked_source), "isError": False}
     # Paid handlers are also wrapped for direct calls; use _paid_inner here to avoid double-counting.
     refused = paid_guard.before_call(chat_id, name, arguments, external=external) if chat_id else None
     if refused:

@@ -32,11 +32,20 @@ def _failed(error: str) -> dict:
 
 
 async def portrait_studio_plan(args: dict) -> dict:
+    from ..bot_turns import ACTIVE_TURNS
+
+    chat_id = _chat()
+    confirmed = ps.answered_shot_scope(chat_id)
+    if confirmed:
+        args = {**args, "shots": list(confirmed)}
     try:
         plan = ps.make_plan(args)
     except ps.PlanError as e:
         return _failed(str(e))
-    ps.PLANS[_chat()] = plan
+    turn = ACTIVE_TURNS.get(chat_id)
+    if turn is not None:
+        plan["scope_message_id"] = turn.message_id
+    ps.PLANS[chat_id] = plan
     return {
         "status": "planned", "submitted": False, "charged": False, "lang": plan["lang"],
         "user_message": ps.plan_text(plan),
@@ -79,6 +88,8 @@ async def portrait_studio_redo(args: dict) -> dict:
     from .canvas import TOOLS
     gen = ps.redo_args(plan, slot, str(args.get("fix") or ""))
     result = await TOOLS["generate_image"]["handler"](gen)
+    if isinstance(result, dict) and result.get("submitted") is False:
+        return result
     if isinstance(result, dict) and result.get("ids"):
         plan["redos"].append({"slot": slot, "near": plan["images"].get(slot), "ids": result.get("ids")})
     lang = plan["lang"]
@@ -113,6 +124,8 @@ async def portrait_studio_followup(args: dict) -> dict:
     from .canvas import TOOLS
     gen = ps.followup_args(plan, slot, kind, color)
     result = await TOOLS["generate_image"]["handler"](gen)
+    if isinstance(result, dict) and result.get("submitted") is False:
+        return result
     if isinstance(result, dict) and result.get("ids"):
         plan.setdefault("followups", []).append(
             {"slot": slot, "kind": kind, "color": color, "near": plan["images"].get(slot), "ids": result.get("ids")}
@@ -137,12 +150,15 @@ TOOLS: dict[str, dict] = {
             "portrait-studio only, after the card is answered and BEFORE any generate_image. Records the set and "
             "returns user_message: the reply to post once, verbatim (what stays locked from the reference, what "
             "changes, lighting, lens, pose, then that generation starts). shots / outfit / scene: the card answer "
-            "ids (A/B/C) or the user's own words. locked: what you see in the reference photo that stays (face "
+            "ids (A/B/C) or the user's own words. For a known custom shot list, pass its distinct shot keys. locked: what you see in the reference photo that stays (face "
             "features, hair, skin tone, build), short items in the reply language. outfit_desc: the reference "
             "outfit in a few words (used when the outfit is kept). reference_background: the reference photo's "
             "background in a few words. prompt: an English description of the person for every image."),
         "inputSchema": {"type": "object", "properties": {
-            "refs": {"type": "array", "items": _STR}, "shots": _STR, "outfit": _STR, "scene": _STR,
+            "refs": {"type": "array", "items": _STR},
+            "shots": {"anyOf": [_STR, {"type": "array", "items": {"type": "string", "enum": list(ps.SHOT_KEYS)},
+                                      "minItems": 1, "maxItems": len(ps.SHOT_KEYS), "uniqueItems": True}]},
+            "outfit": _STR, "scene": _STR,
             "locked": {"type": "array", "items": _STR}, "outfit_desc": _STR, "reference_background": _STR,
             "prompt": _STR}, "required": ["refs", "locked"], "additionalProperties": False},
         "handler": portrait_studio_plan,

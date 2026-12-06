@@ -80,6 +80,8 @@ def freeze_input_image_source(chat: dict, refs: list[dict], producer_stage: int 
     scope = dict(user=chat["user"], project=chat["project"], chat=chat["id"], producer_stage=producer_stage)
     if delivery_count is not None:
         scope["delivery_count"] = delivery_count
+    elif producer_stage is None:
+        scope["uploaded"] = True
     message = ("请在本条消息中仅附加一张可用的主参考图。" if lang == "zh"
                else "Attach exactly one available source image to this message.")
     if len(images) != 1:

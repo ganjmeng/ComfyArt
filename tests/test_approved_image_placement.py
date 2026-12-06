@@ -64,9 +64,9 @@ async def test_late_command_guard_accounting_stays_with_its_turn(bot_client, mon
         response = await asyncio.wait_for(request, 2)
         envelope = (await response.json())["result"]
         assert not envelope["isError"] and json.loads(envelope["content"][0]["text"]) == result
-        assert (guard.done == original_done) is protected
-        assert guard.used_units() == (original_used if protected else 1 - original_used)
-        assert guard.voided == ({holder} if not protected and name == "wait_generation" else set())
+        assert guard.done == original_done
+        assert guard.used_units() == original_used
+        assert not guard.voided
     finally:
         if not request.done():
             request.cancel()

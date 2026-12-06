@@ -42,6 +42,7 @@ class _TurnState:
         self._first_flushed = False
         self.approved_image_receipts: ImageReceipts = {}
         self.approved_image_admissions: dict[str, tuple[str, ImageAdmission]] = {}
+        self.requires_verified_image = False
 
 
 ACTIVE_TURNS: dict[str, _TurnState] = {}
@@ -550,6 +551,12 @@ def begin_turn(chat: dict, *, text: str, provider_text: str,
         parent_id=user_msg["id"],
     )
     state = _TurnState(TurnHandle(), chat["id"], assistant_msg["id"])
+    from ..bot.skill_output import image_source_policy
+    from .skill_param_guard import context_from_chat
+    source_policy = image_source_policy(
+        context_from_chat(chat["id"], through_message=user_msg["id"]).skill, source_preset_id)
+    state.requires_verified_image = bool(
+        source_policy and source_policy.producer_stage is None and source_policy.delivery_count is None)
     state.lang = ask_card_lang(text, lang)
     ACTIVE_TURNS[chat["id"]] = state
     broadcast("turn_start", {

@@ -307,7 +307,7 @@ def _explicit_new_text_task(msg: dict, blocks: list) -> bool:
     return {"end", "new", "no_ref"}.issubset(facts) and "keep" not in facts
 
 
-def context_from_chat(chat_id: str) -> GenContext:
+def context_from_chat(chat_id: str, *, through_message: str = "") -> GenContext:
     """Latest skill start and answered card win. Uploads are those of the current skill run."""
     ctx = GenContext()
     if not chat_id:
@@ -316,6 +316,10 @@ def context_from_chat(chat_id: str) -> GenContext:
         messages = chat_store.list_messages(chat_id) or []
     except Exception:
         return ctx
+    if through_message:
+        messages = messages[:next(
+            (i + 1 for i, message in enumerate(messages) if message.get("id") == through_message), 0)]
+        messages = [message for message in messages if message.get("role") == "user"]
     skill_at = -1
     uploads_from = 0
     for i, msg in enumerate(messages):
@@ -447,7 +451,7 @@ def preflight(args: dict, chat_id: str = "") -> dict | None:
     ctx = context_from_chat(chat_id)
     missing = missing_params(args, ctx=ctx, chat_id=chat_id)
     if not missing:
-        return None
+        return portrait.shot_scope_refusal(args, chat_id)
     task = "portrait" if (ctx.portrait() or "skill" in missing or "shot" in missing) else "packaging"
     return refuse_result(missing, task=task)
 

@@ -33,6 +33,17 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+def missing_image_admission(chat_id: str, admission=None) -> dict | None:
+    """Require uploaded-source proof on the active authenticated skill run."""
+    from ..bot_turns import ACTIVE_TURNS
+
+    state = ACTIVE_TURNS.get(chat_id)
+    if getattr(state, "requires_verified_image", False) and not (
+            admission and admission.placement and admission.placement.sole_reference):
+        return approved_image_refusal("approved_source_changed")
+    return None
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
@@ -45,6 +56,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 return blocked_params
         admission = APPROVED_IMAGE_ADMISSION.get() if action == "generate_image" else None
         source = admission.placement if admission else None
+        if action == "generate_image":
+            blocked_source = missing_image_admission(str(BOT_CHAT_ID.get() or ""), admission)
+            if blocked_source is not None:
+                return blocked_source
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
@@ -94,6 +109,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 # portrait-studio set (portrait_studio_plan): the card's outfit / scene and the light and lens
                 # the reply lists, written into this image's prompt (api/mcp_tools/portrait.py).
                 args = portrait_studio.apply_plan(args, str(BOT_CHAT_ID.get() or ""))
+            if source and source.sole_reference:
+                expected = source.shape_id or source.src
+                if (args.get("refs") != [expected] or args.get("ref_modes") != ["content"]
+                        or any(args.get(key) for key in ("base", "image", "images", "reference_images"))):
+                    return approved_image_refusal("approved_source_changed")
             args.pop("shot", None)  # portrait-studio only
             # product-to-packaging (reference run e304e2fa): one call per image; image 1 3:4, later images 4:3.
             from .. import product_packaging
@@ -794,7 +814,8 @@ def _auto_choice(action: str, args: dict, catalog: dict | None = None, cfg: dict
 
 
 def quote_route(action: str, args: dict, user_text: str | None = None, catalog: dict | None = None,
-                position: int | None = None) -> tuple[str, dict] | None:
+                position: int | None = None, *, chat_id: str | None = None,
+                verified_source: bool = False) -> tuple[str, dict] | None:
     """#910: the model a paid call will actually run on and the inputs to price it with, so a quote card names and
     prices the routed model (not the dearest model of the feature). Same pick as the tool: an unregistered model
     falls back to Auto (#734), refs/base run on image_edit, a skill pin brings its resolution/ratio. The references
@@ -814,11 +835,14 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         # #956 / #957: same validation as the tool; quotes use validated actual params.
         from ..bot_turns import resolve_loose_refs
         from ..skill_param_guard import prepare_for_quote
+        active_chat = chat_id if chat_id is not None else str(BOT_CHAT_ID.get() or "")
+        if not verified_source and (blocked_source := missing_image_admission(active_chat)) is not None:
+            return "", {"param_blocked": blocked_source}
         try:
-            clean = resolve_loose_refs(clean, BOT_CHAT_ID.get() or "")
+            clean = resolve_loose_refs(clean, active_chat)
         except ValueError:
             return None
-        validated, blocked = prepare_for_quote(clean, BOT_CHAT_ID.get() or "", position)
+        validated, blocked = prepare_for_quote(clean, active_chat, position)
         if blocked is not None:
             return "", {"param_blocked": blocked}
         clean = validated

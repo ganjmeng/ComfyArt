@@ -2028,7 +2028,7 @@ def _choice_source_refusal(run, args: dict, lang: str, *, policy: ImageSourcePol
     source = selected_source(run)
     lang = "zh" if lang == "zh" else "en"
     if not source:
-        if policy and policy.delivery_count is not None:
+        if policy and policy.producer_stage is None:
             return _UPLOADED_SOURCE_NEEDED[lang]
         return (_SINGLE_SOURCE_NEEDED if policy else _CHOICE_SOURCE_NEEDED)[lang]
     shape = source.get("ref_id") or source["shape_id"]
@@ -2873,7 +2873,7 @@ class LocalLlmProvider(AgentProvider):
 
     async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None,
                            force_confirm: bool = False, input_source: tuple[str, str] | None = None,
-                           reference_chat: str = ""):
+                           reference_chat: str = "", verified_chat: str = ""):
         from .plan_quote import build_quote
 
         def route(tool, args, position):
@@ -2886,19 +2886,22 @@ class LocalLlmProvider(AgentProvider):
                     args = resolve_loose_refs(dict(args), reference_chat)
                 except ValueError:
                     return None
+            if verified_chat:
+                return self._quote_route(tool, args, position, chat_id=verified_chat, verified_source=True)
             return self._quote_route(tool, args, position)
 
         return await build_quote(steps, lang, threshold=self._threshold(),
                                  pricer=self._price_one, models_for=self._models_for,
-                                 router=route if input_source or reference_chat else self._quote_route,
+                                 router=route if input_source or reference_chat or verified_chat else self._quote_route,
                                  active_skill=active_skill, force_confirm=force_confirm)
 
     @staticmethod
-    def _quote_route(tool: str, args: dict, position: int = 0):
+    def _quote_route(tool: str, args: dict, position: int = 0, *,
+                     chat_id: str | None = None, verified_source: bool = False):
         """#910: the routed model and price inputs of one step (canvas.quote_route); None when not routable.
         #959: `position` is the step's 0-based place in the quoted plan (per-image skills preview 1..n)."""
         from ..api.mcp_tools.canvas import quote_route
-        return quote_route(tool, args, position=position)
+        return quote_route(tool, args, position=position, chat_id=chat_id, verified_source=verified_source)
 
     async def _confirm_plan(self, spec: dict, turn: TurnRequest, handle: TurnHandle, *,
                             run=None, messages: Optional[list] = None) -> str:
@@ -3079,6 +3082,11 @@ class LocalLlmProvider(AgentProvider):
             user, active = _choice_owner(run, turn, handle)
             return "producer", "" if user and active() else _CHOICE_SOURCE_CHANGED[lang]
         if roles == {"consumer"}:
+            if policy and policy.producer_stage is None and policy.delivery_count is None:
+                from ..api.skill_param_guard import preflight
+                for _name, args in calls:
+                    if (blocked := preflight(args, turn.chat_id)) is not None:
+                        return "consumer", blocked["error"]
             rows = getattr(run, "confirmed_image_rows", None) or []
             old = {tuple(row["key"]) for row in rows
                    if row.get("choice_role") == "consumer" and row.get("remaining") == 0
@@ -3170,6 +3178,11 @@ class LocalLlmProvider(AgentProvider):
             problem = ""
             if choice_role == "consumer":
                 problem = _choice_source_refusal(run, args, lang, policy=source_policy)
+                if (not problem and source_policy and source_policy.producer_stage is None
+                        and source_policy.delivery_count is None):
+                    from ..api.skill_param_guard import preflight
+                    if (blocked := preflight(args, turn.chat_id)) is not None:
+                        problem = blocked["error"]
                 if not problem:
                     placement = await self._verify_chosen_image(run, turn, handle)
                     if placement is None:
@@ -3667,6 +3680,9 @@ class LocalLlmProvider(AgentProvider):
                 if requires_start:
                     quote_options["force_confirm"] = True
                 attached = getattr(run, "input_image_source", None) or {}
+                if (choice_role == "consumer" and source_policy
+                        and source_policy.producer_stage is None and source_policy.delivery_count is None):
+                    quote_options["verified_chat"] = chat_id
                 if choice_role == "consumer" and attached.get("ref_id", "").startswith("loose:"):
                     quote_options["input_source"] = (attached["ref_id"], attached["src"])
                 elif not source_policy and getattr(run, "source_preset_id", ""):
