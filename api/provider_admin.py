@@ -910,7 +910,8 @@ def _estimate_gif_body(inputs: dict) -> dict | None:
 
 
 async def _replicate_execute(decision: dict, inputs: dict) -> str:
-    from .wavespeed import WaveSpeedError, _gif_confirm
+    from .tool_routing import ELIGIBLE, classify_failure
+    from .wavespeed import WaveSpeedError, _gif_confirm, _handoff_local_usage, feature_of
     if decision.get("unsupported"):
         raise WaveSpeedError("这个能力没有已实现的 Replicate 路由，未发送请求", 400, kind="unsupported")
     if not _env_configured("REPLICATE_API_TOKEN"):
@@ -942,14 +943,20 @@ async def _replicate_execute(decision: dict, inputs: dict) -> str:
         raise WaveSpeedError("参考图 GIF 缺少 input_images，未发送", 400, kind="unsupported")
     url = prediction_url(decision["model"])
     token = os.environ.get("REPLICATE_API_TOKEN", "").strip()
+    local_usage = _handoff_local_usage(feature_of(str(inputs.get("feature") or "")))
     try:
         prediction_id = await _post_prediction(url, body, token)
     except TimeoutError as e:
         from . import gen_ledger
         gen_ledger.record_failure(None, "replicate", decision["model"], "submit timeout", kind="unknown", feature=decision["capability"])
         raise WaveSpeedError("Replicate 提交超时，状态未知，没有改走其他供应商", 504, kind="unknown") from e
-    except WaveSpeedError:
+    except Exception as exc:
+        if local_usage is not None and classify_failure(exc) in ELIGIBLE | {"safety", "invalid_params"}:
+            # Only a known rejection may reopen the command for an eligible backup.
+            local_usage.phase = "checking"
         raise
+    if local_usage is not None:
+        local_usage.phase = "accepted"
     from . import gen_ledger
     gen_ledger.record_submit(
         prediction_id, "replicate", decision["model"], decision["capability"],
@@ -1180,6 +1187,8 @@ async def _execute_route(route: dict, inputs: dict, orig):
         _note(route, fallback=False, kind="primary", task=str(task))
         return task
     except Exception as exc:
+        if getattr(exc, "kind", "") == "local_usage_unavailable":
+            raise  # An expired Local command must stop before any other route is tried.
         kind = classify_failure(exc)
         if kind == "confirm":
             _note(route, fallback=False, kind=kind, task=None)
@@ -1238,7 +1247,8 @@ async def dispatch_submit(inputs, orig, *, image_approval=None):
         try:
             task = await _execute_route(decision, inputs, orig)
         except Exception as exc:
-            if getattr(exc, "unpriced", False) or getattr(exc, "kind", "") == "confirm":
+            if (getattr(exc, "unpriced", False)
+                    or getattr(exc, "kind", "") in {"confirm", "local_usage_unavailable"}):
                 raise
             _runs[key] = {"error": exc}
             raise
