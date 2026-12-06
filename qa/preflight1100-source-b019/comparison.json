@@ -1,0 +1,30 @@
+{
+  "first": {
+    "source": "b01929f5f700dfbf4a9bd06e6fddd55fd734cebc",
+    "answer_http": 202,
+    "selected_board": "B",
+    "quoted_board": "A",
+    "quoted_shape": "shape:V_Y0IUHq2_QcoJ4slylDF",
+    "upload": {
+      "sha256": "4ac56577f223952636160071ffa99bb7e17be89d1295b11ec44cc6a23ecba99f",
+      "bytes": 21703
+    },
+    "selected_original_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+    "provider_posts": 4,
+    "external_cost_usd": 0
+  },
+  "selected": {
+    "source": "b01929f5f700dfbf4a9bd06e6fddd55fd734cebc",
+    "answer_http": 202,
+    "selected_board": "B",
+    "quoted_board": "B",
+    "quoted_shape": "shape:J8azpqM7EC2YtS4mkI7z6",
+    "upload": {
+      "sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+      "bytes": 21792
+    },
+    "selected_original_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+    "provider_posts": 4,
+    "external_cost_usd": 0
+  }
+}

@@ -1,0 +1,1 @@
+11 JSON/XML/log files passed credential-format scan. Replay bundle contains no database, generated shared library or bytecode. Local lease, session and approval proof fields omitted from published JSON.

@@ -1,0 +1,69 @@
+{
+  "pins": [
+    "b01929f5f700dfbf4a9bd06e6fddd55fd734cebc",
+    "74d3484312f68a880e31d217e415792ef266e457",
+    "e3b98d45348a7b7222b320075bc2f4287c257f87"
+  ],
+  "real_provider_calls": 0,
+  "external_cost_usd": 0,
+  "browser": {
+    "duration_seconds": 8.628,
+    "original_run_id": "run-162abd3ff1594648",
+    "fresh_run_id": "run-7990e26e484845ce",
+    "continue_status": 200,
+    "repeat_status": 200,
+    "altered_status": 200,
+    "old_goal": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。总共一张图。",
+    "fresh_goal": "新任务。总共一张图。请做一张全新的正方形频道头像。",
+    "total_supplier_posts": 2,
+    "required_old_limit": 1,
+    "fresh_asset": {
+      "shape": "shape:__3qrpKuZzDr0y1-IidfQ",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+      "holder": "shape:Lyb799hPMkAAKP7GKOdD7",
+      "sha256": "874b7aedbc9c8c5809d7728be54ab31dfa8d6c2b3a913e91d5761b28663b2fa2",
+      "file": "mock-artifact-2.png"
+    }
+  },
+  "http": {
+    "duration_seconds": 1.87,
+    "spent": {
+      "submits": 1,
+      "price_reads": 1,
+      "usage": [
+        {
+          "status": "done",
+          "amount_usd": 0.07
+        }
+      ]
+    },
+    "unknown": {
+      "submits": 1,
+      "price_reads": 1,
+      "usage": [
+        {
+          "status": "unknown",
+          "amount_usd": null
+        }
+      ]
+    },
+    "refunded": {
+      "submits": 2,
+      "price_reads": 2,
+      "usage": [
+        {
+          "status": "void",
+          "amount_usd": 0.0
+        },
+        {
+          "status": "done",
+          "amount_usd": 0.07
+        }
+      ]
+    }
+  }
+}

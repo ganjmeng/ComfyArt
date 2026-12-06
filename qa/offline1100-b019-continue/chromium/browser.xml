@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="8.628" timestamp="2026-12-06T07:32:48.955745+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_yebai_hard_count_through_continue" time="7.922" /></testsuite></testsuites>
