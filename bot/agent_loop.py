@@ -26,7 +26,7 @@ from . import reasoning_boost
 from .assistant_history import assistant_history_message as _assistant_history_message
 from .assistant_history import hide_unanswered_ask_choices as _hide_unanswered_ask_choices
 from .run_budget import ui_credits
-from .providers import BotEvent, TurnResult
+from .providers import BotEvent, QUOTE_ROUTE_REFUSED, TurnResult
 from .run_budget import (
     BudgetLimits,
     IdenticalCallGuard,
@@ -949,14 +949,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
         check = await goal_check()
-        # Every stop except done can be continued / retried from its checkpoint.
-        status = "done" if stop.reason == StopReason.DONE else "paused"
+        quote_refused = stop.reason == StopReason.ERROR and stop.sub == QUOTE_ROUTE_REFUSED
+        status = "stopped" if quote_refused else ("done" if stop.reason == StopReason.DONE else "paused")
         detail = stop.sub or stop.reason.value
-        card = _summary_card(ctx, stop, remaining, check)
-        if stop.reason == StopReason.USER_STOP and not stop.sub:
-            # #419: jobs already submitted to WaveSpeed cannot be cancelled: they finish, fill their
-            # placeholders, are charged. The UI shows only the charge note, and only when n > 0 (no stop label).
-            card["submitted"] = submitted_count(ctx, paid_before)
         try:
             ctx.checkpoint(messages, status=status, detail=detail, stop=stop)
         except LeaseLost:
@@ -983,7 +978,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             ctx.usage_event(kind="llm_tokens", tokens=ctx.budget.used.tokens - first_tokens,
                             amount_usd=round(llm_amount, 6), reason=llm_reason)
             ctx.store.release_lease(ctx.run_id, ctx.lease_owner)
-        await emit(BotEvent(t="run_stop", input=card))
+        if not quote_refused:  # The quote tool row already explains this terminal refusal.
+            card = _summary_card(ctx, stop, remaining, check)
+            if stop.reason == StopReason.USER_STOP and not stop.sub:
+                # #419: submitted jobs still finish; the card shows only their charge note.
+                card["submitted"] = submitted_count(ctx, paid_before)
+            await emit(BotEvent(t="run_stop", input=card))
         if ctx.mode == "unattended":  # nobody is watching: every stop reason notifies
             await emit(BotEvent(t="notify", text=stop_text(stop, ctx.lang, ctx.done), input={"run_id": ctx.run_id}))
         run_info = {"run_id": ctx.run_id, "status": status, "stop": stop.to_dict(), "self_check": check.to_dict(),
@@ -997,7 +997,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         if stop.code == "budget:paused" or stop.code == "stuck:timeout":
             return TurnResult(usage=usage, run=run_info)
         text = extra_error or stop_text(stop, ctx.lang, ctx.done, ctx.budget.limits.hard_steps, check)
-        return TurnResult(usage=usage, error=text, run=run_info)
+        return TurnResult(usage=usage, error=text, run=run_info,
+                          terminal_code=QUOTE_ROUTE_REFUSED if quote_refused else "")
 
     skill_cache: dict[str, str] = {}
     gens: dict[str, dict] = {}
@@ -1170,13 +1171,15 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             ctx.budget.end_step()
             if ctx.pending_stop is not None:
                 return await finish(ctx.pending_stop)
+            quote_refused = stopped is not None and stopped.terminal_code == QUOTE_ROUTE_REFUSED
             if stopped is not None:
                 if stopped.aborted or handle.stop_requested:
                     return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps))
-                if stopped.error:
-                    return await finish(Stop(StopReason.ERROR, "tool", step=ctx.budget.used.steps,
-                                             detail=stopped.error), extra_error=stopped.error)
-                return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps))
+                if not quote_refused:
+                    if stopped.error:
+                        return await finish(Stop(StopReason.ERROR, "tool", step=ctx.budget.used.steps,
+                                                 detail=stopped.error), extra_error=stopped.error)
+                    return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps))
             # Progress: one observation per tool result of this step.
             uses = {b.get("id"): b for b in ctx.blocks[b_before:] if b.get("type") == "tool_use"}
             obs = []
@@ -1193,22 +1196,26 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     for a in sorted(artifact_ids(o.result)):
                         if a not in ctx.artifacts:
                             ctx.artifacts.append(a)
-            from ..api.mcp_commands import mandatory_browser_stop
-            blocked = next((mandatory_browser_stop(o.result) for o in obs if mandatory_browser_stop(o.result)), "")
-            if blocked:
-                # The tool result is already known. Stop before the next reserve,
-                # without waiting for an external poller to notice the error.
-                handle.model_blocked = blocked
-                provider._model_blocked = blocked
-                return await finish(Stop(StopReason.ERROR, "browser_tab", step=ctx.budget.used.steps,
-                                         detail=blocked), extra_error=blocked)
-            fatal = next((o for o in obs if o.failed and NON_RETRYABLE_MARK in o.result), None)
-            if fatal is not None:  # #705: never let the model retry a call the tool says cannot succeed
-                _log.warning("[ComfyArt/agent] run %s non-retryable %s error, stopping", ctx.run_id, fatal.tool)
-                return await finish(Stop(StopReason.STUCK, "non_retryable", step=ctx.budget.used.steps))
+            if not quote_refused:
+                from ..api.mcp_commands import mandatory_browser_stop
+                blocked = next((mandatory_browser_stop(o.result) for o in obs if mandatory_browser_stop(o.result)), "")
+                if blocked:
+                    # Stop before the next reserve, without waiting for an external poller.
+                    handle.model_blocked = blocked
+                    provider._model_blocked = blocked
+                    return await finish(Stop(StopReason.ERROR, "browser_tab", step=ctx.budget.used.steps,
+                                             detail=blocked), extra_error=blocked)
+                fatal = next((o for o in obs if o.failed and NON_RETRYABLE_MARK in o.result), None)
+                if fatal is not None:  # #705: never let the model retry a call that cannot succeed
+                    _log.warning("[ComfyArt/agent] run %s non-retryable %s error, stopping", ctx.run_id, fatal.tool)
+                    return await finish(Stop(StopReason.STUCK, "non_retryable", step=ctx.budget.used.steps))
             over = ctx.tracker.over_budget(obs)  # #705: hard cap, no nudge (e.g. every step a new image, never done)
             paid_void(ctx, ctx.tracker.voided_new)
             ctx.tracker.voided_new.clear()
+            if quote_refused:
+                # A wait in the same batch can still refund an earlier paid call.
+                return await finish(Stop(StopReason.ERROR, QUOTE_ROUTE_REFUSED, step=ctx.budget.used.steps,
+                                         detail=stopped.error), extra_error=stopped.error)
             if ctx.tracker.confirmed_generates:
                 point = ""
                 if any(o.tool == "generate_image" for o in obs) and not any(

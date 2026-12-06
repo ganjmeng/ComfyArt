@@ -30,6 +30,7 @@ from .providers import (
     EmitFn,
     ProviderCaps,
     ProviderStatus,
+    QUOTE_ROUTE_REFUSED,
     TurnHandle,
     TurnRequest,
     TurnResult,
@@ -3323,6 +3324,7 @@ class LocalLlmProvider(AgentProvider):
         decision = ""
         quote = None
         quote_error = ""
+        quote_refused = False
         confirmation_id = ""
         steps: list[dict] = []
         narrowed = False
@@ -3374,6 +3376,7 @@ class LocalLlmProvider(AgentProvider):
                 quote = await self._quote_steps(steps, lang, **quote_options)
             except QuoteRouteRefused as exc:
                 quote_error = str(exc)
+                quote_refused = exc.terminal
                 decision = "error"
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
@@ -3440,6 +3443,7 @@ class LocalLlmProvider(AgentProvider):
                                         fresh = await self._quote_steps(rest, lang, **quote_options)
                             except QuoteRouteRefused as exc:
                                 quote_error = str(exc)
+                                quote_refused = exc.terminal
                                 decision = "error"
                                 break
                             except Exception as e:
@@ -3525,6 +3529,10 @@ class LocalLlmProvider(AgentProvider):
                         decision_row["refuse"], ensure_ascii=False)
 
         lang_key = "zh" if lang == "zh" else "en"
+        if quote_refused:
+            # Only the authoritative quote row displays the reason; sibling calls still get results.
+            refused = json.dumps({"status": "blocked", "reason": QUOTE_ROUTE_REFUSED,
+                                  "submitted": False, "charged": False})
         for i, it in enumerate(parsed):
             if chunks[i] is not None:
                 continue
@@ -3536,8 +3544,9 @@ class LocalLlmProvider(AgentProvider):
                         for step in (rest if narrowed else steps) if isinstance(step, dict)
                     ]}
                 if decision == "error":
+                    rejection = refused if quote_refused and it is not quote_item else quote_error
                     chunks[i] = await self._emit_result(
-                        it, quote_error, emit=emit, done=done, lang=lang, is_error=True)
+                        it, rejection, emit=emit, done=done, lang=lang, is_error=True)
                 elif decision == "cancel":
                     text = quote.cancel_text if quote else CANCEL_TEXT[lang_key]
                     chunks[i] = await self._emit_result(
@@ -3550,8 +3559,9 @@ class LocalLlmProvider(AgentProvider):
             if name in PAID_TOOLS and decision == "error":
                 # Quote or confirm failed or expired. Do not call the tool and do not leave a
                 # result that a model fallback could resubmit.
+                rejection = refused if quote_refused else quote_error or "[error] quote failed"
                 chunks[i] = await self._emit_result(
-                    it, quote_error or "[error] quote failed", emit=emit, done=done,
+                    it, rejection, emit=emit, done=done,
                     lang=lang, is_error=True)
                 continue
             if name in PAID_TOOLS and decision == "cancel":
@@ -3604,6 +3614,8 @@ class LocalLlmProvider(AgentProvider):
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"
+            if quote_refused:
+                return TurnResult(usage=usage, error=note, terminal_code=QUOTE_ROUTE_REFUSED)
             await emit(BotEvent(t="delta", text=_shown_quote_failure(note, lang)))
             return TurnResult(usage=usage, error=note)
         for i in ran:  # #236: one fallback per failed model call, after its result is in the transcript

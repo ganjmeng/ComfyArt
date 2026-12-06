@@ -10,7 +10,8 @@ import pytest
 
 from ComfyArt.bot import agent_loop, local_llm
 from ComfyArt.bot.local_llm import LocalLlmProvider
-from ComfyArt.bot.providers import BotEvent, TurnHandle, TurnRequest
+from ComfyArt.bot.plan_quote import QuoteRouteRefused
+from ComfyArt.bot.providers import BotEvent, QUOTE_ROUTE_REFUSED, TurnHandle, TurnRequest
 from ComfyArt.bot.run_budget import (
     SUB_REASONS, BudgetLimits, ProgressTracker, RunBudget, StepObservation, StopReason, confirm_policy,
     content_tokens, messages_tokens, resolve_policy,
@@ -392,6 +393,67 @@ async def test_paid_over_quote_needs_confirm_never_auto_continue(monkeypatch, st
     assert not res.error  # cancelled by the user: not shown as an error
     assert len(r.confirms) == 1 and r.paid_mcp() == []
     assert res.run["log"]["credits_usd"] == 0
+
+
+@pytest.mark.parametrize("mode", ["interactive", "unattended"])
+async def test_terminal_quote_refusal_settles_an_earlier_refund(monkeypatch, store, mode):
+    refunded, delivered = "shape:refunded", "shape:delivered"
+    still = {"prompt": "a poster"}
+    steps = [{"tool": "generate_image", "text": "Still", "arguments": still},
+             {"tool": "animate_image", "text": "Loop", "source_step": 1, "arguments": {"prompt": "Mist"}}]
+    script = [calls(("generate_image", {**still, "model": "m", "count": 2})),
+              calls(("wait_generation", {"ids": [refunded, delivered]}),
+                    ("quote_plan", {"steps": steps}), ("generate_image", still))]
+
+    def mcp(name, _args, _index):
+        if name == "generate_image":
+            return json.dumps({"ids": [refunded, delivered]})
+        assert name == "wait_generation"
+        void = {"id": refunded, "status": "error", "refunded": True, "charged": False}
+        return json.dumps({"status": "done", "results": [void, void, {"id": delivered, "status": "done"}]})
+
+    rig = Rig(monkeypatch, script, store=store, prices={"generate_image": 0.12}, mcp=mcp)
+    quote = rig.p._quote_steps
+    reason = "当前无法同时保留指定帧和额外参考素材，本次报价未提交。"
+
+    async def quote_steps(steps, lang, **kwargs):
+        if any("source_step" in step for step in steps):
+            raise QuoteRouteRefused(reason, terminal=True)
+        return await quote(steps, lang, **kwargs)
+
+    monkeypatch.setattr(rig.p, "_quote_steps", quote_steps)
+    res, events = await rig.send("画动态海报", goal="", mode=mode)
+    assert res.terminal_code == QUOTE_ROUTE_REFUSED and res.error == reason and not res.aborted
+    assert stop_of(res)["code"] == f"error:{QUOTE_ROUTE_REFUSED}"
+    assert res.run["status"] == "stopped"
+    assert rig.n == 2 and rig.confirms == []
+    assert [name for name, _ in rig.mcp] == ["generate_image", "wait_generation"]
+    assert not any(event.t in ("delta", "run_stop") for event in events)
+    assert [event.text for event in events if event.t == "notify"] == ([reason] if mode == "unattended" else [])
+    run = store.get_run(res.run["run_id"])
+    assert run["status"] == "stopped" and run["lease_owner"] is None
+    assert run["state"]["budget"]["used"]["credits"] == pytest.approx(0.06)
+    usage = store.list_usage_events(run_id=run["id"])
+    paid, = [row for row in usage if row["kind"] == "paid_call"]
+    assert paid["status"] == "done" and paid["amount_usd"] == pytest.approx(0.06)
+    assert any(row["kind"] == "llm_tokens" and row["tokens"] > 0 for row in usage)
+
+
+async def test_transient_quote_refusal_keeps_recovery(monkeypatch, store):
+    still = {"prompt": "a poster"}
+    steps = [{"tool": "generate_image", "text": "Still", "arguments": still},
+             {"tool": "animate_image", "text": "Loop", "source_step": 1, "arguments": {"prompt": "Mist"}}]
+    rig = Rig(monkeypatch, [calls(("quote_plan", {"steps": steps}))], store=store)
+
+    async def temporarily_unavailable(*_args, **_kwargs):
+        raise QuoteRouteRefused("Price route unavailable")
+
+    monkeypatch.setattr(rig.p, "_quote_steps", temporarily_unavailable)
+    res, events = await rig.send("画动态海报", goal="")
+    assert not res.terminal_code and res.error == "Price route unavailable"
+    assert stop_of(res)["code"] == "error:tool"
+    assert store.get_run(res.run["run_id"])["status"] == "paused"
+    assert card(events)["can_continue"] is True
 
 
 async def test_paid_confirm_raises_limit_by_exactly_the_quote(monkeypatch, store):

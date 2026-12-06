@@ -2,6 +2,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Optional
 
+QUOTE_ROUTE_REFUSED = "quote_route_refused"
+
 
 @dataclass
 class ProviderStatus:
@@ -60,6 +62,7 @@ class TurnResult:
     usage: Optional[dict] = None
     run: Optional[dict] = None  # #391: {"run_id", "status", "stop": {...}, "self_check": {...}}
     action: str = ""  # #877: "use_official_llm" offers 切回官方默认 after a custom-endpoint failure
+    terminal_code: str = ""
 
 
 class TurnHandle:
