@@ -1,0 +1,14 @@
+1 tests collected
+OPENED http://127.0.0.1:38495/comfyart/?project=10de691a
+SENT EXACT LOCKED BRIEF
+ANSWERED ONE CARD {'composition': {'selected': ['A']}, 'motion': {'selected': ['A', 'B', 'C'], 'other_text': '不要加品牌蓝；字体不要写死某一款；其余同意 6 秒无缝循环静音 MP4 + 首帧静封'}, 'ratio': {'selected': ['A']}}
+LLM 1 {"status": "answered", "selected": [], "other_text": "", "answers": {"composition": {"selected": ["A"]}, "motion": {"selected": ["A", "B", "C"], "other_text": "不要加品牌蓝；字体不要写死某一款；其余同意 6 秒无缝循环静音 MP4 + 首帧静封"}, "ratio": {"selected": ["A"]}}, "note": "user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_
+STARTED ['海报静帧', '静音短循环', '总价']
+LLM 2 {"ok": true, "start": true}
+LLM 3 {"ids": ["shape:33HDkCyyaCEzvJS7Oh268"], "submitted": true, "note": "call wait_generation with these ids", "width": 1536, "height": 2048, "model_choice": {"hidden": true}}
+LLM 4 {"status": "done", "results": [{"id": "shape:33HDkCyyaCEzvJS7Oh268", "status": "done", "placed": true, "generation_succeeded": true, "delivered": 1, "urls": ["/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"], "shapes": ["shape:6TSEu2s7dfCaCwhFDMguZ"], "placed_output": {"shape_id": "shape:6TSEu2s7dfCaCwhFDMguZ", "asset_id": "asset:04lvZsxU_Raj1BHHAFuSf", "kind": "image", "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"}, "job_id": "shape:33HDkCyyaCEzvJ
+LLM 5 {"ids": ["shape:mTrKSRLJipo8nh_nr_GMr"], "note": "call wait_generation with these ids", "model_choice": {"hidden": true}}
+LLM 6 {"status": "done", "results": [{"id": "shape:mTrKSRLJipo8nh_nr_GMr", "status": "done", "placed": true, "generation_succeeded": true, "delivered": 1, "urls": ["/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output"], "shapes": ["shape:lM5rgbhutr_EuBy6yJ_88"], "placed_output": {"shape_id": "shape:lM5rgbhutr_EuBy6yJ_88", "asset_id": "asset:EsBG387s4c2i9oVCzsA27", "kind": "video", "src": "/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output"}, "job_id": "shape:mTrKSRLJipo8nh
+VERIFIED PRIMARY COUNT {'cap': 1, 'user_count': 1, 'used': {'': 1}} AND EXTERNAL APPROVAL REFUSAL
+.
+1 passed, 5 deselected in 7.49s

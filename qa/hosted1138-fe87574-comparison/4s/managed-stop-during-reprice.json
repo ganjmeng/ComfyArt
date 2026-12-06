@@ -1,0 +1,111 @@
+{
+  "head": "fe87574a16dcd02151bc74118fd7eb66b86941a2",
+  "tree": "6c9de0eb8360fc779cf71460054dee529c1bdbcd",
+  "dist": "b71839828cf2ca18b1b480c53ac42d7f19a06246",
+  "mode": "stop-during-reprice",
+  "cost_usd": 0,
+  "managed_start": "deterministic in-process fixture",
+  "stop_http": {
+    "status": 200,
+    "body": {
+      "ok": true
+    },
+    "handle_stopped": true
+  },
+  "mcp_outcome": {
+    "status": "cancelled",
+    "kind": "approved_image_cancelled",
+    "cancelled": true,
+    "submitted": false,
+    "generation_succeeded": false,
+    "charged": false,
+    "error": "This image request stopped. Nothing was submitted or charged."
+  },
+  "managed_usage": {
+    "run_id": "run-acp-5019f29a1fad4ca3",
+    "owner_id": "local",
+    "workspace_id": "local",
+    "kind": "paid_call",
+    "tool": "generate_image",
+    "amount_usd": 0.0,
+    "tokens": 0,
+    "reason": "generate_image at step 1 (failed, not charged)",
+    "artifact_ids": [],
+    "created_at": 1796528922.0437717,
+    "status": "failed",
+    "call_id": "s0:mcp-image:synthetic-user-start:da65fde4e35543de366618b9de60efdc51d293a8ff345cfdfe0e67b7b5d01b20",
+    "id": 1
+  },
+  "verified": true,
+  "offers": [
+    {
+      "lines": [
+        {
+          "text": "generate_image · Auto · Qwen Image 3.0（Auto picked it）",
+          "price": "4 credits",
+          "source": "quote"
+        }
+      ],
+      "before_submits": 0
+    }
+  ],
+  "browser_http": [
+    {
+      "command": "b58c5ffc557e4eea8e927583b8b0cba1",
+      "holder": "shape:_xAbKQEsGlOMu65AJGtm3",
+      "model": "alibaba/qwen-image-3.0/text-to-image",
+      "browser_supplied_cap": false,
+      "status": 409,
+      "prompt_id": null,
+      "error": {
+        "message": "This image request stopped. Nothing was submitted.",
+        "kind": "approved_image_cancelled",
+        "charged_usd": 0.0
+      }
+    }
+  ],
+  "browser_receipts": [
+    {
+      "sent": {
+        "command_id": "b58c5ffc557e4eea8e927583b8b0cba1",
+        "client_id": "72a18ffe-1142-4e45-a71c-afd7d180e1cd",
+        "project": "81993454",
+        "action": "generate_image",
+        "ok": true,
+        "result": {
+          "cancelled": true,
+          "status": "declined",
+          "note": "已取消该生成，未扣费 / Cancelled this generation; nothing was charged. Reply to the user with that message in a normal chat message (not as an error or notice), then ask how they want to adjust. Do not retry, resubmit, or change model/params for this plan item in this turn."
+        }
+      },
+      "returned": {
+        "ok": true
+      },
+      "status": 200
+    }
+  ],
+  "dropped_receipts": [],
+  "events": [
+    {
+      "relay_action": "generate_image",
+      "command": "b58c5ffc557e4eea8e927583b8b0cba1"
+    },
+    "browser-submit-handler-entered",
+    "fresh-price-request-held",
+    "real-stop-http-returned",
+    "browser-provider-http-reply"
+  ],
+  "supplier_quotes": [
+    {
+      "model_id": "alibaba/qwen-image-3.0/text-to-image",
+      "input": {}
+    },
+    {
+      "model_id": "alibaba/qwen-image-3.0/text-to-image",
+      "input": {
+        "size": "1024*1024"
+      }
+    }
+  ],
+  "supplier_submits": []
+}

@@ -1,0 +1,38 @@
+--- archived/replay.sh
++++ replay/replay.sh
+@@ -22,6 +22,7 @@
+ case "$(git rev-parse HEAD)" in
+   218d965033bba321ce753c3409d9cbe2d51454ed) tree=1d8de268bb32b4a8e0964f6e1f88fbdb130a888d ;;
+   5c1552afaaed910171957c255cc7322f53a6867d) tree=59ab1981d0c1fd8d658a5176aeacd1ce6a965f42 ;;
++  fe87574a16dcd02151bc74118fd7eb66b86941a2) tree=6c9de0eb8360fc779cf71460054dee529c1bdbcd ;;
+   *) printf 'Unexpected revision for this replay.\n' >&2; exit 2 ;;
+ esac
+ test "$(git rev-parse HEAD^{tree})" = "$tree"
+--- archived/test_exact_issue_brief.py
++++ replay/test_exact_issue_brief.py
+@@ -371,6 +371,17 @@
+             visible_surface = await page.locator("body").inner_text()
+             model_names = ["GPT Image 2.6 Flare", "Wan 3.0", STILL, WAN]
+             model_labels = [label for label in model_names if label in visible_surface]
++            usage_rows = store.list_usage_events()
++            approved_image_estimates = [row for row in usage_rows
++                                        if row["kind"] == "paid_call" and row["tool"] == "generate_image"
++                                        and row["call_id"].startswith("quote:")]
++            assert len(approved_image_estimates) == 1, usage_rows
++            [approved_image_estimate] = approved_image_estimates
++            assert approved_image_estimate["status"] == "done", approved_image_estimate
++            assert approved_image_estimate["amount_usd"] == 0.12, approved_image_estimate
++            assert approved_image_estimate["call_id"].endswith(":1"), approved_image_estimate
++            assert approved_image_estimate["artifact_ids"] == [state["first_id"]], approved_image_estimate
++            assert state["still_receipt"]["shape_id"] == state["first_placed"]
+             (ROOT / "full-wire.json").write_text(json.dumps({
+                 "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+                 "dist_tree": subprocess.check_output(["git", "rev-parse", "HEAD:dist"], text=True).strip(),
+@@ -387,6 +398,7 @@
+                 "visible_model_labels": model_labels,
+                 "mock_provider_posts": mock_ws["submits"], "mock_price_posts": mock_ws["quotes"],
+                 "still_shape_used": state["first_placed"], "transcript_blocks": blocks,
++                "approved_image_estimate": approved_image_estimate,
+                 "completion": RESULT,
+             }, ensure_ascii=False, indent=2, default=str) + "\n")
+             assert model_labels == [], model_labels

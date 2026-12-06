@@ -1,0 +1,187 @@
+{
+  "head": "fe87574a16dcd02151bc74118fd7eb66b86941a2",
+  "tree": "6c9de0eb8360fc779cf71460054dee529c1bdbcd",
+  "dist": "b71839828cf2ca18b1b480c53ac42d7f19a06246",
+  "live_sends": 0,
+  "live_spend_usd": 0,
+  "poster": [
+    {
+      "pass": 6,
+      "wall_seconds": 34.945,
+      "duration_seconds": 4,
+      "question_steps": 3,
+      "quote_cards": 1,
+      "points": [
+        "12 积分",
+        "18 积分",
+        "30 积分"
+      ],
+      "fixture_provider_posts": 2,
+      "quote_source_step": 1,
+      "scene_assets": [
+        {
+          "shape": "shape:cCUGRWzbiafpj0EXBkNFP",
+          "type": "image",
+          "asset": "asset:5H0lhMbNzn3pDywJyzes7",
+          "width": 1536,
+          "height": 2048,
+          "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+        },
+        {
+          "shape": "shape:z2YbtXTD5tG9jpzFaGOth",
+          "type": "video",
+          "asset": "asset:-8AwEh1C2ZKjG8AczZ-Kv",
+          "width": 48,
+          "height": 64,
+          "src": "/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output"
+        }
+      ],
+      "source_frame_sha256": "fc4b5e84a9d378c9c8e8c12285a3bbe11a4b67107c13cb4c3a1a831a896da67a",
+      "video_dom_measurements": {
+        "seconds": 4,
+        "width": 48,
+        "height": 64,
+        "muted": true,
+        "loop": true,
+        "bounds": {
+          "x": 933.1085815429688,
+          "y": 175.20143127441406,
+          "width": 442.82623291015625,
+          "height": 590.4244384765625,
+          "top": 175.20143127441406,
+          "right": 1375.934814453125,
+          "bottom": 765.6258697509766,
+          "left": 933.1085815429688
+        }
+      },
+      "image_estimate_rows": 1,
+      "approved_image_estimate": {
+        "run_id": "run-d7d6ca25edf846f2",
+        "owner_id": "local",
+        "workspace_id": "local",
+        "kind": "paid_call",
+        "tool": "generate_image",
+        "amount_usd": 0.12,
+        "tokens": 0,
+        "reason": "generate_image at step 3",
+        "artifact_ids": [
+          "shape:E1NywLKSZEBo8sqsPhFKR"
+        ],
+        "created_at": 1796528902.1953328,
+        "status": "done",
+        "call_id": "quote:ef258cfeb04e4a4ebbfdeb1a0da8c5b4:1",
+        "id": 1
+      },
+      "user_count_at_motion": 1
+    },
+    {
+      "pass": 1,
+      "wall_seconds": 7.495,
+      "duration_seconds": 6,
+      "question_steps": 3,
+      "quote_cards": 1,
+      "points": [
+        "12 积分",
+        "18 积分",
+        "30 积分"
+      ],
+      "fixture_provider_posts": 2,
+      "quote_source_step": 1,
+      "scene_assets": [
+        {
+          "shape": "shape:6TSEu2s7dfCaCwhFDMguZ",
+          "type": "image",
+          "asset": "asset:04lvZsxU_Raj1BHHAFuSf",
+          "width": 1536,
+          "height": 2048,
+          "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+        },
+        {
+          "shape": "shape:lM5rgbhutr_EuBy6yJ_88",
+          "type": "video",
+          "asset": "asset:EsBG387s4c2i9oVCzsA27",
+          "width": 48,
+          "height": 64,
+          "src": "/api/view?filename=ws_task2_0.mp4&subfolder=wavespeed&type=output"
+        }
+      ],
+      "source_frame_sha256": "fc4b5e84a9d378c9c8e8c12285a3bbe11a4b67107c13cb4c3a1a831a896da67a",
+      "video_dom_measurements": {
+        "seconds": 6,
+        "width": 48,
+        "height": 64,
+        "muted": true,
+        "loop": true,
+        "bounds": {
+          "x": 933.1085815429688,
+          "y": 175.20143127441406,
+          "width": 442.82623291015625,
+          "height": 590.4244384765625,
+          "top": 175.20143127441406,
+          "right": 1375.934814453125,
+          "bottom": 765.6258697509766,
+          "left": 933.1085815429688
+        }
+      },
+      "image_estimate_rows": 1,
+      "approved_image_estimate": {
+        "run_id": "run-eea7ab6c2e8d486d",
+        "owner_id": "local",
+        "workspace_id": "local",
+        "kind": "paid_call",
+        "tool": "generate_image",
+        "amount_usd": 0.12,
+        "tokens": 0,
+        "reason": "generate_image at step 3",
+        "artifact_ids": [
+          "shape:33HDkCyyaCEzvJS7Oh268"
+        ],
+        "created_at": 1796528881.907166,
+        "status": "done",
+        "call_id": "quote:df67d9f85b774fa6992b5b1ace54e3d7:1",
+        "id": 1
+      },
+      "user_count_at_motion": 1
+    }
+  ],
+  "attachment_refusal": {
+    "visible_capability_reasons": 1,
+    "inline_retry_controls": 0,
+    "visible_quote_cards": 0,
+    "fixture_price_requests": 0,
+    "fixture_provider_posts": 0,
+    "continue_status": 409,
+    "run_status": "stopped",
+    "new_turn_status": "done"
+  },
+  "managed": [
+    {
+      "mode": "same-price",
+      "fixture_provider_posts": 1,
+      "http_status": 200,
+      "usage_status": "done",
+      "usage_usd": 0.04
+    },
+    {
+      "mode": "price-increased",
+      "fixture_provider_posts": 0,
+      "http_status": 409,
+      "usage_status": "failed",
+      "usage_usd": 0.0
+    },
+    {
+      "mode": "stop-during-reprice",
+      "fixture_provider_posts": 0,
+      "http_status": 409,
+      "usage_status": "failed",
+      "usage_usd": 0.0
+    },
+    {
+      "mode": "missing-browser-receipt",
+      "fixture_provider_posts": 1,
+      "http_status": 200,
+      "usage_status": "unknown",
+      "usage_usd": null
+    }
+  ]
+}

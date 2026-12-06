@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "case_id": "animated-poster-tong-dependent-package",
+  "input_version": 1,
+  "issue": 1138,
+  "pull_request": 1174,
+  "case_index": "https://github.com/ganjmeng/ComfyArt/blob/1613307b7119c5779e2827f53d19b4d5b83a9897/qa/regression-cases/cases.json",
+  "revision": "fe87574a16dcd02151bc74118fd7eb66b86941a2",
+  "dist_tree": "b71839828cf2ca18b1b480c53ac42d7f19a06246",
+  "mode": "mock",
+  "runs": [
+    {
+      "input_profile": "#1138 fixed brief",
+      "tests_passed": 6,
+      "confirmation_cards": 1,
+      "provider_stub_submissions": 2,
+      "still_pixels": [
+        1536,
+        2048
+      ],
+      "video_seconds": 4,
+      "aspect_ratio": "3:4",
+      "output_source": "placed_still",
+      "canonical_primary_deliverables": 1,
+      "still_usage_estimates": 1,
+      "live_spend_usd": 0,
+      "junit": "../../hosted1138-fe87574-comparison/4s/browser.xml",
+      "wire": "../../hosted1138-fe87574-comparison/4s/full-wire.json",
+      "confirmation": "../../hosted1138-fe87574-comparison/4s/full-one-quote.png",
+      "canvas": "../../hosted1138-fe87574-comparison/4s/full-canvas.png"
+    },
+    {
+      "input_profile": "frozen Lovart answers",
+      "tests_passed": 1,
+      "confirmation_cards": 1,
+      "provider_stub_submissions": 2,
+      "still_pixels": [
+        1536,
+        2048
+      ],
+      "video_seconds": 6,
+      "aspect_ratio": "3:4",
+      "output_source": "placed_still",
+      "canonical_primary_deliverables": 1,
+      "still_usage_estimates": 1,
+      "live_spend_usd": 0,
+      "junit": "../../hosted1138-fe87574-comparison/6s/browser.xml",
+      "wire": "../../hosted1138-fe87574-comparison/6s/full-wire.json",
+      "confirmation": "../../hosted1138-fe87574-comparison/6s/full-one-quote.png",
+      "canvas": "../../hosted1138-fe87574-comparison/6s/full-canvas.png"
+    }
+  ]
+}
