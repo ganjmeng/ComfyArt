@@ -86,8 +86,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 args = product_packaging.lock_request(args)
         fallback_for = str(args.pop("fallback_for", "") or "")
         if approval:
+            from .. import paid_guard
+
             label = str(args.get("prompt") or args.get("to") or "")[:80]
             blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
+            closed = paid_guard.mcp_turn_refusal(action)
+            if closed:
+                raise paid_guard.PaidRefused(closed)
             if blocked is not None:
                 return blocked
         try:
