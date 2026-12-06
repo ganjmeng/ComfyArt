@@ -1,0 +1,128 @@
+{
+  "candidate": {
+    "head": "bc9d35c1087b5b897686281f4947e5cfe290f07c",
+    "tree": "75d0aaf22a687ac56407f5e7802f9db73aac7cb6",
+    "dist": "e4eaf9c316d660e32ca402e77301a4bc8e891ff2"
+  },
+  "brief": "用这张产品图做一套包装。",
+  "answer": {
+    "lovart_letters": "A/A/A",
+    "same_ask_ids_and_selections": false,
+    "validated_concepts": [
+      "30ml skincare Serum",
+      "warm ivory and amber brown",
+      "anchor, outer box, label, inner tray"
+    ]
+  },
+  "starts": [
+    {
+      "ask_id": "70700ad248f8472aa54cf444119a0b92",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "task": "c6a3739b8a05482692c776b1412e7b9b",
+  "placement": {
+    "shape": "shape:nvLVmy-iNhzXtaKj4f2zA",
+    "sha256": "871ad207fb232406056c9ee229f426e04082ae7859a4a0ea8960a4aa40eb5683"
+  },
+  "quote_cards": [
+    {
+      "ask_id": "70700ad248f8472aa54cf444119a0b92",
+      "roles": [
+        "anchor"
+      ],
+      "visible_rows": [
+        {
+          "text": "生成图像 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "11 积分"
+        }
+      ],
+      "visible_total": "11 积分"
+    }
+  ],
+  "quote_before_refusal": [
+    {
+      "arguments": {
+        "count": 1,
+        "prompt": "外盒多角度展示\nMulti-angle outer carton view board, 4:3 horizontal, three views of the same slim rectangular rigid box arranged side by side on a warm ivory seamless studio background: front view, three-quarter view and back view. The box is warm ivory matte paper with an amber-brown printed horizontal band, a fine amber-brown hairline frame, a small minimal botanical leaf line motif and the wordmark \"SERUM\" in thin serif capitals; the front also shows \"护肤精华油 / Facial Serum Oil\" and \"30 ml\" in small clean sans-serif type, back panel kept blank apart from the hairline frame and leaf motif. Keep exactly the same palette, typography, motif and proportions as the reference images. Soft even daylight, subtle soft shadows, no props, no invented ingredients or regulatory text, clean packaging presentation board.",
+        "ratio": "4:3",
+        "ref_modes": [
+          "content",
+          "content"
+        ],
+        "refs": [
+          "shape:69h2Ra92KmU2tjZ7emyc_",
+          "shape:nvLVmy-iNhzXtaKj4f2zA"
+        ],
+        "skill": "product-to-packaging"
+      },
+      "text": "外盒多角度展示",
+      "tool": "generate_image"
+    },
+    {
+      "arguments": {
+        "count": 1,
+        "prompt": "瓶标展开与贴标效果\nBottle label flat layout and applied result board, 4:3 horizontal, split composition on a warm ivory background: on one side the label artwork shown flat and unwrapped as a rectangular print sheet, on the other side the same label applied and wrapped on the amber glass 30ml dropper bottle. The label is warm ivory with a fine amber-brown hairline border, a small minimal botanical leaf line motif, the wordmark \"SERUM\" in thin serif capitals, the line \"护肤精华油 / Facial Serum Oil\" and \"30 ml\" in small clean sans-serif type; all other areas blank. Keep the exact same copy, volume, typography, motif, colors and label placement as the reference images, and keep the bottle silhouette and black ribbed dropper cap unchanged. Soft daylight, gentle shadow, clean design presentation, no invented ingredients or regulatory text.",
+        "ratio": "4:3",
+        "ref_modes": [
+          "content",
+          "content"
+        ],
+        "refs": [
+          "shape:69h2Ra92KmU2tjZ7emyc_",
+          "shape:nvLVmy-iNhzXtaKj4f2zA"
+        ],
+        "skill": "product-to-packaging"
+      },
+      "text": "瓶标展开与贴标效果",
+      "tool": "generate_image"
+    },
+    {
+      "arguments": {
+        "count": 1,
+        "prompt": "开箱 / 内托陈列\nUnboxing and molded pulp tray presentation, 4:3 horizontal, top-down slightly angled view of the open warm ivory rigid box with its lid set aside, revealing a molded pulp insert tray in natural warm beige holding the amber glass 30ml dropper bottle with its ivory label (wordmark \"SERUM\", \"护肤精华油 / Facial Serum Oil\", \"30 ml\", leaf line motif, amber-brown hairline border) and a slim folded card. Keep the same palette, typography, motif and label placement as the reference images, bottle silhouette and black ribbed dropper cap unchanged. Warm ivory surface, soft natural daylight with a gentle palm-leaf shadow, calm minimal editorial styling, no extra props, no invented ingredients or regulatory text.",
+        "ratio": "4:3",
+        "ref_modes": [
+          "content",
+          "content"
+        ],
+        "refs": [
+          "shape:69h2Ra92KmU2tjZ7emyc_",
+          "shape:nvLVmy-iNhzXtaKj4f2zA"
+        ],
+        "skill": "product-to-packaging"
+      },
+      "text": "开箱 / 内托陈列",
+      "tool": "generate_image"
+    }
+  ],
+  "stop": {
+    "reason": "error",
+    "sub": "tool",
+    "code": "error:tool",
+    "dimension": "",
+    "step": 10,
+    "detail": "[error] Rejected: Price did not name the frozen edit route"
+  },
+  "self_check": {
+    "self_check": "pass",
+    "kind": "image",
+    "expected": 1,
+    "generated": 1,
+    "placed": 1,
+    "missing": 0,
+    "placed_ids": [
+      "shape:nvLVmy-iNhzXtaKj4f2zA"
+    ]
+  },
+  "wallet_before_usd": 0.98084,
+  "wallet_after_usd": 0.87734,
+  "media_usd": 0.1035,
+  "planner_usd": 0.067601
+}
