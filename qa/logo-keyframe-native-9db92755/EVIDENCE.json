@@ -1,0 +1,140 @@
+{
+  "scenario": "#911 #38 logo-animation static keyframe; current public main native replay",
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "historical_paid_source": {
+    "head": "1836cfff1f026acd56e650644b076d9081d25123",
+    "sha256": "c9143576c87af74cf05861844d53e782bbe8589c80c2c372a1498373ad1d1c67",
+    "pixels": [
+      2560,
+      1440
+    ],
+    "historical_spend_usd": 0.09
+  },
+  "brief": "为极简声学耳机品牌「AURA·K」制作一段 5 秒品牌片头 LOGO 动画，整体风格偏深炭黑底与冷银金属光效，要求节奏利落、定帧清晰，适配横版发布片头与社媒展示。",
+  "intake": [
+    {
+      "prompts": [
+        "「AURA·K」的 LOGO 素材现在是什么状态？",
+        "画幅与使用场景？",
+        "时长与声音？"
+      ],
+      "initial_selected_count": [
+        0,
+        0,
+        0
+      ],
+      "editable": [
+        true,
+        true,
+        true
+      ],
+      "selected_options": [
+        "A",
+        "A",
+        "B"
+      ],
+      "selected_labels": [
+        "没有现成 LOGO，帮我设计字标",
+        "16:9 横版片头",
+        "5 秒，带金属质感音效"
+      ]
+    },
+    {
+      "prompts": [
+        "字标方向选哪个？",
+        "节奏偏好？",
+        "制作流程？"
+      ],
+      "initial_selected_count": [
+        0,
+        0,
+        0
+      ],
+      "editable": [
+        true,
+        true,
+        true
+      ],
+      "selected_options": [
+        "A",
+        "A",
+        "A"
+      ],
+      "selected_labels": [
+        "几何无衬线全大写 AURA·K",
+        "利落硬切（当前分镜）",
+        "先锁定静态关键帧"
+      ]
+    }
+  ],
+  "approval": {
+    "quote_cards": 1,
+    "quote_rows": 1,
+    "initial_answer_posts": 2,
+    "native_start_clicks": 1,
+    "http": 202
+  },
+  "wire": {
+    "api_model": "openai/gpt-image-2.6-flare/text-to-image",
+    "quote_input": {
+      "resolution": "2k",
+      "aspect_ratio": "16:9"
+    },
+    "submission": {
+      "aspect_ratio": "16:9",
+      "resolution": "2k",
+      "prompt": "A premium cinematic 16:9 static title card for a minimal acoustic headphones brand. Typography: render exactly “AURA·K” as the only visible text, with the raised centered dot, in full-uppercase geometric sans lettering. Wide clean letterspacing and squared edges in brushed cool silver metal, crisp specular lighting, on a deep charcoal black background. Center the title, leave clean negative space, and keep reflections minimal. One still frame. No subtitles, slogans, extra symbols, concentric rings, decorative lettering or watermark."
+    },
+    "prompt_source": "reconstructed from the frozen brief, chosen typography and historical image; complete historical provider prompt unavailable",
+    "local_quote_posts": 1,
+    "local_still_generation_posts": 1,
+    "reference_upload_posts": 0,
+    "video_posts": 0,
+    "external_provider_calls": 0,
+    "new_spend_usd": 0
+  },
+  "first_frame_wait": {
+    "wait_generation_status": "done",
+    "result_status": "done",
+    "placed": true,
+    "generation_succeeded": true,
+    "delivered": 1
+  },
+  "native_frame": {
+    "mime": "image/png",
+    "pixels": [
+      2560,
+      1440
+    ],
+    "display_pixels": [
+      2048,
+      1152
+    ],
+    "sha256": "c9143576c87af74cf05861844d53e782bbe8589c80c2c372a1498373ad1d1c67",
+    "same_bytes_as_historical": true,
+    "resized": false
+  },
+  "hold": {
+    "prompt": "这张定帧关键帧可以锁定吗？",
+    "status": "pending",
+    "initial_selected_count": [
+      0
+    ],
+    "editable": [
+      true
+    ],
+    "submit_disabled": true,
+    "lock_answer_posts": 0,
+    "later_quote_posts": 0,
+    "continue_posts": 0
+  },
+  "verification": {
+    "browser": "Chromium",
+    "passed": 1,
+    "elapsed_seconds": 7.41
+  }
+}

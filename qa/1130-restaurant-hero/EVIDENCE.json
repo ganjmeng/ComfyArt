@@ -1,0 +1,156 @@
+{
+  "pins": {
+    "head": "e90f2433d71824a4f982a1309d83e59570571bce",
+    "tree": "e045efd2235f31ae38869ce8c622711f91c28af3",
+    "dist": "5ed2ef5239ca374d7ea717cb6c45b8a3047cdc37"
+  },
+  "passed": true,
+  "workflow_passed": true,
+  "historical_head": "60baabb35b93aa3b81d4fe3eedf6f5ab86b26ff5",
+  "brief": "为现代地中海柴火小酒馆「SOLA Hearth」设计官网视觉方案：主打炭烤海鲜、手工酸种面包与自然酒，位于上海安福路，需支持在线订座与季节菜单展示。",
+  "entry": {
+    "card_id": "restaurant-website",
+    "chip_name": "餐厅网站创建器"
+  },
+  "selected_labels": [
+    [
+      "柴火炭烤海鲜",
+      "炭火暗调·高级餐厅",
+      "在线订座按钮",
+      "中文为主"
+    ],
+    [
+      "仅按钮，不写规则",
+      "首屏不放菜单"
+    ]
+  ],
+  "rounds": [
+    {
+      "question": {
+        "block_count": 4,
+        "selected": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "editable": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "prompts": [
+          "SOLA Hearth 的餐厅定位，你希望官网首屏强调哪一面？",
+          "视觉氛围与色调倾向？",
+          "首屏需要承载哪些信息与入口？（可多选）（多选）",
+          "首屏主标题希望用什么语言与语气？"
+        ]
+      },
+      "answer": {
+        "focus": {
+          "selected": [
+            "A"
+          ]
+        },
+        "mood": {
+          "selected": [
+            "A"
+          ]
+        },
+        "hero_content": {
+          "selected": [
+            "A"
+          ]
+        },
+        "headline_language": {
+          "selected": [
+            "A"
+          ]
+        }
+      }
+    },
+    {
+      "question": {
+        "block_count": 2,
+        "selected": [
+          0,
+          0
+        ],
+        "editable": [
+          true,
+          true
+        ],
+        "prompts": [
+          "订座与到店信息，首屏需要写到什么程度？",
+          "季节菜单在首屏如何呈现？"
+        ]
+      },
+      "answer": {
+        "booking_detail": {
+          "selected": [
+            "A"
+          ]
+        },
+        "seasonal_menu": {
+          "selected": [
+            "A"
+          ]
+        }
+      }
+    }
+  ],
+  "quote_lines": 1,
+  "start": {
+    "status": 202,
+    "selected": [
+      "start"
+    ]
+  },
+  "supplier_submits": 1,
+  "supplier_input": {
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "ratio": "16:9",
+    "resolution": "2k"
+  },
+  "reference_uploads": 0,
+  "auto_continue": 0,
+  "wait": {
+    "status": "done",
+    "placed": true,
+    "generation_succeeded": true,
+    "delivered": 1,
+    "delivered_size": {
+      "width": 2560,
+      "height": 1440
+    }
+  },
+  "terminal": {
+    "status": "done",
+    "stop": "done",
+    "self_check": {
+      "self_check": "skip"
+    }
+  },
+  "closing_checks": {
+    "model_short_name": true,
+    "actual_delivered_pixels": true,
+    "wait_receipt_delivered_size": {
+      "width": 2560,
+      "height": 1440
+    },
+    "wait_receipt_matches_png": true,
+    "expected_text": "已生成完成：SOLA Hearth 官网首屏主视觉（16:9，2560×1440），使用 GPT Image 2.6 Flare（Auto 按海报/带字任务选择）。"
+  },
+  "visible_completion": "已生成完成：SOLA Hearth 官网首屏主视觉（16:9，2560×1440），使用 GPT Image 2.6 Flare（Auto 按海报/带字任务选择）。",
+  "delivery": {
+    "pixels": [
+      2560,
+      1440
+    ],
+    "sha256": "d934e7320f10ecd628fdf99ab32ca3887d601ddc8bf597f2554948ef7ecc1309",
+    "same_as_archive": true
+  },
+  "real_vendor_calls": 0,
+  "new_spend_usd": 0
+}

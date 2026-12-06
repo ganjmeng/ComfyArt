@@ -1602,7 +1602,7 @@
         "videoCount": 0,
         "pendingFrameLock": true
       },
-      "observed": "Lovart delivered one 2048×1152 still for 15 credits. Historical ComfyArt delivered one paid 2560×1440 still for US$0.09. Both paused before confirming animation. Signed scope is the still frame and staged approval.",
+      "observed": "Lovart delivered one 2048×1152 still for 15 credits. Historical ComfyArt delivered one paid 2560×1440 still for US$0.09. Both paused before confirming animation. Signed scope is the still frame and staged approval. The paid PNG was replayed on public main 9db92755 through one native still approval, with the frame lock kept unanswered and no additional quote or video request.",
       "acceptance": [
         "Render the exact AURA·K lettering legibly in cold silver against charcoal. Check edges and negative space.",
         "Keep the concentric ring with the left answer only. Compare wordmark weight and scale, light cone, and floor reflections.",
@@ -1646,6 +1646,62 @@
               "disabled": true,
               "options.0.text": "A\n确认，可以做动画\n字标几何、银色质感、深炭黑底都保留，进入动画制作"
             }
+          },
+          {
+            "path": "../logo-keyframe-native-9db92755/EVIDENCE.json",
+            "checks": {
+              "pins.head": "9db927553255a86a232e4efd698da977db7cac9e",
+              "pins.dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+              "intake.0.initial_selected_count": [
+                0,
+                0,
+                0
+              ],
+              "intake.0.selected_options": [
+                "A",
+                "A",
+                "B"
+              ],
+              "intake.1.initial_selected_count": [
+                0,
+                0,
+                0
+              ],
+              "intake.1.selected_options": [
+                "A",
+                "A",
+                "A"
+              ],
+              "approval.native_start_clicks": 1,
+              "approval.http": 202,
+              "wire.local_quote_posts": 1,
+              "wire.local_still_generation_posts": 1,
+              "wire.reference_upload_posts": 0,
+              "wire.video_posts": 0,
+              "wire.external_provider_calls": 0,
+              "wire.new_spend_usd": 0,
+              "first_frame_wait.wait_generation_status": "done",
+              "first_frame_wait.delivered": 1,
+              "first_frame_wait.placed": true,
+              "native_frame.pixels": [
+                2560,
+                1440
+              ],
+              "native_frame.same_bytes_as_historical": true,
+              "native_frame.sha256": "c9143576c87af74cf05861844d53e782bbe8589c80c2c372a1498373ad1d1c67",
+              "hold.prompt": "这张定帧关键帧可以锁定吗？",
+              "hold.status": "pending",
+              "hold.initial_selected_count": [
+                0
+              ],
+              "hold.editable": [
+                true
+              ],
+              "hold.submit_disabled": true,
+              "hold.lock_answer_posts": 0,
+              "hold.later_quote_posts": 0,
+              "hold.continue_posts": 0
+            }
           }
         ],
         "files": [
@@ -1666,7 +1722,151 @@
             ]
           }
         ]
-      }
+      },
+      "archiveReplay": "../logo-keyframe-native-9db92755/REPORT.md"
+    },
+    {
+      "skill": "restaurant-website",
+      "issue": 1129,
+      "pr": 1130,
+      "head": "60baabb35b93aa3b81d4fe3eedf6f5ab86b26ff5",
+      "acceptedHead": "207c97baee31e66318cc46ac0c1db0659ef5164d",
+      "merged": "3957d03801b8d8c40f81ea2850528726cc5b7a4a",
+      "brief": "为现代地中海柴火小酒馆「SOLA Hearth」设计官网视觉方案：主打炭烤海鲜、手工酸种面包与自然酒，位于上海安福路，需支持在线订座与季节菜单展示。",
+      "left": "7fa9461048f6a14c3046bbd47df8de1775f44164/911/lovart-ai/restaurant-website",
+      "leftOriginal": "originals/turn3-01.png",
+      "leftOriginalSha256": "6989ff73c9945f145f3ef5e01b22188851c69cf1e3f8ec22a7660db46aa0d9b6",
+      "frozenAnswers": {
+        "left": [
+          [
+            "柴火夜色琥珀（bar）",
+            "暖色系＋衬线标题（贴合餐厅调性）",
+            "完整版"
+          ],
+          [
+            "用自洽的示意信息",
+            "我编写整套季节菜单＋示意价格"
+          ]
+        ],
+        "right": [
+          [
+            "柴火炭烤海鲜",
+            "炭火暗调·高级餐厅",
+            "在线订座按钮",
+            "中文为主"
+          ],
+          [
+            "仅按钮，不写规则",
+            "首屏不放菜单"
+          ]
+        ]
+      },
+      "expected": {
+        "ratio": "16:9",
+        "imageCount": 1,
+        "scope": "homepage hero source image"
+      },
+      "observed": "Lovart produced 14 asset stills for 210 credits, then paused at Code ready. Historical ComfyArt produced one 2560×1440 hero for US$0.09; the two earlier Premium Website misroutes used US$0.18 on separate jobs. Neither archive reached a rendered website. The e90f2433 native replay enters the correct skill, approves one generation, and reports the same delivered pixels as the paid archive.",
+      "acceptance": [
+        "Enter restaurant-website from the skill gallery and keep the selected skill identifier.",
+        "Show artisanal live-fire seafood against a dark, warm restaurant background with room for editable Chinese title and reservation CTA.",
+        "Quote and deliver one landscape still only. Keep seasonal menu or booking interaction outside the proven delivery boundary."
+      ],
+      "proof": "../1130-restaurant-hero/VISUAL-BASELINE.md",
+      "visualComparison": "../1130-restaurant-hero/VISUAL-BASELINE.md",
+      "billingRecord": "https://github.com/ganjmeng/ComfyArt/pull/1130#issuecomment-7395981737",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../pr1130-60baabb3/turn1-card.json",
+            "checks": {
+              "kind": "ask",
+              "otherInputs": 4,
+              "preselected": []
+            }
+          },
+          {
+            "path": "../pr1130-60baabb3/turn2-card.json",
+            "checks": {
+              "kind": "ask",
+              "otherInputs": 2,
+              "preselected": []
+            }
+          },
+          {
+            "path": "../pr1130-60baabb3/turn-quote.json",
+            "checks": {
+              "kind": "quote",
+              "btnText": "继续生成",
+              "text": "确认费用\n\n这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\nSOLA Hearth 官网首屏主视觉（16:9，炭火暗调·炭烤海鲜） · Auto · GPT Image 2.6 Flare（海报/带字）\n9 积分\n总价\n9 积分\n取消\n继续生成"
+            }
+          },
+          {
+            "path": "../1130-restaurant-hero/EVIDENCE.json",
+            "checks": {
+              "pins.head": "e90f2433d71824a4f982a1309d83e59570571bce",
+              "pins.dist": "5ed2ef5239ca374d7ea717cb6c45b8a3047cdc37",
+              "entry.card_id": "restaurant-website",
+              "entry.chip_name": "餐厅网站创建器",
+              "rounds.0.question.selected": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "rounds.1.question.selected": [
+                0,
+                0
+              ],
+              "quote_lines": 1,
+              "start.status": 202,
+              "supplier_submits": 1,
+              "supplier_input.ratio": "16:9",
+              "supplier_input.resolution": "2k",
+              "reference_uploads": 0,
+              "auto_continue": 0,
+              "wait.status": "done",
+              "wait.delivered": 1,
+              "wait.placed": true,
+              "wait.delivered_size": {
+                "width": 2560,
+                "height": 1440
+              },
+              "terminal.status": "done",
+              "terminal.self_check.self_check": "skip",
+              "closing_checks.actual_delivered_pixels": true,
+              "closing_checks.wait_receipt_matches_png": true,
+              "delivery.pixels": [
+                2560,
+                1440
+              ],
+              "delivery.sha256": "d934e7320f10ecd628fdf99ab32ca3887d601ddc8bf597f2554948ef7ecc1309",
+              "delivery.same_as_archive": true,
+              "real_vendor_calls": 0,
+              "new_spend_usd": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/restaurant-website/originals/turn3-01.png",
+            "sha256": "6989ff73c9945f145f3ef5e01b22188851c69cf1e3f8ec22a7660db46aa0d9b6",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../pr1130-60baabb3/ws_b7ac32535bb1_0.png",
+            "sha256": "d934e7320f10ecd628fdf99ab32ca3887d601ddc8bf597f2554948ef7ecc1309",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          }
+        ]
+      },
+      "archiveReplay": "../1130-restaurant-hero/REPLAY.md"
     }
   ]
 }

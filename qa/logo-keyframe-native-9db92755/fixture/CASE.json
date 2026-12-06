@@ -1,0 +1,198 @@
+{
+  "historical_head": "1836cfff1f026acd56e650644b076d9081d25123",
+  "brief": "为极简声学耳机品牌「AURA·K」制作一段 5 秒品牌片头 LOGO 动画，整体风格偏深炭黑底与冷银金属光效，要求节奏利落、定帧清晰，适配横版发布片头与社媒展示。",
+  "choices": [
+    [
+      "没有现成 LOGO，帮我设计字标",
+      "16:9 横版片头",
+      "5 秒，带金属质感音效"
+    ],
+    [
+      "几何无衬线全大写 AURA·K",
+      "利落硬切（当前分镜）",
+      "先锁定静态关键帧"
+    ]
+  ],
+  "picks": [
+    [
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0
+    ]
+  ],
+  "cards": [
+    [
+      {
+        "id": "logo_state",
+        "prompt": "「AURA·K」的 LOGO 素材现在是什么状态？",
+        "allow_other": true,
+        "options": [
+          {
+            "id": "A",
+            "label": "没有现成 LOGO，帮我设计字标",
+            "description": "按极简声学品牌调性，新做一版 AURA·K 字标并用于片头"
+          },
+          {
+            "id": "B",
+            "label": "我有 LOGO，稍后上传",
+            "description": "先按现有字标名做方向，等你上传后以你的文件为准"
+          },
+          {
+            "id": "C",
+            "label": "只用纯文字 AURA·K",
+            "description": "不加图形符号，仅做字体排印式片头"
+          }
+        ]
+      },
+      {
+        "id": "aspect",
+        "prompt": "画幅与使用场景？",
+        "allow_other": true,
+        "options": [
+          {
+            "id": "A",
+            "label": "16:9 横版片头",
+            "description": "发布会/官网/大屏片头，深炭黑底"
+          },
+          {
+            "id": "B",
+            "label": "16:9 横版 + 社媒裁切",
+            "description": "先出横版，后续再考虑竖版适配"
+          },
+          {
+            "id": "C",
+            "label": "9:16 竖版社媒",
+            "description": "抖音/小红书/Reels 竖屏"
+          }
+        ]
+      },
+      {
+        "id": "sound",
+        "prompt": "时长与声音？",
+        "allow_other": true,
+        "options": [
+          {
+            "id": "A",
+            "label": "5 秒，无音效",
+            "description": "纯画面，后期自己配乐"
+          },
+          {
+            "id": "B",
+            "label": "5 秒，带金属质感音效",
+            "description": "冷银金属撞击/低频嗡鸣，节奏利落"
+          },
+          {
+            "id": "C",
+            "label": "5 秒，带短促品牌音效音乐",
+            "description": "极简电子音 + 收尾定帧重音"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "id": "typography",
+        "prompt": "字标方向选哪个？",
+        "allow_other": true,
+        "options": [
+          {
+            "id": "A",
+            "label": "几何无衬线全大写 AURA·K",
+            "description": "全大写、字距略开、笔画平切，最稳的极简声学感"
+          },
+          {
+            "id": "B",
+            "label": "极细字重 + 宽字距",
+            "description": "字重更细、字距更开，更像高端声学器材"
+          },
+          {
+            "id": "C",
+            "label": "斜笔角度呼应的定制字标",
+            "description": "A 与 K 的斜笔共用同一角度，带一点工程感"
+          }
+        ]
+      },
+      {
+        "id": "pacing",
+        "prompt": "节奏偏好？",
+        "allow_other": true,
+        "options": [
+          {
+            "id": "A",
+            "label": "利落硬切（当前分镜）",
+            "description": "光线扫过即点亮，定帧前无多余动作"
+          },
+          {
+            "id": "B",
+            "label": "稍柔和一些",
+            "description": "笔画显现时带轻微金属延展，更有质感"
+          },
+          {
+            "id": "C",
+            "label": "定帧前加长停顿",
+            "description": "定帧前多一拍停顿，更有仪式感"
+          }
+        ]
+      },
+      {
+        "id": "workflow",
+        "prompt": "制作流程？",
+        "allow_other": true,
+        "options": [
+          {
+            "id": "A",
+            "label": "先锁定静态关键帧",
+            "description": "先出 1 张 16:9 定帧关键帧，你确认后再做动画"
+          },
+          {
+            "id": "B",
+            "label": "一步到位直接做动画",
+            "description": "跳过关键帧确认，直接进入动画制作"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "id": "frame_lock",
+        "prompt": "这张定帧关键帧可以锁定吗？",
+        "allow_other": true,
+        "options": [
+          {
+            "id": "A",
+            "label": "确认，可以做动画",
+            "description": "字标几何、银色质感、深炭黑底都保留，进入动画制作"
+          },
+          {
+            "id": "B",
+            "label": "字重再细、字距再开",
+            "description": "字标再细一点、字距再开一点"
+          },
+          {
+            "id": "C",
+            "label": "背景更黑、高光更冷",
+            "description": "背景更黑，银色高光更冷更硬"
+          },
+          {
+            "id": "D",
+            "label": "字标放大",
+            "description": "字标再大一些，占画面更满"
+          }
+        ]
+      }
+    ]
+  ],
+  "historical_spend_usd": 0.09,
+  "historical_png_pixels": [
+    2560,
+    1440
+  ],
+  "historical_png_sha256": "c9143576c87af74cf05861844d53e782bbe8589c80c2c372a1498373ad1d1c67",
+  "prompt_source": "reconstructed from the frozen brief, chosen typography and historical image; complete historical provider prompt unavailable",
+  "reconstructed_prompt": "A premium cinematic 16:9 static title card for a minimal acoustic headphones brand. Typography: render exactly “AURA·K” as the only visible text, with the raised centered dot, in full-uppercase geometric sans lettering. Wide clean letterspacing and squared edges in brushed cool silver metal, crisp specular lighting, on a deep charcoal black background. Center the title, leave clean negative space, and keep reflections minimal. One still frame. No subtitles, slogans, extra symbols, concentric rings, decorative lettering or watermark."
+}
