@@ -1,0 +1,113 @@
+{
+  "baseline": {
+    "issue": "https://github.com/ganjmeng/ComfyArt/issues/1093",
+    "lovart_revision": "b1216744c54e213d80b9fd7e252c20f56f7a12da",
+    "source_revision": "79aacfe4d43ae68f94a0772d852c7850c7779ccf",
+    "source_git_blob": "0c77aaa617d698055330574ea5d145adb966ca9d",
+    "source_sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+    "source_pixels": [
+      2048,
+      2048
+    ]
+  },
+  "source_attached": false,
+  "mode": "missing",
+  "typed_ratio": null,
+  "expected_output_pixels": [
+    2048,
+    2048
+  ],
+  "external_cost_usd": 0,
+  "fixture": "scripted LLM and synthetic local output",
+  "pins": [
+    "aeb91a6678623fcecfd8976daae32b6205482a8b",
+    "250e63c4d3efa25b0598ca2855afe4900bd4cf4e",
+    "18f2e3790ab501a9063e87b897fddda5fb7b6a28"
+  ],
+  "exact_send": {
+    "text": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用于原创家居工作室 木语工坊（KIGU） 品牌标识；保留窗框、桌角斜线与圆柱笔筒的核心空间几何关系，去掉写实纹理与阴影，先只出纯图形不加文字。",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "skill": "极简几何抽象 Logo",
+    "memory": "",
+    "context": "空画布",
+    "lang": "zh"
+  },
+  "verified": true,
+  "question_card_count": 1,
+  "selected_questions": [],
+  "quote_cards": 0,
+  "browser_http": [
+    {
+      "path": "/api/comfyart/bot/chats/7d59ec20847443d69f8cfc1eb9344656/send",
+      "status": 200,
+      "body": {
+        "text": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用于原创家居工作室 木语工坊（KIGU） 品牌标识；保留窗框、桌角斜线与圆柱笔筒的核心空间几何关系，去掉写实纹理与阴影，先只出纯图形不加文字。",
+        "refs": [],
+        "docs": [],
+        "kits": [],
+        "skill": "极简几何抽象 Logo",
+        "memory": "",
+        "context": "空画布",
+        "lang": "zh"
+      }
+    }
+  ],
+  "mcp": [],
+  "provider": {
+    "status": "completed",
+    "submits": [],
+    "quotes": [],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "openai/gpt-image-2.6-flare/text-to-image": 0.04,
+      "openai/gpt-image-2.6-flare/edit": 0.07,
+      "openai/gpt-image-2.6-sunburst/edit": 0.07,
+      "google/nano-banana-pro/text-to-image": 0.04,
+      "google/nano-banana-pro/edit": 0.07
+    },
+    "uploads": {},
+    "wire": [],
+    "fixture_sha256": "47521bb78d2cbff3f89a97d5b024417446c86a1b5090b714742347649de8000c"
+  },
+  "turn_done": [],
+  "model_fixture": [
+    {
+      "step": 0,
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "source",
+            "prompt": "请提供要提炼为标志的原始照片。你希望怎样继续？",
+            "options": [
+              {
+                "id": "A",
+                "label": "我会上传窗边书桌的源图"
+              },
+              {
+                "id": "B",
+                "label": "暂时没有照片，先保留需求"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      }
+    }
+  ],
+  "placed": null,
+  "raw_usage": [],
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    }
+  ],
+  "confirmations": []
+}

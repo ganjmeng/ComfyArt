@@ -1,0 +1,1 @@
+10 files scanned for provider credential patterns. Loopback-only tests, empty inherited environment.

@@ -1,0 +1,745 @@
+{
+  "baseline": {
+    "issue": "https://github.com/ganjmeng/ComfyArt/issues/1093",
+    "lovart_revision": "b1216744c54e213d80b9fd7e252c20f56f7a12da",
+    "source_revision": "79aacfe4d43ae68f94a0772d852c7850c7779ccf",
+    "source_git_blob": "0c77aaa617d698055330574ea5d145adb966ca9d",
+    "source_sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+    "source_pixels": [
+      2048,
+      2048
+    ]
+  },
+  "source_attached": true,
+  "mode": "source",
+  "typed_ratio": null,
+  "expected_output_pixels": [
+    2048,
+    2048
+  ],
+  "external_cost_usd": 0,
+  "fixture": "scripted LLM and synthetic local output",
+  "pins": [
+    "aeb91a6678623fcecfd8976daae32b6205482a8b",
+    "250e63c4d3efa25b0598ca2855afe4900bd4cf4e",
+    "18f2e3790ab501a9063e87b897fddda5fb7b6a28"
+  ],
+  "source": {
+    "shape": "shape:M4yAUEftkC_YlgqqI8zdl",
+    "pixels": [
+      2048,
+      2048
+    ],
+    "src": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+    "filename": "turn2-01-after-state.png",
+    "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1"
+  },
+  "exact_send": {
+    "text": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用于原创家居工作室 木语工坊（KIGU） 品牌标识；保留窗框、桌角斜线与圆柱笔筒的核心空间几何关系，去掉写实纹理与阴影，先只出纯图形不加文字。",
+    "refs": [
+      {
+        "id": "shape:M4yAUEftkC_YlgqqI8zdl",
+        "src": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+        "name": "turn2-01-after-state.png",
+        "kind": "image"
+      }
+    ],
+    "docs": [],
+    "kits": [],
+    "skill": "极简几何抽象 Logo",
+    "memory": "",
+    "context": "Canvas snapshot: 1 nodes (1 image); selected: (none)\n- shape:M4yAUEftkC_YlgqqI8zdl [image]",
+    "lang": "zh"
+  },
+  "model_proposed_ratio": "1:1",
+  "quote": {
+    "prompt": "这次生成 7 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "照片提炼几何极简标志 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "7 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "7 积分",
+    "price_state": "quote",
+    "created_at": 1796532285.9320042,
+    "expires_at": 1796532885.9320042
+  },
+  "pre_start_provider_posts": 0,
+  "question_card_count": 0,
+  "start": {
+    "selected": [
+      "start"
+    ],
+    "other_text": ""
+  },
+  "verified": true,
+  "canvas": [
+    {
+      "shape": "shape:M4yAUEftkC_YlgqqI8zdl",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input"
+    },
+    {
+      "shape": "shape:eUa9qi4YUQ0iPP9zt0duz",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+    }
+  ],
+  "decoded_canvas": [
+    {
+      "src": "http://127.0.0.1:38939/comfyart/thumb?url=%2Fapi%2Fview%3Ffilename%3Dturn2-01-after-state.png%26subfolder%3Dcomfyart%26type%3Dinput&max=1024",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "bounds": {
+        "x": 465.0754699707031,
+        "y": 296.7286376953125,
+        "width": 98.50875854492188,
+        "height": 98.5087890625,
+        "top": 296.7286376953125,
+        "right": 563.584228515625,
+        "bottom": 395.2374267578125,
+        "left": 465.0754699707031
+      }
+    },
+    {
+      "src": "http://127.0.0.1:38939/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "bounds": {
+        "x": 977.6290283203125,
+        "y": 273.640625,
+        "width": 394.0352783203125,
+        "height": 394.03521728515625,
+        "top": 273.640625,
+        "right": 1371.664306640625,
+        "bottom": 667.6758422851562,
+        "left": 977.6290283203125
+      }
+    }
+  ],
+  "downloaded_originals": [
+    {
+      "src": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1"
+    },
+    {
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "47521bb78d2cbff3f89a97d5b024417446c86a1b5090b714742347649de8000c"
+    }
+  ],
+  "browser_http": [
+    {
+      "path": "/api/comfyart/bot/chats/2c5d7cb1c5d34358bb2d3addb3271ce6/send",
+      "status": 200,
+      "body": {
+        "text": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用于原创家居工作室 木语工坊（KIGU） 品牌标识；保留窗框、桌角斜线与圆柱笔筒的核心空间几何关系，去掉写实纹理与阴影，先只出纯图形不加文字。",
+        "refs": [
+          {
+            "id": "shape:M4yAUEftkC_YlgqqI8zdl",
+            "src": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+            "name": "turn2-01-after-state.png",
+            "kind": "image"
+          }
+        ],
+        "docs": [],
+        "kits": [],
+        "skill": "极简几何抽象 Logo",
+        "memory": "",
+        "context": "Canvas snapshot: 1 nodes (1 image); selected: (none)\n- shape:M4yAUEftkC_YlgqqI8zdl [image]",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/2c5d7cb1c5d34358bb2d3addb3271ce6/asks/cbf9fc8d757a4637b291fb77d1ea67a1/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "image_edit",
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。",
+          "images": [
+            "comfyart/turn2-01-after-state.png [input]"
+          ],
+          "width": 2048,
+          "height": 2048,
+          "png": false,
+          "size_lock": true,
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-flare/edit",
+            "auto": true,
+            "category": "references",
+            "reason": {
+              "zh": "只有 1 张参考图（或底图），用图片编辑的默认模型就够了",
+              "en": "there is one reference (or base) image, which the image-edit default model handles"
+            },
+            "edit_model": "openai/gpt-image-2.6-flare/edit",
+            "note": "用了 openai/gpt-image-2.6-flare/edit，因为只有 1 张参考图（或底图），用图片编辑的默认模型就够了。/ Used openai/gpt-image-2.6-flare/edit because there is one reference (or base) image, which the image-edit default model handles."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "d5935be291d1453d9497dd8869186bde",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:53srAEgzDpSUMEJi-GlRu"
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "width": 2048,
+          "height": 2048,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "742f541efe6a45d5a6f548b6a3819d79",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:53srAEgzDpSUMEJi-GlRu",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:eUa9qi4YUQ0iPP9zt0duz"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "f69e01a329074906936eab9b1032ca81",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:M4yAUEftkC_YlgqqI8zdl",
+              "type": "image",
+              "name": "turn2-01-after-state.png",
+              "x": 264,
+              "y": 174,
+              "width": 512,
+              "height": 512,
+              "url": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+              "pixels": "2048x2048"
+            },
+            {
+              "id": "shape:c6HJZOMsQyD4GKVbHT7YO",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 2904,
+              "y": 30,
+              "width": 2096,
+              "height": 2096
+            },
+            {
+              "id": "shape:eUa9qi4YUQ0iPP9zt0duz",
+              "type": "image",
+              "name": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简",
+              "x": 2928,
+              "y": 54,
+              "width": 2048,
+              "height": 2048,
+              "frame": "shape:c6HJZOMsQyD4GKVbHT7YO",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x2048",
+              "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。"
+            }
+          ],
+          "selection": [
+            "shape:eUa9qi4YUQ0iPP9zt0duz"
+          ],
+          "brand_kit": null
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "d92d322394cb427ab5c37529036ad067",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:M4yAUEftkC_YlgqqI8zdl",
+              "type": "image",
+              "name": "turn2-01-after-state.png",
+              "x": 264,
+              "y": 174,
+              "width": 512,
+              "height": 512,
+              "url": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+              "pixels": "2048x2048"
+            },
+            {
+              "id": "shape:c6HJZOMsQyD4GKVbHT7YO",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 2904,
+              "y": 30,
+              "width": 2096,
+              "height": 2096
+            },
+            {
+              "id": "shape:eUa9qi4YUQ0iPP9zt0duz",
+              "type": "image",
+              "name": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简",
+              "x": 2928,
+              "y": 54,
+              "width": 2048,
+              "height": 2048,
+              "frame": "shape:c6HJZOMsQyD4GKVbHT7YO",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x2048",
+              "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。"
+            }
+          ],
+          "selection": [
+            "shape:eUa9qi4YUQ0iPP9zt0duz"
+          ],
+          "brand_kit": null
+        }
+      }
+    }
+  ],
+  "mcp": [
+    {
+      "name": "generate_image",
+      "args": {
+        "skill": "logo-abstract",
+        "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。",
+        "ratio": "1:1",
+        "count": 1,
+        "refs": [
+          "shape:M4yAUEftkC_YlgqqI8zdl"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "width": 2048,
+        "height": 2048,
+        "size_lock": true
+      },
+      "result": "{\"ids\": [\"shape:53srAEgzDpSUMEJi-GlRu\"], \"model\": \"openai/gpt-image-2.6-flare/edit\", \"width\": 2048, \"height\": 2048, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-flare/edit\", \"auto\": true, \"category\": \"references\", \"reason\": {\"zh\": \"只有 1 张参考图（或底图），用图片编辑的默认模型就够了\", \"en\": \"there is one reference (or base) image, which the image-edit default model handles\"}, \"edit_model\": \"openai/gpt-image-2.6-flare/edit\", \"note\": \"用了 openai/gpt-image-2.6-flare/edit，因为只有 1 张参考图（或底图），用图片编辑的默认模型就够了。/ Used openai/gpt-image-2.6-flare/edit because there is one reference (or base) image, which the image-edit default model handles.\"}}",
+      "prior_guard": {
+        "cap": 4,
+        "user_count": 0,
+        "used": {}
+      },
+      "provider_posts": 1
+    },
+    {
+      "name": "wait_generation",
+      "args": {
+        "ids": [
+          "shape:53srAEgzDpSUMEJi-GlRu"
+        ],
+        "timeout_s": 170
+      },
+      "result": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:53srAEgzDpSUMEJi-GlRu\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:eUa9qi4YUQ0iPP9zt0duz\"], \"job_id\": \"shape:53srAEgzDpSUMEJi-GlRu\", \"prompt\": \"参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。\", \"label\": \"照片提炼几何极简标志\", \"shape_id\": \"shape:eUa9qi4YUQ0iPP9zt0duz\"}]}",
+      "prior_guard": {
+        "cap": 4,
+        "user_count": 0,
+        "used": {
+          "": 1
+        }
+      },
+      "provider_posts": 1
+    },
+    {
+      "name": "get_canvas",
+      "args": {},
+      "result": "{\"pages\": [{\"id\": \"page:page\", \"name\": \"页面 1\", \"current\": true}], \"page\": \"page:page\", \"shapes\": [{\"id\": \"shape:M4yAUEftkC_YlgqqI8zdl\", \"type\": \"image\", \"name\": \"turn2-01-after-state.png\", \"x\": 264, \"y\": 174, \"width\": 512, \"height\": 512, \"url\": \"/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input\", \"pixels\": \"2048x2048\"}, {\"id\": \"shape:c6HJZOMsQyD4GKVbHT7YO\", \"type\": \"frame\", \"name\": \"Agent 对话\", \"x\": 2904, \"y\": 30, \"width\": 2096, \"height\": 2096}, {\"id\": \"shape:eUa9qi4YUQ0iPP9zt0duz\", \"type\": \"image\", \"name\": \"参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简\", \"x\": 2928, \"y\": 54, \"width\": 2048, \"height\": 2048, \"frame\": \"shape:c6HJZOMsQyD4GKVbHT7YO\", \"url\": \"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x2048\", \"prompt\": \"参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。\"}], \"selection\": [\"shape:eUa9qi4YUQ0iPP9zt0duz\"], \"brand_kit\": null}",
+      "prior_guard": {
+        "cap": 4,
+        "user_count": 0,
+        "used": {
+          "": 1
+        }
+      },
+      "provider_posts": 1
+    },
+    {
+      "name": "get_canvas",
+      "args": {},
+      "result": "{\"pages\": [{\"id\": \"page:page\", \"name\": \"页面 1\", \"current\": true}], \"page\": \"page:page\", \"shapes\": [{\"id\": \"shape:M4yAUEftkC_YlgqqI8zdl\", \"type\": \"image\", \"name\": \"turn2-01-after-state.png\", \"x\": 264, \"y\": 174, \"width\": 512, \"height\": 512, \"url\": \"/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input\", \"pixels\": \"2048x2048\"}, {\"id\": \"shape:c6HJZOMsQyD4GKVbHT7YO\", \"type\": \"frame\", \"name\": \"Agent 对话\", \"x\": 2904, \"y\": 30, \"width\": 2096, \"height\": 2096}, {\"id\": \"shape:eUa9qi4YUQ0iPP9zt0duz\", \"type\": \"image\", \"name\": \"参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简\", \"x\": 2928, \"y\": 54, \"width\": 2048, \"height\": 2048, \"frame\": \"shape:c6HJZOMsQyD4GKVbHT7YO\", \"url\": \"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x2048\", \"prompt\": \"参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。\"}], \"selection\": [\"shape:eUa9qi4YUQ0iPP9zt0duz\"], \"brand_kit\": null}",
+      "prior_guard": {
+        "cap": 4,
+        "user_count": 0,
+        "used": {
+          "": 1
+        }
+      },
+      "provider_posts": 1
+    }
+  ],
+  "provider": {
+    "status": "completed",
+    "submits": [
+      [
+        "openai/gpt-image-2.6-flare/edit",
+        {
+          "images": [
+            "http://127.0.0.1:37651/cdn/fixture-upload-1.png"
+          ],
+          "aspect_ratio": "1:1",
+          "resolution": "2k",
+          "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。"
+        }
+      ]
+    ],
+    "quotes": [
+      {
+        "model_id": "openai/gpt-image-2.6-flare/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "1:1",
+          "images": [
+            "ref-1"
+          ]
+        }
+      }
+    ],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "openai/gpt-image-2.6-flare/text-to-image": 0.04,
+      "openai/gpt-image-2.6-flare/edit": 0.07,
+      "openai/gpt-image-2.6-sunburst/edit": 0.07,
+      "google/nano-banana-pro/text-to-image": 0.04,
+      "google/nano-banana-pro/edit": 0.07
+    },
+    "uploads": {
+      "http://127.0.0.1:37651/cdn/fixture-upload-1.png": {
+        "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+        "bytes": 4945219
+      }
+    },
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "1:1",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:37651/cdn/fixture-upload-1.png",
+        "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+        "bytes": 4945219
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:37651/cdn/fixture-upload-1.png"
+          ],
+          "aspect_ratio": "1:1",
+          "resolution": "2k",
+          "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "47521bb78d2cbff3f89a97d5b024417446c86a1b5090b714742347649de8000c"
+      }
+    ],
+    "fixture_sha256": "47521bb78d2cbff3f89a97d5b024417446c86a1b5090b714742347649de8000c"
+  },
+  "turn_done": [
+    {
+      "chat_id": "2c5d7cb1c5d34358bb2d3addb3271ce6",
+      "message_id": "4167ce14fc2d476e95ca08e104c2ff97",
+      "status": "done",
+      "error": "",
+      "title": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:eUa9qi4YUQ0iPP9zt0duz"
+        ]
+      },
+      "run": {
+        "run_id": "run-cf23381b02ef4bb6",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 4,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "model_fixture": [
+    {
+      "step": 0,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "照片提炼几何极简标志",
+            "arguments": {
+              "skill": "logo-abstract",
+              "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。",
+              "ratio": "1:1",
+              "count": 1,
+              "refs": [
+                "shape:M4yAUEftkC_YlgqqI8zdl"
+              ],
+              "ref_modes": [
+                "content"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": 1,
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "logo-abstract",
+        "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。",
+        "ratio": "1:1",
+        "count": 1,
+        "refs": [
+          "shape:M4yAUEftkC_YlgqqI8zdl"
+        ],
+        "ref_modes": [
+          "content"
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:53srAEgzDpSUMEJi-GlRu"
+        ]
+      }
+    }
+  ],
+  "placed": {
+    "shape": "shape:eUa9qi4YUQ0iPP9zt0duz",
+    "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+  },
+  "raw_usage": [
+    {
+      "run_id": "run-cf23381b02ef4bb6",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.0,
+      "tokens": 0,
+      "reason": "generate_image at step 2",
+      "artifact_ids": [
+        "shape:53srAEgzDpSUMEJi-GlRu"
+      ],
+      "created_at": 1796532286.4990895,
+      "status": "done",
+      "call_id": "s1:logo-abstract-1",
+      "id": 1
+    },
+    {
+      "run_id": "ws:task1",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "image_edit",
+      "amount_usd": 0.07,
+      "tokens": 0,
+      "reason": "openai/gpt-image-2.6-flare/edit",
+      "artifact_ids": [],
+      "created_at": 1796532286.61637,
+      "status": "done",
+      "call_id": "ws:task1",
+      "id": 2
+    },
+    {
+      "run_id": "run-cf23381b02ef4bb6",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.157288,
+      "tokens": 22282,
+      "reason": "turn done (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796532286.8471723,
+      "status": "done",
+      "call_id": "",
+      "id": 3
+    }
+  ],
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_image",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "wait_generation",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false,
+      "rpc_error": null
+    }
+  ],
+  "confirmations": [
+    {
+      "spec": {
+        "prompt": "这次生成 7 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "照片提炼几何极简标志 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+            "price": "7 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "7 积分",
+        "price_state": "quote",
+        "created_at": 1796532285.9320042,
+        "expires_at": 1796532885.9320042
+      },
+      "chat_id": "2c5d7cb1c5d34358bb2d3addb3271ce6",
+      "result": "start",
+      "confirmation_id": "cbf9fc8d757a4637b291fb77d1ea67a1"
+    }
+  ]
+}

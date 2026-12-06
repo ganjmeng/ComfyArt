@@ -1,0 +1,48 @@
+{
+  "pins": [
+    "aeb91a6678623fcecfd8976daae32b6205482a8b",
+    "250e63c4d3efa25b0598ca2855afe4900bd4cf4e",
+    "18f2e3790ab501a9063e87b897fddda5fb7b6a28"
+  ],
+  "case_source_sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+  "external_cost_usd": 0,
+  "runs": {
+    "source": {
+      "seconds": 7.679,
+      "question_cards": 0,
+      "quote_cards": 1,
+      "image_posts_pre_start": 0,
+      "image_posts_final": 1,
+      "model_proposed_ratio": "1:1",
+      "typed_ratio": null,
+      "provider_aspect_ratio": "1:1",
+      "output_pixels": [
+        2048,
+        2048
+      ],
+      "output_sha256": "47521bb78d2cbff3f89a97d5b024417446c86a1b5090b714742347649de8000c"
+    },
+    "missing": {
+      "seconds": 6.978,
+      "question_cards": 1,
+      "quote_cards": 0,
+      "image_posts_final": 0,
+      "provider_price_posts": 0
+    },
+    "ratio": {
+      "seconds": 7.31,
+      "question_cards": 0,
+      "quote_cards": 1,
+      "image_posts_pre_start": 0,
+      "image_posts_final": 1,
+      "model_proposed_ratio": "1:1",
+      "typed_ratio": "4:5",
+      "provider_aspect_ratio": "4:5",
+      "output_pixels": [
+        1638,
+        2048
+      ],
+      "output_sha256": "7b41082efb534bb3c2b1e4811e196d83a21449253777d8dc3916bc674c99ca66"
+    }
+  }
+}

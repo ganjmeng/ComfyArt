@@ -1,0 +1,66 @@
+{
+  "case_id": "logo-abstract-pinned-photo-and-ratio",
+  "issue": 1093,
+  "pull_request": 1094,
+  "source": {
+    "head": "aeb91a6678623fcecfd8976daae32b6205482a8b",
+    "tree": "250e63c4d3efa25b0598ca2855afe4900bd4cf4e",
+    "dist": "18f2e3790ab501a9063e87b897fddda5fb7b6a28"
+  },
+  "historical_baseline": {
+    "head": "b1216744c54e213d80b9fd7e252c20f56f7a12da",
+    "result": "911/logo-abstract/lovart/originals/turn1-01.png"
+  },
+  "input": {
+    "brief": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用于原创家居工作室 木语工坊（KIGU） 品牌标识；保留窗框、桌角斜线与圆柱笔筒的核心空间几何关系，去掉写实纹理与阴影，先只出纯图形不加文字。",
+    "fixture": "../../offline1094-aeb91-logo/case_fixture.py",
+    "attachment": {
+      "head": "79aacfe4d43ae68f94a0772d852c7850c7779ccf",
+      "path": "911/before-after/lovart/originals/turn2-01-after-state.png",
+      "git_blob": "0c77aaa617d698055330574ea5d145adb966ca9d",
+      "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+      "image_size": [
+        2048,
+        2048
+      ]
+    }
+  },
+  "execution": "Chromium and production HTTP MCP, scripted model, loopback provider",
+  "scenarios": [
+    {
+      "id": "source",
+      "questions": 0,
+      "quote_cards": 1,
+      "submits_before_start": 0,
+      "submits_after_start": 1,
+      "result_size": [
+        2048,
+        2048
+      ],
+      "ref_mode": "content"
+    },
+    {
+      "id": "missing",
+      "attachment": false,
+      "questions": 1,
+      "preselect": false,
+      "quote_cards": 0,
+      "provider_posts": 0
+    },
+    {
+      "id": "ratio",
+      "user_ratio": "4:5",
+      "model_proposal": "1:1",
+      "quote_cards": 1,
+      "submits_before_start": 0,
+      "submits_after_start": 1,
+      "result_size": [
+        1638,
+        2048
+      ],
+      "ref_mode": "content"
+    }
+  ],
+  "evidence": "../../offline1094-aeb91-logo/REPORT.md",
+  "delivery_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47609738912"
+}
