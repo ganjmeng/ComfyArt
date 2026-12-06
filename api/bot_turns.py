@@ -2,8 +2,10 @@ import asyncio
 import json
 import logging
 import re
+import secrets
 import time
-from typing import Optional
+import traceback
+from typing import TYPE_CHECKING, Optional
 
 from server import PromptServer
 
@@ -17,11 +19,16 @@ from ..bot.agent_host import COMFY_MCP_ALLOWED_TOOLS
 from . import bot_asks, chat_store, paid_guard
 from .settings import SETTINGS_SPEC, get_setting
 
+if TYPE_CHECKING:
+    from ..bot.mcp_image_run import McpImageRun
+
 _log = logging.getLogger(__name__)
 
 _ALLOWED_TOOLS = ["mcp__comfyart__*"]
 _PERSIST_INTERVAL_S = 3.0
 _TITLE_MAX = 48
+MANAGED_MCP_PROVIDERS = frozenset({"hermes", "deepseek-harness"})
+MCP_TURN_HEADER = "X-ComfyArt-MCP-Turn"
 
 
 class _TurnState:
@@ -37,6 +44,8 @@ class _TurnState:
         self.lang = ""  # #949: ask-card / reply language for the first visible sentence
         self._first_buf = ""
         self._first_flushed = False
+        self.mcp_turn_token = ""
+        self.mcp_image_run: Optional["McpImageRun"] = None
 
 
 ACTIVE_TURNS: dict[str, _TurnState] = {}
@@ -50,6 +59,10 @@ def broadcast(event: str, payload: dict) -> None:
 
 def _mcp_endpoint(chat_id: str) -> str:
     return f"http://127.0.0.1:{PromptServer.instance.port}/comfyart/mcp?bot_chat={chat_id}"
+
+
+def _redact_mcp_turn_token(diagnostic: str, token: str) -> str:
+    return diagnostic.replace(token, "[redacted]") if token else diagnostic
 
 
 def _comfy_mcp_argv() -> list[str]:
@@ -433,39 +446,79 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
     paid_guard.begin_turn(chat_id, text=text,
                           provider_text=provider_text if provider_text is not None else text,
                           lang=lang, on_stop=paid_guard.stop_later(provider, state.handle))
+    status, error = "aborted", ""
+    mcp_turn_token = ""  # Retain the token for redaction after clearing the live capability.
     try:
-        result = await provider.send(
-            TurnRequest(
-                chat_id=chat_id,
-                user_text=provider_text if provider_text is not None else text,
-                resume_token=chat.get("resume_token"),
-                history=history,
-                mcp_endpoint=_mcp_endpoint(chat_id),
-                allowed_tools=_allowed_tools(comfy_mcp_argv),
-                attachments=attachments or [],
-                model=provider_model(chat["provider"]),
-                comfy_mcp_argv=comfy_mcp_argv,
-                lang=lang,
-                goal_text=text,
-                run_mode=run_mode,
-                resume_run_id=resume_run_id,
-                lease_owner=lease_owner,
-                project_id=str(chat.get("project") or "local"),
-            ),
-            emit,
-            state.handle,
+        turn = TurnRequest(
+            chat_id=chat_id,
+            user_text=provider_text if provider_text is not None else text,
+            resume_token=chat.get("resume_token"),
+            history=history,
+            mcp_endpoint=_mcp_endpoint(chat_id),
+            allowed_tools=_allowed_tools(comfy_mcp_argv),
+            attachments=attachments or [],
+            model=provider_model(chat["provider"]),
+            comfy_mcp_argv=comfy_mcp_argv,
+            lang=lang,
+            goal_text=text,
+            run_mode=run_mode,
+            resume_run_id=resume_run_id,
+            lease_owner=lease_owner,
+            project_id=str(chat.get("project") or "local"),
         )
+        if chat["provider"] in MANAGED_MCP_PROVIDERS:
+            from ..bot.agent_loop import lease_heartbeat
+            from ..bot.mcp_image_run import McpImageRun
+            from .providers import ensure_run_store
+
+            store = ensure_run_store()
+            try:
+                state.mcp_image_run = McpImageRun.open(turn, state.handle, store, state.message_id)
+            except Exception:
+                if resume_run_id and lease_owner:
+                    store.release_lease(resume_run_id, lease_owner)
+                raise
+            mcp_turn_token = secrets.token_urlsafe(32)
+            state.mcp_turn_token = mcp_turn_token
+            turn.mcp_headers[MCP_TURN_HEADER] = mcp_turn_token
+            async with lease_heartbeat(state.mcp_image_run.run):
+                try:
+                    result = await provider.send(turn, emit, state.handle)
+                finally:
+                    state.mcp_turn_token = ""
+        else:
+            result = await provider.send(turn, emit, state.handle)
     except Exception as e:
-        _log.exception("[ComfyArt/bot] turn failed for chat %s", chat_id)
+        if mcp_turn_token:
+            # A raw exc_info could include the capability in a chained exception.
+            trace = _redact_mcp_turn_token(traceback.format_exc().rstrip(), mcp_turn_token)
+            _log.error("[ComfyArt/bot] turn failed for chat %s\n%s", chat_id, trace)
+        else:
+            _log.exception("[ComfyArt/bot] turn failed for chat %s", chat_id)
         result = None
         error = str(e) or type(e).__name__
         status = "error"
     else:
         error = result.error
         status = "aborted" if result.aborted else ("error" if error else "done")
-    paid_stop = paid_guard.end_turn(chat_id)
-    if paid_stop:  # #142: the paid cap stopped this turn -> its notice, whatever the provider returned
-        error, status = paid_stop, "error"
+    finally:
+        paid_stop = paid_guard.end_turn(chat_id)
+        if paid_stop:  # #142: the paid cap stopped this turn -> its notice, whatever the provider returned
+            error, status = paid_stop, "error"
+        if error:
+            error = _redact_mcp_turn_token(error, mcp_turn_token)
+        state.mcp_turn_token = ""
+        if state.mcp_image_run is not None:
+            try:
+                state.mcp_image_run.close(status, detail=error)
+            except Exception:
+                _log.exception("[ComfyArt/bot] paid MCP run could not finish for chat %s", chat_id)
+                if status == "done":
+                    status = "error"
+                    error = ("无法保存此轮的付费工具状态。" if state.lang == "zh"
+                             else "The paid tool state for this turn could not be saved.")
+            finally:
+                state.mcp_image_run = None
 
     from . import multi_angle
     multi_angle.sync_progress(chat_id, live=False)

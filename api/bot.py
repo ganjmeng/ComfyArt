@@ -5,10 +5,15 @@ from ..bot.providers import ProviderStatus
 from . import bot_asks, chat_store
 from . import bot_send as send_core
 from ._common import error, json_body, request_user, routes
-from .bot_turns import ACTIVE_TURNS, QUEUED, broadcast
+from .bot_turns import ACTIVE_TURNS, MANAGED_MCP_PROVIDERS, QUEUED, broadcast
 from .settings import bot_disabled, bot_enabled, get_setting, mcp_enabled
 
 EXTERNAL_NEEDS_MCP = "external agents need MCP: turn on MCP in Agent settings"
+
+
+def _external_mcp_unavailable(provider_id: str) -> bool:
+    # #219: external agents reach the canvas through the MCP switch.
+    return provider_id != "local-llm" and not mcp_enabled()
 
 
 def _draft_local_llm_key(body: dict, url: str) -> str:
@@ -200,12 +205,12 @@ async def bot_send(request: web.Request) -> web.Response:
         return error(str(e), 400)
     if not text and not refs and not docs:
         return error("text, refs or docs required", 400)
-    provider = get_provider(chat["provider"])
-    # #219: external tools reach the canvas through the external MCP endpoint, which stays closed while the switch is off
-    if provider is not None and chat["provider"] != "local-llm" and not mcp_enabled():
-        return error(EXTERNAL_NEEDS_MCP, 403)
+    provider_id = chat["provider"]
+    provider = get_provider(provider_id)
     if provider is None:
-        return error(f"unknown provider {chat['provider']!r}", 400)
+        return error(f"unknown provider {provider_id!r}", 400)
+    if _external_mcp_unavailable(provider_id):
+        return error(EXTERNAL_NEEDS_MCP, 403)
     can_see = provider.capabilities().attachments
     if (send_core.visual_refs(refs) or any(k["images"] for k in kits)) and not can_see:
         return error(f"{provider.label} cannot take images; pick another agent or remove the references", 400)
@@ -511,6 +516,9 @@ async def bot_run_continue(request: web.Request) -> web.Response:
         return error("chat not found", 404)
     if chat["id"] in ACTIVE_TURNS:
         return error("this chat is busy", 409)
+    provider_id = chat["provider"]
+    if provider_id in MANAGED_MCP_PROVIDERS and _external_mcp_unavailable(provider_id):
+        return error(EXTERNAL_NEEDS_MCP, 403)
     lease_owner = f"lease-{uuid.uuid4().hex}"
     ttl = resolve_policy(user=user_policy_layer())["lease_s"]
     if not store.acquire_lease(run["id"], lease_owner, ttl):
