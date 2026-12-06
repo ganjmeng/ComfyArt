@@ -1,0 +1,52 @@
+{
+  "summary": {
+    "E2E.pure": {
+      "passed": 214
+    },
+    "E2E.serial": {
+      "passed": 1,
+      "deselected": 44
+    },
+    "UNIT.pure": {
+      "failed": 3,
+      "passed": 6426,
+      "skipped": 21
+    },
+    "UNIT.pw": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial": {
+      "passed": 44,
+      "deselected": 1
+    }
+  },
+  "exceptions": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_regression[15-timeout-retry-en]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_banner_paid_stages_use_the_shared_active_item[activate-final]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_pre_submit_error_does_not_add_a_completed_step[unsupported-ratio]"
+    ]
+  ],
+  "gate_exit": 1,
+  "collected": {
+    "UNIT": "6609",
+    "E2E": "215"
+  },
+  "tsc_passed": true,
+  "build_passed": true,
+  "node_unit_count": 462
+}
