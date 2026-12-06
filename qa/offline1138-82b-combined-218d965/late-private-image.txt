@@ -1,0 +1,4 @@
+87b7a1453f4241a3d2f38acedaef2cd7fab62682
+{"original_done": [], "replacement_done": ["Generate image"], "replacement_used": {"": 1}, "stop_before_after": [], "result_is_error": false}
+218d965033bba321ce753c3409d9cbe2d51454ed
+{"original_done": [], "replacement_done": [], "replacement_used": {}, "stop_before_after": [false, true], "result_is_error": false}

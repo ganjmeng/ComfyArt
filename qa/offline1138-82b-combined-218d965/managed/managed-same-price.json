@@ -1,0 +1,144 @@
+{
+  "head": "218d965033bba321ce753c3409d9cbe2d51454ed",
+  "tree": "1d8de268bb32b4a8e0964f6e1f88fbdb130a888d",
+  "dist": "b71839828cf2ca18b1b480c53ac42d7f19a06246",
+  "mode": "same-price",
+  "cost_usd": 0,
+  "managed_start": "deterministic in-process fixture",
+  "mcp_outcome": {
+    "ids": [
+      "shape:uW40zU1RkaArhOsSPSWm7"
+    ],
+    "model": "alibaba/qwen-image-3.0/text-to-image",
+    "submitted": true,
+    "note": "call wait_generation with these ids",
+    "model_choice": {
+      "model": "alibaba/qwen-image-3.0/text-to-image",
+      "auto": true,
+      "category": "default",
+      "reason": {
+        "zh": "自动选择",
+        "en": "Auto picked it"
+      },
+      "note": "用了 alibaba/qwen-image-3.0/text-to-image，因为自动选择。/ Used alibaba/qwen-image-3.0/text-to-image because Auto picked it."
+    }
+  },
+  "managed_usage": {
+    "run_id": "run-acp-66ccc56ade1e4883",
+    "owner_id": "local",
+    "workspace_id": "local",
+    "kind": "paid_call",
+    "tool": "generate_image",
+    "amount_usd": 0.04,
+    "tokens": 0,
+    "reason": "generate_image at step 1",
+    "artifact_ids": [
+      "shape:uW40zU1RkaArhOsSPSWm7"
+    ],
+    "created_at": 1796525425.4715657,
+    "status": "done",
+    "call_id": "s0:mcp-image:synthetic-user-start:da65fde4e35543de366618b9de60efdc51d293a8ff345cfdfe0e67b7b5d01b20",
+    "id": 1
+  },
+  "placed": {
+    "status": "done",
+    "results": [
+      {
+        "id": "shape:uW40zU1RkaArhOsSPSWm7",
+        "status": "done",
+        "placed": true,
+        "generation_succeeded": true,
+        "delivered": 1,
+        "urls": [
+          "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+        ],
+        "shapes": [
+          "shape:pmujz0_ZK8qJK1CrU643f"
+        ],
+        "placed_output": {
+          "shape_id": "shape:pmujz0_ZK8qJK1CrU643f",
+          "asset_id": "asset:qZZhATwAXyRmhbwECxuG6",
+          "kind": "image",
+          "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+        }
+      }
+    ]
+  },
+  "verified": true,
+  "offers": [
+    {
+      "lines": [
+        {
+          "text": "generate_image · Auto · Qwen Image 3.0（Auto picked it）",
+          "price": "4 credits",
+          "source": "quote"
+        }
+      ],
+      "before_submits": 0
+    }
+  ],
+  "browser_http": [
+    {
+      "command": "81fb2ec32def442cbb4f459a9751eba4",
+      "holder": "shape:uW40zU1RkaArhOsSPSWm7",
+      "model": "alibaba/qwen-image-3.0/text-to-image",
+      "browser_supplied_cap": false,
+      "status": 200,
+      "prompt_id": "ws:task1",
+      "error": null
+    }
+  ],
+  "browser_receipts": [
+    {
+      "sent": {
+        "command_id": "81fb2ec32def442cbb4f459a9751eba4",
+        "client_id": "b04a118e-fcfc-4560-b95f-513fcc0589cb",
+        "project": "7780be15",
+        "action": "generate_image",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:uW40zU1RkaArhOsSPSWm7"
+          ],
+          "model": "alibaba/qwen-image-3.0/text-to-image",
+          "task_id": "ws:task1",
+          "note": "call wait_generation with these ids"
+        }
+      },
+      "returned": {
+        "ok": true
+      },
+      "status": 200
+    }
+  ],
+  "dropped_receipts": [],
+  "events": [
+    {
+      "relay_action": "generate_image",
+      "command": "81fb2ec32def442cbb4f459a9751eba4"
+    },
+    "browser-submit-handler-entered",
+    "browser-provider-http-reply"
+  ],
+  "supplier_quotes": [
+    {
+      "model_id": "alibaba/qwen-image-3.0/text-to-image",
+      "input": {}
+    },
+    {
+      "model_id": "alibaba/qwen-image-3.0/text-to-image",
+      "input": {
+        "size": "1024*1024"
+      }
+    }
+  ],
+  "supplier_submits": [
+    [
+      "alibaba/qwen-image-3.0/text-to-image",
+      {
+        "size": "1024*1024",
+        "prompt": "Draw a navy square on a plain background"
+      }
+    ]
+  ]
+}

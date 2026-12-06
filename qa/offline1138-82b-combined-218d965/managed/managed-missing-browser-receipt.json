@@ -1,0 +1,119 @@
+{
+  "head": "218d965033bba321ce753c3409d9cbe2d51454ed",
+  "tree": "1d8de268bb32b4a8e0964f6e1f88fbdb130a888d",
+  "dist": "b71839828cf2ca18b1b480c53ac42d7f19a06246",
+  "mode": "missing-browser-receipt",
+  "cost_usd": 0,
+  "managed_start": "deterministic in-process fixture",
+  "mcp_outcome": {
+    "status": "unknown",
+    "generation_succeeded": null,
+    "kind": "timeout",
+    "possibly_billed": true,
+    "fallback_blocked": true,
+    "error": "the ComfyArt page did not finish 'generate_image' within 4s; it may still complete — check get_canvas before retrying"
+  },
+  "managed_usage": {
+    "run_id": "run-acp-f9651a0db58542ea",
+    "owner_id": "local",
+    "workspace_id": "local",
+    "kind": "paid_call",
+    "tool": "generate_image",
+    "amount_usd": null,
+    "tokens": 0,
+    "reason": "generate_image at step 1 (billing unknown)",
+    "artifact_ids": [],
+    "created_at": 1796525439.6709585,
+    "status": "unknown",
+    "call_id": "s0:mcp-image:synthetic-user-start:da65fde4e35543de366618b9de60efdc51d293a8ff345cfdfe0e67b7b5d01b20",
+    "id": 1
+  },
+  "same_call_replay": {
+    "status": "unknown",
+    "generation_succeeded": null,
+    "kind": "timeout",
+    "possibly_billed": true,
+    "fallback_blocked": true,
+    "error": "the ComfyArt page did not finish 'generate_image' within 4s; it may still complete — check get_canvas before retrying",
+    "replayed": true
+  },
+  "late_receipt": {
+    "status": 200,
+    "body": {
+      "ok": false,
+      "reason": "unknown or expired command"
+    }
+  },
+  "verified": true,
+  "offers": [
+    {
+      "lines": [
+        {
+          "text": "generate_image · Auto · Qwen Image 3.0（Auto picked it）",
+          "price": "4 credits",
+          "source": "quote"
+        }
+      ],
+      "before_submits": 0
+    }
+  ],
+  "browser_http": [
+    {
+      "command": "f775d5deb9db416ab414cc5541a77116",
+      "holder": "shape:nL-rzST8rYXHWhGv5IOSK",
+      "model": "alibaba/qwen-image-3.0/text-to-image",
+      "browser_supplied_cap": false,
+      "status": 200,
+      "prompt_id": "ws:task1",
+      "error": null
+    }
+  ],
+  "browser_receipts": [],
+  "dropped_receipts": [
+    {
+      "command_id": "f775d5deb9db416ab414cc5541a77116",
+      "client_id": "aab0fef5-7d96-4443-9aae-5237f5bbf9d7",
+      "project": "410f659b",
+      "action": "generate_image",
+      "ok": true,
+      "result": {
+        "ids": [
+          "shape:nL-rzST8rYXHWhGv5IOSK"
+        ],
+        "model": "alibaba/qwen-image-3.0/text-to-image",
+        "task_id": "ws:task1",
+        "note": "call wait_generation with these ids"
+      }
+    }
+  ],
+  "events": [
+    {
+      "relay_action": "generate_image",
+      "command": "f775d5deb9db416ab414cc5541a77116"
+    },
+    "browser-submit-handler-entered",
+    "browser-provider-http-reply",
+    "actual-browser-success-receipt-dropped"
+  ],
+  "supplier_quotes": [
+    {
+      "model_id": "alibaba/qwen-image-3.0/text-to-image",
+      "input": {}
+    },
+    {
+      "model_id": "alibaba/qwen-image-3.0/text-to-image",
+      "input": {
+        "size": "1024*1024"
+      }
+    }
+  ],
+  "supplier_submits": [
+    [
+      "alibaba/qwen-image-3.0/text-to-image",
+      {
+        "size": "1024*1024",
+        "prompt": "Draw a navy square on a plain background"
+      }
+    ]
+  ]
+}

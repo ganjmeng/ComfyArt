@@ -1,0 +1,3 @@
+{"image": "changed project before handoff", "receipt": [403, false], "submitted": false, "charged": false}
+{"wait": "only exact requested holder accepted", "wrong": [403, false], "correct": [200, true], "duplicate": [200, false]}
+{"animation": "protected without an image submission", "wrong": [403, false], "correct": [200, true]}

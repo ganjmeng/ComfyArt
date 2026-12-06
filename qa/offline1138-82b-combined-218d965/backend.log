@@ -1,0 +1,993 @@
+328 tests collected
+........................................................................ [ 21%]
+........................................................................ [ 43%]
+........................................................................ [ 65%]
+........................................................................ [ 87%]
+........................................                                 [100%]
+==================================== PASSES ====================================
+_____ test_managed_image_rechecks_approved_price_before_submit[increased] ______
+----------------------------- Captured stdout call -----------------------------
+{"mode": "increased", "approved_usd": 0.04, "route_kind": "approved_price_changed", "fresh_price_submit_counts": [0], "supplier_submits": 0, "done": [], "used": {}, "result": {"status": "price_changed", "kind": "approved_price_changed", "submitted": false, "generation_succeeded": false, "charged": false, "error": "The approved image price changed or is unavailable. Nothing was submitted or charged. Request a new quote."}, "status": "failed", "usage_usd": 0.0}
+_____ test_managed_image_rechecks_approved_price_before_submit[unchanged] ______
+----------------------------- Captured stdout call -----------------------------
+{"mode": "unchanged", "approved_usd": 0.04, "route_kind": null, "fresh_price_submit_counts": [0], "supplier_submits": 1, "done": ["Generate image"], "used": {"": 1}, "result": {"ids": ["shape:fixture-image"], "model": "alibaba/qwen-image-3.0/text-to-image", "submitted": true, "note": "call wait_generation with these ids", "model_choice": {"model": "alibaba/qwen-image-3.0/text-to-image", "auto": true, "category": "default", "reason": {"zh": "自动选择", "en": "Auto picked it"}, "note": "用了 alibaba/qwen-image-3.0/text-to-image，因为自动选择。/ Used alibaba/qwen-image-3.0/text-to-image because Auto picked it."}}, "status": "done", "usage_usd": 0.04}
+______ test_managed_image_rechecks_approved_price_before_submit[unpriced] ______
+----------------------------- Captured stdout call -----------------------------
+{"mode": "unpriced", "approved_usd": 0.04, "route_kind": "approved_price_changed", "fresh_price_submit_counts": [], "supplier_submits": 0, "done": [], "used": {}, "result": {"status": "price_changed", "kind": "approved_price_changed", "submitted": false, "generation_succeeded": false, "charged": false, "error": "The approved image price changed or is unavailable. Nothing was submitted or charged. Request a new quote."}, "status": "failed", "usage_usd": 0.0}
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+_______ test_managed_image_rechecks_approved_price_before_submit[forged] _______
+----------------------------- Captured stdout call -----------------------------
+{"mode": "forged", "approved_usd": 0.04, "route_kind": null, "fresh_price_submit_counts": [], "supplier_submits": 0, "done": [], "used": {}, "result": {"status": "failed", "kind": "approved_image_unsubmitted", "submitted": false, "generation_succeeded": false, "charged": false, "error": "This image request could not start. Nothing was submitted or charged."}, "status": "failed", "usage_usd": 0.0}
+___ test_managed_image_rechecks_approved_price_before_submit[early-success] ____
+----------------------------- Captured stdout call -----------------------------
+{"mode": "early-success", "approved_usd": 0.04, "route_kind": null, "fresh_price_submit_counts": [], "supplier_submits": 0, "done": [], "used": {}, "result": {"status": "failed", "kind": "approved_image_unsubmitted", "submitted": false, "generation_succeeded": false, "charged": false, "error": "This image request could not start. Nothing was submitted or charged."}, "status": "failed", "usage_usd": 0.0}
+_ test_managed_image_rechecks_approved_price_before_submit[stop-during-price] __
+----------------------------- Captured stdout call -----------------------------
+{"mode": "stop-during-price", "approved_usd": 0.04, "route_kind": null, "fresh_price_submit_counts": [], "supplier_submits": 0, "done": [], "used": {}, "result": {"status": "cancelled", "kind": "approved_image_cancelled", "cancelled": true, "submitted": false, "generation_succeeded": false, "charged": false, "error": "This image request stopped. Nothing was submitted or charged."}, "status": "failed", "usage_usd": 0.0}
+_ test_managed_image_rechecks_approved_price_before_submit[expire-during-price] _
+----------------------------- Captured stdout call -----------------------------
+{"mode": "expire-during-price", "approved_usd": 0.04, "route_kind": null, "fresh_price_submit_counts": [], "supplier_submits": 0, "done": [], "used": {}, "result": {"status": "cancelled", "kind": "approved_image_cancelled", "cancelled": true, "submitted": false, "generation_succeeded": false, "charged": false, "error": "This image request stopped. Nothing was submitted or charged."}, "status": "failed", "usage_usd": 0.0}
+_ test_managed_image_rechecks_approved_price_before_submit[stop-during-prepare] _
+----------------------------- Captured stdout call -----------------------------
+{"mode": "stop-during-prepare", "approved_usd": 0.04, "route_kind": null, "fresh_price_submit_counts": [], "supplier_submits": 0, "done": [], "used": {}, "result": {"status": "cancelled", "kind": "approved_image_cancelled", "cancelled": true, "submitted": false, "generation_succeeded": false, "charged": false, "error": "This image request stopped. Nothing was submitted or charged."}, "status": "failed", "usage_usd": 0.0}
+_ test_managed_image_rechecks_approved_price_before_submit[false-zero-after-handoff] _
+----------------------------- Captured stdout call -----------------------------
+{"mode": "false-zero-after-handoff", "approved_usd": 0.04, "route_kind": null, "fresh_price_submit_counts": [], "supplier_submits": 1, "done": ["Generate image"], "used": {}, "result": {"status": "unknown", "generation_succeeded": null, "kind": "timeout", "possibly_billed": true, "fallback_blocked": true, "error": "The browser receipt did not match the image submission."}, "status": "unknown", "usage_usd": null}
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed alibaba/qwen-image-3.0/text-to-image, kind timeout, cost unknown): The browser receipt did not match the image submission.
+_ test_managed_image_rechecks_approved_price_before_submit[lost-after-handoff] _
+----------------------------- Captured stdout call -----------------------------
+{"mode": "lost-after-handoff", "approved_usd": 0.04, "route_kind": null, "fresh_price_submit_counts": [], "supplier_submits": 1, "done": ["Generate image"], "used": {}, "result": {"status": "unknown", "generation_succeeded": null, "kind": "timeout", "possibly_billed": true, "fallback_blocked": true, "error": "The browser receipt did not match the image submission."}, "status": "unknown", "usage_usd": null}
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed alibaba/qwen-image-3.0/text-to-image, kind noTaskId, cost $0.04): WaveSpeed did not return a task id
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed alibaba/qwen-image-3.0/text-to-image, kind timeout, cost unknown): The browser receipt did not match the image submission.
+___ test_managed_image_rechecks_approved_price_before_submit[rejected-user] ____
+----------------------------- Captured stdout call -----------------------------
+{"mode": "rejected-user", "approved_usd": 0.04, "route_kind": null, "fresh_price_submit_counts": [0], "supplier_submits": 1, "done": ["Generate image"], "used": {"": 1}, "result": {"ids": ["shape:fixture-image"], "model": "alibaba/qwen-image-3.0/text-to-image", "submitted": true, "note": "call wait_generation with these ids", "model_choice": {"model": "alibaba/qwen-image-3.0/text-to-image", "auto": true, "category": "default", "reason": {"zh": "自动选择", "en": "Auto picked it"}, "note": "用了 alibaba/qwen-image-3.0/text-to-image，因为自动选择。/ Used alibaba/qwen-image-3.0/text-to-image because Auto picked it."}}, "status": "done", "usage_usd": 0.04}
+_ test_managed_image_rechecks_approved_price_before_submit[invalid-preparation] _
+----------------------------- Captured stdout call -----------------------------
+{"mode": "invalid-preparation", "approved_usd": 0.04, "route_kind": null, "fresh_price_submit_counts": [0], "supplier_submits": 0, "done": [], "used": {}, "result": {"status": "failed", "kind": "approved_image_unsubmitted", "submitted": false, "generation_succeeded": false, "charged": false, "error": "This image request could not start. Nothing was submitted or charged."}, "status": "failed", "usage_usd": 0.0}
+____ test_managed_image_rechecks_approved_price_before_submit[wrong-holder] ____
+----------------------------- Captured stdout call -----------------------------
+{"mode": "wrong-holder", "approved_usd": 0.04, "route_kind": null, "fresh_price_submit_counts": [0], "supplier_submits": 1, "done": ["Generate image"], "used": {}, "result": {"status": "unknown", "generation_succeeded": null, "kind": "timeout", "possibly_billed": true, "fallback_blocked": true, "error": "The browser receipt did not match the image submission."}, "status": "unknown", "usage_usd": null}
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed alibaba/qwen-image-3.0/text-to-image, kind timeout, cost unknown): The browser receipt did not match the image submission.
+_____ test_managed_image_rechecks_approved_price_before_submit[wrong-task] _____
+----------------------------- Captured stdout call -----------------------------
+{"mode": "wrong-task", "approved_usd": 0.04, "route_kind": null, "fresh_price_submit_counts": [0], "supplier_submits": 1, "done": ["Generate image"], "used": {}, "result": {"status": "unknown", "generation_succeeded": null, "kind": "timeout", "possibly_billed": true, "fallback_blocked": true, "error": "The browser receipt did not match the image submission."}, "status": "unknown", "usage_usd": null}
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed alibaba/qwen-image-3.0/text-to-image, kind timeout, cost unknown): The browser receipt did not match the image submission.
+____ test_managed_image_rechecks_approved_price_before_submit[wrong-origin] ____
+----------------------------- Captured stdout call -----------------------------
+{"mode": "wrong-origin", "approved_usd": 0.04, "route_kind": null, "fresh_price_submit_counts": [0], "supplier_submits": 1, "done": ["Generate image"], "used": {"": 1}, "result": {"ids": ["shape:fixture-image"], "model": "alibaba/qwen-image-3.0/text-to-image", "submitted": true, "note": "call wait_generation with these ids", "model_choice": {"model": "alibaba/qwen-image-3.0/text-to-image", "auto": true, "category": "default", "reason": {"zh": "自动选择", "en": "Auto picked it"}, "note": "用了 alibaba/qwen-image-3.0/text-to-image，因为自动选择。/ Used alibaba/qwen-image-3.0/text-to-image because Auto picked it."}}, "status": "done", "usage_usd": 0.04}
+_____ test_acp_submissions_require_live_turn_and_real_start[hermes-retry] ______
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed openai/gpt-image-2.6-flare/text-to-image, kind noTaskId, cost $0.03): WaveSpeed did not return a task id
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind timeout, cost unknown): The browser receipt did not match the image submission.
+____ test_acp_submissions_require_live_turn_and_real_start[hermes-ask_run] _____
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed openai/gpt-image-2.6-flare/text-to-image, kind noTaskId, cost $0.03): WaveSpeed did not return a task id
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind timeout, cost unknown): The browser receipt did not match the image submission.
+__ test_acp_submissions_require_live_turn_and_real_start[hermes-parallel_cap] __
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat bc06de66f37943d69530b76461060b9b: generate_image on plan item '' used 1 of 1, stopping
+__ test_acp_submissions_require_live_turn_and_real_start[hermes-stop_receipt] __
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed openai/gpt-image-2.6-flare/text-to-image, kind noTaskId, cost $0.03): WaveSpeed did not return a task id
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind timeout, cost unknown): The browser receipt did not match the image submission.
+_ test_acp_submissions_require_live_turn_and_real_start[deepseek-harness-retry] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed openai/gpt-image-2.6-flare/text-to-image, kind noTaskId, cost $0.03): WaveSpeed did not return a task id
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind timeout, cost unknown): The browser receipt did not match the image submission.
+_ test_acp_submissions_require_live_turn_and_real_start[deepseek-harness-ask_run] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed openai/gpt-image-2.6-flare/text-to-image, kind noTaskId, cost $0.03): WaveSpeed did not return a task id
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind timeout, cost unknown): The browser receipt did not match the image submission.
+_ test_acp_submissions_require_live_turn_and_real_start[deepseek-harness-parallel_cap] _
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat d543605dfc3c41cbaf5833070aecb021: generate_image on plan item '' used 1 of 1, stopping
+_ test_acp_submissions_require_live_turn_and_real_start[deepseek-harness-stop_receipt] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed openai/gpt-image-2.6-flare/text-to-image, kind noTaskId, cost $0.03): WaveSpeed did not return a task id
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind timeout, cost unknown): The browser receipt did not match the image submission.
+____ test_managed_turn_diagnostics_remove_the_current_header[hermes-raise] _____
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.api.bot_turns:bot_turns.py:620 [ComfyArt/bot] turn failed for chat 9329c320df4e45dc852167ad7a175ad4
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/tests/test_acp_mcp_paid_1155.py", line 338, in fail_with_diagnostic
+    raise ValueError(f"Mock transport diagnostic ({marker})")
+ValueError: Mock transport diagnostic ([redacted])
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/api/bot_turns.py", line 611, in _run_turn
+    result = await provider.send(turn, emit, state.handle)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/tests/test_acp_mcp_paid_1155.py", line 340, in fail_with_diagnostic
+    raise RuntimeError(diagnostic) from cause
+RuntimeError: Session startup failed ([redacted]); adapter detail retained.
+_ test_managed_turn_diagnostics_remove_the_current_header[deepseek-harness-raise] _
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.api.bot_turns:bot_turns.py:620 [ComfyArt/bot] turn failed for chat 5a5c1d9b11494aceb212899422917eeb
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/tests/test_acp_mcp_paid_1155.py", line 338, in fail_with_diagnostic
+    raise ValueError(f"Mock transport diagnostic ({marker})")
+ValueError: Mock transport diagnostic ([redacted])
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/api/bot_turns.py", line 611, in _run_turn
+    result = await provider.send(turn, emit, state.handle)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/tests/test_acp_mcp_paid_1155.py", line 340, in fail_with_diagnostic
+    raise RuntimeError(diagnostic) from cause
+RuntimeError: Session startup failed ([redacted]); adapter detail retained.
+________________ test_invalid_source_quote_returns_a_tool_error ________________
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.bot.local_llm:local_llm.py:3371 [ComfyArt/local-llm] plan quote failed
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/bot/local_llm.py", line 3342, in _dispatch_tools
+    validate_source_steps(raw_steps)
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/bot/plan_quote.py", line 494, in validate_source_steps
+    raise ValueError(f"Quote row {number}: source_step requires animate_image with no id and an earlier row number.")
+ValueError: Quote row 2: source_step requires animate_image with no id and an earlier row number.
+____ test_internal_approved_dependency_does_not_open_ordinary_paid_capacity ____
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat approved-dependency-internal: generate_image on plan item '' used 1 of 1, stopping
+_________ test_linked_refusal_does_not_show_backend_diagnostics[True] __________
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.bot.plan_quote:plan_quote.py:650 Linked quote route preflight failed at row 2
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/bot/plan_quote.py", line 647, in _preflight_linked_routes
+    model, payload = _route_step(step, router, position) or ("", {})
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/bot/plan_quote.py", line 638, in _route_step
+    return _route(router, step["tool"], step["arguments"], position)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/bot/plan_quote.py", line 588, in _route
+    return router(tool, args, position=position) if takes else router(tool, args)
+                                                               ^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/tests/test_plan_quote_source_step_1138.py", line 140, in router
+    raise ValueError("private backend marker")
+ValueError: private backend marker
+_____ test_notaskid_failure_is_not_resubmitted_and_ledger_has_one_failure ______
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): WaveSpeed did not return a task id
+___ test_interrupted_submit_is_possibly_billed_and_not_resubmitted[timeout] ____
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): submit interrupted (ConnectionTimeoutError)
+__ test_interrupted_submit_is_possibly_billed_and_not_resubmitted[disconnect] __
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): submit interrupted (ServerDisconnectedError)
+___________ test_retry_after_a_new_confirmation_submits_exactly_once ___________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): WaveSpeed did not return a task id
+_ test_single_image_retry_requires_an_explicit_start_for_a_new_quote[start-False] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): WaveSpeed did not return a task id
+_ test_single_image_retry_requires_an_explicit_start_for_a_new_quote[start-True] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): WaveSpeed did not return a task id
+_ test_single_image_retry_requires_an_explicit_start_for_a_new_quote[cancel-False] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): WaveSpeed did not return a task id
+_ test_single_image_retry_requires_an_explicit_start_for_a_new_quote[cancel-True] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): WaveSpeed did not return a task id
+____ test_real_start_records_the_ask_id_and_priced_units[model-quote-call] _____
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): WaveSpeed did not return a task id
+____________ test_real_start_records_the_ask_id_and_priced_units[] _____________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): WaveSpeed did not return a task id
+______ test_pre_submit_error_does_not_add_a_completed_step[failed-quote] _______
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.bot.local_llm:local_llm.py:3371 [ComfyArt/local-llm] plan quote failed
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/bot/local_llm.py", line 3365, in _dispatch_tools
+    quote = await self._quote_steps(steps, lang, **quote_options)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/tests/test_quote_resubmit_1144.py", line 469, in failed_quote
+    raise RuntimeError("offline quote failure")
+RuntimeError: offline quote failure
+___________ test_pricing_refusal_does_not_use_an_approved_image_unit ___________
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.agent_run:agent_loop.py:1344 [ComfyArt/agent] pricing generate_image failed
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/bot/agent_loop.py", line 1339, in paid_gate
+    p = await ctx.pricer(name, args)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1138-82b-integration/ComfyArt/tests/test_quote_resubmit_1144.py", line 669, in failed_price
+    raise TimeoutError("Pricing timed out before dispatch")
+TimeoutError: Pricing timed out before dispatch
+______ test_repeated_quote_refusals_stop_without_changing_unknown_billing ______
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): submit interrupted (ServerDisconnectedError)
+_ test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay[False] __
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind timeout, cost unknown): the ComfyArt page did not finish 'generate_image' within 0s; it may still complete — check get_canvas before retrying
+__ test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay[True] __
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind timeout, cost unknown): the ComfyArt tab of project relay-project closed before 'generate_image' finished
+_____ test_budget_increase_does_not_authorize_retry_after_unquoted_failure _____
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): submit interrupted (ServerDisconnectedError)
+_________ test_usage_preserves_the_billing_outcome[notask-failed-0.0] __________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): WaveSpeed did not return a task id
+______ test_usage_preserves_the_billing_outcome[disconnect-unknown-None] _______
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): submit interrupted (ServerDisconnectedError)
+_______ test_failed_frame_of_n_is_not_resent_and_attempts_stay_within_n ________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task <no id>, wavespeed generate_image, kind noTaskId, cost unknown): WaveSpeed did not return a task id
+_______ test_paid_guard_cap_has_room_for_exactly_the_voided_images_retry _______
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat void-cap: generate_image on plan item '' used 2 of 2, stopping
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat void-cap: generate_image on plan item '' used 2 of 2, stopping
+______________ test_paid_guard_keeps_a_failure_that_kept_a_charge ______________
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat void-kept: generate_image on plan item '' used 1 of 1, stopping
+__________ test_refunded_image_needs_a_new_start_to_retry[agent_loop] __________
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.bot.local_llm:local_llm.py:3767 [ComfyArt/local-llm] no distinct #133 fallback for openai/gpt-image-2.6-flare/text-to-image; not submitting it again
+__________ test_refunded_image_needs_a_new_start_to_retry[local_llm] ___________
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.bot.local_llm:local_llm.py:3767 [ComfyArt/local-llm] no distinct #133 fallback for openai/gpt-image-2.6-flare/text-to-image; not submitting it again
+______ test_a_charged_failure_counts_toward_the_cap_and_is_not_given_back ______
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat charged-failure: generate_image on plan item '' used 1 of 1, stopping
+_______________ test_size_lock_poll_accepts_the_downloaded_file ________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1584*396'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1584*396'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1584*396'}; showing an estimate
+_________ test_size_lock_poll_delivers_a_different_file_with_a_notice __________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1584*396'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1584*396'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1584*396'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:2963 P1 size check failed for charged task task1 (model=alibaba/qwen-image-3.0/text-to-image, requested={'width': 1584, 'height': 396}, provider={'width': 2048, 'height': 682}, mode=exact); delivered as returned: 出图尺寸低于预期（实际 2048×682），已按原图交付。 / Output is smaller than expected (2048×682). Delivered as generated.
+_________ test_size_lock_poll_delivers_unreadable_bytes_with_a_notice __________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1584*396'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1584*396'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1584*396'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:2963 P1 size check failed for charged task task1 (model=alibaba/qwen-image-3.0/text-to-image, requested={'width': 1584, 'height': 396}, provider=None, mode=exact); delivered as returned: 出图尺寸未能核对，已按原图交付。 / Output size could not be checked. Delivered as generated.
+___________________ test_text_to_image_submit_poll_download ____________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1024*768'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1024*768'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1024*768'}; showing an estimate
+_____________ test_legacy_image_submit_keeps_empty_schema_behavior _____________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+__________________ test_model_choice_is_honored_and_validated __________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/z-image/turbo {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/z-image/turbo {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/z-image/turbo {}; showing an estimate
+________________________ test_edit_uploads_local_input _________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/edit {'images': ['ref-1']}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/edit {'images': ['ref-1']}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/edit {'images': ['ref-1']}; showing an estimate
+___________________________ test_erase_converts_mask ___________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/image-eraser {'mask_image': 'mask-1'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/image-eraser {'mask_image': 'mask-1'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/image-eraser {'mask_image': 'mask-1'}; showing an estimate
+________________________ test_failed_task_reports_error ________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task task1, wavespeed alibaba/qwen-image-3.0/text-to-image, kind failed, cost unknown): WaveSpeed task failed: content flagged
+_________________________________ test_timeout _________________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:2837 #873: prediction task1 reached timeout=0s (feature=text_to_image) while unresolved; keep polling, no Flare; reconcile this id
+_________________________ test_401_on_submit_and_poll __________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task task1, wavespeed alibaba/qwen-image-3.0/text-to-image, kind invalidKey, cost unknown): WaveSpeed rejected the API key (401): check it in Settings > WaveSpeed API key
+_________________________ test_poll_is_throttled_to_2s _________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+__________________________ test_app_concurrency_limit __________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+_________________________ test_routes_run_and_history __________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+____________________ test_builtin_agent_one_sentence_image _____________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1024*1024'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1024*1024'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {'size': '1024*1024'}; showing an estimate
+__________________________ test_ocr_runs_on_wavespeed __________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/paddle-ocr {'output_format': 'json'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/paddle-ocr {'output_format': 'json'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/paddle-ocr {'output_format': 'json'}; showing an estimate
+_______________________ test_sam_segment_points_and_text _______________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/sam3-image {'output_format': 'png'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/sam3-image {'output_format': 'png'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/sam3-image {'output_format': 'png'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/sam3-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/sam3-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/sam3-image {}; showing an estimate
+_____________ test_split_layers_default_runs_without_confirmation ______________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for bytedance/seedream-v5.0-flash/layer-decomposition {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for bytedance/seedream-v5.0-flash/layer-decomposition {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for bytedance/seedream-v5.0-flash/layer-decomposition {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for bytedance/seedream-v5.0-flash/layer-decomposition {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for bytedance/seedream-v5.0-flash/layer-decomposition {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for bytedance/seedream-v5.0-flash/layer-decomposition {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for bytedance/seedream-v5.0-flash/layer-decomposition {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for bytedance/seedream-v5.0-flash/layer-decomposition {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for bytedance/seedream-v5.0-flash/layer-decomposition {}; showing an estimate
+__________________ test_jobs_over_50_cents_need_confirmation ___________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for bytedance/seedream-v5.0-pro/layer-decomposition {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for bytedance/seedream-v5.0-pro/layer-decomposition {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for bytedance/seedream-v5.0-pro/layer-decomposition {}; showing an estimate
+________________ test_confirmation_route_answers_409_with_price ________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for bytedance/seedream-v5.0-pro/layer-decomposition {}; showing an estimate
+_____________________ test_image_to_video_with_last_frame ______________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+________________________ test_reference_motion_lipsync _________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/reference-to-video {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/reference-to-video {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/reference-to-video {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/wan-2.2/animate {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/wan-2.2/animate {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/wan-2.2/animate {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/infinitetalk-fast {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/infinitetalk-fast {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/infinitetalk-fast {}; showing an estimate
+_______________________________ test_audio_tools _______________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for mirelo-ai/sfx-2.0/text-to-audio {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for mirelo-ai/sfx-2.0/text-to-audio {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for mirelo-ai/sfx-2.0/text-to-audio {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/qwen3-tts/text-to-speech {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/qwen3-tts/text-to-speech {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/qwen3-tts/text-to-speech {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/qwen3-tts/voice-clone {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/qwen3-tts/voice-clone {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/qwen3-tts/voice-clone {}; showing an estimate
+__________________ test_music_duration_clamped_to_model_range __________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 600}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 600}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 600}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 1}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 1}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 1}; showing an estimate
+___________________ test_expensive_music_reuses_confirmation ___________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for elevenlabs/music-v2 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for elevenlabs/music-v2 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for elevenlabs/music-v2 {}; showing an estimate
+_________________________ test_3d_single_and_multiview _________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/trellis-2/image-to-3d {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/trellis-2/image-to-3d {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/trellis-2/image-to-3d {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for tripo3d/h3.1/multiview-to-3d {'images': ['ref-1', 'ref-2']}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for tripo3d/h3.1/multiview-to-3d {'images': ['ref-1', 'ref-2']}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for tripo3d/h3.1/multiview-to-3d {'images': ['ref-1', 'ref-2']}; showing an estimate
+____________________________ test_transcribe_route _____________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/openai-whisper-turbo {'duration': 60}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/openai-whisper-turbo {'duration': 60}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/openai-whisper-turbo {'duration': 60}; showing an estimate
+_____________________ test_storyboard_confirms_total_price _____________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/text-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/image-to-video {'duration': 3}; showing an estimate
+______________________ test_mockup_surface_depth_and_mask ______________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/depth-anything-v3/image {'output_format': 'png'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/depth-anything-v3/image {'output_format': 'png'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/depth-anything-v3/image {'output_format': 'png'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/image-background-remover {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/image-background-remover {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/image-background-remover {}; showing an estimate
+____________________ test_mockup_surface_failure_propagates ____________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/depth-anything-v3/image {'output_format': 'png'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/depth-anything-v3/image {'output_format': 'png'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/depth-anything-v3/image {'output_format': 'png'}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/image-background-remover {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/image-background-remover {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/image-background-remover {}; showing an estimate
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task task1, wavespeed wavespeed-ai/depth-anything-v3/image, kind failed, cost unknown): WaveSpeed task failed: content flagged
+______________________________ test_caption_route ______________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/image-captioner {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/image-captioner {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/image-captioner {}; showing an estimate
+___________________ test_custom_workflow_submit_maps_fields ____________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for acme/my-edit {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for acme/my-edit {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for acme/my-edit {}; showing an estimate
+_________________ test_poll_timeout_then_success_single_submit _________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:2862 WaveSpeed poll for task1 hit a transient error (TimeoutError), retry #1
+_____________________ test_poll_5xx_backs_off_then_success _____________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:2862 WaveSpeed poll for task1 hit a transient error (HTTP 503), retry #1
+WARNING  comfyart.wavespeed:wavespeed.py:2862 WaveSpeed poll for task1 hit a transient error (HTTP 503), retry #2
+WARNING  comfyart.wavespeed:wavespeed.py:2862 WaveSpeed poll for task1 hit a transient error (HTTP 503), retry #3
+____________________________ test_backoff_is_capped ____________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:2862 WaveSpeed poll for t hit a transient error (x), retry #1
+WARNING  comfyart.wavespeed:wavespeed.py:2862 WaveSpeed poll for t hit a transient error (x), retry #2
+WARNING  comfyart.wavespeed:wavespeed.py:2862 WaveSpeed poll for t hit a transient error (x), retry #3
+WARNING  comfyart.wavespeed:wavespeed.py:2862 WaveSpeed poll for t hit a transient error (x), retry #4
+WARNING  comfyart.wavespeed:wavespeed.py:2862 WaveSpeed poll for t hit a transient error (x), retry #5
+WARNING  comfyart.wavespeed:wavespeed.py:2862 WaveSpeed poll for t hit a transient error (x), retry #6
+__________________________ test_poll_401_still_fails ___________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task task1, wavespeed alibaba/qwen-image-3.0/text-to-image, kind invalidKey, cost unknown): WaveSpeed rejected the API key (401): check it in Settings > WaveSpeed API key
+_____________ test_transient_errors_past_job_timeout_keep_polling ______________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:2862 WaveSpeed poll for task1 hit a transient error (HTTP 502), retry #1
+WARNING  comfyart.wavespeed:wavespeed.py:2830 #873: final status check for prediction task1 failed (_Transient)
+WARNING  comfyart.wavespeed:wavespeed.py:2837 #873: prediction task1 reached timeout=0s (feature=text_to_image) while unresolved; keep polling, no Flare; reconcile this id
+__________________ test_download_5xx_retries_without_resubmit __________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:2862 WaveSpeed poll for task1 hit a transient error (download HTTP 502), retry #1
+________________________ test_run_raw_survives_timeout _________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+___________________ test_history_route_survives_download_5xx ___________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:2862 WaveSpeed poll for task1 hit a transient error (download HTTP 502), retry #1
+_________ test_estimate_falls_back_to_catalog_price_marked_as_estimate _________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for elevenlabs/music-v2 {}; showing an estimate
+________________________ test_confirm_threshold_setting ________________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for elevenlabs/music-v2 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for elevenlabs/music-v2 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for elevenlabs/music-v2 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/qwen3-tts/text-to-speech {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/qwen3-tts/text-to-speech {}; showing an estimate
+_____________________ test_music_default_is_minimax_music3 _____________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+___________________ test_music_minimax_ignores_ace_settings ____________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+__________________ test_music_ace_step_maps_bpm_language_key ___________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 30}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 30}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 30}; showing an estimate
+_____ test_failed_task_kind[1407-insufficient_credits-insufficientCredit] ______
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task task1, wavespeed alibaba/qwen-image-3.0/text-to-image, kind insufficientCredit, cost unknown): WaveSpeed account balance is too low, nothing was charged; top up at https://wavespeed.ai/top-up
+_ test_failed_task_kind[1200-The content contains sensitive information.-moderation] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task task1, wavespeed alibaba/qwen-image-3.0/text-to-image, kind moderation, cost unknown): WaveSpeed task failed: The content contains sensitive information.
+_ test_failed_task_kind[1403-Task Execution Failed: raw upstream trace-failed] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task task1, wavespeed alibaba/qwen-image-3.0/text-to-image, kind failed, cost unknown): WaveSpeed task failed: Task Execution Failed: raw upstream trace
+____ test_submit_error_kind_reaches_route[402-402-nope-insufficientCredit] _____
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+_ test_submit_error_kind_reaches_route[400-1407-insufficient_credits-insufficientCredit] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+_ test_submit_error_kind_reaches_route[403-403-Insufficient balance-insufficientCredit] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+_ test_submit_error_kind_reaches_route[403-403-insufficient permissions-failed] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+_ test_submit_error_kind_reaches_route[400-1401-balance must be a number-failed] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+_ test_submit_error_kind_reaches_route[400-1401-credit field is invalid-failed] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+_ test_submit_error_kind_reaches_route[400-1200-The content contains sensitive information.-moderation] _
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+__ test_submit_error_kind_reaches_route[429-429-Too Many Requests-rateLimit] ___
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+____ test_submit_error_kind_reaches_route[401-401-Unauthorized-invalidKey] _____
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+___ test_submit_error_kind_reaches_route[500-5000-Internal Error xyz-failed] ___
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+____________________ test_170_image_task_failed_is_readable ____________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task task1, wavespeed alibaba/qwen-image-3.0/text-to-image, kind failed, cost unknown): WaveSpeed task failed: Internal Error xyz-7781
+__________________ test_170_audio_task_moderation_is_readable __________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for mirelo-ai/sfx-2.0/text-to-audio {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for mirelo-ai/sfx-2.0/text-to-audio {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for mirelo-ai/sfx-2.0/text-to-audio {'duration': 3}; showing an estimate
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task task1, wavespeed mirelo-ai/sfx-2.0/text-to-audio, kind moderation, cost unknown): WaveSpeed task failed: Internal Error xyz-7781
+_________________ test_170_3d_submit_server_error_is_readable __________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/trellis-2/image-to-3d {}; showing an estimate
+___________________ test_170_task_timeout_has_readable_kind ____________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for alibaba/qwen-image-3.0/text-to-image {}; showing an estimate
+WARNING  comfyart.gen_ledger:gen_ledger.py:109 #712: generation failed (task task1, wavespeed alibaba/qwen-image-3.0/text-to-image, kind timeout, cost $0.03): WaveSpeed task timed out, may have been charged about (quoted price) $0.03
+__________ test_music_yue2_maps_style_lyrics_seed_and_drops_duration ___________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+______________ test_custom_music_workflow_checks_and_maps_lyrics _______________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+_________ test_qa_music_ace_241_and_3_clamped_minimax_yue2_no_duration _________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 241}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 241}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 241}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/ace-step-1.5 {'duration': 3}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+________________ test_qa_music_without_custom_uses_default_path ________________
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for wavespeed-ai/yue2-3b/text-to-music {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1726 WaveSpeed price API 400 for minimax/music-3.0 {}; showing an estimate
+______________ test_s8_replay_local_llm_fifth_paid_submit_is_zero ______________
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat c-local: generate_image on plan item '' used 4 of 4, stopping
+_ test_s8_replay_claude_code_fifth_paid_submit_is_zero[zh-\u5df2\u751f\u6210 4 \u5f20\u4ecd\u672a\u5b8c\u6210\uff0c\u5df2\u505c\u6b62\uff0c\u672a\u7ee7\u7eed\u6263\u8d39\uff0c\u8bf7\u544a\u8bc9\u6211\u600e\u4e48\u8c03\u6574] _
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat 2e670d279efb4b5d839ab7ef10caaf8a: generate_image on plan item '' used 4 of 4, stopping
+_ test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.] _
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat 22d6394d11c04b68849dd7ab366e6032: generate_image on plan item '' used 4 of 4, stopping
+_______ test_chat_scoped_external_tool_cannot_submit_after_its_turn_ends _______
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat ebf7b64572cf4196b237d77e2010adb0: generate_image on plan item '' used 4 of 4, stopping
+____________________ test_stop_text_follows_ui_language_en _____________________
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat c-local: generate_image on plan item '' used 4 of 4, stopping
+______________________ test_count_argument_counts_images _______________________
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat c-local: generate_image on plan item '' used 3 of 4, stopping
+_________________________ test_user_asked_for_n_uses_n _________________________
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat c-local: generate_image on plan item '' used 6 of 6, stopping
+___________________________ test_smaller_n_is_exact ____________________________
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat c-local: generate_image on plan item '' used 1 of 1, stopping
+_______________________ test_no_guard_outside_a_bot_turn _______________________
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:494 [ComfyArt/paid-guard] chat __noturn__:anonymous: generate_image on plan item '' used 4 of 4, stopping
+=========================== short test summary info ============================
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[increased]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[unchanged]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[unpriced]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[forged]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[early-success]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[stop-during-price]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[expire-during-price]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[stop-during-prepare]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[false-zero-after-handoff]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[lost-after-handoff]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[rejected-user]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[invalid-preparation]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[wrong-holder]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[wrong-task]
+PASSED tests/test_mcp_image_price_1155.py::test_managed_image_rechecks_approved_price_before_submit[wrong-origin]
+PASSED tests/test_mcp_image_run_1155.py::test_locked_logo_quote_matches_the_browser_route[cold]
+PASSED tests/test_mcp_image_run_1155.py::test_locked_logo_quote_matches_the_browser_route[relay_drift]
+PASSED tests/test_mcp_image_run_1155.py::test_same_or_lower_price_does_not_authorize_a_replacement_model[0.09]
+PASSED tests/test_mcp_image_run_1155.py::test_same_or_lower_price_does_not_authorize_a_replacement_model[0.05]
+PASSED tests/test_mcp_image_run_1155.py::test_old_quote_without_routed_model_needs_start_but_keeps_recorded_receipts[False]
+PASSED tests/test_mcp_image_run_1155.py::test_old_quote_without_routed_model_needs_start_but_keeps_recorded_receipts[True]
+PASSED tests/test_mcp_image_run_1155.py::test_concurrent_request_sees_pending_and_resume_replays_without_another_charge
+PASSED tests/test_mcp_image_run_1155.py::test_cancel_expiry_and_stop_do_not_create_an_approval_or_usage_row[cancel]
+PASSED tests/test_mcp_image_run_1155.py::test_cancel_expiry_and_stop_do_not_create_an_approval_or_usage_row[expired]
+PASSED tests/test_mcp_image_run_1155.py::test_cancel_expiry_and_stop_do_not_create_an_approval_or_usage_row[stop]
+PASSED tests/test_mcp_image_run_1155.py::test_higher_price_and_unquoted_frame_do_not_consume_a_confirmed_line
+PASSED tests/test_mcp_image_run_1155.py::test_identical_quoted_rows_must_use_one_count
+PASSED tests/test_mcp_image_run_1155.py::test_late_receipt_settles_old_sqlite_run_not_the_new_chat_guard
+PASSED tests/test_mcp_image_run_1155.py::test_late_wait_receipts_settle_only_the_original_run[refund_twice]
+PASSED tests/test_mcp_image_run_1155.py::test_late_wait_receipts_settle_only_the_original_run[charge_kept]
+PASSED tests/test_mcp_image_run_1155.py::test_late_wait_receipts_settle_only_the_original_run[error]
+PASSED tests/test_mcp_image_run_1155.py::test_late_wait_receipts_settle_only_the_original_run[cancelled]
+PASSED tests/test_acp_mcp_paid_1155.py::test_acp_submissions_require_live_turn_and_real_start[hermes-retry]
+PASSED tests/test_acp_mcp_paid_1155.py::test_acp_submissions_require_live_turn_and_real_start[hermes-ask_run]
+PASSED tests/test_acp_mcp_paid_1155.py::test_acp_submissions_require_live_turn_and_real_start[hermes-ask_cancel]
+PASSED tests/test_acp_mcp_paid_1155.py::test_acp_submissions_require_live_turn_and_real_start[hermes-parallel_cap]
+PASSED tests/test_acp_mcp_paid_1155.py::test_acp_submissions_require_live_turn_and_real_start[hermes-stop_quote]
+PASSED tests/test_acp_mcp_paid_1155.py::test_acp_submissions_require_live_turn_and_real_start[hermes-stop_receipt]
+PASSED tests/test_acp_mcp_paid_1155.py::test_acp_submissions_require_live_turn_and_real_start[deepseek-harness-retry]
+PASSED tests/test_acp_mcp_paid_1155.py::test_acp_submissions_require_live_turn_and_real_start[deepseek-harness-ask_run]
+PASSED tests/test_acp_mcp_paid_1155.py::test_acp_submissions_require_live_turn_and_real_start[deepseek-harness-ask_cancel]
+PASSED tests/test_acp_mcp_paid_1155.py::test_acp_submissions_require_live_turn_and_real_start[deepseek-harness-parallel_cap]
+PASSED tests/test_acp_mcp_paid_1155.py::test_acp_submissions_require_live_turn_and_real_start[deepseek-harness-stop_quote]
+PASSED tests/test_acp_mcp_paid_1155.py::test_acp_submissions_require_live_turn_and_real_start[deepseek-harness-stop_receipt]
+PASSED tests/test_acp_mcp_paid_1155.py::test_managed_turn_diagnostics_remove_the_current_header[hermes-return]
+PASSED tests/test_acp_mcp_paid_1155.py::test_managed_turn_diagnostics_remove_the_current_header[hermes-raise]
+PASSED tests/test_acp_mcp_paid_1155.py::test_managed_turn_diagnostics_remove_the_current_header[deepseek-harness-return]
+PASSED tests/test_acp_mcp_paid_1155.py::test_managed_turn_diagnostics_remove_the_current_header[deepseek-harness-raise]
+PASSED tests/test_acp_mcp_paid_1155.py::test_managed_acp_events_do_not_publish_the_turn_header[hermes]
+PASSED tests/test_acp_mcp_paid_1155.py::test_managed_acp_events_do_not_publish_the_turn_header[deepseek-harness]
+PASSED tests/test_dependent_quote_dispatch_1138.py::test_dependent_quote_preflights_full_catalog_before_asking_or_pricing[text-only]
+PASSED tests/test_dependent_quote_dispatch_1138.py::test_dependent_quote_preflights_full_catalog_before_asking_or_pricing[extra-ref-en]
+PASSED tests/test_dependent_quote_dispatch_1138.py::test_dependent_quote_preflights_full_catalog_before_asking_or_pricing[extra-ref-zh]
+PASSED tests/test_dependent_quote_dispatch_1138.py::test_dependent_quote_dispatch_uses_only_its_placed_still_once[accepted]
+PASSED tests/test_dependent_quote_dispatch_1138.py::test_dependent_quote_dispatch_uses_only_its_placed_still_once[source-replaced]
+PASSED tests/test_dependent_quote_dispatch_1138.py::test_invalid_source_quote_returns_a_tool_error
+PASSED tests/test_mcp_animated_package_1138.py::test_explicit_package_binds_the_received_still_and_only_submits_each_row_once[False]
+PASSED tests/test_mcp_animated_package_1138.py::test_explicit_package_binds_the_received_still_and_only_submits_each_row_once[True]
+PASSED tests/test_mcp_animated_package_1138.py::test_internal_approved_dependency_does_not_open_ordinary_paid_capacity
+PASSED tests/test_mcp_animated_package_1138.py::test_wait_started_under_replaced_quote_does_not_bind_the_new_source
+PASSED tests/test_plan_quote_source_step_1138.py::test_source_identity_is_private_and_only_the_bound_shape_matches
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps0]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps1]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps2]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps3]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps4]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps5]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps6]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps7]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps8]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps9]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps10]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps11]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps12]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps13]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps14]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps15]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps16]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps17]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps18]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps19]
+PASSED tests/test_plan_quote_source_step_1138.py::test_bad_sources_and_ambiguous_rows_are_rejected_before_pricing[steps20]
+PASSED tests/test_plan_quote_source_step_1138.py::test_unpriced_or_rerouted_multiframe_source_cannot_open_a_partial_card
+PASSED tests/test_plan_quote_source_step_1138.py::test_linked_refusal_does_not_show_backend_diagnostics[False]
+PASSED tests/test_plan_quote_source_step_1138.py::test_linked_refusal_does_not_show_backend_diagnostics[True]
+PASSED tests/test_plan_quote_source_step_1138.py::test_linked_quote_does_not_accept_refusal_metadata_from_a_successful_route
+PASSED tests/test_plan_quote_source_step_1138.py::test_normal_quote_keeps_real_id_and_does_not_acquire_dependency_authority
+PASSED tests/test_animate_image_contract_1138.py::test_animation_quote_and_submit_preserve_approved_options
+PASSED tests/test_animate_image_contract_1138.py::test_unsupported_animation_options_block_quote_and_relay[extra0]
+PASSED tests/test_animate_image_contract_1138.py::test_unsupported_animation_options_block_quote_and_relay[extra1]
+PASSED tests/test_animate_image_contract_1138.py::test_unsupported_animation_options_block_quote_and_relay[extra2]
+PASSED tests/test_animate_image_contract_1138.py::test_unsupported_animation_options_block_quote_and_relay[extra3]
+PASSED tests/test_animate_image_contract_1138.py::test_animation_provider_blocks_drift_before_upload[model-animationModelChanged]
+PASSED tests/test_animate_image_contract_1138.py::test_animation_provider_blocks_drift_before_upload[options-animationOptionUnsupported]
+PASSED tests/test_animate_image_contract_1138.py::test_animation_provider_blocks_drift_before_upload[price-animationPriceChanged]
+PASSED tests/test_animate_image_contract_1138.py::test_legacy_animation_quote_has_three_second_loop
+PASSED tests/test_quote_resubmit_1144.py::test_notaskid_failure_is_not_resubmitted_and_ledger_has_one_failure
+PASSED tests/test_quote_resubmit_1144.py::test_interrupted_submit_is_possibly_billed_and_not_resubmitted[timeout]
+PASSED tests/test_quote_resubmit_1144.py::test_interrupted_submit_is_possibly_billed_and_not_resubmitted[disconnect]
+PASSED tests/test_quote_resubmit_1144.py::test_retry_after_a_new_confirmation_submits_exactly_once
+PASSED tests/test_quote_resubmit_1144.py::test_single_image_retry_requires_an_explicit_start_for_a_new_quote[start-False]
+PASSED tests/test_quote_resubmit_1144.py::test_single_image_retry_requires_an_explicit_start_for_a_new_quote[start-True]
+PASSED tests/test_quote_resubmit_1144.py::test_single_image_retry_requires_an_explicit_start_for_a_new_quote[cancel-False]
+PASSED tests/test_quote_resubmit_1144.py::test_single_image_retry_requires_an_explicit_start_for_a_new_quote[cancel-True]
+PASSED tests/test_quote_resubmit_1144.py::test_real_start_records_the_ask_id_and_priced_units[model-quote-call]
+PASSED tests/test_quote_resubmit_1144.py::test_real_start_records_the_ask_id_and_priced_units[]
+PASSED tests/test_quote_resubmit_1144.py::test_noninteractive_quote_result_does_not_create_an_approval
+PASSED tests/test_quote_resubmit_1144.py::test_strict_quote_scope_refusal_is_not_counted_as_completed[prior-message]
+PASSED tests/test_quote_resubmit_1144.py::test_strict_quote_scope_refusal_is_not_counted_as_completed[same-message]
+PASSED tests/test_quote_resubmit_1144.py::test_pre_submit_error_does_not_add_a_completed_step[unsupported-ratio]
+PASSED tests/test_quote_resubmit_1144.py::test_pre_submit_error_does_not_add_a_completed_step[pending-shot-plan]
+PASSED tests/test_quote_resubmit_1144.py::test_pre_submit_error_does_not_add_a_completed_step[failed-quote]
+PASSED tests/test_quote_resubmit_1144.py::test_unapproved_quote_remains_visible_without_a_completed_step[cancel-user_stop:quote_declined]
+PASSED tests/test_quote_resubmit_1144.py::test_unapproved_quote_remains_visible_without_a_completed_step[unattended-awaiting_confirm:not_approved]
+PASSED tests/test_quote_resubmit_1144.py::test_single_image_skip_does_not_create_a_second_completed_step
+PASSED tests/test_quote_resubmit_1144.py::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[1-1-start]
+PASSED tests/test_quote_resubmit_1144.py::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[1-1-cancel]
+PASSED tests/test_quote_resubmit_1144.py::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-1-start]
+PASSED tests/test_quote_resubmit_1144.py::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-1-cancel]
+PASSED tests/test_quote_resubmit_1144.py::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-2-start]
+PASSED tests/test_quote_resubmit_1144.py::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-2-cancel]
+PASSED tests/test_quote_resubmit_1144.py::test_implicit_quote_prior_stage_frames_are_not_quoted_again[none]
+PASSED tests/test_quote_resubmit_1144.py::test_implicit_quote_prior_stage_frames_are_not_quoted_again[current]
+PASSED tests/test_quote_resubmit_1144.py::test_implicit_quote_prior_stage_frames_are_not_quoted_again[legacy]
+PASSED tests/test_quote_resubmit_1144.py::test_pricing_refusal_does_not_use_an_approved_image_unit
+PASSED tests/test_quote_resubmit_1144.py::test_replaying_a_paid_call_reuses_its_result_after_the_quote_is_spent
+PASSED tests/test_quote_resubmit_1144.py::test_successful_row_cannot_spend_another_rows_approval
+PASSED tests/test_quote_resubmit_1144.py::test_restored_approval_keeps_rows_and_pending_frames[False]
+PASSED tests/test_quote_resubmit_1144.py::test_restored_approval_keeps_rows_and_pending_frames[True]
+PASSED tests/test_quote_resubmit_1144.py::test_legacy_remaining_total_does_not_authorize_a_new_call
+PASSED tests/test_quote_resubmit_1144.py::test_repeated_quote_refusals_stop_without_changing_unknown_billing
+PASSED tests/test_quote_resubmit_1144.py::test_browser_relay_timeout_remains_pending_and_cannot_repeat
+PASSED tests/test_quote_resubmit_1144.py::test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay[False]
+PASSED tests/test_quote_resubmit_1144.py::test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay[True]
+PASSED tests/test_quote_resubmit_1144.py::test_budget_increase_does_not_authorize_retry_after_unquoted_failure
+PASSED tests/test_quote_resubmit_1144.py::test_rejected_admission_does_not_raise_the_credit_ceiling
+PASSED tests/test_quote_resubmit_1144.py::test_stop_during_paid_admission_does_not_reserve_or_submit[pricing]
+PASSED tests/test_quote_resubmit_1144.py::test_stop_during_paid_admission_does_not_reserve_or_submit[over_quote]
+PASSED tests/test_quote_resubmit_1144.py::test_usage_preserves_the_billing_outcome[ok-done-0.04]
+PASSED tests/test_quote_resubmit_1144.py::test_usage_preserves_the_billing_outcome[notask-failed-0.0]
+PASSED tests/test_quote_resubmit_1144.py::test_usage_preserves_the_billing_outcome[disconnect-unknown-None]
+PASSED tests/test_quote_resubmit_1144.py::test_failed_frame_of_n_is_not_resent_and_attempts_stay_within_n
+PASSED tests/test_quote_resubmit_1144.py::test_successful_single_image_and_n_frame_flows_keep_the_prompt
+PASSED tests/test_quote_resubmit_1144.py::test_restored_quote_of_three_sends_nothing_more[False]
+PASSED tests/test_quote_resubmit_1144.py::test_restored_quote_of_three_sends_nothing_more[True]
+PASSED tests/test_requote_and_void_1027.py::test_expired_card_is_reissued_and_only_the_new_start_dispatches[agent_loop]
+PASSED tests/test_requote_and_void_1027.py::test_expired_card_is_reissued_and_only_the_new_start_dispatches[local_llm]
+PASSED tests/test_requote_and_void_1027.py::test_requote_is_bounded_and_ends_without_a_charge[agent_loop]
+PASSED tests/test_requote_and_void_1027.py::test_requote_is_bounded_and_ends_without_a_charge[local_llm]
+PASSED tests/test_requote_and_void_1027.py::test_a_cancel_on_the_new_card_submits_nothing[agent_loop]
+PASSED tests/test_requote_and_void_1027.py::test_a_cancel_on_the_new_card_submits_nothing[local_llm]
+PASSED tests/test_requote_and_void_1027.py::test_void_ids_only_for_refunded_or_explicitly_uncharged_or_declined
+PASSED tests/test_requote_and_void_1027.py::test_tracker_gives_the_unit_back_once_and_the_retry_fits_exactly_once
+PASSED tests/test_requote_and_void_1027.py::test_tracker_keeps_a_failure_that_kept_a_charge_and_a_silent_one
+PASSED tests/test_requote_and_void_1027.py::test_tracker_ledger_survives_a_checkpoint_round_trip
+PASSED tests/test_requote_and_void_1027.py::test_paid_guard_cap_has_room_for_exactly_the_voided_images_retry
+PASSED tests/test_requote_and_void_1027.py::test_paid_guard_keeps_a_failure_that_kept_a_charge
+PASSED tests/test_requote_and_void_1027.py::test_paid_void_releases_one_images_share_and_marks_the_metering_row_once
+PASSED tests/test_requote_and_void_1027.py::test_refunded_image_needs_a_new_start_to_retry[agent_loop]
+PASSED tests/test_requote_and_void_1027.py::test_refunded_image_needs_a_new_start_to_retry[local_llm]
+PASSED tests/test_requote_and_void_1027.py::test_requote_prices_only_the_steps_not_yet_submitted[agent_loop]
+PASSED tests/test_requote_and_void_1027.py::test_requote_prices_only_the_steps_not_yet_submitted[local_llm]
+PASSED tests/test_requote_and_void_1027.py::test_charged_reads_the_explicit_flag_before_the_status
+PASSED tests/test_requote_and_void_1027.py::test_a_charged_failure_counts_toward_the_cap_and_is_not_given_back
+PASSED tests/test_requote_and_void_1027.py::test_fallback_model_switch_gets_a_new_card_and_submits_only_after_start[start-models0]
+PASSED tests/test_requote_and_void_1027.py::test_fallback_model_switch_gets_a_new_card_and_submits_only_after_start[cancel-models1]
+PASSED tests/test_requote_and_void_1027.py::test_fallback_model_switch_gets_a_new_card_and_submits_only_after_start[expired-models2]
+PASSED tests/test_requote_and_void_1027.py::test_approved_quote_plan_releases_exactly_the_quoted_calls[agent_loop]
+PASSED tests/test_requote_and_void_1027.py::test_approved_quote_plan_releases_exactly_the_quoted_calls[local_llm]
+PASSED tests/test_requote_and_void_1027.py::test_staged_task_quotes_and_releases_one_segment_at_a_time[agent_loop]
+PASSED tests/test_requote_and_void_1027.py::test_staged_task_quotes_and_releases_one_segment_at_a_time[local_llm]
+PASSED tests/test_wavespeed.py::test_size_lock_poll_accepts_the_downloaded_file
+PASSED tests/test_wavespeed.py::test_size_lock_poll_delivers_a_different_file_with_a_notice
+PASSED tests/test_wavespeed.py::test_size_lock_poll_delivers_unreadable_bytes_with_a_notice
+PASSED tests/test_wavespeed.py::test_text_to_image_submit_poll_download
+PASSED tests/test_wavespeed.py::test_approved_image_model_refuses_other_provider_routes_before_submit[extra0]
+PASSED tests/test_wavespeed.py::test_approved_image_model_refuses_other_provider_routes_before_submit[extra1]
+PASSED tests/test_wavespeed.py::test_approved_image_model_refuses_other_provider_routes_before_submit[extra2]
+PASSED tests/test_wavespeed.py::test_approved_image_model_refuses_other_provider_routes_before_submit[extra3]
+PASSED tests/test_wavespeed.py::test_approved_image_model_removed_from_catalog_is_not_submitted
+PASSED tests/test_wavespeed.py::test_approved_image_model_without_request_properties_is_not_submitted[missing-schema]
+PASSED tests/test_wavespeed.py::test_approved_image_model_without_request_properties_is_not_submitted[empty-properties]
+PASSED tests/test_wavespeed.py::test_approved_image_model_with_empty_mapped_payload_is_not_submitted
+PASSED tests/test_wavespeed.py::test_approved_image_model_accepts_valid_promptless_schema
+PASSED tests/test_wavespeed.py::test_legacy_image_submit_keeps_empty_schema_behavior
+PASSED tests/test_wavespeed.py::test_model_choice_is_honored_and_validated
+PASSED tests/test_wavespeed.py::test_edit_uploads_local_input
+PASSED tests/test_wavespeed.py::test_erase_converts_mask
+PASSED tests/test_wavespeed.py::test_failed_task_reports_error
+PASSED tests/test_wavespeed.py::test_timeout
+PASSED tests/test_wavespeed.py::test_401_on_submit_and_poll
+PASSED tests/test_wavespeed.py::test_poll_is_throttled_to_2s
+PASSED tests/test_wavespeed.py::test_missing_key
+PASSED tests/test_wavespeed.py::test_app_concurrency_limit
+PASSED tests/test_wavespeed.py::test_list_models_curated_only
+PASSED tests/test_wavespeed.py::test_routes_run_and_history
+PASSED tests/test_wavespeed.py::test_builtin_agent_one_sentence_image
+PASSED tests/test_wavespeed.py::test_ocr_runs_on_wavespeed
+PASSED tests/test_wavespeed.py::test_sam_segment_points_and_text
+PASSED tests/test_wavespeed.py::test_split_layers_default_runs_without_confirmation
+PASSED tests/test_wavespeed.py::test_jobs_over_50_cents_need_confirmation
+PASSED tests/test_wavespeed.py::test_confirmation_route_answers_409_with_price
+PASSED tests/test_wavespeed.py::test_text_to_video_default_and_mapping
+PASSED tests/test_wavespeed.py::test_video_duration_snaps_to_enum_and_model_validated
+PASSED tests/test_wavespeed.py::test_image_to_video_with_last_frame
+PASSED tests/test_wavespeed.py::test_reference_motion_lipsync
+PASSED tests/test_wavespeed.py::test_video_tools
+PASSED tests/test_wavespeed.py::test_audio_tools
+PASSED tests/test_wavespeed.py::test_music_duration_clamped_to_model_range
+PASSED tests/test_wavespeed.py::test_expensive_music_reuses_confirmation
+PASSED tests/test_wavespeed.py::test_3d_single_and_multiview
+PASSED tests/test_wavespeed.py::test_transcribe_route
+PASSED tests/test_wavespeed.py::test_storyboard_chains_last_frame_and_concats
+PASSED tests/test_wavespeed.py::test_storyboard_confirms_total_price
+PASSED tests/test_wavespeed.py::test_mockup_surface_depth_and_mask
+PASSED tests/test_wavespeed.py::test_mockup_surface_failure_propagates
+PASSED tests/test_wavespeed.py::test_last_frame_and_concat_with_ffmpeg
+PASSED tests/test_wavespeed.py::test_caption_route
+PASSED tests/test_wavespeed.py::test_llm_complete_uses_openai_compatible_endpoint
+PASSED tests/test_wavespeed.py::test_picker_short_label_and_subtitle
+PASSED tests/test_wavespeed.py::test_grouped_models_never_uses_local_name
+PASSED tests/test_wavespeed.py::test_custom_workflow_check
+PASSED tests/test_wavespeed.py::test_custom_workflow_submit_maps_fields
+PASSED tests/test_wavespeed.py::test_custom_workflow_check_route_and_tool
+PASSED tests/test_wavespeed.py::test_poll_timeout_then_success_single_submit
+PASSED tests/test_wavespeed.py::test_poll_5xx_backs_off_then_success
+PASSED tests/test_wavespeed.py::test_backoff_is_capped
+PASSED tests/test_wavespeed.py::test_poll_401_still_fails
+PASSED tests/test_wavespeed.py::test_transient_errors_past_job_timeout_keep_polling
+PASSED tests/test_wavespeed.py::test_download_5xx_retries_without_resubmit
+PASSED tests/test_wavespeed.py::test_run_raw_survives_timeout
+PASSED tests/test_wavespeed.py::test_history_route_survives_download_5xx
+PASSED tests/test_wavespeed.py::test_estimate_uses_documented_price_endpoint_and_caches
+PASSED tests/test_wavespeed.py::test_estimate_falls_back_to_catalog_price_marked_as_estimate
+PASSED tests/test_wavespeed.py::test_storyboard_estimate_is_the_total
+PASSED tests/test_wavespeed.py::test_confirm_threshold_setting
+PASSED tests/test_wavespeed.py::test_music_default_is_minimax_music3
+PASSED tests/test_wavespeed.py::test_music_minimax_ignores_ace_settings
+PASSED tests/test_wavespeed.py::test_music_ace_step_maps_bpm_language_key
+PASSED tests/test_wavespeed.py::test_ace_music_fields_use_schema_fields_when_present
+PASSED tests/test_wavespeed.py::test_quote_uses_rounded_duration_on_every_path
+PASSED tests/test_wavespeed.py::test_failed_task_kind[1407-insufficient_credits-insufficientCredit]
+PASSED tests/test_wavespeed.py::test_failed_task_kind[1200-The content contains sensitive information.-moderation]
+PASSED tests/test_wavespeed.py::test_failed_task_kind[1403-Task Execution Failed: raw upstream trace-failed]
+PASSED tests/test_wavespeed.py::test_submit_error_kind_reaches_route[402-402-nope-insufficientCredit]
+PASSED tests/test_wavespeed.py::test_submit_error_kind_reaches_route[400-1407-insufficient_credits-insufficientCredit]
+PASSED tests/test_wavespeed.py::test_submit_error_kind_reaches_route[403-403-Insufficient balance-insufficientCredit]
+PASSED tests/test_wavespeed.py::test_submit_error_kind_reaches_route[403-403-insufficient permissions-failed]
+PASSED tests/test_wavespeed.py::test_submit_error_kind_reaches_route[400-1401-balance must be a number-failed]
+PASSED tests/test_wavespeed.py::test_submit_error_kind_reaches_route[400-1401-credit field is invalid-failed]
+PASSED tests/test_wavespeed.py::test_submit_error_kind_reaches_route[400-1200-The content contains sensitive information.-moderation]
+PASSED tests/test_wavespeed.py::test_submit_error_kind_reaches_route[429-429-Too Many Requests-rateLimit]
+PASSED tests/test_wavespeed.py::test_submit_error_kind_reaches_route[401-401-Unauthorized-invalidKey]
+PASSED tests/test_wavespeed.py::test_submit_error_kind_reaches_route[500-5000-Internal Error xyz-failed]
+PASSED tests/test_wavespeed.py::test_error_kind_1407_is_insufficient_credit
+PASSED tests/test_wavespeed.py::test_170_image_task_failed_is_readable
+PASSED tests/test_wavespeed.py::test_170_video_insufficient_balance_on_submit
+PASSED tests/test_wavespeed.py::test_170_audio_task_moderation_is_readable
+PASSED tests/test_wavespeed.py::test_170_3d_submit_server_error_is_readable
+PASSED tests/test_wavespeed.py::test_170_task_timeout_has_readable_kind
+PASSED tests/test_wavespeed.py::test_insufficient_permissions_is_not_balance
+PASSED tests/test_wavespeed.py::test_music_yue2_maps_style_lyrics_seed_and_drops_duration
+PASSED tests/test_wavespeed.py::test_music_duration_range_comes_from_the_schema
+PASSED tests/test_wavespeed.py::test_custom_music_workflow_checks_and_maps_lyrics
+PASSED tests/test_wavespeed.py::test_qa_music_ace_241_and_3_clamped_minimax_yue2_no_duration
+PASSED tests/test_wavespeed.py::test_qa_music_without_custom_uses_default_path
+PASSED tests/test_mcp.py::test_mcp_is_off_by_default
+PASSED tests/test_mcp.py::test_original_agent_tools_are_kept
+PASSED tests/test_mcp.py::test_tools_list_matches_the_core_list
+PASSED tests/test_mcp.py::test_canvas_tool_is_relayed_to_the_project_page
+PASSED tests/test_mcp.py::test_paid_source_receipt_requires_the_dispatched_page
+PASSED tests/test_mcp.py::test_only_requested_approved_holder_can_refund_a_paid_unit[current-turn]
+PASSED tests/test_mcp.py::test_only_requested_approved_holder_can_refund_a_paid_unit[older-turn]
+PASSED tests/test_mcp.py::test_external_mcp_cannot_inject_dependent_approval
+PASSED tests/test_mcp.py::test_view_canvas_png_becomes_an_image_block
+PASSED tests/test_mcp.py::test_list_models_is_served_by_the_backend
+PASSED tests/test_mcp.py::test_page_errors_come_back_as_tool_errors
+PASSED tests/test_mcp.py::test_no_open_page_fails_at_once
+PASSED tests/test_mcp.py::test_without_a_project_several_open_projects_are_ambiguous
+PASSED tests/test_mcp.py::test_slow_page_times_out_without_claiming_it_is_closed
+PASSED tests/test_mcp.py::test_missing_page_returns_a_prerequisite_error_without_a_send
+PASSED tests/test_mcp.py::test_generation_asks_first_when_the_chat_runs_in_ask_mode
+PASSED tests/test_plan_quote_235.py::test_usd_matches_the_frontend_formatter
+PASSED tests/test_plan_quote_235.py::test_wording_zh_and_en_and_buttons
+PASSED tests/test_plan_quote_235.py::test_threshold_boundary_and_zero_and_under
+PASSED tests/test_plan_quote_235.py::test_unknown_price_uses_the_dearest_model_and_marks_approx
+PASSED tests/test_plan_quote_235.py::test_fully_unpriced_step_still_asks_without_a_fake_zero
+PASSED tests/test_plan_quote_235.py::test_an_estimate_line_prefixes_the_total
+PASSED tests/test_plan_quote_235.py::test_fallback_is_not_priced_and_count_is_multiplied
+PASSED tests/test_plan_quote_235.py::test_one_paid_step_is_not_a_plan_quote
+PASSED tests/test_plan_quote_235.py::test_cancel_says_the_exact_sentence_and_charges_nothing
+PASSED tests/test_plan_quote_235.py::test_start_runs_the_quoted_calls_and_skips_a_second_ask
+PASSED tests/test_plan_quote_235.py::test_under_threshold_does_not_ask_and_hides_prices
+PASSED tests/test_plan_quote_235.py::test_one_paid_call_is_unchanged
+PASSED tests/test_plan_quote_235.py::test_a_plan_without_quote_plan_still_runs_each_step
+PASSED tests/test_plan_quote_235.py::test_after_start_an_unquoted_paid_call_is_refused
+PASSED tests/test_plan_quote_235.py::test_cancel_sentence_marks_the_step_cancelled
+PASSED tests/test_plan_quote_235.py::test_prompt_stays_off_the_external_guide_and_on_the_builtin_agent
+PASSED tests/test_plan_quote_235.py::test_card_reuses_the_confirm_component_and_skips_the_second_dialog
+PASSED tests/test_paid_gen_guard.py::test_s8_replay_local_llm_fifth_paid_submit_is_zero
+PASSED tests/test_paid_gen_guard.py::test_s8_replay_claude_code_fifth_paid_submit_is_zero[zh-\u5df2\u751f\u6210 4 \u5f20\u4ecd\u672a\u5b8c\u6210\uff0c\u5df2\u505c\u6b62\uff0c\u672a\u7ee7\u7eed\u6263\u8d39\uff0c\u8bf7\u544a\u8bc9\u6211\u600e\u4e48\u8c03\u6574]
+PASSED tests/test_paid_gen_guard.py::test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.]
+PASSED tests/test_paid_gen_guard.py::test_chat_scoped_external_tool_cannot_submit_after_its_turn_ends
+PASSED tests/test_paid_gen_guard.py::test_stop_text_follows_ui_language_en
+PASSED tests/test_paid_gen_guard.py::test_count_argument_counts_images
+PASSED tests/test_paid_gen_guard.py::test_user_asked_for_n_uses_n
+PASSED tests/test_paid_gen_guard.py::test_smaller_n_is_exact
+PASSED tests/test_paid_gen_guard.py::test_decline_locks_plan_item_no_second_submit
+PASSED tests/test_paid_gen_guard.py::test_decline_on_one_plan_item_does_not_block_another
+PASSED tests/test_paid_gen_guard.py::test_each_plan_item_gets_its_own_four
+PASSED tests/test_paid_gen_guard.py::test_declined_runs_do_not_count
+PASSED tests/test_paid_gen_guard.py::test_no_guard_outside_a_bot_turn
+PASSED tests/test_paid_gen_guard.py::test_charged_reads_cancel_and_errors
+PASSED tests/test_paid_gen_guard.py::test_known_unsubmitted_paid_call_does_not_count_as_completed[False]
+PASSED tests/test_paid_gen_guard.py::test_known_unsubmitted_paid_call_does_not_count_as_completed[True]
+PASSED tests/test_paid_gen_guard.py::test_declined_copy_is_user_facing_not_internal
+PASSED tests/test_paid_gen_guard.py::test_requested_count
+PASSED tests/test_paid_gen_guard.py::test_paid_tools_match_wavespeed_tool_features
+PASSED tests/test_paid_gen_guard.py::test_generation_without_reference_is_blocked_before_submit
+PASSED tests/test_paid_gen_guard.py::test_blocked_calls_do_not_count_toward_cap
+PASSED tests/test_paid_gen_guard.py::test_base_or_attached_image_line_counts_as_reference
+PASSED tests/test_paid_gen_guard.py::test_no_block_without_product_reference
+PASSED tests/test_paid_gen_guard.py::test_edit_tools_are_not_ref_blocked
+PASSED tests/test_paid_gen_guard.py::test_product_skill_tells_the_agent_to_pass_refs
+PASSED tests/test_paid_gen_guard.py::test_list_models_tool_name_matches_feature[animate_image-image_to_video]
+PASSED tests/test_paid_gen_guard.py::test_list_models_tool_name_matches_feature[generate_image-text_to_image]
+PASSED tests/test_paid_gen_guard.py::test_list_models_tool_name_matches_feature[edit_image-image_edit]
+PASSED tests/test_paid_gen_guard.py::test_list_models_unknown_type_lists_valid_names
+328 passed in 39.77s

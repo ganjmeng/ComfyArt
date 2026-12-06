@@ -1,0 +1,1 @@
+14 JSON, log, XML and frozen note files scanned. No provider credential-shaped values or synthetic transport token found. Tests started with an empty inherited environment and loopback-only network. No provider environment file was loaded. Report local links resolve.

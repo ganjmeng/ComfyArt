@@ -1,0 +1,104 @@
+{
+  "head": "218d965033bba321ce753c3409d9cbe2d51454ed",
+  "tree": "1d8de268bb32b4a8e0964f6e1f88fbdb130a888d",
+  "dist": "b71839828cf2ca18b1b480c53ac42d7f19a06246",
+  "mode": "price-increased",
+  "cost_usd": 0,
+  "managed_start": "deterministic in-process fixture",
+  "mcp_outcome": {
+    "status": "price_changed",
+    "kind": "approved_price_changed",
+    "submitted": false,
+    "generation_succeeded": false,
+    "charged": false,
+    "error": "The approved image price changed or is unavailable. Nothing was submitted or charged. Request a new quote."
+  },
+  "managed_usage": {
+    "run_id": "run-acp-73d8e0ea080b48d9",
+    "owner_id": "local",
+    "workspace_id": "local",
+    "kind": "paid_call",
+    "tool": "generate_image",
+    "amount_usd": 0.0,
+    "tokens": 0,
+    "reason": "generate_image at step 1 (failed, not charged)",
+    "artifact_ids": [],
+    "created_at": 1796525430.3457594,
+    "status": "failed",
+    "call_id": "s0:mcp-image:synthetic-user-start:da65fde4e35543de366618b9de60efdc51d293a8ff345cfdfe0e67b7b5d01b20",
+    "id": 1
+  },
+  "verified": true,
+  "offers": [
+    {
+      "lines": [
+        {
+          "text": "generate_image · Auto · Qwen Image 3.0（Auto picked it）",
+          "price": "4 credits",
+          "source": "quote"
+        }
+      ],
+      "before_submits": 0
+    }
+  ],
+  "browser_http": [
+    {
+      "command": "b64b4fad99054cf69555e8de52d03352",
+      "holder": "shape:6F__szZ75rzF_D9ufy7A2",
+      "model": "alibaba/qwen-image-3.0/text-to-image",
+      "browser_supplied_cap": false,
+      "status": 409,
+      "prompt_id": null,
+      "error": {
+        "message": "The approved image price changed or is unavailable. Nothing was submitted.",
+        "kind": "approved_price_changed",
+        "charged_usd": 0.0
+      }
+    }
+  ],
+  "browser_receipts": [
+    {
+      "sent": {
+        "command_id": "b64b4fad99054cf69555e8de52d03352",
+        "client_id": "3eb9793f-2383-4e9c-929d-de1def8b189a",
+        "project": "fa381715",
+        "action": "generate_image",
+        "ok": true,
+        "result": {
+          "status": "price_changed",
+          "kind": "approved_price_changed",
+          "submitted": false,
+          "generation_succeeded": false,
+          "charged": false,
+          "error": "The approved image price changed or is unavailable. Nothing was submitted or charged. Request a new quote."
+        }
+      },
+      "returned": {
+        "ok": true
+      },
+      "status": 200
+    }
+  ],
+  "dropped_receipts": [],
+  "events": [
+    {
+      "relay_action": "generate_image",
+      "command": "b64b4fad99054cf69555e8de52d03352"
+    },
+    "browser-submit-handler-entered",
+    "browser-provider-http-reply"
+  ],
+  "supplier_quotes": [
+    {
+      "model_id": "alibaba/qwen-image-3.0/text-to-image",
+      "input": {}
+    },
+    {
+      "model_id": "alibaba/qwen-image-3.0/text-to-image",
+      "input": {
+        "size": "1024*1024"
+      }
+    }
+  ],
+  "supplier_submits": []
+}

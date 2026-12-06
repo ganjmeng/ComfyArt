@@ -1,0 +1,127 @@
+{
+  "revision": "218d965033bba321ce753c3409d9cbe2d51454ed",
+  "tree": "1d8de268bb32b4a8e0964f6e1f88fbdb130a888d",
+  "source_tree": "d89e4c0a7df1e1a76a08cc3101c55f26ae57ab6d",
+  "dist_tree": "b71839828cf2ca18b1b480c53ac42d7f19a06246",
+  "upstream_live_submits": 0,
+  "upstream_live_spend_usd": 0,
+  "suite": {
+    "cases": 6,
+    "passed": 6,
+    "seconds": 36.05,
+    "junit": "poster-4s/browser.xml"
+  },
+  "same_selection_6s": {
+    "cases": 1,
+    "passed": 1,
+    "seconds": 8.29,
+    "junit": "poster-6s/browser.xml"
+  },
+  "poster": [
+    {
+      "seconds": 4,
+      "evidence": "poster-4s/full-wire.json",
+      "canvas_screenshot": "poster-4s/full-canvas.png",
+      "quote_cards": 1,
+      "mock_generator_posts": 2,
+      "source_step": 1,
+      "primary_user_count": 1,
+      "actual_browser_video": {
+        "seconds": 4,
+        "width": 48,
+        "height": 64,
+        "muted": true,
+        "loop": true,
+        "bounds": {
+          "x": 933.1085815429688,
+          "y": 175.20143127441406,
+          "width": 442.82623291015625,
+          "height": 590.4244384765625,
+          "top": 175.20143127441406,
+          "right": 1375.934814453125,
+          "bottom": 765.6258697509766,
+          "left": 933.1085815429688
+        }
+      },
+      "frame_sha256": "fc4b5e84a9d378c9c8e8c12285a3bbe11a4b67107c13cb4c3a1a831a896da67a"
+    },
+    {
+      "seconds": 6,
+      "evidence": "poster-6s/full-wire.json",
+      "canvas_screenshot": "poster-6s/full-canvas.png",
+      "quote_cards": 1,
+      "mock_generator_posts": 2,
+      "source_step": 1,
+      "primary_user_count": 1,
+      "actual_browser_video": {
+        "seconds": 6,
+        "width": 48,
+        "height": 64,
+        "muted": true,
+        "loop": true,
+        "bounds": {
+          "x": 933.1085815429688,
+          "y": 175.20143127441406,
+          "width": 442.82623291015625,
+          "height": 590.4244384765625,
+          "top": 175.20143127441406,
+          "right": 1375.934814453125,
+          "bottom": 765.6258697509766,
+          "left": 933.1085815429688
+        }
+      },
+      "frame_sha256": "fc4b5e84a9d378c9c8e8c12285a3bbe11a4b67107c13cb4c3a1a831a896da67a"
+    }
+  ],
+  "managed": [
+    {
+      "case": "same-price",
+      "verified": true,
+      "evidence": "managed/managed-same-price.json",
+      "screenshot": "managed/managed-same-price.png",
+      "supplier_submits": 1,
+      "browser_http_status": 200,
+      "application_usage_status": "done",
+      "application_usage_usd": 0.04
+    },
+    {
+      "case": "price-increased",
+      "verified": true,
+      "evidence": "managed/managed-price-increased.json",
+      "screenshot": "managed/managed-price-increased.png",
+      "supplier_submits": 0,
+      "browser_http_status": 409,
+      "application_usage_status": "failed",
+      "application_usage_usd": 0.0
+    },
+    {
+      "case": "stop-during-reprice",
+      "verified": true,
+      "evidence": "managed/managed-stop-during-reprice.json",
+      "screenshot": "managed/managed-stop-during-reprice.png",
+      "supplier_submits": 0,
+      "browser_http_status": 409,
+      "application_usage_status": "failed",
+      "application_usage_usd": 0.0
+    },
+    {
+      "case": "missing-browser-receipt",
+      "verified": true,
+      "evidence": "managed/managed-missing-browser-receipt.json",
+      "screenshot": "managed/managed-missing-browser-receipt.png",
+      "supplier_submits": 1,
+      "browser_http_status": 200,
+      "application_usage_status": "unknown",
+      "application_usage_usd": null
+    }
+  ],
+  "reference_refusal": {
+    "evidence": "reference/reference-wire.json",
+    "screenshot": "reference/reference-refusal.png",
+    "visible_reasons": 1,
+    "quote_cards": 0,
+    "provider_prices": 0,
+    "provider_submits": 0,
+    "continue_http_status": 409
+  }
+}
