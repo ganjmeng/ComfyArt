@@ -1,0 +1,158 @@
+{
+  "tested_commit": "b5b75e16f886608787b0fa8ba32eb78bf224f185",
+  "dist_tree": "143131059e869dd01577b7c86a2020e7967c7124",
+  "chromium": [
+    {
+      "scenario": "price-refusal",
+      "approved_display_price": "4 credits",
+      "http": 409,
+      "receipt_kind": "approved_price_changed",
+      "submission_committed": false,
+      "provider_stub_submissions": 0,
+      "approved_holder_receipt_matches": false,
+      "task_receipt_matches": false,
+      "browser_supplied_a_price_cap": false,
+      "simulated_agent_usage_usd": 0.0,
+      "external_supplier_spend_usd": 0,
+      "screenshot": "price-refusal.png",
+      "screenshot_px": [
+        879,
+        779
+      ],
+      "screenshot_sha256": "7542badcbf36a47d0e311eb119a0d5f4931c7cf13e68a08b2bb638733d938cf9"
+    },
+    {
+      "scenario": "same-price",
+      "approved_display_price": "4 credits",
+      "http": 200,
+      "receipt_kind": null,
+      "submission_committed": true,
+      "provider_stub_submissions": 1,
+      "approved_holder_receipt_matches": true,
+      "task_receipt_matches": true,
+      "browser_supplied_a_price_cap": false,
+      "simulated_agent_usage_usd": 0.04,
+      "external_supplier_spend_usd": 0,
+      "screenshot": "same-price.png",
+      "screenshot_px": [
+        879,
+        779
+      ],
+      "screenshot_sha256": "a7df6e2382704b95cd3bdc00f4e1d28640b5dce04ca8903fcdb8d767257fbeb5"
+    }
+  ],
+  "http": [
+    {
+      "mode": "increased",
+      "approved_usd": 0.04,
+      "route_kind": "approved_price_changed",
+      "supplier_submits": 0,
+      "status": "failed",
+      "usage_usd": 0.0
+    },
+    {
+      "mode": "unchanged",
+      "approved_usd": 0.04,
+      "route_kind": null,
+      "supplier_submits": 1,
+      "status": "done",
+      "usage_usd": 0.04
+    },
+    {
+      "mode": "unpriced",
+      "approved_usd": 0.04,
+      "route_kind": "approved_price_changed",
+      "supplier_submits": 0,
+      "status": "failed",
+      "usage_usd": 0.0
+    },
+    {
+      "mode": "forged",
+      "approved_usd": 0.04,
+      "route_kind": null,
+      "supplier_submits": 0,
+      "status": "failed",
+      "usage_usd": 0.0
+    },
+    {
+      "mode": "early-success",
+      "approved_usd": 0.04,
+      "route_kind": null,
+      "supplier_submits": 0,
+      "status": "failed",
+      "usage_usd": 0.0
+    },
+    {
+      "mode": "stop-during-price",
+      "approved_usd": 0.04,
+      "route_kind": null,
+      "supplier_submits": 0,
+      "status": "failed",
+      "usage_usd": 0.0
+    },
+    {
+      "mode": "expire-during-price",
+      "approved_usd": 0.04,
+      "route_kind": null,
+      "supplier_submits": 0,
+      "status": "failed",
+      "usage_usd": 0.0
+    },
+    {
+      "mode": "stop-during-prepare",
+      "approved_usd": 0.04,
+      "route_kind": null,
+      "supplier_submits": 0,
+      "status": "failed",
+      "usage_usd": 0.0
+    },
+    {
+      "mode": "false-zero-after-handoff",
+      "approved_usd": 0.04,
+      "route_kind": null,
+      "supplier_submits": 1,
+      "status": "unknown",
+      "usage_usd": null
+    },
+    {
+      "mode": "lost-after-handoff",
+      "approved_usd": 0.04,
+      "route_kind": null,
+      "supplier_submits": 1,
+      "status": "unknown",
+      "usage_usd": null
+    },
+    {
+      "mode": "rejected-user",
+      "approved_usd": 0.04,
+      "route_kind": null,
+      "supplier_submits": 1,
+      "status": "done",
+      "usage_usd": 0.04
+    },
+    {
+      "mode": "invalid-preparation",
+      "approved_usd": 0.04,
+      "route_kind": null,
+      "supplier_submits": 0,
+      "status": "failed",
+      "usage_usd": 0.0
+    },
+    {
+      "mode": "wrong-holder",
+      "approved_usd": 0.04,
+      "route_kind": null,
+      "supplier_submits": 1,
+      "status": "unknown",
+      "usage_usd": null
+    },
+    {
+      "mode": "wrong-task",
+      "approved_usd": 0.04,
+      "route_kind": null,
+      "supplier_submits": 1,
+      "status": "unknown",
+      "usage_usd": null
+    }
+  ]
+}
