@@ -418,6 +418,20 @@ OUTPUTS: dict[str, dict] = {
         "names": ("cover-design-director", "封面设计", "Cover Design Director",
                   "YouTube 缩略图", "YouTube Thumbnail"),
     },
+    # #1101 (#911 #27): plaza default path. Two 0-cost ask_user cards, then one
+    # confirmed studio try-on still (default 3:4, or the user-specified ratio).
+    "studio-model": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "enforce_default_ratio": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "uploaded garment shape id (ref_modes content)",
+        "names": ("studio-model", "电商高端工作室模特着装摄影", "Studio Model Apparel Photography"),
+    },
     # #979: five templates, five plans (collection entry).
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
@@ -874,10 +888,13 @@ USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["studio-model"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
-_EXPLICIT_RATIO_994 = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)(?![\d.])")
+# A period ends a sentence before whitespace or end of text, not inside a number.
+_RATIO_NUMBER_END = r"(?!\d|\.(?=\S))"
+_EXPLICIT_RATIO_994 = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)" + _RATIO_NUMBER_END)
 
 
 def requested_ratio_994(user_text: object) -> str | None:
@@ -911,7 +928,7 @@ def ratio_refusal_994(ratio: str) -> dict:
 
 
 _RATIO_WORDS = {"横版": "16:9", "竖版": "9:16", "方图": "1:1", "正方形": "1:1"}
-_RATIO_RE = re.compile(r"(?<![\d.])(\d{1,2})\s*[:：]\s*(\d{1,2})(?![\d.])")
+_RATIO_RE = re.compile(r"(?<![\d.])(\d{1,2})\s*[:：]\s*(\d{1,2})" + _RATIO_NUMBER_END)
 # Text the app adds to the user turn (skill start hint, output lock); never the user's own words.
 _INJECTED_RE = re.compile(r"Use the ComfyArt skill [\s\S]*?then follow those instructions\.|Output lock:[^\n]*")
 # #978 HOLD: the selected template prompt is also app-added text, not the user's words. Size/ratio parsing
@@ -1278,17 +1295,17 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         return fill_unpinned_fallback(args, raw)
     sid = named or resolve(current_skill)
     if not sid:
-        # #911 / #912: studio-model and ai-model are not in OUTPUTS (no
-        # declared canvas). Still pass skill= on generate_image so the call
-        # is attributable. Only in that skill's session, only when skill is
-        # omitted, and only when the call did not name an explicit model.
-        # Do not invent a size, do not use a generic skill_pin hook, and
-        # do not fill when the call already names a model.
+        # #911 / #912: ai-model is not in OUTPUTS (no declared canvas).
+        # Still pass skill= on generate_image so the call is attributable.
+        # Only in that skill's session, only when skill is omitted, and only
+        # when the call did not name an explicit model. Do not invent a size,
+        # do not use a generic skill_pin hook, and do not fill when the call
+        # already names a model. #1101 moved studio-model into OUTPUTS.
         from ..api.auto_models import named_or_none
         cur_raw = str(current_skill or "").strip()
         cur = cur_raw.casefold()
         if (
-            cur in {"studio-model", "ai-model"}
+            cur in {"ai-model"}
             and not raw
             and not named_or_none(args.get("model"))
             and not named_or_none(args.get("edit_model"))
@@ -1350,13 +1367,26 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         if args.get(RATIO_REFUSAL_994):
             return args
     scoped_plan = _scope_agent_plan_ratio(sid, plan)
+    default_ratio = row.get("ratio") if scoped_plan and row.get("enforce_default_ratio") else None
+    user_pixels = None
+    if default_ratio:
+        if user_text is not None:
+            from ..api.skill_size import explicit_user_pixels
+            user_pixels = explicit_user_pixels(user_text)
+        elif (not args.get("ratio") and not (args.get("width") and args.get("height"))
+              and _round_is_single(sid, confirmed_images)):
+            args["ratio"] = default_ratio
     keep_model_ratio = False
     picked = None
-    if scoped_plan and user_text is not None:
+    if scoped_plan and user_text is not None and not user_pixels:
         # Direction words are not a pick. Without a scope word, a ratio the model
         # passed from this row's table is kept and only the pixels are filled.
         # A missing or out-of-table model ratio falls back to the named user ratio.
         named, enforce, frame_only = agent_plan_named_ratio(sid, user_text)
+        if (default_ratio and not named and _round_is_single(sid, confirmed_images)
+                and not _EXPLICIT_RATIO_994.search(own_user_text(user_text))):
+            # An explicit but unsupported number still leaves sizing to the existing plan.
+            args["ratio"] = default_ratio
         asked = str(args.get("ratio") or "").strip()
         # Only a card label or a scope word replaces the model's ratio.
         # A number in the text does not, except one image this round for a
@@ -1373,10 +1403,10 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             keep_model_ratio = True
         elif named:
             picked = named
-    elif scoped_plan:
+    elif scoped_plan and user_text is None:
         marker = str(args.get(USER_RATIO_KEY) or "")
         picked = marker if marker in _agent_plan_pixels(sid) else None
-    elif sid in USER_RATIOS:
+    elif not scoped_plan and sid in USER_RATIOS:
         # #905: user_text is given only where the user's own message is known (the chat loop); it sets
         # or clears the marker. Without it (the relay), only a marker matching the table is kept.
         if user_text is not None:
@@ -1419,7 +1449,10 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         args[REF_RATIO_KEY] = picked
     else:
         picked = None
-    if not picked:
+    if user_pixels:
+        args["width"], args["height"] = user_pixels
+        args.pop("ratio", None)
+    elif not picked:
         # #982: a call's own canvas; #979: a preset plan's stage size; otherwise the
         # row's flat default.
         agent = _agent_plan_row(sid, plan)
@@ -1445,7 +1478,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             except (TypeError, ValueError):
                 aw = ah = 0
             ar = str(args.get("ratio") or "").strip()
-            if aw == pw and ah == ph and ar in ("", pr):
+            if not default_ratio and aw == pw and ah == ph and ar in ("", pr):
                 args.pop("width", None)
                 args.pop("height", None)
                 if ar == pr:
@@ -1681,6 +1714,8 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, frame_only: boo
         )
     elif picked:
         override = f" The user named ratio {picked}, so use ratio={picked} on every image."
+    elif row.get("enforce_default_ratio"):
+        override = f" Default to {row['ratio']} for a single image unless the user specifies a ratio or pixel size."
     return (
         "Output lock: no template selected. Plan the images from the skill brief and the user's answers; "
         "the number of images and each image's ratio follow that plan. "

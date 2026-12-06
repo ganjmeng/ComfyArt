@@ -30,10 +30,10 @@ BOT_SEND = ROOT / "api/bot_send.py"
 PORTRAIT_SHOTS_708_CONST_SHA256 = "97edb7c18215e4a283b86633908872f3b3c4146d9bb748d71c0d3510798cfc8b"
 CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485261625c0627fe"
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
-OTHER_SKILL_ENTRIES_SHA256 = "2ad60841e1fad345056a950d214a5c50677beea4d4cc12d3a7ac195621f84541"
+OTHER_SKILL_ENTRIES_SHA256 = "2bf511605e179f6555e988b0248b27df617a131c25629875e2c0e83ad40aedb4"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
 # #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, #1081 commerce-strategist, #1084 lifestyle-scene, #1086 promo-ecommerce, #1127 logo-animation, #1129 restaurant-website, #1137 interior-architectural-visualization, #1131 crayon-sketch, and #1123 premium-website are excluded below.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "e46112835225f9c692a02543d16687af43dcc1c0ded3ab9fc18970d010bd8ce0"
+UNCHANGED_SKILL_ENTRIES_SHA256 = "32f4c74a49f0e55d9a2cc56640ce4eb7664453558aa6236a3f70892a4516f6e9"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -126,7 +126,7 @@ def test_rule6_and_708_detached_from_clothing_swap_only():
     # Other skill entries stay byte-identical to the branch base.
     # before-after is rewritten by #905/#908 (Rule 2 wording + typography/camera);
     # locked in tests/test_before_after_905.py and tests/test_ref_orientation_905.py.
-    assert _entries_sha256(SKILLS, [sid for sid in OTHER_SKILL_IDS if sid != "before-after"]) == OTHER_SKILL_ENTRIES_SHA256
+    assert _entries_sha256(SKILLS, [sid for sid in OTHER_SKILL_IDS if sid not in {"before-after", "studio-model"}]) == OTHER_SKILL_ENTRIES_SHA256
 
 
 def test_card_skeleton_is_one_live_upper_body_question():
@@ -644,7 +644,7 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, #1081 commerce-strategist, #1084 lifestyle-scene, #1086 promo-ecommerce, #1127 logo-animation: plaza + instructions tuned separately.
                 "restaurant-website", "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "promo-ecommerce", "logo-animation", "interior-architectural-visualization", "crayon-sketch", "cover-design-director",
                 # #1123: premium-website plaza prompt and output contract are tuned on this branch.
-                "premium-website"}
+                "premium-website", "studio-model"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
 
