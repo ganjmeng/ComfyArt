@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  GATE_SOURCE: f49eb071802525cae718bf2beb5c39a518a5282f
+  GATE_SOURCE: 5c1552afaaed910171957c255cc7322f53a6867d
 
 jobs:
   gate:
@@ -48,7 +48,7 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright
         run: |
           test "$(git rev-parse HEAD)" = "$GATE_SOURCE"
-          test "$(git rev-parse HEAD^{tree})" = fa524acb848388bd590f7fd77644694e2fb1065e
+          test "$(git rev-parse HEAD^{tree})" = 59ab1981d0c1fd8d658a5176aeacd1ce6a965f42
           test "$(git rev-parse HEAD:dist)" = b71839828cf2ca18b1b480c53ac42d7f19a06246
           mkdir -p "$RUNNER_TEMP/qa" "$RUNNER_TEMP/gate-home" "$RUNNER_TEMP/gate-evidence"
           git worktree add --detach "$RUNNER_TEMP/qa/ComfyArt" "$GATE_SOURCE"
@@ -75,15 +75,15 @@ jobs:
             HOME="$RUNNER_TEMP/gate-home" LANG=C.UTF-8 PATH="$PATH" GATE=1 \
             GATE_MAIN="$PWD" GATE_WT="$RUNNER_TEMP/qa/ComfyArt" \
             GATE_PY="$(command -v python)" PLAYWRIGHT_BROWSERS_PATH="$PLAYWRIGHT_BROWSERS_PATH" \
-            bash "$RUNNER_TEMP/qa/ComfyArt/scripts/gate.sh" hosted1138baseline --require-node \
+            bash "$RUNNER_TEMP/qa/ComfyArt/scripts/gate.sh" hosted1138ratio --require-node \
             2>&1 | tee "$RUNNER_TEMP/gate-evidence/stdout.log"
       - name: Upload gate evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hosted1138baseline-gate-evidence
+          name: hosted1138ratio-gate-evidence
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/gate-evidence/
-            /tmp/gate_hosted1138baseline_*/
+            /tmp/gate_hosted1138ratio_*/
             ${{ runner.temp }}/qa/ComfyArt/docs/qa/707-local-canvas/*-placed.png
