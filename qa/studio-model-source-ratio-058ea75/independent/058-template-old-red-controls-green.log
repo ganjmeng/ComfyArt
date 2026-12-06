@@ -1,0 +1,6 @@
+2 tests collected
+specified-template first visible card plan_quote model and refs priced [('openai/gpt-image-2.6-sunburst/edit', ['ref-1'])]
+specified-template actual local provider POST ('openai/gpt-image-2.6-sunburst/edit', {'images': ['https://cdn.test/up1.png'], 'aspect_ratio': '3:4', 'resolution': '2k', 'prompt': 'Simple studio lookbook sample'})
+.pasted-template-note declined before pricing and relay [{'type': 'tool_result', 'name': 'quote_plan', 'text': '[tool error] Attach one primary reference image to the current message before requesting a quote.', 'status': 'error', 'id': 't0', 'duration_ms': 2}] [] []
+.
+2 passed in 1.07s

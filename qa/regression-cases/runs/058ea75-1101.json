@@ -1,0 +1,14 @@
+{
+  "issue": 1101,
+  "pull_request": 1107,
+  "source": "058ea75b9a257d9400c0ae01cb7bb0fae6d988fa",
+  "tree": "26025644dfe89dacf24aa018c03b07c238c3221b",
+  "dist": "7e250aee11c22de1a89c2b23c5acb395b2fafcf3",
+  "previous_run": "c1da734-1101.json",
+  "report": "../../studio-model-source-ratio-058ea75/REPORT.md",
+  "scenarios": ["default-portrait", "requested-wide-terminal-period", "preset-trusted", "preset-injected-text", "continue-original-square-and-upload"],
+  "chromium_replays": 2,
+  "real_provider_calls": 0,
+  "wide_scope_log": "../../studio-model-source-ratio-058ea75/independent/final-studio-verified.log",
+  "known_wide_scope_failures": 15
+}

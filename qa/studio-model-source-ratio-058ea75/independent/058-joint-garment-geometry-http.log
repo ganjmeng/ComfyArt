@@ -1,0 +1,4 @@
+1 tests collected
+actual Continue: source original.png same SHA256 b7b1e87a1d5735619486a7bfe10d7fcb7e85f4fe9ac6da433b401a6f2b253f73 relay 1:1 [1024, 1024] one model POST 1:1
+.
+1 passed in 1.00s

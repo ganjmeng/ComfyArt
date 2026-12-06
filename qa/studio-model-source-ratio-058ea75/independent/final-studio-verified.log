@@ -1,0 +1,142 @@
+........................................................................ [  5%]
+........................................................................ [ 10%]
+........................................................................ [ 16%]
+........................................................................ [ 21%]
+........................................................................ [ 27%]
+..F..................................................................... [ 32%]
+.............................................F......................F... [ 38%]
+...................F......................F........................F.... [ 43%]
+....................F........................F........................F. [ 49%]
+........................................................................ [ 54%]
+........................................................................ [ 60%]
+.......................................F..................F............. [ 65%]
+...F.......................F......................F..................... [ 70%]
+.F...................................................................... [ 76%]
+........................................................................ [ 81%]
+........................................................................ [ 87%]
+........................................................................ [ 92%]
+........................................................................ [ 98%]
+........................                                                 [100%]
+=================================== FAILURES ===================================
+___________ test_u2_named_frame_keeps_each_frame_ratio[studio-model] ___________
+tests/test_agent_plan_ratio_scope.py:116: in test_u2_named_frame_keeps_each_frame_ratio
+    assert (portrait["width"], portrait["height"], portrait["ratio"]) == (1638, 2048, "4:5")
+E   AssertionError: assert (2048, 1152, '16:9') == (1638, 2048, '4:5')
+E
+E     At index 0 diff: 2048 != 1638
+E     Use -v to get more diff
+_ test_scope_word_on_a_noun_keeps_the_frame_bound_ratio[\u628a\u6240\u6709\u4ea7\u54c1\u653e\u5728\u4e00\u8d77\uff0c\u9996\u5c4f 16:9-studio-model] _
+tests/test_agent_plan_ratio_scope.py:158: in test_scope_word_on_a_noun_keeps_the_frame_bound_ratio
+    assert (out["width"], out["height"], out["ratio"]) == AGENT_PLAN_RATIO_PIXELS["1:1"] + ("1:1",)
+E   AssertionError: assert (2048, 1152, '16:9') == (2048, 2048, '1:1')
+E
+E     At index 1 diff: 1152 != 2048
+E     Use -v to get more diff
+_ test_scope_word_on_a_noun_keeps_the_frame_bound_ratio[show all my products, hero 16:9-studio-model] _
+tests/test_agent_plan_ratio_scope.py:158: in test_scope_word_on_a_noun_keeps_the_frame_bound_ratio
+    assert (out["width"], out["height"], out["ratio"]) == AGENT_PLAN_RATIO_PIXELS["1:1"] + ("1:1",)
+E   AssertionError: assert (2048, 1152, '16:9') == (2048, 2048, '1:1')
+E
+E     At index 1 diff: 1152 != 2048
+E     Use -v to get more diff
+_ test_scope_word_on_a_noun_keeps_the_frame_bound_ratio[\u5168\u90e8\u4ea7\u54c1\u90fd\u8981\u51fa\u73b0\uff0c\u7b2c\u4e00\u5f20 16:9-studio-model] _
+tests/test_agent_plan_ratio_scope.py:158: in test_scope_word_on_a_noun_keeps_the_frame_bound_ratio
+    assert (out["width"], out["height"], out["ratio"]) == AGENT_PLAN_RATIO_PIXELS["1:1"] + ("1:1",)
+E   AssertionError: assert (2048, 1152, '16:9') == (2048, 2048, '1:1')
+E
+E     At index 1 diff: 1152 != 2048
+E     Use -v to get more diff
+_ test_scope_word_on_a_noun_keeps_the_frame_bound_ratio[Put all of the user's main products together, hero 16:9-studio-model] _
+tests/test_agent_plan_ratio_scope.py:158: in test_scope_word_on_a_noun_keeps_the_frame_bound_ratio
+    assert (out["width"], out["height"], out["ratio"]) == AGENT_PLAN_RATIO_PIXELS["1:1"] + ("1:1",)
+E   AssertionError: assert (2048, 1152, '16:9') == (2048, 2048, '1:1')
+E
+E     At index 1 diff: 1152 != 2048
+E     Use -v to get more diff
+______ test_first_frame_binding_keeps_the_model_ratio[text0-studio-model] ______
+tests/test_agent_plan_ratio_scope.py:176: in test_first_frame_binding_keeps_the_model_ratio
+    assert (out["width"], out["height"], out["ratio"]) == (
+E   AssertionError: assert (2048, 1366, '3:2') == (2048, 2048, '1:1')
+E
+E     At index 1 diff: 1366 != 2048
+E     Use -v to get more diff
+_ test_first_frame_binding_keeps_the_model_ratio[\u7b2c\u4e00\u5e27\u7528 3:2-studio-model] _
+tests/test_agent_plan_ratio_scope.py:176: in test_first_frame_binding_keeps_the_model_ratio
+    assert (out["width"], out["height"], out["ratio"]) == (
+E   AssertionError: assert (2048, 1366, '3:2') == (2048, 2048, '1:1')
+E
+E     At index 1 diff: 1366 != 2048
+E     Use -v to get more diff
+_ test_first_frame_binding_keeps_the_model_ratio[\u9996\u5e27\u7528 3:2-studio-model] _
+tests/test_agent_plan_ratio_scope.py:176: in test_first_frame_binding_keeps_the_model_ratio
+    assert (out["width"], out["height"], out["ratio"]) == (
+E   AssertionError: assert (2048, 1366, '3:2') == (2048, 2048, '1:1')
+E
+E     At index 1 diff: 1366 != 2048
+E     Use -v to get more diff
+_ test_first_frame_binding_keeps_the_model_ratio[\u9996\u56fe 3:2-studio-model] _
+tests/test_agent_plan_ratio_scope.py:176: in test_first_frame_binding_keeps_the_model_ratio
+    assert (out["width"], out["height"], out["ratio"]) == (
+E   AssertionError: assert (2048, 1366, '3:2') == (2048, 2048, '1:1')
+E
+E     At index 1 diff: 1366 != 2048
+E     Use -v to get more diff
+___________ test_u4_multi_round_keeps_the_model_ratio[studio-model] ____________
+tests/test_agent_plan_ratio_scope.py:365: in test_u4_multi_round_keeps_the_model_ratio
+    assert (out["width"], out["height"], out["ratio"]) == _frame_pixels(sid, "4:5") + ("4:5",)
+E   AssertionError: assert (2048, 1152, '16:9') == (1638, 2048, '4:5')
+E
+E     At index 0 diff: 2048 != 1638
+E     Use -v to get more diff
+_ test_u4_ratio_only_in_brief_or_template_is_not_forced[[ComfyArt locked brief]\n\u8fd9\u5957\u9875\u9762\u91cc\u6709\u4e00\u5c4f 16:9\u3002\n[/ComfyArt locked brief]-studio-model] _
+tests/test_agent_plan_ratio_scope.py:425: in test_u4_ratio_only_in_brief_or_template_is_not_forced
+    assert (out["width"], out["height"], out["ratio"]) == _frame_pixels(sid, "4:5") + ("4:5",)
+E   AssertionError: assert (1536, 2048, '3:4') == (1638, 2048, '4:5')
+E
+E     At index 0 diff: 1536 != 1638
+E     Use -v to get more diff
+_ test_u4_ratio_only_in_brief_or_template_is_not_forced[[ComfyArt selected template]\nuse 16:9 for the hero\n[/ComfyArt selected template]-studio-model] _
+tests/test_agent_plan_ratio_scope.py:425: in test_u4_ratio_only_in_brief_or_template_is_not_forced
+    assert (out["width"], out["height"], out["ratio"]) == _frame_pixels(sid, "4:5") + ("4:5",)
+E   AssertionError: assert (1536, 2048, '3:4') == (1638, 2048, '4:5')
+E
+E     At index 0 diff: 1536 != 1638
+E     Use -v to get more diff
+__ test_u5_out_of_table_ratio_does_not_rewrite_model_frames[4:5-studio-model] __
+tests/test_agent_plan_ratio_scope.py:469: in test_u5_out_of_table_ratio_does_not_rewrite_model_frames
+    assert (out["width"], out["height"], out["ratio"]) == AGENT_PLAN_RATIO_PIXELS[model_ratio] + (model_ratio,)
+E   AssertionError: assert (1536, 2048, '3:4') == (1638, 2048, '4:5')
+E
+E     At index 0 diff: 1536 != 1638
+E     Use -v to get more diff
+_ test_u5_out_of_table_ratio_does_not_rewrite_model_frames[16:9-studio-model] __
+tests/test_agent_plan_ratio_scope.py:469: in test_u5_out_of_table_ratio_does_not_rewrite_model_frames
+    assert (out["width"], out["height"], out["ratio"]) == AGENT_PLAN_RATIO_PIXELS[model_ratio] + (model_ratio,)
+E   AssertionError: assert (1536, 2048, '3:4') == (2048, 1152, '16:9')
+E
+E     At index 0 diff: 1536 != 2048
+E     Use -v to get more diff
+__ test_u5_out_of_table_ratio_does_not_rewrite_model_frames[1:1-studio-model] __
+tests/test_agent_plan_ratio_scope.py:469: in test_u5_out_of_table_ratio_does_not_rewrite_model_frames
+    assert (out["width"], out["height"], out["ratio"]) == AGENT_PLAN_RATIO_PIXELS[model_ratio] + (model_ratio,)
+E   AssertionError: assert (1536, 2048, '3:4') == (2048, 2048, '1:1')
+E
+E     At index 0 diff: 1536 != 2048
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_agent_plan_ratio_scope.py::test_u2_named_frame_keeps_each_frame_ratio[studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_scope_word_on_a_noun_keeps_the_frame_bound_ratio[\u628a\u6240\u6709\u4ea7\u54c1\u653e\u5728\u4e00\u8d77\uff0c\u9996\u5c4f 16:9-studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_scope_word_on_a_noun_keeps_the_frame_bound_ratio[show all my products, hero 16:9-studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_scope_word_on_a_noun_keeps_the_frame_bound_ratio[\u5168\u90e8\u4ea7\u54c1\u90fd\u8981\u51fa\u73b0\uff0c\u7b2c\u4e00\u5f20 16:9-studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_scope_word_on_a_noun_keeps_the_frame_bound_ratio[Put all of the user's main products together, hero 16:9-studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_first_frame_binding_keeps_the_model_ratio[text0-studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_first_frame_binding_keeps_the_model_ratio[\u7b2c\u4e00\u5e27\u7528 3:2-studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_first_frame_binding_keeps_the_model_ratio[\u9996\u5e27\u7528 3:2-studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_first_frame_binding_keeps_the_model_ratio[\u9996\u56fe 3:2-studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_u4_multi_round_keeps_the_model_ratio[studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_u4_ratio_only_in_brief_or_template_is_not_forced[[ComfyArt locked brief]\n\u8fd9\u5957\u9875\u9762\u91cc\u6709\u4e00\u5c4f 16:9\u3002\n[/ComfyArt locked brief]-studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_u4_ratio_only_in_brief_or_template_is_not_forced[[ComfyArt selected template]\nuse 16:9 for the hero\n[/ComfyArt selected template]-studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_u5_out_of_table_ratio_does_not_rewrite_model_frames[4:5-studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_u5_out_of_table_ratio_does_not_rewrite_model_frames[16:9-studio-model]
+FAILED tests/test_agent_plan_ratio_scope.py::test_u5_out_of_table_ratio_does_not_rewrite_model_frames[1:1-studio-model]
+15 failed, 1305 passed in 48.98s
