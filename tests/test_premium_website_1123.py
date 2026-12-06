@@ -223,6 +223,14 @@ def test_premium_website_ratios_and_zero_preselect_card():
     assert "recommended" not in q["options"][0]
 
 
+def test_premium_website_quotes_only_existing_anchor_dependencies():
+    instr = _instructions(_skill_entry())
+    assert "quote only one brand/product anchor" in instr
+    assert "wait for it to be placed and get its actual canvas shape ID before quoting any later frames" in instr
+    assert "Use that actual shape ID on both the later quote_plan and generate_image calls." in instr
+    assert "Use the attached product photo directly when available." in instr
+
+
 def test_premium_website_1124_fix_generic_rules_present_and_example_free():
     """#1124 live FAIL follow-up: template rules, generic, no example words."""
     instr = _instructions(_skill_entry())
