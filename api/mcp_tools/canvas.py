@@ -4,7 +4,7 @@ from ..auto_models import UnregisteredModel, choose, dense_typography_choice, lo
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
-from ..mcp_commands import BrowserReplyUncertain, submit_command, submit_wait
+from ..mcp_commands import BrowserReplyUncertain, WAIT_REPLY_GRACE_S, submit_command, submit_wait
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
 from ._context import BOT_CHAT_ID, MCP_EXTERNAL, PROJECT
 from .bot_tools import maybe_ask_run_approval
@@ -359,14 +359,14 @@ async def _wait_generation(args: dict) -> dict:
     state = ACTIVE_TURNS.get(chat_id) if not MCP_EXTERNAL.get() and chat_id else None
     chat = chat_store.get_chat(chat_id) if state else None
     wait_args = {**args, "timeout_s": timeout}
-    if (chat and chat["project"] == project and isinstance(ids, list) and ids
+    if (chat and project and chat["project"] == project and isinstance(ids, list) and ids
             and all(isinstance(holder, str) and holder for holder in ids)):
         def active() -> bool:
             return ACTIVE_TURNS.get(chat_id) is state and not state.handle.stop_requested
 
         payload = await submit_wait(wait_args, project, chat=chat_id, user=chat["user"], active=active)
     else:
-        payload = await submit_command("wait_generation", wait_args, project, timeout + 15)
+        payload = await submit_command("wait_generation", wait_args, project, timeout + WAIT_REPLY_GRACE_S)
     # #963: the placed anchor image shape (image 1 of a packaging turn) is what the plan gate binds to.
     product_packaging.record_wait(payload)
     from .. import multi_angle

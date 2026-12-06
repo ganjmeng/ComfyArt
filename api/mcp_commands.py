@@ -12,11 +12,23 @@ from ._common import json_body, request_user, routes
 
 COMMAND_EVENT = "comfyart-mcp-command"
 DEFAULT_TIMEOUT_S = 20.0
+WAIT_REPLY_GRACE_S = 15
 
 _pending: dict[str, asyncio.Future] = {}
 _pages: dict[str, str] = {}
 _page_users: dict[str, str] = {}
-_wait_origins: dict[str, tuple[str, str, str, Callable[[], bool] | None]] = {}
+
+
+@dataclass(frozen=True)
+class _WaitOrigin:
+    client: str
+    project: str
+    user: str
+    deadline: float
+    active: Callable[[], bool] | None = None
+
+
+_wait_origins: dict[str, _WaitOrigin] = {}
 
 
 @dataclass
@@ -122,13 +134,13 @@ async def submit_wait(payload: dict, project: str, *, chat: str, user: str, acti
         raise _wait_disconnected(project)
     client, project = _target(project, user)
     loop = asyncio.get_running_loop()
-    timeout = payload["timeout_s"] + 15
+    timeout = payload["timeout_s"] + WAIT_REPLY_GRACE_S
     deadline = loop.time() + timeout
     resume = _WaitContinuation(secrets.token_urlsafe(32), client, project, user, deadline, active, loop.create_future())
     original = attempt = uuid.uuid4().hex
     reply = loop.create_future()
     _wait_continuations[original] = resume
-    _wait_origins[original] = (client, project, user, None)
+    _wait_origins[original] = _WaitOrigin(client, project, user, deadline)
     _pending[original] = reply
     try:
         message = {"id": original, "action": action, "project": project, "chat": chat, "args": payload,
@@ -156,7 +168,7 @@ async def submit_wait(payload: dict, project: str, *, chat: str, user: str, acti
         attempt = uuid.uuid4().hex
         reply = loop.create_future()
         _pending[attempt] = reply
-        _wait_origins[attempt] = (successor, project, user, active)
+        _wait_origins[attempt] = _WaitOrigin(successor, project, user, deadline, active)
         browser_timeout = max(1, min(payload["timeout_s"], int(remaining) - 1))
         replacement = {"id": attempt, "action": action, "project": project, "chat": chat,
                        "args": {**payload, "timeout_s": browser_timeout}}
@@ -170,7 +182,7 @@ async def submit_wait(payload: dict, project: str, *, chat: str, user: str, acti
             raise _wait_disconnected(project)
         result = reply.result()
         rows = result.get("results")
-        if (not active() or not isinstance(rows, list)
+        if (not active() or loop.time() >= deadline or not isinstance(rows, list)
                 or any(not isinstance(row, dict) or row.get("status") not in ("running", "done", "declined", "error")
                        for row in rows)
                 or [row.get("id") for row in rows] != payload["ids"]):
@@ -228,10 +240,12 @@ async def post_command_result(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "reason": "unknown or expired command"})
     origin = _wait_origins.get(command_id)
     if origin:
-        client, project, user, active = origin
-        if ((body.get("client_id"), body.get("project"), body.get("action")) != (client, project, "wait_generation")
-                or request_user(request) != user or _open_pages().get(client) != project
-                or _page_users.get(client) != user or (active is not None and not active())):
+        if asyncio.get_running_loop().time() >= origin.deadline:
+            return web.json_response({"ok": False, "reason": "unknown or expired command"})
+        if ((body.get("client_id"), body.get("project"), body.get("action"))
+                != (origin.client, origin.project, "wait_generation")
+                or request_user(request) != origin.user or _open_pages().get(origin.client) != origin.project
+                or _page_users.get(origin.client) != origin.user or (origin.active is not None and not origin.active())):
             return web.json_response({"ok": False, "reason": "command page or turn changed"}, status=403)
     if body.get("ok"):
         result = body.get("result")

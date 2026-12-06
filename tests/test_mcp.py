@@ -117,11 +117,11 @@ async def _wait_command():
     pytest.fail("no wait command was sent")
 
 
-async def _wait_from_chat(client, chat_id, *, internal=True):
+async def _wait_from_chat(client, chat_id, *, internal=True, timeout=4):
     response = await client.post(f"/comfyart/mcp?bot_chat={chat_id}",
                                  headers={mcp.INTERNAL_HEADER: mcp.INTERNAL_TOKEN} if internal else {},
                                  json=_rpc("tools/call", {"name": "wait_generation", "arguments": {
-                                     "ids": ["shape:held"], "timeout_s": 4}}))
+                                     "ids": ["shape:held"], "timeout_s": timeout}}))
     return (await response.json())["result"]
 
 
@@ -214,6 +214,47 @@ async def test_unmanaged_wait_does_not_issue_a_continuation(bot_client):
         call.cancel()
         await asyncio.gather(call, return_exceptions=True)
         ACTIVE_TURNS.pop(cid, None)
+
+
+async def test_wait_reattaches_with_the_original_deadline(bot_client, monkeypatch):
+    monkeypatch.setattr(mcp_commands, "WAIT_REPLY_GRACE_S", 1)
+    chat = chat_store.create_chat(user="default", project="p", provider="local-llm")
+    cid = chat["id"]
+    ACTIVE_TURNS[cid] = _TurnState(TurnHandle(), cid, "message")
+    await _open(bot_client, "p", "origin")
+    call = asyncio.create_task(_wait_from_chat(bot_client, cid, timeout=2))
+    try:
+        original = await _wait_command()
+        await asyncio.sleep(1.45)
+        PromptServer.instance.sockets.pop("origin")
+        assert not await _announce_wait(bot_client, "replacement", "p", original)
+        resumed = await _wait_command()
+        assert resumed["args"]["timeout_s"] == 1
+        result = await asyncio.wait_for(call, timeout=2.1)
+        assert result["isError"] and mcp_commands.mandatory_browser_stop(result["content"][0]["text"])
+        expired = await bot_client.post("/comfyart/mcp_command_result", json=_wait_result(resumed, "replacement"))
+        assert (await expired.json())["reason"] == "unknown or expired command"
+    finally:
+        call.cancel()
+        await asyncio.gather(call, return_exceptions=True)
+        ACTIVE_TURNS.pop(cid, None)
+
+
+async def test_paid_browser_command_is_not_repeated_on_reload(bot_client):
+    await _open(bot_client, "p", "origin")
+    command = asyncio.create_task(mcp_commands.submit_command("generate_image", {"prompt": "test"}, "p", timeout=0.4))
+    try:
+        await asyncio.sleep(0)
+        (original,) = [data for event, data in SENT if event == mcp_commands.COMMAND_EVENT]
+        assert original["action"] == "generate_image" and "wait_continuation" not in original
+        PromptServer.instance.sockets.pop("origin")
+        assert not await _announce_wait(bot_client, "replacement", "p", original, token="unissued")
+        with pytest.raises(mcp_commands.BrowserReplyUncertain, match="closed before"):
+            await command
+        assert [data for event, data in SENT if event == mcp_commands.COMMAND_EVENT] == [original]
+    finally:
+        command.cancel()
+        await asyncio.gather(command, return_exceptions=True)
 
 
 async def test_no_open_page_fails_at_once():
