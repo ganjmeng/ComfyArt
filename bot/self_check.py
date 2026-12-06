@@ -199,7 +199,8 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
     sc = SelfCheck(goal)
     if not goal:
         return sc
-    generated = 0
+    anonymous_generated = 0
+    completed: dict[str, int] = {}  # holder ID to the largest observed successful output count
     text_out = 0
     asked_input = attempted = False
     attempt_tools = _attempt_tools()
@@ -213,8 +214,9 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
                 and b.get("status") not in ("error", "cancelled") and isinstance(data, dict)
                 and not data.get("cancelled") and data.get("status") not in ("error", "declined", "cancelled")):
             for sid in data.get("ids") or []:
-                if sid and str(sid) not in submitted:
-                    submitted.append(str(sid))
+                sid = str(sid or "")
+                if sid and sid not in submitted and sid not in completed:
+                    submitted.append(sid)
         if name == "wait_generation":
             results = data.get("results") if isinstance(data, dict) else None
             if not isinstance(results, list) and b.get("status") in ("error", "cancelled"):
@@ -223,6 +225,10 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
                 if not isinstance(r, dict) or r.get("status") == "running":
                     continue
                 rid = str(r.get("id") or "")
+                if rid:
+                    if rid in completed:
+                        continue  # a repeated receipt cannot settle another pending holder
+                    completed[rid] = 0
                 done_ids = [rid] if rid else []
                 done_ids += [str(x) for x in _shape_ids(r.get("shapes"))]
                 hit = [i for i in dict.fromkeys(done_ids) if i in submitted]
@@ -247,7 +253,12 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
             for r in data.get("results") or []:
                 if isinstance(r, dict) and not r.get("error") and not r.get("cancelled") and \
                         r.get("status") not in ("error", "declined", "cancelled", "running"):
-                    generated += max(1, len(_shape_ids(r.get("shapes"))))  # one job may hold N outputs
+                    outputs = max(1, len(_shape_ids(r.get("shapes"))))  # one job may hold N outputs
+                    rid = str(r.get("id") or "")
+                    if rid:
+                        completed[rid] = max(outputs, completed[rid])
+                    else:
+                        anonymous_generated += outputs
         elif name == "add_text" and goal.kind == "text" and data.get("id"):
             text_out += 1
     rec = turn_result_from_blocks(blocks) or {"shapes": [], "failures": []}
@@ -261,7 +272,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
         sc.canvas_checked = True
     sc.placed_ids = ids
     sc.placed = len(ids)
-    sc.generated = text_out if goal.kind == "text" else generated
+    sc.generated = text_out if goal.kind == "text" else anonymous_generated + sum(completed.values())
     sc.failures = rec["failures"]
     # Waiting for the user only when nothing was submitted this turn; a submit that produced too few
     # results, or a generation call that errored, still fails the check.
