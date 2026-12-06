@@ -1,0 +1,76 @@
+{
+  "head": "b8ca76802cf46f1ff9d4cbabffe5d641f5f939f4",
+  "mode": "Local browser and real application paths with loopback supplier and scripted model; external charges $0",
+  "with_native_auto_attached_output": [
+    {
+      "language": "zh",
+      "initial_authentic_reference_count": 1,
+      "initial_confirmed_starts": 1,
+      "initial_supplier_submissions": 3,
+      "initial_placements": 3,
+      "redo_reference_count": 1,
+      "redo_reference_is_third_placed_output": true,
+      "redo": {
+        "status": "source_changed",
+        "kind": "approved_source_changed",
+        "submitted": false,
+        "generation_succeeded": false,
+        "charged": false,
+        "error": "The selected source image changed or is unavailable. Nothing was submitted or charged."
+      }
+    },
+    {
+      "language": "en",
+      "initial_authentic_reference_count": 1,
+      "initial_confirmed_starts": 1,
+      "initial_supplier_submissions": 3,
+      "initial_placements": 3,
+      "redo_reference_count": 1,
+      "redo_reference_is_third_placed_output": true,
+      "redo": {
+        "status": "source_changed",
+        "kind": "approved_source_changed",
+        "submitted": false,
+        "generation_succeeded": false,
+        "charged": false,
+        "error": "The selected source image changed or is unavailable. Nothing was submitted or charged."
+      }
+    }
+  ],
+  "with_explicit_text_only_followup": [
+    {
+      "language": "zh",
+      "initial_authentic_reference_count": 1,
+      "initial_confirmed_starts": 1,
+      "initial_supplier_submissions": 3,
+      "initial_placements": 3,
+      "redo_reference_count": 0,
+      "redo_reference_is_third_placed_output": false,
+      "redo": {
+        "status": "source_changed",
+        "kind": "approved_source_changed",
+        "submitted": false,
+        "generation_succeeded": false,
+        "charged": false,
+        "error": "The selected source image changed or is unavailable. Nothing was submitted or charged."
+      }
+    },
+    {
+      "language": "en",
+      "initial_authentic_reference_count": 1,
+      "initial_confirmed_starts": 1,
+      "initial_supplier_submissions": 3,
+      "initial_placements": 3,
+      "redo_reference_count": 0,
+      "redo_reference_is_third_placed_output": false,
+      "redo": {
+        "status": "source_changed",
+        "kind": "approved_source_changed",
+        "submitted": false,
+        "generation_succeeded": false,
+        "charged": false,
+        "error": "The selected source image changed or is unavailable. Nothing was submitted or charged."
+      }
+    }
+  ]
+}
