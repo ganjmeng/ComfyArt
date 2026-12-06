@@ -4,7 +4,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
+from ComfyArt.api import paid_guard, wavespeed
+from ComfyArt.api.bot_send import compose_provider_text
+from ComfyArt.bot.local_llm import LocalLlmProvider
 from ComfyArt.bot import skill_output as so
+from test_paid_gen_guard import _local, submits  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS_TS = ROOT / "src/skills.ts"
@@ -61,6 +67,9 @@ def test_before_after_ts_contract_plaza_and_serial_chain():
     low = entry.lower()
     assert "ask_user" in low
     assert "zero preselected" in low or "zero pre-selection" in low
+    assert "update_plan" in low
+    assert "keep each item title distinct and unchanged" in low
+    assert "mark only the current stage active before quoting it" in low
     assert "quote_plan" in low
     assert "refs" in low and "ref_modes" in low
     assert "shape id" in low
@@ -91,3 +100,54 @@ def test_before_after_locales_and_auto_models_intact():
     assert AUTO_MODELS.exists()
     # auto_models.json must remain byte-identical for this change
     assert "before-after" not in AUTO_MODELS.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("scenario", ["serial", "reused_item", "unconfirmed"])
+async def test_before_after_stages_require_their_own_confirmed_plan_items(monkeypatch, submits, scenario):
+    brief = "请为原创木器养护品牌制作一张老旧白橡木书桌翻新前后对比视觉图。暂无现成实拍图。"
+    titles = ("翻新后基准图", "派生翻新前状态", "合成最终对比图")
+    confirmations = []
+
+    async def price(_model, _inputs):
+        return 0.03, "quote", ""
+
+    async def confirm(_provider, spec, turn, _handle, **_kwargs):
+        guard = paid_guard.TURNS[turn.chat_id]
+        assert guard.cap == guard.user_count == 1
+        confirmations.append((guard.plan_item, len(submits)))
+        spec["confirmation_id"] = f"start-{len(confirmations)}"
+        return "start"
+
+    monkeypatch.setattr(wavespeed, "quote_detail", price)
+    monkeypatch.setattr(LocalLlmProvider, "_confirm_plan", confirm)
+    calls = []
+    stages = titles if scenario == "serial" else titles[:2]
+    for index, title in enumerate(stages):
+        if scenario != "reused_item" or index == 0:
+            calls.append(("update_plan", {"steps": [
+                {"text": label, "status": "done" if n < index else "active" if n == index else "pending"}
+                for n, label in enumerate(titles)
+            ]}))
+        args = {"skill": "before-after", "prompt": title, "count": 1,
+                "ratio": "16:9" if index == 2 else "1:1"}
+        if index:
+            args.update(refs=[f"gen:{n + 1}" for n in range(index)], ref_modes=["content"] * index)
+        if scenario != "unconfirmed" or index == 0:
+            calls.append(("quote_plan", {"steps": [{"text": title, "tool": "generate_image", "arguments": args}]}))
+        calls.extend([("generate_image", args), ("wait_generation", {"ids": [f"gen:{index + 1}"]})])
+
+    error, events, _ = await _local(monkeypatch, calls, typed=brief,
+                                    user_text=compose_provider_text(brief, skill_name="before-after"))
+    actual = [(args["width"], args["height"], args.get("refs", [])) for _, args in submits]
+    if scenario == "serial":
+        assert actual == [(2048, 2048, []), (2048, 2048, ["gen:1"]), (2048, 1152, ["gen:1", "gen:2"])]
+        assert confirmations == list(zip(titles, range(3)))
+        assert not error
+    else:
+        assert actual == [(2048, 2048, [])]
+        if scenario == "reused_item":
+            assert confirmations == [(titles[0], 0), (titles[0], 1)]
+            assert "已生成 1 张" in error
+        else:
+            assert confirmations == [(titles[0], 0)]
+            assert any(ev.t == "tool_result" and ev.name == "generate_image" and ev.is_error for ev in events)
