@@ -1,0 +1,101 @@
+[
+  {
+    "id": "category",
+    "prompt": "这款产品是什么品类、叫什么名字？（用于包装上的品牌名与品类文案）",
+    "options": [
+      {
+        "id": "A",
+        "label": "植物精油 / 单方精油",
+        "description": "琥珀滴管瓶，主打天然植物萃取"
+      },
+      {
+        "id": "B",
+        "label": "面部精华油 / 护肤油",
+        "description": "护肤线，强调成分与功效"
+      },
+      {
+        "id": "C",
+        "label": "香氛精油 / 空间香氛",
+        "description": "家居香氛与氛围感"
+      },
+      {
+        "id": "D",
+        "label": "头皮 / 身体护理油",
+        "description": "身体护理线"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": true,
+    "page": 1,
+    "placeholder": "例如：品牌名「MOKA」，植物精油",
+    "preselect": false
+  },
+  {
+    "id": "palette",
+    "prompt": "主包装的色彩方向？",
+    "options": [
+      {
+        "id": "A",
+        "label": "暖琥珀 + 米白",
+        "description": "呼应瓶身琥珀色，自然温和"
+      },
+      {
+        "id": "B",
+        "label": "深墨绿 + 米白",
+        "description": "植物感强，偏高端药妆"
+      },
+      {
+        "id": "C",
+        "label": "纯白 + 细黑线",
+        "description": "极简实验室风"
+      },
+      {
+        "id": "D",
+        "label": "陶土棕 + 奶油色",
+        "description": "手作、有机质感"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": true,
+    "page": 1,
+    "preselect": false
+  },
+  {
+    "id": "scope",
+    "prompt": "需要哪些交付图？（可多选）",
+    "options": [
+      {
+        "id": "A",
+        "label": "主视觉：产品 + 主包装",
+        "description": "3:4 锚点图，必选"
+      },
+      {
+        "id": "B",
+        "label": "外盒多角度视图",
+        "description": "4:3 展示盒型结构"
+      },
+      {
+        "id": "C",
+        "label": "标签环绕与平面展开",
+        "description": "4:3 标签设计稿"
+      },
+      {
+        "id": "D",
+        "label": "开箱 / 内托场景",
+        "description": "4:3 开箱体验图"
+      },
+      {
+        "id": "E",
+        "label": "货架陈列场景",
+        "description": "16:9 零售陈列"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 5,
+    "allow_other": false,
+    "page": 1,
+    "preselect": false
+  }
+]

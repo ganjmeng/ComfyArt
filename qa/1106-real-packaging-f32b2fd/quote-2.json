@@ -1,0 +1,35 @@
+{
+  "ask_id": "12f8b462ea724ea6ada8c866c7349b83",
+  "rows": [
+    {
+      "role": "outer-box",
+      "ratio": "4:3",
+      "prompt": "外盒多角度\nMulti-angle outer box view board of the same skincare serum packaging system: three views of the tall rigid folding carton side by side — front panel with the ivory cream face, warm amber botanical line motif and the wordmark \"SERUM\" with \"30ml\"; side panel in solid warm amber with small vertical wordmark; back panel in ivory with a clean ingredient/usage text block area left blank. Matte uncoated paper, soft warm studio light, ivory seamless background, subtle shadows, consistent with the anchor hero image. Product photography, no extra props.\nThis image shows: 外盒多角度.\nUser-confirmed product identity: 护肤精华油 / Serum（30ml 滴管瓶）",
+      "refs": [
+        "shape:KvBIKVvipNiZsmskx0wRV",
+        "shape:0IcCm-LE_OBBXc5swKFlI"
+      ],
+      "usd": 0.117
+    },
+    {
+      "role": "label",
+      "ratio": "4:3",
+      "prompt": "标签展开图\nLabel wrap and flat layout board for the same 30ml amber dropper bottle: a flat unfolded label artwork sheet in ivory cream with warm amber botanical line motif, the wordmark \"SERUM\" and \"30ml\", thin amber rule lines, generous margins, plus a small wrapped-on-bottle preview of the same label applied to the amber glass bottle. Top-down flat lay on ivory paper background, soft even light, print-ready dieline feel, consistent with the anchor hero image.\nThis image shows: 标签展开图.\nUser-confirmed product identity: 护肤精华油 / Serum（30ml 滴管瓶）",
+      "refs": [
+        "shape:KvBIKVvipNiZsmskx0wRV",
+        "shape:0IcCm-LE_OBBXc5swKFlI"
+      ],
+      "usd": 0.117
+    },
+    {
+      "role": "inner-tray",
+      "ratio": "4:3",
+      "prompt": "开箱内托\nUnboxing view of the same skincare serum packaging: the ivory cream rigid carton opened from the top, revealing a molded pulp tray in natural warm beige holding the 30ml amber glass dropper bottle snugly, the box lid resting beside it, tissue paper in ivory. Overhead three-quarter angle on a light wooden surface, soft warm daylight with a faint palm-leaf shadow, calm editorial styling, consistent with the anchor hero image.\nThis image shows: 开箱内托.\nUser-confirmed product identity: 护肤精华油 / Serum（30ml 滴管瓶）",
+      "refs": [
+        "shape:KvBIKVvipNiZsmskx0wRV",
+        "shape:0IcCm-LE_OBBXc5swKFlI"
+      ],
+      "usd": 0.117
+    }
+  ]
+}

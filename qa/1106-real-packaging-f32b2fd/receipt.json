@@ -1,0 +1,334 @@
+{
+  "pin": {
+    "head": "f32b2fd3224ac11e59b786c7de3704e6c55ab09f",
+    "tree": "8616296b3ebb6e047425caa8131dd010803782ce",
+    "dist": "32d6e8418d9b6abf5c44cd02ff4effcb8c0b8ba7"
+  },
+  "case_id": "aqua-3",
+  "case": "用这张产品图做一套包装。",
+  "semantic_selections": [
+    {
+      "role": "product",
+      "index": 0,
+      "question_id": "category",
+      "positions": [],
+      "option_ids": [],
+      "labels": [],
+      "other": "护肤精华油 / Serum（30ml 滴管瓶）"
+    },
+    {
+      "role": "palette",
+      "index": 1,
+      "question_id": "color",
+      "positions": [
+        0
+      ],
+      "option_ids": [
+        "A"
+      ],
+      "labels": [
+        "暖琥珀 + 米白"
+      ],
+      "other": ""
+    },
+    {
+      "role": "scope",
+      "index": 2,
+      "question_id": "scope",
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "option_ids": [
+        "A",
+        "B",
+        "C"
+      ],
+      "labels": [
+        "外盒多角度",
+        "标签展开图",
+        "开箱内托"
+      ],
+      "other": ""
+    }
+  ],
+  "answer": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "category": {
+        "selected": [],
+        "other_text": "护肤精华油 / Serum（30ml 滴管瓶）"
+      },
+      "color": {
+        "selected": [
+          "A"
+        ]
+      },
+      "scope": {
+        "selected": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    }
+  },
+  "starts": [
+    {
+      "ask_id": "631359e45e5e4c0fae5c6ebabd00fa4c",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "ask_id": "12f8b462ea724ea6ada8c866c7349b83",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "tasks": {
+    "anchor": "bb7c8df4fe274c91a8d505e211c9d8b8",
+    "outer-box": "606dc68af7f14b7cac21155d44fd9b9a",
+    "label": "3d1f91040b5942939b1f28f72cf47802",
+    "inner-tray": "d46a02dc50244b339464b1ab20d98f1e"
+  },
+  "placements": {
+    "anchor": {
+      "shape": "shape:0IcCm-LE_OBBXc5swKFlI",
+      "sha256": "7a7090f428c7ae06c8c7d6e07e0c814b9c62fcebb1becfcace5e2e5315659653"
+    },
+    "outer-box": {
+      "shape": "shape:6cPPhJoC7wTOVkcQjGjXu",
+      "sha256": "c73fecd04e52af2ca2d1aef2df211a4d5281712738544bcef7d2704a683b6cef"
+    },
+    "label": {
+      "shape": "shape:FYI8_m-8CqA9SG0B1eA5d",
+      "sha256": "3149dcc5c385f1125994bf36590869ed6c93e6b3ff0a82384f1a1016803cfc3a"
+    },
+    "inner-tray": {
+      "shape": "shape:h53PV8qvNKPzn0ZCXM1XN",
+      "sha256": "a7dbd892c48d78b6f06f031a25e0f186b9b52b9a8da7e9c9cd1fdefe11b26182"
+    }
+  },
+  "original_outputs": {
+    "anchor": {
+      "pixels": [
+        1664,
+        2224
+      ],
+      "extension": "png",
+      "file": "anchor-original.png",
+      "sha256": "7a7090f428c7ae06c8c7d6e07e0c814b9c62fcebb1becfcace5e2e5315659653",
+      "bytes": 4534500,
+      "canvas_filename": "ws_bb7c8df4fe27_0.png"
+    },
+    "inner-tray": {
+      "pixels": [
+        2224,
+        1664
+      ],
+      "extension": "png",
+      "file": "inner-tray-original.png",
+      "sha256": "a7dbd892c48d78b6f06f031a25e0f186b9b52b9a8da7e9c9cd1fdefe11b26182",
+      "bytes": 5563054,
+      "canvas_filename": "ws_d46a02dc5024_0.png"
+    },
+    "outer-box": {
+      "pixels": [
+        2224,
+        1664
+      ],
+      "extension": "png",
+      "file": "outer-box-original.png",
+      "sha256": "c73fecd04e52af2ca2d1aef2df211a4d5281712738544bcef7d2704a683b6cef",
+      "bytes": 4567577,
+      "canvas_filename": "ws_606dc68af7f1_0.png"
+    },
+    "label": {
+      "pixels": [
+        2224,
+        1664
+      ],
+      "extension": "png",
+      "file": "label-original.png",
+      "sha256": "3149dcc5c385f1125994bf36590869ed6c93e6b3ff0a82384f1a1016803cfc3a",
+      "bytes": 5227379,
+      "canvas_filename": "ws_3d1f91040b59_0.png"
+    }
+  },
+  "quote_cards": [
+    {
+      "ask_id": "631359e45e5e4c0fae5c6ebabd00fa4c",
+      "roles": [
+        "anchor"
+      ],
+      "visible_rows": [
+        {
+          "text": "生成图像 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "11 积分"
+        }
+      ],
+      "visible_total": "11 积分"
+    },
+    {
+      "ask_id": "12f8b462ea724ea6ada8c866c7349b83",
+      "roles": [
+        "outer-box",
+        "label",
+        "inner-tray"
+      ],
+      "visible_rows": [
+        {
+          "text": "外盒多角度 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "12 积分"
+        },
+        {
+          "text": "标签展开图 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "12 积分"
+        },
+        {
+          "text": "开箱内托 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "12 积分"
+        }
+      ],
+      "visible_total": "36 积分"
+    }
+  ],
+  "terminal": [
+    {
+      "chat_id": "76a5391528544aa086db0c5984102dec",
+      "message_id": "e8cb505ab9444b698a1bc234686f3c18",
+      "status": "done",
+      "error": "",
+      "title": "用这张产品图做一套包装。",
+      "usage": {
+        "input_tokens": 428347,
+        "output_tokens": 5286
+      },
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 3,
+        "generated": 4,
+        "placed": 4,
+        "missing": 0,
+        "placed_ids": [
+          "shape:0IcCm-LE_OBBXc5swKFlI",
+          "shape:6cPPhJoC7wTOVkcQjGjXu",
+          "shape:FYI8_m-8CqA9SG0B1eA5d",
+          "shape:h53PV8qvNKPzn0ZCXM1XN"
+        ]
+      },
+      "run": {
+        "run_id": "run-1db35b72111c444f",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 19,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "provider_cost_usd": "0.45450",
+  "planner_cost_usd": "0.134849",
+  "this_run_total_usd": "0.589349",
+  "total_including_prior_inquiry_and_anchor_cases_usd": "0.774909",
+  "planner_call_count": 19,
+  "attempts": {
+    "anchor": {
+      "role": "anchor",
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "usd": 0.1035,
+      "ratio": "3:4",
+      "refs": [
+        "shape:KvBIKVvipNiZsmskx0wRV"
+      ],
+      "reference_sha256": [
+        "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5"
+      ],
+      "prompt_sha256": "71eeea1d3cf35dcb3558b550396bedfa592043fedf435369c15315390505a87d"
+    },
+    "outer-box": {
+      "role": "outer-box",
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "usd": 0.117,
+      "ratio": "4:3",
+      "refs": [
+        "shape:KvBIKVvipNiZsmskx0wRV",
+        "shape:0IcCm-LE_OBBXc5swKFlI"
+      ],
+      "reference_sha256": [
+        "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5",
+        "7a7090f428c7ae06c8c7d6e07e0c814b9c62fcebb1becfcace5e2e5315659653"
+      ],
+      "prompt_sha256": "d5fd755c8fc6e6789e46b7d288d405c407e98f3f5a97f0af6fc320fbee2de175"
+    },
+    "label": {
+      "role": "label",
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "usd": 0.117,
+      "ratio": "4:3",
+      "refs": [
+        "shape:KvBIKVvipNiZsmskx0wRV",
+        "shape:0IcCm-LE_OBBXc5swKFlI"
+      ],
+      "reference_sha256": [
+        "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5",
+        "7a7090f428c7ae06c8c7d6e07e0c814b9c62fcebb1becfcace5e2e5315659653"
+      ],
+      "prompt_sha256": "d75762ed1c0161d4b6d1a9ed51704bc21ea608a25c3ddc6ccf46f5800d004614"
+    },
+    "inner-tray": {
+      "role": "inner-tray",
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "usd": 0.117,
+      "ratio": "4:3",
+      "refs": [
+        "shape:KvBIKVvipNiZsmskx0wRV",
+        "shape:0IcCm-LE_OBBXc5swKFlI"
+      ],
+      "reference_sha256": [
+        "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5",
+        "7a7090f428c7ae06c8c7d6e07e0c814b9c62fcebb1becfcace5e2e5315659653"
+      ],
+      "prompt_sha256": "8d96b2d36b240baad5db685b4aaa23a6cc21667dd7e4b6d3712cf477a56b2042"
+    }
+  },
+  "sqlite_usage_summary": [
+    [
+      "agent",
+      "generate_image",
+      "done",
+      4,
+      0.0
+    ],
+    [
+      "provider",
+      "image_edit",
+      "done",
+      4,
+      0.4545
+    ]
+  ],
+  "anchor_review": {
+    "sha256": "7a7090f428c7ae06c8c7d6e07e0c814b9c62fcebb1becfcace5e2e5315659653",
+    "accepted": true,
+    "reason": "纸盒正面 SERUM / 30ml 清晰，原品琥珀玻璃、瓶形和滴管保留，暖白琥珀及叶影一致。此锚图满足「产品＋外盒」范围。瓶身保持原品裸瓶，续项需要明确交付贴瓶效果和完整标签展开。"
+  },
+  "original_input_sha256": "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5"
+}

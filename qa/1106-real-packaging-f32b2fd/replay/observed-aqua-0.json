@@ -1,0 +1,98 @@
+[
+  {
+    "id": "category",
+    "prompt": "这是什么产品？品牌名想叫什么？",
+    "options": [
+      {
+        "id": "A",
+        "label": "植物精油 / 香氛油",
+        "description": "琥珀色滴管瓶，主打天然植物精油"
+      },
+      {
+        "id": "B",
+        "label": "面部精华 / 护肤油",
+        "description": "护肤线，强调成分与功效"
+      },
+      {
+        "id": "C",
+        "label": "身体按摩油",
+        "description": "身体护理，放松与疗愈感"
+      },
+      {
+        "id": "D",
+        "label": "草本酊剂 / 芳疗复方",
+        "description": "草本配方，药感与手作感"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": true,
+    "page": 1,
+    "placeholder": "例如：植物精油，品牌名「MOKA」"
+  },
+  {
+    "id": "color",
+    "prompt": "主包装的色彩方向？",
+    "options": [
+      {
+        "id": "A",
+        "label": "暖米白 + 琥珀棕",
+        "description": "呼应瓶身琥珀色，自然温和"
+      },
+      {
+        "id": "B",
+        "label": "深墨绿 + 米白",
+        "description": "草本植物感，沉稳高级"
+      },
+      {
+        "id": "C",
+        "label": "纯白 + 细黑线",
+        "description": "极简药妆风，留白多"
+      },
+      {
+        "id": "D",
+        "label": "陶土橘 + 沙色",
+        "description": "暖调大地色，手作质感"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": true,
+    "page": 1
+  },
+  {
+    "id": "scope",
+    "prompt": "需要哪些交付图？（可多选）",
+    "options": [
+      {
+        "id": "A",
+        "label": "主视觉：产品 + 外盒",
+        "description": "3:4 锚点图，必选"
+      },
+      {
+        "id": "B",
+        "label": "外盒多角度视图",
+        "description": "4:3，展示盒型结构"
+      },
+      {
+        "id": "C",
+        "label": "标签展开与瓶身贴标",
+        "description": "4:3，标签平面 + 上瓶效果"
+      },
+      {
+        "id": "D",
+        "label": "开箱：纸浆内托与配件",
+        "description": "4:3，内托、说明书、滴管"
+      },
+      {
+        "id": "E",
+        "label": "货架陈列场景",
+        "description": "16:9，零售货架实拍感"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 5,
+    "allow_other": true,
+    "page": 1
+  }
+]

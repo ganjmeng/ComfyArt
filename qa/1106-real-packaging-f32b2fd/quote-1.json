@@ -1,0 +1,14 @@
+{
+  "ask_id": "631359e45e5e4c0fae5c6ebabd00fa4c",
+  "rows": [
+    {
+      "role": "anchor",
+      "ratio": "3:4",
+      "prompt": "the anchor: the package and the product together in one key visual. Premium skincare serum packaging system hero shot. A 30ml amber glass dropper bottle with black ribbed dropper cap, original silhouette and proportions kept exactly as in the reference photo, standing beside its primary packaging: a tall rigid folding carton box in warm amber and ivory cream, matte uncoated paper texture, minimal botanical line motif, small clean sans-serif wordmark \"SERUM\" and \"30ml\" on the front panel, generous ivory negative space. Soft warm daylight from the side casting a subtle palm-leaf shadow on an ivory plaster wall, light wooden pedestal, calm editorial studio styling, shallow depth of field, high-end skincare brand photography, vertical composition.\nUser-confirmed product identity: 护肤精华油 / Serum（30ml 滴管瓶）",
+      "refs": [
+        "shape:KvBIKVvipNiZsmskx0wRV"
+      ],
+      "usd": 0.1035
+    }
+  ]
+}
