@@ -258,6 +258,7 @@ async def test_selected_consumer_requote_keeps_the_exact_source(bot_client, monk
     async def refuse(_session, _endpoint, _name, args):
         admission = take_image_admission(turn.chat_id, turn.project_id, args["_approved_image"])
         assert admission.placement.shape_id == source["shape_id"]
+        assert admission.model == "fixture/fresh-edit" and admission.max_usd == 0.02
         return json.dumps(approved_image_refusal("approved_price_changed")), []
 
     async def emit(_event):
@@ -271,6 +272,28 @@ async def test_selected_consumer_requote_keeps_the_exact_source(bot_client, monk
     run.confirmed_image_quote = ("stage-two-start", 1)
     run.confirmed_image_rows = [{"key": key, "remaining": 1, "choice_role": "consumer", "choice_row_id": "1",
                                  "unit_price": 0.03, "routed_model": "fixture/edit"}]
+    async def quote_steps(steps, lang, **_options):
+        [step] = normalize_steps(steps)
+        line = Line(step["text"], "", 0.02, False, False, key, routed_model="fixture/fresh-edit")
+        return Quote([line], 0.02, 1, True, lang, "Approve", "Total", "", [key], "cancelled", units=1)
+
+    async def confirm(spec, _turn, _handle, **_kw):
+        spec["confirmation_id"] = "fresh-stage-two-start"
+        return "start"
+
+    monkeypatch.setattr(provider, "_quote_steps", quote_steps)
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+    await provider._dispatch_tools(
+        [{"id": "requote", "function": {"name": "quote_plan", "arguments": json.dumps({"steps": [
+            {"tool": "generate_image", "text": "Direction B", "arguments": args},
+        ]})}}],
+        session=None, turn=turn, emit=emit, handle=handle, messages=[], done=[], lang="en",
+        skill_cache={}, loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+        gate=_PlanGate(turn.chat_id), usage=None, llm_model="fixture",
+    )
+    assert run.confirmed_image_quote == ("fresh-stage-two-start", 1)
+    [new_row] = run.confirmed_image_rows
+    assert new_row["unit_price"] == 0.02
     item = {"name": "generate_image", "id": "second", "args": args, "skill_key": "", "cached": False,
             "choice_role": "consumer"}
     await provider._emit_mcp(item, session=None, turn=turn, emit=emit, handle=handle, done=[], lang="en",
