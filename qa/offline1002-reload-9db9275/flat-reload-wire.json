@@ -1,0 +1,322 @@
+{
+  "before-wait": {
+    "revision": "9db927553255a86a232e4efd698da977db7cac9e",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+    "holder_id_before_and_after_reload": "shape:Z3h9EKbkVklwNQ1XOvQUd",
+    "supplier_id_before_and_after_reload": "ws:task2",
+    "holder_phase_at_capture": [
+      "running",
+      "running"
+    ],
+    "websocket_lifecycle": [
+      {
+        "action": "open",
+        "sid": "0463b663-a2b3-4f0b-adae-861ee6e1c8dd"
+      },
+      {
+        "action": "close",
+        "sid": "0463b663-a2b3-4f0b-adae-861ee6e1c8dd"
+      },
+      {
+        "action": "open",
+        "sid": "28ee552a-0c5d-49f9-9ada-1c9c6491ae45"
+      },
+      {
+        "action": "close",
+        "sid": "28ee552a-0c5d-49f9-9ada-1c9c6491ae45"
+      },
+      {
+        "action": "open",
+        "sid": "ad39338e-354e-4c20-9669-914c218f866a"
+      },
+      {
+        "action": "close",
+        "sid": "ad39338e-354e-4c20-9669-914c218f866a"
+      },
+      {
+        "action": "open",
+        "sid": "6e10d874-204a-4002-889d-7ae2a5c54fe9"
+      }
+    ],
+    "first_final_wait_commands": [
+      {
+        "command_id": "1f74c8a5f1b641b2b7dc8dee42ab9555",
+        "socket": "6e10d874-204a-4002-889d-7ae2a5c54fe9",
+        "browser_timeout_s": 170,
+        "replied": true
+      }
+    ],
+    "submit_count_while_held_after_reload": 2,
+    "total_submits": 4,
+    "submits_and_uploads": [
+      {
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "references": [
+          {
+            "filename": "skill-universal-multi-angle-grid-ma_subject_691.png",
+            "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+            "pixels": [
+              700,
+              700
+            ]
+          }
+        ]
+      },
+      {
+        "model": "google/nano-banana-2.1/edit",
+        "references": [
+          {
+            "filename": "skill-universal-multi-angle-grid-ma_subject_691.png",
+            "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+            "pixels": [
+              700,
+              700
+            ]
+          },
+          {
+            "filename": "ma-cell1-58d7983197124ba2.png",
+            "sha256": "58d7983197124ba2a65c5973b31f0dd4c70269d02dc66419c3047fa772c0e1c6",
+            "pixels": [
+              469,
+              822
+            ]
+          }
+        ]
+      },
+      {
+        "model": "google/nano-banana-2.1/edit",
+        "references": [
+          {
+            "filename": "skill-universal-multi-angle-grid-ma_subject_691.png",
+            "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+            "pixels": [
+              700,
+              700
+            ]
+          },
+          {
+            "filename": "ma-cell2-e890528daba227cc.png",
+            "sha256": "e890528daba227ccbdf400890baf175f47d2b83fbbd56028b2937d8adb1ad5b5",
+            "pixels": [
+              440,
+              822
+            ]
+          }
+        ]
+      },
+      {
+        "model": "google/nano-banana-2.1/edit",
+        "references": [
+          {
+            "filename": "skill-universal-multi-angle-grid-ma_subject_691.png",
+            "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+            "pixels": [
+              700,
+              700
+            ]
+          },
+          {
+            "filename": "ma-cell3-f625742d21beffb9.png",
+            "sha256": "f625742d21beffb93a4c6789da94b2e3eacd168cd54b5947316df817f6ab4781",
+            "pixels": [
+              457,
+              822
+            ]
+          }
+        ]
+      }
+    ],
+    "canvas": [
+      {
+        "shape": "shape:YYFf0H7_V5o_ZJLvNAV5B",
+        "asset": "asset:-0_Co1fufjJEbe8CZHPzt",
+        "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          1440,
+          2560
+        ]
+      },
+      {
+        "shape": "shape:Ao0LHGwxw6XGrxX41tV88",
+        "asset": "asset:WqQ23ogdetExzHYv9X6ya",
+        "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "shape": "shape:6bmcwcku5fEbXjDdXk8CZ",
+        "asset": "asset:KYrcXkZ6ZXahM9KOoEMIt",
+        "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "shape": "shape:Mt6ZLVIglaniqKrUOJYIN",
+        "asset": "asset:Iqt5gx_JIDPaHtBQBo5Ah",
+        "src": "/api/view?filename=ws_task4_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          2048,
+          2048
+        ]
+      }
+    ],
+    "ledger": {
+      "preview": {
+        "status": "submitted",
+        "delivered": true,
+        "urls": [
+          "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+        ]
+      },
+      "final:1": {
+        "status": "submitted",
+        "delivered": true,
+        "urls": [
+          "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+        ]
+      },
+      "final:2": {
+        "status": "submitted",
+        "delivered": true,
+        "urls": [
+          "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output"
+        ]
+      },
+      "final:3": {
+        "status": "submitted",
+        "delivered": true,
+        "urls": [
+          "/api/view?filename=ws_task4_0.png&subfolder=wavespeed&type=output"
+        ]
+      }
+    },
+    "turn_result": "TurnResult(resume_token=None, error='', aborted=False, usage=None, run={'run_id': 'run-178423400c734a14', 'status': 'done', 'stop': {'reason': 'done', 'sub': '', 'code': 'done', 'dimension': '', 'step': 14, 'detail': ''}, 'self_check': {'self_check': 'skip'}, 'log': {'event': 'agent_run', 'run_id': 'run-178423400c734a14', 'owner_id': 'local', 'workspace_id': 'local', 'project_id': 'd2347916', 'mode': 'interactive', 'steps': 14, 'steps_this_turn': 14, 'tokens': 118996, 'credits_usd': 0.0, 'wall_s': 5.62, 'turn_s': 9.12, 'stop_reason': 'done', 'stop_sub': '', 'stop_code': 'done', 'dimension': '', 'compressions': 0, 'paid_calls': 4, 'skill_autofills': 0, 'self_check': {'self_check': 'skip'}, 'status': 'done', 'llm_cost_usd': 0.0, 'llm_worst_case_usd': 0.550508, 'llm_unknown_calls': 14, 'llm_prompt_tokens': 0, 'llm_completion_tokens': 0, 'llm_reasoning_tokens': 0}}, action='')",
+    "elapsed_agent_turn_s": 9.12,
+    "actual_external_spend_usd": 0
+  },
+  "in-flight": {
+    "revision": "9db927553255a86a232e4efd698da977db7cac9e",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+    "holder_id_before_and_after_reload": "shape:z1uGLpcP3-MpYdOaOsumz",
+    "supplier_id_before_and_after_reload": "ws:task2",
+    "holder_phase_at_capture": [
+      "running",
+      "running"
+    ],
+    "websocket_lifecycle": [
+      {
+        "action": "open",
+        "sid": "1d89d74b-8566-41db-a20c-f73fbf4fc076"
+      },
+      {
+        "action": "close",
+        "sid": "1d89d74b-8566-41db-a20c-f73fbf4fc076"
+      },
+      {
+        "action": "open",
+        "sid": "50f0d6a5-a1e0-4f0f-9853-a36fd8dff63c"
+      },
+      {
+        "action": "close",
+        "sid": "50f0d6a5-a1e0-4f0f-9853-a36fd8dff63c"
+      },
+      {
+        "action": "open",
+        "sid": "bf488e73-cd0e-414a-98d6-f0d29e09094c"
+      },
+      {
+        "action": "close",
+        "sid": "bf488e73-cd0e-414a-98d6-f0d29e09094c"
+      },
+      {
+        "action": "open",
+        "sid": "7b8c0651-7bdb-4bc7-a2cb-7b2eceb4bdbc"
+      }
+    ],
+    "first_final_wait_commands": [
+      {
+        "command_id": "8ffaf3460a8d4c22a9111d9d2e847e0d",
+        "socket": "bf488e73-cd0e-414a-98d6-f0d29e09094c",
+        "browser_timeout_s": 7,
+        "replied": false
+      }
+    ],
+    "submit_count_while_held_after_reload": 2,
+    "total_submits": 2,
+    "submits_and_uploads": [
+      {
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "references": [
+          {
+            "filename": "skill-universal-multi-angle-grid-ma_subject_691.png",
+            "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+            "pixels": [
+              700,
+              700
+            ]
+          }
+        ]
+      },
+      {
+        "model": "google/nano-banana-2.1/edit",
+        "references": [
+          {
+            "filename": "skill-universal-multi-angle-grid-ma_subject_691.png",
+            "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+            "pixels": [
+              700,
+              700
+            ]
+          },
+          {
+            "filename": "ma-cell1-58d7983197124ba2.png",
+            "sha256": "58d7983197124ba2a65c5973b31f0dd4c70269d02dc66419c3047fa772c0e1c6",
+            "pixels": [
+              469,
+              822
+            ]
+          }
+        ]
+      }
+    ],
+    "canvas": [
+      {
+        "shape": "shape:fFTnnm6Bdm_lszmZHcJ5W",
+        "asset": "asset:f4Ds0A4fHBPfuSw0bLSJL",
+        "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          1440,
+          2560
+        ]
+      },
+      {
+        "shape": "shape:ldg1WG4YKDWPMGoWrnxBL",
+        "asset": "asset:abVa-__KqSHi9BtlrdlLv",
+        "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          2048,
+          2048
+        ]
+      }
+    ],
+    "ledger": {
+      "preview": {
+        "status": "submitted",
+        "delivered": true,
+        "urls": [
+          "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+        ]
+      },
+      "final:1": {
+        "status": "submitted"
+      }
+    },
+    "turn_result": "TurnResult(resume_token=None, error=\"BrowserReplyUncertain: the ComfyArt tab of project 59717dc3 closed before 'wait_generation' finished\", aborted=False, usage=None, run={'run_id': 'run-0e0be0bd67264b5e', 'status': 'paused', 'stop': {'reason': 'error', 'sub': 'browser_tab', 'code': 'error:browser_tab', 'dimension': '', 'step': 9, 'detail': \"BrowserReplyUncertain: the ComfyArt tab of project 59717dc3 closed before 'wait_generation' finished\"}, 'self_check': {'self_check': 'skip'}, 'log': {'event': 'agent_run', 'run_id': 'run-0e0be0bd67264b5e', 'owner_id': 'local', 'workspace_id': 'local', 'project_id': '59717dc3', 'mode': 'interactive', 'steps': 9, 'steps_this_turn': 9, 'tokens': 70312, 'credits_usd': 0.0, 'wall_s': 3.65, 'turn_s': 25.73, 'stop_reason': 'error', 'stop_sub': 'browser_tab', 'stop_code': 'error:browser_tab', 'dimension': '', 'compressions': 0, 'paid_calls': 2, 'skill_autofills': 0, 'self_check': {'self_check': 'skip'}, 'status': 'paused', 'llm_cost_usd': 0.0, 'llm_worst_case_usd': 0.353898, 'llm_unknown_calls': 9, 'llm_prompt_tokens': 0, 'llm_completion_tokens': 0, 'llm_reasoning_tokens': 0}}, action='')",
+    "elapsed_agent_turn_s": 25.73,
+    "actual_external_spend_usd": 0
+  }
+}
