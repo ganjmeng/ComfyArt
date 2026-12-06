@@ -1,0 +1,100 @@
+name: '#1110 selected source hosted gate'
+
+on:
+  push:
+    branches: [codex/1110-youtube-banner-hosted-gate]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - source: 9f75d7b62ce18291d59e8f37970eb7b2f24be647
+            tree: c6010e4be5a4b564a31dd677b34ef9cc831f0d1c
+            tag: hosted1110ytbannerexact
+          - source: c16ef332950e4830b511558c05fe2c46121766be
+            tree: dadae123f39b81aea59515b8518ad1192db57d43
+            tag: hosted1110ytbannercombo
+    env:
+      GATE_SOURCE: ${{ matrix.source }}
+      GATE_TREE: ${{ matrix.tree }}
+      GATE_TAG: ${{ matrix.tag }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ env.GATE_SOURCE }}
+          persist-credentials: false
+          path: ComfyArt
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ComfyArt/package-lock.json
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065b # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Install gate dependencies
+        working-directory: ComfyArt
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright
+        run: |
+          python -m pip install -r requirements.txt -r requirements-test.txt 'playwright==1.62.0'
+          npm ci --no-audit --no-fund
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk
+          python -m playwright install --with-deps chromium
+          if ! command -v google-chrome; then
+            python -m playwright install chrome
+          fi
+      - name: Verify checkout and run the original gate offline
+        working-directory: ComfyArt
+        shell: bash
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright
+        run: |
+          test "$(git rev-parse HEAD)" = "$GATE_SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$GATE_TREE"
+          test "$(git rev-parse HEAD:dist)" = b02f447fb6f603830b250d8f7a8b602c765ec45d
+          mkdir -p "$RUNNER_TEMP/qa" "$RUNNER_TEMP/gate-home" "$RUNNER_TEMP/gate-evidence"
+          git worktree add --detach "$RUNNER_TEMP/qa/ComfyArt" "$GATE_SOURCE"
+          {
+            git show -s --format='%H %T %s' HEAD
+            uname -r
+            node --version
+            python --version
+            python -m playwright --version
+            google-chrome --version
+            ffmpeg -version | sed -n '1p'
+          } | tee "$RUNNER_TEMP/gate-evidence/runtime.txt"
+
+          # Prepare dependencies outside this namespace. Run the gate as the runner user
+          # with an isolated network namespace, a clean environment and loopback for mocks.
+          sudo unshare --net -- bash -euc '
+            ip link set lo up
+            test -z "$(ip route show default)"
+            test -z "$(ip -6 route show default)"
+            runner_user=$1
+            shift
+            exec sudo -n -u "$runner_user" -- env -i "$@"
+          ' _ "$(id -un)" \
+            HOME="$RUNNER_TEMP/gate-home" LANG=C.UTF-8 PATH="$PATH" GATE=1 \
+            GATE_MAIN="$PWD" GATE_WT="$RUNNER_TEMP/qa/ComfyArt" \
+            GATE_PY="$(command -v python)" PLAYWRIGHT_BROWSERS_PATH="$PLAYWRIGHT_BROWSERS_PATH" \
+            bash "$RUNNER_TEMP/qa/ComfyArt/scripts/gate.sh" "$GATE_TAG" --require-node \
+            2>&1 | tee "$RUNNER_TEMP/gate-evidence/stdout.log"
+      - name: Upload gate evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.tag }}-gate-evidence
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/gate-evidence/
+            /tmp/gate_${{ matrix.tag }}_*/
+            ${{ runner.temp }}/qa/ComfyArt/docs/qa/707-local-canvas/*-placed.png
