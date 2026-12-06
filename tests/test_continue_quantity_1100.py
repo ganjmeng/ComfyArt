@@ -6,13 +6,13 @@ import json
 
 import pytest
 from conftest import wait_bot_done, write_settings
-from test_agent_budget_391 import Rig, calls, reply
+from test_agent_budget_391 import Clock, Rig, calls, reply
 from test_wavespeed import T2I, ws  # noqa: F401
 
 from ComfyArt.api import bot_asks, chat_store, mcp, providers
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID, GUARD_CHAT_ID
 from ComfyArt.api.run_store_sqlite import SqliteRunStore
-from ComfyArt.bot.agent_loop import hard_quantity_refusal, paid_done, paid_gate, paid_void
+from ComfyArt.bot.agent_loop import RunContext, hard_quantity_refusal, paid_done, paid_gate, paid_void
 from ComfyArt.bot.local_llm import LocalLlmProvider
 from ComfyArt.bot.providers import _REGISTRY, TurnRequest
 from ComfyArt.bot.run_budget import resolve_policy
@@ -30,7 +30,7 @@ def _proposal(tool, args, call_id):
     return answer
 
 
-async def _start(client, chat_id):
+async def _pending_ask(chat_id):
     asks = []
     for _ in range(240):
         asks = [ask for ask in bot_asks.PENDING.values() if ask.chat_id == chat_id]
@@ -38,6 +38,11 @@ async def _start(client, chat_id):
             break
         await asyncio.sleep(0.01)
     [ask] = asks
+    return ask
+
+
+async def _start(client, chat_id):
+    ask = await _pending_ask(chat_id)
     response = await client.post(f"/comfyart/bot/chats/{chat_id}/asks/{ask.id}/answer", json={"selected": ["start"]})
     assert response.status == 202, await response.text()
     return ask.id
@@ -145,6 +150,64 @@ async def test_owned_continue_keeps_a_used_quantity_and_new_send_starts_its_own(
     assert [body["prompt"] for _, body in ws["submits"]] == [_image(p)["prompt"] for p in ("first", "fresh")]
     [new_run] = [r for r in store.list_runs(chat_id=chat_id) if r["id"] != saved["id"]]
     assert new_run["state"]["hard_quantity_limit"] == 1
+
+
+@pytest.mark.parametrize("stop", [False, True])
+async def test_run_lease_survives_long_quote_until_start_or_stop(bot_client, monkeypatch, stop):
+    write_settings(**{"enable-mcp": True, "enable-bot": True, "bot-model-local-llm": "scripted-fixture"})
+    clock = Clock()
+    store = SqliteRunStore(clock=clock)
+    monkeypatch.setattr(providers, "ensure_run_store", lambda: store)
+    monkeypatch.setattr(RunContext, "heartbeat_s", lambda _run: 0.005)
+    renewals = []
+    renew_lease = store.renew_lease
+
+    def record_renewal(*args):
+        renewals.append(clock.t)
+        return renew_lease(*args)
+
+    monkeypatch.setattr(store, "renew_lease", record_renewal)
+    args = _image("long-quote")
+    quote = {"steps": [{"tool": "generate_image", "text": args["prompt"], "arguments": args}]}
+    rig = Rig(monkeypatch, [_proposal("quote_plan", quote, "quote"),
+                            _proposal("generate_image", args, "submit"), reply("完成。")],
+              store=store, prices={"generate_image": 0.07})
+    monkeypatch.setitem(_REGISTRY, "local-llm", rig.p)
+    monkeypatch.setattr(rig.p, "_quote_route", lambda _name, inputs, position=0: (T2I, inputs))
+    response = await bot_client.post("/comfyart/bot/chats", json={"provider": "local-llm", "project": "local"})
+    assert response.status == 200, await response.text()
+    chat_id = (await response.json())["chat"]["id"]
+    route = f"/comfyart/bot/chats/{chat_id}"
+    response = await bot_client.post(f"{route}/send", json={"text": "按这个计划进行。", "lang": "zh"})
+    assert response.status == 200, await response.text()
+    ask = await _pending_ask(chat_id)
+    [awaiting] = store.list_runs(chat_id=chat_id)
+    assert awaiting["status"] == "awaiting_confirm"
+    expiry = awaiting["lease_expires_at"]
+    while clock.t <= expiry:
+        clock.t += 15
+        await asyncio.sleep(0.03)
+    after_wait = store.get_run(awaiting["id"])
+    assert not rig.paid_mcp()
+    if stop:
+        response = await bot_client.post(f"{route}/stop")
+        assert response.status == 200, await response.text()
+    else:
+        response = await bot_client.post(f"{route}/asks/{ask.id}/answer", json={"selected": ["start"]})
+        assert response.status == 202, await response.text()
+    await wait_bot_done(bot_client, chat_id)
+    final = store.get_run(awaiting["id"])
+    assert final["status"] == ("paused" if stop else "done"), final
+    assert final["stop"]["reason"] == ("user_stop" if stop else "done")
+    assert after_wait["lease_owner"] == awaiting["lease_owner"] and after_wait["lease_expires_at"] > clock.t
+    assert final["lease_owner"] is None
+    assert len(rig.paid_mcp()) == (0 if stop else 1)
+    paid = [ev for ev in store.list_usage_events(run_id=final["id"]) if ev["kind"] == "paid_call"]
+    assert [ev["status"] for ev in paid] == ([] if stop else ["done"])
+    renewals_at_finish = len(renewals)
+    await asyncio.sleep(0.02)
+    assert len(renewals) == renewals_at_finish
+    assert store.get_run(final["id"])["lease_owner"] is None
 
 
 def _scoped_run(limit):

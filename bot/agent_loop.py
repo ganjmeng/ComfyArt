@@ -395,9 +395,8 @@ class RunContext:
         ok = self.store.save_checkpoint(self.run_id, self.lease_owner, status=status, status_detail=detail,
                                         step=self.budget.used.steps, state=self.state(messages),
                                         stop=stop.to_dict() if stop else None)
-        if not ok:
+        if not ok or not self.store.renew_lease(self.run_id, self.lease_owner, self.policy["lease_s"]):
             raise LeaseLost(self.run_id)
-        self.store.renew_lease(self.run_id, self.lease_owner, self.policy["lease_s"])
 
     def pending_paid(self, key: str, usage: dict) -> Optional[int]:
         """Write the pending checkpoint AND the pending usage event in one transaction."""
@@ -407,9 +406,8 @@ class RunContext:
             self.run_id, self.lease_owner, status="running", step=self.budget.used.steps, state=self.state(),
             usage={"owner_id": self.owner_id, "workspace_id": self.workspace_id, "status": "pending",
                    "call_id": key, **usage})
-        if eid is None:
+        if eid is None or not self.store.renew_lease(self.run_id, self.lease_owner, self.policy["lease_s"]):
             raise LeaseLost(self.run_id)
-        self.store.renew_lease(self.run_id, self.lease_owner, self.policy["lease_s"])
         return eid
 
     def heartbeat_s(self) -> float:
@@ -427,8 +425,7 @@ class LeaseLost(RuntimeError):
 
 
 class lease_heartbeat:
-    """#391: renew the run lease in the background while one (possibly long, e.g. video) tool call
-    runs, so a call longer than lease_s never lets another instance take the run over."""
+    """Renew the run lease while its owner awaits work or a user response."""
 
     def __init__(self, ctx: Optional["RunContext"]) -> None:
         self.ctx = ctx
@@ -444,21 +441,28 @@ class lease_heartbeat:
             self.renewals += 1
             if not ok:
                 self.lost = True
-                _log.warning("[ComfyArt/agent] lease lost for %s during a tool call", ctx.run_id)
+                _log.warning("[ComfyArt/agent] lease lost for %s while awaiting work", ctx.run_id)
                 return
 
-    async def __aenter__(self):
-        if self.ctx is not None and self.ctx.store is not None:
+    def start(self) -> None:
+        if self.task is None and self.ctx is not None and self.ctx.store is not None:
             self.task = asyncio.create_task(self._beat())
+
+    async def close(self) -> None:
+        task, self.task = self.task, None
+        if task is not None:
+            task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                pass
+
+    async def __aenter__(self):
+        self.start()
         return self
 
     async def __aexit__(self, *exc):
-        if self.task is not None:
-            self.task.cancel()
-            try:
-                await self.task
-            except (asyncio.CancelledError, Exception):  # noqa: BLE001
-                pass
+        await self.close()
         return False
 
 
@@ -939,6 +943,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     first_step = ctx.budget.used.steps
     paid_before = set(ctx.paid or {})  # #419: paid calls submitted before this turn are not "submitted" by it
     first_tokens = ctx.budget.used.tokens
+    heartbeat = lease_heartbeat(ctx)
 
     async def rec_emit(ev: BotEvent) -> None:
         if ev.t == "tool_use":
@@ -1010,6 +1015,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 llm_reason += "；未知、可能已计费"
             ctx.usage_event(kind="llm_tokens", tokens=ctx.budget.used.tokens - first_tokens,
                             amount_usd=round(llm_amount, 6), reason=llm_reason)
+            await heartbeat.close()
             ctx.store.release_lease(ctx.run_id, ctx.lease_owner)
         await emit(BotEvent(t="run_stop", input=card))
         if ctx.mode == "unattended":  # nobody is watching: every stop reason notifies
@@ -1033,6 +1039,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             "identical": IdenticalCallGuard()}
     gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
+    heartbeat.start()
     try:
         if resumed is None:
             from .shot_plan import run_plan_card
@@ -1283,7 +1290,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             ctx.checkpoint(messages)
             await emit_budget()
     except LeaseLost:
-        return TurnResult(usage=usage, error="this run was taken over by another continue request",
+        return TurnResult(usage=usage, error="the run lease expired or another continue request took over",
                           run={"run_id": ctx.run_id, "status": "lease_lost"})
     except (aiohttp.ClientError, ConnectionError, OSError) as e:
         if handle.stop_requested:
@@ -1294,6 +1301,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         _log.warning("[ComfyArt/agent] network error in %s: %s", ctx.run_id, e)
         msg = ("网络中断，进度已保存，可以重试。" if ctx.lang == "zh" else "Network dropped; progress saved, you can retry.")
         return await finish(Stop(StopReason.ERROR, "network", step=ctx.budget.used.steps, detail=msg), extra_error=msg)
+    finally:
+        await heartbeat.close()
 
 
 # ---------------------------------------------------------------------------

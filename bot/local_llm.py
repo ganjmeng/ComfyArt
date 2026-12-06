@@ -2817,27 +2817,25 @@ class LocalLlmProvider(AgentProvider):
         await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
         tool_failed = False
         images: list[str] = []
-        from .agent_loop import lease_heartbeat
         try:
-            async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
-                if cached:
-                    # #960: a silent replay looked like fresh content, so the model re-read the same
-                    # page. Say it is cached and name the recovery path instead.
-                    _log.info("[ComfyArt/agent] skill read from cache (%d this turn): %s",
-                              cache_hits, skill_key.replace("\x00", " | "))
-                    note = _CACHED_SKILL_NOTE["zh" if lang == "zh" else "en"]
-                    result_text = note + skill_cache[skill_key]
-                elif view_unchanged:
-                    # #1051: do not re-attach full canvas images for unchanged shape ids (even if max_px changed).
-                    _log.info("[ComfyArt/agent] view_canvas unchanged, skipping image attach: %s", view_key)
-                    result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
-                elif name == "wait_generation":
-                    result_text = await self._wait_stage_done(
-                        session, turn.mcp_endpoint, args, llm_model, handle)
-                    result_text = _append_wait_refs_hint(result_text, lang)
-                else:
-                    result_text, images = await self._mcp_call_tool(
-                        session, turn.mcp_endpoint, name, args)
+            if cached:
+                # #960: a silent replay looked like fresh content, so the model re-read the same
+                # page. Say it is cached and name the recovery path instead.
+                _log.info("[ComfyArt/agent] skill read from cache (%d this turn): %s",
+                          cache_hits, skill_key.replace("\x00", " | "))
+                note = _CACHED_SKILL_NOTE["zh" if lang == "zh" else "en"]
+                result_text = note + skill_cache[skill_key]
+            elif view_unchanged:
+                # #1051: do not re-attach full canvas images for unchanged shape ids (even if max_px changed).
+                _log.info("[ComfyArt/agent] view_canvas unchanged, skipping image attach: %s", view_key)
+                result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
+            elif name == "wait_generation":
+                result_text = await self._wait_stage_done(
+                    session, turn.mcp_endpoint, args, llm_model, handle)
+                result_text = _append_wait_refs_hint(result_text, lang)
+            else:
+                result_text, images = await self._mcp_call_tool(
+                    session, turn.mcp_endpoint, name, args)
         except _NET_ERRORS as e:
             result_text = f"[error] {type(e).__name__}: {e}"
             tool_failed = True
