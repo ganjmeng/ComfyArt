@@ -5,7 +5,9 @@ import re
 import secrets
 import time
 import traceback
-from typing import TYPE_CHECKING, Optional
+from collections import deque
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Any, Optional
 
 from server import PromptServer
 
@@ -29,6 +31,9 @@ _PERSIST_INTERVAL_S = 3.0
 _TITLE_MAX = 48
 MANAGED_MCP_PROVIDERS = frozenset({"hermes", "deepseek-harness"})
 MCP_TURN_HEADER = "X-ComfyArt-MCP-Turn"
+_MCP_EVENT_HOLD_LIMIT = 16
+_MCP_EVENT_HOLD_CHARS = 65_536
+_MCP_TEXT_STREAMS = ("delta", "thinking")
 
 
 class _TurnState:
@@ -63,6 +68,112 @@ def _mcp_endpoint(chat_id: str) -> str:
 
 def _redact_mcp_turn_token(diagnostic: str, token: str) -> str:
     return diagnostic.replace(token, "[redacted]") if token else diagnostic
+
+
+def _redact_mcp_event_value(value: Any, token: str) -> Any:
+    if not token:
+        return value
+    if isinstance(value, str):
+        return _redact_mcp_turn_token(value, token)
+    if isinstance(value, list):
+        return [_redact_mcp_event_value(item, token) for item in value]
+    if isinstance(value, dict):
+        return {_redact_mcp_event_value(key, token): _redact_mcp_event_value(item, token)
+                for key, item in value.items()}
+    return value
+
+
+@dataclass
+class _PendingMcpEvent:
+    event: BotEvent
+    size: int
+    text: list[str] = field(default_factory=list)
+    held: int = 0
+
+
+class _McpEventRedactor:
+    """Redact each text stream while publishing different kinds of events in arrival order."""
+
+    def __init__(self, token: str) -> None:
+        self.token = token
+        self.events: deque[_PendingMcpEvent] = deque()
+        self.prefixes: dict[str, deque[tuple[_PendingMcpEvent | None, str]]] = {
+            kind: deque() for kind in _MCP_TEXT_STREAMS
+        }
+
+    @staticmethod
+    def _release(prefix: deque[tuple[_PendingMcpEvent | None, str]], *, keep: bool) -> None:
+        event, char = prefix.popleft()
+        if event is not None:
+            event.held -= 1
+            if keep:
+                event.text.append(char)
+
+    def _stream(self, item: _PendingMcpEvent, text: str) -> None:
+        prefix = self.prefixes[item.event.t]
+        if not prefix and self.token[0] not in text:
+            item.text.append(text)
+            return
+        for char in text:
+            if not prefix and char != self.token[0]:
+                item.text.append(char)
+                continue
+            prefix.append((item, char))
+            item.held += 1
+            while prefix:
+                candidate = "".join(char for _, char in prefix)
+                if not self.token.startswith(candidate):
+                    self._release(prefix, keep=True)
+                    continue
+                if candidate == self.token:
+                    origin = prefix[0][0]
+                    if origin is not None:
+                        origin.text.append("[redacted]")
+                    while prefix:
+                        self._release(prefix, keep=False)
+                break
+
+    def _ready(self) -> list[BotEvent]:
+        ready = []
+        while self.events and not self.events[0].held:
+            item = self.events.popleft()
+            text = "".join(item.text)
+            if text or item.event.t not in _MCP_TEXT_STREAMS:
+                ready.append(replace(item.event, text=text))
+        return ready
+
+    def add(self, ev: BotEvent) -> list[BotEvent]:
+        safe_input = _redact_mcp_event_value(ev.input, self.token)
+        size = len(ev.text)
+        if self.events and safe_input:
+            size += len(json.dumps(safe_input, ensure_ascii=False))
+        item = _PendingMcpEvent(replace(ev, text="", name=_redact_mcp_turn_token(ev.name, self.token),
+                                        id=_redact_mcp_turn_token(ev.id, self.token),
+                                        detail=_redact_mcp_turn_token(ev.detail, self.token), input=safe_input), size)
+        self.events.append(item)
+        if ev.t in _MCP_TEXT_STREAMS:
+            self._stream(item, ev.text)
+        else:
+            item.text.append(_redact_mcp_turn_token(ev.text, self.token))
+        ready = self._ready()
+        if (len(self.events) >= _MCP_EVENT_HOLD_LIMIT
+                or sum(event.size for event in self.events) >= _MCP_EVENT_HOLD_CHARS):
+            # Preserve the matcher after releasing queued events, so the remainder of a
+            # potentially split token does not become visible after an overflow.
+            for kind, prefix in self.prefixes.items():
+                if prefix and prefix[0][0] is not None:
+                    prefix[0][0].text.append("[redacted]")
+                self.prefixes[kind] = deque((None, char) for _, char in prefix)
+                while prefix:
+                    self._release(prefix, keep=False)
+            ready.extend(self._ready())
+        return ready
+
+    def finish(self) -> list[BotEvent]:
+        for prefix in self.prefixes.values():
+            while prefix:
+                self._release(prefix, keep=True)
+        return self._ready()
 
 
 def _comfy_mcp_argv() -> list[str]:
@@ -406,8 +517,10 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
     chat_id = chat["id"]
     provider = get_provider(chat["provider"])
     await asyncio.sleep(0.1)
+    mcp_turn_token = ""  # Retain the token for redaction after clearing the live capability.
+    mcp_redactor: Optional[_McpEventRedactor] = None
 
-    async def emit(ev: BotEvent) -> None:
+    async def publish(ev: BotEvent) -> None:
         if ev.t == "session":
             if not ev.id:
                 return
@@ -438,6 +551,17 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
             state.last_persist = now
             chat_store.update_message(chat_id, state.message_id, blocks=state.blocks)
 
+    async def emit(ev: BotEvent) -> None:
+        if mcp_redactor is None:
+            await publish(ev)
+            return
+        if ev.t == "session":
+            if mcp_turn_token not in ev.id:
+                await publish(ev)
+            return
+        for safe_event in mcp_redactor.add(ev):
+            await publish(safe_event)
+
     # #238: external CLIs keep their own resumed session, but a cold start still needs
     # this history so the same token budget can be applied. They ignore it when resuming.
     history = _replay_history(chat_id, state.message_id)
@@ -447,7 +571,6 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                           provider_text=provider_text if provider_text is not None else text,
                           lang=lang, on_stop=paid_guard.stop_later(provider, state.handle))
     status, error = "aborted", ""
-    mcp_turn_token = ""  # Retain the token for redaction after clearing the live capability.
     try:
         turn = TurnRequest(
             chat_id=chat_id,
@@ -479,6 +602,7 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                     store.release_lease(resume_run_id, lease_owner)
                 raise
             mcp_turn_token = secrets.token_urlsafe(32)
+            mcp_redactor = _McpEventRedactor(mcp_turn_token)
             state.mcp_turn_token = mcp_turn_token
             turn.mcp_headers[MCP_TURN_HEADER] = mcp_turn_token
             async with lease_heartbeat(state.mcp_image_run.run):
@@ -499,6 +623,12 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
         error = str(e) or type(e).__name__
         status = "error"
     else:
+        if mcp_turn_token:
+            resume = result.resume_token
+            result = replace(result, resume_token=None if resume and mcp_turn_token in resume else resume,
+                             usage=_redact_mcp_event_value(result.usage, mcp_turn_token),
+                             run=_redact_mcp_event_value(result.run, mcp_turn_token),
+                             action=_redact_mcp_turn_token(result.action, mcp_turn_token))
         error = result.error
         status = "aborted" if result.aborted else ("error" if error else "done")
     finally:
@@ -520,6 +650,9 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
             finally:
                 state.mcp_image_run = None
 
+    if mcp_redactor is not None:
+        for safe_event in mcp_redactor.finish():
+            await publish(safe_event)
     from . import multi_angle
     multi_angle.sync_progress(chat_id, live=False)
     ACTIVE_TURNS.pop(chat_id, None)
