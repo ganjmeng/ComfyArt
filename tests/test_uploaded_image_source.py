@@ -56,7 +56,7 @@ async def test_upload_only_plan_quotes_one_edit_with_the_authenticated_source(bo
     from ComfyArt.api.bot_turns import ACTIVE_TURNS, QUEUED
     from ComfyArt.bot.skill_output import image_source_policy
 
-    goal = "Use my garment for one studio look in 1:1 format."
+    goal = "Use my garment for one studio look at 1:1."
     run, turn, handle, _clock = await _run(bot_client, monkeypatch, project="studio-source-valid", goal=goal)
     run.current_skill = "studio-model"
     assert image_source_policy("studio-model", "full") is None

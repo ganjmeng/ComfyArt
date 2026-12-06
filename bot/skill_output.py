@@ -914,7 +914,9 @@ USER_RATIOS["studio-model"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
-_EXPLICIT_RATIO_994 = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)(?![\d.])")
+# A period ends a sentence before whitespace or end of text, not inside a number.
+_RATIO_NUMBER_END = r"(?!\d|\.(?=\S))"
+_EXPLICIT_RATIO_994 = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)" + _RATIO_NUMBER_END)
 
 
 def requested_ratio_994(user_text: object) -> str | None:
@@ -948,7 +950,7 @@ def ratio_refusal_994(ratio: str) -> dict:
 
 
 _RATIO_WORDS = {"横版": "16:9", "竖版": "9:16", "方图": "1:1", "正方形": "1:1"}
-_RATIO_RE = re.compile(r"(?<![\d.])(\d{1,2})\s*[:：]\s*(\d{1,2})(?![\d.])")
+_RATIO_RE = re.compile(r"(?<![\d.])(\d{1,2})\s*[:：]\s*(\d{1,2})" + _RATIO_NUMBER_END)
 # Text the app adds to the user turn (skill start hint, output lock); never the user's own words.
 _INJECTED_RE = re.compile(r"Use the ComfyArt skill [\s\S]*?then follow those instructions\.|Output lock:[^\n]*")
 # #978 HOLD: the selected template prompt is also app-added text, not the user's words. Size/ratio parsing
