@@ -2042,6 +2042,16 @@ def _approved_image_cancelled() -> WaveSpeedError:
                           kind="approved_image_cancelled", charged=0.0)
 
 
+def _handoff_local_usage(feature: str) -> LocalUsageSubmission | None:
+    from .mcp_commands import handoff_local_usage_submission
+
+    submission = _LOCAL_USAGE_SUBMISSION.get()
+    if submission is not None and not handoff_local_usage_submission(submission, feature):
+        raise WaveSpeedError("This Local media command is no longer active.", 409,
+                             kind="local_usage_unavailable", charged=0.0)
+    return submission
+
+
 async def submit(inputs: dict, *, image_approval=None) -> str:
     local_usage = _LOCAL_USAGE_SUBMISSION.get()
     approved = inputs.get("approved_model")
@@ -2142,11 +2152,7 @@ async def submit(inputs: dict, *, image_approval=None) -> str:
             from .mcp_commands import handoff_image_submission
             if not handoff_image_submission(image_approval):
                 raise _approved_image_cancelled()
-        if local_usage is not None:
-            from .mcp_commands import handoff_local_usage_submission
-            if not handoff_local_usage_submission(local_usage, feature):
-                raise WaveSpeedError("This Local media command is no longer active.", 409,
-                                     kind="local_usage_unavailable", charged=0.0)
+        _handoff_local_usage(feature)
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:

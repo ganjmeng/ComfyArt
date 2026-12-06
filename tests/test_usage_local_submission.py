@@ -1,14 +1,17 @@
 """Offline request and ledger tests for WaveSpeed jobs submitted by Local."""
 
 import asyncio
+import json
+import socket
 from types import SimpleNamespace
 
 import pytest
 from server import PromptServer
 
-from ComfyArt.api import bot_turns, chat_store, mcp_commands, providers, wavespeed
+from ComfyArt.api import bot_turns, chat_store, gen_ledger, mcp_commands, provider_admin, providers, wavespeed
 from ComfyArt.api.mcp_tools._context import APPROVED_LOCAL_USAGE
 from ComfyArt.api.run_store_sqlite import SqliteRunStore
+from ComfyArt.api.tool_routing import FLARE, SUNBURST
 from ComfyArt.bot.providers import TurnHandle
 from test_wavespeed import T2I, ws  # noqa: F401
 
@@ -106,6 +109,101 @@ async def test_local_command_pairs_exactly_one_provider_task(bot_client, ws, mon
             assert rows[1]["amount_usd"] == 0.12
         else:
             assert rows == [admission]
+    finally:
+        if not command.done():
+            command.cancel()
+        await asyncio.gather(command, return_exceptions=True)
+
+
+@pytest.mark.parametrize(("outcome", "expected_status", "expected_calls", "phase"), [
+    ("stop", 409, 0, "refused"),
+    ("accepted", 200, 1, "accepted"),
+    ("fallback", 200, 2, "accepted"),
+    ("stop-before-backup", 409, 1, "refused"),
+    ("unknown", 503, 1, "unknown"),
+    ("unknown-with-backup", 400, 1, "unknown"),
+])
+async def test_configured_replicate_uses_local_handoff(
+        monkeypatch, outcome, expected_status, expected_calls, phase):
+    def forbid_connect(*_args, **_kwargs):
+        raise AssertionError("No network connections in configured route tests")
+
+    monkeypatch.setattr(socket.socket, "connect", forbid_connect)
+    monkeypatch.setattr(socket.socket, "connect_ex", forbid_connect)
+    project, tab = "usage-project", "usage-tab"
+    chat = chat_store.create_chat(user="default", project=project, provider="local-llm")
+    state = SimpleNamespace(handle=TurnHandle())
+    monkeypatch.setitem(bot_turns.ACTIVE_TURNS, chat["id"], state)
+    monkeypatch.setitem(mcp_commands._pages, tab, project)
+    monkeypatch.setitem(PromptServer.instance.sockets, tab, object())
+    commands = asyncio.Queue()
+    monkeypatch.setattr(PromptServer.instance, "send_sync", lambda _, cmd, _tab: commands.put_nowait(cmd))
+    monkeypatch.setattr(provider_admin, "_env_configured", lambda _name: True)
+    provider_admin._write_tool("generate_image", {
+        "revision": 1, "previous": None,
+        "active": {"primary": {"provider": "replicate", "model": FLARE},
+                   "backup": {"provider": "replicate", "model": SUNBURST}, "fallback": outcome != "unknown"},
+    })
+    calls = []
+
+    async def quote(model, _capability, _inputs):
+        if outcome == "stop" or (outcome == "stop-before-backup" and model == SUNBURST):
+            state.handle.stop_requested = True
+        return 0.04, "quote"
+
+    async def post(url, _body, _token):
+        calls.append(url)
+        if outcome in ("unknown", "unknown-with-backup"):
+            raise wavespeed.WaveSpeedError("Offline provider response", 503, kind="failed")
+        if outcome in ("fallback", "stop-before-backup") and len(calls) == 1:
+            raise wavespeed.WaveSpeedError("Offline provider explicitly refused", 429, kind="rate_limit")
+        return "offline-configured-task"
+
+    monkeypatch.setattr(provider_admin, "_quote_override", quote)
+    monkeypatch.setattr(provider_admin, "_post_prediction", post)
+    relay = APPROVED_LOCAL_USAGE.set(("local-usage-fixture", 1))
+    try:
+        command = asyncio.create_task(mcp_commands.submit_command("generate_image", {}, project, chat=chat["id"]))
+    finally:
+        APPROVED_LOCAL_USAGE.reset(relay)
+    try:
+        envelope = await asyncio.wait_for(commands.get(), 3)
+        assert envelope["usage_linked"]
+        payload = {"usage_command_id": envelope["id"], "usage_holder_id": "shape:still",
+                   "inputs": {"tool": "generate_image", "feature": "text_to_image",
+                              "prompt": "Blue graphic", "confirmed": True}}
+
+        async def submit():
+            return payload
+
+        response = await wavespeed.wavespeed_run(SimpleNamespace(json=submit, headers={}))
+        assert len(calls) == expected_calls
+        assert response.status == expected_status
+        assert mcp_commands._local_usage_submissions[envelope["id"]].phase == phase
+        task = gen_ledger.run("offline-configured-task")
+        if phase == "accepted":
+            assert json.loads(response.body) == {"prompt_id": "ws:offline-configured-task"}
+            assert task["provider"] == "replicate"
+            assert task["model"] == (SUNBURST if outcome == "fallback" else FLARE)
+        else:
+            assert task is None
+        receipt = {"command_id": envelope["id"], "client_id": tab, "project": project,
+                   "action": "generate_image", "ok": phase == "accepted",
+                   "result": {"ids": ["shape:still"]}, "error": "Offline provider response"}
+
+        async def reply():
+            return receipt
+
+        result = await mcp_commands.post_command_result(SimpleNamespace(json=reply, headers={}))
+        assert result.status == 200
+        if phase == "unknown":
+            with pytest.raises(mcp_commands.BrowserReplyUncertain):
+                await command
+        elif phase == "refused":
+            with pytest.raises(ValueError, match="Offline provider response"):
+                await command
+        else:
+            assert await command == receipt["result"]
     finally:
         if not command.done():
             command.cancel()
