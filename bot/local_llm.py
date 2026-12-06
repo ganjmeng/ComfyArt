@@ -1046,7 +1046,8 @@ def _quoted_frame_key(key) -> str:
 
 
 def _implicit_frame_keys(args: dict, model_args: dict | None, chat_id: str) -> set[str]:
-    return {_quoted_frame_key(key) for key in _quote_call_keys("generate_image", args, model_args, chat_id) if key}
+    keys, raw_keys = _quote_call_keys("generate_image", args, model_args, chat_id)
+    return {_quoted_frame_key(key) for key in keys | raw_keys}
 
 
 def _has_implicit_frame_history(run) -> bool:
@@ -1906,7 +1907,7 @@ def _raw_keys(steps) -> set:
     return {st["_raw_key"] for st in (steps or []) if isinstance(st, dict) and st.get("_raw_key")}
 
 
-def _quote_call_keys(name: str, args: dict, model_args: dict | None, chat_id: str):
+def _quote_call_keys(name: str, args: dict, model_args: dict | None, chat_id: str) -> tuple[set[tuple], set[tuple]]:
     anchor = ""
     if name == "generate_image":
         from ..api import product_packaging
@@ -3383,8 +3384,7 @@ class LocalLlmProvider(AgentProvider):
             name = it["name"]
             if quote_refusal is not None and (name == QUOTE_TOOL or name in PAID_TOOLS):
                 chunks[i] = await self._emit_result(
-                    it, json.dumps(quote_refusal, ensure_ascii=False), emit=emit, done=done, lang=lang, is_error=True,
-                    count_done=False)
+                    it, json.dumps(quote_refusal, ensure_ascii=False), emit=emit, done=done, lang=lang, is_error=True)
                 continue
             if name == QUOTE_TOOL:
                 if decision == "error":

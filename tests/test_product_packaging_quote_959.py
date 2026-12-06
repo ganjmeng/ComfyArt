@@ -784,3 +784,42 @@ def test_archived_packaging_photos_route_identically_in_both_quotes_and_submits(
         assert quoted["inputs"]["ratio"] == submitted["ratio"] == expected["ratio"]
         assert quoted["inputs"]["resolution"] == submitted["edit_resolution"] == "2k"
         assert len(quoted["inputs"]["images"]) == len(submitted["refs"]) == len(expected["refs"])
+
+
+def test_wrong_anchor_quote_emits_refusal_without_a_completed_step(monkeypatch, relay):
+    from ComfyArt.bot.providers import TurnHandle, TurnRequest
+
+    chat, answers = _chat()
+    chat_id = chat["id"]
+    _seed(chat_id, answers)
+    actual = _actual_calls()
+    _execute(chat_id, actual[:1])
+    _wait(chat_id, [ANCHOR_HOLDER])
+    steps = [dict(step, arguments=args) for step, args in zip(_steps()[1:], actual[1:], strict=True)]
+    steps[1]["arguments"] = {**actual[2], "refs": [PRODUCT, WRONG_ANCHOR]}
+    rig = Rig(monkeypatch, [calls(("quote_plan", {"steps": steps})), reply("请使用正确的锚图。")])
+    effects = []
+    events = []
+
+    async def unexpected(*args, **kwargs):
+        effects.append("price or confirmation")
+        raise AssertionError(effects[-1])
+
+    async def emit(event):
+        events.append(event)
+
+    monkeypatch.setattr(rig.p, "_price_one", unexpected)
+    monkeypatch.setattr(rig.p, "_confirm_plan", unexpected)
+    run = asyncio.run(rig.p.send(TurnRequest(chat_id=chat_id, user_text="用这张产品图做一套包装。", lang="zh",
+                                             mcp_endpoint="http://x/mcp", model="m", goal_text=""),
+                                 emit, TurnHandle()))
+
+    refusals = [event for event in events if event.t == "tool_result" and event.name == "quote_plan"]
+    [refused] = refusals
+    assert refused.is_error
+    detail = json.loads(refused.text)
+    assert detail["kind"] == "packagingAnchorRefused"
+    assert detail["submitted"] is False and detail["charged"] is False
+    assert not run.error and not effects and not rig.mcp and len(SENT) == 1
+    [stop] = [event.input for event in events if event.t == "run_stop"]
+    assert stop["done"] == "已完成：无"
