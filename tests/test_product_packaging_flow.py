@@ -512,7 +512,7 @@ PINNED_SHA256 = {
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
     "bot/skill_output.py": "865cda20e7df4e58f614aacfa67669efa4fcd3ee81359a672f322709aa2d2fee",  # #1133 presentation-cover metadata
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
+    "bot/self_check.py": "4b344336b037e4f61337a697bc58946d42b2aab9e5dc40ecfca37d6e72690070",  # Confirmed plans use approved quote counts.
 }
 
 
