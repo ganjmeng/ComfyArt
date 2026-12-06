@@ -12,3 +12,7 @@
 旧头 `7c204f10` 的门禁退出 1，UNIT 6,602 通过、26 跳过、5 失败，E2E 203 通过、12 失败，Node 463，TypeScript 与构建通过。17 个失败节点与 #870 裸主干基线的名称和参数逐项一致。 [旧头作业及归档](https://github.com/ganjmeng/ComfyArt/actions/runs/47706584098/artifacts/16011908647) · [#870 失败映射](../hosted870-main-9db9275/failure-mapping.tsv)
 
 当前草稿头 `9278050e` 与叠加 #1160、#1162、#1164 的 `1a2388bc` 分开运行原版全量门禁，前端树均为 `31189d7`。草稿保持当前基线和依赖，正式签收待验。 [精确头](https://github.com/ganjmeng/ComfyArt/actions/runs/47707739469) · [共享集成](https://github.com/ganjmeng/ComfyArt/actions/runs/47708362202)
+
+精确头 `9278050e` 门禁退出 1，UNIT 6,612 通过、26 跳过、5 失败，E2E 203 通过、12 失败，Node 463，TypeScript 与构建通过。归档逐项核对，失败用例名及参数与 #870 裸主干和旧头 `7c204f10` 均为同一组 17 项。修复后的 10 项新增 UNIT 通过。 [精确头日志](https://github.com/ganjmeng/ComfyArt/actions/runs/47707739469/artifacts/16011454483)
+
+同产物集成 `1a2388bc15883b5dd76a03940538d33ae385c394` 通过原版门禁，退出 0。前端树 `31189d7d05f9858db888eb39f93776bfb92dfe96`。UNIT 主组与浏览器组 6,589 通过、26 跳过，串行补项 44 通过，E2E 216/216，Node 463，TypeScript 与构建通过。该门禁绑定叠加三项共享修复的源码。 [托管作业](https://github.com/ganjmeng/ComfyArt/actions/runs/47708362202/job/146268018341) · [完整日志归档](https://github.com/ganjmeng/ComfyArt/actions/runs/47708362202/artifacts/16012773582)
