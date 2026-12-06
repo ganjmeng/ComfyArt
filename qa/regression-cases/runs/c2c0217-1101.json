@@ -9,5 +9,11 @@
   "focused_passes": 1083,
   "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47638697509",
   "source_validation": "dac5b42-1101.json",
-  "real_provider_calls": 0
+  "real_provider_calls": 0,
+  "gate_report": "../../hosted1107-c2c0217/REPORT.md",
+  "comparator_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47639205661",
+  "inherited_failures": 17,
+  "new_failures": 0,
+  "comparator_exit": 0,
+  "comparator_e2e_passes": 215
 }

@@ -1,0 +1,7 @@
+c2c0217d4410f996b85fa9c9c026813e665e907f cea66b5341c21e6aa99b3a7d3d7fb5de7e82eb25 Recognize explicit image ratios before sentence periods
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers
