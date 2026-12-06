@@ -1,0 +1,9 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________________ test_single_source_is_not_a_placed_section __________________
+tests/test_single_image_source.py:337: in test_single_source_is_not_a_placed_section
+    assert _check_run_deliveries(ctx).to_dict()["missing"] == 1
+E   assert 0 == 1
+=========================== short test summary info ============================
+FAILED tests/test_single_image_source.py::test_single_source_is_not_a_placed_section
+1 failed, 9 deselected in 0.86s

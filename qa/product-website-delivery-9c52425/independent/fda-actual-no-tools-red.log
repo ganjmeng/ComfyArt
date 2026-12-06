@@ -1,0 +1,19 @@
+ordinary standalone source status done stop done  actual {'self_check': 'pass', 'kind': 'image', 'expected': 1, 'generated': 1, 'placed': 1, 'missing': 0, 'placed_ids': ['shape:source']} model steps 3 MCP [('generate_image', {'prompt': 'Simple source image'}), ('wait_generation', {'ids': ['shape:source-holder'], 'timeout_s': 170}), ('get_canvas', {}), ('get_canvas', {})]
+Generate one product website hero image status done stop done  actual {'self_check': 'pass', 'kind': 'image', 'expected': 1, 'generated': 1, 'placed': 1, 'missing': 0, 'placed_ids': ['shape:source']} model steps 1 MCP [('get_canvas', {}), ('get_canvas', {})]
+Design the product website hero, benefits and comparison status done stop done  actual {'self_check': 'skip'} model steps 1 MCP []
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1100-review-e635/run_1109_no_tools_done_control.py", line 64, in <module>
+    asyncio.run(main())
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-review-e635/run_1109_no_tools_done_control.py", line 61, in main
+    assert all(stop['reason']=='stuck' and stop['sub']=='self_check_failed' and info['placed']==0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: board-only replies must not mark dependent website delivery done
