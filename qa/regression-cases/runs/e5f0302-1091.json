@@ -1,0 +1,86 @@
+{
+  "case_id": "before-after-kigu-dependent-comparison",
+  "issue": 1091,
+  "pull_request": 1092,
+  "source": {
+    "head": "e5f03028828153124580264119a64ed6fb6cd19b",
+    "tree": "64829b25724494993e237627b41ede47e327f162",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "baseline": {
+    "revision": "79aacfe4d43ae68f94a0772d852c7850c7779ccf",
+    "folder": "911/before-after/lovart/originals",
+    "input_provenance": "../../offline1092-e5f-before-after/frozen-input-provenance.json"
+  },
+  "input": {
+    "text": "请为原创家居木器养护品牌 木语工坊（KIGU） 制作一张老旧白橡木书桌台面翻新前后对比视觉图（静态图片型，暂不做滑动视频）：左侧 Before 为使用 8 年的旧白橡木桌面，表面暗沉泛黄、有明显水渍环印与细密划痕；右侧 After 为经打磨与哑光木蜡油养护后的同一张书桌台面，表面均匀温润哑光、水渍与划痕消失。要求左右严格保持同一机位、同一窗边自然侧光、同一木纹走向与同一陶瓷笔筒摆位，对比真实公平、无夸张滤镜，附克制中文「翻新前 / 翻新后」标注。暂无现成实拍图。",
+    "attachments": [],
+    "answers": [
+      {
+        "id": "ratio",
+        "option": "B",
+        "text": "16:9 横版"
+      },
+      {
+        "id": "copy",
+        "option": "B",
+        "text": "加品牌名「木语工坊 KIGU」"
+      },
+      {
+        "id": "disclosure",
+        "option": "A",
+        "text": "加「效果示意 · 非实拍」"
+      }
+    ]
+  },
+  "execution": "production ComfyArt HTTP/MCP and Chromium, scripted model and loopback provider",
+  "scenarios": [
+    {
+      "id": "staged",
+      "confirmations": 3,
+      "provider_posts": 3,
+      "reference_counts": [
+        0,
+        1,
+        2
+      ],
+      "downloaded_original_sizes": [
+        [
+          2048,
+          2048
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          2048,
+          1152
+        ]
+      ]
+    },
+    {
+      "id": "unstaged",
+      "confirmations": 2,
+      "provider_posts": 1,
+      "placed": 1,
+      "expected": "second attempt rejected by MCP after active-item cap"
+    },
+    {
+      "id": "wrong-size",
+      "confirmations": 3,
+      "provider_posts": 3,
+      "expected_final_size": [
+        2048,
+        1152
+      ],
+      "delivered_final_size": [
+        1600,
+        900
+      ],
+      "expected": "visible mismatch, retain downloaded original and avoid automatic resubmission"
+    }
+  ],
+  "evidence": "../../offline1092-e5f-before-after/REPORT.md",
+  "known_scope": "no uploaded photo, no commercial provider calls, no photorealism or real billing assessment"
+}

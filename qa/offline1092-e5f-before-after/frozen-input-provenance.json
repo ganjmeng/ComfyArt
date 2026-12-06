@@ -1,0 +1,38 @@
+{
+  "source": "Lovart historically generated image",
+  "reference_commit": "79aacfe4d43ae68f94a0772d852c7850c7779ccf",
+  "frozen_answers": [
+    "16:9 横版",
+    "木语工坊 KIGU",
+    "效果示意 · 非实拍"
+  ],
+  "originals": [
+    {
+      "path": "911/before-after/lovart/originals/turn2-01-after-state.png",
+      "git_blob": "0c77aaa617d698055330574ea5d145adb966ca9d",
+      "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+      "pixels": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "path": "911/before-after/lovart/originals/turn2-02-before-state.png",
+      "git_blob": "69aba15b7781b61c8719dcc72568441813d21513",
+      "sha256": "f8041c356a485af578f1a253e2f810fe600e70afb52d6f399c22f91182202dd6",
+      "pixels": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "path": "911/before-after/lovart/originals/turn2-03-final-16x9.png",
+      "git_blob": "f7b36434825812e54e5b19d15a67acd189723c45",
+      "sha256": "ec670ed6dc482f72858428739212bb28b3d076e129811074ef81d53cb959d796",
+      "pixels": [
+        2048,
+        1152
+      ]
+    }
+  ]
+}

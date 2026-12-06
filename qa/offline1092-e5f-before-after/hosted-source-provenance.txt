@@ -1,0 +1,29 @@
+5a3986cdefffe81aea6354d7232df5beeaf0f9fe
+e5f03028828153124580264119a64ed6fb6cd19b 88f3a1498be0cb06f8b7fa36528e3f1b99d2be60 734998cf43a1248d874c7afe1b3210683da48e81 e37b7e099410574ef5e6f8fbb4ed8ac72343d8ed
+7545159733717740bb745491f782afaa854da9f7
+Compose #1092 with the isolated gate baseline fixes
+040000 tree a64edaa36018cba320c26d7f124f320f32354ef5	dist
+040000 tree a64edaa36018cba320c26d7f124f320f32354ef5	dist
+M	bot/local_llm.py
+A	tests/fixtures/skill_media/README.md
+A	tests/fixtures/skill_media/frame-transition.mp4
+A	tests/fixtures/skill_media/frame-transition.webp
+A	tests/fixtures/skill_media/poster-motion.mp4
+A	tests/fixtures/skill_media/poster-motion.webp
+A	tests/fixtures/skill_media/style-transfer.webp
+M	tests/js/svg826/main.tsx
+M	tests/js/svg826/vite.config.ts
+A	tests/skill_media_fixture.py
+M	tests/test_994_refusal_display.py
+M	tests/test_bot_local_llm.py
+M	tests/test_brand_identity_1019.py
+M	tests/test_e2e_regression_644.py
+M	tests/test_e2e_skill_cards_494.py
+M	tests/test_e2e_skill_modal_541.py
+M	tests/test_e2e_skillrun_748.py
+M	tests/test_memory_once_423.py
+M	tests/test_quote_resubmit_1144.py
+M	tests/test_requote_and_void_1027.py
+M	tests/test_skill_e2e_940_geometry.py
+M	tests/test_skill_gate_precheck.py
+M	tests/test_svg826_canvas_tip.py

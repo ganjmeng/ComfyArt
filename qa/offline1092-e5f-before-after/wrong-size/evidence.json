@@ -1,0 +1,1897 @@
+{
+  "baseline": {
+    "issue": "https://github.com/ganjmeng/ComfyArt/issues/1091",
+    "archive": "79aacfe4d43ae68f94a0772d852c7850c7779ccf",
+    "left_original_sizes": [
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        1152
+      ]
+    ]
+  },
+  "mode": "wrong-size",
+  "use_plan": true,
+  "external_cost_usd": 0,
+  "fixture": "scripted LLM and synthetic localhost images",
+  "pins": [
+    "e5f03028828153124580264119a64ed6fb6cd19b",
+    "64829b25724494993e237627b41ede47e327f162",
+    "a64edaa36018cba320c26d7f124f320f32354ef5"
+  ],
+  "requested_user_count": 1,
+  "exact_send": {
+    "text": "请为原创家居木器养护品牌 木语工坊（KIGU） 制作一张老旧白橡木书桌台面翻新前后对比视觉图（静态图片型，暂不做滑动视频）：左侧 Before 为使用 8 年的旧白橡木桌面，表面暗沉泛黄、有明显水渍环印与细密划痕；右侧 After 为经打磨与哑光木蜡油养护后的同一张书桌台面，表面均匀温润哑光、水渍与划痕消失。要求左右严格保持同一机位、同一窗边自然侧光、同一木纹走向与同一陶瓷笔筒摆位，对比真实公平、无夸张滤镜，附克制中文「翻新前 / 翻新后」标注。暂无现成实拍图。",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "skill": "前后对比视觉",
+    "memory": "",
+    "context": "空画布",
+    "lang": "zh"
+  },
+  "answers": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "ratio": {
+        "selected": [
+          "B"
+        ]
+      },
+      "copy": {
+        "selected": [
+          "B"
+        ]
+      },
+      "disclosure": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  },
+  "canvas": [
+    {
+      "shape": "shape:Z3w5Xsco8qXCZpPh599SY",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+    },
+    {
+      "shape": "shape:ocG6RVh2UFa_SHLd06gkr",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+    },
+    {
+      "shape": "shape:0pbhqLzLUd1NV-QO9Mz45",
+      "pixels": [
+        1600,
+        900
+      ],
+      "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output"
+    }
+  ],
+  "decoded_canvas": [
+    {
+      "src": "http://127.0.0.1:33857/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "bounds": {
+        "x": 470.2698669433594,
+        "y": 118.19034576416016,
+        "width": 447.6928405761719,
+        "height": 447.6928405761719,
+        "top": 118.19034576416016,
+        "right": 917.9627075195312,
+        "bottom": 565.883186340332,
+        "left": 470.2698669433594
+      }
+    },
+    {
+      "src": "http://127.0.0.1:33857/comfyart/thumb?url=%2Fapi%2Fview%3Ffilename%3Dws_task2_0.png%26subfolder%3Dwavespeed%26type%3Doutput&max=1024",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "bounds": {
+        "x": 923.2091064453125,
+        "y": 118.19034576416016,
+        "width": 447.6927490234375,
+        "height": 447.6928405761719,
+        "top": 118.19034576416016,
+        "right": 1370.90185546875,
+        "bottom": 565.883186340332,
+        "left": 923.2091064453125
+      }
+    },
+    {
+      "src": "http://127.0.0.1:33857/comfyart/thumb?url=%2Fapi%2Fview%3Ffilename%3Dws_task3_0.png%26subfolder%3Dwavespeed%26type%3Doutput&max=1024",
+      "pixels": [
+        1024,
+        576
+      ],
+      "bounds": {
+        "x": 470.2698669433594,
+        "y": 571.1295776367188,
+        "width": 447.6928405761719,
+        "height": 251.8271484375,
+        "top": 571.1295776367188,
+        "right": 917.9627075195312,
+        "bottom": 822.9567260742188,
+        "left": 470.2698669433594
+      }
+    }
+  ],
+  "downloaded_originals": [
+    {
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "b7f8d093687e7cc999b6d1416ddc97bb3ed26020fc19904b41906fb7b18c925d"
+    },
+    {
+      "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "769b952a60b83bde9abee6f3ded3c127a9b6c36cc6a4986ccc0ac0ca6d4e9135"
+    },
+    {
+      "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        1600,
+        900
+      ],
+      "sha256": "02da2fedcded8f489919146eacf00fd5b6a49ad34998b72904f58e1dd4ea59df"
+    }
+  ],
+  "visible_size_notice": "出图尺寸低于预期（实际 1600×900），已按原图交付。",
+  "server_size_audit": {
+    "status": {
+      "completed": true,
+      "status_str": "completed",
+      "messages": []
+    },
+    "outputs": {
+      "ws": {
+        "images": [
+          {
+            "filename": "ws_task3_0.png",
+            "subfolder": "wavespeed",
+            "type": "output",
+            "metadata": {
+              "width": 1600,
+              "height": 900
+            }
+          }
+        ]
+      }
+    },
+    "generation_succeeded": true,
+    "model_choice": {
+      "model": "google/nano-banana-2.1/edit",
+      "auto": true,
+      "category": "multi_reference",
+      "edit_model": "google/nano-banana-2.1/edit",
+      "reason": {
+        "zh": "给了 2 张参考图，需要多图参考和角色或产品一致",
+        "en": "2 reference images were given, which needs multi-reference and character or product consistency"
+      },
+      "note": "用了 google/nano-banana-2.1/edit，因为给了 2 张参考图，需要多图参考和角色或产品一致。/ Used google/nano-banana-2.1/edit because 2 reference images were given, which needs multi-reference and character or product consistency."
+    },
+    "model": "google/nano-banana-2.1/edit",
+    "requested_size": {
+      "width": 2048,
+      "height": 1152
+    },
+    "provider_output": {
+      "width": 1600,
+      "height": 900
+    },
+    "delivered_size": {
+      "width": 1600,
+      "height": 900
+    },
+    "size_check": {
+      "match": false,
+      "mode": "exact"
+    },
+    "size_notice": {
+      "kind": "size",
+      "zh": "出图尺寸低于预期（实际 1600×900），已按原图交付。",
+      "en": "Output is smaller than expected (1600×900). Delivered as generated."
+    }
+  },
+  "verified": true,
+  "browser_http": [
+    {
+      "path": "/api/comfyart/bot/chats/e9406c1edff74ae9bb13594f5177b9ca/send",
+      "status": 200,
+      "body": {
+        "text": "请为原创家居木器养护品牌 木语工坊（KIGU） 制作一张老旧白橡木书桌台面翻新前后对比视觉图（静态图片型，暂不做滑动视频）：左侧 Before 为使用 8 年的旧白橡木桌面，表面暗沉泛黄、有明显水渍环印与细密划痕；右侧 After 为经打磨与哑光木蜡油养护后的同一张书桌台面，表面均匀温润哑光、水渍与划痕消失。要求左右严格保持同一机位、同一窗边自然侧光、同一木纹走向与同一陶瓷笔筒摆位，对比真实公平、无夸张滤镜，附克制中文「翻新前 / 翻新后」标注。暂无现成实拍图。",
+        "refs": [],
+        "docs": [],
+        "kits": [],
+        "skill": "前后对比视觉",
+        "memory": "",
+        "context": "空画布",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/e9406c1edff74ae9bb13594f5177b9ca/asks/90e85bf284114fb0b7ff06ae9dc0c846/answer",
+      "status": 202,
+      "body": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "ratio": {
+            "selected": [
+              "B"
+            ]
+          },
+          "copy": {
+            "selected": [
+              "B"
+            ]
+          },
+          "disclosure": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/e9406c1edff74ae9bb13594f5177b9ca/asks/0c4aa42438ee468aad76174da49e88ad/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "text_to_image",
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "prompt": "翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定机位、窗边自然侧光、平行木纹和固定位置陶瓷笔筒。单张无标注。",
+          "width": 2048,
+          "height": 2048,
+          "png": false,
+          "size_lock": true,
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-flare/text-to-image",
+            "auto": true,
+            "category": "default",
+            "reason": {
+              "zh": "这是通用生图的默认模型",
+              "en": "the default model for general image generation"
+            },
+            "plain": true,
+            "note": "用了 openai/gpt-image-2.6-flare/text-to-image，这是通用生图的默认模型。/ Used openai/gpt-image-2.6-flare/text-to-image, the default model for general image generation."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "8de4ba9b328b4328a1973a45cd773f9c",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:MqxaQBMCXVgSpY4od6e0l"
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "width": 2048,
+          "height": 2048,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "bed9db0aab8646ec8a9881010dee2989",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:MqxaQBMCXVgSpY4od6e0l",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:Z3w5Xsco8qXCZpPh599SY"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/e9406c1edff74ae9bb13594f5177b9ca/asks/3e2ac0b048a4446280f688529c81abbe/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "image_edit",
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "prompt": "以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔筒摆位和背景。仅将同一桌面改为使用 8 年的暗沉泛黄状态，有水渍环印与细密划痕。单张无标注。",
+          "images": [
+            "wavespeed/ws_task1_0.png [output]"
+          ],
+          "width": 2048,
+          "height": 2048,
+          "png": false,
+          "size_lock": true,
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-flare/edit",
+            "auto": true,
+            "category": "references",
+            "reason": {
+              "zh": "只有 1 张参考图（或底图），用图片编辑的默认模型就够了",
+              "en": "there is one reference (or base) image, which the image-edit default model handles"
+            },
+            "edit_model": "openai/gpt-image-2.6-flare/edit",
+            "note": "用了 openai/gpt-image-2.6-flare/edit，因为只有 1 张参考图（或底图），用图片编辑的默认模型就够了。/ Used openai/gpt-image-2.6-flare/edit because there is one reference (or base) image, which the image-edit default model handles."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "67556f11229249829fb5275553c6257e",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:jfatX2w_Wb4QT93JzIw9U"
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "width": 2048,
+          "height": 2048,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "9936857183ab4dd2bbc0c2ef11d6e95a",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:jfatX2w_Wb4QT93JzIw9U",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:ocG6RVh2UFa_SHLd06gkr"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/e9406c1edff74ae9bb13594f5177b9ca/asks/de8eff5bd3da4e9284a3752c08848fed/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "image_edit",
+          "model": "google/nano-banana-2.1/edit",
+          "prompt": "横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位、同窗侧光、木纹与笔筒摆位；按原文排「翻新前」「翻新后」「木语工坊 KIGU」「效果示意 · 非实拍」。在低干扰区域提供克制对比度保护。无箭头、功效数字或营销元素。",
+          "images": [
+            "wavespeed/ws_task1_0.png [output]",
+            "wavespeed/ws_task2_0.png [output]"
+          ],
+          "width": 2048,
+          "height": 1152,
+          "png": false,
+          "size_lock": true,
+          "model_choice": {
+            "model": "google/nano-banana-2.1/edit",
+            "auto": true,
+            "category": "multi_reference",
+            "edit_model": "google/nano-banana-2.1/edit",
+            "reason": {
+              "zh": "给了 2 张参考图，需要多图参考和角色或产品一致",
+              "en": "2 reference images were given, which needs multi-reference and character or product consistency"
+            },
+            "note": "用了 google/nano-banana-2.1/edit，因为给了 2 张参考图，需要多图参考和角色或产品一致。/ Used google/nano-banana-2.1/edit because 2 reference images were given, which needs multi-reference and character or product consistency."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "d9d5aa3378c847ad8dd43a9412e5ce4a",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:jKLZAOlPjjP8Pr8JhDfTx"
+          ],
+          "model": "google/nano-banana-2.1/edit",
+          "width": 2048,
+          "height": 1152,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "3aca6f9c061d48ca813545a194ca5a95",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:jKLZAOlPjjP8Pr8JhDfTx",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:0pbhqLzLUd1NV-QO9Mz45"
+              ],
+              "size_info": "出图尺寸低于预期（实际 1600×900），已按原图交付。",
+              "note": "1 image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "10c6bb5cd5424e5e9b7d26c6f8104260",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:mV7R34FeH0359q58G53Wi",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1584,
+              "y": 30,
+              "width": 4168,
+              "height": 3272
+            },
+            {
+              "id": "shape:Z3w5Xsco8qXCZpPh599SY",
+              "type": "image",
+              "name": "翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定",
+              "x": 1608,
+              "y": 54,
+              "width": 2048,
+              "height": 2048,
+              "frame": "shape:mV7R34FeH0359q58G53Wi",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x2048",
+              "prompt": "翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定机位、窗边自然侧光、平行木纹和固定位置陶瓷笔筒。单张无标注。"
+            },
+            {
+              "id": "shape:ocG6RVh2UFa_SHLd06gkr",
+              "type": "image",
+              "name": "以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔",
+              "x": 3680,
+              "y": 54,
+              "width": 2048,
+              "height": 2048,
+              "frame": "shape:mV7R34FeH0359q58G53Wi",
+              "url": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x2048",
+              "prompt": "以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔筒摆位和背景。仅将同一桌面改为使用 8 年的暗沉泛黄状态，有水渍环印与细密划痕。单张无标注。"
+            },
+            {
+              "id": "shape:0pbhqLzLUd1NV-QO9Mz45",
+              "type": "image",
+              "name": "横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位",
+              "x": 1608,
+              "y": 2126,
+              "width": 2048,
+              "height": 1152,
+              "frame": "shape:mV7R34FeH0359q58G53Wi",
+              "url": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+              "pixels": "1600x900",
+              "prompt": "横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位、同窗侧光、木纹与笔筒摆位；按原文排「翻新前」「翻新后」「木语工坊 KIGU」「效果示意 · 非实拍」。在低干扰区域提供克制对比度保护。无箭头、功效数字或营销元素。"
+            }
+          ],
+          "selection": [
+            "shape:0pbhqLzLUd1NV-QO9Mz45"
+          ],
+          "brand_kit": null
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "90a13805f3164103893da5841a4f70e2",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:mV7R34FeH0359q58G53Wi",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1584,
+              "y": 30,
+              "width": 4168,
+              "height": 3272
+            },
+            {
+              "id": "shape:Z3w5Xsco8qXCZpPh599SY",
+              "type": "image",
+              "name": "翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定",
+              "x": 1608,
+              "y": 54,
+              "width": 2048,
+              "height": 2048,
+              "frame": "shape:mV7R34FeH0359q58G53Wi",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x2048",
+              "prompt": "翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定机位、窗边自然侧光、平行木纹和固定位置陶瓷笔筒。单张无标注。"
+            },
+            {
+              "id": "shape:ocG6RVh2UFa_SHLd06gkr",
+              "type": "image",
+              "name": "以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔",
+              "x": 3680,
+              "y": 54,
+              "width": 2048,
+              "height": 2048,
+              "frame": "shape:mV7R34FeH0359q58G53Wi",
+              "url": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x2048",
+              "prompt": "以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔筒摆位和背景。仅将同一桌面改为使用 8 年的暗沉泛黄状态，有水渍环印与细密划痕。单张无标注。"
+            },
+            {
+              "id": "shape:0pbhqLzLUd1NV-QO9Mz45",
+              "type": "image",
+              "name": "横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位",
+              "x": 1608,
+              "y": 2126,
+              "width": 2048,
+              "height": 1152,
+              "frame": "shape:mV7R34FeH0359q58G53Wi",
+              "url": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+              "pixels": "1600x900",
+              "prompt": "横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位、同窗侧光、木纹与笔筒摆位；按原文排「翻新前」「翻新后」「木语工坊 KIGU」「效果示意 · 非实拍」。在低干扰区域提供克制对比度保护。无箭头、功效数字或营销元素。"
+            }
+          ],
+          "selection": [
+            "shape:0pbhqLzLUd1NV-QO9Mz45"
+          ],
+          "brand_kit": null
+        }
+      }
+    }
+  ],
+  "mcp": [
+    {
+      "name": "ask_user",
+      "args": {
+        "questions": [
+          {
+            "id": "ratio",
+            "prompt": "这张前后对比视觉用哪种输出画幅？",
+            "options": [
+              {
+                "id": "A",
+                "label": "3:2 横版"
+              },
+              {
+                "id": "B",
+                "label": "16:9 横版"
+              },
+              {
+                "id": "C",
+                "label": "1:1 方版"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "copy",
+            "prompt": "除「翻新前 / 翻新后」之外，图上还需要出现哪些文字？",
+            "options": [
+              {
+                "id": "A",
+                "label": "只保留两个状态标注"
+              },
+              {
+                "id": "B",
+                "label": "加品牌名「木语工坊 KIGU」"
+              },
+              {
+                "id": "C",
+                "label": "品牌名 + 工艺说明"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "disclosure",
+            "prompt": "目前没有实拍图，这张属于效果示意。图上是否加一行极小的说明？",
+            "options": [
+              {
+                "id": "A",
+                "label": "加「效果示意 · 非实拍」"
+              },
+              {
+                "id": "B",
+                "label": "不加任何说明"
+              },
+              {
+                "id": "C",
+                "label": "加「模拟效果图，仅供参考」"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      },
+      "result": "{\"status\": \"answered\", \"selected\": [], \"other_text\": \"\", \"answers\": {\"ratio\": {\"selected\": [\"B\"]}, \"copy\": {\"selected\": [\"B\"]}, \"disclosure\": {\"selected\": [\"A\"]}}, \"note\": \"user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivered, restate their selection in the completion intro and invite adjustments. Only if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn\"}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {}
+      },
+      "posts_after": 0
+    },
+    {
+      "name": "update_plan",
+      "args": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "status": "active"
+          },
+          {
+            "text": "翻新前派生图",
+            "status": "pending"
+          },
+          {
+            "text": "左右等分静态对比",
+            "status": "pending"
+          }
+        ]
+      },
+      "result": "{\"ok\": true}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {}
+      },
+      "posts_after": 0
+    },
+    {
+      "name": "generate_image",
+      "args": {
+        "prompt": "翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定机位、窗边自然侧光、平行木纹和固定位置陶瓷笔筒。单张无标注。",
+        "skill": "before-after",
+        "count": 1,
+        "ratio": "1:1",
+        "width": 2048,
+        "height": 2048,
+        "size_lock": true
+      },
+      "result": "{\"ids\": [\"shape:MqxaQBMCXVgSpY4od6e0l\"], \"model\": \"openai/gpt-image-2.6-flare/text-to-image\", \"width\": 2048, \"height\": 2048, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-flare/text-to-image\", \"auto\": true, \"category\": \"default\", \"reason\": {\"zh\": \"这是通用生图的默认模型\", \"en\": \"the default model for general image generation\"}, \"plain\": true, \"note\": \"用了 openai/gpt-image-2.6-flare/text-to-image，这是通用生图的默认模型。/ Used openai/gpt-image-2.6-flare/text-to-image, the default model for general image generation.\"}}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {}
+      },
+      "posts_after": 1
+    },
+    {
+      "name": "wait_generation",
+      "args": {
+        "ids": [
+          "shape:MqxaQBMCXVgSpY4od6e0l"
+        ],
+        "timeout_s": 170
+      },
+      "result": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:MqxaQBMCXVgSpY4od6e0l\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:Z3w5Xsco8qXCZpPh599SY\"], \"job_id\": \"shape:MqxaQBMCXVgSpY4od6e0l\", \"prompt\": \"翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定机位、窗边自然侧光、平行木纹和固定位置陶瓷笔筒。单张无标注。\", \"label\": \"翻新后基准图\", \"shape_id\": \"shape:Z3w5Xsco8qXCZpPh599SY\"}]}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新后基准图": 1
+        }
+      },
+      "posts_after": 1
+    },
+    {
+      "name": "update_plan",
+      "args": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "status": "done"
+          },
+          {
+            "text": "翻新前派生图",
+            "status": "active"
+          },
+          {
+            "text": "左右等分静态对比",
+            "status": "pending"
+          }
+        ]
+      },
+      "result": "{\"ok\": true}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新后基准图": 1
+        }
+      },
+      "posts_after": 1
+    },
+    {
+      "name": "generate_image",
+      "args": {
+        "prompt": "以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔筒摆位和背景。仅将同一桌面改为使用 8 年的暗沉泛黄状态，有水渍环印与细密划痕。单张无标注。",
+        "skill": "before-after",
+        "count": 1,
+        "ratio": "1:1",
+        "refs": [
+          "shape:Z3w5Xsco8qXCZpPh599SY"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "width": 2048,
+        "height": 2048,
+        "size_lock": true
+      },
+      "result": "{\"ids\": [\"shape:jfatX2w_Wb4QT93JzIw9U\"], \"model\": \"openai/gpt-image-2.6-flare/edit\", \"width\": 2048, \"height\": 2048, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-flare/edit\", \"auto\": true, \"category\": \"references\", \"reason\": {\"zh\": \"只有 1 张参考图（或底图），用图片编辑的默认模型就够了\", \"en\": \"there is one reference (or base) image, which the image-edit default model handles\"}, \"edit_model\": \"openai/gpt-image-2.6-flare/edit\", \"note\": \"用了 openai/gpt-image-2.6-flare/edit，因为只有 1 张参考图（或底图），用图片编辑的默认模型就够了。/ Used openai/gpt-image-2.6-flare/edit because there is one reference (or base) image, which the image-edit default model handles.\"}}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新后基准图": 1
+        }
+      },
+      "posts_after": 2
+    },
+    {
+      "name": "wait_generation",
+      "args": {
+        "ids": [
+          "shape:jfatX2w_Wb4QT93JzIw9U"
+        ],
+        "timeout_s": 170
+      },
+      "result": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:jfatX2w_Wb4QT93JzIw9U\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:ocG6RVh2UFa_SHLd06gkr\"], \"job_id\": \"shape:jfatX2w_Wb4QT93JzIw9U\", \"prompt\": \"以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔筒摆位和背景。仅将同一桌面改为使用 8 年的暗沉泛黄状态，有水渍环印与细密划痕。单张无标注。\", \"label\": \"翻新前派生图\", \"shape_id\": \"shape:ocG6RVh2UFa_SHLd06gkr\"}]}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新后基准图": 1,
+          "翻新前派生图": 1
+        }
+      },
+      "posts_after": 2
+    },
+    {
+      "name": "update_plan",
+      "args": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "status": "done"
+          },
+          {
+            "text": "翻新前派生图",
+            "status": "done"
+          },
+          {
+            "text": "左右等分静态对比",
+            "status": "active"
+          }
+        ]
+      },
+      "result": "{\"ok\": true}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新后基准图": 1,
+          "翻新前派生图": 1
+        }
+      },
+      "posts_after": 2
+    },
+    {
+      "name": "generate_image",
+      "args": {
+        "prompt": "横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位、同窗侧光、木纹与笔筒摆位；按原文排「翻新前」「翻新后」「木语工坊 KIGU」「效果示意 · 非实拍」。在低干扰区域提供克制对比度保护。无箭头、功效数字或营销元素。",
+        "skill": "before-after",
+        "count": 1,
+        "ratio": "16:9",
+        "refs": [
+          "shape:Z3w5Xsco8qXCZpPh599SY",
+          "shape:ocG6RVh2UFa_SHLd06gkr"
+        ],
+        "ref_modes": [
+          "content",
+          "content"
+        ],
+        "width": 2048,
+        "height": 1152,
+        "size_lock": true
+      },
+      "result": "{\"ids\": [\"shape:jKLZAOlPjjP8Pr8JhDfTx\"], \"model\": \"google/nano-banana-2.1/edit\", \"width\": 2048, \"height\": 1152, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"google/nano-banana-2.1/edit\", \"auto\": true, \"category\": \"multi_reference\", \"edit_model\": \"google/nano-banana-2.1/edit\", \"reason\": {\"zh\": \"给了 2 张参考图，需要多图参考和角色或产品一致\", \"en\": \"2 reference images were given, which needs multi-reference and character or product consistency\"}, \"note\": \"用了 google/nano-banana-2.1/edit，因为给了 2 张参考图，需要多图参考和角色或产品一致。/ Used google/nano-banana-2.1/edit because 2 reference images were given, which needs multi-reference and character or product consistency.\"}}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新后基准图": 1,
+          "翻新前派生图": 1
+        }
+      },
+      "posts_after": 3
+    },
+    {
+      "name": "wait_generation",
+      "args": {
+        "ids": [
+          "shape:jKLZAOlPjjP8Pr8JhDfTx"
+        ],
+        "timeout_s": 170
+      },
+      "result": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:jKLZAOlPjjP8Pr8JhDfTx\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:0pbhqLzLUd1NV-QO9Mz45\"], \"size_info\": \"出图尺寸低于预期（实际 1600×900），已按原图交付。\", \"note\": \"1 image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.\", \"job_id\": \"shape:jKLZAOlPjjP8Pr8JhDfTx\", \"prompt\": \"横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位、同窗侧光、木纹与笔筒摆位；按原文排「翻新前」「翻新后」「木语工坊 KIGU」「效果示意 · 非实拍」。在低干扰区域提供克制对比度保护。无箭头、功效数字或营销元素。\", \"label\": \"左右等分静态对比\", \"shape_id\": \"shape:0pbhqLzLUd1NV-QO9Mz45\"}]}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新后基准图": 1,
+          "翻新前派生图": 1,
+          "左右等分静态对比": 1
+        }
+      },
+      "posts_after": 3
+    },
+    {
+      "name": "update_plan",
+      "args": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "status": "done"
+          },
+          {
+            "text": "翻新前派生图",
+            "status": "done"
+          },
+          {
+            "text": "左右等分静态对比",
+            "status": "done"
+          }
+        ]
+      },
+      "result": "{\"ok\": true}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新后基准图": 1,
+          "翻新前派生图": 1,
+          "左右等分静态对比": 1
+        }
+      },
+      "posts_after": 3
+    },
+    {
+      "name": "get_canvas",
+      "args": {},
+      "result": "{\"pages\": [{\"id\": \"page:page\", \"name\": \"页面 1\", \"current\": true}], \"page\": \"page:page\", \"shapes\": [{\"id\": \"shape:mV7R34FeH0359q58G53Wi\", \"type\": \"frame\", \"name\": \"Agent 对话\", \"x\": 1584, \"y\": 30, \"width\": 4168, \"height\": 3272}, {\"id\": \"shape:Z3w5Xsco8qXCZpPh599SY\", \"type\": \"image\", \"name\": \"翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定\", \"x\": 1608, \"y\": 54, \"width\": 2048, \"height\": 2048, \"frame\": \"shape:mV7R34FeH0359q58G53Wi\", \"url\": \"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x2048\", \"prompt\": \"翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定机位、窗边自然侧光、平行木纹和固定位置陶瓷笔筒。单张无标注。\"}, {\"id\": \"shape:ocG6RVh2UFa_SHLd06gkr\", \"type\": \"image\", \"name\": \"以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔\", \"x\": 3680, \"y\": 54, \"width\": 2048, \"height\": 2048, \"frame\": \"shape:mV7R34FeH0359q58G53Wi\", \"url\": \"/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x2048\", \"prompt\": \"以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔筒摆位和背景。仅将同一桌面改为使用 8 年的暗沉泛黄状态，有水渍环印与细密划痕。单张无标注。\"}, {\"id\": \"shape:0pbhqLzLUd1NV-QO9Mz45\", \"type\": \"image\", \"name\": \"横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位\", \"x\": 1608, \"y\": 2126, \"width\": 2048, \"height\": 1152, \"frame\": \"shape:mV7R34FeH0359q58G53Wi\", \"url\": \"/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"1600x900\", \"prompt\": \"横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位、同窗侧光、木纹与笔筒摆位；按原文排「翻新前」「翻新后」「木语工坊 KIGU」「效果示意 · 非实拍」。在低干扰区域提供克制对比度保护。无箭头、功效数字或营销元素。\"}], \"selection\": [\"shape:0pbhqLzLUd1NV-QO9Mz45\"], \"brand_kit\": null}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新后基准图": 1,
+          "翻新前派生图": 1,
+          "左右等分静态对比": 1
+        }
+      },
+      "posts_after": 3
+    },
+    {
+      "name": "get_canvas",
+      "args": {},
+      "result": "{\"pages\": [{\"id\": \"page:page\", \"name\": \"页面 1\", \"current\": true}], \"page\": \"page:page\", \"shapes\": [{\"id\": \"shape:mV7R34FeH0359q58G53Wi\", \"type\": \"frame\", \"name\": \"Agent 对话\", \"x\": 1584, \"y\": 30, \"width\": 4168, \"height\": 3272}, {\"id\": \"shape:Z3w5Xsco8qXCZpPh599SY\", \"type\": \"image\", \"name\": \"翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定\", \"x\": 1608, \"y\": 54, \"width\": 2048, \"height\": 2048, \"frame\": \"shape:mV7R34FeH0359q58G53Wi\", \"url\": \"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x2048\", \"prompt\": \"翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定机位、窗边自然侧光、平行木纹和固定位置陶瓷笔筒。单张无标注。\"}, {\"id\": \"shape:ocG6RVh2UFa_SHLd06gkr\", \"type\": \"image\", \"name\": \"以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔\", \"x\": 3680, \"y\": 54, \"width\": 2048, \"height\": 2048, \"frame\": \"shape:mV7R34FeH0359q58G53Wi\", \"url\": \"/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x2048\", \"prompt\": \"以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔筒摆位和背景。仅将同一桌面改为使用 8 年的暗沉泛黄状态，有水渍环印与细密划痕。单张无标注。\"}, {\"id\": \"shape:0pbhqLzLUd1NV-QO9Mz45\", \"type\": \"image\", \"name\": \"横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位\", \"x\": 1608, \"y\": 2126, \"width\": 2048, \"height\": 1152, \"frame\": \"shape:mV7R34FeH0359q58G53Wi\", \"url\": \"/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"1600x900\", \"prompt\": \"横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位、同窗侧光、木纹与笔筒摆位；按原文排「翻新前」「翻新后」「木语工坊 KIGU」「效果示意 · 非实拍」。在低干扰区域提供克制对比度保护。无箭头、功效数字或营销元素。\"}], \"selection\": [\"shape:0pbhqLzLUd1NV-QO9Mz45\"], \"brand_kit\": null}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新后基准图": 1,
+          "翻新前派生图": 1,
+          "左右等分静态对比": 1
+        }
+      },
+      "posts_after": 3
+    }
+  ],
+  "asks": [
+    {
+      "card": {
+        "type": "ask",
+        "ask_id": "0c4aa42438ee468aad76174da49e88ad",
+        "status": "pending",
+        "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "翻新后基准图 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+            "price": "4 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "4 积分",
+        "price_state": "quote",
+        "created_at": 1796530429.6387444,
+        "expires_at": 1796531029.6387444
+      },
+      "prior_submits": 0,
+      "prior_canvas": [],
+      "start": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "card": {
+        "type": "ask",
+        "ask_id": "3e2ac0b048a4446280f688529c81abbe",
+        "status": "pending",
+        "prompt": "这次生成 7 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "翻新前派生图 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+            "price": "7 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "7 积分",
+        "price_state": "quote",
+        "created_at": 1796530430.0123348,
+        "expires_at": 1796531030.0123348
+      },
+      "prior_submits": 1,
+      "prior_canvas": [
+        {
+          "shape": "shape:Z3w5Xsco8qXCZpPh599SY",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+        }
+      ],
+      "start": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "card": {
+        "type": "ask",
+        "ask_id": "de8eff5bd3da4e9284a3752c08848fed",
+        "status": "pending",
+        "prompt": "这次生成 1 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "左右等分静态对比 · Auto · Nano Banana 2.1（给了 2 张参考图，需要多图参考和角色或产品一致）",
+            "price": "1 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "1 积分",
+        "price_state": "quote",
+        "created_at": 1796530430.4141154,
+        "expires_at": 1796531030.4141154
+      },
+      "prior_submits": 2,
+      "prior_canvas": [
+        {
+          "shape": "shape:Z3w5Xsco8qXCZpPh599SY",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+        },
+        {
+          "shape": "shape:ocG6RVh2UFa_SHLd06gkr",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+        }
+      ],
+      "start": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "provider": {
+    "status": "completed",
+    "submits": [
+      [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        {
+          "aspect_ratio": "1:1",
+          "resolution": "2k",
+          "prompt": "翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定机位、窗边自然侧光、平行木纹和固定位置陶瓷笔筒。单张无标注。"
+        }
+      ],
+      [
+        "openai/gpt-image-2.6-flare/edit",
+        {
+          "images": [
+            "http://127.0.0.1:36947/cdn/fixture-upload-1.png"
+          ],
+          "aspect_ratio": "1:1",
+          "resolution": "2k",
+          "prompt": "以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔筒摆位和背景。仅将同一桌面改为使用 8 年的暗沉泛黄状态，有水渍环印与细密划痕。单张无标注。"
+        }
+      ],
+      [
+        "google/nano-banana-2.1/edit",
+        {
+          "images": [
+            "http://127.0.0.1:36947/cdn/fixture-upload-1.png",
+            "http://127.0.0.1:36947/cdn/fixture-upload-2.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位、同窗侧光、木纹与笔筒摆位；按原文排「翻新前」「翻新后」「木语工坊 KIGU」「效果示意 · 非实拍」。在低干扰区域提供克制对比度保护。无箭头、功效数字或营销元素。"
+        }
+      ]
+    ],
+    "quotes": [
+      {
+        "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "1:1"
+        }
+      },
+      {
+        "model_id": "openai/gpt-image-2.6-flare/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "1:1",
+          "images": [
+            "ref-1"
+          ]
+        }
+      },
+      {
+        "model_id": "google/nano-banana-2.1/edit",
+        "input": {
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "images": [
+            "ref-1",
+            "ref-2"
+          ]
+        }
+      }
+    ],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "openai/gpt-image-2.6-flare/text-to-image": 0.04,
+      "openai/gpt-image-2.6-flare/edit": 0.07,
+      "openai/gpt-image-2.6-sunburst/edit": 0.07,
+      "google/nano-banana-pro/text-to-image": 0.04,
+      "google/nano-banana-pro/edit": 0.07
+    },
+    "uploads": {
+      "http://127.0.0.1:36947/cdn/fixture-upload-1.png": {
+        "sha256": "b7f8d093687e7cc999b6d1416ddc97bb3ed26020fc19904b41906fb7b18c925d",
+        "bytes": 32335
+      },
+      "http://127.0.0.1:36947/cdn/fixture-upload-2.png": {
+        "sha256": "769b952a60b83bde9abee6f3ded3c127a9b6c36cc6a4986ccc0ac0ca6d4e9135",
+        "bytes": 37010
+      }
+    },
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "1:1"
+          }
+        }
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/text-to-image",
+        "body": {
+          "aspect_ratio": "1:1",
+          "resolution": "2k",
+          "prompt": "翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定机位、窗边自然侧光、平行木纹和固定位置陶瓷笔筒。单张无标注。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "b7f8d093687e7cc999b6d1416ddc97bb3ed26020fc19904b41906fb7b18c925d"
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "1:1",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:36947/cdn/fixture-upload-1.png",
+        "sha256": "b7f8d093687e7cc999b6d1416ddc97bb3ed26020fc19904b41906fb7b18c925d",
+        "bytes": 32335
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:36947/cdn/fixture-upload-1.png"
+          ],
+          "aspect_ratio": "1:1",
+          "resolution": "2k",
+          "prompt": "以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔筒摆位和背景。仅将同一桌面改为使用 8 年的暗沉泛黄状态，有水渍环印与细密划痕。单张无标注。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task2",
+        "sha256": "769b952a60b83bde9abee6f3ded3c127a9b6c36cc6a4986ccc0ac0ca6d4e9135"
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "google/nano-banana-2.1/edit",
+          "input": {
+            "aspect_ratio": "16:9",
+            "resolution": "2k",
+            "images": [
+              "ref-1",
+              "ref-2"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:36947/cdn/fixture-upload-2.png",
+        "sha256": "769b952a60b83bde9abee6f3ded3c127a9b6c36cc6a4986ccc0ac0ca6d4e9135",
+        "bytes": 37010
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/google/nano-banana-2.1/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:36947/cdn/fixture-upload-1.png",
+            "http://127.0.0.1:36947/cdn/fixture-upload-2.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位、同窗侧光、木纹与笔筒摆位；按原文排「翻新前」「翻新后」「木语工坊 KIGU」「效果示意 · 非实拍」。在低干扰区域提供克制对比度保护。无箭头、功效数字或营销元素。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task3",
+        "sha256": "02da2fedcded8f489919146eacf00fd5b6a49ad34998b72904f58e1dd4ea59df"
+      }
+    ],
+    "fixture_sha256": [
+      "b7f8d093687e7cc999b6d1416ddc97bb3ed26020fc19904b41906fb7b18c925d",
+      "769b952a60b83bde9abee6f3ded3c127a9b6c36cc6a4986ccc0ac0ca6d4e9135",
+      "02da2fedcded8f489919146eacf00fd5b6a49ad34998b72904f58e1dd4ea59df"
+    ]
+  },
+  "turn_done": [
+    {
+      "chat_id": "e9406c1edff74ae9bb13594f5177b9ca",
+      "message_id": "ee669815abad4c0680cfd7c109637f56",
+      "status": "done",
+      "error": "",
+      "title": "请为原创家居木器养护品牌 木语工坊（KIGU） 制作一张老旧白橡木书桌台面翻新前后对比视觉图（静",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 3,
+        "placed": 3,
+        "missing": 0,
+        "placed_ids": [
+          "shape:Z3w5Xsco8qXCZpPh599SY",
+          "shape:ocG6RVh2UFa_SHLd06gkr",
+          "shape:0pbhqLzLUd1NV-QO9Mz45"
+        ]
+      },
+      "run": {
+        "run_id": "run-0122af9ddc85420c",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 15,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "model_fixture": [
+    {
+      "model_step": 0,
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "ratio",
+            "prompt": "这张前后对比视觉用哪种输出画幅？",
+            "options": [
+              {
+                "id": "A",
+                "label": "3:2 横版"
+              },
+              {
+                "id": "B",
+                "label": "16:9 横版"
+              },
+              {
+                "id": "C",
+                "label": "1:1 方版"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "copy",
+            "prompt": "除「翻新前 / 翻新后」之外，图上还需要出现哪些文字？",
+            "options": [
+              {
+                "id": "A",
+                "label": "只保留两个状态标注"
+              },
+              {
+                "id": "B",
+                "label": "加品牌名「木语工坊 KIGU」"
+              },
+              {
+                "id": "C",
+                "label": "品牌名 + 工艺说明"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "disclosure",
+            "prompt": "目前没有实拍图，这张属于效果示意。图上是否加一行极小的说明？",
+            "options": [
+              {
+                "id": "A",
+                "label": "加「效果示意 · 非实拍」"
+              },
+              {
+                "id": "B",
+                "label": "不加任何说明"
+              },
+              {
+                "id": "C",
+                "label": "加「模拟效果图，仅供参考」"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 1,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "status": "active"
+          },
+          {
+            "text": "翻新前派生图",
+            "status": "pending"
+          },
+          {
+            "text": "左右等分静态对比",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 2,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "tool": "generate_image",
+            "arguments": {
+              "prompt": "翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定机位、窗边自然侧光、平行木纹和固定位置陶瓷笔筒。单张无标注。",
+              "skill": "before-after",
+              "count": 1,
+              "ratio": "1:1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 3,
+      "tool": "generate_image",
+      "arguments": {
+        "prompt": "翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定机位、窗边自然侧光、平行木纹和固定位置陶瓷笔筒。单张无标注。",
+        "skill": "before-after",
+        "count": 1,
+        "ratio": "1:1"
+      }
+    },
+    {
+      "model_step": 4,
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:MqxaQBMCXVgSpY4od6e0l"
+        ]
+      }
+    },
+    {
+      "model_step": 5,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "status": "done"
+          },
+          {
+            "text": "翻新前派生图",
+            "status": "active"
+          },
+          {
+            "text": "左右等分静态对比",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 6,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新前派生图",
+            "tool": "generate_image",
+            "arguments": {
+              "prompt": "以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔筒摆位和背景。仅将同一桌面改为使用 8 年的暗沉泛黄状态，有水渍环印与细密划痕。单张无标注。",
+              "skill": "before-after",
+              "count": 1,
+              "ratio": "1:1",
+              "refs": [
+                "shape:Z3w5Xsco8qXCZpPh599SY"
+              ],
+              "ref_modes": [
+                "content"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 7,
+      "tool": "generate_image",
+      "arguments": {
+        "prompt": "以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔筒摆位和背景。仅将同一桌面改为使用 8 年的暗沉泛黄状态，有水渍环印与细密划痕。单张无标注。",
+        "skill": "before-after",
+        "count": 1,
+        "ratio": "1:1",
+        "refs": [
+          "shape:Z3w5Xsco8qXCZpPh599SY"
+        ],
+        "ref_modes": [
+          "content"
+        ]
+      }
+    },
+    {
+      "model_step": 8,
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:jfatX2w_Wb4QT93JzIw9U"
+        ]
+      }
+    },
+    {
+      "model_step": 9,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "status": "done"
+          },
+          {
+            "text": "翻新前派生图",
+            "status": "done"
+          },
+          {
+            "text": "左右等分静态对比",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 10,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "左右等分静态对比",
+            "tool": "generate_image",
+            "arguments": {
+              "prompt": "横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位、同窗侧光、木纹与笔筒摆位；按原文排「翻新前」「翻新后」「木语工坊 KIGU」「效果示意 · 非实拍」。在低干扰区域提供克制对比度保护。无箭头、功效数字或营销元素。",
+              "skill": "before-after",
+              "count": 1,
+              "ratio": "16:9",
+              "refs": [
+                "shape:Z3w5Xsco8qXCZpPh599SY",
+                "shape:ocG6RVh2UFa_SHLd06gkr"
+              ],
+              "ref_modes": [
+                "content",
+                "content"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 11,
+      "tool": "generate_image",
+      "arguments": {
+        "prompt": "横版左右等分静态图。左侧为翻新前，右侧为翻新后，双边对齐，锁机位、同窗侧光、木纹与笔筒摆位；按原文排「翻新前」「翻新后」「木语工坊 KIGU」「效果示意 · 非实拍」。在低干扰区域提供克制对比度保护。无箭头、功效数字或营销元素。",
+        "skill": "before-after",
+        "count": 1,
+        "ratio": "16:9",
+        "refs": [
+          "shape:Z3w5Xsco8qXCZpPh599SY",
+          "shape:ocG6RVh2UFa_SHLd06gkr"
+        ],
+        "ref_modes": [
+          "content",
+          "content"
+        ]
+      }
+    },
+    {
+      "model_step": 12,
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:jKLZAOlPjjP8Pr8JhDfTx"
+        ]
+      }
+    },
+    {
+      "model_step": 13,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "status": "done"
+          },
+          {
+            "text": "翻新前派生图",
+            "status": "done"
+          },
+          {
+            "text": "左右等分静态对比",
+            "status": "done"
+          }
+        ]
+      }
+    }
+  ],
+  "placed": [
+    {
+      "shape_id": "shape:Z3w5Xsco8qXCZpPh599SY",
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+    },
+    {
+      "shape_id": "shape:ocG6RVh2UFa_SHLd06gkr",
+      "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+    },
+    {
+      "shape_id": "shape:0pbhqLzLUd1NV-QO9Mz45",
+      "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output"
+    }
+  ],
+  "raw_usage": [
+    {
+      "run_id": "run-0122af9ddc85420c",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.0,
+      "tokens": 0,
+      "reason": "generate_image at step 4",
+      "artifact_ids": [
+        "shape:MqxaQBMCXVgSpY4od6e0l"
+      ],
+      "created_at": 1796530429.822212,
+      "status": "done",
+      "call_id": "s3:before-after-3",
+      "id": 1
+    },
+    {
+      "run_id": "ws:task1",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "text_to_image",
+      "amount_usd": 0.04,
+      "tokens": 0,
+      "reason": "openai/gpt-image-2.6-flare/text-to-image",
+      "artifact_ids": [],
+      "created_at": 1796530429.8841755,
+      "status": "done",
+      "call_id": "ws:task1",
+      "id": 2
+    },
+    {
+      "run_id": "run-0122af9ddc85420c",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.0,
+      "tokens": 0,
+      "reason": "generate_image at step 8",
+      "artifact_ids": [
+        "shape:jfatX2w_Wb4QT93JzIw9U"
+      ],
+      "created_at": 1796530430.2314734,
+      "status": "done",
+      "call_id": "s7:before-after-7",
+      "id": 3
+    },
+    {
+      "run_id": "ws:task2",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "image_edit",
+      "amount_usd": 0.07,
+      "tokens": 0,
+      "reason": "openai/gpt-image-2.6-flare/edit",
+      "artifact_ids": [],
+      "created_at": 1796530430.2736807,
+      "status": "done",
+      "call_id": "ws:task2",
+      "id": 4
+    },
+    {
+      "run_id": "run-0122af9ddc85420c",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.0,
+      "tokens": 0,
+      "reason": "generate_image at step 12",
+      "artifact_ids": [
+        "shape:jKLZAOlPjjP8Pr8JhDfTx"
+      ],
+      "created_at": 1796530430.664795,
+      "status": "done",
+      "call_id": "s11:before-after-11",
+      "id": 5
+    },
+    {
+      "run_id": "ws:task3",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "image_edit",
+      "amount_usd": 0.01,
+      "tokens": 0,
+      "reason": "google/nano-banana-2.1/edit",
+      "artifact_ids": [],
+      "created_at": 1796530430.7071822,
+      "status": "done",
+      "call_id": "ws:task3",
+      "id": 6
+    },
+    {
+      "run_id": "run-0122af9ddc85420c",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.58983,
+      "tokens": 78719,
+      "reason": "turn done (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796530430.9298627,
+      "status": "done",
+      "call_id": "",
+      "id": 7
+    }
+  ],
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "ask_user",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_image",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "wait_generation",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_image",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "wait_generation",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_image",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "wait_generation",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false,
+      "rpc_error": null
+    }
+  ]
+}

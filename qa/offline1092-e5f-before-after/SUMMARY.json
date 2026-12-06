@@ -1,0 +1,131 @@
+{
+  "cost_usd": 0,
+  "fixture": "local LLM and WaveSpeed stubs",
+  "runs": {
+    "staged": {
+      "wall_seconds": 7.972,
+      "prior_posts_at_approvals": [
+        0,
+        1,
+        2
+      ],
+      "supplier_fixture_posts": 3,
+      "originals": [
+        {
+          "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "sha256": "b7f8d093687e7cc999b6d1416ddc97bb3ed26020fc19904b41906fb7b18c925d"
+        },
+        {
+          "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "sha256": "769b952a60b83bde9abee6f3ded3c127a9b6c36cc6a4986ccc0ac0ca6d4e9135"
+        },
+        {
+          "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "sha256": "a6289101ab08539fc8df821b6a47b92beac6af1cdbebadd0693fe2a16727b9ec"
+        }
+      ],
+      "stage_pointers": [
+        "shape:b-YtvVgjzjwzG7xMJCte7",
+        "shape:IXQUBjky0BGk46IAws3QM",
+        "shape:xsCbDDD3F9gyDRk68mj8i"
+      ]
+    },
+    "wrong-size": {
+      "wall_seconds": 7.334,
+      "prior_posts_at_approvals": [
+        0,
+        1,
+        2
+      ],
+      "supplier_fixture_posts": 3,
+      "originals": [
+        {
+          "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "sha256": "b7f8d093687e7cc999b6d1416ddc97bb3ed26020fc19904b41906fb7b18c925d"
+        },
+        {
+          "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "sha256": "769b952a60b83bde9abee6f3ded3c127a9b6c36cc6a4986ccc0ac0ca6d4e9135"
+        },
+        {
+          "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+          "pixels": [
+            1600,
+            900
+          ],
+          "sha256": "02da2fedcded8f489919146eacf00fd5b6a49ad34998b72904f58e1dd4ea59df"
+        }
+      ],
+      "stage_pointers": [
+        "shape:Z3w5Xsco8qXCZpPh599SY",
+        "shape:ocG6RVh2UFa_SHLd06gkr",
+        "shape:0pbhqLzLUd1NV-QO9Mz45"
+      ],
+      "notice": "出图尺寸低于预期（实际 1600×900），已按原图交付。",
+      "requested": {
+        "width": 2048,
+        "height": 1152
+      },
+      "delivered": {
+        "width": 1600,
+        "height": 900
+      }
+    },
+    "unstaged": {
+      "wall_seconds": 6.824,
+      "prior_posts_at_approvals": [
+        0,
+        1
+      ],
+      "supplier_fixture_posts": 1,
+      "stop": "已生成 1 张仍未完成，已停止，未继续扣费，请告诉我怎么调整。已完成：向你提问、生成图像、等待生成结果。",
+      "stop_card_retained": "已保留生成的 1 张",
+      "canvas": [
+        {
+          "shape": "shape:GYI9-A1Cm2AvbxLXSIKio",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+        }
+      ],
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:GYI9-A1Cm2AvbxLXSIKio"
+        ]
+      }
+    }
+  },
+  "pins": [
+    "e5f03028828153124580264119a64ed6fb6cd19b",
+    "64829b25724494993e237627b41ede47e327f162",
+    "a64edaa36018cba320c26d7f124f320f32354ef5"
+  ]
+}
