@@ -19,7 +19,28 @@ from test_skill_e2e_934_youtube_banner_card2 import (
 from test_skill_param_guard_e2e_956_957 import _call
 from ask_card_pages import wait_dock
 
-MEASURE = 'el => {\n const r=n=>{let b=n.getBoundingClientRect();return {x:b.x,y:b.y,left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height}};\n const st=n=>{let s=getComputedStyle(n);return Object.fromEntries([\'borderTopWidth\',\'borderRightWidth\',\'borderBottomWidth\',\'borderLeftWidth\',\'paddingTop\',\'paddingRight\',\'paddingBottom\',\'paddingLeft\',\'gap\',\'lineHeight\',\'fontSize\',\'height\',\'overflowY\',\'scrollbarWidth\',\'scrollbarColor\'].map(k=>[k,s[k]]))};\n const glyph=n=>{let range=document.createRange();range.selectNodeContents(n);return [...range.getClientRects()].map(b=>({left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height}))};\n const body=el.querySelector(\'.ca-q__body\');\n const blocks=[...el.querySelectorAll(\'.ca-q__block\')].map(n=>{const opts=[...n.querySelectorAll(\'.ca-q__opt\')];const last=opts.at(-1);const descs=[...n.querySelectorAll(\'.ca-q__desc\')];return {outer:r(n),outerStyle:st(n),prompt:r(n.querySelector(\'.ca-q__prompt\')),promptStyle:st(n.querySelector(\'.ca-q__prompt\')),promptTextRanges:glyph(n.querySelector(\'.ca-q__prompt\')),input:r(last.querySelector("input")),lastOption:r(last),lastOptionStyle:st(last),lastOptionKind:last.hasAttribute(\'data-other\')?\'input/Other\':\'choice\',lastChoice:r(n.querySelectorAll(\'button.ca-q__opt\')[n.querySelectorAll(\'button.ca-q__opt\').length-1]),descriptions:descs.map(d=>({text:d.textContent,rect:r(d),ranges:glyph(d)})),options:opts.map(o=>({rect:r(o),style:st(o),text:o.textContent}))}});\n const bs=getComputedStyle(body);const cs=getComputedStyle(el);\n return {head:r(el.querySelector(".ca-q__head")),foot:r(el.querySelector(".ca-q__foot")),card:r(el),cardStyle:st(el),body:r(body),bodyStyle:st(body),scrollTop:body.scrollTop,scrollHeight:body.scrollHeight,clientHeight:body.clientHeight,offsetWidth:body.offsetWidth,clientWidth:body.clientWidth,clientLeft:body.clientLeft,trackGutter:body.offsetWidth-body.clientWidth-parseFloat(bs.borderLeftWidth)-parseFloat(bs.borderRightWidth),cardRightInnerEdge:el.getBoundingClientRect().right-parseFloat(cs.borderRightWidth),bodyRightInnerEdge:body.getBoundingClientRect().right-parseFloat(bs.borderRightWidth),pseudoScrollbarWidth:getComputedStyle(body,\'::-webkit-scrollbar\').width,blocks,pairs:blocks.slice(0,-1).map((b,i)=>({from:i+1,to:i+2,lastOptionTop_to_promptTop:blocks[i+1].prompt.top-b.lastOption.top,lastOptionBottom_to_promptTop:blocks[i+1].prompt.top-b.lastOption.bottom,lastChoiceTop_to_promptTop:blocks[i+1].prompt.top-b.lastChoice.top,lastChoiceBottom_to_promptTop:blocks[i+1].prompt.top-b.lastChoice.bottom,outerBottom_to_nextPromptTop:blocks[i+1].prompt.top-b.outer.bottom}))};\n}'
+# With white-space: pre-wrap, Chromium can report an extra range for a
+# hanging space at a wrap boundary. Measure non-whitespace text ranges so
+# the overflow assertion tracks the visible copy.
+DESCRIPTION_TEXT_RANGES = r'''
+ const descriptionTextRanges = el => {
+   const tree = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+   const range = document.createRange();
+   const rects = [];
+   for (let node = tree.nextNode(); node; node = tree.nextNode()) {
+     for (const word of node.textContent.matchAll(/\S+/g)) {
+       range.setStart(node, word.index);
+       range.setEnd(node, word.index + word[0].length);
+       for (const {left, top, right, bottom} of range.getClientRects()) {
+         rects.push({left, top, right, bottom});
+       }
+     }
+   }
+   return rects;
+ };
+'''
+
+MEASURE = 'el => {\n' + DESCRIPTION_TEXT_RANGES + ' const r=n=>{let b=n.getBoundingClientRect();return {x:b.x,y:b.y,left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height}};\n const st=n=>{let s=getComputedStyle(n);return Object.fromEntries([\'borderTopWidth\',\'borderRightWidth\',\'borderBottomWidth\',\'borderLeftWidth\',\'paddingTop\',\'paddingRight\',\'paddingBottom\',\'paddingLeft\',\'gap\',\'lineHeight\',\'fontSize\',\'height\',\'overflowY\',\'scrollbarWidth\',\'scrollbarColor\'].map(k=>[k,s[k]]))};\n const glyph=n=>{let range=document.createRange();range.selectNodeContents(n);return [...range.getClientRects()].map(b=>({left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height}))};\n const body=el.querySelector(\'.ca-q__body\');\n const blocks=[...el.querySelectorAll(\'.ca-q__block\')].map(n=>{const opts=[...n.querySelectorAll(\'.ca-q__opt\')];const last=opts.at(-1);const descs=[...n.querySelectorAll(\'.ca-q__desc\')];return {outer:r(n),outerStyle:st(n),prompt:r(n.querySelector(\'.ca-q__prompt\')),promptStyle:st(n.querySelector(\'.ca-q__prompt\')),promptTextRanges:glyph(n.querySelector(\'.ca-q__prompt\')),input:r(last.querySelector("input")),lastOption:r(last),lastOptionStyle:st(last),lastOptionKind:last.hasAttribute(\'data-other\')?\'input/Other\':\'choice\',lastChoice:r(n.querySelectorAll(\'button.ca-q__opt\')[n.querySelectorAll(\'button.ca-q__opt\').length-1]),descriptions:descs.map(d=>({text:d.textContent,rect:r(d),ranges:descriptionTextRanges(d)})),options:opts.map(o=>({rect:r(o),style:st(o),text:o.textContent}))}});\n const bs=getComputedStyle(body);const cs=getComputedStyle(el);\n return {head:r(el.querySelector(".ca-q__head")),foot:r(el.querySelector(".ca-q__foot")),card:r(el),cardStyle:st(el),body:r(body),bodyStyle:st(body),scrollTop:body.scrollTop,scrollHeight:body.scrollHeight,clientHeight:body.clientHeight,offsetWidth:body.offsetWidth,clientWidth:body.clientWidth,clientLeft:body.clientLeft,trackGutter:body.offsetWidth-body.clientWidth-parseFloat(bs.borderLeftWidth)-parseFloat(bs.borderRightWidth),cardRightInnerEdge:el.getBoundingClientRect().right-parseFloat(cs.borderRightWidth),bodyRightInnerEdge:body.getBoundingClientRect().right-parseFloat(bs.borderRightWidth),pseudoScrollbarWidth:getComputedStyle(body,\'::-webkit-scrollbar\').width,blocks,pairs:blocks.slice(0,-1).map((b,i)=>({from:i+1,to:i+2,lastOptionTop_to_promptTop:blocks[i+1].prompt.top-b.lastOption.top,lastOptionBottom_to_promptTop:blocks[i+1].prompt.top-b.lastOption.bottom,lastChoiceTop_to_promptTop:blocks[i+1].prompt.top-b.lastChoice.top,lastChoiceBottom_to_promptTop:blocks[i+1].prompt.top-b.lastChoice.bottom,outerBottom_to_nextPromptTop:blocks[i+1].prompt.top-b.outer.bottom}))};\n}'
 
 
 def ink_top(image, rect, threshold, inset=0):
@@ -84,7 +105,7 @@ def assert_unclipped(m):
             assert desc['rect']['bottom'] <= host['bottom'] - 8
             for line in desc['ranges']:
                 assert line['left'] >= desc['rect']['left'] - 1
-                assert line['right'] <= desc['rect']['right'] + 1
+                assert line['right'] <= desc['rect']['right'] + 1, "description text overflows horizontally"
                 assert line['bottom'] <= desc['rect']['bottom'] + 1
     for p in m['pairs']:
         assert p['lastOptionBottom_to_promptTop'] == 9
@@ -158,6 +179,10 @@ async def test_fullapp_940_cross_question_ink_and_native_thumb(
             for pair in (0, 1):
                 assert numeric_geometry(records[pair]['geometry']) == numeric_geometry(records[2 + pair]['geometry'])
                 assert records[pair]['raster'] == records[2 + pair]['raster']
+            mutation = await pg.add_style_tag(content='.ca-chat__dock .ca-q__desc {white-space:nowrap !important}')
+            with pytest.raises(AssertionError, match='description text overflows horizontally'):
+                assert_unclipped(await card.evaluate(MEASURE))
+            await mutation.evaluate('el=>el.remove()')
             fixed, _ = await capture('before-mutations', 0)
             # Roll back only BODY inter-question gap. The actual same-anchor
             # raster assertion must go red; within-question spacing stays16.
