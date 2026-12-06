@@ -38,7 +38,139 @@
         "Compare the right 2K original still with the archived left still for centered hierarchy, title legibility, bottle silhouette, and lighting.",
         "Review actual motion at normal playback and around the join. No added audio, camera push, dark blue branding, damaged text or object drift.",
         "Check one confirmation, two scoped submissions, placed still as the basis for the loop, and task-specific charge."
-      ]
+      ],
+      "brief": "为原创香氛品牌「桐灯 TONG」做一张竖版动态海报：主视觉是一支玻璃香氛瓶，背后是缓慢飘动的暖色光雾，标题「桐灯」，副题「一室暖光」，用于小红书封面循环。请先和我确认构图层级、动效范围和画幅比例，先不要出图",
+      "frozenAnswers": {
+        "composition": "Centered title, bottle and subtitle",
+        "motion": [
+          "Warm mist",
+          "Soft glass highlights",
+          "Subtle breathing text"
+        ],
+        "ratio": "3:4",
+        "duration": 6,
+        "options": "不要加品牌蓝；字体不要写死某一款；其余同意 6 秒无缝循环静音 MP4 + 首帧静封"
+      },
+      "leftOriginal": "originals/Rs3FIhZJfiBn7gJO.png",
+      "leftOriginalSha256": "c7b97dfe300efd972f70efa822ff98cc205b5063884fef22d219b9095f82fc39",
+      "observed": "The historical paid right still and same-project motion recovery were approved separately. The six-second archived clip verified a full 390×520 fit and two natural wraps in a mobile-sized Chromium viewport. Its subtitle is legible there but thin. The candidate replay used one confirm and showed two Usage rows. Same-confirm paid delivery and release signoff are pending.",
+      "proof": "../1138-native-usage-0e1b490f/REPORT.md",
+      "visualComparison": "../animated-poster-live-361578e/left-lovart-right-comfyart.png",
+      "playbackReview": "../1138-mobile-original-playback/REPORT.md",
+      "integrationGate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47679397464/job/146176682309",
+      "technicalFixtureSeconds": 4,
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../animated-poster-live-361578e/reproduction/ACTUAL-RUN.json",
+            "checks": {
+              "pin.head": "361578e3277800a08764a503c5bf30c144061d10",
+              "case.brief": "为原创香氛品牌「桐灯 TONG」做一张竖版动态海报：主视觉是一支玻璃香氛瓶，背后是缓慢飘动的暖色光雾，标题「桐灯」，副题「一室暖光」，用于小红书封面循环。请先和我确认构图层级、动效范围和画幅比例，先不要出图",
+              "case.duration_s": 6,
+              "case.aspect_ratio": "3:4",
+              "case.generate_audio": false,
+              "lovart.static_credits": 15,
+              "lovart.unconfirmed_video_credits": 126,
+              "lovart.video_approved": false,
+              "stages.1.provider_generation_requests": 1,
+              "stages.1.wallet_debit_usd": 0.09,
+              "stages.2.provider_generation_requests": 1,
+              "stages.2.wallet_debit_usd": 1.296,
+              "stages.2.source_frame_bindings": 2,
+              "stages.2.unique_source_digests": [
+                "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e"
+              ],
+              "actual_total_usd.wavespeed_wallet_debit": 1.386,
+              "actual_total_usd.combined": 1.3980591
+            }
+          },
+          {
+            "path": "../offline1174-archive-lineage-361578e/native-package-evidence.json",
+            "checks": {
+              "seconds": 6,
+              "confirmed_once": true,
+              "provider_posts": {
+                "still": 1,
+                "motion": 1,
+                "upload": 1,
+                "external": 0
+              },
+              "source_uploads": [
+                "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e"
+              ],
+              "originals.still.sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+              "originals.still.fit.final": [
+                1536,
+                2048
+              ],
+              "originals.still.placed_sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+              "originals.motion.placed_sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8",
+              "originals.motion.ffprobe.streams": [
+                {
+                  "codec_type": "video",
+                  "width": 834,
+                  "height": 1112
+                }
+              ],
+              "originals.motion.browser_media.duration": 6.041667,
+              "terminal.0.self_check.placed": 2,
+              "terminal.0.self_check.missing": 0
+            }
+          },
+          {
+            "path": "../1138-native-usage-0e1b490f/candidate-usage-receipt.json",
+            "checks": {
+              "pins.head": "0e1b490f20d53bd2013f84d0def14799849d2408",
+              "pins.dist": "3259d5a6b25cfadc54d7632549410a2459cc5aee",
+              "native_acceptance_met": true,
+              "actual_external_spend_usd": 0,
+              "actual_total_rows": 2,
+              "provider_generation_posts": {
+                "still": 1,
+                "motion": 1,
+                "upload": 1,
+                "external": 0
+              },
+              "accounting_checked_usd": "1.386",
+              "archive_still_input_sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+              "native_still_delivery_source_sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+              "archive_motion_and_native_delivery_sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8"
+            }
+          },
+          {
+            "path": "../1138-mobile-original-playback/mobile-receipt.json",
+            "checks": {
+              "sourceSha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8",
+              "externalRequestAttempts": [],
+              "manualSeeks": 0,
+              "geometry.viewport": [
+                390,
+                844
+              ],
+              "geometry.cssMedia.width": 390,
+              "geometry.cssMedia.height": 520,
+              "geometry.loop": true,
+              "geometry.muted": true,
+              "playback.wraps.0.after.mediaTime": 0,
+              "playback.wraps.1.after.mediaTime": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../animated-poster-live-361578e/still-original.png",
+            "sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6"
+          },
+          {
+            "path": "../animated-poster-live-361578e/still-placed-1536x2048.png",
+            "sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e"
+          },
+          {
+            "path": "../animated-poster-live-361578e/video-recovery/motion-original.mp4",
+            "sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8"
+          }
+        ]
+      }
     },
     {
       "skill": "product-to-packaging",
