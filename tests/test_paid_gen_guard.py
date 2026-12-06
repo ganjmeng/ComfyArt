@@ -188,6 +188,31 @@ async def test_s8_replay_claude_code_fifth_paid_submit_is_zero(bot_client, submi
     assert notice["level"] == "error" and notice["text"].startswith(stop)
 
 
+async def test_chat_scoped_external_tool_cannot_submit_after_its_turn_ends(bot_client, submits):
+    chat = chat_store.create_chat(user="default", project="p", provider="claude-code")
+    chat_id = chat["id"]
+    paid_guard.begin_turn(chat_id, text="Make four images", provider_text="Make four images", lang="en")
+
+    async def call(i):
+        name, args = _s8_gen(i)
+        response = await bot_client.post(f"/comfyart/mcp?bot_chat={chat_id}", json={
+            "jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": name, "arguments": args},
+        })
+        return (await response.json())["result"]
+
+    try:
+        for i in range(4):
+            assert not (await call(i))["isError"]
+        assert (await call(4))["isError"]
+        assert paid_guard.end_turn(chat_id).startswith(EN_STOP)
+        # The CLI can already have written another HTTP request when its process stops.
+        late = await call(5)
+        assert late["isError"] and late["content"][0]["text"] == "No active generation turn. Nothing was submitted."
+        assert len(_paid(submits)) == 4
+    finally:
+        paid_guard.end_turn(chat_id)
+
+
 async def test_stop_text_follows_ui_language_en(monkeypatch, submits):
     error, *_ = await _local(monkeypatch, [_s8_gen(i, refs=["shape:src"]) for i in range(6)], lang="en")
     assert error.startswith(EN_STOP) and "Generate image ×4" in error

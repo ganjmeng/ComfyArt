@@ -241,10 +241,11 @@ async def test_missing_page_returns_a_prerequisite_error_without_a_send(bot_clie
     assert not [data for event, data in SENT if event == mcp_commands.COMMAND_EVENT]
 
 
-async def test_generation_asks_first_when_the_chat_runs_in_ask_mode(bot_client):
+async def test_generation_asks_first_when_the_chat_runs_in_ask_mode(bot_client, monkeypatch):
     chat = chat_store.create_chat(user="default", project="p", provider="codex", run_mode="ask")
     msg = chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[], status="streaming")
     ACTIVE_TURNS[chat["id"]] = _TurnState(TurnHandle(), chat["id"], msg["id"])
+    monkeypatch.setitem(paid_guard.TURNS, chat["id"], paid_guard.TurnGuard(lang="en", cap=4, refs=[]))
     call = asyncio.create_task(bot_client.post(f"/comfyart/mcp?bot_chat={chat['id']}", json=_rpc(
         "tools/call", {"name": "generate_image", "arguments": {"prompt": "a cat"}})))
     for _ in range(200):
