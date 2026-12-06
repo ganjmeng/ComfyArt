@@ -2,28 +2,34 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from dataclasses import replace
 
+import aiohttp
 import pytest
 from conftest import write_settings
 from test_agent_budget_391 import Clock
 
 from ComfyArt.api import bot_asks, chat_store
 from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState
+from ComfyArt.api.mcp_commands import ApprovedImageReceipt, ImagePlacement, take_image_admission
+from ComfyArt.api.mcp_tools.canvas import approved_image_refusal
 from ComfyArt.api.run_store_sqlite import SqliteRunStore
 from ComfyArt.bot import generated_choice
-from ComfyArt.bot.local_llm import LocalLlmProvider, _choice_source_refusal
+from ComfyArt.bot.agent_loop import hard_quantity_refusal
+from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate, _choice_known_zero, _choice_source_refusal
+from ComfyArt.bot.plan_quote import Line, Quote, canon_key, normalize_steps
 from ComfyArt.bot.providers import TurnHandle, TurnRequest
 from ComfyArt.bot.run_budget import resolve_policy
 
 
-async def _run(client, monkeypatch):
+async def _run(client, monkeypatch, project="local"):
     write_settings(**{"enable-bot": True})
-    response = await client.post("/comfyart/bot/chats", json={"provider": "local-llm", "project": "local"})
+    response = await client.post("/comfyart/bot/chats", json={"provider": "local-llm", "project": project})
     assert response.status == 200
     chat_id = (await response.json())["chat"]["id"]
     message = chat_store.create_message(chat_id=chat_id, role="assistant", blocks=[])
-    turn = TurnRequest(chat_id, "", lang="en")
+    turn = TurnRequest(chat_id, "", lang="en", project_id=project)
     handle = TurnHandle()
     state = _TurnState(handle, chat_id, message["id"])
     monkeypatch.setitem(ACTIVE_TURNS, chat_id, state)
@@ -34,7 +40,7 @@ async def _run(client, monkeypatch):
     run.store = SqliteRunStore(clock=clock)
     run.chat_id = chat_id
     run.store.create_run(run_id=run.run_id, chat_id=chat_id, message_id=message["id"],
-                         mode=run.mode, goal="", state=run.state())
+                         mode=run.mode, goal="", state=run.state(), project_id=project)
     assert run.store.acquire_lease(run.run_id, run.lease_owner, 60)
     return run, turn, handle, clock
 
@@ -117,6 +123,165 @@ async def test_prepared_choice_commits_exact_live_answer_before_resolving_it(bot
     assert resumed.generated_choice["user_refs"] == ["shape:user-logo"]
     assert resumed.generated_choice["producer_stage"] == 2
     assert not generated_choice.configure(resumed, "consumer-start", _rows("a", "b"))
+
+
+@pytest.mark.parametrize("refusal", ["approved_price_changed", "approved_model_changed", "disconnect"])
+async def test_only_known_zero_direction_gets_a_new_start(bot_client, monkeypatch, refusal):
+    run, turn, handle, _ = await _run(bot_client, monkeypatch, project="creator-requote")
+    run.current_skill = "creator-identity"
+    run.hard_quantity_limit = 2
+    turn_state = ACTIVE_TURNS[turn.chat_id]
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
+    priced, starts, accepted = [], [], []
+    live_model = "fixture/original"
+    b_attempted = False
+
+    async def price_call(_name, _args):
+        return 0.03
+
+    async def quote_steps(steps, lang, *, active_skill, force_confirm):
+        assert active_skill == "creator-identity" and force_confirm
+        steps = normalize_steps(steps)
+        priced.append([step["text"] for step in steps])
+        lines = [Line(step["text"], "", 0.03, False, False,
+                      canon_key(step["tool"], step["arguments"], step["model"], plan=True),
+                      raw_key=step["_raw_key"], routed_model=live_model) for step in steps]
+        return Quote(lines, 0.03 * len(lines), len(lines), True, lang, "Approve", "Total", "", [line.key for line in lines],
+                     "cancelled", units=len(lines))
+
+    async def confirm(spec, _turn, _handle, **_kw):
+        starts.append(f"start-{len(starts) + 1}")
+        spec["confirmation_id"] = starts[-1]
+        return "start"
+
+    async def mcp(_session, _endpoint, name, args):
+        nonlocal b_attempted
+        assert name == "generate_image"
+        admission = take_image_admission(turn.chat_id, turn.project_id, args["_approved_image"])
+        assert admission is not None and admission.model == live_model
+        board = args["prompt"][-1]
+        if board == "B" and not b_attempted:
+            b_attempted = True
+            if refusal == "disconnect":
+                raise aiohttp.ServerDisconnectedError()
+            return json.dumps(approved_image_refusal(refusal)), []
+        accepted.append(board)
+        holder, task = f"shape:holder-{board}", f"ws:task-{board}"
+        turn_state.approved_image_receipts[(turn.project_id, holder)] = ApprovedImageReceipt("page", task)
+        return json.dumps({"ids": [holder], "submitted": True}), []
+
+    async def emit(_event):
+        pass
+
+    run.pricer = price_call
+    monkeypatch.setattr(provider, "_quote_steps", quote_steps)
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+    monkeypatch.setattr(provider, "_mcp_call_tool", mcp)
+    gate = _PlanGate(turn.chat_id)
+
+    def direction(board):
+        return {"skill": "creator-identity", "stage": 1, "prompt": f"Board {board}", "count": 1}
+
+    def step(board, **extra):
+        return {"tool": "generate_image", "text": f"Direction {board}", "arguments": direction(board), **extra}
+
+    def call(name, args, identifier):
+        return {"id": identifier, "function": {"name": name, "arguments": json.dumps(args)}}
+
+    async def dispatch(*calls):
+        messages = []
+        await provider._dispatch_tools(
+            calls, session=None, turn=turn, emit=emit, handle=handle, messages=messages, done=[], lang="en",
+            skill_cache={}, loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+            gate=gate, usage=None, llm_model="fixture",
+        )
+        return messages
+
+    await dispatch(call("quote_plan", {"steps": [step("A"), step("X", fallback=True), step("B")]}, "quote-original"))
+    expected_choices = [("A", "Direction A"), ("B", "Direction B")]
+    assert [(row["option_id"], row["label"]) for row in run.generated_choice["rows"]] == expected_choices
+    await dispatch(call("generate_image", direction("A"), "a-original"), call("generate_image", direction("B"), "b-original"))
+    assert accepted == ["A"] and starts == ["start-1"]
+    assert run.confirmed_image_rows[0]["choice_task"] == "ws:task-A"
+    assert run.confirmed_image_rows[0]["choice_holder"] == "shape:holder-A"
+    assert len([row for row in run.paid.values() if row["status"] == "done"]) == 1
+    assert generated_choice.record_placement(run, "start-1", "1", **(_placement("A") | {"task_id": "ws:task-A"}))
+
+    if refusal == "disconnect":
+        assert hard_quantity_refusal(run)
+        assert any(row["status"] == "unknown" for row in run.paid.values())
+        await dispatch(call("quote_plan", {"steps": [step("B")]}, "quote-unknown"))
+        assert priced == [["Direction A", "Direction B"]] and starts == ["start-1"] and accepted == ["A"]
+        return
+
+    assert not hard_quantity_refusal(run) and hard_quantity_refusal(run, 2)
+    assert run.confirmed_image_rows[1]["remaining"] == 0
+    assert run.confirmed_image_rows[1]["choice_status"] == "requote"
+    assert run.count_table_sent["start-1"] == 1
+    assert "pending" not in run.quote_submit_charge["start-1"]["frames"].values()
+    saved = run.store.get_run(run.run_id)["state"]
+    assert saved["confirmed_image_rows"][1]["choice_status"] == "requote"
+    assert saved["count_table_sent"]["start-1"] == 1
+
+    await dispatch(call("quote_plan", {"steps": [step("A"), step("B")]}, "quote-too-wide"))
+    assert priced == [["Direction A", "Direction B"]] and starts == ["start-1"]
+    live_model = "fixture/revalidated"
+    await dispatch(call("quote_plan", {"steps": [step("B")]}, "quote-retry"))
+    assert priced == [["Direction A", "Direction B"], ["Direction B"]] and starts == ["start-1", "start-2"]
+    assert run.generated_choice["batch_id"] == "start-1"
+    assert [(row["option_id"], row["label"]) for row in run.generated_choice["rows"]] == expected_choices
+    assert run.generated_choice["rows"][0]["placement"]["shape_id"] == "shape:placed-A"
+    assert run.confirmed_image_rows[0]["choice_task"] == "ws:task-A"
+    assert run.confirmed_image_rows[0]["choice_holder"] == "shape:holder-A"
+    assert run.confirmed_image_rows[1]["choice_row_id"] == "2"
+    await dispatch(call("generate_image", direction("A"), "a-again"), call("generate_image", direction("B"), "b-retry"))
+    await dispatch(call("generate_image", direction("B"), "b-again"))
+    assert accepted == ["A", "B"] and starts == ["start-1", "start-2"]
+    assert run.count_table_sent == {"start-1": 1, "start-2": 1}
+    assert hard_quantity_refusal(run)
+
+
+async def test_selected_consumer_requote_keeps_the_exact_source(bot_client, monkeypatch):
+    run, turn, handle, _ = await _run(bot_client, monkeypatch)
+    assert generated_choice.configure(run, "initial", _rows("a", "b"))
+    for row in ("a", "b"):
+        assert generated_choice.record_placement(run, "initial", row, **_placement(row.upper()))
+    waiter, _, route = await _offer(run, turn, handle)
+    assert (await bot_client.post(route, json={"selected": ["B"]})).status == 202
+    await waiter
+    source = generated_choice.selected_source(run)
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
+
+    async def verify(_run, _turn, _handle):
+        return ImagePlacement(source["shape_id"], source["asset_id"], source["src"], source["digest"])
+
+    async def refuse(_session, _endpoint, _name, args):
+        admission = take_image_admission(turn.chat_id, turn.project_id, args["_approved_image"])
+        assert admission.placement.shape_id == source["shape_id"]
+        return json.dumps(approved_image_refusal("approved_price_changed")), []
+
+    async def emit(_event):
+        pass
+
+    monkeypatch.setattr(provider, "_verify_chosen_image", verify)
+    monkeypatch.setattr(provider, "_mcp_call_tool", refuse)
+    run.pricer = None
+    args = {"stage": 2, "prompt": "Continue with direction B", "refs": [source["shape_id"]]}
+    key = canon_key("generate_image", args, plan=True)
+    run.confirmed_image_quote = ("stage-two-start", 1)
+    run.confirmed_image_rows = [{"key": key, "remaining": 1, "choice_role": "consumer", "choice_row_id": "1",
+                                 "unit_price": 0.03, "routed_model": "fixture/edit"}]
+    item = {"name": "generate_image", "id": "second", "args": args, "skill_key": "", "cached": False,
+            "choice_role": "consumer"}
+    await provider._emit_mcp(item, session=None, turn=turn, emit=emit, handle=handle, done=[], lang="en",
+                             skill_cache={}, llm_model="fixture", run=run)
+    assert run.confirmed_image_rows[0]["choice_status"] == "requote"
+    step = {"tool": "generate_image", "arguments": args}
+    assert await provider._check_choice_quote(run, turn, handle, "en", 1, [step]) == ("consumer", "")
+    changed = {**step, "arguments": {**args, "refs": ["shape:placed-A"]}}
+    assert (await provider._check_choice_quote(run, turn, handle, "en", 1, [changed]))[1]
+    assert generated_choice.selected_source(run) == source
+    assert not _choice_known_zero(approved_image_refusal("approved_price_changed") | {"task_id": "ws:accepted"})
 
 
 @pytest.mark.parametrize("changed", ["lease", "step", "turn", "project", "ask_deadline", "restored"])
