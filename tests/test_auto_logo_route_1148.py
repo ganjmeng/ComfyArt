@@ -8,7 +8,7 @@ import asyncio
 import uuid
 
 from ComfyArt.api import paid_guard, wavespeed
-from ComfyArt.api.auto_models import choose
+from ComfyArt.api.auto_models import choose, note
 from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.api.mcp_tools._context import GUARD_CHAT_ID
 from ComfyArt.api.wavespeed import load_config
@@ -75,6 +75,11 @@ def test_size_lock_skips_a_model_that_cannot_hit_three_by_two():
     assert locked["category"] == "default"
     assert RECRAFT in locked["reason"]["en"] and "3:2" in locked["reason"]["en"]
     assert "1%" in locked["reason"]["en"] and "1%" in locked["reason"]["zh"]
+    assert RECRAFT in locked["reason"]["zh"]
+    display_note = note(locked)
+    assert RECRAFT not in display_note and FLARE not in display_note, display_note
+    assert display_note.count("Recraft V3") == 2, display_note
+    assert display_note.count("GPT Image 2.6 Flare") == 2, display_note
 
     # 4:3 is in the schema, so the same lock does not skip the logo row.
     four_three = choose(
