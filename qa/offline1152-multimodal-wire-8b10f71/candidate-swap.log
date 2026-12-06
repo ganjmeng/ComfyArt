@@ -1,0 +1,62 @@
+1 tests collected
+candidate-swap 3 provider POSTs, 3 uploads {'reference_images': 'image', 'reference_videos': 'audio', 'reference_audios': 'video'}
+F
+=================================== FAILURES ===================================
+________________________ test_reference_motion_lipsync _________________________
+
+ws = {'status': 'completed', 'submit_attempts': [('wavespeed-ai/minimax-h3/reference-to-video', {'reference_images': ['http...d-ai/infinitetalk-fast', {'image': 'https://cdn.test/up1.png', 'audio': 'https://cdn.test/up2.png'})], 'polls': 0, ...}
+
+    async def test_reference_motion_lipsync(ws):
+        import wave
+    
+        import av
+        import numpy as np
+    
+        image_bytes = _png(32, 32)
+        video = io.BytesIO()
+        with av.open(video, mode="w", format="mp4") as clip:
+            stream = clip.add_stream("mpeg4", rate=4)
+            stream.width, stream.height, stream.pix_fmt = 32, 32, "yuv420p"
+            pixels = np.zeros((32, 32, 3), dtype=np.uint8)
+            pixels[:, :, 1] = 190
+            clip.mux(stream.encode(av.VideoFrame.from_ndarray(pixels, format="rgb24")))
+            clip.mux(stream.encode())
+        audio = io.BytesIO()
+        with wave.open(audio, "wb") as recording:
+            recording.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+            recording.writeframes((b"\x00\x10" * 10 + b"\x00\xf0" * 10) * 100)
+        video_bytes, audio_bytes = video.getvalue(), audio.getvalue()
+        img = _input_file("src.png", image_bytes)
+        vid = _input_file("m.mp4", video_bytes)
+        aud = _input_file("s.wav", audio_bytes)
+        await wavespeed.submit({"feature": "reference_to_video", "prompt": "p", "reference_images": [img], "reference_videos": [vid], "reference_audios": [aud]})
+        await wavespeed.submit({"feature": "motion_control", "image": img, "video": vid})
+        await wavespeed.submit({"feature": "lip_sync", "image": img, "audio": aud})
+        (m1, p1), (m2, p2), (m3, p3) = ws["submits"]
+        assert m1 == "wavespeed-ai/minimax-h3/reference-to-video"
+        assert m2 == "wavespeed-ai/wan-2.2/animate" and set(p2) == {"image", "video"}
+        assert m3 == "wavespeed-ai/infinitetalk-fast" and set(p3) == {"image", "audio"}
+        uploads = ws["upload_bodies"]
+        assert [uploads[url] for url in p1["reference_images"]] == [image_bytes]
+>       assert [uploads[url] for url in p1["reference_videos"]] == [video_bytes], "reference_videos must use the selected video clip"
+E       AssertionError: reference_videos must use the selected video clip
+E       assert [b'RIFF\xc4\x...\xf0\x00\xf0'] == [b'\x00\x00\x...Lavf63.1.102']
+E         
+E         At index 0 diff: b'RIFF\xc4\x0f\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00@\x1f\x00\x00\x80>\x00\x00\x02\x00\x10\x00data\xa0\x0f\x00\x00\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\xf0\x00\xf0\x00\xf0\x00\xf0\x0...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_wavespeed.py:594: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:1665 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/reference-to-video {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1665 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/reference-to-video {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1665 WaveSpeed price API 400 for wavespeed-ai/minimax-h3/reference-to-video {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1665 WaveSpeed price API 400 for wavespeed-ai/wan-2.2/animate {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1665 WaveSpeed price API 400 for wavespeed-ai/wan-2.2/animate {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1665 WaveSpeed price API 400 for wavespeed-ai/wan-2.2/animate {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1665 WaveSpeed price API 400 for wavespeed-ai/infinitetalk-fast {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1665 WaveSpeed price API 400 for wavespeed-ai/infinitetalk-fast {}; showing an estimate
+WARNING  comfyart.wavespeed:wavespeed.py:1665 WaveSpeed price API 400 for wavespeed-ai/infinitetalk-fast {}; showing an estimate
+=========================== short test summary info ============================
+FAILED tests/test_wavespeed.py::test_reference_motion_lipsync - AssertionErro...
+1 failed in 0.44s

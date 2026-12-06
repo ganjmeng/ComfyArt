@@ -1,0 +1,71 @@
+{
+  "revision": "8b10f71ac00e29bdb279eee9b97cc34b82474b05",
+  "case": "candidate-correct",
+  "test_outcome": "passed",
+  "network": "loopback only",
+  "model_posts": [
+    {
+      "path": "/api/v3/wavespeed-ai/minimax-h3/reference-to-video",
+      "body": {
+        "reference_images": [
+          "https://cdn.test/up1.png"
+        ],
+        "reference_videos": [
+          "https://cdn.test/up2.png"
+        ],
+        "reference_audios": [
+          "https://cdn.test/up3.png"
+        ],
+        "prompt": "p"
+      }
+    },
+    {
+      "path": "/api/v3/wavespeed-ai/wan-2.2/animate",
+      "body": {
+        "image": "https://cdn.test/up1.png",
+        "video": "https://cdn.test/up2.png"
+      }
+    },
+    {
+      "path": "/api/v3/wavespeed-ai/infinitetalk-fast",
+      "body": {
+        "image": "https://cdn.test/up1.png",
+        "audio": "https://cdn.test/up3.png"
+      }
+    }
+  ],
+  "multipart_uploads": 3,
+  "uploads_by_url": {
+    "https://cdn.test/up1.png": {
+      "bytes": 102,
+      "sha256": "090d7b2816ef11d53637605bfc8b6dfc5dece8a32625c8288f846294eab47859"
+    },
+    "https://cdn.test/up2.png": {
+      "bytes": 895,
+      "sha256": "0520db098eda88c16aa1293304abbc614a8f6a63baae9de310920d8e7ccaff53"
+    },
+    "https://cdn.test/up3.png": {
+      "bytes": 4044,
+      "sha256": "0ffc73f59958a863524d5d6c7a46e6c3f7393cd19a5407d703958c1278704185"
+    }
+  },
+  "actual_media_by_field": {
+    "reference_images": "image",
+    "reference_videos": "video",
+    "reference_audios": "audio"
+  },
+  "synthetic_files": {
+    "image": {
+      "bytes": 102,
+      "sha256": "090d7b2816ef11d53637605bfc8b6dfc5dece8a32625c8288f846294eab47859"
+    },
+    "video": {
+      "bytes": 895,
+      "sha256": "0520db098eda88c16aa1293304abbc614a8f6a63baae9de310920d8e7ccaff53"
+    },
+    "audio": {
+      "bytes": 4044,
+      "sha256": "0ffc73f59958a863524d5d6c7a46e6c3f7393cd19a5407d703958c1278704185"
+    }
+  }
+}

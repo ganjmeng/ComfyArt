@@ -1,0 +1,4 @@
+1 tests collected
+baseline-swap 3 provider POSTs, 3 uploads {'reference_images': 'image', 'reference_videos': 'audio', 'reference_audios': 'video'}
+.
+1 passed in 0.24s
