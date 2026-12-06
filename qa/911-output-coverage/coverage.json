@@ -411,16 +411,18 @@
       "lovartArchive": "911/lovart-ai/portrait-studio",
       "exactHead": "30dd4ce271608d69d685205cac591961ff12b291",
       "proof": [
+        "i1108#issuecomment-7460148935",
         "i911#issuecomment-6847216379"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "validationScope": "570 unit, 6 existing Chromium, 1 asset validation, native frozen A/A/A loopback three roles and placements; paid aesthetics pending",
       "replayHead": "e469dd63d826d86c780f192f4fca0a41c4071f64",
       "validationOutstanding": [
-        "partial question replay",
         "trusted source guard",
+        "confirmed crop guard",
         "paid final quality"
-      ]
+      ],
+      "partialIntakeHead": "4e6c3b446c8203ea7fceea72aa51e80264f3048c"
     },
     {
       "rank": 32,

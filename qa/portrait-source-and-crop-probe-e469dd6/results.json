@@ -1,0 +1,88 @@
+{
+  "pins": {
+    "source": "e469dd63d826d86c780f192f4fca0a41c4071f64",
+    "tree": "cc33f3b2f86b06115488442f230905e0c0e57777",
+    "dist": "11af3f3bfa27b4457f790846a0789f288211695f"
+  },
+  "fixture": "existing role C (half only), two valid synthetic canvas IDs",
+  "network": "denied",
+  "supplier_spend": 0,
+  "cases": {
+    "right": {
+      "local_price_requests": [
+        {
+          "model": "openai/gpt-image-2.6-sunburst/edit",
+          "image_refs": 1
+        }
+      ],
+      "local_has_quote_card": true,
+      "chat_bound_quote_model": "openai/gpt-image-2.6-sunburst/edit",
+      "chat_bound_quote_refusal": null,
+      "tool_refusal": null,
+      "browser_relays": [
+        {
+          "refs": [
+            "shape:source-person"
+          ],
+          "crop": "Shot size: half body, framed from the upper thigh up.",
+          "model": "openai/gpt-image-2.6-sunburst/edit"
+        }
+      ]
+    },
+    "wrong_existing_shape": {
+      "local_price_requests": [
+        {
+          "model": "openai/gpt-image-2.6-sunburst/edit",
+          "image_refs": 1
+        }
+      ],
+      "local_has_quote_card": true,
+      "chat_bound_quote_model": "openai/gpt-image-2.6-sunburst/edit",
+      "chat_bound_quote_refusal": null,
+      "tool_refusal": null,
+      "browser_relays": [
+        {
+          "refs": [
+            "shape:other-existing-person"
+          ],
+          "crop": "Shot size: half body, framed from the upper thigh up.",
+          "model": "openai/gpt-image-2.6-sunburst/edit"
+        }
+      ]
+    },
+    "missing_ref": {
+      "local_price_requests": [
+        {
+          "model": "bytedance/seedream-v5.0-pro",
+          "image_refs": 0
+        }
+      ],
+      "local_has_quote_card": true,
+      "chat_bound_quote_model": "",
+      "chat_bound_quote_refusal": "missingSkillParams",
+      "tool_refusal": "missingSkillParams",
+      "browser_relays": []
+    },
+    "crop_outside_answered_half_only": {
+      "local_price_requests": [
+        {
+          "model": "openai/gpt-image-2.6-sunburst/edit",
+          "image_refs": 1
+        }
+      ],
+      "local_has_quote_card": true,
+      "chat_bound_quote_model": "openai/gpt-image-2.6-sunburst/edit",
+      "chat_bound_quote_refusal": null,
+      "tool_refusal": null,
+      "browser_relays": [
+        {
+          "refs": [
+            "shape:source-person"
+          ],
+          "crop": "Shot size: full body, head to feet in frame.",
+          "model": "openai/gpt-image-2.6-sunburst/edit"
+        }
+      ]
+    }
+  }
+}

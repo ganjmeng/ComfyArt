@@ -1,0 +1,21 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________________ test_portrait_studio_same_input ________________________
+tests/test_local_portrait_native_replay.py:272: in test_portrait_studio_same_input
+    assert all(cols == [INPUT["sha256"]] for cols in data["charged_source_sha256"]), (
+E   AssertionError: ('Approved image edit should bind the genuine attached source', [['77dadc2ebe2deb0221d4f7b4b0ba5c2d72d0813c93ab78d8e1e...4f7b4b0ba5c2d72d0813c93ab78d8e1e670d3577838f9'], ['77dadc2ebe2deb0221d4f7b4b0ba5c2d72d0813c93ab78d8e1e670d3577838f9']])
+E   assert False
+E    +  where False = all(<generator object test_portrait_studio_same_input.<locals>.<genexpr> at 0x7fce5c74ae90>)
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_local_portrait_native_replay.py::test_portrait_studio_same_input
+1 failed, 1 warning in 7.67s
