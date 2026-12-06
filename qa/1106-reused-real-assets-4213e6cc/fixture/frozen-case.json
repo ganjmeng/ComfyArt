@@ -1,0 +1,116 @@
+{
+  "source_candidate": "1d6ca7686fe2dfec669c1269274a22887604aeec",
+  "source_dist_tree": "d09c118b3c2981d19cedaa551082cdbf3fa68e87",
+  "left_review_assets_ref": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+  "input_ref_path": "911/lovart-ai/product-to-packaging/input/product-input.jpg",
+  "input_file": "product-input.jpg",
+  "input_sha256": "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5",
+  "input_pixels": [
+    1200,
+    1800
+  ],
+  "user_text": "用这张产品图做一套包装。",
+  "answers": {
+    "pk_product": {
+      "selected": [
+        "A"
+      ],
+      "expected_label": "护肤精华油"
+    },
+    "pk_color": {
+      "selected": [
+        "A"
+      ],
+      "expected_label": "琥珀棕暖沙白"
+    },
+    "pk_scope": {
+      "selected": [
+        "A"
+      ],
+      "expected_components": [
+        "外盒",
+        "瓶标",
+        "内托"
+      ]
+    }
+  },
+  "model": "openai/gpt-image-2.6-sunburst/edit",
+  "quotes": [
+    {
+      "rows": [
+        {
+          "role": "anchor",
+          "ratio": "3:4",
+          "resolution": "2k",
+          "ref_count": 1,
+          "mock_output": "mock-anchor.png",
+          "mock_output_sha256": "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97",
+          "mock_output_pixels": [
+            1664,
+            2224
+          ]
+        }
+      ],
+      "refs": [
+        "original-upload"
+      ]
+    },
+    {
+      "rows": [
+        {
+          "role": "outer-box",
+          "ratio": "4:3",
+          "resolution": "2k",
+          "ref_count": 2,
+          "mock_output": "mock-outer-box.png",
+          "mock_output_sha256": "3af45d5494284968057ceeb445687241283200d1f0b5d162819b9ac6bb67e0b9",
+          "mock_output_pixels": [
+            2224,
+            1664
+          ]
+        },
+        {
+          "role": "label",
+          "ratio": "4:3",
+          "resolution": "2k",
+          "ref_count": 2,
+          "mock_output": "mock-label.png",
+          "mock_output_sha256": "3476b76166ea19a11ffa9b257ff9a2c669811d28d29f6a26f9bfa3de7eeaeaf5",
+          "mock_output_pixels": [
+            2224,
+            1664
+          ]
+        },
+        {
+          "role": "inner-tray",
+          "ratio": "4:3",
+          "resolution": "2k",
+          "ref_count": 2,
+          "mock_output": "mock-inner-tray.png",
+          "mock_output_sha256": "8ce4bb7cc8d4c1c52c65b2c0697f45d4d619666f3679584709e9ee8f4f2f40af",
+          "mock_output_pixels": [
+            2224,
+            1664
+          ]
+        }
+      ],
+      "refs": [
+        "original-upload",
+        "actually-placed-anchor"
+      ]
+    }
+  ],
+  "expected_counts": {
+    "user_asks_excluding_cost_cards": 1,
+    "user_confirmed_quote_cards": 2,
+    "supplier_posts": 4,
+    "placed_images": 4,
+    "actual_spend_usd": 0
+  },
+  "supplier_fixture_note": "Offline transport replays the unmodified paid WaveSpeed outputs from 58d82ac9. It does not generate or charge.",
+  "paid_asset_source": {
+    "head": "58d82ac9ff4aa67fffd3c20537b99a43960c605c",
+    "tree": "d74c05729a1893cc7ec51930c327955cbc82f7af",
+    "dist": "102cf29e943472a146125fcc3a3c654b358bda6e"
+  }
+}

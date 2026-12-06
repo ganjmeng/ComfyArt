@@ -1,0 +1,1 @@
+Replay transport for the four original paid files from the 58d82ac9 release candidate. Run on the corrected 4213e6cc release candidate. All supplier traffic is local; this tests placement and output receipts with authentic archived bytes.
