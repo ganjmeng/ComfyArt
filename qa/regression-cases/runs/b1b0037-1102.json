@@ -8,11 +8,21 @@
   "lovart_archive": "87857c351484948b416bcd086e6eee0d84d38226",
   "report": "../../ai-model-b1b0037/REPORT.md",
   "independent_report": "../../ai-model-b1b0037/independent/REPORT.md",
-  "scenarios": ["frozen-one-card-two-unprovided-fields", "no-reference-local-3x4-2k-wire", "bilingual-current-plaza"],
+  "scenarios": [
+    "frozen-one-card-two-unprovided-fields",
+    "no-reference-local-3x4-2k-wire",
+    "bilingual-current-plaza"
+  ],
   "focused_passes": 967,
   "ui_neighbor_passes": 5,
   "independent_route_passes": 314,
   "mock_chromium_full_passes": 1,
   "real_provider_calls": 0,
-  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47639801069"
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47639801069",
+  "gate_report": "../../hosted1104-b1b0037/REPORT.md",
+  "standard_ci": "https://github.com/ganjmeng/ComfyArt/actions/runs/47639880144",
+  "inherited_failures": 17,
+  "new_failures": 0,
+  "comparator_exit": 0,
+  "comparator_e2e_passes": 215
 }
