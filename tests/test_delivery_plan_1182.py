@@ -142,3 +142,14 @@ def test_unquoted_work_counts_only_for_the_explicit_remainder():
     settle(plan, receipt("job-approved", "shape:approved"))
     done = self_check.check("生成两张图", [], confirmed=plan)
     assert done.passed and set(done.placed_ids) == {"shape:ordinary", "shape:approved"}
+
+
+def test_unknown_holder_does_not_make_a_revised_role_a_known_retry():
+    plan = {}
+    old = line("外盒", "original box")
+    delivery_plan.confirm(plan, "first", [old])
+    submit(plan, old, "unresolved-job")
+    settle(plan, {"id": "unresolved-job", "status": "unknown id"})
+    revised = line("外盒", "different box")
+    delivery_plan.confirm(plan, "different-approval", [revised])
+    assert check(plan).goal.count == 2
