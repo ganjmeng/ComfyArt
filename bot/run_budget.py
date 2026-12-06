@@ -50,7 +50,7 @@ SUB_REASONS: dict[StopReason, frozenset[str]] = {
     StopReason.HARD_CAP: frozenset({""}),
     StopReason.USER_STOP: frozenset({"", "quote_declined"}),
     StopReason.AWAITING_CONFIRM: frozenset({"not_approved"}),
-    StopReason.ERROR: frozenset({"llm_retry_exhausted", "tool", "network", "browser_tab"}),
+    StopReason.ERROR: frozenset({"llm_retry_exhausted", "tool", "network", "browser_tab", "output_truncated"}),
 }
 BUDGET_DIMENSIONS = ("tokens", "credits", "time")
 
@@ -317,11 +317,17 @@ class RunBudget:
         self._paused = False
 
     def charge_request(self, *, usage: Optional[dict], request_tokens: int, output_tokens: int) -> int:
-        """#391: one model request costs its INPUT (the whole re-sent context) + output + reasoning
-        (+ images, already inside request_tokens). Prefer the provider's usage.prompt_tokens."""
-        pt = (usage or {}).get("prompt_tokens") if isinstance(usage, dict) else None
-        inp = pt if isinstance(pt, int) and pt > 0 else int(request_tokens)
-        n = max(0, inp) + max(0, int(output_tokens))
+        """One model request is prompt + completion.
+
+        When the supplier sent usage, those integers are the charge. Text length
+        is only the fallback for a call that returned no usage.
+        """
+        raw = usage if isinstance(usage, dict) else None
+        pt = raw.get("prompt_tokens") if raw else None
+        ct = raw.get("completion_tokens") if raw else None
+        inp = pt if type(pt) is int else int(request_tokens)
+        out = ct if type(ct) is int else int(output_tokens)
+        n = max(0, inp) + max(0, out)
         self.charge_tokens(n)
         return n
 

@@ -18,6 +18,7 @@ from ComfyArt.api.mcp_tools import TOOLS
 from ComfyArt.bot import llm_input_envelope as envelope
 from ComfyArt.bot import llm_usd_gate as gate
 from ComfyArt.bot import local_llm
+from ComfyArt.bot.llm_call_guard import LLM_CALL_CONFIG
 from ComfyArt.bot.assistant_history import assistant_history_message, replay_tool_calls
 from ComfyArt.bot.guide import CORE_MCP_TOOLS
 from ComfyArt.bot.local_llm import LocalLlmProvider
@@ -325,7 +326,7 @@ def _assert_default_request(body):
     assert len(body["tools"]) == 52
     assert {tool["function"]["name"] for tool in body["tools"]} == set(CORE_MCP_TOOLS) | {local_llm.QUOTE_TOOL}
     assert body["thinking"] == {"type": "disabled"}
-    assert body["max_tokens"] == 8192
+    assert body["max_tokens"] == LLM_CALL_CONFIG["chat_max_tokens"]
     sent_url = body["messages"][1]["content"][1]["image_url"]["url"]
     assert sent_url.startswith("data:image/jpeg;base64,")
 
