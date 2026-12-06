@@ -1,0 +1,11 @@
+{
+  "read_only": true,
+  "http": 200,
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "input": {
+    "aspect_ratio": "16:9",
+    "resolution": "2k"
+  },
+  "usd": 0.09,
+  "provider_generation_requests": 0
+}

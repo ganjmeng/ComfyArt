@@ -573,7 +573,15 @@
       "proof": [
         "i1133#issuecomment-7445173448"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "validationScope": "Exact e493c118 actual 16:9 live 2048x1152 cover, one accepted task and placement, same answered chat with a title clarification. Independent scoped visual pass. Lovart archive only contains a 3:4 product still.",
+      "trueArtworkEvidencePath": "qa/pr1134-e493c118-live/REPORT.md",
+      "trueMediaUsd": 0.09,
+      "trueTotalObservedUsd": 0.097524168,
+      "validationOutstanding": [
+        "hosted release gate and current role sign-offs",
+        "same-scope Lovart complete cover unavailable"
+      ]
     },
     {
       "rank": 43,

@@ -1,0 +1,23 @@
+{
+  "head": "e493c1180cee1ced4ad69bb0a8bfa89abde20f71",
+  "tree": "96022449fc49bb37d0110bcc9f6120f0fe8f195a",
+  "dist": "fae6fa0916eb446d2f0a700996c68e1d59e00cae",
+  "skill": "ppt-visual",
+  "BRIEF": "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画",
+  "answers": {
+    "style": "Neo Editorial Studio",
+    "palette": "午夜深蓝 + 钴蓝",
+    "pages": "仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图",
+    "data": "我用合理占位参数"
+  },
+  "lovart": {
+    "origin": "e1f0cf2da4a2a20b1c39046210e1a018fa103776/911/lovart-ai/ppt-visual",
+    "original_file": "originals/turn2-01.png",
+    "original_sha256": "f527407fedc70fd02c76895ce0bcbe647a91021a636525367ae36748113eb1ad",
+    "original_pixels": [1536, 2048],
+    "original_scope": "Portrait N01 component only; full slide stopped at the Agent Plus gate",
+    "credits": 15,
+    "scenario_max_credits": 30
+  },
+  "output": {"model": "openai/gpt-image-2.6-flare/text-to-image", "aspect_ratio": "16:9", "resolution": "2k", "count": 1, "pixels": [2048, 1152]}
+}

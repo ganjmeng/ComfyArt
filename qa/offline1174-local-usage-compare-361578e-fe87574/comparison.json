@@ -1,0 +1,133 @@
+{
+  "361578e-raw": {
+    "pins": {
+      "head": "361578e3277800a08764a503c5bf30c144061d10",
+      "tree": "4bca0d28ad778f18a93ea5ae9447fa72373c6c4b",
+      "dist": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c"
+    },
+    "fixture": {
+      "still": {
+        "sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+        "bytes": 4409844
+      },
+      "motion": {
+        "sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8",
+        "bytes": 2347895,
+        "recovery": "same accepted task GET; no submission"
+      },
+      "replay": "Read archived files from disk. No request to historical charges, tasks or signed URLs."
+    },
+    "external_spend_usd": 0,
+    "stub_tasks": {
+      "still": "offline-still-1",
+      "motion": "offline-motion-1"
+    },
+    "terminal_status": "done",
+    "usage_rows": [
+      {
+        "tool": "image_to_video",
+        "detail": "bytedance/seedance-2.0/image-to-video",
+        "amount_usd": 1.296,
+        "stub_task_by_observed_sequence": "offline-motion-1"
+      },
+      {
+        "tool": "animate_image",
+        "detail": "animate_image at step 5",
+        "amount_usd": 1.296,
+        "stub_task_by_observed_sequence": "offline-motion-1"
+      },
+      {
+        "tool": "text_to_image",
+        "detail": "openai/gpt-image-2.6-flare/text-to-image",
+        "amount_usd": 0.09,
+        "stub_task_by_observed_sequence": "offline-still-1"
+      },
+      {
+        "tool": "generate_image",
+        "detail": "generate_image at step 3",
+        "amount_usd": 0.09,
+        "stub_task_by_observed_sequence": "offline-still-1"
+      }
+    ],
+    "confirmed_once": true
+  },
+  "fe87574-raw": {
+    "pins": {
+      "head": "fe87574a16dcd02151bc74118fd7eb66b86941a2",
+      "tree": "6c9de0eb8360fc779cf71460054dee529c1bdbcd",
+      "dist": "b71839828cf2ca18b1b480c53ac42d7f19a06246"
+    },
+    "fixture": {
+      "still": {
+        "fixture": "Archived provider original PNG",
+        "sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+        "bytes": 4409844
+      },
+      "motion": {
+        "sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8",
+        "bytes": 2347895,
+        "recovery": "same accepted task GET; no submission"
+      },
+      "replay": "Read archived files from disk. No request to historical charges, tasks or signed URLs."
+    },
+    "external_spend_usd": 0,
+    "stub_tasks": {
+      "still": "offline-still-1"
+    },
+    "terminal_status": "error",
+    "error": "Placed PNG differs from independent recomputation of the upstream still"
+  },
+  "fe87574-usage": {
+    "pins": {
+      "head": "fe87574a16dcd02151bc74118fd7eb66b86941a2",
+      "tree": "6c9de0eb8360fc779cf71460054dee529c1bdbcd",
+      "dist": "b71839828cf2ca18b1b480c53ac42d7f19a06246"
+    },
+    "fixture": {
+      "still": {
+        "fixture": "Archived locked canvas PNG",
+        "sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+        "bytes": 3377343
+      },
+      "motion": {
+        "sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8",
+        "bytes": 2347895,
+        "recovery": "same accepted task GET; no submission"
+      },
+      "replay": "Read archived files from disk. No request to historical charges, tasks or signed URLs."
+    },
+    "external_spend_usd": 0,
+    "stub_tasks": {
+      "still": "offline-still-1",
+      "motion": "offline-motion-1"
+    },
+    "terminal_status": "done",
+    "usage_rows": [
+      {
+        "tool": "image_to_video",
+        "detail": "bytedance/seedance-2.0/image-to-video",
+        "amount_usd": 1.296,
+        "stub_task_by_observed_sequence": "offline-motion-1"
+      },
+      {
+        "tool": "animate_image",
+        "detail": "animate_image at step 5",
+        "amount_usd": 1.296,
+        "stub_task_by_observed_sequence": "offline-motion-1"
+      },
+      {
+        "tool": "text_to_image",
+        "detail": "openai/gpt-image-2.6-flare/text-to-image",
+        "amount_usd": 0.09,
+        "stub_task_by_observed_sequence": "offline-still-1"
+      },
+      {
+        "tool": "generate_image",
+        "detail": "generate_image at step 3",
+        "amount_usd": 0.09,
+        "stub_task_by_observed_sequence": "offline-still-1"
+      }
+    ],
+    "confirmed_once": true
+  }
+}

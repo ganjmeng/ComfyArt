@@ -1,0 +1,34 @@
+hosted1134main TSC_OK
+hosted1134main UNIT: collected=6547 collect_exit=0
+hosted1134main UNIT node-unit: 462 tests (node v24.22.3)
+hosted1134main UNIT: duration=367s
+hosted1134main UNIT: 4 failed, 6364 passed, 20 skipped in 287.17s (0:04:47)
+hosted1134main UNIT: 109 passed, 6 skipped in 52.57s
+hosted1134main UNIT:         assert page.locator("[data-testid=svg-preview-failed]").count() == 0
+hosted1134main UNIT:         page.goto(f"{fixture_page}/?state=failed")
+hosted1134main UNIT:         placeholder = page.locator("[data-testid=svg-preview-failed]")
+hosted1134main UNIT:         failed_face = art / "02-fail-face.png"
+hosted1134main UNIT:         placeholder.screenshot(path=str(failed_face))
+hosted1134main UNIT:         blank = Image.open(failed_face).convert("RGB")
+hosted1134main UNIT:         _shot(page, art, "02-preview-failed-download.png")
+hosted1134main UNIT:         assert page.locator("[data-testid=svg-preview-failed]").count() == 0
+hosted1134main UNIT: 1 failed, 43 passed, 1 deselected in 22.26s
+hosted1134main UNIT: exit=1
+hosted1134main GATE_FAIL: UNIT pytest exit 1
+hosted1134main BUILD_OK(local, not committed)
+hosted1134main E2E: collected=214 collect_exit=0
+hosted1134main E2E: duration=373s
+hosted1134main E2E: 12 failed, 201 passed in 366.88s (0:06:06)
+hosted1134main E2E: 1 passed, 44 deselected in 3.87s
+hosted1134main E2E: exit=1
+hosted1134main GATE_FAIL: E2E pytest exit 1
+465:        except Exception as error:
+466:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+519:        except Exception as error:
+520:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+GATE_FAIL: error lines found in /tmp/gate_hosted1134main_qV8x/E2E.log
+hosted1134main GATE_FAIL: E2E has error lines
+ M .tmp-svg826-public/vite.log
+ M docs/qa/707-local-canvas/before-after-placed.png
+hosted1134main FAILURE_LOGS: /tmp/gate_hosted1134main_qV8x.failure.tar.gz (tracebacks in /tmp/gate_hosted1134main_qV8x)
+hosted1134main GATE_EXIT=1

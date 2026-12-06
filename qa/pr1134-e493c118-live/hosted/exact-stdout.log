@@ -1,0 +1,40 @@
+hosted1134exact TSC_OK
+hosted1134exact UNIT: collected=6610 collect_exit=0
+hosted1134exact UNIT node-unit: 462 tests (node v24.22.3)
+hosted1134exact UNIT: duration=260s
+hosted1134exact UNIT: 4 failed, 6427 passed, 20 skipped in 201.66s (0:03:21)
+hosted1134exact UNIT: 109 passed, 6 skipped in 39.80s
+hosted1134exact UNIT:         assert page.locator("[data-testid=svg-preview-failed]").count() == 0
+hosted1134exact UNIT:         page.goto(f"{fixture_page}/?state=failed")
+hosted1134exact UNIT:         placeholder = page.locator("[data-testid=svg-preview-failed]")
+hosted1134exact UNIT:         failed_face = art / "02-fail-face.png"
+hosted1134exact UNIT:         placeholder.screenshot(path=str(failed_face))
+hosted1134exact UNIT:         blank = Image.open(failed_face).convert("RGB")
+hosted1134exact UNIT:         _shot(page, art, "02-preview-failed-download.png")
+hosted1134exact UNIT:         assert page.locator("[data-testid=svg-preview-failed]").count() == 0
+hosted1134exact UNIT: 1 failed, 43 passed, 1 deselected in 14.54s
+hosted1134exact UNIT: exit=1
+hosted1134exact GATE_FAIL: UNIT pytest exit 1
+hosted1134exact BUILD_OK(local, not committed)
+hosted1134exact E2E: collected=214 collect_exit=0
+hosted1134exact E2E: duration=372s
+hosted1134exact E2E: 12 failed, 201 passed in 366.44s (0:06:06)
+hosted1134exact E2E: 1 passed, 44 deselected in 3.56s
+hosted1134exact E2E: exit=1
+hosted1134exact GATE_FAIL: E2E pytest exit 1
+394:        except Exception as error:
+395:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+472:        except Exception as error:
+473:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+550:        except Exception as error:
+551:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+628:        except Exception as error:
+629:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+682:        except Exception as error:
+683:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+GATE_FAIL: error lines found in /tmp/gate_hosted1134exact_zd1i/E2E.log
+hosted1134exact GATE_FAIL: E2E has error lines
+ M .tmp-svg826-public/vite.log
+ M docs/qa/707-local-canvas/before-after-placed.png
+hosted1134exact FAILURE_LOGS: /tmp/gate_hosted1134exact_zd1i.failure.tar.gz (tracebacks in /tmp/gate_hosted1134exact_zd1i)
+hosted1134exact GATE_EXIT=1

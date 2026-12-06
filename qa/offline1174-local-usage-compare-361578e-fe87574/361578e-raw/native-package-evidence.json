@@ -1,0 +1,571 @@
+{
+  "pins": {
+    "head": "361578e3277800a08764a503c5bf30c144061d10",
+    "tree": "4bca0d28ad778f18a93ea5ae9447fa72373c6c4b",
+    "dist": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c"
+  },
+  "exact_brief": "为原创香氛品牌「桐灯 TONG」做一张竖版动态海报：主视觉是一支玻璃香氛瓶，背后是缓慢飘动的暖色光雾，标题「桐灯」，副题「一室暖光」，用于小红书封面循环。请先和我确认构图层级、动效范围和画幅比例，先不要出图",
+  "external_spend_usd": 0,
+  "http": [
+    {
+      "path": "/api/comfyart/bot/chats/1c32d9c668e44f2a824b01f622da0236/send",
+      "status": 200,
+      "body": {
+        "text": "为原创香氛品牌「桐灯 TONG」做一张竖版动态海报：主视觉是一支玻璃香氛瓶，背后是缓慢飘动的暖色光雾，标题「桐灯」，副题「一室暖光」，用于小红书封面循环。请先和我确认构图层级、动效范围和画幅比例，先不要出图",
+        "refs": [],
+        "docs": [],
+        "kits": [],
+        "skill": "动态海报生成器",
+        "memory": "",
+        "context": "空画布",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/1c32d9c668e44f2a824b01f622da0236/asks/4f17ca5cda4f4d6aaa556914aacc1d4b/answer",
+      "status": 202,
+      "body": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "hierarchy": {
+            "selected": [],
+            "other_text": "中轴仪式感：上方标题、正中央香氛瓶、下方副题"
+          },
+          "motion": {
+            "selected": [
+              "A",
+              "B",
+              "C"
+            ],
+            "other_text": "暖雾缓慢飘移为主，玻璃瓶身反光微动和标题、副题轻微呼吸为辅。 同意 6 秒静音循环，不要推镜、不要品牌蓝、不指定字体。"
+          },
+          "ratio": {
+            "selected": [
+              "A"
+            ]
+          },
+          "duration": {
+            "selected": [],
+            "other_text": "6 秒静音无缝循环"
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/1c32d9c668e44f2a824b01f622da0236/asks/3b0ea82e3b704261bb0e328c99c792db/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "text_to_image",
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "prompt": "Vertical poster for an original fragrance brand, centered ceremonial axis composition. Top third: the Chinese title \"桐灯\" in large elegant serif Chinese type, centered, warm off-white ink, generous negative space above and below it. Center: a single tall glass fragrance bottle standing upright on a subtle surface, clear thick glass with a soft amber liquid inside, minimal cylindrical silhouette, a small matte cap, no visible label text, delicate rim highlights and a soft reflection beneath. Behind the bottle: a slow warm light haze, soft amber and pale honey glow drifting in the dark background, gentle volumetric fog, warm rim light wrapping the glass edges. Bottom third: the Chinese subtitle \"一室暖光\" in small refined type, centered, wide letter spacing, warm off-white. Deep warm dark background, cinematic soft lighting, fine film grain, quiet luxury, editorial fragrance campaign, high detail, no watermark, no extra text.",
+          "width": 1536,
+          "height": 2048,
+          "png": false,
+          "size_lock": true,
+          "approved_model": "openai/gpt-image-2.6-flare/text-to-image",
+          "approved_image_max_usd": 0.09,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "image_to_video",
+          "image": "wavespeed/ws_offline-stil_0.png [output]",
+          "prompt": "Seamless silent loop of this exact poster, camera completely static, no push-in and no zoom. Primary motion: the warm amber light haze behind the glass bottle drifts slowly and breathes in brightness. Secondary motions: a soft highlight glides slowly along the glass bottle edges and the liquid inside sways very slightly; the title \"桐灯\" and the subtitle \"一室暖光\" breathe with an extremely subtle brightness change. All text stays sharp and unchanged, composition and framing identical, first and last frame match for a perfect loop.",
+          "last_image": "wavespeed/ws_offline-stil_0.png [output]",
+          "duration": 6,
+          "ratio": "3:4",
+          "animation_constraints": {
+            "model": "bytedance/seedance-2.0/image-to-video",
+            "max_usd": 1.296
+          },
+          "model": "bytedance/seedance-2.0/image-to-video",
+          "params": {
+            "generate_audio": false
+          },
+          "confirmed": true
+        }
+      }
+    }
+  ],
+  "seconds": 6,
+  "original_provenance": {
+    "still": {
+      "sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+      "bytes": 4409844
+    },
+    "motion": {
+      "sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8",
+      "bytes": 2347895,
+      "recovery": "same accepted task GET; no submission"
+    },
+    "replay": "Read archived files from disk. No request to historical charges, tasks or signed URLs."
+  },
+  "canvas": [
+    {
+      "shape": "shape:5tg8-ND3Okx5WQtU6ELyq",
+      "asset": "asset:nOnXQjX5ebSI_b729-wei",
+      "kind": "image",
+      "src": "/api/view?filename=ws_offline-stil_0.png&subfolder=wavespeed&type=output",
+      "width": 1536,
+      "height": 2048
+    },
+    {
+      "shape": "shape:8rCsG_DmivZIFERabVars",
+      "asset": "asset:-GyL-DhWY1QZ701PCypSv",
+      "kind": "video",
+      "src": "/api/view?filename=ws_offline-moti_0.mp4&subfolder=wavespeed&type=output",
+      "width": 834,
+      "height": 1112
+    }
+  ],
+  "local_usage": {
+    "items": [
+      {
+        "id": 4,
+        "detail": "bytedance/seedance-2.0/image-to-video",
+        "tool": "image_to_video",
+        "amount_usd": 1.296,
+        "created_at": 1796576137.1464736
+      },
+      {
+        "id": 3,
+        "detail": "animate_image at step 5",
+        "tool": "animate_image",
+        "amount_usd": 1.296,
+        "created_at": 1796576137.0424113
+      },
+      {
+        "id": 2,
+        "detail": "openai/gpt-image-2.6-flare/text-to-image",
+        "tool": "text_to_image",
+        "amount_usd": 0.09,
+        "created_at": 1796576133.099173
+      },
+      {
+        "id": 1,
+        "detail": "generate_image at step 3",
+        "tool": "generate_image",
+        "amount_usd": 0.09,
+        "created_at": 1796576133.0277977
+      }
+    ],
+    "total": 4,
+    "page": 1,
+    "page_size": 10,
+    "supplier_record_count": 2
+  },
+  "provider_posts": {
+    "still": 1,
+    "motion": 1,
+    "upload": 1,
+    "external": 0
+  },
+  "confirmed_once": true,
+  "recorded": true,
+  "quotes": [
+    {
+      "rows": [
+        {
+          "role": "still",
+          "text": "生成 3:4 静帧海报（中轴构图）",
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "usd": 0.09,
+          "price_source": "quote",
+          "units": 1,
+          "source_step": null
+        },
+        {
+          "role": "motion",
+          "text": "生成 6 秒静音无缝循环动效",
+          "model": "bytedance/seedance-2.0/image-to-video",
+          "usd": 1.296,
+          "price_source": "quote",
+          "units": 1,
+          "source_step": 1
+        }
+      ],
+      "steps": [
+        {
+          "text": "生成 3:4 静帧海报（中轴构图）",
+          "tool": "generate_image",
+          "arguments": {
+            "prompt": "Vertical poster for an original fragrance brand, centered ceremonial axis composition. Top third: the Chinese title \"桐灯\" in large elegant serif Chinese type, centered, warm off-white ink, generous negative space above and below it. Center: a single tall glass fragrance bottle standing upright on a subtle surface, clear thick glass with a soft amber liquid inside, minimal cylindrical silhouette, a small matte cap, no visible label text, delicate rim highlights and a soft reflection beneath. Behind the bottle: a slow warm light haze, soft amber and pale honey glow drifting in the dark background, gentle volumetric fog, warm rim light wrapping the glass edges. Bottom third: the Chinese subtitle \"一室暖光\" in small refined type, centered, wide letter spacing, warm off-white. Deep warm dark background, cinematic soft lighting, fine film grain, quiet luxury, editorial fragrance campaign, high detail, no watermark, no extra text.",
+            "skill": "animated-poster",
+            "count": 1,
+            "ratio": "3:4",
+            "width": 1536,
+            "height": 2048,
+            "size_lock": true
+          },
+          "_raw_key": [
+            "generate_image",
+            "",
+            "{\"count\": 1, \"height\": 2048, \"prompt\": \"Vertical poster for an original fragrance brand, centered ceremonial axis composition. Top third: the Chinese title \\\"桐灯\\\" in large elegant serif Chinese type, centered, warm off-white ink, generous negative space above and below it. Center: a single tall glass fragrance bottle standing upright on a subtle surface, clear thick glass with a soft amber liquid inside, minimal cylindrical silhouette, a small matte cap, no visible label text, delicate rim highlights and a soft reflection beneath. Behind the bottle: a slow warm light haze, soft amber and pale honey glow drifting in the dark background, gentle volumetric fog, warm rim light wrapping the glass edges. Bottom third: the Chinese subtitle \\\"一室暖光\\\" in small refined type, centered, wide letter spacing, warm off-white. Deep warm dark background, cinematic soft lighting, fine film grain, quiet luxury, editorial fragrance campaign, high detail, no watermark, no extra text.\", \"ratio\": \"3:4\", \"size_lock\": true, \"skill\": \"animated-poster\", \"width\": 1536}"
+          ]
+        },
+        {
+          "text": "生成 6 秒静音无缝循环动效",
+          "tool": "animate_image",
+          "source_step": 1,
+          "arguments": {
+            "prompt": "Seamless silent loop of this exact poster, camera completely static, no push-in and no zoom. Primary motion: the warm amber light haze behind the glass bottle drifts slowly and breathes in brightness. Secondary motions: a soft highlight glides slowly along the glass bottle edges and the liquid inside sways very slightly; the title \"桐灯\" and the subtitle \"一室暖光\" breathe with an extremely subtle brightness change. All text stays sharp and unchanged, composition and framing identical, first and last frame match for a perfect loop.",
+            "duration": 6,
+            "ratio": "3:4",
+            "loop": true,
+            "generate_audio": false
+          },
+          "_raw_key": [
+            "animate_image",
+            "",
+            "{\"duration\": 6, \"generate_audio\": false, \"loop\": true, \"prompt\": \"Seamless silent loop of this exact poster, camera completely static, no push-in and no zoom. Primary motion: the warm amber light haze behind the glass bottle drifts slowly and breathes in brightness. Secondary motions: a soft highlight glides slowly along the glass bottle edges and the liquid inside sways very slightly; the title \\\"桐灯\\\" and the subtitle \\\"一室暖光\\\" breathe with an extremely subtle brightness change. All text stays sharp and unchanged, composition and framing identical, first and last frame match for a perfect loop.\", \"ratio\": \"3:4\"}"
+          ]
+        }
+      ],
+      "total_usd": 1.386,
+      "state": "quote",
+      "currency": "USD"
+    }
+  ],
+  "price_http": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "3:4"
+      },
+      "amount_usd": 0.09,
+      "http": 200
+    },
+    {
+      "model": "bytedance/seedance-2.0/image-to-video",
+      "input": {
+        "duration": 6,
+        "aspect_ratio": "3:4",
+        "resolution": "720p",
+        "generate_audio": false,
+        "image": "image",
+        "last_image": "last_image"
+      },
+      "amount_usd": 1.296,
+      "http": 200
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "3:4"
+      },
+      "amount_usd": 0.09,
+      "http": 200
+    },
+    {
+      "model": "bytedance/seedance-2.0/image-to-video",
+      "input": {
+        "duration": 6,
+        "aspect_ratio": "3:4",
+        "resolution": "720p",
+        "generate_audio": false,
+        "image": "image",
+        "last_image": "last_image"
+      },
+      "amount_usd": 1.296,
+      "http": 200
+    }
+  ],
+  "approved": {
+    "still": {
+      "role": "still",
+      "text": "生成 3:4 静帧海报（中轴构图）",
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "usd": 0.09,
+      "price_source": "quote",
+      "units": 1,
+      "source_step": null
+    },
+    "motion": {
+      "role": "motion",
+      "text": "生成 6 秒静音无缝循环动效",
+      "model": "bytedance/seedance-2.0/image-to-video",
+      "usd": 1.296,
+      "price_source": "quote",
+      "units": 1,
+      "source_step": 1
+    }
+  },
+  "provider_tasks": {
+    "still": "offline-still-1",
+    "motion": "offline-motion-1"
+  },
+  "source_uploads": [
+    "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e"
+  ],
+  "upload_http": [
+    "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e"
+  ],
+  "still_receipt": {
+    "shape_id": "shape:5tg8-ND3Okx5WQtU6ELyq",
+    "asset_id": "asset:nOnXQjX5ebSI_b729-wei",
+    "kind": "image",
+    "src": "/api/view?filename=ws_offline-stil_0.png&subfolder=wavespeed&type=output"
+  },
+  "originals": {
+    "still": {
+      "file": "still-original.png",
+      "bytes": 4409844,
+      "sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+      "http": 200,
+      "provider_sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+      "fit": {
+        "raw": [
+          1664,
+          2224
+        ],
+        "scaled": [
+          1536,
+          2053
+        ],
+        "final": [
+          1536,
+          2048
+        ],
+        "crop_px": [
+          0,
+          5
+        ]
+      },
+      "recomputed_sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+      "placed_filename": "ws_offline-stil_0.png",
+      "placed_sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+      "pixels": [
+        1664,
+        2224
+      ]
+    },
+    "motion": {
+      "file": "motion-original.mp4",
+      "bytes": 2347895,
+      "sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8",
+      "http": 200,
+      "placed_sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8",
+      "placed_filename": "ws_offline-moti_0.mp4",
+      "ffprobe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_type": "video",
+            "width": 834,
+            "height": 1112
+          }
+        ],
+        "format": {
+          "duration": "6.041667"
+        }
+      },
+      "browser_media": {
+        "duration": 6.041667,
+        "currentTime": 2,
+        "width": 834,
+        "height": 1112,
+        "muted": true,
+        "loop": true,
+        "readyState": 4
+      }
+    }
+  },
+  "llm_usage": [],
+  "llm_cost_usd": 0.0,
+  "planner_unknown_reserved_usd": 0.0,
+  "case_max_usd": 2.0,
+  "retained_prior_planner_usd": 0.0,
+  "retained_prior_media_usd": 0.0,
+  "mcp": [
+    {
+      "name": "generate_image",
+      "arguments": {
+        "prompt": "Vertical poster for an original fragrance brand, centered ceremonial axis composition. Top third: the Chinese title \"桐灯\" in large elegant serif Chinese type, centered, warm off-white ink, generous negative space above and below it. Center: a single tall glass fragrance bottle standing upright on a subtle surface, clear thick glass with a soft amber liquid inside, minimal cylindrical silhouette, a small matte cap, no visible label text, delicate rim highlights and a soft reflection beneath. Behind the bottle: a slow warm light haze, soft amber and pale honey glow drifting in the dark background, gentle volumetric fog, warm rim light wrapping the glass edges. Bottom third: the Chinese subtitle \"一室暖光\" in small refined type, centered, wide letter spacing, warm off-white. Deep warm dark background, cinematic soft lighting, fine film grain, quiet luxury, editorial fragrance campaign, high detail, no watermark, no extra text.",
+        "skill": "animated-poster",
+        "count": 1,
+        "ratio": "3:4",
+        "width": 1536,
+        "height": 2048,
+        "size_lock": true,
+        "_approved_image": {
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "max_usd": 0.09
+        }
+      },
+      "result": "{\"ids\": [\"shape:loRi8QCeTPzyY5iOhKOWB\"], \"width\": 1536, \"height\": 2048, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"hidden\": true}}"
+    },
+    {
+      "name": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:loRi8QCeTPzyY5iOhKOWB"
+        ],
+        "timeout_s": 40,
+        "_approved_receipt": true
+      },
+      "result": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:loRi8QCeTPzyY5iOhKOWB\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_offline-stil_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:5tg8-ND3Okx5WQtU6ELyq\"], \"placed_output\": {\"shape_id\": \"shape:5tg8-ND3Okx5WQtU6ELyq\", \"asset_id\": \"asset:nOnXQjX5ebSI_b729-wei\", \"kind\": \"image\", \"src\": \"/api/view?filename=ws_offline-stil_0.png&subfolder=wavespeed&type=output\"}, \"job_id\": \"shape:loRi8QCeTPzyY5iOhKOWB\", \"prompt\": \"Vertical poster for an original fragrance brand, centered ceremonial axis composition. Top third: the Chinese title \\\"桐灯\\\" in large elegant serif Chinese type, centered, warm off-white ink, generous negative space above and below it. Center: a single tall glass fragrance bottle standing upright on a subtle surface, clear thick glass with a soft amber liquid inside, minimal cylindrical silhouette, a small matte cap, no visible label text, delicate rim highlights and a soft reflection beneath. Behind the bottle: a slow warm light haze, soft amber and pale honey glow drifting in the dark background, gentle volumetric fog, warm rim light wrapping the glass edges. Bottom third: the Chinese subtitle \\\"一室暖光\\\" in small refined type, centered, wide letter spacing, warm off-white. Deep warm dark background, cinematic soft lighting, fine film grain, quiet luxury, editorial fragrance campaign, high detail, no watermark, no extra text.\", \"label\": \"生成 3:4 静帧海报（中轴构图）\", \"shape_id\": \"shape:5tg8-ND3Okx5WQtU6ELyq\"}]}"
+    },
+    {
+      "name": "animate_image",
+      "arguments": {
+        "prompt": "Seamless silent loop of this exact poster, camera completely static, no push-in and no zoom. Primary motion: the warm amber light haze behind the glass bottle drifts slowly and breathes in brightness. Secondary motions: a soft highlight glides slowly along the glass bottle edges and the liquid inside sways very slightly; the title \"桐灯\" and the subtitle \"一室暖光\" breathe with an extremely subtle brightness change. All text stays sharp and unchanged, composition and framing identical, first and last frame match for a perfect loop.",
+        "duration": 6,
+        "ratio": "3:4",
+        "loop": true,
+        "generate_audio": false,
+        "id": "shape:5tg8-ND3Okx5WQtU6ELyq",
+        "_approved_source": {
+          "shape_id": "shape:5tg8-ND3Okx5WQtU6ELyq",
+          "asset_id": "asset:nOnXQjX5ebSI_b729-wei",
+          "kind": "image",
+          "src": "/api/view?filename=ws_offline-stil_0.png&subfolder=wavespeed&type=output"
+        },
+        "_approved_animation": {
+          "model": "bytedance/seedance-2.0/image-to-video",
+          "max_usd": 1.296
+        }
+      },
+      "result": "{\"ids\": [\"shape:1w_1CNfaiSaiLTngylXPL\"], \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"hidden\": true}}"
+    },
+    {
+      "name": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:1w_1CNfaiSaiLTngylXPL"
+        ],
+        "timeout_s": 40,
+        "_approved_receipt": true
+      },
+      "result": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:1w_1CNfaiSaiLTngylXPL\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_offline-moti_0.mp4&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:8rCsG_DmivZIFERabVars\"], \"placed_output\": {\"shape_id\": \"shape:8rCsG_DmivZIFERabVars\", \"asset_id\": \"asset:-GyL-DhWY1QZ701PCypSv\", \"kind\": \"video\", \"src\": \"/api/view?filename=ws_offline-moti_0.mp4&subfolder=wavespeed&type=output\"}, \"job_id\": \"shape:1w_1CNfaiSaiLTngylXPL\", \"prompt\": \"Seamless silent loop of this exact poster, camera completely static, no push-in and no zoom. Primary motion: the warm amber light haze behind the glass bottle drifts slowly and breathes in brightness. Secondary motions: a soft highlight glides slowly along the glass bottle edges and the liquid inside sways very slightly; the title \\\"桐灯\\\" and the subtitle \\\"一室暖光\\\" breathe with an extremely subtle brightness change. All text stays sharp and unchanged, composition and framing identical, first and last frame match for a perfect loop.\", \"label\": \"生成 6 秒静音无缝循环动效\", \"shape_id\": \"shape:8rCsG_DmivZIFERabVars\"}]}"
+    }
+  ],
+  "terminal": [
+    {
+      "chat_id": "1c32d9c668e44f2a824b01f622da0236",
+      "message_id": "dadf5545b79f4bed9a4516f51d7891a4",
+      "status": "done",
+      "error": "",
+      "title": "为原创香氛品牌「桐灯 TONG」做一张竖版动态海报：主视觉是一支玻璃香氛瓶，背后是缓慢飘动的暖色",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 2,
+        "generated": 2,
+        "placed": 2,
+        "missing": 0,
+        "placed_ids": [
+          "shape:5tg8-ND3Okx5WQtU6ELyq",
+          "shape:8rCsG_DmivZIFERabVars"
+        ]
+      },
+      "run": {
+        "run_id": "run-87fb7f2e2fb043ad",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 7,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "stub_events": [
+    [
+      "price",
+      "openai/gpt-image-2.6-flare/text-to-image",
+      {
+        "resolution": "2k",
+        "aspect_ratio": "3:4"
+      }
+    ],
+    [
+      "price",
+      "bytedance/seedance-2.0/image-to-video",
+      {
+        "duration": 6,
+        "aspect_ratio": "3:4",
+        "resolution": "720p",
+        "generate_audio": false,
+        "image": "image",
+        "last_image": "last_image"
+      }
+    ],
+    [
+      "price",
+      "openai/gpt-image-2.6-flare/text-to-image",
+      {
+        "resolution": "2k",
+        "aspect_ratio": "3:4"
+      }
+    ],
+    [
+      "submit",
+      "openai/gpt-image-2.6-flare/text-to-image",
+      {
+        "aspect_ratio": "3:4",
+        "resolution": "2k",
+        "prompt": "Vertical poster for an original fragrance brand, centered ceremonial axis composition. Top third: the Chinese title \"桐灯\" in large elegant serif Chinese type, centered, warm off-white ink, generous negative space above and below it. Center: a single tall glass fragrance bottle standing upright on a subtle surface, clear thick glass with a soft amber liquid inside, minimal cylindrical silhouette, a small matte cap, no visible label text, delicate rim highlights and a soft reflection beneath. Behind the bottle: a slow warm light haze, soft amber and pale honey glow drifting in the dark background, gentle volumetric fog, warm rim light wrapping the glass edges. Bottom third: the Chinese subtitle \"一室暖光\" in small refined type, centered, wide letter spacing, warm off-white. Deep warm dark background, cinematic soft lighting, fine film grain, quiet luxury, editorial fragrance campaign, high detail, no watermark, no extra text."
+      }
+    ],
+    [
+      "get_original",
+      "still"
+    ],
+    [
+      "price",
+      "bytedance/seedance-2.0/image-to-video",
+      {
+        "duration": 6,
+        "aspect_ratio": "3:4",
+        "resolution": "720p",
+        "generate_audio": false,
+        "image": "image",
+        "last_image": "last_image"
+      }
+    ],
+    [
+      "upload",
+      "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e"
+    ],
+    [
+      "submit",
+      "bytedance/seedance-2.0/image-to-video",
+      {
+        "image": "http://127.0.0.1:33063/fixture/fresh-upload.png",
+        "aspect_ratio": "3:4",
+        "last_image": "http://127.0.0.1:33063/fixture/fresh-upload.png",
+        "duration": 6,
+        "generate_audio": false,
+        "prompt": "Seamless silent loop of this exact poster, camera completely static, no push-in and no zoom. Primary motion: the warm amber light haze behind the glass bottle drifts slowly and breathes in brightness. Secondary motions: a soft highlight glides slowly along the glass bottle edges and the liquid inside sways very slightly; the title \"桐灯\" and the subtitle \"一室暖光\" breathe with an extremely subtle brightness change. All text stays sharp and unchanged, composition and framing identical, first and last frame match for a perfect loop."
+      }
+    ],
+    [
+      "get_original",
+      "motion"
+    ]
+  ]
+}

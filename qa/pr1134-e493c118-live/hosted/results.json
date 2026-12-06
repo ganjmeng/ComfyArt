@@ -1,0 +1,177 @@
+{
+  "workflow_run": 47675219185,
+  "runs": {
+    "main": {
+      "job": 146163331304,
+      "unit": [
+        6516,
+        6547,
+        26
+      ],
+      "e2e": [
+        202,
+        214
+      ],
+      "failures": {
+        "TestLoopGuard.test_identical_call_three_times_stops": {
+          "phase": "UNIT",
+          "first_exception": "AssertionError: assert ['skill', 'generate_image'] == ['skill', 'ge...nerate_image']"
+        },
+        "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]": {
+          "phase": "UNIT",
+          "first_exception": "AssertionError: assert 4 == 8"
+        },
+        "test_agent_planned_stages_each_confirm_and_all_run[local_llm]": {
+          "phase": "UNIT",
+          "first_exception": "AssertionError: assert 4 == 8"
+        },
+        "test_locales_only_add_memory_retrieved_430": {
+          "phase": "UNIT",
+          "first_exception": "AssertionError: ('src/locales/zh.json', 'a88795b4e22deda6b89bc6b554bd1a94d93575e94dedbd20dfec613a67d6ea32')"
+        },
+        "test_three_product_states_are_local_fixtures": {
+          "phase": "UNIT",
+          "first_exception": "AssertionError: ['Failed to fetch', 'Failed to fetch', 'Failed to fetch', 'Failed to fetch', 'Failed to fetch', 'Failed to fetch']"
+        },
+        "test_thumbnail_upgrade_skill_regression[zh-light]": {
+          "phase": "E2E",
+          "first_exception": "AssertionError: https://raw.githubusercontent.com/ganjmeng/ComfyArt/1bbb3f208f18b26ef95c8d9f16efeea111c43ac7/494/wash/videos/thumbnail.mp4"
+        },
+        "test_thumbnail_upgrade_skill_regression[en-dark]": {
+          "phase": "E2E",
+          "first_exception": "AssertionError: https://raw.githubusercontent.com/ganjmeng/ComfyArt/1bbb3f208f18b26ef95c8d9f16efeea111c43ac7/494/wash/videos/thumbnail.mp4"
+        },
+        "test_skillrun_748[motion-poster-generator-zh-light]": {
+          "phase": "E2E",
+          "first_exception": "AssertionError: ('motion-poster-generator', 'video did not play')"
+        },
+        "test_skillrun_748[motion-poster-generator-en-light]": {
+          "phase": "E2E",
+          "first_exception": "AssertionError: ('motion-poster-generator', 'video did not play')"
+        },
+        "test_skillrun_748[motion-poster-generator-zh-dark]": {
+          "phase": "E2E",
+          "first_exception": "AssertionError: ('motion-poster-generator', 'video did not play')"
+        },
+        "test_skillrun_748[motion-poster-generator-en-dark]": {
+          "phase": "E2E",
+          "first_exception": "AssertionError: ('motion-poster-generator', 'video did not play')"
+        },
+        "test_cards_chips_bookmark[zh-light]": {
+          "phase": "E2E",
+          "first_exception": "assert 1 == 0"
+        },
+        "test_cards_chips_bookmark[zh-dark]": {
+          "phase": "E2E",
+          "first_exception": "assert 1 == 0"
+        },
+        "test_cards_chips_bookmark[en-light]": {
+          "phase": "E2E",
+          "first_exception": "assert 1 == 0"
+        },
+        "test_cards_chips_bookmark[en-dark]": {
+          "phase": "E2E",
+          "first_exception": "playwright._impl._errors.TimeoutError: Locator.get_attribute: Timeout 30000ms exceeded."
+        },
+        "test_example_stage_contain_no_crop[yingzao-True]": {
+          "phase": "E2E",
+          "first_exception": "playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 60000ms exceeded."
+        },
+        "test_fullapp_940_cross_question_ink_and_native_thumb[en]": {
+          "phase": "E2E",
+          "first_exception": "assert 348.84375 <= (347 + 1)"
+        }
+      },
+      "gate_exit": 1
+    },
+    "exact": {
+      "job": 146163331643,
+      "unit": [
+        6579,
+        6610,
+        26
+      ],
+      "e2e": [
+        202,
+        214
+      ],
+      "failures": {
+        "TestLoopGuard.test_identical_call_three_times_stops": {
+          "phase": "UNIT",
+          "first_exception": "AssertionError: assert ['skill', 'generate_image'] == ['skill', 'ge...nerate_image']"
+        },
+        "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]": {
+          "phase": "UNIT",
+          "first_exception": "AssertionError: assert 4 == 8"
+        },
+        "test_agent_planned_stages_each_confirm_and_all_run[local_llm]": {
+          "phase": "UNIT",
+          "first_exception": "AssertionError: assert 4 == 8"
+        },
+        "test_locales_only_add_memory_retrieved_430": {
+          "phase": "UNIT",
+          "first_exception": "AssertionError: ('src/locales/zh.json', 'a88795b4e22deda6b89bc6b554bd1a94d93575e94dedbd20dfec613a67d6ea32')"
+        },
+        "test_three_product_states_are_local_fixtures": {
+          "phase": "UNIT",
+          "first_exception": "AssertionError: ['Failed to fetch', 'Failed to fetch', 'Failed to fetch', 'Failed to fetch', 'Failed to fetch', 'Failed to fetch']"
+        },
+        "test_thumbnail_upgrade_skill_regression[zh-light]": {
+          "phase": "E2E",
+          "first_exception": "AssertionError: https://raw.githubusercontent.com/ganjmeng/ComfyArt/1bbb3f208f18b26ef95c8d9f16efeea111c43ac7/494/wash/videos/thumbnail.mp4"
+        },
+        "test_thumbnail_upgrade_skill_regression[en-dark]": {
+          "phase": "E2E",
+          "first_exception": "AssertionError: https://raw.githubusercontent.com/ganjmeng/ComfyArt/1bbb3f208f18b26ef95c8d9f16efeea111c43ac7/494/wash/videos/thumbnail.mp4"
+        },
+        "test_skillrun_748[motion-poster-generator-zh-light]": {
+          "phase": "E2E",
+          "first_exception": "AssertionError: ('motion-poster-generator', 'video did not play')"
+        },
+        "test_skillrun_748[motion-poster-generator-en-light]": {
+          "phase": "E2E",
+          "first_exception": "AssertionError: ('motion-poster-generator', 'video did not play')"
+        },
+        "test_skillrun_748[motion-poster-generator-zh-dark]": {
+          "phase": "E2E",
+          "first_exception": "AssertionError: ('motion-poster-generator', 'video did not play')"
+        },
+        "test_skillrun_748[motion-poster-generator-en-dark]": {
+          "phase": "E2E",
+          "first_exception": "AssertionError: ('motion-poster-generator', 'video did not play')"
+        },
+        "test_cards_chips_bookmark[zh-light]": {
+          "phase": "E2E",
+          "first_exception": "playwright._impl._errors.TimeoutError: Locator.get_attribute: Timeout 30000ms exceeded."
+        },
+        "test_cards_chips_bookmark[zh-dark]": {
+          "phase": "E2E",
+          "first_exception": "playwright._impl._errors.TimeoutError: Locator.get_attribute: Timeout 30000ms exceeded."
+        },
+        "test_cards_chips_bookmark[en-light]": {
+          "phase": "E2E",
+          "first_exception": "playwright._impl._errors.TimeoutError: Locator.get_attribute: Timeout 30000ms exceeded."
+        },
+        "test_cards_chips_bookmark[en-dark]": {
+          "phase": "E2E",
+          "first_exception": "playwright._impl._errors.TimeoutError: Locator.get_attribute: Timeout 30000ms exceeded."
+        },
+        "test_example_stage_contain_no_crop[yingzao-True]": {
+          "phase": "E2E",
+          "first_exception": "playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 60000ms exceeded."
+        },
+        "test_fullapp_940_cross_question_ink_and_native_thumb[en]": {
+          "phase": "E2E",
+          "first_exception": "assert 348.84375 <= (347 + 1)"
+        }
+      },
+      "gate_exit": 1
+    }
+  },
+  "new_case_failures": [],
+  "different_first_exception": [
+    "test_cards_chips_bookmark[en-light]",
+    "test_cards_chips_bookmark[zh-dark]",
+    "test_cards_chips_bookmark[zh-light]"
+  ]
+}
