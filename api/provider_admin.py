@@ -1495,6 +1495,12 @@ async def gated_llm_http(session, method, url, *, headers, json_body=None, timeo
         if context_contract:
             from ..bot.llm_usd_gate import LlmBudgetBlocked
             raise LlmBudgetBlocked("route_mismatch", "context profile requires official gated POST")
+        from ..bot.llm_call_guard import prepare_chat_body
+        # Call sites choose the tier. This only fills a chat completion that
+        # still has no ceiling, so a route or summary cap is not rewritten.
+        if (isinstance(body, dict) and str(url).rstrip("/").endswith("/chat/completions")
+                and not isinstance(body.get("max_tokens"), int)):
+            body = prepare_chat_body(str(url), body, tier="chat")
         return await transport(session, method, url, headers=headers, json_body=body, timeout=timeout)
 
     async def send():
