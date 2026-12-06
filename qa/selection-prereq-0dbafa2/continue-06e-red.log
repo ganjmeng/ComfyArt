@@ -1,0 +1,12 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_continue_wait_requires_the_saved_submission_and_original_page[original] _
+../../comfyart-1100-resume-placement/baseline_probe.py:134: in test_continue_wait_requires_the_saved_submission_and_original_page
+    assert waiting["_sid"] == client
+E   AssertionError: assert 'later-owner-tab' == 'producer-tab'
+E
+E     - producer-tab
+E     + later-owner-tab
+=========================== short test summary info ============================
+FAILED ::test_continue_wait_requires_the_saved_submission_and_original_page[original]
+1 failed in 5.68s
