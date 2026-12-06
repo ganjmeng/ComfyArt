@@ -41,6 +41,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
 
         supplied_video_plan = args.pop(reference_video.CONTRACT, None)
         args.pop(reference_video.REFUSAL, None)
+        if action == "generate_video" and reference_video.missing_source(args):
+            return reference_video.source_needed()
         chat_id = BOT_CHAT_ID.get() or ""
         legacy_video = (MCP_EXTERNAL.get() or not chat_id) and supplied_video_plan is None and "generate_audio" not in args
         native_video = action == "generate_video" and not legacy_video and (
@@ -807,8 +809,11 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     clean = dict(args)
     if action == "generate_video":
         from .. import reference_video
+        refusal = clean.pop(reference_video.REFUSAL, None)
+        if refusal == "missing_source" or reference_video.missing_source(clean):
+            return "", {"param_blocked": reference_video.source_needed()}
         if reference_video.requested(clean):
-            if clean.pop(reference_video.REFUSAL, False):
+            if refusal:
                 return "", {"param_blocked": reference_video.ReferenceVideoRefused().result()}
             try:
                 plan = clean.get(reference_video.CONTRACT)
