@@ -1,0 +1,5 @@
+full 0
+wrong-existing 0
+half-only 0
+missing-ref 0
+background 0

@@ -402,7 +402,9 @@
       "replayStatus": "loopback_browser_four_outputs_placed",
       "followupIssue": 1182,
       "validationGateStatus": "formal_original_gate_17_inherited_zero_new; same_dist_legacy_comparator_exit_0",
-      "comparatorGate": 47668221864
+      "comparatorGate": 47668221864,
+      "trueVisualOutcome": "historical partial 1/4 and missing source; complete current set unverified",
+      "historicalRealCompare": "911/qa/930-paid-6e802bb8/930-sbs-lovart-ai-vs-ours.png@513feeec79bc7c8504f016e5290a37940e817c08"
     },
     {
       "rank": 31,
@@ -417,16 +419,16 @@
         "i911#issuecomment-6847216379"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
-      "validationScope": "422 targeted cases and five exact native Chromium cases on the combined validation head. Frozen A/A/A yields one approval and three loopback edits using original bytes. Wrong existing source, wrong crop and missing source stop before the pricer. One-background partial intake remains working.",
+      "validationScope": "422 targeted cases and five exact native Chromium cases on the combined validation head. Frozen A/A/A yields one approval and three loopback edits using original bytes. Wrong existing source, wrong crop and missing source stop before the pricer. One-background partial intake remains working. Same dist on b956 verified five native cases again, and confirmed Continue/same-batch scope now covered. cbc09225 exact: 592 targeted tests and five native Chromium cases.",
       "replayHead": "e469dd63d826d86c780f192f4fca0a41c4071f64",
       "validationOutstanding": [
-        "confirmed crop scope after Continue and duplicate crops",
         "typed crop instructions without a shot question and redo/follow-up",
         "formal PR integration and release checks",
         "paid final quality and accounting"
       ],
       "partialIntakeHead": "4e6c3b446c8203ea7fceea72aa51e80264f3048c",
-      "integratedReplayHead": "0c41062be1f411b066632575b993ed2845b7b2ab"
+      "integratedReplayHead": "0c41062be1f411b066632575b993ed2845b7b2ab",
+      "continuedReplayHead": "cbc092252f10eb866d6df45a27de64b129a8d992"
     },
     {
       "rank": 32,
@@ -660,5 +662,15 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
     }
-  ]
+  ],
+  "visualAcceptance": {
+    "requirements": [
+      "same frozen brief, assets, answers and agreed delivery scope",
+      "real provider originals, on-canvas proof, task receipts and usage",
+      "case-specific quality review of each output",
+      "publish exact-commit outcome and reviewed scope"
+    ],
+    "mockOnlyVerifiesBehavior": true,
+    "example": "https://github.com/ganjmeng/ComfyArt/pull/1139#issuecomment-7406505732"
+  }
 }

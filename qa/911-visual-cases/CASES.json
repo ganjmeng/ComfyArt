@@ -1,0 +1,83 @@
+{
+  "countAsVisualPass": "Real provider originals, matching frozen scope, reviewed quality, on-canvas proof and task/accounting evidence",
+  "cases": [
+    {
+      "skill": "animated-poster",
+      "issue": 1138,
+      "pr": 1174,
+      "head": "361578e3277800a08764a503c5bf30c144061d10",
+      "left": "d99f4ac967559464314d2e89f18bc36a2f7c4af1/911/lovart-ai/animated-poster",
+      "leftScope": "Real 1536×2048 still. Six-second animation quoted at 126 credits and never generated.",
+      "livePricePreflight": {
+        "stillModel": "openai/gpt-image-2.6-flare/text-to-image",
+        "stillUsd": 0.09,
+        "motionModel": "bytedance/seedance-2.0/image-to-video",
+        "motionUsd": 1.296,
+        "combinedUsd": 1.386,
+        "pricingOnly": true
+      },
+      "expected": {
+        "ratio": "3:4",
+        "seconds": 6,
+        "audio": false,
+        "still": "2K",
+        "firstAndLastFrame": "Same real placed still",
+        "motion": [
+          "subtle warm mist",
+          "small glass highlight changes",
+          "gentle text breathing"
+        ],
+        "preserve": [
+          "fixed camera",
+          "centered bottle",
+          "桐灯",
+          "一室暖光"
+        ]
+      },
+      "acceptance": [
+        "Compare the right 2K original still with the archived left still for centered hierarchy, title legibility, bottle silhouette, and lighting.",
+        "Review actual motion at normal playback and around the join. No added audio, camera push, dark blue branding, damaged text or object drift.",
+        "Check one confirmation, two scoped submissions, placed still as the basis for the loop, and task-specific charge."
+      ]
+    },
+    {
+      "skill": "product-to-packaging",
+      "issue": 1106,
+      "pr": 1111,
+      "head": "befc01bd07e4ad4b7dd70d3460183d5bf9bd2787",
+      "left": "c16b4c56898fff161ef2c2657dd96c46656fdac5/911/lovart-ai/product-to-packaging",
+      "originalUploadSha256": "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5",
+      "brief": "用这张产品图做一套包装。",
+      "frozenAnswers": [
+        "Serum",
+        "琥珀棕＋暖沙白",
+        "外盒＋瓶标＋内托"
+      ],
+      "historicalActual": "Incomplete: one 1664×2224 hero, product attachment missing at provider, accepted Facial Oil instead of Serum",
+      "expected": {
+        "quoteGroups": [
+          [
+            "3:4 hero"
+          ],
+          [
+            "4:3 carton",
+            "4:3 label",
+            "4:3 inner tray"
+          ]
+        ],
+        "anchorRefs": [
+          "original upload"
+        ],
+        "extensionRefs": [
+          "original upload",
+          "placed current anchor"
+        ]
+      },
+      "acceptance": [
+        "Hero preserves the actual bottle and presents a distinct, usable design under a coherent palette, natural light and tactile material rendering.",
+        "Carton, label and tray are distinguishable, use consistent legible typography, preserve brand/product wording, and show usable details for each component.",
+        "Compare the full four-image right set against the four Lovart originals. Verify actual source bytes, each provider task, placements and cost."
+      ]
+    }
+  ]
+}

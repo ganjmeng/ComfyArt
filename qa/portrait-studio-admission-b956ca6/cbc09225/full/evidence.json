@@ -1,0 +1,2233 @@
+{
+  "candidate": {
+    "head": "cbc092252f10eb866d6df45a27de64b129a8d992",
+    "tree": "c1e30dc3e8aa033fb8298be3d9681fdcec8599c9",
+    "dist": "6ff5491100ebee1933d6bbfb0c8939486af4497c"
+  },
+  "brief": "帮我用这张照片做一组专业形象照。",
+  "browser_http": [
+    {
+      "path": "/api/comfyart/bot/chats/b47fad4502404b92850ccc14fc67104e/send",
+      "status": 200,
+      "body": {
+        "text": "帮我用这张照片做一组专业形象照。",
+        "refs": [
+          {
+            "id": "shape:lI2pDX3QqdVniYOeeiSLV",
+            "src": "/api/view?filename=person-input.png&subfolder=comfyart&type=input",
+            "name": "person-input.png",
+            "kind": "image",
+            "asset_id": "asset:Wj7AyRXqK-lk8mT_YAI-k"
+          }
+        ],
+        "docs": [],
+        "kits": [],
+        "skill": "摄影级人像生图工具",
+        "memory": "",
+        "context": "Canvas snapshot: 1 nodes (1 image); selected: (none)\n- shape:lI2pDX3QqdVniYOeeiSLV [image]",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "59220b99cb08400ab7dc469a94058ab2",
+        "client_id": "996d2ad9-0b82-4859-a7b5-410d20196876",
+        "project": "a1d82dbb",
+        "action": "skill",
+        "ok": true,
+        "result": {
+          "id": "portrait-studio",
+          "name": "摄影级人像生图工具",
+          "description": "",
+          "instructions": "You are a production portrait-studio photographer. Ship single-subject studio portrait stills with controllable beauty and lens — not ecommerce apparel catalog (leave product-in-hand studio sets to studio-model).\n1) No reference photo — 0-cost upload prompt: if the user has not attached a photo of the person, do not call generate_image or quote_plan. Prompt them at 0 cost to upload a portrait photo first, then stop and wait. Do not send an ask_user card until a reference photo is on the canvas.\n2) Turn 1 — 0-cost alignment: once a reference person photo is present, review the brief and send one zero-preselection ask_user card (allow_other: true) only for essentials the user has not already given among shot count and framing/crop, outfit handling, and studio backdrop or setting. Do not re-ask anything already stated. Use question ids ps_shots, ps_outfit, and ps_scene for those roles respectively. Put the questions on page 1 and set page_count to the number asked. Write prompts, options, and free-text hints in the user's language and from their brief, with no defaults or recommended flags. Carry the selected option text and already stated details into the quote.\n3) Generation — quote_plan and identity lock: after the user confirms, generate via quote_plan at the confirmed aspect ratio (default 3:4 when the user did not specify one), mapped through the skill ratio table — do not hardcode width, height, or pixels. Produce independent studio portraits for the confirmed shot count and framings (one generate_image call per still, count 1). Every generate_image call must pass skill: \"portrait-studio\" and must pass the same reference person photo shape id in refs (ref_modes: [\"content\"]) so facial features, hairstyle, and the chosen outfit stay locked while only framing and natural poses vary. Preserve authentic skin texture and soft studio lighting. Do not invent on-image text or unrequested styling.\n4) Follow-ups: support a later single-shot redo, backdrop swap, or landscape variant after the set is delivered — if the user asks for a backdrop swap or a landscape variant, call portrait_studio_followup once with kind \"background\" or kind \"landscape\", and slot or shot if they named one image. It starts exactly one generate_image, placed next to the original, which is kept. Pass the same reference person photo shape id in refs (ref_modes: [\"content\"]). Post its user_message, call wait_generation with its ids, and stop. Never delete or replace the rest of the set unless the user asked, and never call generate_image yourself for this follow-up.\n5) Closure: finish in plain text. Do not send another ask_user card.",
+          "files": [],
+          "images": [],
+          "output": {
+            "agent_plan": true,
+            "no_template_default": true,
+            "no_placeholder_quote": true,
+            "always_confirm": true,
+            "confirm_ttl_s": 600,
+            "ratio_pixels": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "3:4",
+              "4:3",
+              "4:5",
+              "9:21",
+              "2:3",
+              "3:2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/b47fad4502404b92850ccc14fc67104e/asks/8e300f1cce5b40888f8ec5a2f3dc75b0/answer",
+      "status": 202,
+      "body": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "ps_shots": {
+            "selected": [
+              "A"
+            ]
+          },
+          "ps_outfit": {
+            "selected": [
+              "A"
+            ]
+          },
+          "ps_scene": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "7169c38667ba4efe911c4fb3ee5128ce",
+        "client_id": "996d2ad9-0b82-4859-a7b5-410d20196876",
+        "project": "a1d82dbb",
+        "action": "verify_approved_image_source",
+        "ok": true,
+        "result": {
+          "current": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/b47fad4502404b92850ccc14fc67104e/asks/877d60a064bf4f4895a5e19033594627/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "d7c8140b4d714b85896afb052146fa09",
+        "client_id": "996d2ad9-0b82-4859-a7b5-410d20196876",
+        "project": "a1d82dbb",
+        "action": "verify_approved_image_source",
+        "ok": true,
+        "result": {
+          "current": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "image_edit",
+          "model": "openai/gpt-image-2.6-sunburst/edit",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: face close-up, head and shoulders.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger distortion), negative space kept at the sides of the waist. In this framing only the shoulders, chin and jawline show.",
+          "images": [
+            "comfyart/person-input.png [input]"
+          ],
+          "width": 1024,
+          "height": 1360,
+          "resolution": "2k",
+          "png": false,
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-sunburst/edit",
+            "auto": true,
+            "category": "skill",
+            "skill": "portrait-studio",
+            "resolution": "2k",
+            "ratio": "3:4",
+            "reason": {
+              "zh": "portrait-studio 技能固定模型",
+              "en": "portrait-studio skill pinned model"
+            },
+            "edit_model": "openai/gpt-image-2.6-sunburst/edit",
+            "note": "用了 openai/gpt-image-2.6-sunburst/edit，因为portrait-studio 技能固定模型。/ Used openai/gpt-image-2.6-sunburst/edit because portrait-studio skill pinned model."
+          },
+          "auto_model": true,
+          "approved_model": "openai/gpt-image-2.6-sunburst/edit",
+          "confirmed": true
+        },
+        "image_command_id": "99db5091834b416b88c26f108c1679af",
+        "image_holder_id": "shape:so-f4Ot_yXFkgwnBCPhxI"
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "99db5091834b416b88c26f108c1679af",
+        "client_id": "996d2ad9-0b82-4859-a7b5-410d20196876",
+        "project": "a1d82dbb",
+        "action": "generate_image",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:so-f4Ot_yXFkgwnBCPhxI"
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "task_id": "ws:task1",
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "f69835c46bc94aebaece2f938117228f",
+        "client_id": "996d2ad9-0b82-4859-a7b5-410d20196876",
+        "project": "a1d82dbb",
+        "action": "wait_generation",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:so-f4Ot_yXFkgwnBCPhxI",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:dgdcAgRwKOdr7nuHhmWY5"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "07d6e9e818964279a80cc055b99f45f3",
+        "client_id": "996d2ad9-0b82-4859-a7b5-410d20196876",
+        "project": "a1d82dbb",
+        "action": "verify_approved_image_source",
+        "ok": true,
+        "result": {
+          "current": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "image_edit",
+          "model": "openai/gpt-image-2.6-sunburst/edit",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: half body, framed from the upper thigh up.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger distortion), negative space kept at the sides of the waist. In this framing the spine curve, shoulders, hands and waist show.",
+          "images": [
+            "comfyart/person-input.png [input]"
+          ],
+          "width": 1024,
+          "height": 1360,
+          "resolution": "2k",
+          "png": false,
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-sunburst/edit",
+            "auto": true,
+            "category": "skill",
+            "skill": "portrait-studio",
+            "resolution": "2k",
+            "ratio": "3:4",
+            "reason": {
+              "zh": "portrait-studio 技能固定模型",
+              "en": "portrait-studio skill pinned model"
+            },
+            "edit_model": "openai/gpt-image-2.6-sunburst/edit",
+            "note": "用了 openai/gpt-image-2.6-sunburst/edit，因为portrait-studio 技能固定模型。/ Used openai/gpt-image-2.6-sunburst/edit because portrait-studio skill pinned model."
+          },
+          "auto_model": true,
+          "approved_model": "openai/gpt-image-2.6-sunburst/edit",
+          "confirmed": true
+        },
+        "image_command_id": "a55f81e8e8de433cbf5c7ddb2e11b767",
+        "image_holder_id": "shape:XO-myf4dECkjvOE5YRLlh"
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "a55f81e8e8de433cbf5c7ddb2e11b767",
+        "client_id": "996d2ad9-0b82-4859-a7b5-410d20196876",
+        "project": "a1d82dbb",
+        "action": "generate_image",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:XO-myf4dECkjvOE5YRLlh"
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "task_id": "ws:task2",
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "5248306b4d164fc6a496676492355b3d",
+        "client_id": "996d2ad9-0b82-4859-a7b5-410d20196876",
+        "project": "a1d82dbb",
+        "action": "wait_generation",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:XO-myf4dECkjvOE5YRLlh",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:9RIl5ihr45Z1Xfx6Go2Vc"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "3af6caedde294ecab728a8888ce20593",
+        "client_id": "996d2ad9-0b82-4859-a7b5-410d20196876",
+        "project": "a1d82dbb",
+        "action": "verify_approved_image_source",
+        "ok": true,
+        "result": {
+          "current": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "image_edit",
+          "model": "openai/gpt-image-2.6-sunburst/edit",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: three-quarter body, framed from mid-calf up.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger distortion), negative space kept at the sides of the waist. In this framing the S-curve down to the legs, the hands and waist show.",
+          "images": [
+            "comfyart/person-input.png [input]"
+          ],
+          "width": 1024,
+          "height": 1360,
+          "resolution": "2k",
+          "png": false,
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-sunburst/edit",
+            "auto": true,
+            "category": "skill",
+            "skill": "portrait-studio",
+            "resolution": "2k",
+            "ratio": "3:4",
+            "reason": {
+              "zh": "portrait-studio 技能固定模型",
+              "en": "portrait-studio skill pinned model"
+            },
+            "edit_model": "openai/gpt-image-2.6-sunburst/edit",
+            "note": "用了 openai/gpt-image-2.6-sunburst/edit，因为portrait-studio 技能固定模型。/ Used openai/gpt-image-2.6-sunburst/edit because portrait-studio skill pinned model."
+          },
+          "auto_model": true,
+          "approved_model": "openai/gpt-image-2.6-sunburst/edit",
+          "confirmed": true
+        },
+        "image_command_id": "3c6d36666fc246f8afcf27318e47a429",
+        "image_holder_id": "shape:YAnJRge8pof272_xTpNj1"
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "3c6d36666fc246f8afcf27318e47a429",
+        "client_id": "996d2ad9-0b82-4859-a7b5-410d20196876",
+        "project": "a1d82dbb",
+        "action": "generate_image",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:YAnJRge8pof272_xTpNj1"
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "task_id": "ws:task3",
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "5aefba1ccdba4e399f9dae8840eb6639",
+        "client_id": "996d2ad9-0b82-4859-a7b5-410d20196876",
+        "project": "a1d82dbb",
+        "action": "wait_generation",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:YAnJRge8pof272_xTpNj1",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:Y9h_QbWbo15RO6Koz5r0_"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "c750c704c1ef4cc496a446150eaf8b5d",
+        "client_id": "996d2ad9-0b82-4859-a7b5-410d20196876",
+        "project": "a1d82dbb",
+        "action": "get_canvas",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:lI2pDX3QqdVniYOeeiSLV",
+              "type": "image",
+              "name": "person-input.png",
+              "x": 264,
+              "y": 88,
+              "width": 512,
+              "height": 683,
+              "url": "/api/view?filename=person-input.png&subfolder=comfyart&type=input",
+              "pixels": "1776x2368"
+            },
+            {
+              "id": "shape:MwfHE4u5KKElH_UV3DanB",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1880,
+              "y": 30,
+              "width": 2120,
+              "height": 2803
+            },
+            {
+              "id": "shape:dgdcAgRwKOdr7nuHhmWY5",
+              "type": "image",
+              "name": "Same person as the reference pho",
+              "x": 1904,
+              "y": 54,
+              "width": 1024,
+              "height": 1365,
+              "frame": "shape:MwfHE4u5KKElH_UV3DanB",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "1536x2048",
+              "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: face close-up, head and shoulders.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward "
+            },
+            {
+              "id": "shape:9RIl5ihr45Z1Xfx6Go2Vc",
+              "type": "image",
+              "name": "Same person as the reference pho",
+              "x": 2952,
+              "y": 54,
+              "width": 1024,
+              "height": 1365,
+              "frame": "shape:MwfHE4u5KKElH_UV3DanB",
+              "url": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+              "pixels": "1536x2048",
+              "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: half body, framed from the upper thigh up.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly "
+            },
+            {
+              "id": "shape:Y9h_QbWbo15RO6Koz5r0_",
+              "type": "image",
+              "name": "Same person as the reference pho",
+              "x": 1904,
+              "y": 1443,
+              "width": 1024,
+              "height": 1365,
+              "frame": "shape:MwfHE4u5KKElH_UV3DanB",
+              "url": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+              "pixels": "1536x2048",
+              "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: three-quarter body, framed from mid-calf up.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightl"
+            }
+          ],
+          "selection": [
+            "shape:Y9h_QbWbo15RO6Koz5r0_"
+          ],
+          "brand_kit": null
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "b9cbd89c49ef4cb7b9652ff416e0dec1",
+        "client_id": "996d2ad9-0b82-4859-a7b5-410d20196876",
+        "project": "a1d82dbb",
+        "action": "get_canvas",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:lI2pDX3QqdVniYOeeiSLV",
+              "type": "image",
+              "name": "person-input.png",
+              "x": 264,
+              "y": 88,
+              "width": 512,
+              "height": 683,
+              "url": "/api/view?filename=person-input.png&subfolder=comfyart&type=input",
+              "pixels": "1776x2368"
+            },
+            {
+              "id": "shape:MwfHE4u5KKElH_UV3DanB",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1880,
+              "y": 30,
+              "width": 2120,
+              "height": 2803
+            },
+            {
+              "id": "shape:dgdcAgRwKOdr7nuHhmWY5",
+              "type": "image",
+              "name": "Same person as the reference pho",
+              "x": 1904,
+              "y": 54,
+              "width": 1024,
+              "height": 1365,
+              "frame": "shape:MwfHE4u5KKElH_UV3DanB",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "1536x2048",
+              "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: face close-up, head and shoulders.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward "
+            },
+            {
+              "id": "shape:9RIl5ihr45Z1Xfx6Go2Vc",
+              "type": "image",
+              "name": "Same person as the reference pho",
+              "x": 2952,
+              "y": 54,
+              "width": 1024,
+              "height": 1365,
+              "frame": "shape:MwfHE4u5KKElH_UV3DanB",
+              "url": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+              "pixels": "1536x2048",
+              "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: half body, framed from the upper thigh up.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly "
+            },
+            {
+              "id": "shape:Y9h_QbWbo15RO6Koz5r0_",
+              "type": "image",
+              "name": "Same person as the reference pho",
+              "x": 1904,
+              "y": 1443,
+              "width": 1024,
+              "height": 1365,
+              "frame": "shape:MwfHE4u5KKElH_UV3DanB",
+              "url": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+              "pixels": "1536x2048",
+              "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: three-quarter body, framed from mid-calf up.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightl"
+            }
+          ],
+          "selection": [
+            "shape:Y9h_QbWbo15RO6Koz5r0_"
+          ],
+          "brand_kit": null
+        }
+      }
+    }
+  ],
+  "uploaded": {
+    "id": "shape:lI2pDX3QqdVniYOeeiSLV",
+    "src": "/api/view?filename=person-input.png&subfolder=comfyart&type=input",
+    "pixels": [
+      1776,
+      2368
+    ],
+    "display": [
+      512,
+      682.6666666666666
+    ],
+    "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+    "bytes": 1795055
+  },
+  "send": {
+    "text": "帮我用这张照片做一组专业形象照。",
+    "refs": [
+      {
+        "id": "shape:lI2pDX3QqdVniYOeeiSLV",
+        "src": "/api/view?filename=person-input.png&subfolder=comfyart&type=input",
+        "name": "person-input.png",
+        "kind": "image",
+        "asset_id": "asset:Wj7AyRXqK-lk8mT_YAI-k"
+      }
+    ],
+    "docs": [],
+    "kits": [],
+    "skill": "摄影级人像生图工具",
+    "memory": "",
+    "context": "Canvas snapshot: 1 nodes (1 image); selected: (none)\n- shape:lI2pDX3QqdVniYOeeiSLV [image]",
+    "lang": "zh"
+  },
+  "initial_card": {
+    "block_count": 3,
+    "prompts": [
+      "这组专业形象照想要几张、什么景别组合？",
+      "服装方向怎么定？（人物长相、发型与身材比例都会锁定参考图不变）",
+      "场景与背景用哪种？"
+    ],
+    "labels": [
+      [
+        "3 张：面部特写 + 半身 + 七分身",
+        "4 张：特写 + 半身 + 七分身 + 全身",
+        "只要 1 张半身标准照"
+      ],
+      [
+        "保留原有休闲造型",
+        "换成商务正装",
+        "简约轻正装"
+      ],
+      [
+        "纯色棚拍背景",
+        "现代办公空间",
+        "沿用参考图的建筑空间"
+      ]
+    ],
+    "placeholders": [
+      "其它张数或景别，我来写...",
+      "其它服装，我来描述...",
+      "其它场景，我来描述..."
+    ],
+    "descs": [
+      [],
+      [],
+      []
+    ],
+    "thumbs": [
+      [],
+      [],
+      []
+    ],
+    "selected": [
+      0,
+      0,
+      0
+    ],
+    "head": "问题\n1 of 3",
+    "submit": "下一步 ↵",
+    "scroll_card": "true",
+    "chevrons_disabled": true
+  },
+  "answer": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "ps_shots": {
+        "selected": [
+          "A"
+        ]
+      },
+      "ps_outfit": {
+        "selected": [
+          "A"
+        ]
+      },
+      "ps_scene": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  },
+  "quote": {
+    "type": "ask",
+    "ask_id": "877d60a064bf4f4895a5e19033594627",
+    "status": "pending",
+    "prompt": "这次生成 32 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "头肩特写 · Auto · GPT Image 2.6 Sunburst（portrait-studio 技能固定模型）",
+        "price": "11 积分",
+        "source": "quote"
+      },
+      {
+        "text": "半身 · Auto · GPT Image 2.6 Sunburst（portrait-studio 技能固定模型）",
+        "price": "11 积分",
+        "source": "quote"
+      },
+      {
+        "text": "七分身 · Auto · GPT Image 2.6 Sunburst（portrait-studio 技能固定模型）",
+        "price": "10 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "32 积分",
+    "price_state": "quote",
+    "created_at": 1796573826.5264733,
+    "expires_at": 1796574426.5264733
+  },
+  "start": {
+    "ask_id": "877d60a064bf4f4895a5e19033594627",
+    "status": 202,
+    "body": {
+      "selected": [
+        "start"
+      ],
+      "other_text": ""
+    }
+  },
+  "placed": [
+    {
+      "role": "closeup",
+      "shape": {
+        "id": "shape:dgdcAgRwKOdr7nuHhmWY5",
+        "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "display": [
+          1024,
+          1365.3333333333333
+        ]
+      },
+      "sha256": "77dadc2ebe2deb0221d4f7b4b0ba5c2d72d0813c93ab78d8e1e670d3577838f9"
+    },
+    {
+      "role": "half",
+      "shape": {
+        "id": "shape:9RIl5ihr45Z1Xfx6Go2Vc",
+        "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "display": [
+          1024,
+          1365.3333333333333
+        ]
+      },
+      "sha256": "37310f5f1ca39a7800680e3fe8ae40580a7bf866927a2ad65ddc57f933a802c3"
+    },
+    {
+      "role": "three_quarter",
+      "shape": {
+        "id": "shape:Y9h_QbWbo15RO6Koz5r0_",
+        "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "display": [
+          1024,
+          1365.3333333333333
+        ]
+      },
+      "sha256": "3cb883b0e8d542c94db882e5031415f66ffbda98faac97ad33d15b9596cfcdbc"
+    }
+  ],
+  "acceptance": {
+    "placed_roles": [
+      "closeup",
+      "half",
+      "three_quarter"
+    ],
+    "submitted": 3,
+    "errors": []
+  },
+  "observed": true,
+  "upstream": {
+    "status": "completed",
+    "submits": [
+      [
+        "openai/gpt-image-2.6-sunburst/edit",
+        {
+          "images": [
+            "http://127.0.0.1:33009/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "3:4",
+          "resolution": "2k",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: face close-up, head and shoulders.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger distortion), negative space kept at the sides of the waist. In this framing only the shoulders, chin and jawline show."
+        }
+      ],
+      [
+        "openai/gpt-image-2.6-sunburst/edit",
+        {
+          "images": [
+            "http://127.0.0.1:33009/cdn/upload-2.png"
+          ],
+          "aspect_ratio": "3:4",
+          "resolution": "2k",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: half body, framed from the upper thigh up.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger distortion), negative space kept at the sides of the waist. In this framing the spine curve, shoulders, hands and waist show."
+        }
+      ],
+      [
+        "openai/gpt-image-2.6-sunburst/edit",
+        {
+          "images": [
+            "http://127.0.0.1:33009/cdn/upload-3.png"
+          ],
+          "aspect_ratio": "3:4",
+          "resolution": "2k",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: three-quarter body, framed from mid-calf up.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger distortion), negative space kept at the sides of the waist. In this framing the S-curve down to the legs, the hands and waist show."
+        }
+      ]
+    ],
+    "quotes": [
+      {
+        "model_id": "openai/gpt-image-2.6-sunburst/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "3:4",
+          "images": [
+            "ref-1"
+          ]
+        }
+      },
+      {
+        "model_id": "openai/gpt-image-2.6-sunburst/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "3:4",
+          "images": [
+            "ref-1"
+          ]
+        }
+      },
+      {
+        "model_id": "openai/gpt-image-2.6-sunburst/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "3:4",
+          "images": [
+            "ref-1"
+          ]
+        }
+      },
+      {
+        "model_id": "openai/gpt-image-2.6-sunburst/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "3:4",
+          "images": [
+            "ref-1"
+          ]
+        }
+      }
+    ],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "openai/gpt-image-2.6-sunburst/text-to-image": 0.09,
+      "openai/gpt-image-2.6-sunburst/edit": 0.1035
+    },
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-sunburst/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "3:4",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-sunburst/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "3:4",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:33009/cdn/upload-1.png",
+        "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+        "bytes": 1795055
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-sunburst/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:33009/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "3:4",
+          "resolution": "2k",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: face close-up, head and shoulders.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger distortion), negative space kept at the sides of the waist. In this framing only the shoulders, chin and jawline show."
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "77dadc2ebe2deb0221d4f7b4b0ba5c2d72d0813c93ab78d8e1e670d3577838f9",
+        "role": "closeup",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "ratio": "3:4"
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-sunburst/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "3:4",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:33009/cdn/upload-2.png",
+        "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+        "bytes": 1795055
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-sunburst/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:33009/cdn/upload-2.png"
+          ],
+          "aspect_ratio": "3:4",
+          "resolution": "2k",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: half body, framed from the upper thigh up.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger distortion), negative space kept at the sides of the waist. In this framing the spine curve, shoulders, hands and waist show."
+        }
+      },
+      {
+        "event": "result",
+        "task": "task2",
+        "sha256": "37310f5f1ca39a7800680e3fe8ae40580a7bf866927a2ad65ddc57f933a802c3",
+        "role": "half",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "ratio": "3:4"
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-sunburst/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "3:4",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:33009/cdn/upload-3.png",
+        "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+        "bytes": 1795055
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-sunburst/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:33009/cdn/upload-3.png"
+          ],
+          "aspect_ratio": "3:4",
+          "resolution": "2k",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: three-quarter body, framed from mid-calf up.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger distortion), negative space kept at the sides of the waist. In this framing the S-curve down to the legs, the hands and waist show."
+        }
+      },
+      {
+        "event": "result",
+        "task": "task3",
+        "sha256": "3cb883b0e8d542c94db882e5031415f66ffbda98faac97ad33d15b9596cfcdbc",
+        "role": "three_quarter",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "ratio": "3:4"
+      }
+    ],
+    "uploads": {
+      "http://127.0.0.1:33009/cdn/upload-1.png": {
+        "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+        "bytes": 1795055
+      },
+      "http://127.0.0.1:33009/cdn/upload-2.png": {
+        "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+        "bytes": 1795055
+      },
+      "http://127.0.0.1:33009/cdn/upload-3.png": {
+        "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+        "bytes": 1795055
+      }
+    },
+    "outputs": {
+      "task1": {
+        "sha256": "77dadc2ebe2deb0221d4f7b4b0ba5c2d72d0813c93ab78d8e1e670d3577838f9",
+        "role": "closeup",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "ratio": "3:4"
+      },
+      "task2": {
+        "sha256": "37310f5f1ca39a7800680e3fe8ae40580a7bf866927a2ad65ddc57f933a802c3",
+        "role": "half",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "ratio": "3:4"
+      },
+      "task3": {
+        "sha256": "3cb883b0e8d542c94db882e5031415f66ffbda98faac97ad33d15b9596cfcdbc",
+        "role": "three_quarter",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "ratio": "3:4"
+      }
+    }
+  },
+  "scripted_model_requests": [
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "skill"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "ask"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "answer"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "quote"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "generate"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "collect"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "wait"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "collect"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "wait"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "collect"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "wait"
+    }
+  ],
+  "script": [
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "name": "portrait-studio"
+      }
+    },
+    {
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "ps_shots",
+            "prompt": "这组专业形象照想要几张、什么景别组合？",
+            "options": [
+              {
+                "id": "A",
+                "label": "3 张：面部特写 + 半身 + 七分身"
+              },
+              {
+                "id": "B",
+                "label": "4 张：特写 + 半身 + 七分身 + 全身"
+              },
+              {
+                "id": "C",
+                "label": "只要 1 张半身标准照"
+              }
+            ],
+            "allow_other": true,
+            "placeholder": "其它张数或景别，我来写...",
+            "page": 1,
+            "min_selections": 1,
+            "max_selections": 1
+          },
+          {
+            "id": "ps_outfit",
+            "prompt": "服装方向怎么定？（人物长相、发型与身材比例都会锁定参考图不变）",
+            "options": [
+              {
+                "id": "A",
+                "label": "保留原有休闲造型"
+              },
+              {
+                "id": "B",
+                "label": "换成商务正装"
+              },
+              {
+                "id": "C",
+                "label": "简约轻正装"
+              }
+            ],
+            "allow_other": true,
+            "placeholder": "其它服装，我来描述...",
+            "page": 1,
+            "min_selections": 1,
+            "max_selections": 1
+          },
+          {
+            "id": "ps_scene",
+            "prompt": "场景与背景用哪种？",
+            "options": [
+              {
+                "id": "A",
+                "label": "纯色棚拍背景"
+              },
+              {
+                "id": "B",
+                "label": "现代办公空间"
+              },
+              {
+                "id": "C",
+                "label": "沿用参考图的建筑空间"
+              }
+            ],
+            "allow_other": true,
+            "placeholder": "其它场景，我来描述...",
+            "page": 1,
+            "min_selections": 1,
+            "max_selections": 1
+          }
+        ],
+        "page_count": 3,
+        "allow_skip": true,
+        "allow_other": true,
+        "prompt": "这组专业形象照想要几张、什么景别组合？",
+        "options": [
+          {
+            "id": "A",
+            "label": "3 张：面部特写 + 半身 + 七分身"
+          },
+          {
+            "id": "B",
+            "label": "4 张：特写 + 半身 + 七分身 + 全身"
+          },
+          {
+            "id": "C",
+            "label": "只要 1 张半身标准照"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "完成专业形象照的三个景别",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "头肩特写",
+            "tool": "generate_image",
+            "arguments": {
+              "skill": "portrait-studio",
+              "shot": "closeup",
+              "count": 1,
+              "refs": [
+                "shape:lI2pDX3QqdVniYOeeiSLV"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "ratio": "3:4",
+              "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。"
+            }
+          },
+          {
+            "text": "半身",
+            "tool": "generate_image",
+            "arguments": {
+              "skill": "portrait-studio",
+              "shot": "half",
+              "count": 1,
+              "refs": [
+                "shape:lI2pDX3QqdVniYOeeiSLV"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "ratio": "3:4",
+              "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。"
+            }
+          },
+          {
+            "text": "七分身",
+            "tool": "generate_image",
+            "arguments": {
+              "skill": "portrait-studio",
+              "shot": "three_quarter",
+              "count": 1,
+              "refs": [
+                "shape:lI2pDX3QqdVniYOeeiSLV"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "ratio": "3:4",
+              "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "portrait-studio",
+        "shot": "closeup",
+        "count": 1,
+        "refs": [
+          "shape:lI2pDX3QqdVniYOeeiSLV"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "ratio": "3:4",
+        "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。"
+      }
+    },
+    {
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:so-f4Ot_yXFkgwnBCPhxI"
+        ]
+      }
+    },
+    {
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "portrait-studio",
+        "shot": "half",
+        "count": 1,
+        "refs": [
+          "shape:lI2pDX3QqdVniYOeeiSLV"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "ratio": "3:4",
+        "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。"
+      }
+    },
+    {
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:XO-myf4dECkjvOE5YRLlh"
+        ]
+      }
+    },
+    {
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "portrait-studio",
+        "shot": "three_quarter",
+        "count": 1,
+        "refs": [
+          "shape:lI2pDX3QqdVniYOeeiSLV"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "ratio": "3:4",
+        "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。"
+      }
+    },
+    {
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:YAnJRge8pof272_xTpNj1"
+        ]
+      }
+    }
+  ],
+  "model_answer": {
+    "ps_shots": {
+      "selected": [
+        "A"
+      ]
+    },
+    "ps_outfit": {
+      "selected": [
+        "A"
+      ]
+    },
+    "ps_scene": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "model_source_shape": "shape:lI2pDX3QqdVniYOeeiSLV",
+  "quote_route_calls": [
+    {
+      "arguments": {
+        "skill": "portrait-studio",
+        "shot": "closeup",
+        "count": 1,
+        "refs": [
+          "shape:lI2pDX3QqdVniYOeeiSLV"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "ratio": "3:4",
+        "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。",
+        "width": 1536,
+        "height": 2048,
+        "size_lock": true
+      },
+      "position": 0,
+      "routed": [
+        "openai/gpt-image-2.6-sunburst/edit",
+        {
+          "skill": "portrait-studio",
+          "count": 1,
+          "ratio": "3:4",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: face close-up, head and shoulders.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger distortion), negative space kept at the sides of the waist. In this framing only the shoulders, chin and jawline show.",
+          "width": 1536,
+          "height": 2048,
+          "size_lock": true,
+          "resolution": "2k",
+          "images": [
+            "ref-1"
+          ],
+          "_model_choice": {
+            "model": "openai/gpt-image-2.6-sunburst/edit",
+            "auto": true,
+            "category": "skill",
+            "skill": "portrait-studio",
+            "resolution": "2k",
+            "ratio": "3:4",
+            "reason": {
+              "zh": "portrait-studio 技能固定模型",
+              "en": "portrait-studio skill pinned model"
+            },
+            "edit_model": "openai/gpt-image-2.6-sunburst/edit"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": {
+        "skill": "portrait-studio",
+        "shot": "half",
+        "count": 1,
+        "refs": [
+          "shape:lI2pDX3QqdVniYOeeiSLV"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "ratio": "3:4",
+        "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。",
+        "width": 1536,
+        "height": 2048,
+        "size_lock": true
+      },
+      "position": 1,
+      "routed": [
+        "openai/gpt-image-2.6-sunburst/edit",
+        {
+          "skill": "portrait-studio",
+          "count": 1,
+          "ratio": "3:4",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: half body, framed from the upper thigh up.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger distortion), negative space kept at the sides of the waist. In this framing the spine curve, shoulders, hands and waist show.",
+          "width": 1536,
+          "height": 2048,
+          "size_lock": true,
+          "resolution": "2k",
+          "images": [
+            "ref-1"
+          ],
+          "_model_choice": {
+            "model": "openai/gpt-image-2.6-sunburst/edit",
+            "auto": true,
+            "category": "skill",
+            "skill": "portrait-studio",
+            "resolution": "2k",
+            "ratio": "3:4",
+            "reason": {
+              "zh": "portrait-studio 技能固定模型",
+              "en": "portrait-studio skill pinned model"
+            },
+            "edit_model": "openai/gpt-image-2.6-sunburst/edit"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": {
+        "skill": "portrait-studio",
+        "shot": "three_quarter",
+        "count": 1,
+        "refs": [
+          "shape:lI2pDX3QqdVniYOeeiSLV"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "ratio": "3:4",
+        "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。",
+        "width": 1536,
+        "height": 2048,
+        "size_lock": true
+      },
+      "position": 2,
+      "routed": [
+        "openai/gpt-image-2.6-sunburst/edit",
+        {
+          "skill": "portrait-studio",
+          "count": 1,
+          "ratio": "3:4",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\n保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\nShot size: three-quarter body, framed from mid-calf up.\nPose: S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger distortion), negative space kept at the sides of the waist. In this framing the S-curve down to the legs, the hands and waist show.",
+          "width": 1536,
+          "height": 2048,
+          "size_lock": true,
+          "resolution": "2k",
+          "images": [
+            "ref-1"
+          ],
+          "_model_choice": {
+            "model": "openai/gpt-image-2.6-sunburst/edit",
+            "auto": true,
+            "category": "skill",
+            "skill": "portrait-studio",
+            "resolution": "2k",
+            "ratio": "3:4",
+            "reason": {
+              "zh": "portrait-studio 技能固定模型",
+              "en": "portrait-studio skill pinned model"
+            },
+            "edit_model": "openai/gpt-image-2.6-sunburst/edit"
+          }
+        }
+      ]
+    }
+  ],
+  "wait_results": [
+    {
+      "role": "closeup",
+      "result": {
+        "id": "shape:so-f4Ot_yXFkgwnBCPhxI",
+        "status": "done",
+        "placed": true,
+        "generation_succeeded": true,
+        "delivered": 1,
+        "urls": [
+          "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+        ],
+        "shapes": [
+          "shape:dgdcAgRwKOdr7nuHhmWY5"
+        ],
+        "job_id": "shape:so-f4Ot_yXFkgwnBCPhxI",
+        "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。",
+        "label": "七分身",
+        "shape_id": "shape:dgdcAgRwKOdr7nuHhmWY5"
+      }
+    },
+    {
+      "role": "half",
+      "result": {
+        "id": "shape:XO-myf4dECkjvOE5YRLlh",
+        "status": "done",
+        "placed": true,
+        "generation_succeeded": true,
+        "delivered": 1,
+        "urls": [
+          "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+        ],
+        "shapes": [
+          "shape:9RIl5ihr45Z1Xfx6Go2Vc"
+        ],
+        "job_id": "shape:XO-myf4dECkjvOE5YRLlh",
+        "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。",
+        "label": "七分身",
+        "shape_id": "shape:9RIl5ihr45Z1Xfx6Go2Vc"
+      }
+    },
+    {
+      "role": "three_quarter",
+      "result": {
+        "id": "shape:YAnJRge8pof272_xTpNj1",
+        "status": "done",
+        "placed": true,
+        "generation_succeeded": true,
+        "delivered": 1,
+        "urls": [
+          "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output"
+        ],
+        "shapes": [
+          "shape:Y9h_QbWbo15RO6Koz5r0_"
+        ],
+        "job_id": "shape:YAnJRge8pof272_xTpNj1",
+        "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。",
+        "label": "七分身",
+        "shape_id": "shape:Y9h_QbWbo15RO6Koz5r0_"
+      }
+    }
+  ],
+  "terminal": [
+    {
+      "chat_id": "b47fad4502404b92850ccc14fc67104e",
+      "message_id": "690c7755cf4d44a7839b63de566ad155",
+      "status": "done",
+      "error": "",
+      "title": "帮我用这张照片做一组专业形象照。",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 3,
+        "generated": 3,
+        "placed": 3,
+        "missing": 0,
+        "placed_ids": [
+          "shape:dgdcAgRwKOdr7nuHhmWY5",
+          "shape:9RIl5ihr45Z1Xfx6Go2Vc",
+          "shape:Y9h_QbWbo15RO6Koz5r0_"
+        ]
+      },
+      "run": {
+        "run_id": "run-cbbcd599f8084a29",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 11,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "external_request_attempts": [],
+  "transcript": [
+    {
+      "type": "image",
+      "url": "/api/view?filename=person-input.png&subfolder=comfyart&type=input",
+      "shape": "shape:lI2pDX3QqdVniYOeeiSLV"
+    },
+    {
+      "type": "skill",
+      "name": "摄影级人像生图工具"
+    },
+    {
+      "type": "text",
+      "text": "帮我用这张照片做一组专业形象照。"
+    },
+    {
+      "type": "tool_use",
+      "name": "skill",
+      "input": {
+        "action": "read",
+        "name": "portrait-studio"
+      },
+      "id": "studio-1"
+    },
+    {
+      "type": "tool_result",
+      "name": "skill",
+      "text": "{\"id\": \"portrait-studio\", \"name\": \"摄影级人像生图工具\", \"description\": \"\", \"instructions\": \"You are a production portrait-studio photographer. Ship single-subject studio portrait stills with controllable beauty and lens — not ecommerce apparel catalog (leave product-in-hand studio sets to studio-model).\\n1) No reference photo — 0-cost upload prompt: if the user has not attached a photo of the person, do not call generate_image or quote_plan. Prompt them at 0 cost to upload a portrait photo first, then stop and wait. Do not send an ask_user card until a reference photo is on the canvas.\\n2) Turn 1 — 0-cost alignment: once a reference person photo is present, review the brief and send one zero-preselection ask_user card (allow_other: true) only for essentials the user has not already given among shot count and framing/crop, outfit handling, and studio backdrop or setting. Do not re-ask anything already stated. Use question ids ps_shots, ps_outfit, and ps_scene for those roles respectively. Put the questions on page 1 and set page_count to the number asked. Write prompts, options, and free-text hints in the user's language and from their brief, with no defaults or recommended flags. Carry the selected option text and already stated details into the quote.\\n3) Generation — quote_plan and identity lock: after the user confirms, generate via quote_plan at the confirmed aspect ratio (default 3:4 when the user did not specify one), mapped through the skill ratio table — do not hardcode width, height, or pixels. Produce independent studio portraits for the confirmed shot count and framings (one generate_image call per still, count 1). Every generate_image call must pass skill: \\\"portrait-studio\\\" and must pass the same reference person photo shape id in refs (ref_modes: [\\\"content\\\"]) so facial features, hairstyle, and the chosen outfit stay locked while only framing and natural poses vary. Preserve authentic skin texture and soft studio lighting. Do not invent on-image text or unrequested styling.\\n4) Follow-ups: support a later single-shot redo, backdrop swap, or landscape variant after the set is delivered — if the user asks for a backdrop swap or a landscape variant, call portrait_studio_followup once with kind \\\"background\\\" or kind \\\"landscape\\\", and slot or shot if they named one image. It starts exactly one generate_image, placed next to the original, which is kept. Pass the same reference person photo shape id in refs (ref_modes: [\\\"content\\\"]). Post its user_message, call wait_generation with its ids, and stop. Never delete or replace the rest of the set unless the user asked, and never call generate_image yourself for this follow-up.\\n5) Closure: finish in plain text. Do not send another ask_user card.\", \"files\": [], \"images\": [], \"output\": {\"agent_plan\": true, \"no_template_default\": true, \"no_placeholder_quote\": true, \"always_confirm\": true, \"confirm_ttl_s\": 600, \"ratio_pixels\": [\"1:1\", \"16:9\", \"9:16\", \"3:4\", \"4:3\", \"4:5\", \"9:21\", \"2:3\", \"3:2\"]}}",
+      "status": "success",
+      "id": "studio-1",
+      "duration_ms": 53
+    },
+    {
+      "type": "tool_use",
+      "name": "ask_user",
+      "input": {
+        "questions": [
+          {
+            "id": "ps_shots",
+            "prompt": "这组专业形象照想要几张、什么景别组合？",
+            "options": [
+              {
+                "id": "A",
+                "label": "3 张：面部特写 + 半身 + 七分身"
+              },
+              {
+                "id": "B",
+                "label": "4 张：特写 + 半身 + 七分身 + 全身"
+              },
+              {
+                "id": "C",
+                "label": "只要 1 张半身标准照"
+              }
+            ],
+            "allow_other": true,
+            "placeholder": "其它张数或景别，我来写...",
+            "page": 1,
+            "min_selections": 1,
+            "max_selections": 1
+          },
+          {
+            "id": "ps_outfit",
+            "prompt": "服装方向怎么定？（人物长相、发型与身材比例都会锁定参考图不变）",
+            "options": [
+              {
+                "id": "A",
+                "label": "保留原有休闲造型"
+              },
+              {
+                "id": "B",
+                "label": "换成商务正装"
+              },
+              {
+                "id": "C",
+                "label": "简约轻正装"
+              }
+            ],
+            "allow_other": true,
+            "placeholder": "其它服装，我来描述...",
+            "page": 1,
+            "min_selections": 1,
+            "max_selections": 1
+          },
+          {
+            "id": "ps_scene",
+            "prompt": "场景与背景用哪种？",
+            "options": [
+              {
+                "id": "A",
+                "label": "纯色棚拍背景"
+              },
+              {
+                "id": "B",
+                "label": "现代办公空间"
+              },
+              {
+                "id": "C",
+                "label": "沿用参考图的建筑空间"
+              }
+            ],
+            "allow_other": true,
+            "placeholder": "其它场景，我来描述...",
+            "page": 1,
+            "min_selections": 1,
+            "max_selections": 1
+          }
+        ],
+        "page_count": 3,
+        "allow_skip": true,
+        "allow_other": true,
+        "prompt": "这组专业形象照想要几张、什么景别组合？",
+        "options": [
+          {
+            "id": "A",
+            "label": "3 张：面部特写 + 半身 + 七分身"
+          },
+          {
+            "id": "B",
+            "label": "4 张：特写 + 半身 + 七分身 + 全身"
+          },
+          {
+            "id": "C",
+            "label": "只要 1 张半身标准照"
+          }
+        ]
+      },
+      "id": "studio-2"
+    },
+    {
+      "type": "ask",
+      "ask_id": "8e300f1cce5b40888f8ec5a2f3dc75b0",
+      "status": "answered",
+      "prompt": "这组专业形象照想要几张、什么景别组合？",
+      "options": [
+        {
+          "id": "A",
+          "label": "3 张：面部特写 + 半身 + 七分身"
+        },
+        {
+          "id": "B",
+          "label": "4 张：特写 + 半身 + 七分身 + 全身"
+        },
+        {
+          "id": "C",
+          "label": "只要 1 张半身标准照"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": true,
+      "allow_skip": true,
+      "kind": "question",
+      "questions": [
+        {
+          "id": "ps_shots",
+          "prompt": "这组专业形象照想要几张、什么景别组合？",
+          "options": [
+            {
+              "id": "A",
+              "label": "3 张：面部特写 + 半身 + 七分身"
+            },
+            {
+              "id": "B",
+              "label": "4 张：特写 + 半身 + 七分身 + 全身"
+            },
+            {
+              "id": "C",
+              "label": "只要 1 张半身标准照"
+            }
+          ],
+          "min_selections": 1,
+          "max_selections": 1,
+          "allow_other": true,
+          "page": 1,
+          "placeholder": "其它张数或景别，我来写..."
+        },
+        {
+          "id": "ps_outfit",
+          "prompt": "服装方向怎么定？（人物长相、发型与身材比例都会锁定参考图不变）",
+          "options": [
+            {
+              "id": "A",
+              "label": "保留原有休闲造型"
+            },
+            {
+              "id": "B",
+              "label": "换成商务正装"
+            },
+            {
+              "id": "C",
+              "label": "简约轻正装"
+            }
+          ],
+          "min_selections": 1,
+          "max_selections": 1,
+          "allow_other": true,
+          "page": 1,
+          "placeholder": "其它服装，我来描述..."
+        },
+        {
+          "id": "ps_scene",
+          "prompt": "场景与背景用哪种？",
+          "options": [
+            {
+              "id": "A",
+              "label": "纯色棚拍背景"
+            },
+            {
+              "id": "B",
+              "label": "现代办公空间"
+            },
+            {
+              "id": "C",
+              "label": "沿用参考图的建筑空间"
+            }
+          ],
+          "min_selections": 1,
+          "max_selections": 1,
+          "allow_other": true,
+          "page": 1,
+          "placeholder": "其它场景，我来描述..."
+        }
+      ],
+      "page_count": 3,
+      "selected": [],
+      "answers": {
+        "ps_shots": {
+          "selected": [
+            "A"
+          ]
+        },
+        "ps_outfit": {
+          "selected": [
+            "A"
+          ]
+        },
+        "ps_scene": {
+          "selected": [
+            "A"
+          ]
+        }
+      }
+    },
+    {
+      "type": "tool_result",
+      "name": "ask_user",
+      "text": "{\"status\": \"answered\", \"selected\": [], \"other_text\": \"\", \"answers\": {\"ps_shots\": {\"selected\": [\"A\"]}, \"ps_outfit\": {\"selected\": [\"A\"]}, \"ps_scene\": {\"selected\": [\"A\"]}}, \"note\": \"user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivered, restate their selection in the completion intro and invite adjustments. Only if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn\"}",
+      "status": "success",
+      "id": "studio-2",
+      "duration_ms": 507
+    },
+    {
+      "type": "tool_use",
+      "name": "update_plan",
+      "input": {
+        "steps": [
+          {
+            "text": "完成专业形象照的三个景别",
+            "status": "active"
+          }
+        ]
+      },
+      "id": "studio-3"
+    },
+    {
+      "type": "tool_result",
+      "name": "update_plan",
+      "text": "{\"ok\": true}",
+      "status": "success",
+      "id": "studio-3",
+      "duration_ms": 5
+    },
+    {
+      "type": "ask",
+      "ask_id": "877d60a064bf4f4895a5e19033594627",
+      "status": "answered",
+      "prompt": "这次生成 32 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+      "options": [
+        {
+          "id": "start",
+          "label": "开始"
+        },
+        {
+          "id": "cancel",
+          "label": "取消"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": false,
+      "kind": "plan_quote",
+      "lines": [
+        {
+          "text": "头肩特写 · Auto · GPT Image 2.6 Sunburst（portrait-studio 技能固定模型）",
+          "price": "11 积分",
+          "source": "quote"
+        },
+        {
+          "text": "半身 · Auto · GPT Image 2.6 Sunburst（portrait-studio 技能固定模型）",
+          "price": "11 积分",
+          "source": "quote"
+        },
+        {
+          "text": "七分身 · Auto · GPT Image 2.6 Sunburst（portrait-studio 技能固定模型）",
+          "price": "10 积分",
+          "source": "quote"
+        }
+      ],
+      "total_label": "总价",
+      "total": "32 积分",
+      "price_state": "quote",
+      "created_at": 1796573826.5264733,
+      "expires_at": 1796574426.5264733,
+      "selected": [
+        "start"
+      ]
+    },
+    {
+      "type": "tool_use",
+      "name": "quote_plan",
+      "input": {
+        "steps": [
+          {
+            "text": "头肩特写",
+            "tool": "generate_image",
+            "arguments": {
+              "skill": "portrait-studio",
+              "shot": "closeup",
+              "count": 1,
+              "refs": [
+                "shape:lI2pDX3QqdVniYOeeiSLV"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "ratio": "3:4",
+              "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。"
+            }
+          },
+          {
+            "text": "半身",
+            "tool": "generate_image",
+            "arguments": {
+              "skill": "portrait-studio",
+              "shot": "half",
+              "count": 1,
+              "refs": [
+                "shape:lI2pDX3QqdVniYOeeiSLV"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "ratio": "3:4",
+              "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。"
+            }
+          },
+          {
+            "text": "七分身",
+            "tool": "generate_image",
+            "arguments": {
+              "skill": "portrait-studio",
+              "shot": "three_quarter",
+              "count": 1,
+              "refs": [
+                "shape:lI2pDX3QqdVniYOeeiSLV"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "ratio": "3:4",
+              "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。"
+            }
+          }
+        ]
+      },
+      "id": "studio-4"
+    },
+    {
+      "type": "tool_result",
+      "name": "quote_plan",
+      "text": "{\"ok\": true, \"start\": true}",
+      "status": "success",
+      "id": "studio-4",
+      "duration_ms": 3
+    },
+    {
+      "type": "tool_use",
+      "name": "generate_image",
+      "input": {
+        "skill": "portrait-studio",
+        "shot": "closeup",
+        "count": 1,
+        "refs": [
+          "shape:lI2pDX3QqdVniYOeeiSLV"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "ratio": "3:4",
+        "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。",
+        "width": 1536,
+        "height": 2048,
+        "size_lock": true
+      },
+      "id": "studio-5"
+    },
+    {
+      "type": "tool_result",
+      "name": "generate_image",
+      "text": "{\"ids\": [\"shape:so-f4Ot_yXFkgwnBCPhxI\"], \"model\": \"openai/gpt-image-2.6-sunburst/edit\", \"submitted\": true, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-sunburst/edit\", \"auto\": true, \"category\": \"skill\", \"skill\": \"portrait-studio\", \"resolution\": \"2k\", \"ratio\": \"3:4\", \"reason\": {\"zh\": \"portrait-studio 技能固定模型\", \"en\": \"portrait-studio skill pinned model\"}, \"edit_model\": \"openai/gpt-image-2.6-sunburst/edit\", \"note\": \"用了 openai/gpt-image-2.6-sunburst/edit，因为portrait-studio 技能固定模型。/ Used openai/gpt-image-2.6-sunburst/edit because portrait-studio skill pinned model.\"}}",
+      "status": "success",
+      "id": "studio-5",
+      "duration_ms": 124
+    },
+    {
+      "type": "tool_use",
+      "name": "wait_generation",
+      "input": {
+        "ids": [
+          "shape:so-f4Ot_yXFkgwnBCPhxI"
+        ]
+      },
+      "id": "studio-6"
+    },
+    {
+      "type": "tool_result",
+      "name": "wait_generation",
+      "text": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:so-f4Ot_yXFkgwnBCPhxI\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:dgdcAgRwKOdr7nuHhmWY5\"], \"job_id\": \"shape:so-f4Ot_yXFkgwnBCPhxI\", \"prompt\": \"保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\", \"label\": \"七分身\", \"shape_id\": \"shape:dgdcAgRwKOdr7nuHhmWY5\"}], \"refs_hint\": \"画布已落图 shape:dgdcAgRwKOdr7nuHhmWY5。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，请在 arguments.refs 中传入对应 shapeId（例如 shape:dgdcAgRwKOdr7nuHhmWY5）以保持视觉一致。\"}",
+      "status": "success",
+      "id": "studio-6",
+      "duration_ms": 69
+    },
+    {
+      "type": "tool_use",
+      "name": "generate_image",
+      "input": {
+        "skill": "portrait-studio",
+        "shot": "half",
+        "count": 1,
+        "refs": [
+          "shape:lI2pDX3QqdVniYOeeiSLV"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "ratio": "3:4",
+        "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。",
+        "width": 1536,
+        "height": 2048,
+        "size_lock": true
+      },
+      "id": "studio-7"
+    },
+    {
+      "type": "tool_result",
+      "name": "generate_image",
+      "text": "{\"ids\": [\"shape:XO-myf4dECkjvOE5YRLlh\"], \"model\": \"openai/gpt-image-2.6-sunburst/edit\", \"submitted\": true, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-sunburst/edit\", \"auto\": true, \"category\": \"skill\", \"skill\": \"portrait-studio\", \"resolution\": \"2k\", \"ratio\": \"3:4\", \"reason\": {\"zh\": \"portrait-studio 技能固定模型\", \"en\": \"portrait-studio skill pinned model\"}, \"edit_model\": \"openai/gpt-image-2.6-sunburst/edit\", \"note\": \"用了 openai/gpt-image-2.6-sunburst/edit，因为portrait-studio 技能固定模型。/ Used openai/gpt-image-2.6-sunburst/edit because portrait-studio skill pinned model.\"}}",
+      "status": "success",
+      "id": "studio-7",
+      "duration_ms": 95
+    },
+    {
+      "type": "tool_use",
+      "name": "wait_generation",
+      "input": {
+        "ids": [
+          "shape:XO-myf4dECkjvOE5YRLlh"
+        ]
+      },
+      "id": "studio-8"
+    },
+    {
+      "type": "tool_result",
+      "name": "wait_generation",
+      "text": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:XO-myf4dECkjvOE5YRLlh\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:9RIl5ihr45Z1Xfx6Go2Vc\"], \"job_id\": \"shape:XO-myf4dECkjvOE5YRLlh\", \"prompt\": \"保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\", \"label\": \"七分身\", \"shape_id\": \"shape:9RIl5ihr45Z1Xfx6Go2Vc\"}], \"refs_hint\": \"画布已落图 shape:9RIl5ihr45Z1Xfx6Go2Vc。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，请在 arguments.refs 中传入对应 shapeId（例如 shape:9RIl5ihr45Z1Xfx6Go2Vc）以保持视觉一致。\"}",
+      "status": "success",
+      "id": "studio-8",
+      "duration_ms": 33
+    },
+    {
+      "type": "tool_use",
+      "name": "generate_image",
+      "input": {
+        "skill": "portrait-studio",
+        "shot": "three_quarter",
+        "count": 1,
+        "refs": [
+          "shape:lI2pDX3QqdVniYOeeiSLV"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "ratio": "3:4",
+        "prompt": "保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。",
+        "width": 1536,
+        "height": 2048,
+        "size_lock": true
+      },
+      "id": "studio-9"
+    },
+    {
+      "type": "tool_result",
+      "name": "generate_image",
+      "text": "{\"ids\": [\"shape:YAnJRge8pof272_xTpNj1\"], \"model\": \"openai/gpt-image-2.6-sunburst/edit\", \"submitted\": true, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-sunburst/edit\", \"auto\": true, \"category\": \"skill\", \"skill\": \"portrait-studio\", \"resolution\": \"2k\", \"ratio\": \"3:4\", \"reason\": {\"zh\": \"portrait-studio 技能固定模型\", \"en\": \"portrait-studio skill pinned model\"}, \"edit_model\": \"openai/gpt-image-2.6-sunburst/edit\", \"note\": \"用了 openai/gpt-image-2.6-sunburst/edit，因为portrait-studio 技能固定模型。/ Used openai/gpt-image-2.6-sunburst/edit because portrait-studio skill pinned model.\"}}",
+      "status": "success",
+      "id": "studio-9",
+      "duration_ms": 210
+    },
+    {
+      "type": "tool_use",
+      "name": "wait_generation",
+      "input": {
+        "ids": [
+          "shape:YAnJRge8pof272_xTpNj1"
+        ]
+      },
+      "id": "studio-10"
+    },
+    {
+      "type": "tool_result",
+      "name": "wait_generation",
+      "text": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:YAnJRge8pof272_xTpNj1\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:Y9h_QbWbo15RO6Koz5r0_\"], \"job_id\": \"shape:YAnJRge8pof272_xTpNj1\", \"prompt\": \"保留原有休闲造型，采用纯色棚拍背景，交付专业形象照。\", \"label\": \"七分身\", \"shape_id\": \"shape:Y9h_QbWbo15RO6Koz5r0_\"}], \"refs_hint\": \"画布已落图 shape:Y9h_QbWbo15RO6Koz5r0_。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，请在 arguments.refs 中传入对应 shapeId（例如 shape:Y9h_QbWbo15RO6Koz5r0_）以保持视觉一致。\"}",
+      "status": "success",
+      "id": "studio-10",
+      "duration_ms": 80
+    },
+    {
+      "type": "text",
+      "text": "已交付头肩特写、半身和七分身三张专业形象照。"
+    },
+    {
+      "type": "run_stop",
+      "run_id": "run-cbbcd599f8084a29",
+      "stop": {
+        "reason": "done",
+        "sub": "",
+        "code": "done",
+        "dimension": "",
+        "step": 11,
+        "detail": ""
+      },
+      "mode": "interactive",
+      "done": "已完成：读取技能：portrait-studio、向你提问、计划、确认费用、生成图像 ×3、等待生成结果 ×3",
+      "remaining": {
+        "deliverables": 0,
+        "kind": "image",
+        "steps": 0
+      },
+      "estimate": {},
+      "details": {
+        "zh": [
+          "步数 11",
+          "模型用量 77.3k",
+          "积分 0",
+          "用时 0:02"
+        ],
+        "en": [
+          "steps 11",
+          "model usage 77.3k",
+          "credits 0",
+          "time 0:02"
+        ]
+      },
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 3,
+        "generated": 3,
+        "placed": 3,
+        "missing": 0,
+        "placed_ids": [
+          "shape:dgdcAgRwKOdr7nuHhmWY5",
+          "shape:9RIl5ihr45Z1Xfx6Go2Vc",
+          "shape:Y9h_QbWbo15RO6Koz5r0_"
+        ]
+      },
+      "can_continue": false,
+      "copy": {
+        "key": "done",
+        "action": "continue",
+        "tone": "ok",
+        "zh": {
+          "title": "已完成",
+          "body": "生成了 3 张，已放到画布上",
+          "primary": null,
+          "secondary": null
+        },
+        "en": {
+          "title": "Done",
+          "body": "Made 3, placed on the canvas",
+          "primary": null,
+          "secondary": null
+        }
+      }
+    }
+  ]
+}
