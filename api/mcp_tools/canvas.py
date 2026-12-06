@@ -162,6 +162,29 @@ def approved_model_changed(lang: str = "en") -> dict:
                       else "The approved image model changed or is unavailable. Nothing was submitted or charged. Request a new quote.")}
 
 
+def approved_price_changed(lang: str = "en") -> dict:
+    return {"status": "price_changed", "kind": "approved_price_changed", "submitted": False,
+            "generation_succeeded": False, "charged": False,
+            "error": ("已确认的图片价格已变更或不可用，请重新报价。未提交，未扣费。" if lang == "zh"
+                      else "The approved image price changed or is unavailable. Nothing was submitted or charged. Request a new quote.")}
+
+
+def approved_image_refusal(kind: str, lang: str = "en") -> dict:
+    if kind == "approved_model_changed":
+        return approved_model_changed(lang)
+    if kind == "approved_price_changed":
+        return approved_price_changed(lang)
+    if kind == "approved_image_unsubmitted":
+        return {"status": "failed", "kind": kind, "submitted": False,
+                "generation_succeeded": False, "charged": False,
+                "error": ("未能启动这次图片生成。未提交，未扣费。" if lang == "zh"
+                          else "This image request could not start. Nothing was submitted or charged.")}
+    return {"status": "cancelled", "kind": "approved_image_cancelled", "cancelled": True,
+            "submitted": False, "generation_succeeded": False, "charged": False,
+            "error": ("已停止本次图片生成。未提交，未扣费。" if lang == "zh"
+                      else "This image request stopped. Nothing was submitted or charged.")}
+
+
 def _unregistered_copy() -> str:
     """#712: the same zh/en copy as src/locales wsErr.unregisteredModel (the UI shows it for kind=unregisteredModel)."""
     import json as _json
@@ -176,6 +199,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     multi_meta = None
     if action == "generate_image":
         args.pop("approved_model", None)
+        args.pop("approved_image_max_usd", None)
         args, blocked_multi = multi_angle.prepare(args)
         if blocked_multi is not None:
             return blocked_multi

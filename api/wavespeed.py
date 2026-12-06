@@ -1568,14 +1568,14 @@ async def quote(model: str, inputs: dict) -> tuple[float | None, str]:
     return price, source
 
 
-async def quote_detail(model: str, inputs: dict) -> tuple[float | None, str, str]:
+async def quote_detail(model: str, inputs: dict, *, fresh: bool = False) -> tuple[float | None, str, str]:
     """#968: (amount, source, reason); `quote` returns the same contract without the reason.
 
     `reason` says why a price is not exact so the card can label it, e.g. `list_price` when the fallback
     used WaveSpeed's **undiscounted** published table (an upper bound, never the discount price) and
     `duration_fallback` when a per-second job was priced at the 60 s stand-in.
     """
-    answer = await _quote(model, inputs)
+    answer = await _quote(model, inputs, fresh=True) if fresh else await _quote(model, inputs)
     price, source = answer[0], answer[1]
     reason = str(getattr(answer, "reason", "") or "")
     if source == "quote" and duration_estimated(model, inputs):
@@ -1611,7 +1611,7 @@ def _official_price_amount(payload: object) -> float | None:
     return amount
 
 
-async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
+async def _quote(model: str, inputs: dict, *, fresh: bool = False) -> tuple[float | None, str]:
     """Price of one run via WaveSpeed's free POST /api/v3/model/price, cached 5 minutes, for the tier that will be
     submitted. #159: when the price API fails the catalog base_price is returned as source 'estimate' only if the
     submitted tier is the schema's default tier (the tier base_price is for), labelled 「估算价」/'Estimated'; otherwise
@@ -1644,7 +1644,7 @@ async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
             return _Quoted(float(stub), "estimate", "list_price")
         return _Quoted(None, "unpriced")
     hit = _quotes.get(ck)
-    if hit and time.time() - hit[1] < QUOTE_TTL:
+    if not fresh and hit and time.time() - hit[1] < QUOTE_TTL:
         return _Quoted(hit[0], "quote", "cache")
     # #968: cold starts can take longer than the old 10 s (paid acceptance 2026-11-13 hit 10.61 s). The
     # free price call is read-only and is never the submit, so one short retry cannot double-charge a job;
@@ -2033,7 +2033,12 @@ def _approved_image_model_error() -> WaveSpeedError:
                           kind="approved_model_changed", charged=0.0)
 
 
-async def submit(inputs: dict) -> str:
+def _approved_image_cancelled() -> WaveSpeedError:
+    return WaveSpeedError("This image request stopped. Nothing was submitted.", 409,
+                          kind="approved_image_cancelled", charged=0.0)
+
+
+async def submit(inputs: dict, *, image_approval=None) -> str:
     approved = inputs.get("approved_model")
     if approved and (inputs.get("feature") not in ("text_to_image", "image_edit")
                      or inputs.get("paste") is not None or isinstance(inputs.get("scenes"), list)):
@@ -2077,6 +2082,18 @@ async def submit(inputs: dict) -> str:
         properties = schema.get("properties") if isinstance(schema, dict) else None
         if not isinstance(properties, dict) or not properties:
             raise _approved_image_model_error()
+    if image_approval is not None:
+        if not image_approval.active():
+            raise _approved_image_cancelled()
+        price, source, reason = await quote_detail(model, inputs, fresh=True)
+        if not image_approval.active():
+            raise _approved_image_cancelled()
+        # SVG uses its existing server table price, not the ordinary live pricing path.
+        bounded = source == "quote" or (reason == "svg_stub" and svg_image.requests_svg(inputs))
+        if (not bounded or price is None or not math.isfinite(price)
+                or price < 0 or price > image_approval.max_usd + 1e-9):
+            raise WaveSpeedError("The approved image price changed or is unavailable. Nothing was submitted.", 409,
+                                 kind="approved_price_changed", charged=0.0)
     validate_user_ratio(schema, inputs, model)
     if meta and needs_voice_sample(model, feature, schema, inputs):
         raise WaveSpeedError(VOICE_SAMPLE_MISSING, 400)
@@ -2113,6 +2130,10 @@ async def submit(inputs: dict) -> str:
         payload = await build_payload(session, schema, await _prepare(session, model, inputs), model)
         if approved and not payload:
             raise _approved_image_model_error()
+        if image_approval is not None:
+            from .mcp_commands import handoff_image_submission
+            if not handoff_image_submission(image_approval):
+                raise _approved_image_cancelled()
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:
@@ -3086,19 +3107,48 @@ async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict
 
 @routes.post("/comfyart/wavespeed/run")
 async def wavespeed_run(request: web.Request) -> web.Response:
-    inputs = (await json_body(request)).get("inputs")
+    body = await json_body(request)
+    inputs = body.get("inputs")
     if not isinstance(inputs, dict):
         return error("inputs must be an object", 400)
     from ._common import request_user
+    from .mcp_commands import claim_image_submission
     from .provider_admin import bind_confirm_user, reset_confirm_user
     user_token = bind_confirm_user(request_user(request))
+    command_id = body.get("image_command_id")
+    approval = None
     try:
-        task = await submit(inputs)
+        approval = claim_image_submission(command_id, body.get("image_holder_id"))
+        if command_id is not None and approval is None:
+            raise WaveSpeedError("The approved image command is no longer available.", 409,
+                                 kind="approved_submission_unavailable")
+        if approval is None:
+            if inputs.get("approved_model"):
+                raise _approved_image_model_error()
+            task = await submit(inputs)
+        else:
+            if approval.refusal:
+                raise _approved_image_cancelled()
+            if inputs.get("model") != approval.model:
+                raise _approved_image_model_error()
+            inputs = {**inputs, "approved_model": approval.model, "confirmed": True}
+            task = await submit(inputs, image_approval=approval)
+            approval.task_id = f"ws:{task}"
+            approval.phase = "accepted"
     except WaveSpeedError as e:
+        if (approval is not None and approval.phase == "checking"
+                and e.kind in ("approved_price_changed", "approved_model_changed", "approved_image_cancelled")):
+            approval.phase = "refused"
+            approval.refusal = e.kind
         return _respond_error(e)
     except aiohttp.ClientError as e:
         return _respond_error(WaveSpeedError(f"could not reach WaveSpeed: {e}", kind="network"))
     finally:
+        if approval is not None and approval.phase == "checking":
+            approval.phase = "refused"
+            approval.refusal = "approved_image_unsubmitted"
+        if approval is not None and approval.phase == "submitting":
+            approval.phase = "unknown"
         reset_confirm_user(user_token)
     return web.json_response({"prompt_id": f"ws:{task}"})
 

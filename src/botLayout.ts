@@ -18,7 +18,7 @@ import { skillTool } from './skills'
 import { t } from './i18n'
 
 export type Args = Record<string, any>
-export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
+export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string, commandId?: string) => unknown
 
 const MAX_SHAPES = 300
 const VIEW_MAX_PX = 1024

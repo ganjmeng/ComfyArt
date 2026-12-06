@@ -265,26 +265,46 @@ async def test_text_to_image_submit_poll_download(ws):
     assert ws["polls"] == polls
 
 
+@pytest.fixture
+def approved_run(bot_client, monkeypatch):
+    from server import PromptServer
+    from ComfyArt.api import mcp_commands
+
+    client, project, command = "locked-image-tab", "locked-image-project", "locked-image-command"
+    monkeypatch.setitem(mcp_commands._pages, client, project)
+    monkeypatch.setitem(PromptServer.instance.sockets, client, object())
+
+    async def run(inputs):
+        approval = mcp_commands.ImageSubmission(client, project, inputs["approved_model"], 0.09,
+                                                asyncio.get_running_loop().create_future())
+        monkeypatch.setitem(mcp_commands._image_submissions, command, approval)
+        return await bot_client.post("/comfyart/wavespeed/run", json={
+            "inputs": inputs, "image_command_id": command, "image_holder_id": "shape:locked-image",
+        })
+
+    return run
+
+
 @pytest.mark.parametrize("extra", [{"model": "wavespeed-ai/z-image/turbo"}, {"paste": {}}, {"scenes": []},
                                    {"model": "missing/approved-image-model"}])
-async def test_approved_image_model_refuses_other_provider_routes_before_submit(ws, bot_client, extra):
+async def test_approved_image_model_refuses_other_provider_routes_before_submit(ws, approved_run, extra):
     inputs = {"feature": "text_to_image", "model": T2I, "approved_model": T2I, "prompt": "fixture",
               "confirmed": True, **extra}
-    response = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": inputs})
+    response = await approved_run(inputs)
     assert response.status == 409
     failure = (await response.json())["error"]
     assert failure["kind"] == "approved_model_changed" and failure["charged_usd"] == 0
     assert ws["submits"] == [] and ws["quotes"] == []
 
 
-async def test_approved_image_model_removed_from_catalog_is_not_submitted(ws, bot_client, monkeypatch):
+async def test_approved_image_model_removed_from_catalog_is_not_submitted(ws, approved_run, monkeypatch):
     async def refreshed_catalog():
         return {row["model_id"]: row for row in MODELS if row["model_id"] != T2I}
 
     monkeypatch.setattr(wavespeed, "catalog", refreshed_catalog)
     inputs = {"feature": "text_to_image", "model": T2I, "approved_model": T2I,
               "prompt": "fixture", "confirmed": True}
-    response = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": inputs})
+    response = await approved_run(inputs)
 
     assert response.status == 409
     failure = (await response.json())["error"]
@@ -294,7 +314,7 @@ async def test_approved_image_model_removed_from_catalog_is_not_submitted(ws, bo
 
 @pytest.mark.parametrize("api_schema", [None, {"api_schemas": [{"request_schema": {"properties": {}}}]}],
                          ids=["missing-schema", "empty-properties"])
-async def test_approved_image_model_without_request_properties_is_not_submitted(ws, bot_client, monkeypatch, api_schema):
+async def test_approved_image_model_without_request_properties_is_not_submitted(ws, approved_run, monkeypatch, api_schema):
     import folder_paths
 
     async def refreshed_catalog():
@@ -309,7 +329,7 @@ async def test_approved_image_model_without_request_properties_is_not_submitted(
     inputs = {"feature": "image_edit", "model": EDIT, "approved_model": EDIT,
               "image": "fixture.png [input]", "prompt": "fixture", "confirmed": True}
 
-    response = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": inputs})
+    response = await approved_run(inputs)
 
     assert response.status == 409
     failure = (await response.json())["error"]
@@ -317,32 +337,34 @@ async def test_approved_image_model_without_request_properties_is_not_submitted(
     assert ws["submits"] == [] and ws["uploads"] == 0 and ws["quotes"] == []
 
 
-async def test_approved_image_model_with_empty_mapped_payload_is_not_submitted(ws, bot_client, monkeypatch):
+async def test_approved_image_model_with_empty_mapped_payload_is_not_submitted(ws, approved_run, monkeypatch):
     async def refreshed_catalog():
         return {EDIT: _meta(EDIT, {"guidance_scale": {"type": "number"}}, ())}
 
     monkeypatch.setattr(wavespeed, "catalog", refreshed_catalog)
+    ws["prices"][EDIT] = 0.03
     inputs = {"feature": "image_edit", "model": EDIT, "approved_model": EDIT,
               "image": "https://cdn.test/source.png", "prompt": "fixture", "confirmed": True}
 
-    response = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": inputs})
+    response = await approved_run(inputs)
 
     assert response.status == 409
     failure = (await response.json())["error"]
     assert failure["kind"] == "approved_model_changed" and failure["charged_usd"] == 0
-    assert ws["submits"] == [] and ws["uploads"] == 0 and ws["quotes"] == []
+    assert ws["submits"] == [] and ws["uploads"] == 0
 
 
-async def test_approved_image_model_accepts_valid_promptless_schema(ws, bot_client, monkeypatch):
+async def test_approved_image_model_accepts_valid_promptless_schema(ws, approved_run, monkeypatch):
     async def refreshed_catalog():
         return {EDIT: _meta(EDIT, {"image": {"type": "string"}}, ("image",))}
 
     monkeypatch.setattr(wavespeed, "catalog", refreshed_catalog)
+    ws["prices"][EDIT] = 0.03
     image = "https://cdn.test/source.png"
     inputs = {"feature": "image_edit", "model": EDIT, "approved_model": EDIT,
               "image": image, "confirmed": True}
 
-    response = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": inputs})
+    response = await approved_run(inputs)
 
     assert response.status == 200
     assert ws["submits"] == [(EDIT, {"image": image})]

@@ -5,10 +5,11 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import math
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
-from ..api.mcp_tools._context import APPROVED_IMAGE_MODEL
+from ..api.mcp_tools._context import APPROVED_IMAGE_MAX_USD, APPROVED_IMAGE_MODEL, APPROVED_IMAGE_STOPPED
 from . import agent_loop
 from .local_llm import (
     LocalLlmProvider,
@@ -188,7 +189,7 @@ class McpImageRun:
         return {"ok": True, "start": True}
 
     async def generate(self, args: dict, dispatch, *, before_admission=None) -> dict:
-        from ..api.mcp_tools.canvas import approved_model_changed
+        from ..api.mcp_tools.canvas import approved_image_refusal, approved_model_changed, approved_price_changed
 
         run = self.run
         name = "generate_image"
@@ -235,13 +236,15 @@ class McpImageRun:
                 call_id = _row_call_id(quote_id, row)
 
             approved_model = row["routed_model"]
+            approved_unit_price = row.get("unit_price")
             live = await self._price(steps)
             if live is not None and len(live.lines) == 1 and live.lines[0].routed_model != approved_model:
                 return approved_model_changed(self.lang)
             if (live is None or len(live.lines) != 1 or live.lines[0].unpriced
-                    or live.lines[0].units != units or row.get("unit_price") is None
-                    or round(live.total, 4) > round(row["unit_price"] * units, 4)):
-                return _refused("The price changed or is unavailable. Request a new quote.", "price_changed")
+                    or live.lines[0].units != units or type(approved_unit_price) not in (int, float)
+                    or not math.isfinite(approved_unit_price) or approved_unit_price < 0
+                    or round(live.total, 4) > round(approved_unit_price * units, 4)):
+                return approved_price_changed(self.lang)
             pending_usd = sum(entry["price"] for entry in run.paid.values() if entry.get("status") == "pending")
             if pending_usd and not run.budget.can_afford(live.total + pending_usd):
                 return _refused("A pending submission still holds part of the run budget.", "awaiting_result")
@@ -266,14 +269,21 @@ class McpImageRun:
                     result = self._refuse()
                 else:
                     token = APPROVED_IMAGE_MODEL.set(approved_model)
+                    price_token = APPROVED_IMAGE_MAX_USD.set(min(approved_unit_price, price / units))
+                    stop_token = APPROVED_IMAGE_STOPPED.set(self._stopped)
                     try:
                         result = await dispatch(prepared)
                     except Exception:
                         result = _uncertain(self.lang)
                     finally:
+                        APPROVED_IMAGE_STOPPED.reset(stop_token)
+                        APPROVED_IMAGE_MAX_USD.reset(price_token)
                         APPROVED_IMAGE_MODEL.reset(token)
-                if result.get("kind") == "approved_model_changed" and result.get("charged") is False:
-                    result = approved_model_changed(self.lang)
+                kind = result.get("kind")
+                if (kind in ("approved_model_changed", "approved_price_changed", "approved_image_cancelled",
+                             "approved_image_unsubmitted")
+                        and result.get("charged") is False):
+                    result = approved_image_refusal(kind, self.lang)
                 if result.get("status") == "unknown":
                     result = {**result, "possibly_billed": True, "fallback_blocked": True}
                 text = json.dumps(result, ensure_ascii=False)

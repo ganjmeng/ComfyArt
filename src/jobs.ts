@@ -1,6 +1,6 @@
 import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLParentId, type JsonValue, type TLAssetId, type TLImageAsset, type TLShape, type TLShapeId, type TLVideoAsset } from 'tldraw'
 
-import { ApprovedModelChanged, cancelPrompt, CostDeclined, NeedKeyError, UncertainResultError, mediaMeta, planBypassNow, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, type ImageRef } from './comfy'
+import { ApprovedModelChanged, ApprovedPriceChanged, cancelPrompt, CostDeclined, NeedKeyError, UncertainResultError, mediaMeta, planBypassNow, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, type ImageRef } from './comfy'
 import { placedFile } from './gifFile'
 import { svgAsset } from './svgFile'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -105,7 +105,7 @@ export const resultsAtom = atom<Record<string, JobResult>>('job results', {})
 if (typeof window !== 'undefined') (window as unknown as { __caResultsAtom?: typeof resultsAtom }).__caResultsAtom = resultsAtom
 
 /** Resolves when queuePrompt has passed (or the user declined) the cost confirm. #127 */
-type SubmitOutcome = 'ok' | 'declined' | 'model_changed' | 'error'
+type SubmitOutcome = { taskId: string } | 'declined' | 'model_changed' | 'price_changed' | 'error'
 const submitGates = new Map<string, { promise: Promise<SubmitOutcome>; resolve: (v: SubmitOutcome) => void }>()
 
 function openSubmitGate(holderId: string): Promise<SubmitOutcome> {
@@ -429,7 +429,7 @@ export async function startJob(
   editor: Editor,
   holderId: TLShapeId,
   build: Promise<Built>,
-  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; approvedModel?: string },
+  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; approvedModel?: string; imageCommandId?: string },
   onError: ErrorSink,
 ) {
   // Snapshot before any await: queuePrompt runs after build, and the command depth may already have popped.
@@ -441,7 +441,8 @@ export async function startJob(
     const { graph, result, partial } = await build
     withModel(graph, model)
     const job: Job = {
-      id: await queuePrompt(graph, opts.runOn, skipConfirm, opts.approvedModel),
+      id: await queuePrompt(graph, opts.runOn, skipConfirm, opts.approvedModel,
+        opts.imageCommandId ? { id: opts.imageCommandId, holderId } : undefined),
       node: result,
       ...(partial ? { partial } : {}),
       name: opts.name,
@@ -449,16 +450,18 @@ export async function startJob(
       ...(opts.placer ? { placer: opts.placer } : {}),
       ...(opts.extra ? { extra: opts.extra } : {}),
     }
-    settleSubmitGate(holderId, 'ok')
+    settleSubmitGate(holderId, { taskId: job.id })
     const holder = editor.getShape(holderId)
     if (!holder) return
     editor.updateShape({ id: holderId, type: holder.type, meta: { ...holder.meta, job: job as any } })
     await finish(editor, holderId, job, onError)
   } catch (e) {
     const modelChanged = e instanceof ApprovedModelChanged
-    const soft = e instanceof CostDeclined || e instanceof NeedKeyError || modelChanged
+    const priceChanged = e instanceof ApprovedPriceChanged
+    const soft = e instanceof CostDeclined || e instanceof NeedKeyError || modelChanged || priceChanged
     const uncertain = e instanceof UncertainResultError || (e as { name?: string })?.name === 'UncertainResultError'
-    settleSubmitGate(holderId, e instanceof CostDeclined ? 'declined' : modelChanged ? 'model_changed' : 'error')
+    const refusal = modelChanged ? 'model_changed' : priceChanged ? 'price_changed' : 'error'
+    settleSubmitGate(holderId, e instanceof CostDeclined ? 'declined' : refusal)
     const holder = editor.getShape(holderId)
     if (soft) {
       // Nothing charged / key guide already open. Drop temp holders; no stacked toast. #127/#305

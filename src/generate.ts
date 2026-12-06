@@ -381,12 +381,12 @@ function imageParams(shape: GeneratorShape, model: { qualities?: string[]; compl
   return Object.keys(params).length ? params : undefined
 }
 
-export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSink, approvedModel?: string) {
+export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSink, approvedModel?: string, imageCommandId?: string) {
   const kind = isVideo(shape.props.workflow) ? 'video' : 'image'
   const name = shape.props.prompt || scenesOf(shape)[0]?.prompt || ''
   const seed = seedOf(shape) ?? randomSeed()
   const built = generateGraph(shape).then((b) => { applySeed(b.graph, seed); applyLoras(b.graph, shape); applyModelChoice(b.graph, shape); return b })
-  return startJob(editor, shape.id, built, { name: name.slice(0, 32), kind, extra: { seed }, runOn: runOnOf(shape), approvedModel }, onError)
+  return startJob(editor, shape.id, built, { name: name.slice(0, 32), kind, extra: { seed }, runOn: runOnOf(shape), approvedModel, imageCommandId }, onError)
 }
 
 export function genInfoOf(shape: TLShape): GenInfo | null {
