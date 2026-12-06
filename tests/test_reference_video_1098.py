@@ -320,7 +320,11 @@ async def test_installed_wavespeed_http_route_checks_owner_and_passes_native_inp
 
 
 @pytest.mark.parametrize("tool", ["generate_video", "quote_plan"])
-async def test_active_source_video_skill_cannot_price_or_submit_without_a_source(monkeypatch, fresh_user_dir, tool):
+@pytest.mark.parametrize("audio", [{}, {"generate_audio": False}])
+@pytest.mark.parametrize("message_only", [False, True])
+async def test_active_source_video_skill_cannot_price_or_submit_without_a_source(
+    monkeypatch, fresh_user_dir, tool, audio, message_only
+):
     chat = chat_store.create_chat(user="default", project="p-empty-video", provider="local-llm")["id"]
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
     turn, run = _run(provider, chat, "anim-2d")
@@ -339,16 +343,19 @@ async def test_active_source_video_skill_cannot_price_or_submit_without_a_source
     monkeypatch.setattr(provider, "_confirm_plan", unexpected)
     monkeypatch.setattr(provider, "_mcp_call_tool", unexpected)
     # Omitting or changing the skill argument cannot override the selected source-only workflow.
-    args = {"prompt": "Restyle the missing footage", "skill": "another-video-skill"}
+    args = {"prompt": "Restyle the missing footage", "skill": "another-video-skill", **audio}
     if tool == "quote_plan":
         args = {"steps": [{"tool": "generate_video", "text": "Restyle", "arguments": args}]}
+    messages = [{"role": "user", "content": "Use the ComfyArt skill 'anim-2d' for this task"}] if message_only else []
+    done = []
     await provider._dispatch_tools(
         [_tc("source-missing", tool, args)], session=None, turn=turn, emit=emit,
-        handle=TurnHandle(), messages=[], done=[], lang="zh", skill_cache={},
-        loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+        handle=TurnHandle(), messages=messages, done=done, lang="zh", skill_cache={},
+        loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": None if message_only else run},
         gate=_PlanGate(chat), usage=None, llm_model="m",
     )
     assert result_blocks == [(tool, reference_video.source_needed())]
+    assert not done
     assert run.paid == {}
 
 

@@ -2705,7 +2705,7 @@ class LocalLlmProvider(AgentProvider):
             return "start"
         return "cancel"
 
-    def _prepared_plan_steps(self, raw_steps, turn, run, *, video_catalog=None) -> list:
+    def _prepared_plan_steps(self, raw_steps, turn, run, *, active_skill="", video_catalog=None) -> list:
         """quote_plan steps as they will be submitted: an image step gets the same skill sizing and
         model pin as its tool call, so the card prices what runs. Each keeps the key of the model's
         own arguments (`_raw_key`) for the plan gate."""
@@ -2740,7 +2740,6 @@ class LocalLlmProvider(AgentProvider):
                     new["model"] = prepared["model"]
             if _tool_base(tool) == "generate_video":
                 prepared = {k: v for k, v in raw_args.items() if k not in (reference_video.CONTRACT, reference_video.REFUSAL)}
-                active_skill = _resolve_active_skill(run, [], getattr(turn, "chat_id", ""))
                 if reference_video.missing_source(prepared, active_skill):
                     prepared[reference_video.REFUSAL] = "missing_source"
                     new.pop("_raw_key", None)
@@ -3122,18 +3121,18 @@ class LocalLlmProvider(AgentProvider):
         if covered:
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
+            active_skill = _resolve_active_skill(run, messages, chat_id)
             if quote_item is not None:
                 raw_steps = quote_item["args"].get("steps")
                 if video_catalog is None and isinstance(raw_steps, list) and any(
-                    isinstance(step, dict) and step.get("tool") == "generate_video"
+                    isinstance(step, dict) and _tool_base(str(step.get("tool") or "")) == "generate_video"
                     and isinstance(step.get("arguments"), dict) and reference_video.requested(step["arguments"])
+                    and not reference_video.missing_source(step["arguments"], active_skill)
                     for step in raw_steps
                 ):
                     video_catalog = await reference_video.catalog()
-                if video_catalog is None:
-                    steps = self._prepared_plan_steps(raw_steps, turn, loop.get("run"))
-                else:
-                    steps = self._prepared_plan_steps(raw_steps, turn, loop.get("run"), video_catalog=video_catalog)
+                steps = self._prepared_plan_steps(
+                    raw_steps, turn, run, active_skill=active_skill, video_catalog=video_catalog)
             else:
                 steps = []
                 for it in paid:
@@ -3146,7 +3145,6 @@ class LocalLlmProvider(AgentProvider):
                 and step["arguments"].get(reference_video.CONTRACT) for step in steps
             )
             try:
-                active_skill = _resolve_active_skill(run, messages, chat_id)
                 retry_image_quote = bool(failed_quote and any(
                     isinstance(step, dict) and step.get("tool") == "generate_image" for step in steps))
                 requires_start = retry_image_quote or any(it.get("needs_image_confirmation") for it in paid)
@@ -3366,6 +3364,10 @@ class LocalLlmProvider(AgentProvider):
                 continue  # do not emit a paid row: the user stopped before anything ran
             if name in PAID_TOOLS and handle.stop_requested:
                 continue  # #419: stopped before this step was submitted: skip it, no row, no charge, no placeholder
+            if name == "generate_video" and it.get("refuse"):
+                chunks[i] = await self._emit_result(
+                    it, it["refuse"], emit=emit, done=done, lang=lang, is_error=True, count_done=False)
+                continue
             if name in PAID_TOOLS and gate.blocks(name, it["args"], it.get("model_args")):
                 chunks[i] = await self._emit_result(
                     it, _PLAN_REFUSE[lang_key], emit=emit, done=done, lang=lang, is_error=True)
