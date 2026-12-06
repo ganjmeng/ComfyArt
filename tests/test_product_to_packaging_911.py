@@ -258,6 +258,26 @@ def test_anchor_first_then_dual_refs_continuation():
     assert first_quote < boards_at
 
 
+def test_bottle_label_design_is_locked_in_the_anchor_prompt():
+    rule = next((line for line in _instructions().splitlines() if "Label continuity" in line), "")
+    assert "bottle label is in the confirmed scope" in rule
+    assert "keep the confirmed wording verbatim and leave unconfirmed translations" in _instructions()
+    assert "specify in the anchor prompt" in rule and "visibly attached to the bottle" in rule
+    assert "uploaded product photo for bottle geometry" in rule
+    assert "accepted anchor for the designed label" in rule
+    assert "every extension prompt that shows the bottle, including unboxing" in rule
+    assert "same copy, volume, typography, motif, and color" in rule
+    assert "same label flat and applied" in rule
+
+
+def test_bottle_label_plan_respects_bare_and_separate_label_requests():
+    rule = next((line for line in _instructions().splitlines() if "Label continuity" in line), "")
+    assert "explicitly requests a bare bottle or that the label stay separate" in rule
+    assert "respect that on the applicable boards" in rule
+    assert "show any requested detached artwork flat" in rule
+    assert "If no bottle label is in scope, preserve the photographed label state" in rule
+
+
 def test_apply_generate_maps_ratio_table_and_skips_placeholder():
     bare = apply_generate({"prompt": "product plus packaging hero"}, SID)
     assert bare["skill"] == SID

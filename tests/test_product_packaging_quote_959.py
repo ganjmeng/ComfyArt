@@ -17,6 +17,7 @@ import asyncio
 import copy
 import json
 import os
+from pathlib import Path
 
 import pytest
 
@@ -114,13 +115,13 @@ def relay(monkeypatch):
     monkeypatch.setattr(canvas, "maybe_ask_run_approval", approval)
 
 
-def _chat():
+def _chat(user_text="用这张产品图做一套包装。"):
     """One chat whose current task is product-to-packaging on an uploaded product photo."""
     chat = chat_store.create_chat(user="default", project="p959", provider="local-llm")
     chat_store.create_message(chat_id=chat["id"], role="user", blocks=[
         {"type": "skill", "name": SKILL},
         {"type": "image", "url": PRODUCT, "shape": "loose:0", "name": "product.png"},
-        {"type": "text", "text": "用这张产品图做一套包装。"},
+        {"type": "text", "text": user_text},
     ])
     answers = {"pk_product": {"selected": ["A"]}, "pk_color": {"selected": ["A"]},
                "pk_scope": {"selected": ["A"]}}
@@ -465,10 +466,13 @@ def test_live_intake_keeps_frozen_identity_and_requires_the_confirmed_extension_
     _execute(chat_id, [fabricated["arguments"]])
     assert SENT == []
     assert quote([anchor]).units == 1
+    preview = pk.lock_request(anchor["arguments"], preview_position=0, chat_id=chat_id)
+    assert f'{pk.CAPACITY_HEAD} Print "30ml" legibly' in preview["prompt"]
     _execute(chat_id, [anchor["arguments"]])
     assert SENT[0][1]["refs"] == [PRODUCT]
     assert SENT[0][1]["ratio"] == "3:4"
     assert f"{pk.IDENTITY_HEAD} {identity}" in SENT[0][1]["prompt"]
+    assert f'{pk.CAPACITY_HEAD} Print "30ml" legibly' in SENT[0][1]["prompt"]
     _wait(chat_id, [ANCHOR_HOLDER])
     price_calls.clear()
 
@@ -499,6 +503,7 @@ def test_live_intake_keeps_frozen_identity_and_requires_the_confirmed_extension_
         assert sent["refs"] == [PRODUCT, ANCHOR]
         assert f"{pk.SHOWS_HEAD} {label}." in sent["prompt"]
         assert f"{pk.IDENTITY_HEAD} {identity}" in sent["prompt"]
+        assert sent["prompt"].count(pk.CAPACITY_HEAD) == 1
 
 
 def test_live_combined_core_option_quotes_each_confirmed_board():
@@ -753,3 +758,29 @@ def test_agent_loop_plan_gate_submits_all_four_with_the_real_anchor(monkeypatch,
     assert all(a["refs"] == [PRODUCT] if i == 0 else a["refs"] == [PRODUCT, ANCHOR]
                for i, a in enumerate(sent))
     assert all(ANCHOR_PLAN not in json.dumps(a) for a in sent)
+
+
+def test_archived_packaging_photos_route_identically_in_both_quotes_and_submits(relay):
+    fixture = json.loads((Path(__file__).parent / "fixtures/product_packaging_typography_1186.json").read_text())
+    chat, answers = _chat(fixture["user_text"])
+    chat_id = chat["id"]
+    _seed(chat_id, answers)
+    rows = [dict(row, refs=[PRODUCT] if i == 0 else [PRODUCT, ANCHOR]) for i, row in enumerate(fixture["rows"])]
+
+    def steps(args):
+        return [{"text": row["prompt"].splitlines()[0], "tool": "generate_image", "arguments": row} for row in args]
+
+    first, anchor, _ = _quote(chat_id, steps(rows[:1]))
+    assert first is not None and len(first.lines) == 1
+    _execute(chat_id, rows[:1])
+    _wait(chat_id, [ANCHOR_HOLDER])
+    second, extensions, _ = _quote(chat_id, steps(rows[1:]))
+    assert second is not None and len(second.lines) == 3
+    _execute(chat_id, rows[1:])
+    assert len(SENT) == 4
+    for expected, quoted, (action, submitted) in zip(rows, anchor + extensions, SENT, strict=True):
+        assert action == "generate_image"
+        assert quoted["model"] == submitted["edit_model"] == SUNBURST_EDIT
+        assert quoted["inputs"]["ratio"] == submitted["ratio"] == expected["ratio"]
+        assert quoted["inputs"]["resolution"] == submitted["edit_resolution"] == "2k"
+        assert len(quoted["inputs"]["images"]) == len(submitted["refs"]) == len(expected["refs"])

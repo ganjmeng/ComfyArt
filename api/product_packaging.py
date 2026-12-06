@@ -283,6 +283,7 @@ SCOPE_ORDER = ("A", "B", "C", "D")
 DEFAULT_SCOPE = "A"  # Q3 skipped / not answered: 核心三件
 SHOWS_HEAD = "This image shows:"
 IDENTITY_HEAD = "User-confirmed product identity:"
+CAPACITY_HEAD = "Confirmed printed capacity:"
 
 # Stable intake keys name inputs, while the questions and options stay live.
 _INTAKE_FIELDS = {
@@ -549,10 +550,22 @@ def lock_request(args: dict, preview_position: int | None = None, *, chat_id: st
     if index > 0 and label in (lock.get("extension_labels") or []):
         args["prompt"] = _with_shows(args["prompt"], label)
     identity = (lock.get("confirmed_intake") or {}).get("product_identity") or []
-    if identity:
+    brief = getattr(lock["guard"], "goal_text", "") or ""
+    capacities = {}
+    for match in _CAPACITY.finditer(" ".join([*identity, brief])):
+        capacities.setdefault(match[1], match[0])
+    if identity or capacities:
         prompt = str(args.get("prompt") or "")
-        lines = [ln for ln in prompt.split("\n") if not ln.startswith(IDENTITY_HEAD)]
-        args["prompt"] = "\n".join([*lines, f"{IDENTITY_HEAD} {' / '.join(identity)}"]).strip()
+        lines = [ln for ln in prompt.split("\n") if not ln.startswith((IDENTITY_HEAD, CAPACITY_HEAD))]
+        if identity:
+            lines.append(f"{IDENTITY_HEAD} {' / '.join(identity)}")
+        if len(capacities) == 1:
+            capacity = next(iter(capacities.values()))
+            lines.append(
+                f'{CAPACITY_HEAD} Print "{capacity}" legibly where the visible label or packaging front shows '
+                'product information, unless the user requested it blank or asked to omit the capacity. '
+                'Show the capacity as part of the image’s printed copy.')
+        args["prompt"] = "\n".join(lines).strip()
     return args
 
 
