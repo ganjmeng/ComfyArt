@@ -8,6 +8,7 @@ directory). It is never logged, and the browser only ever sees whether it is set
 """
 
 import asyncio
+from contextvars import ContextVar
 import io
 import json
 import logging
@@ -28,10 +29,13 @@ from aiohttp import web
 
 from . import gen_ledger, gif_image, refprep, svg_image
 from ._common import app_path, error, json_body, routes
+from .mcp_commands import LocalUsageSubmission
 
 log = logging.getLogger("comfyart.wavespeed")
 
 DEFAULT_BASE = "https://api.wavespeed.ai"
+_LOCAL_USAGE_SUBMISSION: ContextVar[LocalUsageSubmission | None] = ContextVar(
+    "wavespeed_local_usage_submission", default=None)
 
 
 def _base() -> str:
@@ -2038,7 +2042,8 @@ def _approved_image_cancelled() -> WaveSpeedError:
                           kind="approved_image_cancelled", charged=0.0)
 
 
-async def submit(inputs: dict, *, image_approval=None, local_usage=None) -> str:
+async def submit(inputs: dict, *, image_approval=None) -> str:
+    local_usage = _LOCAL_USAGE_SUBMISSION.get()
     approved = inputs.get("approved_model")
     usage_price = None
     if approved and (inputs.get("feature") not in ("text_to_image", "image_edit")
@@ -2148,6 +2153,9 @@ async def submit(inputs: dict, *, image_approval=None, local_usage=None) -> str:
             async with session.post(f"{_base()}/api/v3/{model}", json=payload) as res:
                 body = await _json(res)
                 if res.status >= 400:
+                    if local_usage is not None and res.status < 500:
+                        # The provider explicitly rejected the request. Routing can still use its safe fallback.
+                        local_usage.phase = "checking"
                     raise _status_error(res.status, body)
         except (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, OSError) as e:
             # #712: the request may have reached WaveSpeed (and been charged) but no request id came back
@@ -3141,6 +3149,7 @@ async def wavespeed_run(request: web.Request) -> web.Response:
     usage_command_id = body.get("usage_command_id")
     approval = None
     local_usage = None
+    usage_token = None
     try:
         if usage_command_id is not None:
             if command_id is None and not inputs.get("approved_model"):
@@ -3148,6 +3157,7 @@ async def wavespeed_run(request: web.Request) -> web.Response:
             if local_usage is None:
                 raise WaveSpeedError("The Local media command is no longer available.", 409,
                                      kind="local_usage_unavailable", charged=0.0)
+            usage_token = _LOCAL_USAGE_SUBMISSION.set(local_usage)
         approval = claim_image_submission(command_id, body.get("image_holder_id"))
         if command_id is not None and approval is None:
             raise WaveSpeedError("The approved image command is no longer available.", 409,
@@ -3155,7 +3165,9 @@ async def wavespeed_run(request: web.Request) -> web.Response:
         if approval is None:
             if inputs.get("approved_model"):
                 raise _approved_image_model_error()
-            task = await submit(inputs, local_usage=local_usage) if local_usage is not None else await submit(inputs)
+            task = await submit(inputs)
+            if local_usage is not None:
+                local_usage.phase = "accepted"
         else:
             if approval.refusal:
                 raise _approved_image_cancelled()
@@ -3166,11 +3178,9 @@ async def wavespeed_run(request: web.Request) -> web.Response:
             approval.task_id = f"ws:{task}"
             approval.phase = "accepted"
     except WaveSpeedError as e:
-        if local_usage is not None:
-            if local_usage.phase == "checking" and (e.confirm is not None or e.unpriced):
-                local_usage.phase = "awaiting_confirmation"
-            elif local_usage.phase == "submitting" and e.kind != "noTaskId":
-                local_usage.phase = "refused"
+        if (local_usage is not None and local_usage.phase == "checking"
+                and (e.confirm is not None or e.unpriced)):
+            local_usage.phase = "awaiting_confirmation"
         if (approval is not None and approval.phase == "checking"
                 and e.kind in ("approved_price_changed", "approved_model_changed", "approved_image_cancelled")):
             approval.phase = "refused"
@@ -3179,6 +3189,8 @@ async def wavespeed_run(request: web.Request) -> web.Response:
     except aiohttp.ClientError as e:
         return _respond_error(WaveSpeedError(f"could not reach WaveSpeed: {e}", kind="network"))
     finally:
+        if usage_token is not None:
+            _LOCAL_USAGE_SUBMISSION.reset(usage_token)
         if local_usage is not None:
             if local_usage.phase == "checking":
                 local_usage.phase = "refused"
