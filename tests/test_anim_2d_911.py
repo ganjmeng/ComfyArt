@@ -149,6 +149,9 @@ def test_run_hint_is_video_contract_and_non_polluting():
     assert not re.search(r"\d{3,4}\s*[x×]\s*\d{3,4}", hint)
     assert "ratio=" not in hint and "ratio table" not in hint and "The user named ratio" not in hint
     assert "follow the source video" in hint
+    explicitly_scoped = run_hint(SID, user_text=brief + " 全部用4:5")
+    assert "follow the source video" in explicitly_scoped
+    assert "ratio=4:5" not in explicitly_scoped
     # Another agent_plan row keeps its own image hint (the video branch is anim-2d only).
     other = run_hint("产品广告片", user_text="x")
     assert "reference_videos" not in other and "Every generate_image passes" in other

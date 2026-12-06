@@ -52,7 +52,7 @@ SINGLE_IMAGE = ("style-transfer", "cover-design-director")
 
 
 def _generic_ids() -> list[str]:
-    return sorted(sid for sid in OUTPUTS if is_generic_agent_plan(sid))
+    return sorted(sid for sid in OUTPUTS if is_generic_agent_plan(sid) and sid not in SOURCE_VIDEO_SKILLS)
 
 
 def _u2_u6_ids() -> list[str]:
@@ -69,9 +69,10 @@ GENERIC = _generic_ids()
 U2_U6 = _u2_u6_ids()
 
 
-def test_discovery_finds_every_generic_agent_plan_skill():
+def test_discovery_finds_every_generic_image_agent_plan_skill():
     assert GENERIC, "no generic agent_plan skills discovered"
     assert MUST_COVER <= set(GENERIC)
+    assert SOURCE_VIDEO_SKILLS.isdisjoint(GENERIC)
     for sid in GENERIC:
         row = OUTPUTS[sid]
         assert row.get("agent_plan") is True
