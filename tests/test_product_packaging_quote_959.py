@@ -465,10 +465,13 @@ def test_live_intake_keeps_frozen_identity_and_requires_the_confirmed_extension_
     _execute(chat_id, [fabricated["arguments"]])
     assert SENT == []
     assert quote([anchor]).units == 1
+    preview = pk.lock_request(anchor["arguments"], preview_position=0, chat_id=chat_id)
+    assert f'{pk.CAPACITY_HEAD} Print "30ml" legibly' in preview["prompt"]
     _execute(chat_id, [anchor["arguments"]])
     assert SENT[0][1]["refs"] == [PRODUCT]
     assert SENT[0][1]["ratio"] == "3:4"
     assert f"{pk.IDENTITY_HEAD} {identity}" in SENT[0][1]["prompt"]
+    assert f'{pk.CAPACITY_HEAD} Print "30ml" legibly' in SENT[0][1]["prompt"]
     _wait(chat_id, [ANCHOR_HOLDER])
     price_calls.clear()
 
@@ -499,6 +502,7 @@ def test_live_intake_keeps_frozen_identity_and_requires_the_confirmed_extension_
         assert sent["refs"] == [PRODUCT, ANCHOR]
         assert f"{pk.SHOWS_HEAD} {label}." in sent["prompt"]
         assert f"{pk.IDENTITY_HEAD} {identity}" in sent["prompt"]
+        assert sent["prompt"].count(pk.CAPACITY_HEAD) == 1
 
 
 def test_live_combined_core_option_quotes_each_confirmed_board():
