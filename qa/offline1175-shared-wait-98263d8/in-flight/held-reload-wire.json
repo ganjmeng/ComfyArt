@@ -1,0 +1,1576 @@
+{
+  "revision": "98263d8c7e90331a8406712ddd0739f5dd443c39",
+  "dist": "e3e0ae9dff7fa26af64abae8c65fb7a7408fe1ed",
+  "served_dist_index_sha256": "34f71830429522a1bb140240811adf84f942cc35100bf83e85ce0fea8b05cd50",
+  "source_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "fixture": {
+    "brief": "商品详情页，纯白无缝背景",
+    "input_sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+    "hosted_preview_sha256": "bbfb2c13705ea811eee65d15e6cf9b64bb23bef731a471891c36d15cadac9115"
+  },
+  "browser_http": [
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/bot/chats/0a6c5e4856de45f1983008f53e0dc797/send",
+      "status": 200,
+      "body": {
+        "text": "商品详情页，纯白无缝背景",
+        "refs": [
+          {
+            "id": "loose:0",
+            "src": "/api/view?filename=skill-universal-multi-angle-grid-ma_subject_691.png&subfolder=comfyart&type=input",
+            "name": "skill-universal-multi-angle-grid-ma_subject_691.png",
+            "kind": "image"
+          }
+        ],
+        "docs": [],
+        "kits": [],
+        "skill": "多角度图像生成器",
+        "memory": "",
+        "context": "空画布",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "6130a096183a49bba94c229eabb48d41",
+        "client_id": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+        "project": "0dd23dc1",
+        "action": "skill",
+        "ok": true,
+        "result": {
+          "id": "universal-multi-angle-grid",
+          "name": "多角度图像生成器",
+          "description": "为商品或人物生成多角度展示图",
+          "instructions": "You are a production multi-angle catalog photographer. Use the existing ask_user cards and continuation, not an editor.\n1) Ask source and final aspect, then wait for answers. If none is uploaded, use the subject described in the Additional notes or ask for one; never invent a subject. Reuse an attached reference without asking for another upload. Still ask the source classification even when a reference is already attached; do not skip it, preselect an option, or treat the attachment as the answer. Pass that same attachment through the lineart preview and the selected finals.\n2) Inspect the actual subject/reference and intended use. Plan nine distinct subject-appropriate compositions, not a universal list. Geometry fields contain only shape, visible structures and camera/framing; keep names, purpose, raw wording and material/color/finish in the original/appearance fields for finals only. Already-submitted legacy mixed plans are archive/query only; unsubmitted plans must be replanned before paying. Supply composition_plan={subject, purpose, subject_geometry, appearance, panels:[{id,name,description,geometry,appearance,content} x9]} with IDs 1..9 on the preview call. Every panel needs content: one short note (max 200 characters) naming only the structures that composition shows, with no left/right, camera, facing or direction words. English prompt prose is not a composition_plan and must not substitute for that object. The plan is persisted before the first quote and freezes across resumes; lineart, selection labels and selected finals must share it. Generate ONE numbered nine-panel lineart preview, a nine-grid at 1152×2048 / 9:16 (3x3, IDs 1..9), with skill=\"universal-multi-angle-grid\", multi_angle_stage=\"preview\", count=1, unless the user explicitly specifies a different preview size. Then generate selected finals only. Keep the original reference, description and identity. Wait for generation to finish.\n3) Ask which numbered compositions to finish using a multi-select card, then wait. Do not generate final images before that answer.\n4) Generate one independent final image per selected number, multi_angle_stage=\"final\", composition_id=the selected number, count=1. Preserve reference, user description and selected final aspect across both stages. No grid in final images. There is no fixed final count or universal aspect. Never repeat a paid submission on resume.",
+          "files": [],
+          "images": []
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/bot/chats/0a6c5e4856de45f1983008f53e0dc797/asks/d24903d9cc5a472a847e1d04fb09078f/answer",
+      "status": 202,
+      "body": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "ma_source": {
+            "selected": [
+              "single_front"
+            ]
+          },
+          "ma_aspect": {
+            "selected": [
+              "1:1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/bot/chats/0a6c5e4856de45f1983008f53e0dc797/asks/416f6c2c854848238e2a6e4fb74e6796/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "image_edit",
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "prompt": "Subject geometry: over-ear headphones with oval earcups, headband and yokes\nThis stage: 1152x2048, ratio 9:16.\nPreserve reference identity, geometry and proportions. For each panel, draw only the structures visible from that panel's frozen camera; occlude surfaces that camera cannot see. The source image supplies subject identity, not a front-facing camera for every panel.\nProduce ONE lineart preview image (LINEART ONLY planning sheet): a numbered 3x3 nine-panel composition grid, labels 1..9. Use thin black contour/structural lines on a plain white background; keep the interior paper-white. No color, gray fills, shading, gradients, shadows, lighting, material texture, realistic photography, clay render or 3D product rendering. The attached reference supplies identity/geometry ONLY at this stage, not its photographic finish. User material/finish requirements are deferred to finished images.\nFor each panel, execute its frozen camera position, viewing direction, framing and visible surfaces/occlusions. Change the camera, not the subject pose, unless that panel explicitly requests a pose change. Keep each panel's instructions local to that panel; a close-up of an interior in one panel does not make that interior visible from another camera. An overhead plan must show the actual top-facing geometry rather than reuse the front silhouette; similarly distinguish side/rear views. Do not invent nonexistent parts to distinguish panels.\nOnly structured subject geometry and numbered panel geometry are executable here. Names, purpose, original user wording and appearance are reserved for finished images, not injected into this preview. 仅执行结构化主体几何与各格机位/构图，名称、用途、用户原话与外观描述保留给成品阶段。\n1: front full headphones, earcups and headband symmetrically visible\n2: three-quarter full headphones showing earcup depth and curved headband\n3: strict 90-degree side profile showing the earcup shell silhouette\n4: inside earcup cushion detail and lining texture\n5: outer earcup shell and surface finish close-up\n6: rear three-quarter headphones showing yoke and headband joins\n7: top-down view of headband arc and cup spacing\n8: close-up of headband adjustment joint without inventing controls\n9: low product angle emphasizing earcup volume and headband curve\nUse exactly this panel numbering and composition plan; do not substitute generic views.",
+          "images": [
+            "comfyart/skill-universal-multi-angle-grid-ma_subject_691.png [input]"
+          ],
+          "width": 1152,
+          "height": 2048,
+          "png": false,
+          "size_lock": true,
+          "user_ratio": "9:16",
+          "size_lock_mode": "ratio",
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-flare/edit",
+            "auto": true,
+            "category": "references",
+            "reason": {
+              "zh": "只有 1 张参考图（或底图），用图片编辑的默认模型就够了",
+              "en": "there is one reference (or base) image, which the image-edit default model handles"
+            },
+            "edit_model": "openai/gpt-image-2.6-flare/edit",
+            "note": "用了 openai/gpt-image-2.6-flare/edit，因为只有 1 张参考图（或底图），用图片编辑的默认模型就够了。/ Used openai/gpt-image-2.6-flare/edit because there is one reference (or base) image, which the image-edit default model handles."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "570be2bdf26c4918893f383a4bba6d46",
+        "client_id": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+        "project": "0dd23dc1",
+        "action": "generate_image",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:cO_0KexAAazNNuC81hOrR"
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "width": 1152,
+          "height": 2048,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "35b6ae7593b542e4af4c3666df555072",
+        "client_id": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+        "project": "0dd23dc1",
+        "action": "wait_generation",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:cO_0KexAAazNNuC81hOrR",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:zacYjWYzFifYE7UDWlruM"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/bot/chats/0a6c5e4856de45f1983008f53e0dc797/asks/c56d60cb533a41248e74b7cc099ebac0/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "1",
+          "2",
+          "3"
+        ],
+        "other_text": "",
+        "answers": {
+          "ma_compositions": {
+            "selected": [
+              "1",
+              "2",
+              "3"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/bot/chats/0a6c5e4856de45f1983008f53e0dc797/asks/747685e488d2477dbbf86effb9dee6fd/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "image_edit",
+          "model": "google/nano-banana-2.1/edit",
+          "prompt": "User description (preserve; empty means image-only, use the attached subject without inventing a brief):\n商品详情页，纯白无缝背景\nReference source: single_front; other scenario: . Final specification: 2048x2048, ratio 1:1; exact user pixels=False. This stage: 2048x2048, ratio 1:1.\nPreserve subject identity, geometry, proportions, controls and the user's background requirements.\nFrozen composition planning context: purpose=商品详情页，纯白无缝背景 / PDP white seamless.\nRestore the original subject's material, color and finish from the original reference/brief; use the lineart only for composition.\nFinished-image material and lighting: take material, color and finish ONLY from the original reference photo and the user's own description; keep the reference's actual color value; do not darken it toward black, recolor it, or borrow another product's palette. Give each distinct material visible in the reference its own surface response (for example soft cushions or fabric, hard shells, metal joints or fittings), without inventing new parts or materials. Studio product lighting: a soft key light, crisp edge highlights along the contours, genuinely deep shadows in recesses and a clear highlight-to-shadow range; avoid flat, low-contrast, hazy or washed-out gray rendering. Unless the user's description asks for another background, keep a pure white (#FFFFFF) seamless background with no gray haze; allow only one faint soft contact shadow directly beneath the subject, which must not tint the background.\nProduce ONE independent finished image, composition 1: 正面全景 — reproduce numbered cell 1 of the delivered preview. The attached composition reference IS that selected cell 1, cropped from the delivered preview with its grid lines and panel number removed; it is not the whole grid. Match that exact cell. Camera side, viewing direction, elevation, framing, screen-left/right placement, which parts are near or far, and handedness come ONLY from that delivered cell; the frozen plan's camera wording is intentionally not repeated here. Preserve that selected panel's screen-left/right orientation, camera direction and handedness; do not mirror, horizontally flip, or reverse the composition. Infer orientation only from the delivered preview cell; do not invent a preferred facing. No grid, panel numbers or collage.\nPanel content: both earcups and the padded headband Keep the layout and composition of image 2.",
+          "images": [
+            "comfyart/skill-universal-multi-angle-grid-ma_subject_691.png [input]",
+            "comfyart/multi_angle/ma-cell1-58d7983197124ba2.png [output]"
+          ],
+          "width": 2048,
+          "height": 2048,
+          "png": false,
+          "size_lock": true,
+          "user_ratio": "1:1",
+          "size_lock_mode": "ratio",
+          "model_choice": {
+            "model": "google/nano-banana-2.1/edit",
+            "auto": true,
+            "category": "multi_reference",
+            "edit_model": "google/nano-banana-2.1/edit",
+            "reason": {
+              "zh": "给了 2 张参考图，需要多图参考和角色或产品一致",
+              "en": "2 reference images were given, which needs multi-reference and character or product consistency"
+            },
+            "note": "用了 google/nano-banana-2.1/edit，因为给了 2 张参考图，需要多图参考和角色或产品一致。/ Used google/nano-banana-2.1/edit because 2 reference images were given, which needs multi-reference and character or product consistency."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "e8dfc6b081fd4b40875d482ab6ebe1f8",
+        "client_id": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+        "project": "0dd23dc1",
+        "action": "generate_image",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:2-HbqFvDPnDB3aCpcNDJb"
+          ],
+          "model": "google/nano-banana-2.1/edit",
+          "width": 2048,
+          "height": 2048,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/wavespeed/history/task2",
+      "status": 200,
+      "stage": "initial"
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/mcp_page",
+      "status": 200,
+      "body": {
+        "client_id": "672ae2a8-d795-4b5f-9b23-7c0e52578c4a",
+        "project": "0dd23dc1",
+        "wait_reattach": true,
+        "continue_waits": [
+          {
+            "command_id": "c4ad45c2f1bc4d1194fc7f5082afb80b",
+            "token": {
+              "present": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/wavespeed/history/task2",
+      "status": 200,
+      "stage": "initial"
+    }
+  ],
+  "supplier_submits": [
+    [
+      "openai/gpt-image-2.6-flare/edit",
+      {
+        "images": [
+          "http://127.0.0.1:32891/fixture-upload/1.png"
+        ],
+        "aspect_ratio": "9:16",
+        "resolution": "2k",
+        "prompt": "Subject geometry: over-ear headphones with oval earcups, headband and yokes\nThis stage: 1152x2048, ratio 9:16.\nPreserve reference identity, geometry and proportions. For each panel, draw only the structures visible from that panel's frozen camera; occlude surfaces that camera cannot see. The source image supplies subject identity, not a front-facing camera for every panel.\nProduce ONE lineart preview image (LINEART ONLY planning sheet): a numbered 3x3 nine-panel composition grid, labels 1..9. Use thin black contour/structural lines on a plain white background; keep the interior paper-white. No color, gray fills, shading, gradients, shadows, lighting, material texture, realistic photography, clay render or 3D product rendering. The attached reference supplies identity/geometry ONLY at this stage, not its photographic finish. User material/finish requirements are deferred to finished images.\nFor each panel, execute its frozen camera position, viewing direction, framing and visible surfaces/occlusions. Change the camera, not the subject pose, unless that panel explicitly requests a pose change. Keep each panel's instructions local to that panel; a close-up of an interior in one panel does not make that interior visible from another camera. An overhead plan must show the actual top-facing geometry rather than reuse the front silhouette; similarly distinguish side/rear views. Do not invent nonexistent parts to distinguish panels.\nOnly structured subject geometry and numbered panel geometry are executable here. Names, purpose, original user wording and appearance are reserved for finished images, not injected into this preview. 仅执行结构化主体几何与各格机位/构图，名称、用途、用户原话与外观描述保留给成品阶段。\n1: front full headphones, earcups and headband symmetrically visible\n2: three-quarter full headphones showing earcup depth and curved headband\n3: strict 90-degree side profile showing the earcup shell silhouette\n4: inside earcup cushion detail and lining texture\n5: outer earcup shell and surface finish close-up\n6: rear three-quarter headphones showing yoke and headband joins\n7: top-down view of headband arc and cup spacing\n8: close-up of headband adjustment joint without inventing controls\n9: low product angle emphasizing earcup volume and headband curve\nUse exactly this panel numbering and composition plan; do not substitute generic views."
+      }
+    ],
+    [
+      "google/nano-banana-2.1/edit",
+      {
+        "images": [
+          "http://127.0.0.1:32891/fixture-upload/1.png",
+          "http://127.0.0.1:32891/fixture-upload/2.png"
+        ],
+        "aspect_ratio": "1:1",
+        "resolution": "2k",
+        "prompt": "User description (preserve; empty means image-only, use the attached subject without inventing a brief):\n商品详情页，纯白无缝背景\nReference source: single_front; other scenario: . Final specification: 2048x2048, ratio 1:1; exact user pixels=False. This stage: 2048x2048, ratio 1:1.\nPreserve subject identity, geometry, proportions, controls and the user's background requirements.\nFrozen composition planning context: purpose=商品详情页，纯白无缝背景 / PDP white seamless.\nRestore the original subject's material, color and finish from the original reference/brief; use the lineart only for composition.\nFinished-image material and lighting: take material, color and finish ONLY from the original reference photo and the user's own description; keep the reference's actual color value; do not darken it toward black, recolor it, or borrow another product's palette. Give each distinct material visible in the reference its own surface response (for example soft cushions or fabric, hard shells, metal joints or fittings), without inventing new parts or materials. Studio product lighting: a soft key light, crisp edge highlights along the contours, genuinely deep shadows in recesses and a clear highlight-to-shadow range; avoid flat, low-contrast, hazy or washed-out gray rendering. Unless the user's description asks for another background, keep a pure white (#FFFFFF) seamless background with no gray haze; allow only one faint soft contact shadow directly beneath the subject, which must not tint the background.\nProduce ONE independent finished image, composition 1: 正面全景 — reproduce numbered cell 1 of the delivered preview. The attached composition reference IS that selected cell 1, cropped from the delivered preview with its grid lines and panel number removed; it is not the whole grid. Match that exact cell. Camera side, viewing direction, elevation, framing, screen-left/right placement, which parts are near or far, and handedness come ONLY from that delivered cell; the frozen plan's camera wording is intentionally not repeated here. Preserve that selected panel's screen-left/right orientation, camera direction and handedness; do not mirror, horizontally flip, or reverse the composition. Infer orientation only from the delivered preview cell; do not invent a preferred facing. No grid, panel numbers or collage.\nPanel content: both earcups and the padded headband Keep the layout and composition of image 2."
+      }
+    ]
+  ],
+  "supplier_quotes": [
+    {
+      "model_id": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "9:16",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    {
+      "model_id": "google/nano-banana-2.1/edit",
+      "input": {
+        "aspect_ratio": "1:1",
+        "resolution": "2k",
+        "images": [
+          "ref-1",
+          "ref-2"
+        ]
+      }
+    }
+  ],
+  "supplier_uploads": {
+    "http://127.0.0.1:32891/fixture-upload/1.png": {
+      "filename": "skill-universal-multi-angle-grid-ma_subject_691.png",
+      "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+      "pixels": [
+        700,
+        700
+      ]
+    },
+    "http://127.0.0.1:32891/fixture-upload/2.png": {
+      "filename": "ma-cell1-58d7983197124ba2.png",
+      "sha256": "58d7983197124ba2a65c5973b31f0dd4c70269d02dc66419c3047fa772c0e1c6",
+      "pixels": [
+        469,
+        822
+      ]
+    }
+  },
+  "supplier_held_polls": [
+    {
+      "task": "task2",
+      "status": "processing"
+    },
+    {
+      "task": "task2",
+      "status": "processing"
+    }
+  ],
+  "ws_lifecycle": [
+    {
+      "action": "open",
+      "sid": "ded008fa-2446-4e44-813b-9de529689ac4"
+    },
+    {
+      "action": "close",
+      "sid": "ded008fa-2446-4e44-813b-9de529689ac4"
+    },
+    {
+      "action": "open",
+      "sid": "3c5344f8-c281-43de-bd41-2ecb95ff99f8"
+    },
+    {
+      "action": "close",
+      "sid": "3c5344f8-c281-43de-bd41-2ecb95ff99f8"
+    },
+    {
+      "action": "open",
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec"
+    },
+    {
+      "action": "close",
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec"
+    },
+    {
+      "action": "open",
+      "sid": "672ae2a8-d795-4b5f-9b23-7c0e52578c4a"
+    }
+  ],
+  "ws_commands": [
+    {
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+      "data": {
+        "id": "6130a096183a49bba94c229eabb48d41",
+        "action": "skill",
+        "project": "0dd23dc1",
+        "chat": "0a6c5e4856de45f1983008f53e0dc797",
+        "args": {
+          "action": "read",
+          "name": "universal-multi-angle-grid"
+        }
+      }
+    },
+    {
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+      "data": {
+        "id": "570be2bdf26c4918893f383a4bba6d46",
+        "action": "generate_image",
+        "project": "0dd23dc1",
+        "chat": "0a6c5e4856de45f1983008f53e0dc797",
+        "args": {
+          "count": 1,
+          "prompt": "Subject geometry: over-ear headphones with oval earcups, headband and yokes\nThis stage: 1152x2048, ratio 9:16.\nPreserve reference identity, geometry and proportions. For each panel, draw only the structures visible from that panel's frozen camera; occlude surfaces that camera cannot see. The source image supplies subject identity, not a front-facing camera for every panel.\nProduce ONE lineart preview image (LINEART ONLY planning sheet): a numbered 3x3 nine-panel composition grid, labels 1..9. Use thin black contour/structural lines on a plain white background; keep the interior paper-white. No color, gray fills, shading, gradients, shadows, lighting, material texture, realistic photography, clay render or 3D product rendering. The attached reference supplies identity/geometry ONLY at this stage, not its photographic finish. User material/finish requirements are deferred to finished images.\nFor each panel, execute its frozen camera position, viewing direction, framing and visible surfaces/occlusions. Change the camera, not the subject pose, unless that panel explicitly requests a pose change. Keep each panel's instructions local to that panel; a close-up of an interior in one panel does not make that interior visible from another camera. An overhead plan must show the actual top-facing geometry rather than reuse the front silhouette; similarly distinguish side/rear views. Do not invent nonexistent parts to distinguish panels.\nOnly structured subject geometry and numbered panel geometry are executable here. Names, purpose, original user wording and appearance are reserved for finished images, not injected into this preview. 仅执行结构化主体几何与各格机位/构图，名称、用途、用户原话与外观描述保留给成品阶段。\n1: front full headphones, earcups and headband symmetrically visible\n2: three-quarter full headphones showing earcup depth and curved headband\n3: strict 90-degree side profile showing the earcup shell silhouette\n4: inside earcup cushion detail and lining texture\n5: outer earcup shell and surface finish close-up\n6: rear three-quarter headphones showing yoke and headband joins\n7: top-down view of headband arc and cup spacing\n8: close-up of headband adjustment joint without inventing controls\n9: low product angle emphasizing earcup volume and headband curve\nUse exactly this panel numbering and composition plan; do not substitute generic views.",
+          "n": 1,
+          "_strict_user_ratio_994": "9:16",
+          "refs": [
+            "/api/view?filename=skill-universal-multi-angle-grid-ma_subject_691.png&subfolder=comfyart&type=input"
+          ],
+          "ref_modes": [
+            "content"
+          ],
+          "ratio": "9:16",
+          "width": 1152,
+          "height": 2048,
+          "size_lock": true,
+          "size_lock_mode": "ratio",
+          "edit_model": "openai/gpt-image-2.6-flare/edit",
+          "auto_model": true,
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-flare/edit",
+            "auto": true,
+            "category": "references",
+            "reason": {
+              "zh": "只有 1 张参考图（或底图），用图片编辑的默认模型就够了",
+              "en": "there is one reference (or base) image, which the image-edit default model handles"
+            },
+            "edit_model": "openai/gpt-image-2.6-flare/edit",
+            "note": "用了 openai/gpt-image-2.6-flare/edit，因为只有 1 张参考图（或底图），用图片编辑的默认模型就够了。/ Used openai/gpt-image-2.6-flare/edit because there is one reference (or base) image, which the image-edit default model handles."
+          }
+        }
+      }
+    },
+    {
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+      "data": {
+        "id": "35b6ae7593b542e4af4c3666df555072",
+        "action": "wait_generation",
+        "project": "0dd23dc1",
+        "chat": "0a6c5e4856de45f1983008f53e0dc797",
+        "args": {
+          "ids": [
+            "shape:cO_0KexAAazNNuC81hOrR"
+          ],
+          "timeout_s": 170
+        },
+        "wait_continuation": {
+          "present": true
+        }
+      }
+    },
+    {
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+      "data": {
+        "id": "e8dfc6b081fd4b40875d482ab6ebe1f8",
+        "action": "generate_image",
+        "project": "0dd23dc1",
+        "chat": "0a6c5e4856de45f1983008f53e0dc797",
+        "args": {
+          "count": 1,
+          "prompt": "User description (preserve; empty means image-only, use the attached subject without inventing a brief):\n商品详情页，纯白无缝背景\nReference source: single_front; other scenario: . Final specification: 2048x2048, ratio 1:1; exact user pixels=False. This stage: 2048x2048, ratio 1:1.\nPreserve subject identity, geometry, proportions, controls and the user's background requirements.\nFrozen composition planning context: purpose=商品详情页，纯白无缝背景 / PDP white seamless.\nRestore the original subject's material, color and finish from the original reference/brief; use the lineart only for composition.\nFinished-image material and lighting: take material, color and finish ONLY from the original reference photo and the user's own description; keep the reference's actual color value; do not darken it toward black, recolor it, or borrow another product's palette. Give each distinct material visible in the reference its own surface response (for example soft cushions or fabric, hard shells, metal joints or fittings), without inventing new parts or materials. Studio product lighting: a soft key light, crisp edge highlights along the contours, genuinely deep shadows in recesses and a clear highlight-to-shadow range; avoid flat, low-contrast, hazy or washed-out gray rendering. Unless the user's description asks for another background, keep a pure white (#FFFFFF) seamless background with no gray haze; allow only one faint soft contact shadow directly beneath the subject, which must not tint the background.\nProduce ONE independent finished image, composition 1: 正面全景 — reproduce numbered cell 1 of the delivered preview. The attached composition reference IS that selected cell 1, cropped from the delivered preview with its grid lines and panel number removed; it is not the whole grid. Match that exact cell. Camera side, viewing direction, elevation, framing, screen-left/right placement, which parts are near or far, and handedness come ONLY from that delivered cell; the frozen plan's camera wording is intentionally not repeated here. Preserve that selected panel's screen-left/right orientation, camera direction and handedness; do not mirror, horizontally flip, or reverse the composition. Infer orientation only from the delivered preview cell; do not invent a preferred facing. No grid, panel numbers or collage.\nPanel content: both earcups and the padded headband",
+          "n": 1,
+          "_strict_user_ratio_994": "1:1",
+          "refs": [
+            "/api/view?filename=skill-universal-multi-angle-grid-ma_subject_691.png&subfolder=comfyart&type=input",
+            "/api/view?filename=ma-cell1-58d7983197124ba2.png&subfolder=comfyart%2Fmulti_angle&type=output"
+          ],
+          "ref_modes": [
+            "content",
+            "composition"
+          ],
+          "ratio": "1:1",
+          "width": 2048,
+          "height": 2048,
+          "size_lock": true,
+          "size_lock_mode": "ratio",
+          "edit_model": "google/nano-banana-2.1/edit",
+          "model_choice": {
+            "model": "google/nano-banana-2.1/edit",
+            "auto": true,
+            "category": "multi_reference",
+            "edit_model": "google/nano-banana-2.1/edit",
+            "reason": {
+              "zh": "给了 2 张参考图，需要多图参考和角色或产品一致",
+              "en": "2 reference images were given, which needs multi-reference and character or product consistency"
+            },
+            "note": "用了 google/nano-banana-2.1/edit，因为给了 2 张参考图，需要多图参考和角色或产品一致。/ Used google/nano-banana-2.1/edit because 2 reference images were given, which needs multi-reference and character or product consistency."
+          },
+          "auto_model": true
+        }
+      }
+    },
+    {
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+      "data": {
+        "id": "c4ad45c2f1bc4d1194fc7f5082afb80b",
+        "action": "wait_generation",
+        "project": "0dd23dc1",
+        "chat": "0a6c5e4856de45f1983008f53e0dc797",
+        "args": {
+          "ids": [
+            "shape:2-HbqFvDPnDB3aCpcNDJb"
+          ],
+          "timeout_s": 7
+        },
+        "wait_continuation": {
+          "present": true
+        }
+      }
+    },
+    {
+      "sid": "672ae2a8-d795-4b5f-9b23-7c0e52578c4a",
+      "data": {
+        "id": "455171b0025548e7b480e685bcb6b468",
+        "action": "wait_generation",
+        "project": "0dd23dc1",
+        "chat": "0a6c5e4856de45f1983008f53e0dc797",
+        "args": {
+          "ids": [
+            "shape:2-HbqFvDPnDB3aCpcNDJb"
+          ],
+          "timeout_s": 7
+        }
+      }
+    }
+  ],
+  "browser_ws_frames": [
+    {
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+      "data": {
+        "id": "6130a096183a49bba94c229eabb48d41",
+        "action": "skill",
+        "project": "0dd23dc1",
+        "chat": "0a6c5e4856de45f1983008f53e0dc797",
+        "args": {
+          "action": "read",
+          "name": "universal-multi-angle-grid"
+        }
+      }
+    },
+    {
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+      "data": {
+        "id": "570be2bdf26c4918893f383a4bba6d46",
+        "action": "generate_image",
+        "project": "0dd23dc1",
+        "chat": "0a6c5e4856de45f1983008f53e0dc797",
+        "args": {
+          "count": 1,
+          "prompt": "Subject geometry: over-ear headphones with oval earcups, headband and yokes\nThis stage: 1152x2048, ratio 9:16.\nPreserve reference identity, geometry and proportions. For each panel, draw only the structures visible from that panel's frozen camera; occlude surfaces that camera cannot see. The source image supplies subject identity, not a front-facing camera for every panel.\nProduce ONE lineart preview image (LINEART ONLY planning sheet): a numbered 3x3 nine-panel composition grid, labels 1..9. Use thin black contour/structural lines on a plain white background; keep the interior paper-white. No color, gray fills, shading, gradients, shadows, lighting, material texture, realistic photography, clay render or 3D product rendering. The attached reference supplies identity/geometry ONLY at this stage, not its photographic finish. User material/finish requirements are deferred to finished images.\nFor each panel, execute its frozen camera position, viewing direction, framing and visible surfaces/occlusions. Change the camera, not the subject pose, unless that panel explicitly requests a pose change. Keep each panel's instructions local to that panel; a close-up of an interior in one panel does not make that interior visible from another camera. An overhead plan must show the actual top-facing geometry rather than reuse the front silhouette; similarly distinguish side/rear views. Do not invent nonexistent parts to distinguish panels.\nOnly structured subject geometry and numbered panel geometry are executable here. Names, purpose, original user wording and appearance are reserved for finished images, not injected into this preview. 仅执行结构化主体几何与各格机位/构图，名称、用途、用户原话与外观描述保留给成品阶段。\n1: front full headphones, earcups and headband symmetrically visible\n2: three-quarter full headphones showing earcup depth and curved headband\n3: strict 90-degree side profile showing the earcup shell silhouette\n4: inside earcup cushion detail and lining texture\n5: outer earcup shell and surface finish close-up\n6: rear three-quarter headphones showing yoke and headband joins\n7: top-down view of headband arc and cup spacing\n8: close-up of headband adjustment joint without inventing controls\n9: low product angle emphasizing earcup volume and headband curve\nUse exactly this panel numbering and composition plan; do not substitute generic views.",
+          "n": 1,
+          "_strict_user_ratio_994": "9:16",
+          "refs": [
+            "/api/view?filename=skill-universal-multi-angle-grid-ma_subject_691.png&subfolder=comfyart&type=input"
+          ],
+          "ref_modes": [
+            "content"
+          ],
+          "ratio": "9:16",
+          "width": 1152,
+          "height": 2048,
+          "size_lock": true,
+          "size_lock_mode": "ratio",
+          "edit_model": "openai/gpt-image-2.6-flare/edit",
+          "auto_model": true,
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-flare/edit",
+            "auto": true,
+            "category": "references",
+            "reason": {
+              "zh": "只有 1 张参考图（或底图），用图片编辑的默认模型就够了",
+              "en": "there is one reference (or base) image, which the image-edit default model handles"
+            },
+            "edit_model": "openai/gpt-image-2.6-flare/edit",
+            "note": "用了 openai/gpt-image-2.6-flare/edit，因为只有 1 张参考图（或底图），用图片编辑的默认模型就够了。/ Used openai/gpt-image-2.6-flare/edit because there is one reference (or base) image, which the image-edit default model handles."
+          }
+        }
+      }
+    },
+    {
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+      "data": {
+        "id": "35b6ae7593b542e4af4c3666df555072",
+        "action": "wait_generation",
+        "project": "0dd23dc1",
+        "chat": "0a6c5e4856de45f1983008f53e0dc797",
+        "args": {
+          "ids": [
+            "shape:cO_0KexAAazNNuC81hOrR"
+          ],
+          "timeout_s": 170
+        },
+        "wait_continuation": {
+          "present": true
+        }
+      }
+    },
+    {
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+      "data": {
+        "id": "e8dfc6b081fd4b40875d482ab6ebe1f8",
+        "action": "generate_image",
+        "project": "0dd23dc1",
+        "chat": "0a6c5e4856de45f1983008f53e0dc797",
+        "args": {
+          "count": 1,
+          "prompt": "User description (preserve; empty means image-only, use the attached subject without inventing a brief):\n商品详情页，纯白无缝背景\nReference source: single_front; other scenario: . Final specification: 2048x2048, ratio 1:1; exact user pixels=False. This stage: 2048x2048, ratio 1:1.\nPreserve subject identity, geometry, proportions, controls and the user's background requirements.\nFrozen composition planning context: purpose=商品详情页，纯白无缝背景 / PDP white seamless.\nRestore the original subject's material, color and finish from the original reference/brief; use the lineart only for composition.\nFinished-image material and lighting: take material, color and finish ONLY from the original reference photo and the user's own description; keep the reference's actual color value; do not darken it toward black, recolor it, or borrow another product's palette. Give each distinct material visible in the reference its own surface response (for example soft cushions or fabric, hard shells, metal joints or fittings), without inventing new parts or materials. Studio product lighting: a soft key light, crisp edge highlights along the contours, genuinely deep shadows in recesses and a clear highlight-to-shadow range; avoid flat, low-contrast, hazy or washed-out gray rendering. Unless the user's description asks for another background, keep a pure white (#FFFFFF) seamless background with no gray haze; allow only one faint soft contact shadow directly beneath the subject, which must not tint the background.\nProduce ONE independent finished image, composition 1: 正面全景 — reproduce numbered cell 1 of the delivered preview. The attached composition reference IS that selected cell 1, cropped from the delivered preview with its grid lines and panel number removed; it is not the whole grid. Match that exact cell. Camera side, viewing direction, elevation, framing, screen-left/right placement, which parts are near or far, and handedness come ONLY from that delivered cell; the frozen plan's camera wording is intentionally not repeated here. Preserve that selected panel's screen-left/right orientation, camera direction and handedness; do not mirror, horizontally flip, or reverse the composition. Infer orientation only from the delivered preview cell; do not invent a preferred facing. No grid, panel numbers or collage.\nPanel content: both earcups and the padded headband",
+          "n": 1,
+          "_strict_user_ratio_994": "1:1",
+          "refs": [
+            "/api/view?filename=skill-universal-multi-angle-grid-ma_subject_691.png&subfolder=comfyart&type=input",
+            "/api/view?filename=ma-cell1-58d7983197124ba2.png&subfolder=comfyart%2Fmulti_angle&type=output"
+          ],
+          "ref_modes": [
+            "content",
+            "composition"
+          ],
+          "ratio": "1:1",
+          "width": 2048,
+          "height": 2048,
+          "size_lock": true,
+          "size_lock_mode": "ratio",
+          "edit_model": "google/nano-banana-2.1/edit",
+          "model_choice": {
+            "model": "google/nano-banana-2.1/edit",
+            "auto": true,
+            "category": "multi_reference",
+            "edit_model": "google/nano-banana-2.1/edit",
+            "reason": {
+              "zh": "给了 2 张参考图，需要多图参考和角色或产品一致",
+              "en": "2 reference images were given, which needs multi-reference and character or product consistency"
+            },
+            "note": "用了 google/nano-banana-2.1/edit，因为给了 2 张参考图，需要多图参考和角色或产品一致。/ Used google/nano-banana-2.1/edit because 2 reference images were given, which needs multi-reference and character or product consistency."
+          },
+          "auto_model": true
+        }
+      }
+    },
+    {
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+      "data": {
+        "id": "c4ad45c2f1bc4d1194fc7f5082afb80b",
+        "action": "wait_generation",
+        "project": "0dd23dc1",
+        "chat": "0a6c5e4856de45f1983008f53e0dc797",
+        "args": {
+          "ids": [
+            "shape:2-HbqFvDPnDB3aCpcNDJb"
+          ],
+          "timeout_s": 7
+        },
+        "wait_continuation": {
+          "present": true
+        }
+      }
+    },
+    {
+      "sid": "672ae2a8-d795-4b5f-9b23-7c0e52578c4a",
+      "data": {
+        "id": "455171b0025548e7b480e685bcb6b468",
+        "action": "wait_generation",
+        "project": "0dd23dc1",
+        "chat": "0a6c5e4856de45f1983008f53e0dc797",
+        "args": {
+          "ids": [
+            "shape:2-HbqFvDPnDB3aCpcNDJb"
+          ],
+          "timeout_s": 7
+        }
+      }
+    }
+  ],
+  "original_client_wait": {
+    "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+    "data": {
+      "id": "c4ad45c2f1bc4d1194fc7f5082afb80b",
+      "action": "wait_generation",
+      "project": "0dd23dc1",
+      "chat": "0a6c5e4856de45f1983008f53e0dc797",
+      "args": {
+        "ids": [
+          "shape:2-HbqFvDPnDB3aCpcNDJb"
+        ],
+        "timeout_s": 7
+      },
+      "wait_continuation": {
+        "present": true
+      }
+    }
+  },
+  "reattached_client_wait": {
+    "sid": "672ae2a8-d795-4b5f-9b23-7c0e52578c4a",
+    "data": {
+      "id": "455171b0025548e7b480e685bcb6b468",
+      "action": "wait_generation",
+      "project": "0dd23dc1",
+      "chat": "0a6c5e4856de45f1983008f53e0dc797",
+      "args": {
+        "ids": [
+          "shape:2-HbqFvDPnDB3aCpcNDJb"
+        ],
+        "timeout_s": 7
+      }
+    }
+  },
+  "original_document_wait": {
+    "id": "c4ad45c2f1bc4d1194fc7f5082afb80b",
+    "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+    "holders": [
+      "shape:2-HbqFvDPnDB3aCpcNDJb"
+    ]
+  },
+  "reattached_document_wait": {
+    "id": "455171b0025548e7b480e685bcb6b468",
+    "sid": "672ae2a8-d795-4b5f-9b23-7c0e52578c4a",
+    "holders": [
+      "shape:2-HbqFvDPnDB3aCpcNDJb"
+    ]
+  },
+  "stale_reply_probe": {
+    "status": 200,
+    "body": {
+      "ok": false,
+      "reason": "unknown or expired command"
+    },
+    "request": {
+      "command_id": "c4ad45c2f1bc4d1194fc7f5082afb80b",
+      "client_id": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+      "project": "0dd23dc1",
+      "action": "wait_generation",
+      "ok": false,
+      "error": "QA: late response from the old browser document"
+    }
+  },
+  "wrong_origin_reply_probe": {
+    "status": 403,
+    "body": {
+      "ok": false,
+      "reason": "command page or turn changed"
+    },
+    "request": {
+      "command_id": "455171b0025548e7b480e685bcb6b468",
+      "client_id": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+      "project": "0dd23dc1",
+      "action": "wait_generation",
+      "ok": false,
+      "error": "QA: late response from the old browser document"
+    }
+  },
+  "original_start_approvals": [
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/bot/chats/0a6c5e4856de45f1983008f53e0dc797/asks/416f6c2c854848238e2a6e4fb74e6796/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "http://127.0.0.1:36649/api/comfyart/bot/chats/0a6c5e4856de45f1983008f53e0dc797/asks/747685e488d2477dbbf86effb9dee6fd/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "tools": [
+    {
+      "name": "skill",
+      "arguments": {
+        "action": "read",
+        "name": "universal-multi-angle-grid"
+      },
+      "result": "{\"id\": \"universal-multi-angle-grid\", \"name\": \"多角度图像生成器\", \"description\": \"为商品或人物生成多角度展示图\", \"instructions\": \"You are a production multi-angle catalog photographer. Use the existing ask_user cards and continuation, not an editor.\\n1) Ask source and final aspect, then wait for answers. If none is uploaded, use the subject described in the Additional notes or ask for one; never invent a subject. Reuse an attached reference without asking for another upload. Still ask the source classification even when a reference is already attached; do not skip it, preselect an option, or treat the attachment as the answer. Pass that same attachment through the lineart preview and the selected finals.\\n2) Inspect the actual subject/reference and intended use. Plan nine distinct subject-appropriate compositions, not a universal list. Geometry fields contain only shape, visible structures and camera/framing; keep names, purpose, raw wording and material/color/finish in the original/appearance fields for finals only. Already-submitted legacy mixed plans are archive/query only; unsubmitted plans must be replanned before paying. Supply composition_plan={subject, purpose, subject_geometry, appearance, panels:[{id,name,description,geometry,appearance,content} x9]} with IDs 1..9 on the preview call. Every panel needs content: one short note (max 200 characters) naming only the structures that composition shows, with no left/right, camera, facing or direction words. English prompt prose is not a composition_plan and must not substitute for that object. The plan is persisted before the first quote and freezes across resumes; lineart, selection labels and selected finals must share it. Generate ONE numbered nine-panel lineart preview, a nine-grid at 1152×2048 / 9:16 (3x3, IDs 1..9), with skill=\\\"universal-multi-angle-grid\\\", multi_angle_stage=\\\"preview\\\", count=1, unless the user explicitly specifies a different preview size. Then generate selected finals only. Keep the original reference, description and identity. Wait for generation to finish.\\n3) Ask which numbered compositions to finish using a multi-select card, then wait. Do not generate final images before that answer.\\n4) Generate one independent final image per selected number, multi_angle_stage=\\\"final\\\", composition_id=the selected number, count=1. Preserve reference, user description and selected final aspect across both stages. No grid in final images. There is no fixed final count or universal aspect. Never repeat a paid submission on resume.\", \"files\": [], \"images\": []}"
+    },
+    {
+      "name": "ask_user",
+      "arguments": {
+        "prompt": "确认产品参考图的提供方式和详情页画幅。"
+      },
+      "result": "{\"status\": \"answered\", \"selected\": [], \"other_text\": \"\", \"answers\": {\"ma_source\": {\"selected\": [\"single_front\"]}, \"ma_aspect\": {\"selected\": [\"1:1\"]}}, \"note\": \"user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivered, restate their selection in the completion intro and invite adjustments. Only if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn\"}"
+    },
+    {
+      "name": "generate_image",
+      "arguments": {
+        "skill": "universal-multi-angle-grid",
+        "ratio": "9:16",
+        "count": 1,
+        "multi_angle_stage": "preview",
+        "composition_plan": {
+          "subject": "gray over-ear headphones from the supplied reference",
+          "purpose": "商品详情页，纯白无缝背景 / PDP white seamless",
+          "subject_geometry": "over-ear headphones with oval earcups, headband and yokes",
+          "appearance": "gray reference material, pure white seamless background",
+          "panels": [
+            {
+              "id": "1",
+              "name": "正面全景",
+              "description": "front full headphones, earcups and headband symmetrically visible",
+              "geometry": "front full headphones, earcups and headband symmetrically visible",
+              "appearance": "",
+              "content": "both earcups and the padded headband"
+            },
+            {
+              "id": "2",
+              "name": "四分之三全景",
+              "description": "three-quarter full headphones showing earcup depth and curved headband",
+              "geometry": "three-quarter full headphones showing earcup depth and curved headband",
+              "appearance": "",
+              "content": "earcup depth, yokes, headband curve"
+            },
+            {
+              "id": "3",
+              "name": "90°侧面",
+              "description": "strict 90-degree side profile showing the earcup shell silhouette",
+              "geometry": "strict 90-degree side profile showing the earcup shell silhouette",
+              "appearance": "",
+              "content": "earcup shell and headband edge"
+            },
+            {
+              "id": "4",
+              "name": "耳罩内衬",
+              "description": "inside earcup cushion detail and lining texture",
+              "geometry": "inside earcup cushion detail and lining texture",
+              "appearance": "",
+              "content": "cushion and lining"
+            },
+            {
+              "id": "5",
+              "name": "外壳细节",
+              "description": "outer earcup shell and surface finish close-up",
+              "geometry": "outer earcup shell and surface finish close-up",
+              "appearance": "",
+              "content": "outer shell surface"
+            },
+            {
+              "id": "6",
+              "name": "后侧轮廓",
+              "description": "rear three-quarter headphones showing yoke and headband joins",
+              "geometry": "rear three-quarter headphones showing yoke and headband joins",
+              "appearance": "",
+              "content": "yoke and headband joins"
+            },
+            {
+              "id": "7",
+              "name": "顶部结构",
+              "description": "top-down view of headband arc and cup spacing",
+              "geometry": "top-down view of headband arc and cup spacing",
+              "appearance": "",
+              "content": "headband arc and cup spacing"
+            },
+            {
+              "id": "8",
+              "name": "连接处",
+              "description": "close-up of headband adjustment joint without inventing controls",
+              "geometry": "close-up of headband adjustment joint without inventing controls",
+              "appearance": "",
+              "content": "adjustment joint"
+            },
+            {
+              "id": "9",
+              "name": "低角度展示",
+              "description": "low product angle emphasizing earcup volume and headband curve",
+              "geometry": "low product angle emphasizing earcup volume and headband curve",
+              "appearance": "",
+              "content": "earcup volume and headband curve"
+            }
+          ]
+        },
+        "prompt": "Numbered headphone lineart planning sheet."
+      },
+      "result": "{\"ids\": [\"shape:cO_0KexAAazNNuC81hOrR\"], \"model\": \"openai/gpt-image-2.6-flare/edit\", \"width\": 1152, \"height\": 2048, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-flare/edit\", \"auto\": true, \"category\": \"references\", \"reason\": {\"zh\": \"只有 1 张参考图（或底图），用图片编辑的默认模型就够了\", \"en\": \"there is one reference (or base) image, which the image-edit default model handles\"}, \"edit_model\": \"openai/gpt-image-2.6-flare/edit\", \"note\": \"用了 openai/gpt-image-2.6-flare/edit，因为只有 1 张参考图（或底图），用图片编辑的默认模型就够了。/ Used openai/gpt-image-2.6-flare/edit because there is one reference (or base) image, which the image-edit default model handles.\"}}"
+    },
+    {
+      "name": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:cO_0KexAAazNNuC81hOrR"
+        ],
+        "timeout_s": 170
+      },
+      "result": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:cO_0KexAAazNNuC81hOrR\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:zacYjWYzFifYE7UDWlruM\"], \"job_id\": \"shape:cO_0KexAAazNNuC81hOrR\", \"prompt\": \"Numbered headphone lineart planning sheet.\", \"shape_id\": \"shape:zacYjWYzFifYE7UDWlruM\"}]}"
+    },
+    {
+      "name": "ask_user",
+      "arguments": {
+        "prompt": "九格线稿已上画布，请选择要完成的构图。"
+      },
+      "result": "{\"status\": \"answered\", \"selected\": [\"1\", \"2\", \"3\"], \"other_text\": \"\", \"answers\": {\"ma_compositions\": {\"selected\": [\"1\", \"2\", \"3\"]}}, \"note\": \"user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivered, restate their selection in the completion intro and invite adjustments. Only if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn\"}"
+    },
+    {
+      "name": "generate_image",
+      "arguments": {
+        "skill": "universal-multi-angle-grid",
+        "ratio": "1:1",
+        "count": 1,
+        "multi_angle_stage": "final",
+        "composition_id": "1",
+        "prompt": "Produce the selected headphone composition 1."
+      },
+      "result": "{\"ids\": [\"shape:2-HbqFvDPnDB3aCpcNDJb\"], \"model\": \"google/nano-banana-2.1/edit\", \"width\": 2048, \"height\": 2048, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"google/nano-banana-2.1/edit\", \"auto\": true, \"category\": \"multi_reference\", \"edit_model\": \"google/nano-banana-2.1/edit\", \"reason\": {\"zh\": \"给了 2 张参考图，需要多图参考和角色或产品一致\", \"en\": \"2 reference images were given, which needs multi-reference and character or product consistency\"}, \"note\": \"用了 google/nano-banana-2.1/edit，因为给了 2 张参考图，需要多图参考和角色或产品一致。/ Used google/nano-banana-2.1/edit because 2 reference images were given, which needs multi-reference and character or product consistency.\"}}"
+    }
+  ],
+  "reload_mode": "in-flight",
+  "holder_id": "shape:2-HbqFvDPnDB3aCpcNDJb",
+  "before_reload": {
+    "id": "ws:task2",
+    "node": "ws",
+    "name": "User description (preserve; empt",
+    "kind": "image",
+    "extra": {
+      "seed": 1420057052
+    },
+    "phase": "running"
+  },
+  "after_reload": {
+    "id": "ws:task2",
+    "node": "ws",
+    "name": "User description (preserve; empt",
+    "kind": "image",
+    "extra": {
+      "seed": 1420057052
+    },
+    "phase": "running",
+    "uncertain": false
+  },
+  "actual_external_spend_usd": 0,
+  "persisted_asks": [
+    {
+      "type": "ask",
+      "ask_id": "d24903d9cc5a472a847e1d04fb09078f",
+      "status": "answered",
+      "prompt": "产品参考图怎么提供？",
+      "options": [
+        {
+          "id": "multiple",
+          "label": "上传多角度产品图"
+        },
+        {
+          "id": "single_front",
+          "label": "只上传 1 张正面主图"
+        },
+        {
+          "id": "no_photo",
+          "label": "暂无实拍图，先做产品示意"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": true,
+      "allow_skip": true,
+      "kind": "question",
+      "questions": [
+        {
+          "id": "ma_source",
+          "prompt": "产品参考图怎么提供？",
+          "options": [
+            {
+              "id": "multiple",
+              "label": "上传多角度产品图"
+            },
+            {
+              "id": "single_front",
+              "label": "只上传 1 张正面主图"
+            },
+            {
+              "id": "no_photo",
+              "label": "暂无实拍图，先做产品示意"
+            }
+          ],
+          "min_selections": 1,
+          "max_selections": 1,
+          "allow_other": true,
+          "page": 1,
+          "placeholder": "其他情况"
+        },
+        {
+          "id": "ma_aspect",
+          "prompt": "详情页主画幅用哪个？",
+          "options": [
+            {
+              "id": "1:1",
+              "label": "1:1 方图（推荐）"
+            },
+            {
+              "id": "3:4",
+              "label": "3:4 竖图"
+            },
+            {
+              "id": "4:3",
+              "label": "4:3 横图"
+            }
+          ],
+          "min_selections": 1,
+          "max_selections": 1,
+          "allow_other": false,
+          "page": 1
+        }
+      ],
+      "page_count": 1,
+      "selected": [],
+      "answers": {
+        "ma_source": {
+          "selected": [
+            "single_front"
+          ]
+        },
+        "ma_aspect": {
+          "selected": [
+            "1:1"
+          ]
+        }
+      },
+      "multi_angle_state": {
+        "composition_plan": {
+          "subject": "gray over-ear headphones from the supplied reference",
+          "purpose": "商品详情页，纯白无缝背景 / PDP white seamless",
+          "subject_geometry": "over-ear headphones with oval earcups, headband and yokes",
+          "appearance": "gray reference material, pure white seamless background",
+          "panels": [
+            {
+              "id": "1",
+              "name": "正面全景",
+              "description": "front full headphones, earcups and headband symmetrically visible",
+              "geometry": "front full headphones, earcups and headband symmetrically visible",
+              "appearance": "",
+              "content": "both earcups and the padded headband"
+            },
+            {
+              "id": "2",
+              "name": "四分之三全景",
+              "description": "three-quarter full headphones showing earcup depth and curved headband",
+              "geometry": "three-quarter full headphones showing earcup depth and curved headband",
+              "appearance": "",
+              "content": "earcup depth, yokes, headband curve"
+            },
+            {
+              "id": "3",
+              "name": "90°侧面",
+              "description": "strict 90-degree side profile showing the earcup shell silhouette",
+              "geometry": "strict 90-degree side profile showing the earcup shell silhouette",
+              "appearance": "",
+              "content": "earcup shell and headband edge"
+            },
+            {
+              "id": "4",
+              "name": "耳罩内衬",
+              "description": "inside earcup cushion detail and lining texture",
+              "geometry": "inside earcup cushion detail and lining texture",
+              "appearance": "",
+              "content": "cushion and lining"
+            },
+            {
+              "id": "5",
+              "name": "外壳细节",
+              "description": "outer earcup shell and surface finish close-up",
+              "geometry": "outer earcup shell and surface finish close-up",
+              "appearance": "",
+              "content": "outer shell surface"
+            },
+            {
+              "id": "6",
+              "name": "后侧轮廓",
+              "description": "rear three-quarter headphones showing yoke and headband joins",
+              "geometry": "rear three-quarter headphones showing yoke and headband joins",
+              "appearance": "",
+              "content": "yoke and headband joins"
+            },
+            {
+              "id": "7",
+              "name": "顶部结构",
+              "description": "top-down view of headband arc and cup spacing",
+              "geometry": "top-down view of headband arc and cup spacing",
+              "appearance": "",
+              "content": "headband arc and cup spacing"
+            },
+            {
+              "id": "8",
+              "name": "连接处",
+              "description": "close-up of headband adjustment joint without inventing controls",
+              "geometry": "close-up of headband adjustment joint without inventing controls",
+              "appearance": "",
+              "content": "adjustment joint"
+            },
+            {
+              "id": "9",
+              "name": "低角度展示",
+              "description": "low product angle emphasizing earcup volume and headband curve",
+              "geometry": "low product angle emphasizing earcup volume and headband curve",
+              "appearance": "",
+              "content": "earcup volume and headband curve"
+            }
+          ]
+        },
+        "setup_snapshot": {
+          "source": {
+            "selected": [
+              "single_front"
+            ]
+          },
+          "aspect": {
+            "selected": [
+              "1:1"
+            ]
+          },
+          "final": {
+            "ratio": "1:1",
+            "width": 2048,
+            "height": 2048,
+            "exact_pixels": false,
+            "default_policy": "requested-aspect / 2k-long-edge fallback (square 2048); explicit user pixels win"
+          },
+          "preview": {
+            "ratio": "9:16",
+            "width": 1152,
+            "height": 2048,
+            "exact_pixels": false,
+            "default_policy": "requested-aspect / 2k-long-edge fallback (square 2048); explicit user pixels win"
+          },
+          "preview_request": {}
+        },
+        "refs": [
+          "/api/view?filename=skill-universal-multi-angle-grid-ma_subject_691.png&subfolder=comfyart&type=input"
+        ],
+        "description": "商品详情页，纯白无缝背景",
+        "source": "single_front",
+        "aspect": "1:1",
+        "preview": {
+          "status": "submitted",
+          "result": {
+            "ids": [
+              "shape:cO_0KexAAazNNuC81hOrR"
+            ],
+            "model": "openai/gpt-image-2.6-flare/edit",
+            "width": 1152,
+            "height": 2048,
+            "note": "call wait_generation with these ids",
+            "generation_succeeded": true,
+            "delivered": true
+          },
+          "delivered": true,
+          "generation_succeeded": true,
+          "shapes": [
+            "shape:zacYjWYzFifYE7UDWlruM"
+          ],
+          "urls": [
+            "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+          ]
+        },
+        "final:1": {
+          "status": "submitted",
+          "result": {
+            "ids": [
+              "shape:2-HbqFvDPnDB3aCpcNDJb"
+            ],
+            "model": "google/nano-banana-2.1/edit",
+            "width": 2048,
+            "height": 2048,
+            "note": "call wait_generation with these ids"
+          },
+          "composition_crop": {
+            "source": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+            "source_sha256": "bbfb2c13705ea811eee65d15e6cf9b64bb23bef731a471891c36d15cadac9115",
+            "shapes": [
+              "shape:zacYjWYzFifYE7UDWlruM"
+            ],
+            "cell": 1,
+            "box": [
+              17,
+              27,
+              486,
+              849
+            ],
+            "size": [
+              1440,
+              2560
+            ],
+            "dividers": {
+              "x": [
+                500.1,
+                958.2
+              ],
+              "y": [
+                860.5,
+                1702.1
+              ]
+            },
+            "label_removed": true,
+            "label_box": [
+              6,
+              0,
+              39,
+              54
+            ],
+            "sha256": "58d7983197124ba2a65c5973b31f0dd4c70269d02dc66419c3047fa772c0e1c6",
+            "ref": "/api/view?filename=ma-cell1-58d7983197124ba2.png&subfolder=comfyart%2Fmulti_angle&type=output"
+          }
+        }
+      }
+    },
+    {
+      "type": "ask",
+      "ask_id": "416f6c2c854848238e2a6e4fb74e6796",
+      "status": "answered",
+      "prompt": "这次生成预计约 9 积分，达到了你设置的 5 积分确认线。确定开始吗？",
+      "options": [
+        {
+          "id": "start",
+          "label": "开始"
+        },
+        {
+          "id": "cancel",
+          "label": "取消"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": false,
+      "kind": "plan_quote",
+      "lines": [
+        {
+          "text": "线稿预览 · 1152×2048 · 9:16 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+          "price": "9 积分",
+          "source": "quote"
+        }
+      ],
+      "total_label": "总价",
+      "total": "9 积分",
+      "price_state": "quote",
+      "composition_plan": {
+        "subject": "gray over-ear headphones from the supplied reference",
+        "purpose": "商品详情页，纯白无缝背景 / PDP white seamless",
+        "subject_geometry": "over-ear headphones with oval earcups, headband and yokes",
+        "appearance": "gray reference material, pure white seamless background",
+        "panels": [
+          {
+            "id": "1",
+            "name": "正面全景",
+            "description": "front full headphones, earcups and headband symmetrically visible",
+            "geometry": "front full headphones, earcups and headband symmetrically visible",
+            "appearance": "",
+            "content": "both earcups and the padded headband"
+          },
+          {
+            "id": "2",
+            "name": "四分之三全景",
+            "description": "three-quarter full headphones showing earcup depth and curved headband",
+            "geometry": "three-quarter full headphones showing earcup depth and curved headband",
+            "appearance": "",
+            "content": "earcup depth, yokes, headband curve"
+          },
+          {
+            "id": "3",
+            "name": "90°侧面",
+            "description": "strict 90-degree side profile showing the earcup shell silhouette",
+            "geometry": "strict 90-degree side profile showing the earcup shell silhouette",
+            "appearance": "",
+            "content": "earcup shell and headband edge"
+          },
+          {
+            "id": "4",
+            "name": "耳罩内衬",
+            "description": "inside earcup cushion detail and lining texture",
+            "geometry": "inside earcup cushion detail and lining texture",
+            "appearance": "",
+            "content": "cushion and lining"
+          },
+          {
+            "id": "5",
+            "name": "外壳细节",
+            "description": "outer earcup shell and surface finish close-up",
+            "geometry": "outer earcup shell and surface finish close-up",
+            "appearance": "",
+            "content": "outer shell surface"
+          },
+          {
+            "id": "6",
+            "name": "后侧轮廓",
+            "description": "rear three-quarter headphones showing yoke and headband joins",
+            "geometry": "rear three-quarter headphones showing yoke and headband joins",
+            "appearance": "",
+            "content": "yoke and headband joins"
+          },
+          {
+            "id": "7",
+            "name": "顶部结构",
+            "description": "top-down view of headband arc and cup spacing",
+            "geometry": "top-down view of headband arc and cup spacing",
+            "appearance": "",
+            "content": "headband arc and cup spacing"
+          },
+          {
+            "id": "8",
+            "name": "连接处",
+            "description": "close-up of headband adjustment joint without inventing controls",
+            "geometry": "close-up of headband adjustment joint without inventing controls",
+            "appearance": "",
+            "content": "adjustment joint"
+          },
+          {
+            "id": "9",
+            "name": "低角度展示",
+            "description": "low product angle emphasizing earcup volume and headband curve",
+            "geometry": "low product angle emphasizing earcup volume and headband curve",
+            "appearance": "",
+            "content": "earcup volume and headband curve"
+          }
+        ]
+      },
+      "selected": [
+        "start"
+      ]
+    },
+    {
+      "type": "ask",
+      "ask_id": "c56d60cb533a41248e74b7cc099ebac0",
+      "status": "answered",
+      "prompt": "选择想生成的构图（可多选，按图中编号）",
+      "options": [
+        {
+          "id": "1",
+          "label": "1 正面全景",
+          "description": "front full headphones, earcups and headband symmetrically visible"
+        },
+        {
+          "id": "2",
+          "label": "2 四分之三全景",
+          "description": "three-quarter full headphones showing earcup depth and curved headband"
+        },
+        {
+          "id": "3",
+          "label": "3 90°侧面",
+          "description": "strict 90-degree side profile showing the earcup shell silhouette"
+        },
+        {
+          "id": "4",
+          "label": "4 耳罩内衬",
+          "description": "inside earcup cushion detail and lining texture"
+        },
+        {
+          "id": "5",
+          "label": "5 外壳细节",
+          "description": "outer earcup shell and surface finish close-up"
+        },
+        {
+          "id": "6",
+          "label": "6 后侧轮廓",
+          "description": "rear three-quarter headphones showing yoke and headband joins"
+        },
+        {
+          "id": "7",
+          "label": "7 顶部结构",
+          "description": "top-down view of headband arc and cup spacing"
+        },
+        {
+          "id": "8",
+          "label": "8 连接处",
+          "description": "close-up of headband adjustment joint without inventing controls"
+        },
+        {
+          "id": "9",
+          "label": "9 低角度展示",
+          "description": "low product angle emphasizing earcup volume and headband curve"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 9,
+      "allow_other": true,
+      "allow_skip": false,
+      "kind": "question",
+      "questions": [
+        {
+          "id": "ma_compositions",
+          "prompt": "选择想生成的构图（可多选，按图中编号）",
+          "options": [
+            {
+              "id": "1",
+              "label": "1 正面全景",
+              "description": "front full headphones, earcups and headband symmetrically visible"
+            },
+            {
+              "id": "2",
+              "label": "2 四分之三全景",
+              "description": "three-quarter full headphones showing earcup depth and curved headband"
+            },
+            {
+              "id": "3",
+              "label": "3 90°侧面",
+              "description": "strict 90-degree side profile showing the earcup shell silhouette"
+            },
+            {
+              "id": "4",
+              "label": "4 耳罩内衬",
+              "description": "inside earcup cushion detail and lining texture"
+            },
+            {
+              "id": "5",
+              "label": "5 外壳细节",
+              "description": "outer earcup shell and surface finish close-up"
+            },
+            {
+              "id": "6",
+              "label": "6 后侧轮廓",
+              "description": "rear three-quarter headphones showing yoke and headband joins"
+            },
+            {
+              "id": "7",
+              "label": "7 顶部结构",
+              "description": "top-down view of headband arc and cup spacing"
+            },
+            {
+              "id": "8",
+              "label": "8 连接处",
+              "description": "close-up of headband adjustment joint without inventing controls"
+            },
+            {
+              "id": "9",
+              "label": "9 低角度展示",
+              "description": "low product angle emphasizing earcup volume and headband curve"
+            }
+          ],
+          "min_selections": 1,
+          "max_selections": 9,
+          "allow_other": true,
+          "page": 1,
+          "placeholder": "输入编号 / Enter panel numbers"
+        }
+      ],
+      "page_count": 1,
+      "selected": [
+        "1",
+        "2",
+        "3"
+      ],
+      "answers": {
+        "ma_compositions": {
+          "selected": [
+            "1",
+            "2",
+            "3"
+          ]
+        }
+      }
+    },
+    {
+      "type": "ask",
+      "ask_id": "747685e488d2477dbbf86effb9dee6fd",
+      "status": "answered",
+      "prompt": "这个任务共 3 步，预计约 27 积分，超过了你设置的 5 积分确认线。确定开始吗？",
+      "options": [
+        {
+          "id": "start",
+          "label": "开始"
+        },
+        {
+          "id": "cancel",
+          "label": "取消"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": false,
+      "kind": "plan_quote",
+      "lines": [
+        {
+          "text": "generate_image · Auto · Nano Banana 2.1（给了 2 张参考图，需要多图参考和角色或产品一致）",
+          "price": "9 积分",
+          "source": "quote"
+        },
+        {
+          "text": "generate_image · Auto · Nano Banana 2.1（给了 2 张参考图，需要多图参考和角色或产品一致）",
+          "price": "9 积分",
+          "source": "quote"
+        },
+        {
+          "text": "generate_image · Auto · Nano Banana 2.1（给了 2 张参考图，需要多图参考和角色或产品一致）",
+          "price": "9 积分",
+          "source": "quote"
+        }
+      ],
+      "total_label": "总价",
+      "total": "27 积分",
+      "price_state": "quote",
+      "composition_plan": {
+        "subject": "gray over-ear headphones from the supplied reference",
+        "purpose": "商品详情页，纯白无缝背景 / PDP white seamless",
+        "subject_geometry": "over-ear headphones with oval earcups, headband and yokes",
+        "appearance": "gray reference material, pure white seamless background",
+        "panels": [
+          {
+            "id": "1",
+            "name": "正面全景",
+            "description": "front full headphones, earcups and headband symmetrically visible",
+            "geometry": "front full headphones, earcups and headband symmetrically visible",
+            "appearance": "",
+            "content": "both earcups and the padded headband"
+          },
+          {
+            "id": "2",
+            "name": "四分之三全景",
+            "description": "three-quarter full headphones showing earcup depth and curved headband",
+            "geometry": "three-quarter full headphones showing earcup depth and curved headband",
+            "appearance": "",
+            "content": "earcup depth, yokes, headband curve"
+          },
+          {
+            "id": "3",
+            "name": "90°侧面",
+            "description": "strict 90-degree side profile showing the earcup shell silhouette",
+            "geometry": "strict 90-degree side profile showing the earcup shell silhouette",
+            "appearance": "",
+            "content": "earcup shell and headband edge"
+          },
+          {
+            "id": "4",
+            "name": "耳罩内衬",
+            "description": "inside earcup cushion detail and lining texture",
+            "geometry": "inside earcup cushion detail and lining texture",
+            "appearance": "",
+            "content": "cushion and lining"
+          },
+          {
+            "id": "5",
+            "name": "外壳细节",
+            "description": "outer earcup shell and surface finish close-up",
+            "geometry": "outer earcup shell and surface finish close-up",
+            "appearance": "",
+            "content": "outer shell surface"
+          },
+          {
+            "id": "6",
+            "name": "后侧轮廓",
+            "description": "rear three-quarter headphones showing yoke and headband joins",
+            "geometry": "rear three-quarter headphones showing yoke and headband joins",
+            "appearance": "",
+            "content": "yoke and headband joins"
+          },
+          {
+            "id": "7",
+            "name": "顶部结构",
+            "description": "top-down view of headband arc and cup spacing",
+            "geometry": "top-down view of headband arc and cup spacing",
+            "appearance": "",
+            "content": "headband arc and cup spacing"
+          },
+          {
+            "id": "8",
+            "name": "连接处",
+            "description": "close-up of headband adjustment joint without inventing controls",
+            "geometry": "close-up of headband adjustment joint without inventing controls",
+            "appearance": "",
+            "content": "adjustment joint"
+          },
+          {
+            "id": "9",
+            "name": "低角度展示",
+            "description": "low product angle emphasizing earcup volume and headband curve",
+            "geometry": "low product angle emphasizing earcup volume and headband curve",
+            "appearance": "",
+            "content": "earcup volume and headband curve"
+          }
+        ]
+      },
+      "selected": [
+        "start"
+      ]
+    }
+  ]
+}

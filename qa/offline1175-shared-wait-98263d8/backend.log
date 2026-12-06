@@ -1,0 +1,16 @@
+11 tests collected
+...........                                                              [100%]
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_mcp.py::test_wait_only_reattaches_to_verified_live_reload[done]
+PASSED tests/test_mcp.py::test_wait_only_reattaches_to_verified_live_reload[unavailable-holder]
+PASSED tests/test_mcp.py::test_wait_only_reattaches_to_verified_live_reload[stop]
+PASSED tests/test_mcp.py::test_wait_only_reattaches_to_verified_live_reload[new-turn]
+PASSED tests/test_mcp.py::test_unmanaged_or_legacy_wait_keeps_its_original_envelope[unmanaged]
+PASSED tests/test_mcp.py::test_unmanaged_or_legacy_wait_keeps_its_original_envelope[legacy-page]
+PASSED tests/test_mcp.py::test_original_wait_stops_without_a_replacement[stop]
+PASSED tests/test_mcp.py::test_original_wait_stops_without_a_replacement[new-turn]
+PASSED tests/test_mcp.py::test_original_wait_receipt_checks_requested_holder[unknown-holder]
+PASSED tests/test_mcp.py::test_original_wait_receipt_checks_requested_holder[different-holder]
+PASSED tests/test_mcp.py::test_wait_reattaches_with_the_original_deadline
+11 passed, 13 deselected in 4.61s

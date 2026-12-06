@@ -1,0 +1,55 @@
+1 tests collected
+LLM 0 
+LLM 1 {"id": "universal-multi-angle-grid", "name": "多角度图像生成器", "description": "为商品或人物生成多角度展示图", "instructions": "You are a production multi-angle catalog photographer. Use the existing ask_user ca
+LLM 2 {"status": "answered", "selected": [], "other_text": "", "answers": {"ma_source": {"selected": ["single_front"]}, "ma_aspect": {"selected": ["1:1"]}}, "note": "user answered; do NOT write a 
+FIRST QUOTE 确认费用
+
+这次生成预计约 9 积分，达到了你设置的 5 积分确认线。确定开始吗？
+
+线稿预览 · 1152×2048 · 9:16 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）
+9 积分
+总价
+9 积分
+取消
+继续生成
+FIRST QUOTE VERIFIED
+LLM 3 {"ok": true, "start": true}
+LLM 4 {"ids": ["shape:cO_0KexAAazNNuC81hOrR"], "model": "openai/gpt-image-2.6-flare/edit", "width": 1152, "height": 2048, "note": "call wait_generation with these ids", "model_choice": {"model": "
+LLM 5 {"status": "done", "results": [{"id": "shape:cO_0KexAAazNNuC81hOrR", "status": "done", "placed": true, "generation_succeeded": true, "delivered": 1, "urls": ["/api/view?filename=ws_task1_0.p
+LLM 6 {"status": "answered", "selected": ["1", "2", "3"], "other_text": "", "answers": {"ma_compositions": {"selected": ["1", "2", "3"]}}, "note": "user answered; do NOT write a separate pre-gener
+FINAL QUOTE 确认费用
+
+这个任务共 3 步，预计约 27 积分，超过了你设置的 5 积分确认线。确定开始吗？
+
+generate_image · Auto · Nano Banana 2.1（给了 2 张参考图，需要多图参考和角色或产品一致）
+9 积分
+generate_image · Auto · Nano Banana 2.1（给了 2 张参考图，需要多图参考和角色或产品一致）
+9 积分
+generate_image · Auto · Nano Banana 2.1（给了 2 张参考图，需要多图参考和角色或产品一致）
+9 积分
+总价
+27 积分
+取消
+继续生成
+LLM 7 {"ok": true, "start": true}
+LLM 8 {"ids": ["shape:2-HbqFvDPnDB3aCpcNDJb"], "model": "google/nano-banana-2.1/edit", "width": 2048, "height": 2048, "note": "call wait_generation with these ids", "model_choice": {"model": "goog
+CHROMIUM OLD DOCUMENT RECEIVED WAIT {'id': 'c4ad45c2f1bc4d1194fc7f5082afb80b', 'sid': 'c86cfe91-b71d-4761-9d6b-6e7f050955ec', 'holders': ['shape:2-HbqFvDPnDB3aCpcNDJb']}
+CHROMIUM NEW DOCUMENT RECEIVED WAIT {'id': '455171b0025548e7b480e685bcb6b468', 'sid': '672ae2a8-d795-4b5f-9b23-7c0e52578c4a', 'holders': ['shape:2-HbqFvDPnDB3aCpcNDJb']}
+STALE BROWSER REPLY REJECTED {'status': 200, 'body': {'ok': False, 'reason': 'unknown or expired command'}, 'request': {'command_id': 'c4ad45c2f1bc4d1194fc7f5082afb80b', 'client_id': 'c86cfe91-b71d-4761-9d6b-6e7f050955ec', 'project': '0dd23dc1', 'action': 'wait_generation', 'ok': False, 'error': 'QA: late response from the old browser document'}}
+OLD BROWSER ORIGIN REJECTED FOR NEW WAIT {'status': 403, 'body': {'ok': False, 'reason': 'command page or turn changed'}, 'request': {'command_id': '455171b0025548e7b480e685bcb6b468', 'client_id': 'c86cfe91-b71d-4761-9d6b-6e7f050955ec', 'project': '0dd23dc1', 'action': 'wait_generation', 'ok': False, 'error': 'QA: late response from the old browser document'}}
+LLM 9 {"status": "done", "results": [{"id": "shape:2-HbqFvDPnDB3aCpcNDJb", "status": "done", "placed": true, "generation_succeeded": true, "delivered": 1, "urls": ["/api/view?filename=ws_task2_0.p
+LLM 10 {"ids": ["shape:n5kJZyfV0y6AcZwLMhxMw"], "model": "google/nano-banana-2.1/edit", "width": 2048, "height": 2048, "note": "call wait_generation with these ids", "model_choice": {"model": "goog
+LLM 11 {"status": "done", "results": [{"id": "shape:n5kJZyfV0y6AcZwLMhxMw", "status": "done", "placed": true, "generation_succeeded": true, "delivered": 1, "urls": ["/api/view?filename=ws_task3_0.p
+LLM 12 {"ids": ["shape:OHvW_2FTGFJO22MAs05gg"], "model": "google/nano-banana-2.1/edit", "width": 2048, "height": 2048, "note": "call wait_generation with these ids", "model_choice": {"model": "goog
+LLM 13 {"status": "done", "results": [{"id": "shape:OHvW_2FTGFJO22MAs05gg", "status": "done", "placed": true, "generation_succeeded": true, "delivered": 1, "urls": ["/api/view?filename=ws_task4_0.p
+.
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 1 deselected, 1 warning in 15.99s

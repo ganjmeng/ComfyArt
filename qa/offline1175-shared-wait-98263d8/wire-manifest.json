@@ -1,0 +1,214 @@
+{
+  "revision": "98263d8c7e90331a8406712ddd0739f5dd443c39",
+  "committed_dist_tree": "e3e0ae9dff7fa26af64abae8c65fb7a7408fe1ed",
+  "served_dist_index_sha256": "34f71830429522a1bb140240811adf84f942cc35100bf83e85ce0fea8b05cd50",
+  "source_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "old_document_wait": {
+    "id": "c4ad45c2f1bc4d1194fc7f5082afb80b",
+    "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec",
+    "holders": [
+      "shape:2-HbqFvDPnDB3aCpcNDJb"
+    ]
+  },
+  "replacement_document_wait": {
+    "id": "455171b0025548e7b480e685bcb6b468",
+    "sid": "672ae2a8-d795-4b5f-9b23-7c0e52578c4a",
+    "holders": [
+      "shape:2-HbqFvDPnDB3aCpcNDJb"
+    ]
+  },
+  "replacement_page_authorization": [
+    {
+      "status": 200,
+      "client_id": "672ae2a8-d795-4b5f-9b23-7c0e52578c4a",
+      "wait_claim": {
+        "command_id": "c4ad45c2f1bc4d1194fc7f5082afb80b",
+        "token": {
+          "present": true
+        }
+      },
+      "wait_reattach_capability": true
+    }
+  ],
+  "socket_lifecycle": [
+    {
+      "action": "open",
+      "sid": "ded008fa-2446-4e44-813b-9de529689ac4"
+    },
+    {
+      "action": "close",
+      "sid": "ded008fa-2446-4e44-813b-9de529689ac4"
+    },
+    {
+      "action": "open",
+      "sid": "3c5344f8-c281-43de-bd41-2ecb95ff99f8"
+    },
+    {
+      "action": "close",
+      "sid": "3c5344f8-c281-43de-bd41-2ecb95ff99f8"
+    },
+    {
+      "action": "open",
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec"
+    },
+    {
+      "action": "close",
+      "sid": "c86cfe91-b71d-4761-9d6b-6e7f050955ec"
+    },
+    {
+      "action": "open",
+      "sid": "672ae2a8-d795-4b5f-9b23-7c0e52578c4a"
+    }
+  ],
+  "old_holder_and_supplier_id": {
+    "holder": "shape:2-HbqFvDPnDB3aCpcNDJb",
+    "supplier_task": "ws:task2"
+  },
+  "replacement_holder_and_supplier_id": {
+    "holder": "shape:2-HbqFvDPnDB3aCpcNDJb",
+    "supplier_task": "ws:task2"
+  },
+  "old_reply": {
+    "status": 200,
+    "ok": false,
+    "reason": "unknown or expired command"
+  },
+  "old_sender_on_new_command": {
+    "status": 403,
+    "ok": false,
+    "reason": "command page or turn changed"
+  },
+  "original_start_approval_ids": [
+    "416f6c2c854848238e2a6e4fb74e6796",
+    "747685e488d2477dbbf86effb9dee6fd"
+  ],
+  "first_final_held_supplier_submit_count": 2,
+  "total_supplier_submit_count": 4,
+  "supplier_submissions": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "references": [
+        {
+          "filename": "skill-universal-multi-angle-grid-ma_subject_691.png",
+          "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+          "pixels": [
+            700,
+            700
+          ]
+        }
+      ]
+    },
+    {
+      "model": "google/nano-banana-2.1/edit",
+      "references": [
+        {
+          "filename": "skill-universal-multi-angle-grid-ma_subject_691.png",
+          "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+          "pixels": [
+            700,
+            700
+          ]
+        },
+        {
+          "filename": "ma-cell1-58d7983197124ba2.png",
+          "sha256": "58d7983197124ba2a65c5973b31f0dd4c70269d02dc66419c3047fa772c0e1c6",
+          "pixels": [
+            469,
+            822
+          ]
+        }
+      ]
+    },
+    {
+      "model": "google/nano-banana-2.1/edit",
+      "references": [
+        {
+          "filename": "skill-universal-multi-angle-grid-ma_subject_691.png",
+          "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+          "pixels": [
+            700,
+            700
+          ]
+        },
+        {
+          "filename": "ma-cell2-e890528daba227cc.png",
+          "sha256": "e890528daba227ccbdf400890baf175f47d2b83fbbd56028b2937d8adb1ad5b5",
+          "pixels": [
+            440,
+            822
+          ]
+        }
+      ]
+    },
+    {
+      "model": "google/nano-banana-2.1/edit",
+      "references": [
+        {
+          "filename": "skill-universal-multi-angle-grid-ma_subject_691.png",
+          "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+          "pixels": [
+            700,
+            700
+          ]
+        },
+        {
+          "filename": "ma-cell3-f625742d21beffb9.png",
+          "sha256": "f625742d21beffb93a4c6789da94b2e3eacd168cd54b5947316df817f6ab4781",
+          "pixels": [
+            457,
+            822
+          ]
+        }
+      ]
+    }
+  ],
+  "canvas": [
+    {
+      "shape": "shape:zacYjWYzFifYE7UDWlruM",
+      "asset": "asset:yq0WDptvaTwHYa3w8Hdoq",
+      "pixels": [
+        1440,
+        2560
+      ]
+    },
+    {
+      "shape": "shape:HjdDcOifz9EcoYYqO--vt",
+      "asset": "asset:7yonwQPxniRblKka_jYox",
+      "pixels": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "shape": "shape:MRr7Prw6KVgj5Jnaclc-A",
+      "asset": "asset:_vONUBmOMdlOdRGFzy_F8",
+      "pixels": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "shape": "shape:JOI1MKMo0ItXZoAvDzbGG",
+      "asset": "asset:xdpOMiRAq48T64yCWBEFy",
+      "pixels": [
+        2048,
+        2048
+      ]
+    }
+  ],
+  "ledger": {
+    "preview": {
+      "delivered": true
+    },
+    "final:1": {
+      "delivered": true
+    },
+    "final:2": {
+      "delivered": true
+    },
+    "final:3": {
+      "delivered": true
+    }
+  },
+  "actual_external_spend_usd": 0
+}
