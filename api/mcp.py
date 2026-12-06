@@ -6,8 +6,9 @@ from aiohttp import web
 
 from . import chat_store, paid_guard
 from ._common import routes
+from .mcp_commands import take_image_admission
 from .mcp_tools import TOOLS, bot_tools
-from .mcp_tools._context import BOT_CHAT_ID, GUARD_CHAT_ID, MCP_EXTERNAL, PROJECT
+from .mcp_tools._context import APPROVED_IMAGE_ADMISSION, BOT_CHAT_ID, GUARD_CHAT_ID, MCP_EXTERNAL, PROJECT
 import hmac
 import secrets
 
@@ -125,6 +126,18 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     arguments = params.get("arguments") or {}
     if not isinstance(arguments, dict):
         arguments = {}
+    reserved = {key for key in arguments if key.startswith("_approved_")}
+    protected_image = not external and name == "generate_image" and reserved == {"_approved_image"}
+    protected_wait = not external and name == "wait_generation" and reserved == {"_approved_receipt"}
+    if reserved and not (protected_image or protected_wait):
+        return {"content": [{"type": "text", "text": "[tool error] Invalid approval parameters."}], "isError": True}
+    admission = None
+    if protected_image:
+        arguments = dict(arguments)
+        admission = take_image_admission(BOT_CHAT_ID.get(), PROJECT.get(), arguments.pop("_approved_image"))
+        if admission is None:
+            from .mcp_tools.canvas import approved_image_refusal
+            return {"content": _payload_to_content(approved_image_refusal("approved_image_unsubmitted")), "isError": False}
     chat_id = paid_guard.resolve_guard_chat_id()
     if chat_id.startswith(paid_guard.NOTURN_PREFIX):
         paid_guard.ensure_noturn(chat_id)
@@ -137,7 +150,11 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     if refused:
         return {"content": [{"type": "text", "text": refused}], "isError": True}
     try:
-        payload = await _handler_inner(spec)(arguments)
+        token = APPROVED_IMAGE_ADMISSION.set(admission)
+        try:
+            payload = await _handler_inner(spec)(arguments)
+        finally:
+            APPROVED_IMAGE_ADMISSION.reset(token)
         if chat_id:
             paid_guard.after_call(chat_id, name, arguments, payload, True)
         content = _payload_to_content(payload)

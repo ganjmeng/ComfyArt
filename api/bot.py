@@ -1,3 +1,5 @@
+import time
+
 from aiohttp import web
 
 from ..bot import get_provider, list_providers
@@ -357,6 +359,9 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
     ask = bot_asks.PENDING.get(request.match_info["aid"])
     if ask is None or ask.chat_id != chat["id"]:
         return error("ask not found or already resolved", 409)
+    generated_choice = ask.spec.get("kind") == bot_asks.GENERATED_CHOICE_KIND
+    if generated_choice and ask.choose_generated_source is None:
+        return error("this choice is no longer active", 409)
     raw_answers = body.get("answers")
     answers = None
     if raw_answers is not None:
@@ -386,7 +391,18 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
     needs_persist = ask.abandoned or ask.future_done()
     msg_id = ask.message_id
     ask_id = ask.id
-    outcome = bot_asks.resolve_confirm_answer(ask, selected, other_text or None, answers)
+    if generated_choice:
+        if len(selected) != 1 or other_text or (answers is not None and answers != {"_": {"selected": selected}}):
+            return error("choose one of the offered images", 422)
+        now = time.time()
+        if bot_asks.confirm_expired(ask.spec, now):
+            outcome = "expired" if bot_asks.resolve_ask(ask.id, "expired") is not None else "lost"
+        elif not ask.choose_generated_source(chat, ask, selected[0], now):
+            return error("this choice is no longer active", 409)
+        else:
+            outcome = bot_asks.resolve_confirm_answer(ask, selected, now=now)
+    else:
+        outcome = bot_asks.resolve_confirm_answer(ask, selected, other_text or None, answers)
     if outcome == "lost":
         return error("ask not found or already resolved", 409)
     status = "expired" if outcome == "expired" else "answered"

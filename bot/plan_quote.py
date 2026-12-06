@@ -351,6 +351,7 @@ class Line:
     reason: str = ""
     credits: int = 0
     raw_key: tuple | None = None
+    routed_model: str = ""
 
 
 @dataclass
@@ -543,6 +544,7 @@ class _StepPrice:
     quoted_snapshot: Optional[dict] = None
     currency: str = ""
     quote_key: str = ""
+    routed_model: str = ""
 
 
 async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
@@ -617,7 +619,7 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
                       stage_width, stage_height, stage_ratio,
                       quoted_plan if isinstance(quoted_plan, dict) else None,
                       quoted_snapshot if isinstance(quoted_snapshot, dict) else None,
-                      currency, quote_key)
+                      currency, quote_key, str(routed[0]) if routed and routed[0] else "")
 
 
 def _forces_quote_card(prepared: list[dict], active_skill: Optional[str] = None) -> bool:
@@ -777,6 +779,7 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
             text=text, price="", amount=amount_n, approx=approx or unpriced,
             unpriced=unpriced, key=canon_key(step["tool"], step["arguments"], step["model"], plan=True, plan_position=position),
             units=units, source=source, reason=reason, credits=0, raw_key=step.get("_raw_key"),
+            routed_model=priced.routed_model,
         ))
     total = round(sum(ln.amount for ln in lines), 4)
     # #904: only a billable line with an unknown price (#968 source=unpriced) forces the card.

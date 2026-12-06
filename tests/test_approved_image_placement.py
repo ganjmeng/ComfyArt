@@ -1,0 +1,233 @@
+"""Join approved submissions and placements over the actual private command relay."""
+
+import asyncio
+import hashlib
+import json
+import os
+from pathlib import Path
+from urllib.parse import urlencode
+
+import pytest
+from server import PromptServer
+
+from conftest import SENT
+from ComfyArt.api import bot_turns, chat_store, mcp, mcp_commands, paid_guard, wavespeed
+from ComfyArt.api._common import view_path
+from ComfyArt.api.mcp_tools._context import APPROVED_IMAGE_ADMISSION
+from ComfyArt.bot.providers import TurnHandle
+from test_mcp import _open, _rpc
+from test_wavespeed import EDIT, T2I, ws  # noqa: F401
+
+
+@pytest.mark.parametrize("lifecycle", ["current", "stopped", "replaced", "multiple-outputs"])
+async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_client, ws, monkeypatch, lifecycle):
+    project, holder = "p", "shape:fixture-job"
+    chat = chat_store.create_chat(user="default", project=project, provider="local-llm")["id"]
+    turn = bot_turns._TurnState(TurnHandle(), chat, "message-fixture")
+    monkeypatch.setitem(bot_turns.ACTIVE_TURNS, chat, turn)
+    monkeypatch.setattr(mcp, "mcp_enabled", lambda: True)
+    paid_guard.begin_turn(chat, text="Draw one square", provider_text="", lang="en")
+    ws["prices"][T2I] = 0.04
+    await _open(bot_client, project, "tab-owner")
+    monkeypatch.setitem(PromptServer.instance.sockets, "tab-other-owner", object())
+    registration = await bot_client.post("/comfyart/mcp_page", json={"client_id": "tab-other-owner", "project": project},
+                                         headers={"Comfy-User": "alice"})
+    assert registration.status == 200
+
+    async def call_tool(name, arguments, *, private=True):
+        response = await bot_client.post(f"/comfyart/mcp?bot_chat={chat}", json=_rpc("tools/call", {
+            "name": name, "arguments": arguments,
+        }), headers={mcp.INTERNAL_HEADER: mcp.INTERNAL_TOKEN} if private else {})
+        assert response.status == 200
+        envelope = (await response.json())["result"]
+        assert envelope["isError"] is False, envelope
+        return json.loads(envelope["content"][0]["text"])
+
+    async def start_command(name, coroutine):
+        call = asyncio.create_task(coroutine)
+        for _ in range(100):
+            commands = [msg for event, msg in SENT if event == mcp_commands.COMMAND_EVENT]
+            if commands:
+                SENT.clear()
+                [command] = commands
+                assert command["action"] == name
+                return call, command
+            if call.done():
+                call.result()
+                pytest.fail("the tool finished without sending a command")
+            await asyncio.sleep(0.01)
+        call.cancel()
+        await asyncio.gather(call, return_exceptions=True)
+        pytest.fail("the tool did not send a browser command")
+
+    async def start_tool(name, arguments, *, private=True):
+        return await start_command(name, call_tool(name, arguments, private=private))
+
+    async def reply(command, result, *, user="default", status=200):
+        response = await bot_client.post("/comfyart/mcp_command_result", json={
+            "command_id": command["id"], "ok": True, "result": result,
+            "client_id": command["_sid"], "project": project, "action": command["action"],
+        }, headers={"Comfy-User": user})
+        assert response.status == status and (await response.json())["ok"] is (status == 200)
+
+    async def start_wait(*, protected=True):
+        args = {"ids": [holder], "timeout_s": 1}
+        if protected:
+            args["_approved_receipt"] = True
+        return await start_tool("wait_generation", args, private=protected)
+
+    def receipt():
+        return mcp_commands.placed_image_receipt(chat, project, holder, user="default")
+
+    calls = []
+    try:
+        ticket = mcp_commands.issue_image_admission(chat, project, T2I, 0.04, active=lambda: True)
+        generation, command = await start_tool("generate_image", {
+            "prompt": "Square", "ratio": "1:1", "model": T2I,
+            "_approved_image": ticket,
+        })
+        calls.append(generation)
+        assert command["_sid"] == "tab-owner"
+        request = {
+            "image_command_id": command["id"], "image_holder_id": holder, "inputs": {
+                "feature": "text_to_image", "model": T2I, "prompt": "Square", "ratio": "1:1",
+            },
+        }
+        denied = await bot_client.post("/comfyart/wavespeed/run", json=request, headers={"Comfy-User": "alice"})
+        assert denied.status == 409 and not ws["submits"]
+        response = await bot_client.post("/comfyart/wavespeed/run", json=request)
+        assert response.status == 200
+        task_id = (await response.json())["prompt_id"]
+        accepted = {"ids": [holder], "task_id": task_id, "submitted": True}
+        await reply(command, accepted, user="alice", status=403)
+        assert not generation.done()
+        await reply(command, accepted)
+        generated = await generation
+        assert generated["ids"] == [holder] and "task_id" not in generated
+        accepted_receipt = mcp_commands.accepted_image_receipt(chat, project, holder, user="default")
+        assert accepted_receipt.task_id == task_id and accepted_receipt.placement is None
+        assert mcp_commands.take_image_admission(chat, project, ticket) is None
+        assert receipt() is None
+
+        if lifecycle == "multiple-outputs":
+            url = os.environ["WAVESPEED_BASE_URL"] + "/cdn/out.png"
+            ws["outputs"] = [url, url]
+        history = await bot_client.get(f"/comfyart/wavespeed/history/{task_id[3:]}")
+        refs = (await history.json())[task_id]["outputs"]["ws"]["images"]
+        assert len(refs) == (2 if lifecycle == "multiple-outputs" else 1)
+        ref = refs[0]
+        src = "/api/view?" + urlencode({field: ref[field] for field in ("filename", "subfolder", "type")})
+        placed = {"shape_id": "shape:placed", "asset_id": "asset:placed", "kind": "image", "src": src}
+        result = {"id": holder, "status": "done", "placed": True, "generation_succeeded": True, "delivered": 1,
+                  "shapes": [placed["shape_id"]], "urls": [src], "placed_output": placed, "placed_task_id": task_id}
+
+        async def wait_and_report(row, *, protected=True):
+            waiting, ready = await start_wait(protected=protected)
+            calls.append(waiting)
+            await reply(ready, {"status": "done", "results": [row]})
+            outcome = await waiting
+            assert outcome["results"][0]["placed_output"] == row["placed_output"]
+            assert "placed_task_id" not in outcome["results"][0]
+
+        if lifecycle == "current":
+            public = {key: value for key, value in result.items() if key != "placed_task_id"}
+            await wait_and_report(public, protected=False)
+            await wait_and_report({**result, "placed_task_id": "ws:unrelated-task"})
+            await wait_and_report({**result, "delivered": 2})
+            other_src = src.replace(ref["filename"], "another-image.png")
+            await wait_and_report({**result, "urls": [other_src], "placed_output": {**placed, "src": other_src}})
+            await _open(bot_client, project, "other-tab-in-project")
+            await wait_and_report(result)
+            assert receipt() is None
+            await _open(bot_client, project, "tab-owner")
+
+        waiting, ready = await start_wait()
+        calls.append(waiting)
+        assert ready["_sid"] == "tab-owner"
+        await reply(ready, {"status": "done", "results": [result]}, user="alice", status=403)
+        assert not waiting.done()
+        if lifecycle == "stopped":
+            turn.handle.stop_requested = True
+        elif lifecycle == "replaced":
+            bot_turns.ACTIVE_TURNS[chat] = bot_turns._TurnState(TurnHandle(), chat, "new-message")
+        await reply(ready, {"status": "done", "results": [result]})
+        public = (await waiting)["results"][0]
+        assert public["placed_output"] == placed and "placed_task_id" not in public
+        if lifecycle == "current":
+            verified = receipt()
+            assert verified.task_id == task_id and verified.placement == mcp_commands.ImagePlacement(
+                placed["shape_id"], placed["asset_id"], src, hashlib.sha256(b"PNGDATA").hexdigest())
+            alias = {**placed, "shape_id": "shape:later-copy", "asset_id": "asset:later-copy"}
+            await wait_and_report({**result, "shapes": [alias["shape_id"]], "placed_output": alias})
+            assert receipt() == verified
+            assert mcp_commands.placed_image_receipt(chat, "other-project", holder, user="default") is None
+            assert mcp_commands.placed_image_receipt(chat, project, holder, user="alice") is None
+        else:
+            assert receipt() is None and turn.approved_image_receipts[(project, holder)].placement is None
+        assert len(ws["submits"]) == 1
+        if lifecycle != "current":
+            return
+
+        verification, verification_command = await start_command(
+            "verify_approved_image_source", mcp_commands.verify_image_placement(
+                chat, project, verified.placement, user="default", active=lambda: True))
+        calls.append(verification)
+        assert verification_command["args"] == {key: placed[key] for key in ("shape_id", "asset_id", "src")}
+        await reply(verification_command, {"current": True})
+        assert await verification
+
+        upload_bodies = {}
+        upload_original = wavespeed._upload
+
+        async def capture_upload(session, path, data=None, name=None):
+            url = await upload_original(session, path, data=data, name=name)
+            upload_bodies[url] = data
+            return url
+
+        monkeypatch.setattr(wavespeed, "_upload", capture_upload)
+
+        async def edit_with_approved_source():
+            edit_ticket = mcp_commands.issue_image_admission(
+                chat, project, EDIT, 0.04, active=lambda: True, placement=verified.placement)
+            admission = mcp_commands.take_image_admission(chat, project, edit_ticket)
+            token = APPROVED_IMAGE_ADMISSION.set(admission)
+            try:
+                return await mcp_commands.submit_command("generate_image", {"approved_model": EDIT}, project, chat=chat)
+            finally:
+                APPROVED_IMAGE_ADMISSION.reset(token)
+
+        async def edit():
+            editing, command = await start_command("generate_image", edit_with_approved_source())
+            calls.append(editing)
+            response = await bot_client.post("/comfyart/wavespeed/run", json={
+                "image_command_id": command["id"], "image_holder_id": "shape:edit-holder", "inputs": {
+                    "feature": "image_edit", "model": EDIT, "prompt": "Blue square", "images": [src],
+                },
+            })
+            return editing, command, response
+
+        ws["prices"][EDIT] = 0.04
+        editing, edit_command, edited = await edit()
+        assert edited.status == 200, await edited.json()
+        edited_task = (await edited.json())["prompt_id"]
+        await reply(edit_command, {"ids": ["shape:edit-holder"], "task_id": edited_task, "submitted": True})
+        assert (await editing)["submitted"]
+        [uploaded] = ws["submits"][-1][1]["images"]
+        assert upload_bodies[uploaded] == b"PNGDATA"
+
+        path = Path(view_path(src))
+        path.write_bytes(b"Different image bytes")
+        assert not await mcp_commands.verify_image_placement(
+            chat, project, verified.placement, user="default", active=lambda: True)
+        editing, edit_command, refused = await edit()
+        assert refused.status == 409 and (await refused.json())["error"]["kind"] == "approved_source_changed"
+        await reply(edit_command, {})
+        refusal = await editing
+        assert refusal["kind"] == "approved_source_changed" and refusal["submitted"] is False
+        assert len(ws["submits"]) == 2 and ws["uploads"] == len(upload_bodies) == 1
+    finally:
+        for call in calls:
+            if not call.done():
+                call.cancel()
+        await asyncio.gather(*calls, return_exceptions=True)
+        paid_guard.end_turn(chat)

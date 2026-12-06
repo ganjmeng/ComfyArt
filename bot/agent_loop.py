@@ -297,6 +297,7 @@ class RunContext:
     # Keys and remaining units for each paid image line on that approval.
     confirmed_image_rows: list[dict] | None = None
     confirmed_plan_scope: dict | None = None
+    generated_choice: dict | None = None
     # Confirmed-quote id -> generate_image units already dispatched. A new quote id
     # starts at 0. A failed submit still counts; skip and refuse never reach this.
     # #1144: every skill, not only a COUNT_TABLE skill. #1136 (unmerged) reads the
@@ -331,6 +332,7 @@ class RunContext:
                 "confirmed_image_quote": self.confirmed_image_quote,
                 "confirmed_image_rows": self.confirmed_image_rows,
                 "confirmed_plan_scope": self.confirmed_plan_scope,
+                "generated_choice": self.generated_choice,
                 "hard_quantity_limit": self.hard_quantity_limit}
 
     def load_persisted_counters(self, state: Optional[dict]) -> None:
@@ -381,12 +383,19 @@ class RunContext:
             self.confirmed_image_rows = [dict(row) for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
         scope = st.get("confirmed_plan_scope")
         self.confirmed_plan_scope = scope if isinstance(scope, dict) else None
+        from .generated_choice import restore
+        self.generated_choice = restore(st.get("generated_choice"))
         quantity = st.get("hard_quantity_limit")
         if type(quantity) is int and quantity >= 0:
             self.hard_quantity_limit = quantity
         else:
             from ..api.paid_guard import hard_quantity_limit
             self.hard_quantity_limit = hard_quantity_limit(self.goal)
+
+    def owns_lease(self) -> bool:
+        return bool(self.store and self.chat_id and self.store.owns_lease(
+            self.run_id, self.lease_owner, owner_id=self.owner_id, workspace_id=self.workspace_id,
+            chat_id=self.chat_id, project_id=self.project_id))
 
     def checkpoint(self, messages: Optional[list] = None, *, status: str = "running", detail: str = "",
                    stop: Optional[Stop] = None) -> None:
@@ -929,9 +938,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                              project_id=ctx.project_id,
                              state=ctx.state(messages))
             store.acquire_lease(run_id, lease_owner, policy["lease_s"])
+    ctx.chat_id = turn.chat_id
     if ctx.hard_quantity_limit:
         from ..api.paid_guard import TURNS
-        ctx.chat_id = turn.chat_id
         ctx.live_paid_guard = TURNS.get(turn.chat_id)
     ctx.messages = messages
     ctx.current_skill = (ctx.current_skill or current_skill_from_messages(messages)

@@ -1,16 +1,88 @@
 import asyncio
+import math
 import uuid
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from urllib.parse import parse_qsl, urlsplit
 
 from aiohttp import web
 from server import PromptServer
 
-from ._common import json_body, routes
+from ._common import json_body, request_user, routes
 
 COMMAND_EVENT = "comfyart-mcp-command"
 DEFAULT_TIMEOUT_S = 20.0
 
 _pending: dict[str, asyncio.Future] = {}
 _pages: dict[str, str] = {}
+_page_users: dict[str, str] = {}
+
+
+@dataclass(frozen=True)
+class ImagePlacement:
+    shape_id: str
+    asset_id: str
+    src: str
+    digest: str
+
+
+@dataclass(frozen=True)
+class ImageAdmission:
+    model: str
+    max_usd: float
+    active: Callable[[], bool]
+    placement: ImagePlacement | None = None
+
+
+@dataclass(frozen=True)
+class ApprovedImageReceipt:
+    client: str
+    task_id: str
+    placement: ImagePlacement | None = None
+
+
+ImageReceipts = dict[tuple[str, str], ApprovedImageReceipt]  # (project, holder)
+
+
+@dataclass
+class ImageSubmission:
+    client: str
+    project: str
+    model: str
+    max_usd: float
+    future: asyncio.Future
+    stopped: Callable[[], bool] | None = None
+    phase: str = "ready"
+    refusal: str = ""
+    holder: str = ""
+    task_id: str = ""
+    chat: str = ""
+    receipts: ImageReceipts | None = None
+    user: str | None = None
+    placement: ImagePlacement | None = None
+
+    def active(self) -> bool:
+        return (not self.future.done() and _open_pages().get(self.client) == self.project
+                and (self.user is None or _page_users.get(self.client) == self.user)
+                and (self.stopped is None or not self.stopped()))
+
+
+_image_submissions: dict[str, ImageSubmission] = {}
+
+
+@dataclass(frozen=True)
+class _ReceiptOrigin:
+    client: str
+    project: str
+    action: str
+    holders: tuple[str, ...] | None = None
+    chat: str = ""
+    receipts: ImageReceipts | None = None
+    user: str | None = None
+    active: Callable[[], bool] | None = None
+
+
+_receipt_origins: dict[str, _ReceiptOrigin] = {}
 
 
 class BrowserReplyUncertain(ValueError):
@@ -21,11 +93,14 @@ def _open_pages() -> dict[str, str]:
     live = PromptServer.instance.sockets
     for client in [c for c in _pages if c not in live]:
         del _pages[client]
+        _page_users.pop(client, None)
     return _pages
 
 
-def _target(project: str) -> tuple[str, str]:
+def _target(project: str, user: str | None = None) -> tuple[str, str]:
     pages = _open_pages()
+    if user is not None:
+        pages = {client: page for client, page in pages.items() if _page_users.get(client) == user}
     if project:
         clients = [c for c, p in pages.items() if p == project]
         if not clients:
@@ -36,7 +111,7 @@ def _target(project: str) -> tuple[str, str]:
         raise ValueError("no ComfyArt project is open in a browser tab — open one and retry")
     if len(projects) > 1:
         raise ValueError(f"several ComfyArt projects are open ({', '.join(projects)}); connect with ?project=<id> to pick one")
-    return _target(projects[0])
+    return _target(projects[0], user)
 
 
 def require_project_tab(project: str) -> str:
@@ -47,6 +122,191 @@ def require_project_tab(project: str) -> str:
     """
     _client, resolved = _target(project)
     return resolved
+
+
+def _live_image_receipts(chat: str) -> ImageReceipts | None:
+    from .bot_turns import ACTIVE_TURNS
+
+    turn = ACTIVE_TURNS.get(chat)
+    receipts = getattr(turn, "approved_image_receipts", None)
+    return receipts if receipts is not None and not turn.handle.stop_requested else None
+
+
+def _image_receipt_user(chat: str, project: str) -> str | None:
+    from .chat_store import get_chat
+
+    entry = get_chat(chat)
+    return entry["user"] if entry is not None and entry["project"] == project else None
+
+
+def issue_image_admission(chat_id: str, project_id: str, model: str, max_usd: float, *,
+                          active: Callable[[], bool], placement: ImagePlacement | None = None) -> str:
+    """Issue a single-use Local relay ticket after the run has reserved the approved row."""
+    from .bot_turns import ACTIVE_TURNS
+
+    turn = ACTIVE_TURNS.get(chat_id)
+    if (_live_image_receipts(chat_id) is None or _image_receipt_user(chat_id, project_id) is None
+            or not active() or not isinstance(model, str) or not model
+            or type(max_usd) not in (float, int) or not math.isfinite(max_usd) or max_usd < 0):
+        raise ValueError("The approved image row is no longer available.")
+
+    def same_turn() -> bool:
+        return ACTIVE_TURNS.get(chat_id) is turn and not turn.handle.stop_requested and active()
+
+    ticket = uuid.uuid4().hex
+    turn.approved_image_admissions[ticket] = (project_id, ImageAdmission(model, max_usd, same_turn, placement))
+    return ticket
+
+
+def discard_image_admission(chat_id: str, ticket: str) -> None:
+    from .bot_turns import ACTIVE_TURNS
+
+    turn = ACTIVE_TURNS.get(chat_id)
+    if turn is not None:
+        turn.approved_image_admissions.pop(ticket, None)
+
+
+def take_image_admission(chat_id: str, project_id: str, ticket: object) -> ImageAdmission | None:
+    from .bot_turns import ACTIVE_TURNS
+
+    turn = ACTIVE_TURNS.get(chat_id)
+    if turn is None or not isinstance(ticket, str):
+        return None
+    entry = turn.approved_image_admissions.get(ticket)
+    if entry is None or entry[0] != project_id:
+        return None
+    turn.approved_image_admissions.pop(ticket)
+    return entry[1] if entry[1].active() else None
+
+
+def accepted_image_receipt(chat: str, project: str, holder: str, *, user: str) -> ApprovedImageReceipt | None:
+    """Look up a verified submission in the active turn, without reading the tool transcript."""
+    receipts = _live_image_receipts(chat)
+    if receipts is None or _image_receipt_user(chat, project) != user:
+        return None
+    return receipts.get((project, holder))
+
+
+def placed_image_receipt(chat: str, project: str, holder: str, *, user: str) -> ApprovedImageReceipt | None:
+    receipt = accepted_image_receipt(chat, project, holder, user=user)
+    return receipt if receipt is not None and receipt.placement is not None else None
+
+
+async def verify_image_placement(chat_id: str, project_id: str, placement: ImagePlacement, *,
+                                 user: str, active: Callable[[], bool]) -> bool:
+    from .wavespeed import image_source_matches_digest
+
+    receipts = _live_image_receipts(chat_id)
+
+    def same_turn() -> bool:
+        return receipts is not None and _live_image_receipts(chat_id) is receipts and active()
+
+    if not same_turn() or _image_receipt_user(chat_id, project_id) != user:
+        return False
+    if not await image_source_matches_digest(placement):
+        return False
+    try:
+        result = await submit_command("verify_approved_image_source", {
+            "shape_id": placement.shape_id, "asset_id": placement.asset_id, "src": placement.src,
+        }, project_id, chat=chat_id, active=same_turn)
+    except ValueError:
+        return False
+    return same_turn() and result.get("current") is True
+
+
+def _source_matches(src: str, ref: dict) -> bool:
+    try:
+        url = urlsplit(src)
+        fields = parse_qsl(url.query, keep_blank_values=True, strict_parsing=True)
+    except ValueError:
+        return False
+    return (not url.scheme and not url.netloc and not url.fragment and url.path == "/api/view"
+            and len(fields) == len(ref) and dict(fields) == ref)
+
+
+def _record_placements(origin: _ReceiptOrigin, rows: list[dict]) -> None:
+    from .wavespeed import completed_image_ref
+
+    receipts = origin.receipts if origin.receipts is _live_image_receipts(origin.chat) else None
+    for row in rows:
+        task_id = row.pop("placed_task_id", None)
+        if receipts is None:
+            continue
+        key = (origin.project, row["id"])
+        accepted = receipts.get(key)
+        placed = row.get("placed_output")
+        if (accepted is None or accepted.client != origin.client or accepted.task_id != task_id
+                or accepted.placement is not None or row.get("status") != "done"
+                or row.get("placed") is not True or row.get("generation_succeeded") is not True
+                or type(row.get("delivered")) is not int or row["delivered"] != 1
+                or not isinstance(placed, dict) or placed.get("kind") != "image"):
+            continue
+        shape, asset, src = (placed.get(key) for key in ("shape_id", "asset_id", "src"))
+        if (not isinstance(shape, str) or not shape.startswith("shape:") or shape == row["id"]
+                or not isinstance(asset, str) or not asset.startswith("asset:") or not isinstance(src, str)
+                or row.get("shapes") != [shape] or row.get("urls") != [src]):
+            continue
+        source = completed_image_ref(accepted.task_id)
+        if source is not None and _source_matches(src, source[0]):
+            receipts[key] = replace(accepted, placement=ImagePlacement(shape, asset, src, source[1]))
+
+
+def claim_image_submission(command_id: object, holder: object, *, user: str | None = None) -> ImageSubmission | None:
+    """Claim a pending browser command once, before any await or supplier request."""
+    approval = _image_submissions.get(command_id) if isinstance(command_id, str) else None
+    if (approval is None or approval.phase != "ready" or approval.future.done()
+            or (approval.user is not None and approval.user != user)
+            or not isinstance(holder, str) or len(holder) <= len("shape:") or not holder.startswith("shape:")):
+        return None
+    approval.holder = holder
+    if approval.active():
+        approval.phase = "checking"
+    else:
+        approval.phase = "refused"
+        approval.refusal = "approved_image_cancelled"
+    return approval
+
+
+def handoff_image_submission(approval: ImageSubmission) -> bool:
+    """The last synchronous check before handing off the billable POST."""
+    if approval.phase != "checking" or not approval.active():
+        return False
+    approval.phase = "submitting"
+    return True
+
+
+def _settle_image_receipt(approval: ImageSubmission, body: dict) -> bool:
+    from .mcp_tools.canvas import approved_image_refusal
+
+    if approval.phase in ("checking", "submitting"):
+        return False
+    result = body.get("result")
+    if approval.refusal:
+        approval.future.set_result(approved_image_refusal(approval.refusal))
+    elif approval.phase == "ready":
+        # Closing an unused command prevents a later claim, so this request did not submit.
+        kind = result.get("kind") if isinstance(result, dict) else None
+        if kind not in ("approved_model_changed", "approved_source_changed"):
+            kind = "approved_image_unsubmitted"
+        approval.future.set_result(approved_image_refusal(kind))
+    elif body.get("ok") and isinstance(result, dict):
+        ids = result.get("ids")
+        if (approval.phase == "accepted" and ids == [approval.holder] and result.get("task_id") == approval.task_id
+                and result.get("submitted") is not False and result.get("charged") is not False
+                and not result.get("error") and not result.get("cancelled")):
+            receipts = approval.receipts
+            if (receipts is not None and receipts is _live_image_receipts(approval.chat) and approval.active()
+                    and all(receipt.task_id != approval.task_id for receipt in receipts.values())):
+                key = (approval.project, approval.holder)
+                receipts.setdefault(key, ApprovedImageReceipt(approval.client, approval.task_id))
+            dimensions = {key: result[key] for key in ("width", "height") if type(result.get(key)) is int}
+            approval.future.set_result({"ids": ids, "model": approval.model, "submitted": True,
+                                        "note": "call wait_generation with these ids", **dimensions})
+        else:
+            approval.future.set_exception(BrowserReplyUncertain("The browser receipt did not match the image submission."))
+    else:
+        approval.future.set_exception(BrowserReplyUncertain("The browser did not confirm the image receipt."))
+    return True
 
 
 def mandatory_browser_stop(text: str) -> str:
@@ -65,16 +325,47 @@ def mandatory_browser_stop(text: str) -> str:
 
 
 async def submit_command(action: str, payload: dict, project: str,
-                         timeout: float = DEFAULT_TIMEOUT_S, chat: str = "") -> dict:
-    client, project = _target(project)
+                         timeout: float = DEFAULT_TIMEOUT_S, chat: str = "", *,
+                         active: Callable[[], bool] | None = None) -> dict:
+    from .mcp_tools._context import APPROVED_IMAGE_ADMISSION, BOT_CHAT_ID
+
+    holders = None
+    receipt_chat = ""
+    if action == "wait_generation" and payload.get("_approved_receipt") is True:
+        ids = payload.get("ids")
+        if not isinstance(ids, list) or not all(isinstance(holder, str) for holder in ids):
+            raise ValueError("Approved wait requires a list of holder IDs.")
+        holders = tuple(ids)
+        receipt_chat = BOT_CHAT_ID.get()
+    admission = APPROVED_IMAGE_ADMISSION.get() if action == "generate_image" else None
+    if admission is not None or action == "verify_approved_image_source":
+        receipt_chat = chat
+    receipts = _live_image_receipts(receipt_chat) if receipt_chat else None
+    user = _image_receipt_user(receipt_chat, project) if receipts is not None else None
+    if user is None:
+        receipts = None
+    if (admission is not None or active is not None) and (receipts is None or (active is not None and not active())):
+        raise ValueError("The approved image command is no longer available.")
+    client, project = _target(project, user)
     command_id = uuid.uuid4().hex
     future: asyncio.Future = asyncio.get_running_loop().create_future()
+    approval = None
+    if admission is not None:
+        approval = ImageSubmission(client, project, admission.model, admission.max_usd, future,
+                                   lambda: not admission.active(), chat=receipt_chat, receipts=receipts, user=user,
+                                   placement=admission.placement)
+        _image_submissions[command_id] = approval
     _pending[command_id] = future
+    if approval is not None or holders is not None or active is not None:
+        _receipt_origins[command_id] = _ReceiptOrigin(client, project, action, holders, receipt_chat, receipts, user, active)
     try:
         PromptServer.instance.send_sync(COMMAND_EVENT, {"id": command_id, "action": action, "project": project, "chat": chat, "args": payload}, client)
         try:
             return await asyncio.wait_for(future, timeout)
         except asyncio.TimeoutError as exc:
+            if approval is not None and (approval.refusal or approval.phase in ("ready", "checking")):
+                from .mcp_tools.canvas import approved_image_refusal
+                return approved_image_refusal(approval.refusal or "approved_image_cancelled")
             if client not in _open_pages():
                 raise BrowserReplyUncertain(f"the ComfyArt tab of project {project} closed before {action!r} finished") from exc
             raise BrowserReplyUncertain(
@@ -82,6 +373,8 @@ async def submit_command(action: str, payload: dict, project: str,
                 "check get_canvas before retrying") from exc
     finally:
         _pending.pop(command_id, None)
+        _image_submissions.pop(command_id, None)
+        _receipt_origins.pop(command_id, None)
 
 
 @routes.post("/comfyart/mcp_page")
@@ -90,19 +383,43 @@ async def register_page(request: web.Request) -> web.Response:
     client, project = str(body.get("client_id") or ""), str(body.get("project") or "")
     if not client or not project:
         return web.json_response({"error": "client_id and project are required"}, status=400)
+    user = request_user(request)
     _pages.pop(client, None)
     _pages[client] = project
+    _page_users[client] = user
     return web.json_response({"ok": True})
 
 
 @routes.post("/comfyart/mcp_command_result")
 async def post_command_result(request: web.Request) -> web.Response:
     body = await json_body(request)
-    future = _pending.get(str(body.get("command_id") or ""))
+    command_id = str(body.get("command_id") or "")
+    future = _pending.get(command_id)
     if future is None or future.done():
         return web.json_response({"ok": False, "reason": "unknown or expired command"})
-    if body.get("ok"):
-        result = body.get("result")
+    origin = _receipt_origins.get(command_id)
+    if origin and ((body.get("client_id"), body.get("project"), body.get("action"))
+                   != (origin.client, origin.project, origin.action)
+                   or _open_pages().get(origin.client) != origin.project):
+        return web.json_response({"ok": False, "reason": "command page changed"}, status=403)
+    if origin and origin.user is not None and (request_user(request) != origin.user
+                                               or _page_users.get(origin.client) != origin.user):
+        return web.json_response({"ok": False, "reason": "command owner changed"}, status=403)
+    if origin and origin.active is not None and not origin.active():
+        future.set_result({"current": False})
+        return web.json_response({"ok": False, "reason": "command owner changed"}, status=409)
+    approval = _image_submissions.get(command_id)
+    result = body.get("result")
+    if approval is not None:
+        if not _settle_image_receipt(approval, body):
+            return web.json_response({"ok": False, "reason": "image submission in progress"}, status=409)
+    elif body.get("ok"):
+        if origin and origin.holders is not None:
+            rows = result.get("results") if isinstance(result, dict) else None
+            if (not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows)
+                    or tuple(row.get("id") for row in rows) != origin.holders):
+                return web.json_response({"ok": False, "reason": "command holders changed"}, status=403)
+            _record_placements(origin, rows)
         future.set_result(result if isinstance(result, dict) else {"result": result})
     else:
         future.set_exception(ValueError(str(body.get("error") or "command failed in the ComfyArt page")))

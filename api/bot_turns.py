@@ -16,6 +16,7 @@ from ..bot._cli_common import resolve_comfy_mcp_argv
 from ..bot.agent_host import COMFY_MCP_ALLOWED_TOOLS
 from ..bot.run_budget import LOCAL_OWNER_ID, LOCAL_WORKSPACE_ID
 from . import bot_asks, chat_store, paid_guard
+from .mcp_commands import ImageAdmission, ImageReceipts
 from .settings import SETTINGS_SPEC, get_setting
 
 _log = logging.getLogger(__name__)
@@ -38,6 +39,8 @@ class _TurnState:
         self.lang = ""  # #949: ask-card / reply language for the first visible sentence
         self._first_buf = ""
         self._first_flushed = False
+        self.approved_image_receipts: ImageReceipts = {}
+        self.approved_image_admissions: dict[str, tuple[str, ImageAdmission]] = {}
 
 
 ACTIVE_TURNS: dict[str, _TurnState] = {}

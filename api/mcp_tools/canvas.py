@@ -6,7 +6,7 @@ from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, re
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
-from ._context import BOT_CHAT_ID, PROJECT
+from ._context import APPROVED_IMAGE_ADMISSION, BOT_CHAT_ID, PROJECT
 from .bot_tools import maybe_ask_run_approval
 
 log = logging.getLogger("comfyart")
@@ -85,7 +85,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if product_packaging.applies(args):
                 args = product_packaging.lock_request(args)
         fallback_for = str(args.pop("fallback_for", "") or "")
-        if approval:
+        if approval and (action != "generate_image" or APPROVED_IMAGE_ADMISSION.get() is None):
             label = str(args.get("prompt") or args.get("to") or "")[:80]
             blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
             if blocked is not None:
@@ -117,6 +117,22 @@ def _ratio_unverified(choice: dict) -> dict:
     return {**choice, "reason": {**reason, "zh": zh, "en": en}}
 
 
+_APPROVED_IMAGE_REFUSALS = {
+    "approved_model_changed": ("model_changed", "已确认的图片模型已变更或不可用，请重新报价。", "The approved image model changed or is unavailable. Request a new quote."),
+    "approved_price_changed": ("price_changed", "已确认的图片价格已变更或不可用，请重新报价。", "The approved image price changed or is unavailable. Request a new quote."),
+    "approved_source_changed": ("source_changed", "选中的方向图已变更或不可用。", "The selected source image changed or is unavailable."),
+    "approved_image_unsubmitted": ("failed", "未能启动这次图片生成。", "This image request could not start."),
+    "approved_image_cancelled": ("cancelled", "已停止本次图片生成。", "This image request stopped."),
+}
+
+
+def approved_image_refusal(kind: str, lang: str = "en") -> dict:
+    status, zh, en = _APPROVED_IMAGE_REFUSALS[kind]
+    return {"status": status, "kind": kind, "submitted": False, "generation_succeeded": False, "charged": False,
+            **({"cancelled": True} if status == "cancelled" else {}),
+            "error": f"{zh}未提交，未扣费。" if lang == "zh" else f"{en} Nothing was submitted or charged."}
+
+
 def _unregistered_copy() -> str:
     """#712: the same zh/en copy as src/locales wsErr.unregisteredModel (the UI shows it for kind=unregisteredModel)."""
     import json as _json
@@ -129,7 +145,9 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     from .. import product_packaging
     from .. import multi_angle
     multi_meta = None
+    admission = APPROVED_IMAGE_ADMISSION.get() if action == "generate_image" else None
     if action == "generate_image":
+        args.pop("approved_model", None)
         args, blocked_multi = multi_angle.prepare(args)
         if blocked_multi is not None:
             return blocked_multi
@@ -288,6 +306,18 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         args = {**args, "model_choice": {**choice, "note": note(choice) if choice.get("model") else (choice.get("fallback_reason") or {}).get("en", "")}}
         if choice.get("auto") and not (multi_meta is not None and multi_meta["stage_spec"]["exact_pixels"]):
             args["auto_model"] = True
+    if admission is not None:
+        editing = bool(args.get("refs") or args.get("base"))
+        model_field = "edit_model" if editing else "model"
+        model = named_or_none(args.get(model_field)) or (choice or {}).get(model_field) or (choice or {}).get("model")
+        if model != admission.model:
+            return approved_image_refusal("approved_model_changed")
+        args.update({model_field: model, "approved_model": model, "auto_model": False})
+        if args.get("size_lock"):
+            args["size_candidates"] = [model]
+        if admission.placement is not None:
+            placed = admission.placement
+            args["_approved_placement"] = {"shape_id": placed.shape_id, "asset_id": placed.asset_id, "src": placed.src}
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:

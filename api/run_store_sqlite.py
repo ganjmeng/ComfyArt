@@ -84,6 +84,12 @@ def _active_lease(run_id: str, lease_owner: str, now: float):
     return and_(AgentRun.id == run_id, AgentRun.lease_owner == lease_owner, AgentRun.lease_expires_at > now)
 
 
+def _owned_lease(run_id, lease_owner, now, *, owner_id, workspace_id, chat_id, project_id):
+    return and_(_active_lease(run_id, lease_owner, now), AgentRun.owner_id == owner_id,
+                AgentRun.workspace_id == workspace_id, AgentRun.chat_id == chat_id,
+                AgentRun.project_id == project_id)
+
+
 class SqliteRunStore(RunStore):
     def __init__(self, clock=time.time) -> None:
         self._clock = clock
@@ -129,6 +135,37 @@ class SqliteRunStore(RunStore):
             res = s.execute(update(AgentRun).where(_active_lease(run_id, lease_owner, now))
                             .values(**values))
             return res.rowcount == 1
+
+    def owns_lease(self, run_id, lease_owner, *, owner_id, workspace_id, chat_id, project_id):
+        scope = _owned_lease(run_id, lease_owner, self._clock(), owner_id=owner_id,
+                             workspace_id=workspace_id, chat_id=chat_id, project_id=project_id)
+        with db.session() as s:
+            return s.scalar(select(AgentRun.id).where(scope)) is not None
+
+    def answer_generated_choice(self, run_id, lease_owner, *, owner_id, workspace_id, chat_id,
+                                project_id, step, expected, option_id, answered_at):
+        """Consume the exact pending offer under the active owner and current checkpoint."""
+        now = self._clock()
+        scope = _owned_lease(run_id, lease_owner, now, owner_id=owner_id, workspace_id=workspace_id,
+                             chat_id=chat_id, project_id=project_id)
+        awaiting = and_(scope, AgentRun.step == step, AgentRun.status == "awaiting_confirm",
+                        AgentRun.status_detail == "generated_choice")
+        if expected.get("status") != "offered" or answered_at >= expected["expires_at"]:
+            return None
+        rows = expected["rows"]
+        if ((option_id is None and len(rows) != 1)
+                or (option_id is not None and not any(row["option_id"] == option_id for row in rows))):
+            return None
+        with db.session() as s, s.begin():
+            saved = s.scalar(select(AgentRun.state).where(awaiting))
+            state = json.loads(saved) if saved else {}
+            if state.get("generated_choice") != expected:
+                return None
+            state["generated_choice"] = {**expected, "status": "selected" if option_id else "revise",
+                                         "selected": option_id, "answered_at": answered_at}
+            res = s.execute(update(AgentRun).where(awaiting, AgentRun.state == saved).values(
+                state=json.dumps(state, ensure_ascii=False), status="running", status_detail="", updated_at=now))
+            return state["generated_choice"] if res.rowcount == 1 else None
 
     def acquire_lease(self, run_id, lease_owner, ttl_s):
         now = self._clock()

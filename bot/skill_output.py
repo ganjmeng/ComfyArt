@@ -409,6 +409,7 @@ OUTPUTS: dict[str, dict] = {
         "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
         "always_confirm": True,
         "confirm_ttl_s": 600,
+        "generated_choice_stage": 1,
         "refs": "Stage 1 direction board and any user-uploaded photo or logo",
         "names": ("creator-identity", "创作者视觉识别系统", "Creator Visual Identity System"),
     },
@@ -1509,6 +1510,12 @@ def _agent_plan_row(sid: str, plan: dict | None) -> dict | None:
     if plan is not None and str(plan.get("preset") or ""):
         return None
     return row
+
+
+def generated_choice_stage(skill: str, preset: str = "") -> int | None:
+    """The producer stage for a plan with a server-verified generated choice."""
+    row = _agent_plan_row(resolve(skill) or "", {"preset": preset})
+    return row.get("generated_choice_stage") if row else None
 
 
 _INTERNAL_MARK = re.compile(
