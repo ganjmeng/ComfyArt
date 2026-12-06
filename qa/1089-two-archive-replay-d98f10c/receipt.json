@@ -1,0 +1,463 @@
+{
+  "revision": {
+    "commit": "d98f10c0e048f7ee17833ebfdccff72ab182a441",
+    "tree": "64a459bbe16c9cce99f6f6381111855685494dfd",
+    "dist": "a79837f97bd94487a14e86078a8b657502aa991e"
+  },
+  "replay_environment": "Native Chromium, actual browser/MCP and accounting routes, scripted planner, loopback WaveSpeed serving archived media",
+  "donor_provenance": {
+    "product_revision": "dbc4f7316d95fd92b3b6ee14fefe739d2dfadc08",
+    "archive_revision": "3146bbd1ad3872f76df2060a342de2f310c96549",
+    "archive_directory": "qa/pr1090-dbc4f731",
+    "same_exact_brief": true,
+    "donor_answers": [
+      "只要 1 张 1:1 主图",
+      "年轻租房女性",
+      "暖奶油白 + 浅木色"
+    ],
+    "donor_audience_details": "20–30 岁，注重颜值与氛围感",
+    "replay_answers": [
+      "1 张首图主视觉",
+      "25–35 岁都市青年 / 独居租房"
+    ],
+    "replay_palette_question": false,
+    "donor_originals": [
+      {
+        "role": "anchor",
+        "file": "ws_c96deea05f3d_0.jpeg",
+        "mime": "image/jpeg",
+        "sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971",
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "role": "hero",
+        "file": "ws_02914ee745d1_0.png",
+        "mime": "image/png",
+        "sha256": "b3a5c62daf6171ccc748a6b90d946fee294ff0af3eec814bcd011d1edd6ad9a4",
+        "pixels": [
+          2048,
+          2048
+        ]
+      }
+    ],
+    "donor_models": [
+      "bytedance/seedream-v5.0-pro",
+      "openai/gpt-image-2/edit"
+    ],
+    "historical_provider_charges_usd": {
+      "anchor": 0.081,
+      "hero": 0.1045,
+      "total": 0.1855
+    },
+    "this_run_external_provider_charges_usd": 0
+  },
+  "current_intake": {
+    "brief": "请为原创家居品牌 雾栖（WUQI） 的云朵无线感应小夜灯（奶白色亲肤磨砂硅胶灯罩 + 浅胡桃木实木底座，115×90×78mm，底部 Type-C 充电口）制作淘宝商品主视觉：核心卖点为「轻拍三档调光 · 2700K 护眼柔光 · 满电续航 30 天」，用于淘宝/天猫商品 1:1 主图展示，要求产品主体居中醒目、卖点标签克制清晰、有真实温暖居家质感。暂无现成产品图。",
+    "answers": {
+      "scope": [
+        "A"
+      ],
+      "audience": [
+        "A"
+      ]
+    },
+    "preselected": [
+      0,
+      0
+    ]
+  },
+  "approvals": [
+    {
+      "role": "anchor",
+      "http_status": 202,
+      "selected": [
+        "start"
+      ],
+      "quote_rows": 1,
+      "price": "9 积分",
+      "source": "quote"
+    },
+    {
+      "role": "hero",
+      "http_status": 202,
+      "selected": [
+        "start"
+      ],
+      "quote_rows": 1,
+      "price": "11 积分",
+      "source": "quote"
+    }
+  ],
+  "source_chain": {
+    "placed_assets_before_hero_start": 1,
+    "anchor_before_hero_start": {
+      "sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971",
+      "bytes": 146340,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "format": "JPEG"
+    },
+    "second_quote_and_submit_reference_same_placed_anchor": true,
+    "reference_mode": "content",
+    "multipart_uploads": [
+      {
+        "bytes": 146340,
+        "sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971"
+      }
+    ],
+    "provider_generation_posts": 2,
+    "provider_result_tasks": [
+      "task1",
+      "task2"
+    ],
+    "provider_wire_events": [
+      "quote",
+      "submit",
+      "result",
+      "quote",
+      "upload",
+      "submit",
+      "result"
+    ]
+  },
+  "archived_assets_on_canvas": {
+    "anchor": {
+      "sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971",
+      "bytes": 146340,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "format": "JPEG",
+      "canvas_pixel_match": [
+        {
+          "position": [
+            90,
+            90
+          ],
+          "canvas_rgb": [
+            172,
+            162,
+            160
+          ],
+          "donor_rgb": [
+            172,
+            162,
+            160
+          ],
+          "channel_error": 0
+        },
+        {
+          "position": [
+            157,
+            139
+          ],
+          "canvas_rgb": [
+            237,
+            232,
+            229
+          ],
+          "donor_rgb": [
+            242,
+            237,
+            234
+          ],
+          "channel_error": 5
+        },
+        {
+          "position": [
+            255,
+            184
+          ],
+          "canvas_rgb": [
+            220,
+            210,
+            201
+          ],
+          "donor_rgb": [
+            220,
+            210,
+            201
+          ],
+          "channel_error": 0
+        },
+        {
+          "position": [
+            99,
+            282
+          ],
+          "canvas_rgb": [
+            226,
+            213,
+            204
+          ],
+          "donor_rgb": [
+            227,
+            214,
+            205
+          ],
+          "channel_error": 1
+        },
+        {
+          "position": [
+            282,
+            300
+          ],
+          "canvas_rgb": [
+            180,
+            162,
+            146
+          ],
+          "donor_rgb": [
+            180,
+            163,
+            147
+          ],
+          "channel_error": 1
+        },
+        {
+          "position": [
+            340,
+            354
+          ],
+          "canvas_rgb": [
+            194,
+            183,
+            179
+          ],
+          "donor_rgb": [
+            191,
+            180,
+            177
+          ],
+          "channel_error": 3
+        }
+      ]
+    },
+    "hero": {
+      "sha256": "b3a5c62daf6171ccc748a6b90d946fee294ff0af3eec814bcd011d1edd6ad9a4",
+      "bytes": 3354525,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "format": "PNG",
+      "canvas_pixel_match": [
+        {
+          "position": [
+            90,
+            90
+          ],
+          "canvas_rgb": [
+            243,
+            228,
+            210
+          ],
+          "donor_rgb": [
+            244,
+            229,
+            211
+          ],
+          "channel_error": 1
+        },
+        {
+          "position": [
+            157,
+            139
+          ],
+          "canvas_rgb": [
+            254,
+            244,
+            222
+          ],
+          "donor_rgb": [
+            254,
+            244,
+            223
+          ],
+          "channel_error": 1
+        },
+        {
+          "position": [
+            255,
+            184
+          ],
+          "canvas_rgb": [
+            252,
+            226,
+            187
+          ],
+          "donor_rgb": [
+            254,
+            227,
+            188
+          ],
+          "channel_error": 2
+        },
+        {
+          "position": [
+            99,
+            282
+          ],
+          "canvas_rgb": [
+            254,
+            222,
+            181
+          ],
+          "donor_rgb": [
+            254,
+            222,
+            179
+          ],
+          "channel_error": 2
+        },
+        {
+          "position": [
+            282,
+            300
+          ],
+          "canvas_rgb": [
+            253,
+            210,
+            152
+          ],
+          "donor_rgb": [
+            254,
+            210,
+            151
+          ],
+          "channel_error": 1
+        },
+        {
+          "position": [
+            340,
+            354
+          ],
+          "canvas_rgb": [
+            205,
+            143,
+            83
+          ],
+          "donor_rgb": [
+            204,
+            140,
+            81
+          ],
+          "channel_error": 3
+        }
+      ]
+    }
+  },
+  "accounting_before_hero_start": {
+    "provider_task_ledger": [
+      {
+        "task_id": "task1",
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "feature": "text_to_image",
+        "quoted_usd": 0.082,
+        "status": "completed",
+        "outputs": 1
+      }
+    ],
+    "customer_usage_rows": [
+      {
+        "tool": "text_to_image",
+        "detail": "openai/gpt-image-2.6-flare/text-to-image",
+        "amount_usd": 0.082,
+        "status": null
+      }
+    ],
+    "internal_usage_rows": [
+      {
+        "tool": "generate_image",
+        "reason": "generate_image at step 4",
+        "amount_usd": 0.0,
+        "status": "done",
+        "call_id": "s3:taobao-replay-4-t0"
+      },
+      {
+        "tool": "text_to_image",
+        "reason": "openai/gpt-image-2.6-flare/text-to-image",
+        "amount_usd": 0.082,
+        "status": "done",
+        "call_id": "ws:task1"
+      }
+    ],
+    "provider_task_quote_total_usd": 0.082,
+    "customer_usage_total_usd": 0.082,
+    "external_charges_usd": 0
+  },
+  "accounting_after_hero_start": {
+    "provider_task_ledger": [
+      {
+        "task_id": "task1",
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "feature": "text_to_image",
+        "quoted_usd": 0.082,
+        "status": "completed",
+        "outputs": 1
+      },
+      {
+        "task_id": "task2",
+        "model": "openai/gpt-image-2/edit",
+        "feature": "image_edit",
+        "quoted_usd": 0.107,
+        "status": "completed",
+        "outputs": 1
+      }
+    ],
+    "customer_usage_rows": [
+      {
+        "tool": "image_edit",
+        "detail": "openai/gpt-image-2/edit",
+        "amount_usd": 0.107,
+        "status": null
+      },
+      {
+        "tool": "text_to_image",
+        "detail": "openai/gpt-image-2.6-flare/text-to-image",
+        "amount_usd": 0.082,
+        "status": null
+      }
+    ],
+    "internal_usage_rows": [
+      {
+        "tool": "generate_image",
+        "reason": "generate_image at step 4",
+        "amount_usd": 0.0,
+        "status": "done",
+        "call_id": "s3:taobao-replay-4-t0"
+      },
+      {
+        "tool": "text_to_image",
+        "reason": "openai/gpt-image-2.6-flare/text-to-image",
+        "amount_usd": 0.082,
+        "status": "done",
+        "call_id": "ws:task1"
+      },
+      {
+        "tool": "generate_image",
+        "reason": "generate_image at step 7",
+        "amount_usd": 0.0,
+        "status": "done",
+        "call_id": "s6:taobao-replay-7-t0"
+      },
+      {
+        "tool": "image_edit",
+        "reason": "openai/gpt-image-2/edit",
+        "amount_usd": 0.107,
+        "status": "done",
+        "call_id": "ws:task2"
+      }
+    ],
+    "provider_task_quote_total_usd": 0.189,
+    "customer_usage_total_usd": 0.189,
+    "external_charges_usd": 0
+  },
+  "external_provider_requests": 0
+}

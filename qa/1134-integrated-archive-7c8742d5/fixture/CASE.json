@@ -1,0 +1,44 @@
+{
+  "head": "7c8742d50831c3a5e8e276fdf314fe6c2ad1cf65",
+  "tree": "4485c086a1a51e352d23c02d3c93e88236a4984e",
+  "dist": "fae6fa0916eb446d2f0a700996c68e1d59e00cae",
+  "skill": "ppt-visual",
+  "BRIEF": "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画",
+  "answers": {
+    "style": "Neo Editorial Studio",
+    "palette": "午夜深蓝 + 钴蓝",
+    "pages": "仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图",
+    "data": "我用合理占位参数"
+  },
+  "lovart": {
+    "origin": "e1f0cf2da4a2a20b1c39046210e1a018fa103776/911/lovart-ai/ppt-visual",
+    "original_file": "originals/turn2-01.png",
+    "original_sha256": "f527407fedc70fd02c76895ce0bcbe647a91021a636525367ae36748113eb1ad",
+    "original_pixels": [
+      1536,
+      2048
+    ],
+    "original_scope": "Portrait N01 component only; full slide stopped at the Agent Plus gate",
+    "credits": 15,
+    "scenario_max_credits": 30
+  },
+  "output": {
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "aspect_ratio": "16:9",
+    "resolution": "2k",
+    "count": 1,
+    "pixels": [
+      2048,
+      1152
+    ]
+  },
+  "source_archive": "0d8f3c97/qa/pr1134-e493c118-live",
+  "archived_original": "/workspace/scratch/comfyart-1134-hosted-release/final-publish/qa/pr1134-e493c118-live/comfyart-provider-original.png",
+  "archived_precharge_db": "/workspace/scratch/comfyart-1134-authorized-replay/live-16x9-e493c118-corrected/pytest/test_cover_live0/user/__comfyart/data.db",
+  "original_sha256": "778bef55cb9443850c4de9d30d5f88b3a6c195bc30a0006f50c8c85c49111e32",
+  "delivery_sha256": "a597ac7f44a6f2da72202555e08ccd3e65faf288c371d2db6fb0bac07adaca9c",
+  "supplement": "请按刚才已提交的风格、配色、页数、版式和参数选项，为那一张封面重新取价，请先展示报价等我确认。只做一张 16:9、2K 的正式 PPT 发布会封面。左侧主标题为「AURA·K」，副标题仅「新品发布会」，右侧是声学硬件产品。保持 Neo Editorial Studio 的网格和大留白、午夜深蓝与钴蓝配色。此页不放占位参数、页码、日期、地点或英文营销标题。章节和参数对比页留待以后。",
+  "chat": "75517f2b235c4df7b4e8178a3db80c25",
+  "quoted_label": "16:9 2K 发布会封面（AURA·K / 新品发布会）",
+  "prompt": "A premium 16:9 keynote title slide for an original acoustic hardware brand. Neo Editorial Studio style: strict visible grid, generous white space, restrained editorial layout. Left side: a large elegant sans-serif headline \"AURA·K\" in off-white, with a thin cobalt-blue rule beneath it and a small subtitle \"新品发布会\" in clean Chinese sans-serif, slightly smaller, letter-spaced. Right side: a single sculptural acoustic hardware product — a matte dark speaker with a fine perforated metal grille and a slim cobalt-blue accent line — photographed as a studio still life with soft directional light and a subtle shadow, floating on the deep midnight-blue background. Palette: midnight deep blue background, cobalt blue accents, off-white typography. No placeholder parameters, no page numbers, no dates, no location text, no English marketing headline, no extra copy. Clean, high-end, minimal, print-quality composition."
+}

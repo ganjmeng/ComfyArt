@@ -1,0 +1,175 @@
+{
+  "head": "7c8742d50831c3a5e8e276fdf314fe6c2ad1cf65",
+  "tree": "4485c086a1a51e352d23c02d3c93e88236a4984e",
+  "dist": "fae6fa0916eb446d2f0a700996c68e1d59e00cae",
+  "skill": "ppt-visual",
+  "source_archive": "0d8f3c97/qa/pr1134-e493c118-live",
+  "historical_original_sha256": "778bef55cb9443850c4de9d30d5f88b3a6c195bc30a0006f50c8c85c49111e32",
+  "source_pixels": [
+    2560,
+    1440
+  ],
+  "brief": "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画",
+  "original_answers": {
+    "style": {
+      "selected": [],
+      "other_text": "Neo Editorial Studio"
+    },
+    "palette": {
+      "selected": [
+        "A"
+      ]
+    },
+    "pages": {
+      "selected": [],
+      "other_text": "仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图"
+    },
+    "layout": {
+      "selected": [],
+      "other_text": "左侧标题与短副题，右侧声学硬件产品，采用 Neo Editorial Studio 的网格与留白。"
+    },
+    "specs": {
+      "selected": [],
+      "other_text": "我用合理占位参数"
+    }
+  },
+  "visible_palette": "午夜深蓝 + 钴蓝光晕",
+  "supplement": "请按刚才已提交的风格、配色、页数、版式和参数选项，为那一张封面重新取价，请先展示报价等我确认。只做一张 16:9、2K 的正式 PPT 发布会封面。左侧主标题为「AURA·K」，副标题仅「新品发布会」，右侧是声学硬件产品。保持 Neo Editorial Studio 的网格和大留白、午夜深蓝与钴蓝配色。此页不放占位参数、页码、日期、地点或英文营销标题。章节和参数对比页留待以后。",
+  "chat": "75517f2b235c4df7b4e8178a3db80c25",
+  "project": "1137482f",
+  "quote_text": "确认费用\n\n这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\n16:9 2K 发布会封面（AURA·K / 新品发布会） · Auto · GPT Image 2.6 Flare（海报/带字）\n9 积分\n总价\n9 积分\n取消\n继续生成",
+  "native_start": {
+    "http": 202,
+    "ask_id": "d2d52f9e27f1460abc398fabc7fbc1b7"
+  },
+  "delivery": {
+    "id": "shape:O9KWYwkeEcTtS0bPnmuOz",
+    "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+    "pixels": [
+      2048,
+      1152
+    ],
+    "sha256": "a597ac7f44a6f2da72202555e08ccd3e65faf288c371d2db6fb0bac07adaca9c"
+  },
+  "wire_submit": {
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "payload": {
+      "aspect_ratio": "16:9",
+      "resolution": "2k",
+      "prompt": "A premium 16:9 keynote title slide for an original acoustic hardware brand. Neo Editorial Studio style: strict visible grid, generous white space, restrained editorial layout. Left side: a large elegant sans-serif headline \"AURA·K\" in off-white, with a thin cobalt-blue rule beneath it and a small subtitle \"新品发布会\" in clean Chinese sans-serif, slightly smaller, letter-spaced. Right side: a single sculptural acoustic hardware product — a matte dark speaker with a fine perforated metal grille and a slim cobalt-blue accent line — photographed as a studio still life with soft directional light and a subtle shadow, floating on the deep midnight-blue background. Palette: midnight deep blue background, cobalt blue accents, off-white typography. No placeholder parameters, no page numbers, no dates, no location text, no English marketing headline, no extra copy. Clean, high-end, minimal, print-quality composition."
+    }
+  },
+  "normalized_mcp": {
+    "skill": "ppt-visual",
+    "prompt": "A premium 16:9 keynote title slide for an original acoustic hardware brand. Neo Editorial Studio style: strict visible grid, generous white space, restrained editorial layout. Left side: a large elegant sans-serif headline \"AURA·K\" in off-white, with a thin cobalt-blue rule beneath it and a small subtitle \"新品发布会\" in clean Chinese sans-serif, slightly smaller, letter-spaced. Right side: a single sculptural acoustic hardware product — a matte dark speaker with a fine perforated metal grille and a slim cobalt-blue accent line — photographed as a studio still life with soft directional light and a subtle shadow, floating on the deep midnight-blue background. Palette: midnight deep blue background, cobalt blue accents, off-white typography. No placeholder parameters, no page numbers, no dates, no location text, no English marketing headline, no extra copy. Clean, high-end, minimal, print-quality composition.",
+    "ratio": "16:9",
+    "width": 2048,
+    "height": 1152,
+    "count": 1,
+    "_user_ratio": "16:9",
+    "size_lock": true
+  },
+  "refresh": {
+    "same_shape_and_bytes": true,
+    "id": "shape:O9KWYwkeEcTtS0bPnmuOz",
+    "image_decoded_in_browser": true
+  },
+  "passed": true,
+  "flow": [
+    "quote_plan",
+    "generate_image",
+    "wait_generation",
+    "done"
+  ],
+  "terminal": [
+    {
+      "chat_id": "75517f2b235c4df7b4e8178a3db80c25",
+      "message_id": "dcda85321eaa4a7aafebdbdd907343c2",
+      "status": "done",
+      "error": "",
+      "title": "请按刚才已提交的风格、配色、页数、版式和参数选项，为那一张封面重新取价，请先展示报价等我确认。只",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:O9KWYwkeEcTtS0bPnmuOz"
+        ]
+      },
+      "run": {
+        "run_id": "run-ca9e5f1941b34d0d",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 4,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "provider_wire": [
+    {
+      "method": "GET",
+      "path": "/api/v3/balance",
+      "http": 405
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/models",
+      "http": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/model/price",
+      "http": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/openai/gpt-image-2.6-flare/text-to-image",
+      "http": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/predictions/task1/result",
+      "http": 200
+    },
+    {
+      "method": "GET",
+      "path": "/cdn/out.png",
+      "http": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/balance",
+      "http": 405
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/balance",
+      "http": 405
+    }
+  ],
+  "browser_http": [
+    {
+      "path": "/api/comfyart/bot/chats/75517f2b235c4df7b4e8178a3db80c25/send",
+      "status": 200
+    },
+    {
+      "path": "/api/comfyart/bot/chats/75517f2b235c4df7b4e8178a3db80c25/asks/d2d52f9e27f1460abc398fabc7fbc1b7/answer",
+      "status": 202
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200
+    }
+  ],
+  "blocked_browser_hosts": [],
+  "external_provider_calls": 0
+}

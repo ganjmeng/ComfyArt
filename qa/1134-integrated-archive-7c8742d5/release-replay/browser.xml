@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="9.747" timestamp="2026-12-06T20:42:03.730878+00:00" hostname="798e1f4cea24"><testcase classname="tests.test_local_aura_archive_42" name="test_aura_archived_actual_42" time="9.020" /></testsuite></testsuites>
