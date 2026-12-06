@@ -1,0 +1,124 @@
+{
+  "scenarios": [
+    {
+      "mode": "mock",
+      "revision": "d806fdbc59dc7f77942591a600a6471ab2849cf9",
+      "dist_tree": "a79837f97bd94487a14e86078a8b657502aa991e",
+      "variant": "一张首图 A/A",
+      "media_submissions": 2,
+      "canvas_pixels": [
+        [
+          2048,
+          2048
+        ],
+        [
+          2048,
+          2048
+        ]
+      ],
+      "spend_usd": 0,
+      "evidence": "../offline1090-d98f10c/REPORT.md",
+      "intake_selected_counts": [
+        0,
+        0
+      ],
+      "confirmed_http": [
+        202,
+        202
+      ],
+      "pending_direction_options": 0,
+      "pending_direction_selected_count": 0,
+      "external_requests": 0,
+      "verified": true
+    },
+    {
+      "mode": "mock",
+      "revision": "d98f10c0e048f7ee17833ebfdccff72ab182a441",
+      "dist_tree": "a79837f97bd94487a14e86078a8b657502aa991e",
+      "variant": "一张首图 A/A",
+      "media_submissions": 2,
+      "canvas_pixels": [
+        [
+          2048,
+          2048
+        ],
+        [
+          2048,
+          2048
+        ]
+      ],
+      "spend_usd": 0,
+      "evidence": "../offline1090-d98f10c/REPORT.md",
+      "intake_selected_counts": [
+        0,
+        0
+      ],
+      "confirmed_http": [
+        202,
+        202
+      ],
+      "pending_direction_options": 0,
+      "pending_direction_selected_count": 0,
+      "external_requests": 0,
+      "verified": true
+    },
+    {
+      "mode": "mock",
+      "revision": "d98f10c0e048f7ee17833ebfdccff72ab182a441",
+      "dist_tree": "a79837f97bd94487a14e86078a8b657502aa991e",
+      "variant": "明确先比较三套方向 A/A/B",
+      "media_submissions": 4,
+      "canvas_pixels": [
+        [
+          2048,
+          2048
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          2048,
+          2048
+        ]
+      ],
+      "spend_usd": 0,
+      "evidence": "../offline1090-d98f10c/REPORT.md",
+      "intake_selected_counts": [
+        0,
+        0,
+        0
+      ],
+      "confirmed_http": [
+        202,
+        202
+      ],
+      "pending_direction_options": 3,
+      "pending_direction_selected_count": 0,
+      "external_requests": 0,
+      "verified": true
+    }
+  ],
+  "screenshots_sha256": {
+    "anchor-quote.png": "05dac2b9ac77a9fae1e6bbc2180d40c6b7eb187c5d1633f6978b2b0facedd815",
+    "intake-questions.png": "d4577bc3b20117e66a5784c6fb13606aee9430fa57fca5714a078ac3355f7620",
+    "separate-hero-quote.png": "a12643b08d853fb443a4a8bfae5dbdbd940ee55df056fb79ee19273c76f80f9f",
+    "unselected-directions.png": "2d956988e3b05aa6ceaf654f1c7346a454d6d976d275ceb1faae72e63104ed83",
+    "hero-canvas.png": "a2dd5f07bffbf0e9cabeb0c4eb78b15f0bcded7d2bda4ac1f29842e3cd72d5d1"
+  },
+  "verified_hero_screenshot_color": {
+    "position": [
+      1031,
+      359
+    ],
+    "rgb": [
+      69,
+      57,
+      47
+    ]
+  }
+}

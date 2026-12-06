@@ -413,6 +413,92 @@
           "evidence": "https://github.com/ganjmeng/ComfyArt/blob/39df730ffaf3c488f8092f90d8a4be8d4e2f0497/qa/offline1175-shared-wait-98263d8/REPORT.md"
         }
       ]
+    },
+    {
+      "id": "taobao-wuqi-anchor-single-hero",
+      "input_version": 1,
+      "issue": 1089,
+      "pull_request": 1090,
+      "brief": "请为原创家居品牌 雾栖（WUQI） 的云朵无线感应小夜灯（奶白色亲肤磨砂硅胶灯罩 + 浅胡桃木实木底座，115×90×78mm，底部 Type-C 充电口）制作淘宝商品主视觉：核心卖点为「轻拍三档调光 · 2700K 护眼柔光 · 满电续航 30 天」，用于淘宝/天猫商品 1:1 主图展示，要求产品主体居中醒目、卖点标签克制清晰、有真实温暖居家质感。暂无现成产品图。",
+      "references": [],
+      "answers": [
+        "1 张首图主视觉",
+        "25–35 岁都市青年 / 独居租房"
+      ],
+      "assertions": [
+        "初次零预选且确认前不生成",
+        "锚点和依赖素材分别报价且依赖实际锚点",
+        "默认只交单品首图并收口，显式比较方向才提交方向板",
+        "跳过模型的标识仅留在诊断，收口 note 使用短名"
+      ],
+      "baseline": "https://github.com/ganjmeng/ComfyArt/tree/4e5782bc9edb56b0c69320dbe189d224a0434a9f/911/taobao-product/lovart",
+      "runs": [
+        {
+          "mode": "mock",
+          "revision": "d806fdbc59dc7f77942591a600a6471ab2849cf9",
+          "dist_tree": "a79837f97bd94487a14e86078a8b657502aa991e",
+          "variant": "一张首图 A/A",
+          "media_submissions": 2,
+          "canvas_pixels": [
+            [
+              2048,
+              2048
+            ],
+            [
+              2048,
+              2048
+            ]
+          ],
+          "spend_usd": 0,
+          "evidence": "../offline1090-d98f10c/REPORT.md"
+        },
+        {
+          "mode": "mock",
+          "revision": "d98f10c0e048f7ee17833ebfdccff72ab182a441",
+          "dist_tree": "a79837f97bd94487a14e86078a8b657502aa991e",
+          "variant": "一张首图 A/A",
+          "media_submissions": 2,
+          "canvas_pixels": [
+            [
+              2048,
+              2048
+            ],
+            [
+              2048,
+              2048
+            ]
+          ],
+          "spend_usd": 0,
+          "evidence": "../offline1090-d98f10c/REPORT.md"
+        },
+        {
+          "mode": "mock",
+          "revision": "d98f10c0e048f7ee17833ebfdccff72ab182a441",
+          "dist_tree": "a79837f97bd94487a14e86078a8b657502aa991e",
+          "variant": "明确先比较三套方向 A/A/B",
+          "media_submissions": 4,
+          "canvas_pixels": [
+            [
+              2048,
+              2048
+            ],
+            [
+              2048,
+              2048
+            ],
+            [
+              2048,
+              2048
+            ],
+            [
+              2048,
+              2048
+            ]
+          ],
+          "spend_usd": 0,
+          "evidence": "../offline1090-d98f10c/REPORT.md"
+        }
+      ]
     }
   ]
 }

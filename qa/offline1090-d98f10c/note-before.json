@@ -1,0 +1,17 @@
+{
+  "revision": "d806fdbc59dc7f77942591a600a6471ab2849cf9",
+  "request": {
+    "prompt": "Design a standalone wordmark for a tea brand",
+    "size_lock": true,
+    "width": 2048,
+    "height": 1366,
+    "ratio": "3:2"
+  },
+  "selected_core_model": "openai/gpt-image-2.6-flare/text-to-image",
+  "diagnostic_reason": {
+    "zh": "这是通用生图的默认模型（锁定 3:2 (2048×1366)，recraft-ai/recraft-v3 无法在 ±1% 内达到该比例，已改用能达到的模型）",
+    "en": "the default model for general image generation (size lock 3:2 (2048×1366); skipped recraft-ai/recraft-v3, which cannot hit that ratio within ±1%)"
+  },
+  "public_note": "用了 GPT Image 2.6 Flare，这是通用生图的默认模型（锁定 3:2 (2048×1366)，recraft-ai/recraft-v3 无法在 ±1% 内达到该比例，已改用能达到的模型）。/ Used GPT Image 2.6 Flare, the default model for general image generation (size lock 3:2 (2048×1366); skipped recraft-ai/recraft-v3, which cannot hit that ratio within ±1%).",
+  "leaks_rejected_id": true
+}
