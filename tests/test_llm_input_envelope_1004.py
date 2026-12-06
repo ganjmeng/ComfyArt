@@ -17,6 +17,7 @@ from PIL import Image
 from ComfyArt.api import provider_admin
 from ComfyArt.api.mcp_tools import TOOLS
 from ComfyArt.bot import llm_usd_gate as gate, llm_input_envelope as envelope, local_llm
+from ComfyArt.bot.llm_call_guard import LLM_CALL_CONFIG
 from ComfyArt.bot.providers import TurnHandle, TurnRequest
 from ComfyArt.bot.run_budget import resolve_policy
 from test_default_preflight_capture_1004 import PNG
@@ -180,11 +181,11 @@ async def test_real_default_builder_full_tools_images_and_actual_memory_boost(mo
         assert sent_url.startswith("data:image/jpeg;base64,")
         with Image.open(io.BytesIO(base64.b64decode(sent_url.split(",", 1)[1]))) as sent_im:
             assert max(sent_im.size) <= 1568
-    assert rig.sent[0]["thinking"] == {"type": "disabled"} and rig.sent[0]["max_tokens"] == 8192
+    assert rig.sent[0]["thinking"] == {"type": "disabled"} and rig.sent[0]["max_tokens"] == LLM_CALL_CONFIG["chat_max_tokens"]
     if thinking:
         assert rig.mcp == ["memory"]
         assert rig.sent[1]["thinking"] == {"type": "enabled"} and rig.sent[1]["reasoning_effort"] == "low"
-        assert rig.sent[1]["max_tokens"] == 65536
+        assert rig.sent[1]["max_tokens"] == LLM_CALL_CONFIG["chat_max_tokens"]
         assert next(m for m in rig.sent[1]["messages"] if m.get("tool_calls"))["reasoning_content"] == ""
     rows = json.loads(Path(rig.path).read_text())["reservations"]
     assert len(rows) == len(rig.sent)
@@ -363,7 +364,7 @@ async def test_real_summary_builder_has_separate_physical_post_and_count(tmp_pat
     assert await p._summarize_llm(session, "https://api.deepseek.com", "deepseek-flash", "", "Synthetic history")
     assert len(session.requests) == 2
     summary = json.loads(session.requests[1][2]["data"])
-    assert summary["temperature"] == 0.1 and summary["max_tokens"] == 8192 and "tools" not in summary
+    assert summary["temperature"] == 0.1 and summary["max_tokens"] == LLM_CALL_CONFIG["summary_max_tokens"] and "tools" not in summary
     assert gate.ledger_state(path)["control_state"]["attempts_total"] == 2
     with pytest.raises(gate.LlmBudgetBlocked) as stopped:
         await p._summarize_llm(session, "https://api.deepseek.com", "deepseek-flash", "", "No third post")
