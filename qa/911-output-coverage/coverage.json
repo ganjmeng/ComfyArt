@@ -1,0 +1,645 @@
+{
+  "date_utc": "2026-12-06",
+  "scope": "historical matched-case evidence, not all current default workflows",
+  "evidence": {
+    "issue": "https://github.com/ganjmeng/ComfyArt/issues/911",
+    "supplement": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-7450948974",
+    "review_assets": "b73420ddd4aa05595859414a20b0346153c9727c"
+  },
+  "counts": {
+    "skills": 49,
+    "verified_scoped_visual_pass_and_merge_minimum": 22,
+    "verified_scoped_paid_visual_pass_minimum": 25
+  },
+  "rows": [
+    {
+      "rank": 1,
+      "skill": "universal-multi-angle-grid",
+      "issue": 1002,
+      "pr": 1003,
+      "lovart": "线稿及三张 1:1 成品",
+      "lovartArchive": "911/lovart-ai/20261116-multi-angle",
+      "exactHead": "1fe5844cf38f20f8da00ff10440ffe4292dfa070",
+      "mergeCommit": "872fecaf3b610d27fe5ca2626fca907578fb2aaa",
+      "proof": [
+        "p1003#issuecomment-7073103752",
+        "i1002#issuecomment-7447932216"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 2,
+      "skill": "brand-identity-director",
+      "issue": 1019,
+      "pr": 1027,
+      "lovart": "锁定方向 A 的实产对照",
+      "lovartArchive": "1027/d8849e2d-design-lr",
+      "exactHead": "d8849e2d5360b486409f9cbc14fec7a2d8f42134",
+      "mergeCommit": "81eae8912db0d84bcf4fafda44980167ab1917a1",
+      "proof": "p1027#issuecomment-7253168639",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 3,
+      "skill": "packaging-design-director",
+      "issue": 1047,
+      "pr": 1051,
+      "lovart": "三阶段锁定对照见签字。未证明来源的另九张已排除",
+      "lovartArchive": null,
+      "exactHead": "49d1e4031f552960b89b1a6c2c51d9068357ba08",
+      "mergeCommit": "b3e39c8f7a1cbb1db381847213e854557ecdfe2b",
+      "proof": "p1051#issuecomment-7317226675",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 4,
+      "skill": "logo-material-explorer",
+      "issue": 1052,
+      "pr": 1053,
+      "lovart": "材质方向实产",
+      "lovartArchive": "911/lovart-ai/20261202-logo-material",
+      "exactHead": "d40ba7606658d1fd53ef6607137e2cc4a50f54da",
+      "mergeCommit": "165ef7323c0d02d3fe5907b3f222b04028033142",
+      "proof": "p1053#issuecomment-7321220245",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 5,
+      "skill": "character-sheet-design",
+      "issue": 1054,
+      "pr": 1057,
+      "lovart": "角色设定实产",
+      "lovartArchive": "911/lovart-ai/20261202-character-sheet",
+      "exactHead": "ab472ce61a7f26be1004739ff7ec51ca00b9407e",
+      "mergeCommit": "17c2222cc653f236b34489fae6ebc7ee3489d688",
+      "proof": "p1057#issuecomment-7323358780",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 6,
+      "skill": "meta-ads-creative-director",
+      "issue": 1056,
+      "pr": 1058,
+      "lovart": "前段实产",
+      "lovartArchive": "911/lovart-ai/20261202-meta-ads",
+      "exactHead": "0422bfa4e9ccca2dc17ca24d5864d2bd83e63833",
+      "mergeCommit": "fd781e34393b2fa5f12b4bde943f8b35ed6973cb",
+      "proof": "p1058#issuecomment-7331750686",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 7,
+      "skill": "product-tvc-advertisement-generator",
+      "issue": 1060,
+      "pr": 1061,
+      "lovart": "产品锚点对照",
+      "lovartArchive": "911/product-tvc/lovart",
+      "exactHead": "8c81197cf0e7b63b3f910d9ca2183fad5ccdc554",
+      "mergeCommit": "a2384defe43d313a3dde552b6de2ea7074c2b8ca",
+      "proof": "p1061#issuecomment-7332539960",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 8,
+      "skill": "poster-differentiated-compiler",
+      "issue": 1062,
+      "pr": 1063,
+      "lovart": "方向板和后段对照",
+      "lovartArchive": "911/poster-compiler/lovart",
+      "exactHead": "05c690e9cf0cc4e2fa53741e4ee17bd8677b25ef",
+      "mergeCommit": "55ab1eb6ec2eae7891fee19079893b545aab249b",
+      "proof": "p1063#issuecomment-7351499372",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 9,
+      "skill": "cover-design-director",
+      "issue": 1064,
+      "pr": 1065,
+      "lovart": "封面原场景",
+      "lovartArchive": "911/cover-design/lovart",
+      "exactHead": "50d6e6e23143b70667c596541f07f1870421f91a",
+      "mergeCommit": "6f844b16fd6889b107336e41950b33219b898fea",
+      "proof": "p1065#issuecomment-7355089603",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 10,
+      "skill": "mobile-app-visual-design",
+      "issue": 1066,
+      "pr": 1067,
+      "lovart": "方向板原场景",
+      "lovartArchive": "911/mobile-app-visual-design-lovart",
+      "exactHead": "4bb9ede3638b5b561783845ef801b1f783811a55",
+      "mergeCommit": "ce7e7b8d0e01ebcf7152d42b5d88e828c7486b4b",
+      "proof": "p1067#issuecomment-7367047315",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 11,
+      "skill": "rednote-cover-maker",
+      "issue": 1068,
+      "pr": 1069,
+      "lovart": "封面原场景",
+      "lovartArchive": "911/rednote-cover-maker-lovart",
+      "exactHead": "65c6e2ce4c8098969b8f9d726f9484d4a6ffd1b8",
+      "mergeCommit": "4053e7213281db1090d28170a7e1121c6724aee4",
+      "proof": "p1069#issuecomment-7367636733",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 12,
+      "skill": "flash-cut-video",
+      "issue": 1070,
+      "pr": 1072,
+      "lovart": "Stage 1 方向帧",
+      "lovartArchive": "911/flash-cut-video-lovart",
+      "exactHead": "7290aa757f621904e208ccbaf2c2d5a0ec134b89",
+      "mergeCommit": "0d3423590c8da805dd307e95394496c7e59d155d",
+      "proof": "p1072#issuecomment-7368367435",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 13,
+      "skill": "marketing-campaign-generator",
+      "issue": 1073,
+      "pr": 1074,
+      "lovart": "产品锚点和方向板",
+      "lovartArchive": "911/marketing-campaign-generator/lovart",
+      "exactHead": "d979127cd9ccbf389e98d90d43d4548338a1f2f5",
+      "mergeCommit": "153ccbca1359700a76aa8c18a4bf89c1e747e98f",
+      "proof": "p1074#issuecomment-7372122050",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 14,
+      "skill": "style-transfer",
+      "issue": 1075,
+      "pr": 1077,
+      "lovart": "参考图与迁移对照",
+      "lovartArchive": "911/style-transfer/lovart",
+      "exactHead": "e37f5eada2f5c016ad98eb57cc4ce366258facc4",
+      "mergeCommit": "083025a011a08847ebe41db7321bbfb07be95be5",
+      "proof": "p1077#issuecomment-7372991876",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 15,
+      "skill": "web-product-visual-design",
+      "issue": 1078,
+      "pr": 1079,
+      "lovart": "方向板归档",
+      "lovartArchive": "911/web-product-visual-design/lovart",
+      "exactHead": "6af6be52d3fe86aa79e6129ae3d419cdbd39db03",
+      "mergeCommit": "c05e9b2c3cc69858eb5e8d9b1e62d6b8b88dc428",
+      "proof": "p1079#issuecomment-7378208571",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 16,
+      "skill": "person-swap",
+      "issue": 1080,
+      "pr": 1082,
+      "lovart": "三图融合对照",
+      "lovartArchive": "911/person-swap/lovart",
+      "exactHead": "893b932295d4c3b48dcbea1078e3932188813662",
+      "mergeCommit": "3f1a7f914749cda6fbb8a1450351f44ec57925d8",
+      "proof": "p1082#issuecomment-7386447376",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 17,
+      "skill": "commerce-strategist",
+      "issue": 1081,
+      "pr": 1083,
+      "lovart": "策略与产品锚点",
+      "lovartArchive": "911/commerce-strategist/lovart",
+      "exactHead": "b2b95d568a373a2a4059ca811a041b9dc044e96c",
+      "mergeCommit": "e536327cbfc7a513487c441b5d3a71781def1373",
+      "proof": "p1083#issuecomment-7390821192",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 18,
+      "skill": "lifestyle-scene",
+      "issue": 1084,
+      "pr": 1085,
+      "lovart": "产品场景对照",
+      "lovartArchive": "911/lifestyle-scene/lovart",
+      "exactHead": "1648cebd352920a40370b5efd9e8e0705adf1673",
+      "mergeCommit": "1c37cf06858ec172183ad930e6a16b6678241d3b",
+      "proof": "p1085#issuecomment-7394966368",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 19,
+      "skill": "promo-ecommerce",
+      "issue": 1086,
+      "pr": 1087,
+      "lovart": "核心 KV",
+      "lovartArchive": "911/promo-ecommerce/lovart",
+      "exactHead": "95970f8538221d10c05115af695b8b99cb94a7e9",
+      "mergeCommit": "a24e8d7b9b4d0cf1989b589c10c7eac0ad4a19ec",
+      "proof": "p1087#issuecomment-7392444135",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 20,
+      "skill": "taobao-product",
+      "issue": 1089,
+      "pr": 1090,
+      "lovart": "首锚与商品视觉",
+      "lovartArchive": "911/taobao-product/lovart",
+      "exactHead": "d98f10c0e048f7ee17833ebfdccff72ab182a441",
+      "proof": [
+        "p1090#issuecomment-7400912713",
+        "i1089#issuecomment-7450922056"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 21,
+      "skill": "before-after",
+      "issue": 1091,
+      "pr": 1092,
+      "lovart": "前、后、成品原图",
+      "lovartArchive": "911/before-after/lovart",
+      "exactHead": "cc678f3de0914c2ca79d6e2cc66ad368f979a72f",
+      "proof": [
+        "i1091#issuecomment-7451420218"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 22,
+      "skill": "logo-abstract",
+      "issue": 1093,
+      "pr": 1094,
+      "lovart": "几何 Logo 原图",
+      "lovartArchive": "911/logo-abstract/lovart",
+      "exactHead": "aeb91a6678623fcecfd8976daae32b6205482a8b",
+      "proof": [
+        "i1093#issuecomment-7451800494"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 23,
+      "skill": "banner-design-director",
+      "issue": 1095,
+      "pr": 1096,
+      "lovart": "方向板原图及选型停手",
+      "lovartArchive": "911/banner-design-director/lovart",
+      "exactHead": "3a03eb76bf77f079939c1813f14947576d9a0689",
+      "proof": [
+        "i1095#issuecomment-7452296095"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 24,
+      "skill": "anim-2d",
+      "issue": 1097,
+      "pr": 1098,
+      "lovart": "M21 的问询与未确认报价，未生成原片",
+      "lovartArchive": "911/anim-2d/lovart",
+      "exactHead": "ed06ea6400201ac1f04ad6a486614a62caa16c89",
+      "proof": [
+        "i1097#issuecomment-7452894459"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 25,
+      "skill": "creator-identity",
+      "issue": 1099,
+      "pr": 1100,
+      "lovart": "三张方向板及方向卡",
+      "lovartArchive": "911/creator-identity/lovart",
+      "exactHead": "331059cb5862e6c28a9d94999e15cb4fdf378ad6",
+      "proof": [
+        "i1099#issuecomment-7453028240"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 26,
+      "skill": "product-website",
+      "issue": 1103,
+      "pr": 1109,
+      "lovart": "已落锚点和网站区块原图",
+      "lovartArchive": "911/product-website/lovart",
+      "exactHead": "587195447e1dd2d4eba94c5fa83c64df19dffdc3",
+      "proof": [
+        "i1103#issuecomment-7455049264"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 27,
+      "skill": "studio-model",
+      "issue": 1101,
+      "pr": 1107,
+      "lovart": "锁定服装一张",
+      "lovartArchive": "911/lovart-ai/studio-model",
+      "exactHead": "c2c0217d4410f996b85fa9c9c026813e665e907f",
+      "proof": [
+        "i911#issuecomment-6806317089",
+        "i911#issuecomment-6806336851",
+        "i1101#issuecomment-7455700138"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 28,
+      "skill": "ai-model",
+      "issue": 1102,
+      "pr": 1104,
+      "lovart": "冻结头肩底图",
+      "lovartArchive": "911/lovart-ai/ai-model",
+      "exactHead": "b1b0037cabe89286958577942dff4a9732f48c68",
+      "proof": [
+        "i911#issuecomment-6800311990",
+        "i911#issuecomment-6800389101",
+        "i1102#issuecomment-7456071521"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 29,
+      "skill": "youtube-channel-banner",
+      "issue": 1105,
+      "pr": 1110,
+      "lovart": "方向板、无字底图，停在 Code ready",
+      "lovartArchive": "911/lovart-ai/youtube-channel-banner",
+      "exactHead": "69f9057768b4c1a2cfa9459e9011f8224218a18e",
+      "proof": [
+        "i1105#issuecomment-7456405145",
+        "i911#issuecomment-6845366241"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "replayHead": "f95a4c4fd4bf75ae34876e9dd658960480eb293c",
+      "validationGate": 47664083425
+    },
+    {
+      "rank": 30,
+      "skill": "product-to-packaging",
+      "issue": 1106,
+      "pr": 1111,
+      "lovart": "一张 3:4 锚点 + 三张 4:3 展开",
+      "lovartArchive": "911/lovart-ai/product-to-packaging",
+      "exactHead": "f9e06b0890964430eb3a359bfce76c74d8113a70",
+      "proof": [
+        "i1106#issuecomment-7459479165",
+        "i911#issuecomment-6847216379"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "replayHead": "1d6ca7686fe2dfec669c1269274a22887604aeec"
+    },
+    {
+      "rank": 31,
+      "skill": "portrait-studio",
+      "issue": 1108,
+      "pr": 1112,
+      "lovart": "真人像三张",
+      "lovartArchive": "911/lovart-ai/portrait-studio",
+      "exactHead": "30dd4ce271608d69d685205cac591961ff12b291",
+      "proof": [
+        "i911#issuecomment-6847216379"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 32,
+      "skill": "game-art",
+      "issue": 1121,
+      "pr": 1122,
+      "lovart": "角色视觉三张",
+      "lovartArchive": "911/lovart-ai/game-art",
+      "exactHead": "e2b1b9e0695736f6e130984dba9a3ff49a649101",
+      "proof": [
+        "p1122#issuecomment-7407628357"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 33,
+      "skill": "premium-website",
+      "issue": 1123,
+      "pr": 1149,
+      "lovart": "双产品锚点和延伸，按已冻结官方 skill",
+      "lovartArchive": "911/lovart-ai/premium-website",
+      "proof": [
+        "i911#issuecomment-7441286350",
+        "i911#issuecomment-7441535804"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "implementationPr": 1124
+    },
+    {
+      "rank": 34,
+      "skill": "motion-poster-generator",
+      "issue": 1125,
+      "pr": 1126,
+      "lovart": "静帧后停在动作控制问卡",
+      "lovartArchive": "911/lovart-ai/motion-poster-generator",
+      "exactHead": "a415ccff8a4f50045bbb6e9ab94e809e6b73d3f0",
+      "proof": [
+        "p1126#issuecomment-7404971816"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 35,
+      "skill": "pose-fission",
+      "issue": 1113,
+      "pr": 1117,
+      "lovart": "历史同输入姿势原件",
+      "lovartArchive": "911/lovart-ai/pose-fission",
+      "exactHead": "8cde3ad3bc8aa12be8ceb4c7b8cf2fe487d54353",
+      "proof": [
+        "i911#issuecomment-6811686392",
+        "p1117"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 36,
+      "skill": "live-promo-decor",
+      "issue": 1114,
+      "pr": 1120,
+      "lovart": "历史直播素材原件",
+      "lovartArchive": "911/lovart-ai/live-promo-decor",
+      "exactHead": "2d723ddc8e536ddbe1dd233b2dc6b4829499675f",
+      "proof": [
+        "i911#issuecomment-6811838993",
+        "p1120"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 37,
+      "skill": "linkedin-banner",
+      "issue": 1116,
+      "pr": 1118,
+      "lovart": "4:1 横幅及流程档",
+      "lovartArchive": "911/lovart-ai/linkedin-banner",
+      "exactHead": "28708062d0f874d536748c7693918a3a50d3975a",
+      "proof": [
+        "i911#issuecomment-6796737238",
+        "p1118"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 38,
+      "skill": "logo-animation",
+      "issue": 1127,
+      "pr": 1128,
+      "lovart": "字标静帧后停在动效确认",
+      "lovartArchive": "911/lovart-ai/logo-animation",
+      "exactHead": "22f341308776c0783fc6bed7b5adf761fb87d8c8",
+      "mergeCommit": "564865ea3e06315237ea2ada4063ee55db1cd1d0",
+      "proof": "p1128#issuecomment-7395430968",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 39,
+      "skill": "clothing-swap",
+      "issue": 1115,
+      "pr": 1119,
+      "lovart": "锁定人物与服装对照",
+      "lovartArchive": "911/lovart-ai/clothing-swap",
+      "exactHead": "bded93d5aaaa010b87b368dc73a3e039fdce8791",
+      "proof": [
+        "i911#issuecomment-6810952350",
+        "p1119"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 40,
+      "skill": "restaurant-website",
+      "issue": 1129,
+      "pr": 1130,
+      "lovart": "官网视觉原件",
+      "lovartArchive": "911/lovart-ai/restaurant-website",
+      "exactHead": "207c97baee31e66318cc46ac0c1db0659ef5164d",
+      "mergeCommit": "3957d03801b8d8c40f81ea2850528726cc5b7a4a",
+      "proof": "p1130#issuecomment-7397502090",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 41,
+      "skill": "crayon-sketch",
+      "issue": 1131,
+      "pr": 1132,
+      "lovart": "绘本风原件",
+      "lovartArchive": "911/lovart-ai/crayon-sketch",
+      "exactHead": "f612bcb6b9cecf5e8dd2f4f570f8cba5712ef84f",
+      "mergeCommit": "01ee342e1baf0ddd2ac67796fcade8e5c21d971d",
+      "proof": "p1132#issuecomment-7402686212",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 42,
+      "skill": "ppt-visual",
+      "issue": 1133,
+      "pr": 1134,
+      "lovart": "3:4 产品主图原件，未继续搭建封面",
+      "lovartArchive": "911/lovart-ai/ppt-visual",
+      "exactHead": "e493c1180cee1ced4ad69bb0a8bfa89abde20f71",
+      "proof": [
+        "i1133#issuecomment-7445173448"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 43,
+      "skill": "crt-interface",
+      "issue": 1135,
+      "pr": 1136,
+      "lovart": "PULSE-84 CRT 主视觉原件",
+      "lovartArchive": "911/lovart-ai/crt-interface",
+      "exactHead": "e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e",
+      "proof": [
+        "i1135#issuecomment-7445903730"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 44,
+      "skill": "interior-architectural-visualization",
+      "issue": 1137,
+      "pr": 1139,
+      "lovart": "暖轻奢起居厅原件",
+      "lovartArchive": "911/lovart-ai/interior-architectural-visualization",
+      "exactHead": "b647f73abb9bc97efcd38393501211dbf4a90e2d",
+      "mergeCommit": "fde8019436ea37671af4617b3c54f68997d43430",
+      "proof": "p1139#issuecomment-7406505732",
+      "historicalScopedPassAndMergeEvidence": "verified"
+    },
+    {
+      "rank": 45,
+      "skill": "animated-poster",
+      "issue": 1138,
+      "pr": 1174,
+      "lovart": "静帧 15 积分，未确认短循环",
+      "lovartArchive": "911/lovart-ai/animated-poster",
+      "exactHead": "361578e3277800a08764a503c5bf30c144061d10",
+      "proof": [
+        "i1138#issuecomment-7451158614"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": 46,
+      "skill": "photo-split-poster",
+      "issue": null,
+      "pr": null,
+      "lovart": "场景参考和一张 3:4 拼贴海报原件",
+      "lovartArchive": "911/lovart-ai/photo-split-poster",
+      "proof": [
+        "i994"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": null,
+      "skill": "naive-illustration",
+      "issue": null,
+      "pr": null,
+      "lovart": "此次未核到准确 Lovart 实产对照",
+      "lovartArchive": null,
+      "proof": [
+        "i994",
+        "i733"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": null,
+      "skill": "yingzao",
+      "issue": null,
+      "pr": null,
+      "lovart": "Lovart 无稳匹配，项目留有自造金标",
+      "lovartArchive": null,
+      "proof": [
+        "i812#issuecomment-6706453157"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    },
+    {
+      "rank": null,
+      "skill": "fabric-collage",
+      "issue": null,
+      "pr": null,
+      "lovart": "Lovart 无稳匹配，项目留有自造金标",
+      "lovartArchive": null,
+      "proof": [
+        "i812#issuecomment-6706453157"
+      ],
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+    }
+  ]
+}
