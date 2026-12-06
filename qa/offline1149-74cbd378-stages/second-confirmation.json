@@ -1,0 +1,14 @@
+{
+  "before": {
+    "cap": 4,
+    "effective_cap": 4,
+    "remaining": 3,
+    "user_count": 0
+  },
+  "after": {
+    "cap": 4,
+    "effective_cap": 5,
+    "remaining": 4,
+    "user_count": 0
+  }
+}

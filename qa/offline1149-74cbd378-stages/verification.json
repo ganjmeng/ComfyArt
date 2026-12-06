@@ -1,0 +1,230 @@
+{
+  "comfyart-1149-stage2-main-sync/same-active": {
+    "revision": "348cda46a33a1cfee6a442dd82f085ae80d7be49",
+    "source_tree": "c4359e4226741b3c3fe7f13ec53faf6bc853aa4d",
+    "dist_tree": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6",
+    "mock_image_submits": 4,
+    "mock_aspect_ratios": [
+      "3:2",
+      "4:5",
+      "1:1",
+      "16:9"
+    ],
+    "confirmed_http": [
+      202,
+      202
+    ],
+    "terminal": [
+      "error"
+    ],
+    "asset_pixels": [
+      [
+        2352,
+        1568
+      ],
+      [
+        1638,
+        2048
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        1152
+      ]
+    ],
+    "assistant_plan_trace": "first",
+    "one_uploaded_anchor_reused": null,
+    "simulated_provider_uploads": 1,
+    "stopped_after_charging_units": [
+      4
+    ],
+    "blocked_ratios": [
+      "9:16"
+    ],
+    "planning_tool_calls": 1,
+    "images": {
+      "anchor-quote.png": "3af3792f99e1e4c01b905906336cb07b15e724f0d1ec9dc355cb3a34dc590dc0",
+      "diagnostic.png": "3bd5f10a113e442d1b1fa56ae5aa173621c5a9f80e7c007653bc824c8de59842",
+      "final-canvas.png": "431fcd9cf9ac4060d8d1e9d82ab7624e36fd6ea9fb455cf2767e4992988c18d8",
+      "followup-quote.png": "137a6f358c9590f512666f2176c2ee4cbc88543a44bf0181be5368cbcc3847e3",
+      "one-placed-before-confirm.png": "18d26f0ac8d75275c88251fb0f095754e3d232dec2eca36d46e45d02e1febfc9",
+      "question.png": "ac3a52c08a35783cd741f2780913c9c44e5a633abea0ad9d63b629c9dea32c86",
+      "selected.png": "587c525d7845a8bcee2b63fadce866884a786c125016d0a96937b9c5b1c9d924"
+    },
+    "external_requests": 0
+  },
+  "comfyart-1149-stage2-main-sync/rotated-individual": {
+    "revision": "348cda46a33a1cfee6a442dd82f085ae80d7be49",
+    "source_tree": "c4359e4226741b3c3fe7f13ec53faf6bc853aa4d",
+    "dist_tree": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6",
+    "mock_image_submits": 5,
+    "mock_aspect_ratios": [
+      "3:2",
+      "4:5",
+      "1:1",
+      "16:9",
+      "9:16"
+    ],
+    "confirmed_http": [
+      202,
+      202
+    ],
+    "terminal": [
+      "done"
+    ],
+    "asset_pixels": [
+      [
+        2352,
+        1568
+      ],
+      [
+        1638,
+        2048
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        1152
+      ],
+      [
+        1152,
+        2048
+      ]
+    ],
+    "assistant_plan_trace": "both",
+    "one_uploaded_anchor_reused": true,
+    "simulated_provider_uploads": 1,
+    "stopped_after_charging_units": [],
+    "blocked_ratios": [],
+    "planning_tool_calls": 3,
+    "images": {
+      "anchor-quote.png": "3af3792f99e1e4c01b905906336cb07b15e724f0d1ec9dc355cb3a34dc590dc0",
+      "final-canvas.png": "dbe1037f07bf6a091a90f9ab99facc3dcac9d62fbebfcd40f2cfe4b290d353c0",
+      "followup-quote.png": "594d6484fe1214c6d3eb4daf17451528d92b366ecdd437fa05a642191cb0a270",
+      "one-placed-before-confirm.png": "c9944853583fe8f61499a6c996cb2bd766fd95c1208ece534db0747047aa7e92",
+      "question.png": "ac3a52c08a35783cd741f2780913c9c44e5a633abea0ad9d63b629c9dea32c86",
+      "selected.png": "587c525d7845a8bcee2b63fadce866884a786c125016d0a96937b9c5b1c9d924"
+    },
+    "external_requests": 0
+  },
+  "comfyart-1149-stage2-fixed-offline/same-active": {
+    "revision": "74cbd378a97faa655e626afdac1e5283ae80e7d4",
+    "source_tree": "96ab0ffda25de7f1b81bf30b17c39bc8e33cd146",
+    "dist_tree": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6",
+    "mock_image_submits": 5,
+    "mock_aspect_ratios": [
+      "3:2",
+      "4:5",
+      "1:1",
+      "16:9",
+      "9:16"
+    ],
+    "confirmed_http": [
+      202,
+      202
+    ],
+    "terminal": [
+      "done"
+    ],
+    "asset_pixels": [
+      [
+        2352,
+        1568
+      ],
+      [
+        1638,
+        2048
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        1152
+      ],
+      [
+        1152,
+        2048
+      ]
+    ],
+    "assistant_plan_trace": "first",
+    "one_uploaded_anchor_reused": true,
+    "simulated_provider_uploads": 1,
+    "stopped_after_charging_units": [],
+    "blocked_ratios": [],
+    "planning_tool_calls": 1,
+    "images": {
+      "anchor-quote.png": "3af3792f99e1e4c01b905906336cb07b15e724f0d1ec9dc355cb3a34dc590dc0",
+      "final-canvas.png": "43aa5810070a752627422eae3446a0a3da8b44f5af41cef0562b52018bc43197",
+      "followup-quote.png": "137a6f358c9590f512666f2176c2ee4cbc88543a44bf0181be5368cbcc3847e3",
+      "one-placed-before-confirm.png": "7c180551fe7720393b81fc7cd818af2b1d5c852e1ca3d7f24bf29560e20b1f3f",
+      "question.png": "ac3a52c08a35783cd741f2780913c9c44e5a633abea0ad9d63b629c9dea32c86",
+      "selected.png": "587c525d7845a8bcee2b63fadce866884a786c125016d0a96937b9c5b1c9d924"
+    },
+    "external_requests": 0
+  },
+  "comfyart-1149-stage2-fixed-offline/no-plan-replay": {
+    "revision": "74cbd378a97faa655e626afdac1e5283ae80e7d4",
+    "source_tree": "96ab0ffda25de7f1b81bf30b17c39bc8e33cd146",
+    "dist_tree": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6",
+    "mock_image_submits": 5,
+    "mock_aspect_ratios": [
+      "3:2",
+      "4:5",
+      "1:1",
+      "16:9",
+      "9:16"
+    ],
+    "confirmed_http": [
+      202,
+      202
+    ],
+    "terminal": [
+      "done"
+    ],
+    "asset_pixels": [
+      [
+        2352,
+        1568
+      ],
+      [
+        1638,
+        2048
+      ],
+      [
+        2048,
+        2048
+      ],
+      [
+        2048,
+        1152
+      ],
+      [
+        1152,
+        2048
+      ]
+    ],
+    "assistant_plan_trace": "none",
+    "one_uploaded_anchor_reused": true,
+    "simulated_provider_uploads": 1,
+    "stopped_after_charging_units": [],
+    "blocked_ratios": [],
+    "planning_tool_calls": 0,
+    "images": {
+      "anchor-quote.png": "e309b9661996711a544583d5760125f04a2c36813eee2e693675b7a23fc15d0b",
+      "final-canvas.png": "d17f467d618204803905dabbf6226d7a9854edbf58e87625f510872c7ad6a1e0",
+      "followup-quote.png": "137a6f358c9590f512666f2176c2ee4cbc88543a44bf0181be5368cbcc3847e3",
+      "one-placed-before-confirm.png": "fdc0d1f58ee76d857187a88cf9d82e6f52fcf47a15a7c16926a6b311edf7b82d",
+      "question.png": "425bbe7ed7f6ef713ddb0722a2efe3c220f21ae8e020f6cd09187bfb9dc3c4b9",
+      "selected.png": "999dceca0680a8f6ed7e293f0ad02e9f57b56c2ab7c127612d80786c49e0bf59"
+    },
+    "external_requests": 0
+  }
+}

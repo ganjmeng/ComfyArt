@@ -108,6 +108,162 @@
             "media_submissions": 0
           },
           "evidence": "../live1149-anchored-2b113820/REPORT.md"
+        },
+        {
+          "mode": "mock",
+          "revision": "348cda46a33a1cfee6a442dd82f085ae80d7be49",
+          "dist_tree": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6",
+          "variant": "same_plan_item_old_limit",
+          "status": "error",
+          "media_submissions": 4,
+          "canvas_pixels": [
+            [
+              2352,
+              1568
+            ],
+            [
+              1638,
+              2048
+            ],
+            [
+              2048,
+              2048
+            ],
+            [
+              2048,
+              1152
+            ]
+          ],
+          "confirmation_http": [
+            202,
+            202
+          ],
+          "quote_credits": [
+            9,
+            42
+          ],
+          "spend_usd": 0,
+          "evidence": "../offline1149-74cbd378-stages/REPORT.md"
+        },
+        {
+          "mode": "mock",
+          "revision": "348cda46a33a1cfee6a442dd82f085ae80d7be49",
+          "dist_tree": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6",
+          "variant": "two_plan_items_control",
+          "status": "done",
+          "media_submissions": 5,
+          "canvas_pixels": [
+            [
+              2352,
+              1568
+            ],
+            [
+              1638,
+              2048
+            ],
+            [
+              2048,
+              2048
+            ],
+            [
+              2048,
+              1152
+            ],
+            [
+              1152,
+              2048
+            ]
+          ],
+          "confirmation_http": [
+            202,
+            202
+          ],
+          "quote_credits": [
+            9,
+            42
+          ],
+          "spend_usd": 0,
+          "evidence": "../offline1149-74cbd378-stages/REPORT.md"
+        },
+        {
+          "mode": "mock",
+          "revision": "74cbd378a97faa655e626afdac1e5283ae80e7d4",
+          "dist_tree": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6",
+          "variant": "same_plan_item_two_confirmations",
+          "status": "done",
+          "media_submissions": 5,
+          "canvas_pixels": [
+            [
+              2352,
+              1568
+            ],
+            [
+              1638,
+              2048
+            ],
+            [
+              2048,
+              2048
+            ],
+            [
+              2048,
+              1152
+            ],
+            [
+              1152,
+              2048
+            ]
+          ],
+          "confirmation_http": [
+            202,
+            202
+          ],
+          "quote_credits": [
+            9,
+            42
+          ],
+          "spend_usd": 0,
+          "evidence": "../offline1149-74cbd378-stages/REPORT.md"
+        },
+        {
+          "mode": "mock",
+          "revision": "74cbd378a97faa655e626afdac1e5283ae80e7d4",
+          "dist_tree": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6",
+          "variant": "no_plan_update_with_repeat",
+          "status": "done",
+          "media_submissions": 5,
+          "canvas_pixels": [
+            [
+              2352,
+              1568
+            ],
+            [
+              1638,
+              2048
+            ],
+            [
+              2048,
+              2048
+            ],
+            [
+              2048,
+              1152
+            ],
+            [
+              1152,
+              2048
+            ]
+          ],
+          "confirmation_http": [
+            202,
+            202
+          ],
+          "quote_credits": [
+            9,
+            42
+          ],
+          "spend_usd": 0,
+          "evidence": "../offline1149-74cbd378-stages/REPORT.md"
         }
       ]
     },
