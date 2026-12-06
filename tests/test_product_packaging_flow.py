@@ -874,8 +874,69 @@ def test_unknown_packaging_handoff_holds_queued_generation(monkeypatch):
         assert "possibly_billed" not in held
         assert held["fallback_blocked"] and pk.anchor_for(paid_guard.resolve_guard_chat_id()) == ""
 
+        from ComfyArt.bot.local_llm import LocalLlmProvider
+        from ComfyArt.bot.plan_quote import PlanQuoteRefused
+
+        async def forbidden_price(*_args):
+            pytest.fail("An unknown packaging handoff must not request another price")
+
+        provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+        monkeypatch.setattr(provider, "_price_one", forbidden_price)
+        step = {"tool": "generate_image", "arguments": _call("another anchor", ["shape:product"])}
+        with pytest.raises(PlanQuoteRefused, match="no browser receipt") as refused:
+            await provider._quote_steps([step], "en", chat_id=paid_guard.resolve_guard_chat_id())
+        assert refused.value.result["fallback_blocked"]
+        assert refused.value.result["submitted"] is False and refused.value.result["charged"] is False
+
     _with_lang("zh", "", lambda: asyncio.run(go()))
     assert [r["ratio"] for r in requests] == ["3:4"]
+
+
+def test_queued_packaging_extension_rechecks_placement_under_the_relay_lock(monkeypatch):
+    requests = []
+
+    async def go():
+        anchor_dispatched = asyncio.Event()
+        accept_anchor = asyncio.Event()
+
+        async def submit(action, args, project, timeout, chat=""):
+            if action == "wait_generation":
+                return {"results": [{"id": "shape:holder", "status": "done", "placed": True,
+                                     "shapes": ["shape:placed-anchor"]}]}
+            requests.append(dict(args))
+            if len(requests) == 1:
+                anchor_dispatched.set()
+                await accept_anchor.wait()
+                return {"ids": ["shape:holder"]}
+            return {"ids": ["shape:extension"]}
+
+        async def approve(_label):
+            return None
+
+        monkeypatch.setattr(canvas, "submit_command", submit)
+        monkeypatch.setattr(canvas, "maybe_ask_run_approval", approve)
+        generate = canvas.TOOLS["generate_image"]["handler"]
+        anchor = asyncio.create_task(generate(_call("anchor", ["shape:product"])))
+        await anchor_dispatched.wait()
+        wrong = _call("extension", ["shape:product", "shape:wrong-anchor"])
+        queued = asyncio.create_task(generate(wrong))
+        await asyncio.sleep(0)
+        assert not queued.done() and len(requests) == 1
+        accept_anchor.set()
+
+        assert (await anchor)["ids"] == ["shape:holder"]
+        denied = await queued
+        assert denied["kind"] == "packagingAnchorRefused"
+        assert denied["submitted"] is False and denied["charged"] is False
+        assert len(requests) == 1
+
+        await canvas.TOOLS["wait_generation"]["handler"]({"ids": ["shape:holder"]})
+        assert (await generate(wrong))["submitted"] is False
+        delivered = await generate(_call("extension", ["shape:product", "shape:placed-anchor"]))
+        assert delivered["ids"] == ["shape:extension"]
+        assert [request["ratio"] for request in requests] == ["3:4", "4:3"]
+
+    _with_lang("zh", "", lambda: asyncio.run(go()))
 
 
 @pytest.mark.parametrize("after_dispatch", [False, True])

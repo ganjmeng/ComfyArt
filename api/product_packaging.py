@@ -562,6 +562,8 @@ def extension_ref_problem(args: dict, chat_id: str = "") -> str:
     from .bot_turns import resolve_loose_refs
 
     lock = _live_lock(chat_id or None)
+    if lock is not None and lock["uncertain"]:
+        return "unknown"
     if not lock or not lock["n"] or (args.get("fallback_for") and lock["n"] == 1):
         return ""
     anchor = str(lock["anchor"] or "")

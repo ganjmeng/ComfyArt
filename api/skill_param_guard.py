@@ -444,6 +444,10 @@ def refuse_result(missing: list[str], lang: str | None = None, *, task: str = ""
 
 
 _ANCHOR_ERRORS = {
+    "unknown": {
+        "zh": "上一张包装图缺少浏览器回执。请先检查画布和任务记录，再继续报价或生成。",
+        "en": "A prior packaging image has no browser receipt. Check the canvas and task history before quoting or generating again.",
+    },
     "pending": {
         "zh": "请先等待本轮的包装主图落到画布，再为延展图报价或生成。未提交，未扣费。",
         "en": "Wait for this run's packaging anchor to land on the canvas before quoting or generating extensions. Nothing was submitted or charged.",
@@ -461,8 +465,11 @@ def preflight(args: dict, chat_id: str = "", *, lang: str | None = None) -> dict
     if anchor_problem:
         lang = lang if lang in ("zh", "en") else _lang()
         text = _ANCHOR_ERRORS[anchor_problem][lang]
-        return {"status": "failed", "generation_succeeded": False, "submitted": False, "charged": False,
-                "kind": KIND_PACKAGING_ANCHOR, "lang": lang, "error": text, "user_message": text, "note": text}
+        result = {"status": "failed", "generation_succeeded": False, "submitted": False, "charged": False,
+                  "kind": KIND_PACKAGING_ANCHOR, "lang": lang, "error": text, "user_message": text, "note": text}
+        if anchor_problem == "unknown":
+            result["fallback_blocked"] = True
+        return result
     ctx = context_from_chat(chat_id)
     missing = missing_params(args, ctx=ctx, chat_id=chat_id)
     if missing:

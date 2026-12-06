@@ -93,6 +93,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 if blocked is not None:
                     return blocked
                 if queued:
+                    # A prior accepted call may have changed the phase while this call waited.
+                    blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
+                    if blocked_params is not None:
+                        return blocked_params
                     from .. import paid_guard
                     refused = paid_guard.before_call(paid_guard.resolve_guard_chat_id(), action, args)
                     if refused:
