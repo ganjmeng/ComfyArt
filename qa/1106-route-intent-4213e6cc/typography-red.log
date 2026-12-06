@@ -1,0 +1,163 @@
+6 tests collected
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+__ test_preserving_typography_on_packaging_photos_keeps_the_edit_pin[prompt0] __
+
+prompt = 'Multi-angle outer carton view board. Keep exactly the same palette, typography, motif and proportions.'
+
+    @pytest.mark.parametrize("prompt", [
+        "Multi-angle outer carton view board. Keep exactly the same palette, typography, motif and proportions.",
+        "Bottle label flat layout and applied result board. Keep the same copy, volume, typography, motif and placement.",
+        "Top-down unboxing with a molded pulp insert. Keep the same palette, typography, motif and label placement.",
+        "Shallow depth of field, crisp label typography, photorealistic, 3:4 vertical composition.",
+        "Keep the exact same palette (warm ivory and amber), motif scale and typography style as the anchor. "
+        "Photorealistic packaging mockup, sharp paper texture.",
+    ])
+    def test_preserving_typography_on_packaging_photos_keeps_the_edit_pin(prompt):
+        args = {"prompt": prompt, "skill": "product-to-packaging", "ratio": "4:3", "count": 1,
+                "refs": ["shape:product", "shape:anchor"], "ref_modes": ["content", "content"]}
+        choice = select_model("generate_image", args, user_text="用这张产品图做一套包装。")
+>       assert choice["category"] == "skill"
+E       AssertionError: assert 'dense_typography' == 'skill'
+E
+E         - skill
+E         + dense_typography
+
+tests/test_dense_typography_route_1019.py:327: AssertionError
+__ test_preserving_typography_on_packaging_photos_keeps_the_edit_pin[prompt1] __
+
+prompt = 'Bottle label flat layout and applied result board. Keep the same copy, volume, typography, motif and placement.'
+
+    @pytest.mark.parametrize("prompt", [
+        "Multi-angle outer carton view board. Keep exactly the same palette, typography, motif and proportions.",
+        "Bottle label flat layout and applied result board. Keep the same copy, volume, typography, motif and placement.",
+        "Top-down unboxing with a molded pulp insert. Keep the same palette, typography, motif and label placement.",
+        "Shallow depth of field, crisp label typography, photorealistic, 3:4 vertical composition.",
+        "Keep the exact same palette (warm ivory and amber), motif scale and typography style as the anchor. "
+        "Photorealistic packaging mockup, sharp paper texture.",
+    ])
+    def test_preserving_typography_on_packaging_photos_keeps_the_edit_pin(prompt):
+        args = {"prompt": prompt, "skill": "product-to-packaging", "ratio": "4:3", "count": 1,
+                "refs": ["shape:product", "shape:anchor"], "ref_modes": ["content", "content"]}
+        choice = select_model("generate_image", args, user_text="用这张产品图做一套包装。")
+>       assert choice["category"] == "skill"
+E       AssertionError: assert 'dense_typography' == 'skill'
+E
+E         - skill
+E         + dense_typography
+
+tests/test_dense_typography_route_1019.py:327: AssertionError
+__ test_preserving_typography_on_packaging_photos_keeps_the_edit_pin[prompt2] __
+
+prompt = 'Top-down unboxing with a molded pulp insert. Keep the same palette, typography, motif and label placement.'
+
+    @pytest.mark.parametrize("prompt", [
+        "Multi-angle outer carton view board. Keep exactly the same palette, typography, motif and proportions.",
+        "Bottle label flat layout and applied result board. Keep the same copy, volume, typography, motif and placement.",
+        "Top-down unboxing with a molded pulp insert. Keep the same palette, typography, motif and label placement.",
+        "Shallow depth of field, crisp label typography, photorealistic, 3:4 vertical composition.",
+        "Keep the exact same palette (warm ivory and amber), motif scale and typography style as the anchor. "
+        "Photorealistic packaging mockup, sharp paper texture.",
+    ])
+    def test_preserving_typography_on_packaging_photos_keeps_the_edit_pin(prompt):
+        args = {"prompt": prompt, "skill": "product-to-packaging", "ratio": "4:3", "count": 1,
+                "refs": ["shape:product", "shape:anchor"], "ref_modes": ["content", "content"]}
+        choice = select_model("generate_image", args, user_text="用这张产品图做一套包装。")
+>       assert choice["category"] == "skill"
+E       AssertionError: assert 'dense_typography' == 'skill'
+E
+E         - skill
+E         + dense_typography
+
+tests/test_dense_typography_route_1019.py:327: AssertionError
+_ test_preserving_typography_on_packaging_photos_keeps_the_edit_pin[Shallow depth of field, crisp label typography, photorealistic, 3:4 vertical composition.] _
+
+prompt = 'Shallow depth of field, crisp label typography, photorealistic, 3:4 vertical composition.'
+
+    @pytest.mark.parametrize("prompt", [
+        "Multi-angle outer carton view board. Keep exactly the same palette, typography, motif and proportions.",
+        "Bottle label flat layout and applied result board. Keep the same copy, volume, typography, motif and placement.",
+        "Top-down unboxing with a molded pulp insert. Keep the same palette, typography, motif and label placement.",
+        "Shallow depth of field, crisp label typography, photorealistic, 3:4 vertical composition.",
+        "Keep the exact same palette (warm ivory and amber), motif scale and typography style as the anchor. "
+        "Photorealistic packaging mockup, sharp paper texture.",
+    ])
+    def test_preserving_typography_on_packaging_photos_keeps_the_edit_pin(prompt):
+        args = {"prompt": prompt, "skill": "product-to-packaging", "ratio": "4:3", "count": 1,
+                "refs": ["shape:product", "shape:anchor"], "ref_modes": ["content", "content"]}
+        choice = select_model("generate_image", args, user_text="用这张产品图做一套包装。")
+>       assert choice["category"] == "skill"
+E       AssertionError: assert 'dense_typography' == 'skill'
+E
+E         - skill
+E         + dense_typography
+
+tests/test_dense_typography_route_1019.py:327: AssertionError
+__ test_preserving_typography_on_packaging_photos_keeps_the_edit_pin[prompt4] __
+
+prompt = 'Keep the exact same palette (warm ivory and amber), motif scale and typography style as the anchor. Photorealistic packaging mockup, sharp paper texture.'
+
+    @pytest.mark.parametrize("prompt", [
+        "Multi-angle outer carton view board. Keep exactly the same palette, typography, motif and proportions.",
+        "Bottle label flat layout and applied result board. Keep the same copy, volume, typography, motif and placement.",
+        "Top-down unboxing with a molded pulp insert. Keep the same palette, typography, motif and label placement.",
+        "Shallow depth of field, crisp label typography, photorealistic, 3:4 vertical composition.",
+        "Keep the exact same palette (warm ivory and amber), motif scale and typography style as the anchor. "
+        "Photorealistic packaging mockup, sharp paper texture.",
+    ])
+    def test_preserving_typography_on_packaging_photos_keeps_the_edit_pin(prompt):
+        args = {"prompt": prompt, "skill": "product-to-packaging", "ratio": "4:3", "count": 1,
+                "refs": ["shape:product", "shape:anchor"], "ref_modes": ["content", "content"]}
+        choice = select_model("generate_image", args, user_text="用这张产品图做一套包装。")
+>       assert choice["category"] == "skill"
+E       AssertionError: assert 'dense_typography' == 'skill'
+E
+E         - skill
+E         + dense_typography
+
+tests/test_dense_typography_route_1019.py:327: AssertionError
+_ test_archived_packaging_photos_route_identically_in_both_quotes_and_submits __
+
+relay = None
+
+    def test_archived_packaging_photos_route_identically_in_both_quotes_and_submits(relay):
+        fixture = json.loads((Path(__file__).parent / "fixtures/product_packaging_typography_1186.json").read_text())
+        chat, answers = _chat(fixture["user_text"])
+        chat_id = chat["id"]
+        _seed(chat_id, answers)
+        rows = [dict(row, refs=[PRODUCT] if i == 0 else [PRODUCT, ANCHOR]) for i, row in enumerate(fixture["rows"])]
+
+        def steps(args):
+            return [{"text": row["prompt"].splitlines()[0], "tool": "generate_image", "arguments": row} for row in args]
+
+        first, anchor, _ = _quote(chat_id, steps(rows[:1]))
+        assert first is not None and len(first.lines) == 1
+        _execute(chat_id, rows[:1])
+        _wait(chat_id, [ANCHOR_HOLDER])
+        second, extensions, _ = _quote(chat_id, steps(rows[1:]))
+        assert second is not None and len(second.lines) == 3
+        _execute(chat_id, rows[1:])
+        assert len(SENT) == 4
+        for expected, quoted, (action, submitted) in zip(rows, anchor + extensions, SENT, strict=True):
+            assert action == "generate_image"
+>           assert quoted["model"] == submitted["edit_model"] == SUNBURST_EDIT
+E           AssertionError: assert 'openai/gpt-image-2/edit' == 'openai/gpt-i...sunburst/edit'
+E
+E             - openai/gpt-image-2.6-sunburst/edit
+E             ?                   -----------
+E             + openai/gpt-image-2/edit
+
+tests/test_product_packaging_quote_959.py:783: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart:canvas.py:236 WaveSpeed catalog unavailable; skipping exact-size routing: could not load the WaveSpeed model list: WaveSpeed needs an API key: add one in Settings > WaveSpeed API key or set WAVESPEED_API_KEY
+WARNING  comfyart:canvas.py:236 WaveSpeed catalog unavailable; skipping exact-size routing: could not load the WaveSpeed model list: WaveSpeed needs an API key: add one in Settings > WaveSpeed API key or set WAVESPEED_API_KEY
+WARNING  comfyart:canvas.py:236 WaveSpeed catalog unavailable; skipping exact-size routing: could not load the WaveSpeed model list: WaveSpeed needs an API key: add one in Settings > WaveSpeed API key or set WAVESPEED_API_KEY
+WARNING  comfyart:canvas.py:236 WaveSpeed catalog unavailable; skipping exact-size routing: could not load the WaveSpeed model list: WaveSpeed needs an API key: add one in Settings > WaveSpeed API key or set WAVESPEED_API_KEY
+=========================== short test summary info ============================
+FAILED tests/test_dense_typography_route_1019.py::test_preserving_typography_on_packaging_photos_keeps_the_edit_pin[prompt0]
+FAILED tests/test_dense_typography_route_1019.py::test_preserving_typography_on_packaging_photos_keeps_the_edit_pin[prompt1]
+FAILED tests/test_dense_typography_route_1019.py::test_preserving_typography_on_packaging_photos_keeps_the_edit_pin[prompt2]
+FAILED tests/test_dense_typography_route_1019.py::test_preserving_typography_on_packaging_photos_keeps_the_edit_pin[Shallow depth of field, crisp label typography, photorealistic, 3:4 vertical composition.]
+FAILED tests/test_dense_typography_route_1019.py::test_preserving_typography_on_packaging_photos_keeps_the_edit_pin[prompt4]
+FAILED tests/test_product_packaging_quote_959.py::test_archived_packaging_photos_route_identically_in_both_quotes_and_submits
+6 failed, 32 deselected in 0.47s
