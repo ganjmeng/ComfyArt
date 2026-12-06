@@ -239,6 +239,8 @@ def test_locales_only_add_memory_retrieved_430():
         "bot.angleSlotDelivered", "bot.angleSlotGenerating", "bot.angleSlotPending",
         "bot.angleSlotFailed", "bot.angleSlotWaiting",
         "bot.angleRetry", "bot.angleRetryFinal", "bot.angleRetryPreview",
+        # #1144: Usage labels for an uncertain provider submission.
+        "settings.usageUnknownCost",
     }
     for p, v in (("src/locales/zh.json", "记忆已读取"), ("src/locales/en.json", "Memory retrieved")):
         cur = json.loads(_src(p))
