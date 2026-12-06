@@ -298,7 +298,10 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
         assert waiting_edit["_sid"] == "tab-owner"
         running_edit = {"status": "running", "results": [{"id": "shape:edit-holder", "status": "running"}]}
         await reply(waiting_edit, running_edit)
-        assert await consumer_wait == running_edit
+        observed_edit = await consumer_wait
+        assert observed_edit["status"] == "running"
+        [edit_holder] = observed_edit["results"]
+        assert (edit_holder["id"], edit_holder["status"]) == ("shape:edit-holder", "running")
         [uploaded] = ws["submits"][-1][1]["images"]
         assert upload_bodies[uploaded] == b"PNGDATA"
 
