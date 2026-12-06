@@ -236,8 +236,11 @@ def test_premium_website_1124_fix_generic_rules_present_and_example_free():
     assert "Every later frame also keeps the anchor's backdrop tone, surface, and light" in instr
     assert "near-black" not in instr
     assert "dark textured" not in instr.lower()
-    # on-product brand text: copied exactly from the brief, short (no routing / model change here)
-    assert "any brand name or text on a product is copied exactly from the brief and kept short" in instr
+    # The approved image prompt and the submission both describe the same visible product mark.
+    assert "put its exact quoted wordmark visibly on at least one main product in the anchor" in instr
+    assert "unless the user requests unbranded products" in instr
+    assert "Carry that requirement in the prompt for both quote_plan and generate_image." in instr
+    assert "Limit text exclusions to page copy, layout chrome and watermarks." in instr
     # first card: topic order and option structure, still written live
     assert "page scope, visual direction strategy, and copy language, in that order, one question each" in instr
     assert "page scope runs from the smallest to the largest site" in instr
