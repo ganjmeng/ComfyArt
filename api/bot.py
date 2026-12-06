@@ -501,22 +501,30 @@ async def bot_run_continue(request: web.Request) -> web.Response:
     lang = str(body.get("lang") or "")
     lang = lang if lang in ("zh", "en") else "zh"
     store = ensure_run_store()
+    if store is None:
+        return error("run store unavailable", 503)
     run = store.get_run(request.match_info["rid"], owner_id=request_owner_id(request))
     if run is None:
         return error("run not found", 404)
+    chat = chat_store.get_chat(run["chat_id"])
+    if (chat is None or chat["user"] != request_user(request)
+            or (run.get("project_id") or "local") != (chat.get("project") or "local")):
+        return error("run not found", 404)
     if run["status"] != "paused":
         return error(f"run is {run['status']}, not paused", 409)
-    chat = chat_store.get_chat(run["chat_id"])
-    if chat is None:
-        return error("chat not found", 404)
     if chat["id"] in ACTIVE_TURNS:
         return error("this chat is busy", 409)
     lease_owner = f"lease-{uuid.uuid4().hex}"
     ttl = resolve_policy(user=user_policy_layer())["lease_s"]
     if not store.acquire_lease(run["id"], lease_owner, ttl):
         return error("this run is already being continued", 409)
-    user_msg = chat_store.create_message(chat_id=chat["id"], role="user",
-                                         blocks=[{"type": "text", "text": _CONTINUE_TEXT[lang]}])
-    assistant_msg = begin_turn(chat, text="", provider_text="", attachments=[], user_msg=user_msg,
-                               lang=lang, resume_run_id=run["id"], lease_owner=lease_owner)
+    try:
+        user_msg = chat_store.create_message(chat_id=chat["id"], role="user",
+                                             blocks=[{"type": "text", "text": _CONTINUE_TEXT[lang]}])
+        assistant_msg = begin_turn(chat, text="", provider_text="", attachments=[], user_msg=user_msg,
+                                   lang=lang, resume_run_id=run["id"], lease_owner=lease_owner,
+                                   owner_id=run["owner_id"], workspace_id=run["workspace_id"])
+    except Exception:
+        store.release_lease(run["id"], lease_owner)
+        raise
     return web.json_response({"run_id": run["id"], "user_message": user_msg, "assistant_message": assistant_msg})

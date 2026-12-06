@@ -14,6 +14,7 @@ from ..bot.local_llm import (
 )
 from ..bot._cli_common import resolve_comfy_mcp_argv
 from ..bot.agent_host import COMFY_MCP_ALLOWED_TOOLS
+from ..bot.run_budget import LOCAL_OWNER_ID, LOCAL_WORKSPACE_ID
 from . import bot_asks, chat_store, paid_guard
 from .settings import SETTINGS_SPEC, get_setting
 
@@ -389,7 +390,8 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                     provider_text: str | None = None,
                     attachments: list[dict] | None = None,
                     lang: str = "", resume_run_id: str = "", lease_owner: str = "",
-                    run_mode: str = "interactive") -> None:
+                    run_mode: str = "interactive", owner_id: str = LOCAL_OWNER_ID,
+                    workspace_id: str = LOCAL_WORKSPACE_ID) -> None:
     chat_id = chat["id"]
     provider = get_provider(chat["provider"])
     await asyncio.sleep(0.1)
@@ -450,6 +452,8 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                 run_mode=run_mode,
                 resume_run_id=resume_run_id,
                 lease_owner=lease_owner,
+                owner_id=owner_id,
+                workspace_id=workspace_id,
                 project_id=str(chat.get("project") or "local"),
             ),
             emit,
@@ -529,7 +533,8 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
 def begin_turn(chat: dict, *, text: str, provider_text: str,
                attachments: list[dict], user_msg: dict, lang: str = "",
                resume_run_id: str = "", lease_owner: str = "",
-               run_mode: str = "interactive") -> dict:
+               run_mode: str = "interactive", owner_id: str = LOCAL_OWNER_ID,
+               workspace_id: str = LOCAL_WORKSPACE_ID) -> dict:
     assistant_msg = chat_store.create_message(
         chat_id=chat["id"], role="assistant", blocks=[], status="streaming",
         parent_id=user_msg["id"],
@@ -545,7 +550,7 @@ def begin_turn(chat: dict, *, text: str, provider_text: str,
     asyncio.create_task(
         _run_turn(chat, text, state, provider_text=provider_text,
                   attachments=attachments, lang=lang, resume_run_id=resume_run_id,
-                  lease_owner=lease_owner, run_mode=run_mode),
+                  lease_owner=lease_owner, run_mode=run_mode, owner_id=owner_id, workspace_id=workspace_id),
         name=f"comfyart-bot-{chat['id'][:8]}",
     )
     return assistant_msg

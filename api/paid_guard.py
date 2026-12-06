@@ -297,6 +297,12 @@ def requested_count(user_text: str) -> int:
     return _requested_count_scope(user_text)[0]
 
 
+def hard_quantity_limit(user_text: str) -> int:
+    """An explicit whole-plan limit in the user's own words, if present."""
+    count, overall = _requested_count_scope(user_text)
+    return count if overall else 0
+
+
 def product_refs(provider_text: str) -> list[str]:
     """Image shape ids the user supplied for a product task.
 
@@ -335,6 +341,10 @@ def gen_units(name: str, args: dict) -> int:
         except (TypeError, ValueError):
             return 1
     return 1
+
+
+def units_per_holder(units: int, holders: list) -> int:
+    return max(1, units // len(holders)) if holders else 0
 
 
 def active_plan_item(args: dict) -> Optional[str]:
@@ -603,7 +613,7 @@ def after_call(chat_id: str, name: str, args: dict, payload: Any,
             guard.used[guard.plan_item] = guard.used.get(guard.plan_item, 0) + units
             ids = generation_ids(payload) if name == "generate_image" else []
             for gid in ids:
-                guard.submitted.setdefault(gid, (guard.plan_item, max(1, units // len(ids))))
+                guard.submitted.setdefault(gid, (guard.plan_item, units_per_holder(units, ids)))
         elif user_declined(payload):
             # At most one cost-confirm dialog per plan item this turn (#127).
             guard.declined_items.add(guard.plan_item)
