@@ -3169,16 +3169,23 @@ class LocalLlmProvider(AgentProvider):
                 or saved["project_id"] != turn.project_id):
             return False
         state = saved["state"]
-        prior_choice = state.get("generated_choice") or {}
-        if prior_choice.get("batch_id") != run.generated_choice["batch_id"] or prior_choice.get("status") != "collecting":
+        landed_rows = [row for row in state.get("confirmed_image_rows") or []
+                       if row.get("choice_status") == "accepted" and row.get("remaining") == 0]
+        if run.generated_choice:
+            prior_choice = state.get("generated_choice") or {}
+            if prior_choice.get("batch_id") != run.generated_choice["batch_id"] or prior_choice.get("status") != "collecting":
+                return False
+            row_ids = {row["row_id"] for row in run.generated_choice["rows"]}
+            valid_rows = [row for row in landed_rows if row.get("choice_role") == "producer"
+                          and row.get("choice_row_id") in row_ids]
+        elif run.requires_verified_image and run.input_image_source and state.get("input_image_source") == run.input_image_source:
+            valid_rows = [row for row in landed_rows if row.get("choice_role") == "consumer"]
+        else:
             return False
-        row_ids = {row["row_id"] for row in run.generated_choice["rows"]}
-        producer_rows = {row.get("choice_holder"): row for row in state.get("confirmed_image_rows") or []
-                         if row.get("choice_role") == "producer" and row.get("choice_row_id") in row_ids
-                         and row.get("choice_status") == "accepted" and row.get("remaining") == 0}
+        rows_by_holder = {row.get("choice_holder"): row for row in valid_rows}
         proofs = {}
         for holder in holders:
-            row = producer_rows.get(holder) or {}
+            row = rows_by_holder.get(holder) or {}
             client, task, key = (row.get(field) for field in ("choice_client", "choice_task", "choice_paid_key"))
             if not all(isinstance(value, str) and value for value in (client, task, key)) or not task.startswith("ws:"):
                 return False
@@ -3288,9 +3295,13 @@ class LocalLlmProvider(AgentProvider):
                 _log.info("[ComfyArt/agent] view_canvas unchanged, skipping image attach: %s", view_key)
                 result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
             elif name == "wait_generation":
+                from ..api import portrait_studio as portrait
+
                 holders = _shape_ids(args.get("ids") or args.get("id"))
                 protected_wait = False
-                if holders and getattr(run, "generated_choice", None):
+                plan = portrait.PLANS.get(turn.chat_id) or {}
+                if holders and (getattr(run, "generated_choice", None)
+                                or (getattr(run, "requires_verified_image", False) and plan.get("approved_source"))):
                     from ..api.mcp_commands import accepted_image_receipt
 
                     wait_user, _active = _choice_owner(run, turn, handle)
@@ -3305,7 +3316,7 @@ class LocalLlmProvider(AgentProvider):
                         session, turn.mcp_endpoint,
                         {**args, "ids": holders, "_approved_receipt": True} if protected_wait else args,
                         llm_model, handle)
-                    if protected_wait:
+                    if protected_wait and run.generated_choice:
                         self._record_choice_placements(run, turn, handle, holders)
                     result_text = _append_wait_refs_hint(result_text, lang)
             elif name == "ask_user" and getattr(run, "generated_choice", None) and not _run_image_source_policy(run, ""):
@@ -3343,6 +3354,15 @@ class LocalLlmProvider(AgentProvider):
                         choice_receipt_key = paid_key(run, name, args, tc_id or "")
                         choice_row.update(choice_holder=holder, choice_task=receipt.task_id,
                                           choice_client=receipt.client, choice_paid_key=choice_receipt_key)
+                        if args.get("skill") == "portrait-studio" and not item.get("revision"):
+                            from ..api import portrait_studio as portrait
+                            from ..api.bot_turns import ACTIVE_TURNS
+
+                            plan = portrait.PLANS.get(turn.chat_id)
+                            if (plan and plan.get("approved_source") == run.input_image_source
+                                    and plan.get("scope_message_id") == ACTIVE_TURNS[turn.chat_id].message_id
+                                    and args.get("shot") in plan["shots"]):
+                                plan.setdefault("approved_holders", {})[args["shot"]] = holder
             else:
                 result_text, images = await self._mcp_call_tool(
                     session, turn.mcp_endpoint, name, args)

@@ -57,12 +57,21 @@ async def portrait_studio_plan(args: dict) -> dict:
 
 
 async def portrait_studio_done(args: dict) -> dict:
-    plan = ps.PLANS.get(_chat())
+    chat = _chat()
+    plan = ps.PLANS.get(chat)
     if not plan:
         return _failed("no portrait-studio set in this chat: call portrait_studio_plan first")
     images = [str(i) for i in (args.get("images") or []) if str(i).strip()]
     if len(images) != len(plan["shots"]):
         return _failed(f"images must list {len(plan['shots'])} placed image ids in slot order, got {len(images)}")
+    if source := plan.get("approved_source"):
+        from ..mcp_commands import placed_image_receipt
+
+        holders = plan.get("approved_holders") or {}
+        for shot, image in zip(plan["shots"], images):
+            receipt = placed_image_receipt(chat, source["project"], holders.get(shot, ""), user=source["user"])
+            if not receipt or receipt.placement.shape_id != image:
+                return _failed("images must match the approved placed portraits in slot order")
     plan["images"] = {i: sid for i, sid in enumerate(images, 1)}
     return {
         "status": "done", "charged": False, "lang": plan["lang"],

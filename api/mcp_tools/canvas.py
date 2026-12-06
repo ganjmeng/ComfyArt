@@ -871,8 +871,11 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
     if choice.get("block") or choice.get("svg_error"):
         return None
+    skill = str(clean.get("skill") or "")
+    portrait_landscape = (action == "generate_image" and verified_source and skill == "portrait-studio"
+                          and clean.get("_ratio_override") == "4:3")
     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
-            and str(clean.get("skill") or "") in _QUOTE_PIN_POSTPROCESS_SKILLS):
+            and (skill in _QUOTE_PIN_POSTPROCESS_SKILLS or portrait_landscape)):
         # #959: the submit runs _pin_args after the image lock; the quote prices the same args.
         # product-to-packaging's lock sets ratio 3:4/4:3 and the pin then fills the 2k tier;
         # skipping this priced every image at the 1k default.
@@ -893,7 +896,7 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if choice.get("resolution"):
         inputs["resolution"] = choice["resolution"]
     if choice.get("ratio"):
-        inputs["ratio"] = choice["ratio"]
+        inputs["ratio"] = clean["ratio"] if portrait_landscape else choice["ratio"]
     # Clothing-swap (and studio-model) keep canvas width/height (e.g. 1536x2048).
     # build_payload snaps that long edge via resolution_from_inputs (same as main);
     # a size string such as 1536*2048 is not used to infer a tier (WaveSpeed default 1k).

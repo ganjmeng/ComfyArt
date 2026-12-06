@@ -5,14 +5,15 @@ real page command handlers (generate_image / wait_generation place real images o
 uses the real Local agent with scripted model responses. WaveSpeed is a local mock (GPT Image 2.6 Sunburst edit in its
 catalog) that returns local PNG fixtures, so nothing is paid.
 
-Turn 1: portrait_studio_plan -> its reply (locked / changed, lighting, optics, pose, 「现在开始生成」) ->
+Turn 1: read the registered skill -> portrait_studio_plan -> its reply (locked / changed, lighting, optics, pose, 「现在开始生成」) ->
 one generate_image per slot (3) -> wait_generation -> portrait_studio_done -> table + parameters + closing.
 Each of the three reply parts shows exactly once in the chat; the en UI shows English only.
 Turn 2: the user names one image (「半身那张脸不像」 / "The half-body one doesn't look like me") ->
 portrait_studio_redo -> one-line native Start quote -> one Sunburst edit of the original uploaded photo.
 The new half-body image lands next to the first half-body image. Text alone and a naturally selected
 portrait both allow the redo. Cancel leaves the set unchanged, and an explicitly uploaded different
-source stops before pricing or generation.
+source stops before pricing or generation. An English landscape follow-up gets its own 4:3/2K quote
+and uses the same original source for one adjacent output.
 
 dist/ must be a local build of this tree (`npx vite build`, not committed); a missing or stale dist/ or a
 missing Chromium is a hard failure, never a skip. PORTRAIT_E2E_SHOTS=/dir keeps the screenshots.
@@ -112,7 +113,8 @@ async def mock_ws(monkeypatch, fresh_user_dir):
     async def price(r):
         body = await r.json()
         state["quotes"].append(body)
-        return web.json_response({"code": 200, "data": {"model_id": body.get("model_id"), "price": 0.02, "unit_price": 0.02, "currency": "USD"}})
+        amount = 0.03 if body.get("input", {}).get("aspect_ratio") == "4:3" else 0.02
+        return web.json_response({"code": 200, "data": {"model_id": body.get("model_id"), "price": amount, "unit_price": amount, "currency": "USD"}})
 
     async def upload(r):
         multipart = await r.multipart()
@@ -136,7 +138,9 @@ async def mock_ws(monkeypatch, fresh_user_dir):
 
     async def cdn(r):
         n = int(r.match_info["n"])
-        return web.Response(body=_png(768, 1024, COLORS[(n - 1) % len(COLORS)], f"result #{n}"), content_type="image/png")
+        _, body = state["submits"][n - 1]
+        size = (2048, 1536) if body.get("aspect_ratio") == "4:3" else (768, 1024)
+        return web.Response(body=_png(*size, COLORS[(n - 1) % len(COLORS)], f"result #{n}"), content_type="image/png")
 
     async def balance(_r):
         return web.json_response({"code": 200, "data": {"balance": 10}})
@@ -213,11 +217,19 @@ async def _answer_quote(pg, quote, rows, answer="start"):
     await quote.wait_for(state="hidden", timeout=15000)
 
 
+def _assert_price_inputs(prices, ratio):
+    for price in prices:
+        inputs = price["input"]
+        assert price["model_id"] == SB_EDIT and inputs["aspect_ratio"] == ratio, price
+        assert inputs["resolution"].lower() == "2k" and len(inputs["images"]) == 1, price
+
+
 @pytest.mark.parametrize(("lang", "case"), [
     ("zh", "text"), ("en", "auto_selected"), ("en", "conflicting_upload"), ("zh", "cancel"),
+    ("en", "landscape"),
 ])
 async def test_skill_e2e_portrait_studio_note_then_redo_one(
-    app_url, mock_ws, local_agent, ws_forward, monkeypatch, lang, case,  # noqa: F811
+    app_url, mock_ws, local_agent, ws_forward, monkeypatch, lang, case, record_property,  # noqa: F811
 ):
     provider, model = local_agent
     # The shared fixture scripts the model; verified upload admission still needs the real run lease.
@@ -226,7 +238,8 @@ async def test_skill_e2e_portrait_studio_note_then_redo_one(
     reference_hash = sha256(reference).hexdigest()
     prompt = "A professional portrait preserving the reference outfit against a solid studio background."
     placed: list[str] = []
-    observed = {}
+    observed = {"skill_pages": []}
+    landscape = case == "landscape"
 
     def request(n, tool, args, text=""):
         response = _calls((tool, args))
@@ -236,6 +249,25 @@ async def test_skill_e2e_portrait_studio_note_then_redo_one(
         return response
 
     def initial(messages, step):
+        read = {"action": "read", "id": "portrait-studio"}
+        if step == 0:
+            return request("skill-start", "skill", read)
+        pages = observed["skill_pages"]
+        if not observed.get("skill_read_complete"):
+            page = json.loads(messages[-1]["content"])
+            assert page.get("id") == "portrait-studio", page
+            pages.append(page.get("content") or page["instructions"])
+            if page.get("has_more"):
+                offset = page.get("next_offset")
+                assert offset == sum(map(len, pages)), page
+                return request(f"skill-{offset}", "skill", {**read, "offset": offset})
+            instructions = "".join(pages)
+            for tool in ("portrait_studio_plan", "portrait_studio_done", "portrait_studio_redo", "portrait_studio_followup"):
+                assert f"call {tool} once" in instructions, instructions
+            assert instructions.index("call portrait_studio_plan once") < instructions.index("then generate via quote_plan")
+            assert "placed image shape ids in the original plan order" in instructions
+            observed["skill_read_complete"] = True
+        step -= len(pages)
         if step == 0:
             [ref] = set(a["id"] for a in _attached(messages))
             assert ref == observed["reference_id"]
@@ -257,16 +289,27 @@ async def test_skill_e2e_portrait_studio_note_then_redo_one(
             return request(step, "wait_generation", {"ids": ids, "timeout_s": 60})
         if step == 6:
             results = _last_tool_json(messages, "results")["results"]
-            assert all(r.get("placed") for r in results), results
+            assert any(name == "wait_generation" and args.get("_approved_receipt") for name, args in model["mcp"])
+            assert all(r.get("placed") and [r["placed_output"]["shape_id"]] == r["shapes"] for r in results), results
             placed.extend(shape for r in results for shape in r["shapes"])
             assert len(placed) == 3
+            if landscape:
+                return request("swapped-order", "portrait_studio_done", {"images": [placed[1], placed[0], placed[2]]})
+            return request(step, "portrait_studio_done", {"images": list(placed)})
+        if step == 7 and landscape:
+            refused = json.loads(messages[-1]["content"])
+            assert refused["status"] == "failed" and "slot order" in refused["error"], refused
+            assert refused["submitted"] is refused["charged"] is False, refused
+            assert len(mock_ws["submits"]) == 3
             return request(step, "portrait_studio_done", {"images": list(placed)})
         summary = _last_tool_json(messages, "user_message")
         assert summary and summary.get("status") == "done", summary
         return _reply(summary["user_message"])
 
-    def redo_one(messages, step):
+    def revise_one(messages, step):
         if step == 0:
+            if landscape:
+                return request("landscape", "portrait_studio_followup", {"kind": "landscape", "slot": 2})
             return request("redo", "portrait_studio_redo", {"shot": REDO_SHOT[lang], "fix": "match the reference face shape"})
         if step == 1:
             redo = json.loads(messages[-1]["content"])
@@ -365,7 +408,7 @@ async def test_skill_e2e_portrait_studio_note_then_redo_one(
         assert selected == [placed[2]], selected
         redo_refs = selected
         if case != "auto_selected":
-            await pg.evaluate("() => window.__caEditor.selectNone()")
+            await pg.evaluate("() => { window.__caEditor.selectNone() }")
             await chips.wait_for(state="hidden", timeout=5000)
             redo_refs = []
         if case == "conflicting_upload":
@@ -379,11 +422,12 @@ async def test_skill_e2e_portrait_studio_note_then_redo_one(
             assert response.ok and await response.body() == foreign
             redo_refs = [foreign_image["id"]]
 
-        model["respond"] = redo_one
+        model["respond"] = revise_one
         model["n"] = 0
         model["result"] = None
+        revision_text = "Add a landscape version of the half-body portrait." if landscape else REDO_TEXT[lang]
         async with pg.expect_response(lambda response: response.request.method == "POST" and response.url.endswith("/send")) as sent:
-            await _send(pg, REDO_TEXT[lang])
+            await _send(pg, revision_text)
         redo_send = await sent.value
         assert redo_send.ok and [r["id"] for r in redo_send.request.post_data_json["refs"]] == redo_refs
         if case == "conflicting_upload":
@@ -411,21 +455,38 @@ async def test_skill_e2e_portrait_studio_note_then_redo_one(
             await _shot(pg, f"redo-cancel-{lang}")
             await browser.close()
             return
-        await _shot(pg, f"redo-quote-{lang}", fit=False)
+        capture = "landscape" if landscape else "redo"
+        if landscape:
+            prices = mock_ws["quotes"][quotes_before:]
+            assert prices
+            _assert_price_inputs(prices, "4:3")
+            price_cell = quote.locator(".ca-keys__row:not(.ca-plan__head) .ca-panel__val")
+            assert await price_cell.inner_text() == "3 credits"
+            record_property("free_price_probes_before_start", len(prices))
+        await _shot(pg, f"{capture}-quote-{lang}", fit=False)
         assert "redo" not in observed and mock_ws["submits"] == submits and mock_ws["uploads"] == uploads_before
         await _answer_quote(pg, quote, rows=1)
         assert await _wait(lambda: "redo" in observed, timeout=15), await _bot_text(pg)
         redo = observed["redo"]
         assert redo.get("slot") == 2 and redo.get("near") == placed[1] and len(redo.get("ids") or []) == 1, redo
+        if landscape:
+            assert redo["kind"] == "landscape", redo
         await _until(lambda: _count_images(pg, 5), 20)
         await pg.wait_for_timeout(1500)
         assert len(mock_ws["submits"]) == 4 and mock_ws["submits"][:3] == submits, mock_ws["submits"]
         provider_model, body = mock_ws["submits"][-1]
         assert [mock_ws["uploads"][url] for url in body["images"]] == [reference_hash]
         assert provider_model == SB_EDIT and "Shot size: half body" in body["prompt"] and "85mm portrait lens at f/2.8" in body["prompt"]
-        assert body["aspect_ratio"] == "3:4" and body["resolution"].lower() == "2k", body
+        expected_ratio = "4:3" if landscape else "3:4"
+        assert body["aspect_ratio"] == expected_ratio and body["resolution"].lower() == "2k", body
+        if landscape:
+            assert "Format: 4:3 landscape." in body["prompt"] and "Format: 3:4" not in body["prompt"], body
         assert "Shot size: face close-up" not in body["prompt"] and "Shot size: three-quarter" not in body["prompt"]
-        assert len(mock_ws["quotes"]) - quotes_before <= 1  # any price quote is for that one image only
+        prices = mock_ws["quotes"][quotes_before:]
+        _assert_price_inputs(prices, expected_ratio)
+        if landscape:
+            record_property("free_price_probes_total", len(prices))
+        assert await quote.count() == 0
         after = {i["id"]: i for i in await _images(pg)}
         for sid, img in before.items():  # originals untouched: same ids, same files, same place
             assert sid in after and after[sid]["src"] == img["src"], sid
@@ -433,6 +494,8 @@ async def test_skill_e2e_portrait_studio_note_then_redo_one(
         new = [after[s] for s in after if s not in before]
         assert len(new) == 1, new
         orig, revised = before[placed[1]], new[0]
+        if landscape:
+            assert revised["w"] / revised["h"] == pytest.approx(4 / 3), revised
         horizontal_gap = max(revised["x"] - orig["maxX"], orig["x"] - revised["maxX"])
         vertical_gap = max(revised["y"] - orig["maxY"], orig["y"] - revised["maxY"])
         aligned_gaps = [gap for gap, delta in (
@@ -452,9 +515,8 @@ async def test_skill_e2e_portrait_studio_note_then_redo_one(
         # A successful redo placement must not trip the goal self-check (zh or en).
         assert "目标核对未通过" not in text and "Goal check failed" not in text, text
         # Scroll the redo reply into view (the English shot used to stop on the done summary).
-        needle = "只重做第 2 张" if lang == "zh" else "redoing only image 2"
-        await pg.locator(".ca-chat__bot", has_text=needle).last.scroll_into_view_if_needed()
-        await _shot(pg, f"redo-{lang}")
+        await pg.locator(".ca-chat__bot", has_text=msg).last.scroll_into_view_if_needed()
+        await _shot(pg, f"{capture}-{lang}")
         await browser.close()
 
 

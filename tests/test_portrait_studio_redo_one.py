@@ -559,6 +559,10 @@ def test_followup_issues_exactly_one_call_and_keeps_the_original(relay, lang, as
     if kind == "landscape":
         assert sent.get("ratio") == "4:3"
         assert "Format: 3:4 vertical portrait." not in sent["prompt"]
+        proposed = ps.followup_args(ps.PLANS[chat], 2, kind, color)
+        model, priced = canvas.quote_route("generate_image", proposed, chat_id=chat, verified_source=True)
+        assert model == sent["edit_model"]
+        assert priced["ratio"] == sent["ratio"] and priced["resolution"] == sent["edit_resolution"]
     else:
         assert ps.FOLLOWUP_COLORS[color]["prompt"] in sent["prompt"]
         scene = ps.PROMPT_SCENE.get(ps.PLANS[chat]["scene_opt"])
@@ -586,6 +590,9 @@ def test_skill_text_routes_followup_to_the_tool():
     )
     assert m, "portrait-studio instructions did not parse"
     instr = m.group(1).replace("\\n", "\n").replace("\\'", "'")
+    assert instr.index("call portrait_studio_plan") < instr.index("then generate via quote_plan")
+    assert "portrait_studio_done once with the placed image shape ids in the original plan order" in instr
+    assert "portrait_studio_redo once with the named slot or shot" in instr
     assert "portrait_studio_followup" in instr
     assert 'kind "background"' in instr and 'kind "landscape"' in instr
     assert "never call generate_image yourself for this follow-up" in instr
