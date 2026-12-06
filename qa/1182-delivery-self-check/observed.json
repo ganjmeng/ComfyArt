@@ -1,0 +1,79 @@
+{
+  "recorded_browser": {
+    "source": "1d6ca7686fe2dfec669c1269274a22887604aeec",
+    "brief": "用这张产品图做一套包装。",
+    "approved_rows": [
+      1,
+      3
+    ],
+    "placement_roles": [
+      "anchor",
+      "label",
+      "inner-tray"
+    ],
+    "refused": "outer-box",
+    "reported": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 3,
+      "generated": 3,
+      "placed": 3,
+      "missing": 0,
+      "placed_ids": [
+        "shape:_07RF4uYad_tMapdrnZTY",
+        "shape:cW7Tpjajt8knv_2tUIQHt",
+        "shape:GgYBicW12QROnP97fvnq9"
+      ]
+    },
+    "correct_expected_under_packaging_contract": 4
+  },
+  "ordinary_refunded_retry": {
+    "approved_counts": [
+      1,
+      1
+    ],
+    "blind_sum": 2,
+    "reported": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 1,
+      "placed": 1,
+      "missing": 0,
+      "placed_ids": [
+        "shape:final"
+      ]
+    }
+  },
+  "board_and_base_without_assembly": {
+    "approved_stage_counts": [
+      1,
+      1
+    ],
+    "terminal_artifact_present": false,
+    "reported": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 2,
+      "placed": 2,
+      "missing": 0,
+      "placed_ids": [
+        "shape:board",
+        "shape:base"
+      ]
+    }
+  },
+  "validated_quote_vs_raw_declared": {
+    "valid_row_units": [
+      1,
+      0
+    ],
+    "real_image_units": 1,
+    "raw_declared_count": 2
+  },
+  "relative_user_intent": {
+    "text": "帮我做一套包装",
+    "parsed_goal": null
+  }
+}
