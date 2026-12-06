@@ -1,0 +1,24 @@
+{
+  "pin": {
+    "head": "b8ca76802cf46f1ff9d4cbabffe5d641f5f939f4",
+    "tree": "26e91f72d16a02f56339ab84553ebd9416983dec",
+    "dist": "508713e5b89c756c2f0f7c47bae4db78352d610e"
+  },
+  "mode": "dry",
+  "protocol_passed": true,
+  "external_spend_usd": 0,
+  "wallet_delta_usd": 0.0,
+  "roles": [
+    "closeup",
+    "half",
+    "three_quarter"
+  ],
+  "self_check": {
+    "self_check": "pass",
+    "kind": "image",
+    "expected": 3,
+    "generated": 3,
+    "placed": 3,
+    "missing": 0
+  }
+}
