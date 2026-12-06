@@ -902,6 +902,14 @@ _PLAN_REFUSE = {
     "zh": "[tool error] 这个付费调用不在已确认的报价里。请先用 quote_plan 报价这一段要运行的付费步骤（分阶段任务每段单独报价即可），用户确认后再调用付费工具。这次调用没有执行。",
     "en": "[tool error] This paid call is not in the approved quote. Call quote_plan with the paid steps of the segment you are about to run (a staged task quotes one segment at a time) and wait for the user before any paid tool. This call did not run.",
 }
+_RESUME_IMAGE_SIZE_REFUSE = {
+    "zh": "这次续接无法核实之前确认的尺寸。请在新消息中重新指定尺寸并确认新报价。没有提交生成。",
+    "en": "The previously approved size could not be verified. Specify the size in a new message and confirm a new quote. No generation was submitted.",
+}
+
+
+class _MissingResumeImageSize(ValueError):
+    """A continued image plan has no original user goal for its geometry."""
 
 # #1144: fixed tool results after a failed generate_image. Not added to any image prompt.
 # A retry needs a new user confirmation. The charge sentence is the only difference.
@@ -1859,6 +1867,25 @@ def _raw_keys(steps) -> set:
     return {st["_raw_key"] for st in (steps or []) if isinstance(st, dict) and st.get("_raw_key")}
 
 
+def _enforces_default_image_ratio(args: dict, current_skill: str) -> bool:
+    from .skill_output import output_of
+    row = output_of(args.get("skill") or current_skill) or {}
+    return bool(row.get("enforce_default_ratio"))
+
+
+def _default_image_ratio_goal(turn, run) -> str | None:
+    """Use exact user text, recovering it only from the run acquired by this Continue."""
+    resumed_id = getattr(turn, "resume_run_id", "")
+    if not resumed_id:
+        return getattr(turn, "goal_text", "") or ""
+    lease = getattr(turn, "lease_owner", "")
+    if (run is not None and run.store is not None and lease and lease == run.lease_owner
+            and resumed_id == run.run_id and turn.owner_id == run.owner_id
+            and turn.workspace_id == run.workspace_id and turn.project_id == run.project_id):
+        return run.goal if isinstance(run.goal, str) and run.goal.strip() else None
+    return None
+
+
 def _quote_call_keys(name: str, args: dict, model_args: dict | None, chat_id: str):
     # #963: only the placed packaging anchor matches the semantic slot shown on the quote.
     anchor = ""
@@ -2713,13 +2740,18 @@ class LocalLlmProvider(AgentProvider):
             new = dict(st)
             new["_raw_key"] = canon_key(tool, raw_args, "", plan=True, plan_position=position)
             if _tool_base(tool) == "generate_image":
+                current_skill = getattr(run, "current_skill", "")
+                _ut = getattr(turn, "user_text", "") or ""
+                sizing_text = _ut
+                if _enforces_default_image_ratio(raw_args, current_skill):
+                    sizing_text = _default_image_ratio_goal(turn, run)
+                    if sizing_text is None:
+                        raise _MissingResumeImageSize()
                 try:
                     from .skill_output import apply_generate
                     from .ref_orientation import ref_image_bytes
-                    _ut = getattr(turn, "user_text", "") or ""
                     prepared = apply_generate(
-                        dict(raw_args), getattr(run, "current_skill", "") if run is not None else "",
-                        user_text=_ut,
+                        dict(raw_args), current_skill, user_text=sizing_text,
                         ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
                         confirmed_images=confirmed_quote_budget(run)[1])
@@ -2909,6 +2941,7 @@ class LocalLlmProvider(AgentProvider):
             if not isinstance(args, dict):
                 args = {}
             model_args = dict(args)  # what the model sent, before the skill fills sizes and models
+            unverified_resume_size = False
             run = run_for_plan
             current_skill = getattr(run, "current_skill", "") if run is not None else ""
             if run is not None:  # #705: empty skill read in a skill run -> the run's skill
@@ -2923,11 +2956,19 @@ class LocalLlmProvider(AgentProvider):
                 from .skill_output import apply_generate
                 from .ref_orientation import ref_image_bytes
                 _ut = getattr(turn, "user_text", "") or ""
+                sizing_text = _ut
+                if _enforces_default_image_ratio(args, current_skill):
+                    sizing_text = _default_image_ratio_goal(turn, run)
+                    if getattr(turn, "resume_run_id", ""):
+                        # The old model proposal is only an alias. On Continue it
+                        # cannot authorize dimensions different from the Start row.
+                        model_args = None
+                        unverified_resume_size = sizing_text is None
                 # #905: user_text lets before-after honor a ratio the user named.
                 # #905/#911: image 1 (first of refs: canvas shape or file, else the turn's
                 # attachment) is passed through; apply_generate uses it for before-after
                 # card orientation and for FOLLOW_REF_SIZES skills (clothing-swap).
-                args = apply_generate(args, current_skill, user_text=_ut,
+                args = apply_generate(args, current_skill, user_text=sizing_text or "",
                                       ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
                                       current_preset=getattr(run, "current_preset", "") if run is not None else "",
                                       confirmed_images=confirmed_quote_budget(run)[1])
@@ -2984,6 +3025,7 @@ class LocalLlmProvider(AgentProvider):
                 replay = previous.get("status") in ("done", "pending", "unknown")
             parsed.append({"name": name, "args": args, "model_args": model_args, "id": tc_id,
                            "skill_key": skill_key, "cached": cached, "reject": reject, "replay": replay,
+                           "unverified_resume_size": unverified_resume_size,
                            **({"skip": skip} if skip else {})})
 
         from .shot_plan import bind_generate
@@ -3023,6 +3065,11 @@ class LocalLlmProvider(AgentProvider):
                 continue
             if it["replay"]:
                 await run_mcp(i)
+                continue
+            if it["unverified_resume_size"]:
+                note = _RESUME_IMAGE_SIZE_REFUSE["zh" if lang == "zh" else "en"]
+                chunks[i] = await self._emit_result(
+                    it, note, emit=emit, done=done, lang=lang, is_error=True, count_done=False)
                 continue
             if quote_item is None and not it.get("refuse") and gate.blocks(
                     it["name"], it["args"], it.get("model_args")):
@@ -3075,15 +3122,15 @@ class LocalLlmProvider(AgentProvider):
         if covered:
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
-            if quote_item is not None:
-                steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, loop.get("run"))
-            else:
-                steps = []
-                for it in paid:
-                    st = self._implicit_step(it, lang)
-                    st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
-                    steps.append(st)
             try:
+                if quote_item is not None:
+                    steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, run)
+                else:
+                    steps = []
+                    for it in paid:
+                        st = self._implicit_step(it, lang)
+                        st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
+                        steps.append(st)
                 active_skill = _resolve_active_skill(run, messages, chat_id)
                 retry_image_quote = bool(failed_quote and any(
                     isinstance(step, dict) and step.get("tool") == "generate_image" for step in steps))
@@ -3094,6 +3141,9 @@ class LocalLlmProvider(AgentProvider):
                 if requires_start:
                     quote_options["force_confirm"] = True
                 quote = await self._quote_steps(steps, lang, **quote_options)
+            except _MissingResumeImageSize:
+                quote_error = _RESUME_IMAGE_SIZE_REFUSE["zh" if lang == "zh" else "en"]
+                decision = "error"
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
                 quote_error = f"[error] {type(e).__name__}: {e}"
