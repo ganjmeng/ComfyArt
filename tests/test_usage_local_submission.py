@@ -13,7 +13,7 @@ from ComfyArt.bot.providers import TurnHandle
 from test_wavespeed import T2I, ws  # noqa: F401
 
 
-@pytest.mark.parametrize("outcome", ["accepted", "confirm", "stopped", "lost-id"])
+@pytest.mark.parametrize("outcome", ["accepted", "confirm", "stopped", "lost-id", "lost-browser-receipt"])
 async def test_local_command_pairs_exactly_one_provider_task(bot_client, ws, monkeypatch, outcome):
     store = SqliteRunStore()
     monkeypatch.setattr(providers, "ensure_run_store", lambda: store)
@@ -82,15 +82,17 @@ async def test_local_command_pairs_exactly_one_provider_task(bot_client, ws, mon
             assert sorted((first.status, second.status)) == expected_statuses
 
         assert (await submit()).status == 409
+        if outcome == "lost-browser-receipt":
+            receipt.update(ok=False, error="network interrupted")
         assert (await bot_client.post("/comfyart/mcp_command_result", json=receipt)).status == 200
-        if outcome == "lost-id":
+        if outcome in ("lost-id", "lost-browser-receipt"):
             with pytest.raises(mcp_commands.BrowserReplyUncertain):
                 await command
         else:
             assert await command == receipt["result"]
         assert len(ws["submits"]) == (0 if outcome == "stopped" else 1)
         rows = store.list_usage_events()
-        if outcome in ("accepted", "confirm"):
+        if outcome in ("accepted", "confirm", "lost-browser-receipt"):
             assert len(rows) == 2
             assert rows[1]["run_id"] == "ws:task1" and rows[1]["linked_admission_id"] == admission["id"]
             assert rows[1]["amount_usd"] == 0.12

@@ -190,8 +190,12 @@ async def post_command_result(request: web.Request) -> web.Response:
             return web.json_response({"ok": False, "reason": "command page changed"}, status=403)
         if submission.phase in ("checking", "submitting"):
             return web.json_response({"ok": False, "reason": "media submission in progress"}, status=409)
-        if submission.phase == "unknown":
-            future.set_exception(BrowserReplyUncertain("WaveSpeed may have received the Local media command."))
+        result = body.get("result")
+        receipt_missing = (submission.phase == "accepted"
+                           and (body.get("ok") is not True or not isinstance(result, dict)
+                                or result.get("ids") != [submission.holder]))
+        if submission.phase == "unknown" or receipt_missing:
+            future.set_exception(BrowserReplyUncertain("The browser did not confirm the Local media submission."))
             return web.json_response({"ok": True})
     if body.get("ok"):
         result = body.get("result")
