@@ -1,0 +1,29 @@
+[
+  {
+    "role": "closeup",
+    "file": "mock-closeup.png",
+    "pixels": [
+      1536,
+      2048
+    ],
+    "sha256": "77dadc2ebe2deb0221d4f7b4b0ba5c2d72d0813c93ab78d8e1e670d3577838f9"
+  },
+  {
+    "role": "half",
+    "file": "mock-half.png",
+    "pixels": [
+      1536,
+      2048
+    ],
+    "sha256": "37310f5f1ca39a7800680e3fe8ae40580a7bf866927a2ad65ddc57f933a802c3"
+  },
+  {
+    "role": "three_quarter",
+    "file": "mock-three_quarter.png",
+    "pixels": [
+      1536,
+      2048
+    ],
+    "sha256": "3cb883b0e8d542c94db882e5031415f66ffbda98faac97ad33d15b9596cfcdbc"
+  }
+]

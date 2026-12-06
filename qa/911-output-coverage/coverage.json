@@ -417,14 +417,16 @@
         "i911#issuecomment-6847216379"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
-      "validationScope": "570 unit, 6 existing Chromium, 1 asset validation, native frozen A/A/A loopback three roles and placements; paid aesthetics pending",
+      "validationScope": "422 targeted cases and five exact native Chromium cases on the combined validation head. Frozen A/A/A yields one approval and three loopback edits using original bytes. Wrong existing source, wrong crop and missing source stop before the pricer. One-background partial intake remains working.",
       "replayHead": "e469dd63d826d86c780f192f4fca0a41c4071f64",
       "validationOutstanding": [
-        "trusted source guard",
-        "confirmed crop guard",
-        "paid final quality"
+        "confirmed crop scope after Continue and duplicate crops",
+        "typed crop instructions without a shot question and redo/follow-up",
+        "formal PR integration and release checks",
+        "paid final quality and accounting"
       ],
-      "partialIntakeHead": "4e6c3b446c8203ea7fceea72aa51e80264f3048c"
+      "partialIntakeHead": "4e6c3b446c8203ea7fceea72aa51e80264f3048c",
+      "integratedReplayHead": "0c41062be1f411b066632575b993ed2845b7b2ab"
     },
     {
       "rank": 32,
