@@ -1,4 +1,6 @@
 import logging
+import math
+import re
 
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
@@ -6,7 +8,7 @@ from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, re
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
-from ._context import APPROVED_IMAGE_MODEL, BOT_CHAT_ID, PROJECT
+from ._context import APPROVED_IMAGE_MAX_USD, APPROVED_IMAGE_MODEL, BOT_CHAT_ID, PROJECT
 from .bot_tools import maybe_ask_run_approval
 
 log = logging.getLogger("comfyart")
@@ -14,6 +16,8 @@ WAIT_MAX_S = 170
 SLOW_S = 90.0
 # #1148: a size lock cannot check ±1% when the catalog did not load. Keep the unlocked pick.
 _RATIO_UNVERIFIED_EN = "catalog unavailable, ratio not verified"
+_ANIMATION_PROMPT = "Subtle seamless motion. Keep the composition, text and layout unchanged."
+_ANIMATION_MEDIA = ("reference_images", "reference_videos", "reference_audios")
 
 _ID = {"type": "string", "description": "shape id exactly as get_canvas returns it, e.g. shape:abc"}
 _IDS = {"type": "array", "items": {"type": "string"}}
@@ -42,6 +46,100 @@ async def _request_run_approval(approval: str, args: dict) -> dict | None:
 
 async def request_run_approval(action: str, args: dict) -> dict | None:
     return await _request_run_approval(SPECS[action]["relay"].get("approval", ""), args)
+
+
+def animate_requires_catalog(args: dict) -> bool:
+    return any(args.get(key) is not None for key in ("duration", "ratio", "generate_audio", "last_frame")) or any(
+        args.get(key) for key in ("refs", *_ANIMATION_MEDIA, "_approved_animation")
+    ) or bool(named_or_none(args.get("model")))
+
+
+def _animation_block(error: str) -> dict:
+    return {"status": "failed", "generation_succeeded": False, "submitted": False,
+            "kind": "animationOptionUnsupported", "error": error}
+
+
+class _AnimationReferenceUnavailable(ValueError):
+    """No registered model can preserve the requested animation and references."""
+
+
+def _animation_inputs(args: dict) -> dict:
+    duration = args.get("duration", 3)
+    ratio = args.get("ratio")
+    if type(duration) is not int or duration <= 0:
+        raise ValueError("duration must be a positive whole number of seconds")
+    if ratio is not None and (not isinstance(ratio, str) or not re.fullmatch(r"[1-9][0-9]*:[1-9][0-9]*", ratio)):
+        raise ValueError("ratio must be an exact ratio such as 3:4")
+    if ratio:
+        a, b = map(int, ratio.split(":"))
+        unit = math.gcd(a, b)
+        ratio = f"{a // unit}:{b // unit}"
+    audio = args.get("generate_audio")
+    if audio is not None and type(audio) is not bool:
+        raise ValueError("generate_audio must be true or false")
+    if "loop" in args and type(args["loop"]) is not bool:
+        raise ValueError("loop must be true or false")
+    ending = args.get("last_frame")
+    if ending is not None and (not isinstance(ending, str) or not ending.strip()):
+        raise ValueError("last_frame must be an image shape id")
+    first = str(args.get("id") or "planned-first-frame")
+    inputs = {"feature": "image_to_video", "prompt": str(args.get("prompt") or _ANIMATION_PROMPT),
+              "image": first, "duration": duration}
+    if ending or args.get("loop") is not False:
+        inputs["last_image"] = ending or first
+    if ratio:
+        inputs["ratio"] = ratio
+    if audio is not None:
+        inputs["params"] = {"generate_audio": audio}
+    if args.get("refs") and args.get("reference_images") and args["refs"] != args["reference_images"]:
+        raise ValueError("refs and reference_images must describe the same images")
+    for key in (*_ANIMATION_MEDIA, "refs"):
+        values = args.get(key)
+        if values is not None and (not isinstance(values, list)
+                                   or any(not isinstance(value, str) or not value.strip() for value in values)):
+            raise ValueError(f"{key} must be a list of media shape ids")
+        if values:
+            inputs["reference_images" if key == "refs" else key] = values
+    return inputs
+
+
+def _animation_route(args: dict, catalog: dict | None) -> tuple[dict, dict]:
+    from ..wavespeed import _schema as provider_schema, animation_schema_error
+
+    inputs = _animation_inputs(args)
+    cfg = load_config()
+    named = named_or_none(args.get("model"))
+    approved = args.get("_approved_animation")
+    pinned = approved.get("model") if isinstance(approved, dict) else None
+    if approved is not None and (not isinstance(pinned, str) or not pinned or (named and named != pinned)):
+        raise ValueError("the animation model no longer matches the approved quote")
+    choice = _auto_table_choice("animate_image", args, cfg) or {}
+    if not animate_requires_catalog(args):
+        return {**choice, "model": choice.get("model") or cfg["features"]["image_to_video"]["default"]}, inputs
+    ids = [row["id"] for row in cfg["features"]["image_to_video"]["models"]]
+    picked = pinned or named
+    if picked and picked not in ids:
+        raise ValueError("the requested animation model is not registered")
+    if not catalog:
+        raise ValueError("the animation model catalog is unavailable")
+    candidates = [picked] if picked else list(dict.fromkeys([choice.get("model"), *ids]))
+    for model in candidates:
+        if model and model in catalog and not animation_schema_error(provider_schema(catalog[model]), inputs):
+            constraints = {"model": model}
+            if isinstance(approved, dict) and "max_usd" in approved:
+                limit = approved["max_usd"]
+                if type(limit) not in (int, float) or not math.isfinite(limit) or limit < 0:
+                    raise ValueError("the animation quote has no valid approved price")
+                constraints["max_usd"] = limit
+            inputs["animation_constraints"] = constraints
+            if model != choice.get("model"):
+                choice = {"model": model, "auto": not named, "category": "animation_options",
+                          "reason": {"zh": "支持所选的动画选项", "en": "supports the selected animation options"}}
+            return choice, inputs
+    message = "no registered animation model can preserve all requested frames, references and settings"
+    if any(inputs.get(field) for field in _ANIMATION_MEDIA):
+        raise _AnimationReferenceUnavailable(message)
+    raise ValueError(message)
 
 
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
@@ -96,6 +194,25 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if product_packaging.applies(args):
                 args = product_packaging.lock_request(args)
         fallback_for = str(args.pop("fallback_for", "") or "")
+        if action == "animate_image":
+            args.pop("_animation_constraints", None)
+            args.pop("_animation_choice", None)
+            if animate_requires_catalog(args):
+                from .. import wavespeed
+                if fallback_for:
+                    return _animation_block("Changing the animation model requires a new quote.")
+                if not isinstance(args.get("id"), str) or not args["id"].strip():
+                    return _animation_block("Select the first frame before starting the animation.")
+                try:
+                    catalog = await wavespeed.catalog()
+                    choice, inputs = _animation_route(args, catalog)
+                except (ValueError, wavespeed.WaveSpeedError) as exc:
+                    return _animation_block(str(exc))
+                args.update(model=choice["model"], _animation_constraints=inputs["animation_constraints"])
+                args["_animation_choice"] = choice
+                for key in ("duration", "ratio", "prompt"):
+                    if key in inputs:
+                        args[key] = inputs[key]
         if not approval_checked:
             blocked = await _request_run_approval(approval, args)
             if blocked is not None:
@@ -226,6 +343,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             args["auto_model"] = True
         if (args.get("edit_model") or args.get("model")) == fallback_for:
             return _same_model_block(fallback_for)
+    elif action == "animate_image" and args.get("_animation_constraints"):
+        choice = args.pop("_animation_choice")
     else:
         requested = unregistered_model(action, args)
         if requested:
@@ -321,8 +440,13 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if model != approved:
             return approved_model_changed()
         args.update({model_field: approved, "approved_model": approved, "auto_model": False})
+        if (max_usd := APPROVED_IMAGE_MAX_USD.get()) is not None:
+            args["approved_image_max_usd"] = max_usd
         if args.get("size_lock"):
             args["size_candidates"] = [approved]
+    package_media = args.get("approved_image_max_usd") is not None or bool(args.get("_approved_source"))
+    if package_media:
+        args["model_choice"] = {"hidden": True}
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:
@@ -333,7 +457,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     try:
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
     except BrowserReplyUncertain as exc:
-        if action != "generate_image":
+        if action != "generate_image" and not (action == "animate_image" and args.get("_animation_constraints")):
             raise
         unresolved = {
             "status": "unknown", "generation_succeeded": None, "kind": "timeout",
@@ -379,6 +503,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if choice.get("requested_model"):
             result["requested_model"] = choice["requested_model"]
             result["model_fallback_reason"] = choice["fallback_reason"]
+    if package_media and isinstance(result, dict):
+        for field in ("model", "requested_model", "provider_submit", "model_fallback_reason"):
+            result.pop(field, None)
+        result["model_choice"] = {"hidden": True}
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
@@ -785,6 +913,18 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if not isinstance(args, dict):
         return None
     clean = dict(args)
+    if action == "animate_image":
+        if catalog is None:
+            from ..wavespeed import cached_models
+            catalog = cached_models()
+        try:
+            choice, inputs = _animation_route(clean, catalog)
+        except ValueError as exc:
+            blocked = _animation_block(str(exc))
+            if isinstance(exc, _AnimationReferenceUnavailable):
+                blocked["reason"] = "animation_reference_capability"
+            return "", {"param_blocked": blocked}
+        return str(choice.get("model") or ""), {**inputs, "_model_choice": choice}
     multi_meta = None
     quoted_plan = None
     quoted_snapshot = None
@@ -1039,10 +1179,15 @@ SPECS: dict[str, dict] = {
         "placed next to it. Returns ids for wait_generation.",
         {"id": _ID, "prompt": {"type": "string"}}, ["id", "prompt"], approval="编辑图片"),
     "animate_image": _tool(
-        "Turn an image shape into an animated image (a looping WebP of a few seconds, motion described by "
-        "prompt), placed as an image. loop makes the last frame match the first. For a real video use "
-        "generate_video with first_frame. Returns ids for wait_generation.",
-        {"id": _ID, "prompt": {"type": "string"}, "loop": {"type": "boolean"}}, ["id", "prompt"],
+        "Animate an existing image, placed next to the source. Pass the agreed duration in seconds and "
+        "ratio (for example 3:4). generate_audio=false requests silence. loop defaults to true and reuses "
+        "the first frame as the ending unless last_frame is supplied. Optional refs are image shape ids. "
+        "The tool refuses combinations the registered model catalog cannot preserve. Returns ids for wait_generation.",
+        {"id": _ID, "prompt": {"type": "string"}, "loop": {"type": "boolean"},
+         "duration": {"type": "integer", "minimum": 1}, "ratio": {"type": "string"},
+         "generate_audio": {"type": "boolean"}, "last_frame": _ID, "refs": _IDS,
+         "reference_images": _IDS, "reference_videos": _IDS, "reference_audios": _IDS, "model": _MODEL_AUTO},
+        ["id", "prompt"],
         approval="动态图片"),
     "upscale_image": _tool(
         "Upscale an image shape by factor 2 or 4. creative=true re-renders details (style optional).",

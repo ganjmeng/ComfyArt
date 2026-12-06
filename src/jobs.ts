@@ -99,7 +99,22 @@ function logJobResponse(jobId: string, kind: string) {
 }
 const placers: Record<string, Placer> = {}
 
-export interface JobResult { srcs: string[]; error?: string; pending?: boolean; /** P1 #911: zh/en size notice for a delivered image */ notice?: string }
+/** Identity of a media shape inserted for this job by its placer. */
+export interface PlacedOutput {
+  shapeId: TLShapeId
+  assetId: TLAssetId
+  kind: 'image' | 'video'
+  src: string
+}
+
+export interface JobResult {
+  srcs: string[]
+  placedOutputs?: PlacedOutput[]
+  error?: string
+  pending?: boolean
+  /** P1 #911: zh/en size notice for a delivered image */
+  notice?: string
+}
 export const resultsAtom = atom<Record<string, JobResult>>('job results', {})
 // #282/#408: e2e tip shoots set the card banner without a live waiter
 if (typeof window !== 'undefined') (window as unknown as { __caResultsAtom?: typeof resultsAtom }).__caResultsAtom = resultsAtom
@@ -151,6 +166,18 @@ export function mediaAsset(editor: Editor, shape: TLShape | undefined): MediaAss
   const assetId = (shape?.props as { assetId?: TLAssetId | null } | undefined)?.assetId
   const asset = assetId ? editor.getAsset(assetId) : undefined
   return (asset?.type === 'image' || asset?.type === 'video') && asset.props.src ? asset as MediaAsset : null
+}
+
+function readPlacedOutput(editor: Editor, shapeId: TLShapeId): PlacedOutput | null {
+  const shape = editor.getShape(shapeId)
+  const asset = mediaAsset(editor, shape)
+  if (!asset || shape?.type !== asset.type) return null
+  return { shapeId, assetId: asset.id, kind: asset.type, src: asset.props.src }
+}
+
+export function isCurrentPlacedOutput(editor: Editor, output: PlacedOutput): boolean {
+  const current = readPlacedOutput(editor, output.shapeId)
+  return current !== null && current.assetId === output.assetId && current.kind === output.kind && current.src === output.src
 }
 
 export function fileSrc(editor: Editor, shape: TLShape | undefined): string | null {
@@ -239,7 +266,7 @@ export function rowSpots(editor: Editor, holder: TLShape, sizes: [number, number
   })
 }
 
-const defaultPlacer: Placer = async (editor, holder, media, job) => {
+function defaultPlacer(editor: Editor, holder: TLShape, media: Media[], job: Job): PlacedOutput[] {
   const w = (holder.props as { w: number }).w
   const gen = infoOf(holder, job)
   const b = editor.getShapePageBounds(holder)!
@@ -252,7 +279,12 @@ const defaultPlacer: Placer = async (editor, holder, media, job) => {
       ids.push(id)
     })
   }, { history: 'ignore' })
+  const outputs = ids.flatMap((id) => {
+    const output = readPlacedOutput(editor, id)
+    return output ? [output] : []
+  })
   selectResults(editor, holder, ids)
+  return outputs
 }
 
 export function selectResults(editor: Editor, holder: TLShape, ids: TLShapeId[]) {
@@ -321,14 +353,21 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
     // #707 + P1 hotfix (#911): a size-locked file is checked, but it is already charged, so it is
     // ALWAYS placed as returned (no resize, no crop). A failed check is logged and shown as a notice.
     const sized = lockedDeliveryNotice(holder.meta, media)
-    await (placers[job.placer ?? ''] ?? defaultPlacer)(editor, holder, media, job, onError)
+    const customPlacer = placers[job.placer ?? '']
+    let placedOutputs: PlacedOutput[] | undefined
+    if (customPlacer) await customPlacer(editor, holder, media, job, onError)
+    else placedOutputs = defaultPlacer(editor, holder, media, job)
     // Neutral copy in the UI language only; the image is delivered, so this is info, not a failure.
     const notice = sized ? sizeNoticeCopy(sized) : ''
     if (sized) {
       console.warn('[size-lock] charged job %s delivered despite size check (%s): want %o got %o', job.id, sized.mode, sized.want, sized.got)
     }
     // Notice rides on the result (resultsAtom). The UI layer shows the info toast; jobs.ts stays UI-free.
-    report(holderId, { srcs: media.map((m) => m.src), ...(notice ? { notice } : {}) })
+    report(holderId, {
+      srcs: media.map((m) => m.src),
+      ...(placedOutputs ? { placedOutputs } : {}),
+      ...(notice ? { notice } : {}),
+    })
   } catch (e) {
     const seq = logJobResponse(job.id, 'error')
     const prior = terminals.get(job.id)
@@ -429,7 +468,7 @@ export async function startJob(
   editor: Editor,
   holderId: TLShapeId,
   build: Promise<Built>,
-  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; approvedModel?: string },
+  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; approvedModel?: string; approvedImageMaxUsd?: number },
   onError: ErrorSink,
 ) {
   // Snapshot before any await: queuePrompt runs after build, and the command depth may already have popped.
@@ -441,7 +480,7 @@ export async function startJob(
     const { graph, result, partial } = await build
     withModel(graph, model)
     const job: Job = {
-      id: await queuePrompt(graph, opts.runOn, skipConfirm, opts.approvedModel),
+      id: await queuePrompt(graph, opts.runOn, skipConfirm, opts.approvedModel, opts.approvedImageMaxUsd),
       node: result,
       ...(partial ? { partial } : {}),
       name: opts.name,

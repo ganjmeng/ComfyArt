@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import io
 import json
+import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -56,7 +57,9 @@ def _png(w: int, h: int, rgb: tuple[int, int, int], label: str) -> bytes:
 @pytest.fixture
 async def mock_ws(monkeypatch, fresh_user_dir):
     monkeypatch.delenv("WAVESPEED_API_KEY", raising=False)
-    state = {"submits": [], "png": _png(8, 8, (0, 0, 0), "unset")}
+    delivery = asyncio.Event()
+    delivery.set()
+    state = {"submits": [], "png": _png(8, 8, (0, 0, 0), "unset"), "delivery": delivery}
     for bucket in (wavespeed._quotes, wavespeed._map_cache, wavespeed._jobs, wavespeed._submits):
         bucket.clear()
     models = [m for m in MODELS if m.get("model_id") != QWEN] + [FIXTURE[QWEN]]
@@ -74,6 +77,7 @@ async def mock_ws(monkeypatch, fresh_user_dir):
         return web.json_response({"code": 200, "data": {"id": f"task{len(state['submits'])}", "status": "created"}})
 
     async def result(request):
+        await delivery.wait()
         data = {"id": request.match_info["id"], "status": "completed", "outputs": [str(request.url.with_path("/cdn/out.png").with_query(None))], "error": ""}
         return web.json_response({"code": 200, "data": data})
 
@@ -96,6 +100,7 @@ async def mock_ws(monkeypatch, fresh_user_dir):
     monkeypatch.setattr(wavespeed, "POLL_MIN", 0.0)
     wavespeed._catalog.update({"at": 0.0, "models": {}})
     yield state
+    delivery.set()
     await server.close()
 
 
@@ -268,6 +273,73 @@ async def test_auto_entry_respects_disabled_qwen_and_does_not_call_upstream(app_
         assert "size_lock" not in payload
         assert all(m != "openai/gpt-image-2.5-flare/text-to-image" for m, _ in mock_ws["submits"])
         assert len(mock_ws["submits"]) == 1
+        await browser.close()
+
+
+async def test_default_placement_receipt_identifies_the_inserted_shape(app_url, mock_ws):
+    mock_ws["png"] = _png(1584, 396, (36, 96, 168), "placement receipt")
+    mock_ws["delivery"].clear()
+    async with pw.async_playwright() as p:
+        try:
+            browser = await p.chromium.launch()
+        except Exception as e:
+            pytest.skip(f"chromium not available: {e}")
+        page = await browser.new_page(viewport={"width": 1280, "height": 800}, locale="zh-CN")
+        await _boot(page, app_url)
+        result = await page.evaluate(
+            """async (args) => window.__comfyartE2E.command('generate_image', args)""",
+            _auto_banner_args(),
+        )
+        assert result["ok"], result
+        holder_id, = result["result"]["ids"]
+        assert len(mock_ws["submits"]) == 1
+        assert await page.evaluate(
+            "id => !!window.__caEditor.getShape(id) && !window.__caResultsAtom.get()[id]",
+            holder_id,
+        )
+
+        # Place an unrelated shape using the same local source before the job delivers.
+        shared_src = "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+        await page.evaluate(
+            """src => {
+              const ed = window.__caEditor
+              const assetId = 'asset:unrelated-1138'
+              ed.createAssets([{ id: assetId, typeName: 'asset', type: 'image', meta: {}, props: {
+                name: 'existing canvas copy', src, w: 1584, h: 396, mimeType: 'image/png', isAnimated: false,
+              } }])
+              ed.createShape({ id: 'shape:unrelated-1138', type: 'image', x: 80, y: 80,
+                props: { assetId, w: 400, h: 100 } })
+            }""",
+            shared_src,
+        )
+        mock_ws["delivery"].set()
+        await page.wait_for_function("id => window.__caResultsAtom.get()[id]?.srcs.length === 1", arg=holder_id)
+        snapshot = await page.evaluate(
+            """id => {
+              const ed = window.__caEditor
+              const shape = ed.getSelectedShapes()[0]
+              const asset = ed.getAsset(shape.props.assetId)
+              const alias = ed.getShape('shape:unrelated-1138')
+              return {
+                hasHolder: !!ed.getShape(id),
+                result: window.__caResultsAtom.get()[id],
+                inserted: { shapeId: shape.id, assetId: asset.id, kind: asset.type, src: asset.props.src },
+                aliasSrc: ed.getAsset(alias.props.assetId).props.src,
+              }
+            }""",
+            holder_id,
+        )
+        assert not snapshot["hasHolder"]
+        assert snapshot["inserted"]["shapeId"] != "shape:unrelated-1138"
+        assert snapshot["inserted"]["assetId"] != "asset:unrelated-1138"
+        assert snapshot["aliasSrc"] == snapshot["inserted"]["src"] == shared_src
+        assert snapshot["result"]["srcs"] == [shared_src]
+        if output_dir := os.environ.get("PLACED_OUTPUT_1138_EVIDENCE"):
+            out = Path(output_dir)
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "placement.json").write_text(json.dumps(snapshot, indent=2) + "\n", encoding="utf-8")
+            await page.screenshot(path=str(out / "placement.png"))
+        assert snapshot["result"].get("placedOutputs") == [snapshot["inserted"]]
         await browser.close()
 
 

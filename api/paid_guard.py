@@ -8,7 +8,8 @@ before a paid tool runs, so the rules hold for all of them:
 * per turn, each update_plan item gets at most 4 paid images, or exactly N
   when the user named a count, or the quoted plan's paid units when the user
   named no whole-group count (#909); declined, cancelled and failed runs don't
-  count. Past the cap nothing is submitted, the turn is stopped and ends with
+  count. A server-admitted quote dependency uses its own reserved row when the
+  user counted primary outputs. Past the cap nothing is submitted, the turn is stopped and ends with
   the localized stop notice (same red notice and language plumbing as #137);
 * after the user declines a cost confirm on a plan item, further paid calls for
   that same item are refused without opening another dialog (#127); the tool
@@ -463,12 +464,16 @@ def fallback_allowed(chat_id: str, name: str, args: dict) -> bool:
     return used + gen_units(name, args) <= guard.cap
 
 
-def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) -> Optional[str]:
-    """None to let the call run; otherwise the error text (nothing submitted)."""
+def before_call(chat_id: str, name: str, args: dict, *, external: bool = False,
+                approved_dependency: bool = False) -> Optional[str]:
+    """None to let the call run. Only trusted quote dispatch may mark a dependency."""
     guard = TURNS.get(chat_id)
     if guard is None and chat_id.startswith(NOTURN_PREFIX):
         guard = ensure_noturn(chat_id)
     if guard is None:
+        if external and chat_id and name in PAID_TOOLS:
+            # A late request must not bypass the guard removed at turn end.
+            return "No active generation turn. Nothing was submitted."
         return None
     if external:
         # A stopped external turn refuses every later tool, paid or not.
@@ -485,7 +490,7 @@ def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) 
         return REF_BLOCK_TEXT.format(ids=", ".join(guard.refs), tool=name,
                                      field=REF_FIELDS[name][0])
     used = guard.used.get(guard.plan_item, 0)
-    if used + gen_units(name, args) > guard.cap:
+    if not (approved_dependency and guard.user_count) and used + gen_units(name, args) > guard.cap:
         _log.warning("[ComfyArt/paid-guard] chat %s: %s on plan item %r used "
                      "%d of %d, stopping", chat_id, name, guard.plan_item,
                      used, guard.cap)
@@ -510,8 +515,8 @@ def _release_void(guard: TurnGuard, payload: Any) -> None:
         guard.used[item] = max(0, guard.used.get(item, 0) - units)
 
 
-def after_call(chat_id: str, name: str, args: dict, payload: Any,
-               ok: bool) -> None:
+def after_call(chat_id: str, name: str, args: dict, payload: Any, ok: bool,
+               *, approved_dependency: bool = False) -> None:
     guard = TURNS.get(chat_id)
     if guard is None:
         return
@@ -527,6 +532,8 @@ def after_call(chat_id: str, name: str, args: dict, payload: Any,
         _release_void(guard, payload)
     elif name in PAID_TOOLS:
         if charged(payload):
+            if approved_dependency and guard.user_count:
+                return  # The dependency has a quote row of its own, outside the primary count.
             units = gen_units(name, args)
             guard.used[guard.plan_item] = guard.used.get(guard.plan_item, 0) + units
             ids = generation_ids(payload) if name == "generate_image" else []

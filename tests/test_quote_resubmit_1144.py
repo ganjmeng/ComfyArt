@@ -58,8 +58,8 @@ def _install(chat: str, skill: str, count: int, quote_id: str = "q-confirmed") -
     return blocks
 
 
-def _provider():
-    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+def _provider(provider_type: type[LocalLlmProvider] = LocalLlmProvider):
+    provider = provider_type(base_url=lambda: "http://127.0.0.1/v1")
 
     async def quote_steps(steps, lang, active_skill=None):
         return None
@@ -868,6 +868,7 @@ async def test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay(b
 
     from ComfyArt.api import mcp_commands
     from ComfyArt.api.mcp_tools import canvas
+    from ComfyArt.api.providers import AgentLlmProvider
     from ComfyArt.api.run_store_sqlite import SqliteRunStore
 
     chat = chat_store.create_chat(user="default", project="relay-project", provider="local-llm")["id"]
@@ -883,7 +884,8 @@ async def test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay(b
         return await mcp_commands.submit_command(action, payload, project, timeout=0.05, **kwargs)
 
     monkeypatch.setattr(canvas, "submit_command", no_reply)
-    provider = _provider()
+    # This fixture builds the run directly. Its HTTP call still uses the in-process Agent transport.
+    provider = _provider(AgentLlmProvider)
     real_mcp = provider._mcp_call_tool
 
     async def capture(*args, **kwargs):

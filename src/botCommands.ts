@@ -15,7 +15,7 @@ import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModel
 import { svgModelId } from './svgFile'
 import { t, tl } from './i18n'
 import { VIDEO_TARGETS } from './videoGraphs'
-import { type ErrorSink, errorText, fileSrc, GAP, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
+import { type ErrorSink, type PlacedOutput, errorText, fileSrc, GAP, isCurrentPlacedOutput, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
 import { agentModels, IMAGE_MODELS, modelPrefsAtom, type ModelDef } from './models'
 import { pickSizeModel, SIZE_LOCK_REFUSED } from './sizeLockPref'
 import { modesFor } from './refModes'
@@ -24,7 +24,7 @@ import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { MOCKUP, type MockupShape } from './shapes/MockupShape'
 import { vectorize } from './vectorize'
 import type { Edit, TransitionType } from './videoEdit'
-import type { Crop } from './workflows'
+import { annotated, type Crop } from './workflows'
 import { CLIENT_ID, onComfyEvent, onReconnect } from './ws'
 import { setPendingModel } from './wavespeed'
 import { CUSTOM_MODEL3D, customWorkflowCommand } from './customWorkflows'
@@ -110,6 +110,43 @@ function refUrls(editor: Editor, refs: unknown): string[] {
     if (!src) throw new Error(`${r} has no image`)
     return src
   })
+}
+
+function animationRef(editor: Editor, value: unknown, kind: 'image' | 'video' | 'audio'): string {
+  const url = typeof value === 'string' && /^(\/|https?:)/.test(value) ? value : ''
+  const shape = url ? undefined : shapeOf(editor, value)
+  if (shape && shape.type !== (kind === 'audio' ? AUDIO : kind)) throw new Error(`${value} is not of type ${kind}`)
+  const src = url || fileSrc(editor, shape)
+  if (!src) throw new Error(`${value} has no ${kind} file`)
+  return /^\/(?:api\/)?view\?/.test(src) ? annotated(src) : src
+}
+
+function animateCommand(editor: Editor, args: Args, onError: ErrorSink) {
+  const receipt = args._approved_source
+  if (receipt) {
+    const placed: PlacedOutput = { shapeId: receipt.shape_id, assetId: receipt.asset_id, kind: receipt.kind, src: receipt.src }
+    if (placed.kind !== 'image' || placed.shapeId !== args.id || !isCurrentPlacedOutput(editor, placed)) {
+      return { status: 'failed', generation_succeeded: false, submitted: false, kind: 'animationSourceChanged',
+        error: 'The approved first frame changed. Nothing was submitted.' }
+    }
+  }
+  const first = imageOf(editor, args.id)
+  const constraints = args._animation_constraints
+  const prompt = String(args.prompt ?? '')
+  if (!constraints) return started(editor, actions.animate(editor, first, prompt, onError, args.loop !== false))
+  const media = (values: unknown, kind: 'image' | 'video' | 'audio') =>
+    Array.isArray(values) && values.length ? values.map(value => animationRef(editor, value, kind)) : undefined
+  const options: actions.AnimateOptions = {
+    constraints,
+    duration: args.duration,
+    ratio: args.ratio,
+    generateAudio: args.generate_audio,
+    lastFrame: args.last_frame ? animationRef(editor, args.last_frame, 'image') : undefined,
+    referenceImages: media(args.reference_images?.length ? args.reference_images : args.refs, 'image'),
+    referenceVideos: media(args.reference_videos, 'video'),
+    referenceAudios: media(args.reference_audios, 'audio'),
+  }
+  return started(editor, actions.animate(editor, first, prompt, onError, args.loop !== false, options))
 }
 
 function editOf(editor: Editor, args: Args): Edit {
@@ -257,7 +294,8 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     meta: exact ? { ...meta, pixelSize: [exact.w, exact.h] } : meta,
   })
   place(editor, id, args, chat)
-  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, approvedModel)
+  const approvedImageMaxUsd = typeof args.approved_image_max_usd === 'number' ? args.approved_image_max_usd : undefined
+  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, approvedModel, approvedImageMaxUsd)
   const outcome = await awaitSubmit(id)
   if (outcome === 'declined') return { ...COST_DECLINED }
   if (outcome === 'model_changed') return { ...APPROVED_MODEL_CHANGED }
@@ -294,10 +332,17 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
     return ids.map((id) => {
       const r = results[id]
       if (!r) return { id, status: unknown.has(id) ? 'unknown id' : 'running' }
+      const placed = r.placedOutputs?.filter((output) => isCurrentPlacedOutput(editor, output))
+      const [only] = placed ?? []
+      const receipt = only && r.placedOutputs?.length === 1
+        ? { shape_id: only.shapeId, asset_id: only.assetId, kind: only.kind, src: only.src }
+        : undefined
       // P1 #911: a delivered result is a success. A size note is info only; it never turns this into a failure.
       if (!r.error) return {
-        id, status: 'done', placed: r.srcs.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
-        urls: r.srcs, shapes: shapesWithSrc(editor, r.srcs),
+        id, status: 'done', placed: (placed?.length ?? r.srcs.length) > 0,
+        generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
+        urls: r.srcs, shapes: placed ? placed.map((output) => output.shapeId) : shapesWithSrc(editor, r.srcs),
+        ...(receipt ? { placed_output: receipt } : {}),
         ...(r.notice ? { size_info: r.notice, note: `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
       }
       // Intentional cost-confirm cancel is not a failure (#127).
@@ -337,7 +382,7 @@ const HANDLERS: Record<string, Handler> = {
     return started(editor, actions.editVideo(editor, videoOf(editor, args.clips[0].id), edit, onError))
   },
   edit_image: (editor, args, onError) => started(editor, actions.quickEdit(editor, imageOf(editor, args.id), String(args.prompt), onError)),
-  animate_image: (editor, args, onError) => started(editor, actions.animate(editor, imageOf(editor, args.id), String(args.prompt), onError, args.loop !== false)),
+  animate_image: animateCommand,
   upscale_image: (editor, args, onError) => {
     const factor = args.factor === 4 ? 4 : 2
     const shape = imageOf(editor, args.id)
@@ -448,7 +493,7 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
     onComfyEvent('comfyart-mcp-command', (msg: { id: string; action: string; project: string; chat?: string; args: Args }) => {
       if (msg.project !== project || isStale()) return
       const handler = HANDLERS[msg.action]
-      const reply = (body: object) => api('/comfyart/mcp_command_result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command_id: msg.id, ...body }) })
+      const reply = (body: object) => api('/comfyart/mcp_command_result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command_id: msg.id, client_id: CLIENT_ID, project, action: msg.action, ...body }) })
         .catch((e) => onError(errorText(e)))
       if (!handler) return void reply({ ok: false, error: `unknown command ${msg.action}` })
       editor.markHistoryStoppingPoint(`agent:${msg.action}`)

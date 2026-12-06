@@ -17,6 +17,8 @@ from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import Any, Callable, Iterable, Optional
 
+from .providers import QUOTE_ROUTE_REFUSED
+
 _log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
@@ -50,7 +52,8 @@ SUB_REASONS: dict[StopReason, frozenset[str]] = {
     StopReason.HARD_CAP: frozenset({""}),
     StopReason.USER_STOP: frozenset({"", "quote_declined"}),
     StopReason.AWAITING_CONFIRM: frozenset({"not_approved"}),
-    StopReason.ERROR: frozenset({"llm_retry_exhausted", "tool", "network", "browser_tab", "output_truncated"}),
+    StopReason.ERROR: frozenset({"llm_retry_exhausted", "tool", "network", "browser_tab", "output_truncated",
+                                QUOTE_ROUTE_REFUSED}),
 }
 BUDGET_DIMENSIONS = ("tokens", "credits", "time")
 

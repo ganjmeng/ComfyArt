@@ -195,10 +195,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
     "anim-2d": _out(2048, 1152, "16:9", 1,
         ("anim-2d", "2D动画转换器", "2D Animation Converter"),
         refs="primary visual", media="video"),
-    # PROVISIONAL 982: still ratio pending visual review; current 3:4.
-    "animated-poster": _out(1536, 2048, "3:4", 1,
-        ("animated-poster", "动态海报生成器", "Animated Poster Generator"),
-        refs="source artwork", media="video"),
     # --- follow-ref (server reads image 1; see FOLLOW_REF_SIZES) ---
     # --- multi-asset kits (3 calls) ---
     # PROVISIONAL 982: asset set pending visual review; current avatar+cover+1:1.
@@ -502,6 +498,23 @@ OUTPUTS: dict[str, dict] = {
         "media": "video",
         "names": ("flash-cut-video", "截图闪剪视频", "Screenshot → Flash-Cut Video", "Screenshot Flash-Cut Video"),
     },
+    # #1138 (#911 #45): plaza default is general agent_plan. One zero-preselect ask,
+    # then one quote for one still plus one short silent seamless loop.
+    # Both outputs use the confirmed ratio, defaulting to 3:4.
+    "animated-poster": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "media": "video",
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "requires_source_quote": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "refs": "optional reference image; pass on every image and animation call when present",
+        "names": ("animated-poster", "动态海报生成器", "Animated Poster Generator"),
+    },
     # #1127 (#911 #38): plaza default is general agent_plan. Turn 1 0-cost intake
     # (no logo required) -> Turn 2 storyboard + pacing confirm -> Turn 3 one 16:9
     # static keyframe; video only after a later confirmed video quote_plan.
@@ -593,7 +606,6 @@ PROVISIONAL_982: dict[str, str] = {
     "product-website": "page count pending visual review; current 3",
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
     "anim-2d": "still ratio pending visual review; current 16:9",
-    "animated-poster": "still ratio pending visual review; current 3:4",
     "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
     "live-promo-decor": "asset set pending visual review; current 3x 9:16",
 }
@@ -873,6 +885,7 @@ USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["animated-poster"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"

@@ -212,7 +212,7 @@ export function askCost(price: number | null, segSplits?: number, segCapped?: bo
   }))
 }
 
-export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false, approvedModel?: string): Promise<string> {
+export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false, approvedModel?: string, approvedImageMaxUsd?: number): Promise<string> {
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
   const waveSpeedGraph = isWsGraph(prompt)
   if (approvedModel && !waveSpeedGraph) throw new ApprovedModelChanged()
@@ -225,7 +225,15 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
     if (approvedModel && (inputs.model !== approvedModel || !['text_to_image', 'image_edit'].includes(String(inputs.feature)))) {
       throw new ApprovedModelChanged()
     }
-    if (approvedModel) inputs.approved_model = approvedModel
+    if (approvedModel) {
+      inputs.approved_model = approvedModel
+      if (approvedImageMaxUsd !== undefined) {
+        inputs.approved_image_max_usd = approvedImageMaxUsd
+        confirmed = true
+      }
+    }
+    const animation = inputs.animation_constraints as { max_usd?: unknown } | undefined
+    if (inputs.feature === 'image_to_video' && typeof animation?.max_usd === 'number') confirmed = true
     // #235: the plan card already approved these agent steps, so the server must not 409
     if (confirmed) inputs.confirmed = true
     let ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify({ inputs }) })

@@ -16,6 +16,7 @@ from ..bot.local_llm import (
 )
 from ..bot._cli_common import resolve_comfy_mcp_argv
 from ..bot.agent_host import COMFY_MCP_ALLOWED_TOOLS
+from ..bot.providers import QUOTE_ROUTE_REFUSED
 from . import bot_asks, chat_store, paid_guard
 from .settings import SETTINGS_SPEC, get_setting
 
@@ -527,6 +528,7 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
     token = result.resume_token if result else None
     usage = result.usage if result else None
     run = result.run if result else None
+    quote_refused = bool(result and result.terminal_code == QUOTE_ROUTE_REFUSED and not paid_stop)
     # #383: goal self-check for every provider. Never report "done" over missing deliverables.
     self_check_info: dict = {"self_check": "skip"}
     if status in ("done", "error"):
@@ -540,10 +542,11 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                                  if b.get("type") == "text" else b) for b in state.blocks]
         elif goal_text:
             already = bool(error) and any(k in error for k in ("目标核对未通过", "Goal check failed"))
-            state.blocks, self_check_info = _sc.apply_to_blocks(goal_text, state.blocks, lang, note=not already)
+            state.blocks, self_check_info = _sc.apply_to_blocks(
+                goal_text, state.blocks, lang, note=not (already or quote_refused))
         if self_check_info.get("self_check") == "fail" and error:
             error = _sc.scrub_done_claims(error)
-    if error:
+    if error and not quote_refused:
         notice = {"type": "notice", "level": "error", "text": error,
                   **({"self_check": self_check_info} if self_check_info.get("self_check") == "fail" else {})}
         if result and getattr(result, "action", ""):
