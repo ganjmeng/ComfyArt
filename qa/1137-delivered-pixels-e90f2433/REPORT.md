@@ -20,6 +20,8 @@
 
 完成尺寸取自落图媒体资产。混合尺寸或缺少交付证明时省略像素，保留比例与后续正文。对同一任务只采用最新等待回执。单位和标点在省略尺寸时随之整理。构建和类型检查通过。定向 Python 88 项通过、9 项跳过，循环守卫的历史断言在主干和候选都复现同一失败。 [候选定向测试](targeted-loopback.log) · [主干同一失败](base-loop-guard.log) · [主干 Chromium](main-browser.log) · [候选 Chromium](candidate-browser.log) · [旧版 Local Chromium](legacy-browser.log)
 
+托管原版门禁已完成。精确候选的 17 项失败逐项匹配公开主干的已知失败，叠加三项共享修复的同产物集成退出 0，浏览器 E2E 215/215。 [两次全量门禁及逐项映射](gate/GATE.md)
+
 两侧真实图片构图不同。Lovart 镜头更远，留有更完整的地面、壁炉和起居分区，窗外带冷紫暮色。ComfyArt 更靠近沙发与黄铜茶几，天际线和暖金反光更突出。历史签收范围是一张 16:9 起居厅主视角。 [左右真图](../pr1139-72c799d7/08-lr-compare.png) · [历史签收与账务](https://github.com/ganjmeng/ComfyArt/pull/1139#issuecomment-7406505732)
 
 ## 复跑

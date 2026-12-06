@@ -957,6 +957,23 @@
               "optional_legacy.workflow_passed": true,
               "optional_legacy.passed": true
             }
+          },
+          {
+            "path": "../1137-delivered-pixels-e90f2433/gate/GATE.json",
+            "checks": {
+              "actionsRun": 47714288960,
+              "commonDist": "5ed2ef5239ca374d7ea717cb6c45b8a3047cdc37",
+              "exactSameFailedTestNamesAndParameters": 17,
+              "exact.head": "e90f2433d71824a4f982a1309d83e59570571bce",
+              "exact.gateExit": 1,
+              "exact.unitFailed": 5,
+              "exact.e2eFailed": 12,
+              "shared.head": "de930b9fe5adf95d2cb7660fcab9c09c38cc9f59",
+              "shared.gateExit": 0,
+              "shared.unitPassed": 6542,
+              "shared.e2ePassed": 215,
+              "shared.node": 462
+            }
           }
         ],
         "files": [
@@ -978,7 +995,8 @@
           }
         ]
       },
-      "archiveReplay": "../1137-delivered-pixels-e90f2433/REPORT.md"
+      "archiveReplay": "../1137-delivered-pixels-e90f2433/REPORT.md",
+      "releaseGate": "../1137-delivered-pixels-e90f2433/gate/GATE.md"
     },
     {
       "skill": "crayon-sketch",

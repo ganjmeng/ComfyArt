@@ -1,0 +1,21 @@
+e90f2433d71824a4f982a1309d83e59570571bce e045efd2235f31ae38869ce8c622711f91c28af3 Report measured canvas image dimensions in completion copy
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers
+
+hosted911 TSC_OK
+hosted911 UNIT: collected=6552 collect_exit=0
+hosted911 UNIT node-unit: 462 tests (node v24.22.3)
+hosted911 UNIT: 4 failed, 6369 passed, 20 skipped in 361.97s (0:06:01)
+hosted911 UNIT: 109 passed, 6 skipped in 60.44s (0:01:00)
+hosted911 UNIT: 1 failed, 43 passed, 1 deselected in 24.68s
+hosted911 UNIT: exit=1
+hosted911 BUILD_OK(local, not committed)
+hosted911 E2E: collected=214 collect_exit=0
+hosted911 E2E: 12 failed, 201 passed in 393.66s (0:06:33)
+hosted911 E2E: 1 passed, 44 deselected in 4.17s
+hosted911 E2E: exit=1
+hosted911 GATE_EXIT=1

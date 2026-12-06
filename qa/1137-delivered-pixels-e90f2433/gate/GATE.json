@@ -1,0 +1,80 @@
+{
+  "actionsRun": 47714288960,
+  "publicMainBaseline": "9db927553255a86a232e4efd698da977db7cac9e",
+  "commonDist": "5ed2ef5239ca374d7ea717cb6c45b8a3047cdc37",
+  "exactSameFailedTestNamesAndParameters": 17,
+  "exact": {
+    "jobId": 146286833764,
+    "head": "e90f2433d71824a4f982a1309d83e59570571bce",
+    "gateExit": 1,
+    "unitPassed": 6521,
+    "unitSkipped": 26,
+    "unitFailed": 5,
+    "e2ePassed": 202,
+    "e2eFailed": 12,
+    "node": 462,
+    "artifact": 16015301210,
+    "artifactSha256": "829e735de92c8ba7927dda2559c3f08d0ac07788d81e45e3a160c4a7d594d468",
+    "runtime": [
+      "e90f2433d71824a4f982a1309d83e59570571bce e045efd2235f31ae38869ce8c622711f91c28af3 Report measured canvas image dimensions in completion copy",
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ],
+    "resultLines": [
+      "hosted911 TSC_OK",
+      "hosted911 UNIT: collected=6552 collect_exit=0",
+      "hosted911 UNIT node-unit: 462 tests (node v24.22.3)",
+      "hosted911 UNIT: 4 failed, 6369 passed, 20 skipped in 361.97s (0:06:01)",
+      "hosted911 UNIT: 109 passed, 6 skipped in 60.44s (0:01:00)",
+      "hosted911 UNIT: 1 failed, 43 passed, 1 deselected in 24.68s",
+      "hosted911 UNIT: exit=1",
+      "hosted911 BUILD_OK(local, not committed)",
+      "hosted911 E2E: collected=214 collect_exit=0",
+      "hosted911 E2E: 12 failed, 201 passed in 393.66s (0:06:33)",
+      "hosted911 E2E: 1 passed, 44 deselected in 4.17s",
+      "hosted911 E2E: exit=1",
+      "hosted911 GATE_EXIT=1"
+    ]
+  },
+  "shared": {
+    "jobId": 146286833520,
+    "head": "de930b9fe5adf95d2cb7660fcab9c09c38cc9f59",
+    "gateExit": 0,
+    "unitPassed": 6542,
+    "unitSkipped": 26,
+    "unitFailed": 0,
+    "e2ePassed": 215,
+    "e2eFailed": 0,
+    "node": 462,
+    "artifact": 16015138647,
+    "artifactSha256": "ef129e24062bbe2e3fba315ab8ecd6ce4c6a5bc87ae06059217a772c9f00c7a8",
+    "runtime": [
+      "de930b9fe5adf95d2cb7660fcab9c09c38cc9f59 65fdd74e665aa91805d621297db2f7175cb232c3 Validate delivered pixel fix with the three shared gate repairs",
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ],
+    "resultLines": [
+      "hosted911 TSC_OK",
+      "hosted911 UNIT: collected=6568 collect_exit=0",
+      "hosted911 UNIT node-unit: 462 tests (node v24.22.3)",
+      "hosted911 UNIT: 6389 passed, 20 skipped in 356.64s (0:05:56)",
+      "hosted911 UNIT: 109 passed, 6 skipped in 59.63s",
+      "hosted911 UNIT: 44 passed, 1 deselected in 23.33s",
+      "hosted911 UNIT: exit=0",
+      "hosted911 BUILD_OK(local, not committed)",
+      "hosted911 E2E: collected=215 collect_exit=0",
+      "hosted911 E2E: 214 passed in 351.15s (0:05:51)",
+      "hosted911 E2E: 1 passed, 44 deselected in 4.26s",
+      "hosted911 E2E: exit=0",
+      "hosted911 GATE_EXIT=0"
+    ]
+  }
+}
