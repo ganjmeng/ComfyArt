@@ -43,6 +43,7 @@ from .run_budget import (
     message_tokens,
     messages_tokens,
     text_tokens,
+    void_ids,
 )
 from .run_store import RunStore
 
@@ -836,6 +837,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         _step_label,
         _PlanGate,
         _call_key,
+        _tool_base,
     )
     from ._cli_common import merge_usage
 
@@ -1210,10 +1212,14 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     _log.warning("[ComfyArt/agent] run %s non-retryable %s error, stopping", ctx.run_id, fatal.tool)
                     return await finish(Stop(StopReason.STUCK, "non_retryable", step=ctx.budget.used.steps))
             over = ctx.tracker.over_budget(obs)  # #705: hard cap, no nudge (e.g. every step a new image, never done)
-            paid_void(ctx, ctx.tracker.voided_new)
+            refunds = ctx.tracker.voided_new
+            if quote_refused:
+                # A terminal batch can contain earlier-generation refunds beyond the image counter.
+                refunds = [*refunds, *(gid for o in obs if _tool_base(o.tool) == "wait_generation"
+                                       for gid in void_ids(o.result))]
+            paid_void(ctx, refunds)
             ctx.tracker.voided_new.clear()
             if quote_refused:
-                # A wait in the same batch can still refund an earlier paid call.
                 return await finish(Stop(StopReason.ERROR, QUOTE_ROUTE_REFUSED, step=ctx.budget.used.steps,
                                          detail=stopped.error), extra_error=stopped.error)
             if ctx.tracker.confirmed_generates:

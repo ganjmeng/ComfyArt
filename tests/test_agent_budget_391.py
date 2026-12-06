@@ -395,24 +395,32 @@ async def test_paid_over_quote_needs_confirm_never_auto_continue(monkeypatch, st
     assert res.run["log"]["credits_usd"] == 0
 
 
-@pytest.mark.parametrize("mode", ["interactive", "unattended"])
-async def test_terminal_quote_refusal_settles_an_earlier_refund(monkeypatch, store, mode):
+@pytest.mark.parametrize("mode, prior_tool", [
+    ("interactive", "generate_image"), ("unattended", "generate_image"), ("interactive", "animate_image"),
+])
+async def test_terminal_quote_refusal_settles_an_earlier_refund(monkeypatch, store, mode, prior_tool):
     refunded, delivered = "shape:refunded", "shape:delivered"
     still = {"prompt": "a poster"}
+    image = prior_tool == "generate_image"
+    prior_args = {**still, "model": "m", "count": 2} if image else {"id": "shape:source", "prompt": "Move"}
+    held = [refunded, delivered] if image else [refunded]
     steps = [{"tool": "generate_image", "text": "Still", "arguments": still},
              {"tool": "animate_image", "text": "Loop", "source_step": 1, "arguments": {"prompt": "Mist"}}]
-    script = [calls(("generate_image", {**still, "model": "m", "count": 2})),
-              calls(("wait_generation", {"ids": [refunded, delivered]}),
+    script = [calls((prior_tool, prior_args)),
+              calls(("wait_generation", {"ids": held}),
                     ("quote_plan", {"steps": steps}), ("generate_image", still))]
 
     def mcp(name, _args, _index):
-        if name == "generate_image":
-            return json.dumps({"ids": [refunded, delivered]})
+        if name == prior_tool:
+            return json.dumps({"ids": held})
         assert name == "wait_generation"
         void = {"id": refunded, "status": "error", "refunded": True, "charged": False}
-        return json.dumps({"status": "done", "results": [void, void, {"id": delivered, "status": "done"}]})
+        results = [void, void]
+        if image:
+            results.append({"id": delivered, "status": "done"})
+        return json.dumps({"status": "done", "results": results})
 
-    rig = Rig(monkeypatch, script, store=store, prices={"generate_image": 0.12}, mcp=mcp)
+    rig = Rig(monkeypatch, script, store=store, prices={prior_tool: 0.12}, mcp=mcp)
     quote = rig.p._quote_steps
     reason = "当前无法同时保留指定帧和额外参考素材，本次报价未提交。"
 
@@ -427,15 +435,16 @@ async def test_terminal_quote_refusal_settles_an_earlier_refund(monkeypatch, sto
     assert stop_of(res)["code"] == f"error:{QUOTE_ROUTE_REFUSED}"
     assert res.run["status"] == "stopped"
     assert rig.n == 2 and rig.confirms == []
-    assert [name for name, _ in rig.mcp] == ["generate_image", "wait_generation"]
+    assert [name for name, _ in rig.mcp] == [prior_tool, "wait_generation"]
     assert not any(event.t in ("delta", "run_stop") for event in events)
     assert [event.text for event in events if event.t == "notify"] == ([reason] if mode == "unattended" else [])
     run = store.get_run(res.run["run_id"])
     assert run["status"] == "stopped" and run["lease_owner"] is None
-    assert run["state"]["budget"]["used"]["credits"] == pytest.approx(0.06)
+    kept = 0.06 if image else 0
+    assert run["state"]["budget"]["used"]["credits"] == pytest.approx(kept)
     usage = store.list_usage_events(run_id=run["id"])
     paid, = [row for row in usage if row["kind"] == "paid_call"]
-    assert paid["status"] == "done" and paid["amount_usd"] == pytest.approx(0.06)
+    assert paid["status"] == ("done" if image else "void") and paid["amount_usd"] == pytest.approx(kept)
     assert any(row["kind"] == "llm_tokens" and row["tokens"] > 0 for row in usage)
 
 
