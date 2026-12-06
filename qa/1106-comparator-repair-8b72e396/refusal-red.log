@@ -1,0 +1,25 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_wrong_anchor_quote_emits_refusal_without_a_completed_step ________
+tests/test_product_packaging_quote_959.py:818: in test_wrong_anchor_quote_emits_refusal_without_a_completed_step
+    [refused] = refusals
+    ^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 1, got 0)
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart:canvas.py:236 WaveSpeed catalog unavailable; skipping exact-size routing: could not load the WaveSpeed model list: WaveSpeed needs an API key: add one in Settings > WaveSpeed API key or set WAVESPEED_API_KEY
+ERROR    ComfyArt.bot.local_llm:local_llm.py:3845 [ComfyArt/local-llm] turn failed
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1106-comparator-repair/ComfyArt/bot/local_llm.py", line 3733, in send
+    return await agent_loop.run(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1106-comparator-repair/ComfyArt/bot/agent_loop.py", line 1165, in run
+    stopped = await provider._dispatch_tools(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1106-comparator-repair/ComfyArt/bot/local_llm.py", line 3385, in _dispatch_tools
+    chunks[i] = await self._emit_result(
+                      ^^^^^^^^^^^^^^^^^^
+TypeError: LocalLlmProvider._emit_result() got an unexpected keyword argument 'count_done'
+=========================== short test summary info ============================
+FAILED tests/test_product_packaging_quote_959.py::test_wrong_anchor_quote_emits_refusal_without_a_completed_step
+1 failed, 10 deselected in 0.67s

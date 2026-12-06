@@ -1,0 +1,159 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____ test_portrait_done_accepts_slots_dispatched_on_either_side_of_continue ____
+
+bot_client = <aiohttp.test_utils.TestClient object at 0x7fdbf7235eb0>
+fresh_user_dir = PosixPath('/tmp/pytest-of-agent/pytest-808/test_portrait_done_accepts_slo0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fdbf7216840>
+
+    async def test_portrait_done_accepts_slots_dispatched_on_either_side_of_continue(
+            bot_client, fresh_user_dir, monkeypatch):
+        from dataclasses import replace
+        from hashlib import sha256
+        import json
+    
+        from PIL import Image
+        from test_approved_image_placement import _open
+        from test_generated_choice_1100 import _run
+        from test_single_image_source import _call, _dispatch
+    
+        from ComfyArt.api import bot_turns, mcp_commands, providers
+        from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
+    
+        run, turn, handle, _clock = await _run(bot_client, monkeypatch, project="portrait-continue",
+                                               goal="Make a half-body and a three-quarter portrait.")
+        cid, project = turn.chat_id, turn.project_id
+        first_message_id = ACTIVE_TURNS[cid].message_id
+        page = "portrait-continue-page"
+        await _open(bot_client, project, page)
+        path = fresh_user_dir / "input" / "original-portrait.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (32, 48), "navy").save(path)
+        source = {"chat": cid, "project": project, "user": "default", "producer_stage": None,
+                  "uploaded": True, "ref_id": SOURCE, "shape_id": SOURCE, "asset_id": "asset:uploaded-portrait",
+                  "src": "/api/view?filename=original-portrait.png&type=input",
+                  "digest": sha256(path.read_bytes()).hexdigest()}
+        run.input_image_source = source
+        run.current_skill = portrait.SKILL
+        run.requires_verified_image = True
+        ACTIVE_TURNS[cid].requires_verified_image = True
+        turn = replace(turn, input_image_source=source, requires_verified_image=True)
+        provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
+        run.pricer = None
+        shots = ["half", "three_quarter"]
+        steps = [_quote_step(shot) for shot in shots]
+        for step in steps:
+            step["arguments"]["ref_modes"] = ["content"]
+        submitted, priced, starts, resumed_turns = [], [], [], []
+    
+        async def verify(action, args, project_id, *, chat, active, expected_client):
+            assert action == "verify_approved_image_source" and project_id == project and chat == cid
+            assert expected_client == page and active()
+            return {"current": args == {key: source[key] for key in ("shape_id", "asset_id", "src")}}
+    
+        async def price(model, args):
+            assert model == "openai/gpt-image-2.6-sunburst/edit" and args["images"] == ["ref-1"]
+            priced.append(model)
+            return 0.05, "quote", ""
+    
+        async def start(spec, *_args, **_kwargs):
+            assert len(spec["lines"]) == len(shots)
+            spec["confirmation_id"] = "first-portrait-start"
+            starts.append(spec["confirmation_id"])
+            return "start"
+    
+        async def mcp(_session, _endpoint, name, args):
+            if name == "generate_image":
+                assert args["refs"] == [SOURCE] and args["ref_modes"] == ["content"]
+                admission = mcp_commands.take_image_admission(cid, project, args["_approved_image"])
+                assert admission and admission.active() and admission.placement.digest == source["digest"]
+                shot = args["shot"]
+                holder = f"shape:holder-{shot}"
+                ACTIVE_TURNS[cid].approved_image_receipts[(project, holder)] = mcp_commands.ApprovedImageReceipt(
+                    page, f"ws:task-{shot}", active=admission.active)
+                submitted.append(shot)
+                return json.dumps({"ids": [holder], "submitted": True}), []
+            tool = {"portrait_studio_plan": portrait_tools.portrait_studio_plan,
+                    "portrait_studio_done": portrait_tools.portrait_studio_done}[name]
+            token = BOT_CHAT_ID.set(cid)
+            try:
+                return json.dumps(await tool(args)), []
+            finally:
+                BOT_CHAT_ID.reset(token)
+    
+        async def wait(_session, _endpoint, args, _model, _handle):
+            assert args["_approved_receipt"] is True
+            results = []
+            for holder in args["ids"]:
+                receipt = mcp_commands.accepted_image_receipt(cid, project, holder, user="default")
+                assert receipt and receipt.active()
+                shot = holder.removeprefix("shape:holder-")
+                image = f"shape:portrait-{shot}"
+                placement = mcp_commands.ImagePlacement(image, f"asset:{shot}", source["src"], source["digest"])
+                ACTIVE_TURNS[cid].approved_image_receipts[(project, holder)] = replace(receipt, placement=placement)
+                results.append({"id": holder, "status": "done", "placed": True,
+                                "generation_succeeded": True, "shapes": [image]})
+            return json.dumps({"status": "done", "results": results})
+    
+        async def capture_resumed_turn(_chat, _text, state, **request):
+            resumed_turns.append((state, request))
+    
+        monkeypatch.setattr(mcp_commands, "submit_command", verify)
+        monkeypatch.setattr(provider, "_price_one", price)
+        monkeypatch.setattr(provider, "_confirm_plan", start)
+        monkeypatch.setattr(provider, "_mcp_call_tool", mcp)
+        monkeypatch.setattr(provider, "_wait_stage_done", wait)
+        monkeypatch.setattr(providers, "ensure_run_store", lambda: run.store)
+        monkeypatch.setattr(bot_turns, "_run_turn", capture_resumed_turn)
+        monkeypatch.setitem(portrait.PLANS, cid, {})
+        gate = _PlanGate(cid)
+        await _dispatch(provider, run, turn, handle, gate,
+                        _call("portrait_studio_plan", {**PLAN_INPUT, "shots": shots}, "plan"))
+        plan = portrait.PLANS[cid]
+        assert plan["scope_message_id"] == first_message_id and plan["approved_source"] == source
+        await _dispatch(provider, run, turn, handle, gate, _call("quote_plan", {"steps": steps}, "quote"))
+        await _dispatch(provider, run, turn, handle, gate, _call("generate_image", steps[0]["arguments"], "first"))
+        assert submitted == ["half"] and plan["approved_holders"] == {"half": "shape:holder-half"}
+        run.checkpoint(status="paused")
+        saved = run.store.get_run(run.run_id)["state"]
+        assert saved["confirmed_image_quote"] == ["first-portrait-start", 2]
+        assert sorted(row["remaining"] for row in saved["confirmed_image_rows"]) == [0, 1]
+        run.store.release_lease(run.run_id, run.lease_owner)
+        ACTIVE_TURNS.pop(cid)
+    
+        response = await bot_client.post(f"/comfyart/bot/runs/{run.run_id}/continue", json={"lang": "en"})
+        assert response.status == 200, await response.text()
+        payload = await response.json()
+        resumed_state = ACTIVE_TURNS[cid]
+        assert payload["run_id"] == run.run_id and resumed_state.message_id != first_message_id
+        [(state, request)] = resumed_turns
+        assert state is resumed_state and request["resume_run_id"] == run.run_id
+        assert request["input_image_source"] == source and request["attachments"] == []
+        run = replace(run, lease_owner=request["lease_owner"], input_image_source=None)
+        run.load_persisted_counters(saved)
+        assert run.owns_lease() and run.input_image_source == source
+        turn = replace(turn, user_text="", attachments=[], resume_run_id=run.run_id, lease_owner=run.lease_owner)
+        gate = _PlanGate(cid, run.confirmed_plan_scope)
+        handle = resumed_state.handle
+        await _dispatch(provider, run, turn, handle, gate, _call("generate_image", steps[1]["arguments"], "second"))
+        assert submitted == shots and len(priced) == 2 and starts == ["first-portrait-start"]
+        run.checkpoint()
+        holders = [f"shape:holder-{shot}" for shot in shots]
+        images = [f"shape:portrait-{shot}" for shot in shots]
+        await _dispatch(provider, run, turn, handle, gate, _call("wait_generation", {"ids": holders}, "wait-all"))
+        assert all(mcp_commands.placed_image_receipt(cid, project, holder, user="default") for holder in holders)
+        [result] = await _dispatch(provider, run, turn, handle, gate,
+                                   _call("portrait_studio_done", {"images": images}, "done"))
+        done = json.loads(result["content"])
+>       assert done["status"] == "done", (done, plan.get("approved_holders"))
+E       AssertionError: ({'status': 'failed', 'submitted': False, 'charged': False, 'error': 'images must match the approved placed portraits in slot order', ...}, {'half': 'shape:holder-half'})
+E       assert 'failed' == 'done'
+E         
+E         - done
+E         + failed
+
+tests/test_portrait_shot_scope.py:425: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_portrait_shot_scope.py::test_portrait_done_accepts_slots_dispatched_on_either_side_of_continue
+1 failed, 22 deselected in 0.98s

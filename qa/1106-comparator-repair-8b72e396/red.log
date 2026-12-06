@@ -1,0 +1,157 @@
+9 tests collected
+FFFFFFFF.                                                                [100%]
+=================================== FAILURES ===================================
+_ test_distinct_stage_after_an_implicit_approval_needs_a_new_start[1-1-start] __
+tests/test_quote_resubmit_1144.py:570: in test_distinct_stage_after_an_implicit_approval_needs_a_new_start
+    await _dispatch(provider, turn, run, initial, ["ok"] * first_count, submits, gate=gate)
+tests/test_quote_resubmit_1144.py:169: in _dispatch
+    await provider._dispatch_tools(
+bot/local_llm.py:3118: in _dispatch_tools
+    historic = _implicit_repeat_block(run_for_plan, it["args"], it.get("model_args"), chat_id, lang)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1069: in _implicit_repeat_block
+    keys = _implicit_frame_keys(args, model_args, chat_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1049: in _implicit_frame_keys
+    return {_quoted_frame_key(key) for key in _quote_call_keys("generate_image", args, model_args, chat_id) if key}
+            ^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1042: in _quoted_frame_key
+    tool, model, arguments = key
+    ^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 3, got 1)
+_ test_distinct_stage_after_an_implicit_approval_needs_a_new_start[1-1-cancel] _
+tests/test_quote_resubmit_1144.py:570: in test_distinct_stage_after_an_implicit_approval_needs_a_new_start
+    await _dispatch(provider, turn, run, initial, ["ok"] * first_count, submits, gate=gate)
+tests/test_quote_resubmit_1144.py:169: in _dispatch
+    await provider._dispatch_tools(
+bot/local_llm.py:3118: in _dispatch_tools
+    historic = _implicit_repeat_block(run_for_plan, it["args"], it.get("model_args"), chat_id, lang)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1069: in _implicit_repeat_block
+    keys = _implicit_frame_keys(args, model_args, chat_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1049: in _implicit_frame_keys
+    return {_quoted_frame_key(key) for key in _quote_call_keys("generate_image", args, model_args, chat_id) if key}
+            ^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1042: in _quoted_frame_key
+    tool, model, arguments = key
+    ^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 3, got 1)
+_ test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-1-start] __
+tests/test_quote_resubmit_1144.py:570: in test_distinct_stage_after_an_implicit_approval_needs_a_new_start
+    await _dispatch(provider, turn, run, initial, ["ok"] * first_count, submits, gate=gate)
+tests/test_quote_resubmit_1144.py:169: in _dispatch
+    await provider._dispatch_tools(
+bot/local_llm.py:3118: in _dispatch_tools
+    historic = _implicit_repeat_block(run_for_plan, it["args"], it.get("model_args"), chat_id, lang)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1069: in _implicit_repeat_block
+    keys = _implicit_frame_keys(args, model_args, chat_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1049: in _implicit_frame_keys
+    return {_quoted_frame_key(key) for key in _quote_call_keys("generate_image", args, model_args, chat_id) if key}
+            ^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1042: in _quoted_frame_key
+    tool, model, arguments = key
+    ^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 3, got 1)
+_ test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-1-cancel] _
+tests/test_quote_resubmit_1144.py:570: in test_distinct_stage_after_an_implicit_approval_needs_a_new_start
+    await _dispatch(provider, turn, run, initial, ["ok"] * first_count, submits, gate=gate)
+tests/test_quote_resubmit_1144.py:169: in _dispatch
+    await provider._dispatch_tools(
+bot/local_llm.py:3118: in _dispatch_tools
+    historic = _implicit_repeat_block(run_for_plan, it["args"], it.get("model_args"), chat_id, lang)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1069: in _implicit_repeat_block
+    keys = _implicit_frame_keys(args, model_args, chat_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1049: in _implicit_frame_keys
+    return {_quoted_frame_key(key) for key in _quote_call_keys("generate_image", args, model_args, chat_id) if key}
+            ^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1042: in _quoted_frame_key
+    tool, model, arguments = key
+    ^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 3, got 1)
+_ test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-2-start] __
+tests/test_quote_resubmit_1144.py:570: in test_distinct_stage_after_an_implicit_approval_needs_a_new_start
+    await _dispatch(provider, turn, run, initial, ["ok"] * first_count, submits, gate=gate)
+tests/test_quote_resubmit_1144.py:169: in _dispatch
+    await provider._dispatch_tools(
+bot/local_llm.py:3118: in _dispatch_tools
+    historic = _implicit_repeat_block(run_for_plan, it["args"], it.get("model_args"), chat_id, lang)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1069: in _implicit_repeat_block
+    keys = _implicit_frame_keys(args, model_args, chat_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1049: in _implicit_frame_keys
+    return {_quoted_frame_key(key) for key in _quote_call_keys("generate_image", args, model_args, chat_id) if key}
+            ^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1042: in _quoted_frame_key
+    tool, model, arguments = key
+    ^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 3, got 1)
+_ test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-2-cancel] _
+tests/test_quote_resubmit_1144.py:570: in test_distinct_stage_after_an_implicit_approval_needs_a_new_start
+    await _dispatch(provider, turn, run, initial, ["ok"] * first_count, submits, gate=gate)
+tests/test_quote_resubmit_1144.py:169: in _dispatch
+    await provider._dispatch_tools(
+bot/local_llm.py:3118: in _dispatch_tools
+    historic = _implicit_repeat_block(run_for_plan, it["args"], it.get("model_args"), chat_id, lang)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1069: in _implicit_repeat_block
+    keys = _implicit_frame_keys(args, model_args, chat_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1049: in _implicit_frame_keys
+    return {_quoted_frame_key(key) for key in _quote_call_keys("generate_image", args, model_args, chat_id) if key}
+            ^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1042: in _quoted_frame_key
+    tool, model, arguments = key
+    ^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 3, got 1)
+_________ test_restored_approval_keeps_rows_and_pending_frames[False] __________
+tests/test_quote_resubmit_1144.py:774: in test_restored_approval_keeps_rows_and_pending_frames
+    results = await _dispatch(provider, turn, restored, [
+tests/test_quote_resubmit_1144.py:169: in _dispatch
+    await provider._dispatch_tools(
+bot/local_llm.py:3118: in _dispatch_tools
+    historic = _implicit_repeat_block(run_for_plan, it["args"], it.get("model_args"), chat_id, lang)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1069: in _implicit_repeat_block
+    keys = _implicit_frame_keys(args, model_args, chat_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1049: in _implicit_frame_keys
+    return {_quoted_frame_key(key) for key in _quote_call_keys("generate_image", args, model_args, chat_id) if key}
+            ^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1042: in _quoted_frame_key
+    tool, model, arguments = key
+    ^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 3, got 1)
+__________ test_restored_approval_keeps_rows_and_pending_frames[True] __________
+tests/test_quote_resubmit_1144.py:774: in test_restored_approval_keeps_rows_and_pending_frames
+    results = await _dispatch(provider, turn, restored, [
+tests/test_quote_resubmit_1144.py:169: in _dispatch
+    await provider._dispatch_tools(
+bot/local_llm.py:3118: in _dispatch_tools
+    historic = _implicit_repeat_block(run_for_plan, it["args"], it.get("model_args"), chat_id, lang)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1069: in _implicit_repeat_block
+    keys = _implicit_frame_keys(args, model_args, chat_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1049: in _implicit_frame_keys
+    return {_quoted_frame_key(key) for key in _quote_call_keys("generate_image", args, model_args, chat_id) if key}
+            ^^^^^^^^^^^^^^^^^^^^^^
+bot/local_llm.py:1042: in _quoted_frame_key
+    tool, model, arguments = key
+    ^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 3, got 1)
+=========================== short test summary info ============================
+FAILED tests/test_quote_resubmit_1144.py::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[1-1-start]
+FAILED tests/test_quote_resubmit_1144.py::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[1-1-cancel]
+FAILED tests/test_quote_resubmit_1144.py::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-1-start]
+FAILED tests/test_quote_resubmit_1144.py::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-1-cancel]
+FAILED tests/test_quote_resubmit_1144.py::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-2-start]
+FAILED tests/test_quote_resubmit_1144.py::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-2-cancel]
+FAILED tests/test_quote_resubmit_1144.py::test_restored_approval_keeps_rows_and_pending_frames[False]
+FAILED tests/test_quote_resubmit_1144.py::test_restored_approval_keeps_rows_and_pending_frames[True]
+8 failed, 1 passed, 50 deselected in 1.53s
