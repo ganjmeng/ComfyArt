@@ -1387,7 +1387,7 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         why = f"{ctx.pending_stop.reason.value}:{ctx.pending_stop.sub}"
         return "skip", (_STOP_TEXT.get(why) or {}).get(lk, ""), 0.0
     quantity_units = 0
-    if ctx.hard_quantity_limit:
+    if getattr(ctx, "hard_quantity_limit", 0):
         from ..api.paid_guard import gen_units
         quantity_units = gen_units(name, args)
         if refusal := hard_quantity_refusal(ctx, quantity_units):

@@ -3290,11 +3290,15 @@ class LocalLlmProvider(AgentProvider):
             if chunks[i] is not None:
                 continue
             name = it["name"]
+            if quota_error and (name == QUOTE_TOOL or name in PAID_TOOLS):
+                # The refusal is visible, but it does not complete a step.
+                chunks[i] = await self._emit_result(
+                    it, quota_error, emit=emit, done=[], lang=lang, is_error=True)
+                continue
             if name == QUOTE_TOOL:
                 if decision == "error":
                     chunks[i] = await self._emit_result(
-                        it, quote_error, emit=emit, done=done, lang=lang, is_error=True,
-                        count_done=not quota_error)
+                        it, quote_error, emit=emit, done=done, lang=lang, is_error=True)
                 elif decision == "cancel":
                     text = quote.cancel_text if quote else CANCEL_TEXT[lang_key]
                     chunks[i] = await self._emit_result(
@@ -3308,7 +3312,7 @@ class LocalLlmProvider(AgentProvider):
                 # result that a model fallback could resubmit.
                 chunks[i] = await self._emit_result(
                     it, quote_error or "[error] quote failed", emit=emit, done=done,
-                    lang=lang, is_error=True, count_done=not quota_error)
+                    lang=lang, is_error=True)
                 continue
             if name in PAID_TOOLS and decision == "cancel":
                 continue  # do not emit a paid row: the user stopped before anything ran
