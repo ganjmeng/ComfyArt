@@ -414,6 +414,10 @@ _TURN_ENDED = {
     "zh": "当前对话轮次已结束，已拒绝提交，未扣费。",
     "en": "The agent turn has ended. Nothing was submitted or charged.",
 }
+_TURN_STOPPED = {
+    "zh": "当前对话轮次已停止，已拒绝提交，未扣费。",
+    "en": "The agent turn was stopped. Nothing was submitted or charged.",
+}
 
 NOTURN_PREFIX = "__noturn__:"
 
@@ -439,9 +443,15 @@ def mcp_turn_refusal(name: str) -> str | None:
     guard = scope[1]
     if guard and guard.stopped:
         return guard.stopped
-    if mcp_turn_is_current():
-        return None
-    return _TURN_ENDED[guard.lang if guard else "en"]
+    if not mcp_turn_is_current():
+        return _TURN_ENDED[guard.lang if guard else "en"]
+    if guard and guard.message_id:
+        from .bot_turns import ACTIVE_TURNS
+
+        state = ACTIVE_TURNS.get(scope[0])
+        if state and state.message_id == guard.message_id and state.handle.stop_requested:
+            return _TURN_STOPPED[guard.lang]
+    return None
 
 
 def noturn_key(session_or_client: str) -> str:
