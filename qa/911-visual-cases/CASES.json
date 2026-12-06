@@ -188,11 +188,19 @@
         "files": [
           {
             "path": "../animated-poster-live-361578e/still-original.png",
-            "sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6"
+            "sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+            "pngPixels": [
+              1664,
+              2224
+            ]
           },
           {
             "path": "../animated-poster-live-361578e/still-placed-1536x2048.png",
-            "sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e"
+            "sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+            "pngPixels": [
+              1536,
+              2048
+            ]
           },
           {
             "path": "../animated-poster-live-361578e/video-recovery/motion-original.mp4",
@@ -333,19 +341,35 @@
         "files": [
           {
             "path": "../1106-real-packaging-58d82ac9/anchor-original.png",
-            "sha256": "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97"
+            "sha256": "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97",
+            "pngPixels": [
+              1664,
+              2224
+            ]
           },
           {
             "path": "../1106-real-packaging-58d82ac9/outer-box-original.png",
-            "sha256": "3af45d5494284968057ceeb445687241283200d1f0b5d162819b9ac6bb67e0b9"
+            "sha256": "3af45d5494284968057ceeb445687241283200d1f0b5d162819b9ac6bb67e0b9",
+            "pngPixels": [
+              2224,
+              1664
+            ]
           },
           {
             "path": "../1106-real-packaging-58d82ac9/label-original.png",
-            "sha256": "3476b76166ea19a11ffa9b257ff9a2c669811d28d29f6a26f9bfa3de7eeaeaf5"
+            "sha256": "3476b76166ea19a11ffa9b257ff9a2c669811d28d29f6a26f9bfa3de7eeaeaf5",
+            "pngPixels": [
+              2224,
+              1664
+            ]
           },
           {
             "path": "../1106-real-packaging-58d82ac9/inner-tray-original.png",
-            "sha256": "8ce4bb7cc8d4c1c52c65b2c0697f45d4d619666f3679584709e9ee8f4f2f40af"
+            "sha256": "8ce4bb7cc8d4c1c52c65b2c0697f45d4d619666f3679584709e9ee8f4f2f40af",
+            "pngPixels": [
+              2224,
+              1664
+            ]
           }
         ]
       }
@@ -467,15 +491,27 @@
         "files": [
           {
             "path": "../1108-real-portraits-3cecf086/closeup-original.png",
-            "sha256": "35708124944163adf7f1297a9fa10c61be2dc26d1f33901f7b9b4f1d7ff94453"
+            "sha256": "35708124944163adf7f1297a9fa10c61be2dc26d1f33901f7b9b4f1d7ff94453",
+            "pngPixels": [
+              1664,
+              2224
+            ]
           },
           {
             "path": "../1108-real-portraits-3cecf086/half-original.png",
-            "sha256": "aa67a731855f76ec1d39559d3978ee9cadf16ac1dfff110df48f79d3b11f6ead"
+            "sha256": "aa67a731855f76ec1d39559d3978ee9cadf16ac1dfff110df48f79d3b11f6ead",
+            "pngPixels": [
+              1664,
+              2224
+            ]
           },
           {
             "path": "../1108-real-portraits-3cecf086/three_quarter-original.png",
-            "sha256": "69e788474ddb7b7d5a353844aa19b2386aef71e2469a370861ae370c8c0556b9"
+            "sha256": "69e788474ddb7b7d5a353844aa19b2386aef71e2469a370861ae370c8c0556b9",
+            "pngPixels": [
+              1664,
+              2224
+            ]
           }
         ]
       }
@@ -575,7 +611,11 @@
           },
           {
             "path": "../pr1090-dbc4f731/ws_02914ee745d1_0.png",
-            "sha256": "b3a5c62daf6171ccc748a6b90d946fee294ff0af3eec814bcd011d1edd6ad9a4"
+            "sha256": "b3a5c62daf6171ccc748a6b90d946fee294ff0af3eec814bcd011d1edd6ad9a4",
+            "pngPixels": [
+              2048,
+              2048
+            ]
           }
         ]
       }
@@ -692,11 +732,19 @@
         "files": [
           {
             "path": "../pr1134-e493c118-live/comfyart-provider-original.png",
-            "sha256": "778bef55cb9443850c4de9d30d5f88b3a6c195bc30a0006f50c8c85c49111e32"
+            "sha256": "778bef55cb9443850c4de9d30d5f88b3a6c195bc30a0006f50c8c85c49111e32",
+            "pngPixels": [
+              2560,
+              1440
+            ]
           },
           {
             "path": "../1134-integrated-archive-7c8742d5/release-replay/cover-delivered.png",
-            "sha256": "a597ac7f44a6f2da72202555e08ccd3e65faf288c371d2db6fb0bac07adaca9c"
+            "sha256": "a597ac7f44a6f2da72202555e08ccd3e65faf288c371d2db6fb0bac07adaca9c",
+            "pngPixels": [
+              2048,
+              1152
+            ]
           }
         ]
       }
@@ -779,7 +827,7 @@
         "Check warm oak, brass and golden dusk highlights, believable interior and exterior lighting, and a clean room image without text or watermarks.",
         "Check the paid original, one task and one image on the canvas. The Done line must report delivered pixel dimensions and the readable model name."
       ],
-      "observed": "Paid original at 72c799d7 cost USD 0.09. The final source b647f73a reused that original and fixed the completion copy. Product and design released the earlier copy hold; the exact final candidate and official gate were accepted and the PR merged.",
+      "observed": "Paid original at 72c799d7 cost USD 0.09. The final source b647f73a reused that original and fixed the completion copy. Product and design released the earlier copy hold; the exact final candidate and official gate were accepted and the PR merged. Current native replay of the paid original exposes an incorrect planned size in the public main completion; candidate e90f2433 reports the measured 2560×1440 in both Local loops.",
       "proof": "../pr1139-b647f73a/copy-reg/verdict.json",
       "visualComparison": "../pr1139-72c799d7/08-lr-compare.png",
       "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1139#issuecomment-7406505732",
@@ -820,19 +868,117 @@
               "refusal_untouched": true,
               "pass": true
             }
+          },
+          {
+            "path": "../1137-delivered-pixels-e90f2433/EVIDENCE.json",
+            "checks": {
+              "main.start": {
+                "status": 202,
+                "selected": [
+                  "start"
+                ]
+              },
+              "main.quote_rows": 1,
+              "main.submissions": 1,
+              "main.reference_uploads": 0,
+              "main.automatic_continue": 0,
+              "main.real_vendor_calls": 0,
+              "main.new_spend_usd": 0,
+              "main.pins.head": "9db927553255a86a232e4efd698da977db7cac9e",
+              "main.pins.dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+              "main.wait.delivered_size": null,
+              "main.terminal.self_check.placed": 1,
+              "main.closing_checks.actual_delivered_pixels": false,
+              "main.closing_checks.wait_receipt_matches_png": false,
+              "main.delivered_png.pixels": [
+                2560,
+                1440
+              ],
+              "main.delivered_png.same_as_archive": true,
+              "main.delivered_png.sha256": "8f954933ab456f4aacdc545bf3fb903ef199dce9c2c03ff4d2299ad2f8079228",
+              "main.workflow_passed": true,
+              "main.passed": false,
+              "candidate.start": {
+                "status": 202,
+                "selected": [
+                  "start"
+                ]
+              },
+              "candidate.quote_rows": 1,
+              "candidate.submissions": 1,
+              "candidate.reference_uploads": 0,
+              "candidate.automatic_continue": 0,
+              "candidate.real_vendor_calls": 0,
+              "candidate.new_spend_usd": 0,
+              "candidate.pins.head": "e90f2433d71824a4f982a1309d83e59570571bce",
+              "candidate.pins.dist": "5ed2ef5239ca374d7ea717cb6c45b8a3047cdc37",
+              "candidate.wait.delivered_size": {
+                "width": 2560,
+                "height": 1440
+              },
+              "candidate.terminal.self_check.placed": 1,
+              "candidate.closing_checks.actual_delivered_pixels": true,
+              "candidate.closing_checks.wait_receipt_matches_png": true,
+              "candidate.delivered_png.pixels": [
+                2560,
+                1440
+              ],
+              "candidate.delivered_png.same_as_archive": true,
+              "candidate.delivered_png.sha256": "8f954933ab456f4aacdc545bf3fb903ef199dce9c2c03ff4d2299ad2f8079228",
+              "candidate.workflow_passed": true,
+              "candidate.passed": true,
+              "optional_legacy.start": {
+                "status": 202,
+                "selected": [
+                  "start"
+                ]
+              },
+              "optional_legacy.quote_rows": 1,
+              "optional_legacy.submissions": 1,
+              "optional_legacy.reference_uploads": 0,
+              "optional_legacy.automatic_continue": 0,
+              "optional_legacy.real_vendor_calls": 0,
+              "optional_legacy.new_spend_usd": 0,
+              "optional_legacy.pins.head": "e90f2433d71824a4f982a1309d83e59570571bce",
+              "optional_legacy.pins.dist": "5ed2ef5239ca374d7ea717cb6c45b8a3047cdc37",
+              "optional_legacy.wait.delivered_size": {
+                "width": 2560,
+                "height": 1440
+              },
+              "optional_legacy.terminal.self_check.placed": 1,
+              "optional_legacy.closing_checks.actual_delivered_pixels": true,
+              "optional_legacy.closing_checks.wait_receipt_matches_png": true,
+              "optional_legacy.delivered_png.pixels": [
+                2560,
+                1440
+              ],
+              "optional_legacy.delivered_png.same_as_archive": true,
+              "optional_legacy.delivered_png.sha256": "8f954933ab456f4aacdc545bf3fb903ef199dce9c2c03ff4d2299ad2f8079228",
+              "optional_legacy.workflow_passed": true,
+              "optional_legacy.passed": true
+            }
           }
         ],
         "files": [
           {
             "path": "../pr1139-72c799d7/left-turn2-01.png",
-            "sha256": "612132cbe2fdc26ab0abf41219ca4add3f78abf3f7e8a780072334698b364847"
+            "sha256": "612132cbe2fdc26ab0abf41219ca4add3f78abf3f7e8a780072334698b364847",
+            "pngPixels": [
+              2048,
+              1152
+            ]
           },
           {
             "path": "../pr1139-72c799d7/ws_3127fd6d26e5_0.png",
-            "sha256": "8f954933ab456f4aacdc545bf3fb903ef199dce9c2c03ff4d2299ad2f8079228"
+            "sha256": "8f954933ab456f4aacdc545bf3fb903ef199dce9c2c03ff4d2299ad2f8079228",
+            "pngPixels": [
+              2560,
+              1440
+            ]
           }
         ]
-      }
+      },
+      "archiveReplay": "../1137-delivered-pixels-e90f2433/REPORT.md"
     },
     {
       "skill": "crayon-sketch",
@@ -956,15 +1102,27 @@
         "files": [
           {
             "path": "../pr1132-f612bcb6/ref2-target-face.png",
-            "sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64"
+            "sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+            "pngPixels": [
+              864,
+              1152
+            ]
           },
           {
             "path": "../pr1132-f612bcb6/left-turn2-01.png",
-            "sha256": "7d98931a244078039ce42905fbbb00d4132a114acbf73486cb639e4a9788233b"
+            "sha256": "7d98931a244078039ce42905fbbb00d4132a114acbf73486cb639e4a9788233b",
+            "pngPixels": [
+              1536,
+              2048
+            ]
           },
           {
             "path": "../pr1132-f612bcb6/ws_dd721c67a4dd_0.png",
-            "sha256": "7a70828ca67ba8ba3dfb0a862041539be8495a47fb85403aef8ce6abc962586c"
+            "sha256": "7a70828ca67ba8ba3dfb0a862041539be8495a47fb85403aef8ce6abc962586c",
+            "pngPixels": [
+              1664,
+              2224
+            ]
           }
         ]
       },
@@ -1114,11 +1272,19 @@
         "files": [
           {
             "path": "../live1149-anchored-2b113820/anchor-original.png",
-            "sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25"
+            "sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25",
+            "pngPixels": [
+              2352,
+              1568
+            ]
           },
           {
             "path": "../../911/lovart-ai/premium-website/originals/turn2-01.png",
-            "sha256": "41e053415fdf246fec929fe772356f32b5ec029a0e14ce4234c18bfc9c5389a7"
+            "sha256": "41e053415fdf246fec929fe772356f32b5ec029a0e14ce4234c18bfc9c5389a7",
+            "pngPixels": [
+              2016,
+              1344
+            ]
           }
         ]
       }
@@ -1235,7 +1401,11 @@
         "files": [
           {
             "path": "../../911/ours/studio-model/main-dbed74e1-optC-color/original.png",
-            "sha256": "e7fa57f2fc55d98ea362665ad019c7f995b60f96ba593868bd42659c2a130490"
+            "sha256": "e7fa57f2fc55d98ea362665ad019c7f995b60f96ba593868bd42659c2a130490",
+            "pngPixels": [
+              880,
+              1184
+            ]
           },
           {
             "path": "../../911/ours/studio-model/main-dbed74e1-optC-color/prompt.txt",
@@ -1243,11 +1413,19 @@
           },
           {
             "path": "../../911/lovart-ai/studio-model/result-original.png",
-            "sha256": "9510e99f23b97a174abf53bc464950856e782f07ad4483f3c8ceb910319e5a3b"
+            "sha256": "9510e99f23b97a174abf53bc464950856e782f07ad4483f3c8ceb910319e5a3b",
+            "pngPixels": [
+              1536,
+              2048
+            ]
           },
           {
             "path": "../../911/lovart-ai/studio-model/input/garment-input.png",
-            "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165"
+            "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+            "pngPixels": [
+              960,
+              970
+            ]
           }
         ]
       },
@@ -1279,7 +1457,7 @@
         "ratio": "3:4",
         "imageCount": 1
       },
-      "observed": "Lovart delivered one 1536×2048 still for 15 credits. The historical right layout and still passed in their limited scope. Right wardrobe, hairstyle and visible torso differ. A separate Firefox card capture has no paid supplier hop, and the current default native paid path and release sign-off are pending.",
+      "observed": "Lovart produced one 1536×2048 still for 15 credits. The historical right still preserved copy space and the white backdrop; wardrobe and crop differed. The draft b1b0037 replayed the original PNG via two questions, one approval and one original-byte placement. Current paid and release acceptance are pending.",
       "acceptance": [
         "Retain a clean white background, a left-biased shoulder portrait and usable copy space to its right and above.",
         "Keep the image free of brand names, numbers, prices and text."
@@ -1307,12 +1485,55 @@
               ],
               "ai-model.evidenceBasis": "operator-reported wallet delta and direct historical supplier submission"
             }
+          },
+          {
+            "path": "../1104-archive-b1b0037/EVIDENCE.json",
+            "checks": {
+              "pins.head": "b1b0037cabe89286958577942dff4a9732f48c68",
+              "pins.dist": "d2488ea759e30229cef65159c7ead0b3e43a9843",
+              "intake.initial_selected_count": [
+                0,
+                0
+              ],
+              "intake.editable": [
+                true,
+                true
+              ],
+              "intake.selected_options": [
+                "A",
+                "A"
+              ],
+              "approval.native_start_clicks": 1,
+              "approval.http_status": 202,
+              "wire.price_posts": 1,
+              "wire.generation_posts": 1,
+              "wire.uploads": 0,
+              "wire.external_provider_calls": 0,
+              "wire.new_spend_usd": 0,
+              "wire.generation_payload.aspect_ratio": "3:4",
+              "wire.generation_payload.resolution": "2k",
+              "native_output.mime": "image/png",
+              "native_output.data_pixels": [
+                880,
+                1184
+              ],
+              "native_output.sha256": "dbf2b91fcb33ea4b9964d7a60e1d2303f620c07d119250b61d1c3643cf705af9",
+              "native_output.same_as_historical_original": true,
+              "native_output.resized": false,
+              "terminal.run": "done",
+              "terminal.auto_continue": 0,
+              "terminal.self_check.placed": 1
+            }
           }
         ],
         "files": [
           {
             "path": "../../911/ours/ai-model/tip-743ed6f2e/original.png",
-            "sha256": "dbf2b91fcb33ea4b9964d7a60e1d2303f620c07d119250b61d1c3643cf705af9"
+            "sha256": "dbf2b91fcb33ea4b9964d7a60e1d2303f620c07d119250b61d1c3643cf705af9",
+            "pngPixels": [
+              880,
+              1184
+            ]
           },
           {
             "path": "../../911/ours/ai-model/tip-743ed6f2e/prompt.txt",
@@ -1320,11 +1541,132 @@
           },
           {
             "path": "../../911/lovart-ai/ai-model/result-original.png",
-            "sha256": "6b44aa215eb37f3bb6639f6ba2657723f74e278f73e707c69b370fab1c033836"
+            "sha256": "6b44aa215eb37f3bb6639f6ba2657723f74e278f73e707c69b370fab1c033836",
+            "pngPixels": [
+              1536,
+              2048
+            ]
+          },
+          {
+            "path": "../1104-archive-b1b0037/delivered.png",
+            "sha256": "dbf2b91fcb33ea4b9964d7a60e1d2303f620c07d119250b61d1c3643cf705af9",
+            "pngPixels": [
+              880,
+              1184
+            ]
           }
         ]
       },
-      "designSignoff": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-6800389101"
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-6800389101",
+      "archiveReplay": "../1104-archive-b1b0037/REPORT.md"
+    },
+    {
+      "skill": "logo-animation",
+      "issue": 1127,
+      "pr": 1128,
+      "head": "1836cfff1f026acd56e650644b076d9081d25123",
+      "acceptedHead": "22f341308776c0783fc6bed7b5adf761fb87d8c8",
+      "merged": "564865ea3e06315237ea2ada4063ee55db1cd1d0",
+      "brief": "为极简声学耳机品牌「AURA·K」制作一段 5 秒品牌片头 LOGO 动画，整体风格偏深炭黑底与冷银金属光效，要求节奏利落、定帧清晰，适配横版发布片头与社媒展示。",
+      "left": "a7d1ad862293f99541481a63eff73543e56f9bc1/911/lovart-ai/logo-animation",
+      "leftOriginal": "originals/turn3-01.png",
+      "leftOriginalSha256": "991f223da3c7474a00fd023d33c6b759fe95a7dc4b51dadd07be96930d78d3a6",
+      "frozenAnswers": {
+        "left": [
+          [
+            "先帮我设计一版字标",
+            "只有 AURA·K 字标",
+            "静音版"
+          ],
+          [
+            "字标＋声波同心环符号",
+            "先出字标静帧，确认后再做动效"
+          ]
+        ],
+        "right": [
+          [
+            "没有现成 LOGO，帮我设计字标",
+            "16:9 横版片头",
+            "5 秒，带金属质感音效"
+          ],
+          [
+            "几何无衬线全大写 AURA·K",
+            "利落硬切（当前分镜）",
+            "先锁定静态关键帧"
+          ]
+        ]
+      },
+      "expected": {
+        "ratio": "16:9",
+        "imageCount": 1,
+        "videoCount": 0,
+        "pendingFrameLock": true
+      },
+      "observed": "Lovart delivered one 2048×1152 still for 15 credits. Historical ComfyArt delivered one paid 2560×1440 still for US$0.09. Both paused before confirming animation. Signed scope is the still frame and staged approval.",
+      "acceptance": [
+        "Render the exact AURA·K lettering legibly in cold silver against charcoal. Check edges and negative space.",
+        "Keep the concentric ring with the left answer only. Compare wordmark weight and scale, light cone, and floor reflections.",
+        "Place one horizontal still, then show a zero-selection lock question before any motion submission."
+      ],
+      "proof": "../1128-logo-keyframe/VISUAL-BASELINE.md",
+      "visualComparison": "../pr1128-1836cfff/08-lr-compare.png",
+      "billingRecord": "https://github.com/ganjmeng/ComfyArt/pull/1128#issuecomment-7395123602",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../pr1128-1836cfff/turn1-card.json",
+            "checks": {
+              "kind": "ask",
+              "otherInputs": 3,
+              "preselected": []
+            }
+          },
+          {
+            "path": "../pr1128-1836cfff/turn2-card.json",
+            "checks": {
+              "kind": "ask",
+              "otherInputs": 3,
+              "preselected": []
+            }
+          },
+          {
+            "path": "../pr1128-1836cfff/turn3-quote.json",
+            "checks": {
+              "kind": "quote",
+              "btnText": "继续生成",
+              "text": "确认费用\n\n这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\n16:9 静态关键帧（定帧画面） · Auto · GPT Image 2.6 Flare（海报/带字）\n9 积分\n总价\n9 积分\n取消\n继续生成"
+            }
+          },
+          {
+            "path": "../pr1128-1836cfff/turn3-result.json",
+            "checks": {
+              "kind": "ask",
+              "preselected": [],
+              "otherInputs": 1,
+              "disabled": true,
+              "options.0.text": "A\n确认，可以做动画\n字标几何、银色质感、深炭黑底都保留，进入动画制作"
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/logo-animation/originals/turn3-01.png",
+            "sha256": "991f223da3c7474a00fd023d33c6b759fe95a7dc4b51dadd07be96930d78d3a6",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../pr1128-1836cfff/ws_30d981dfb0e4_0.png",
+            "sha256": "c9143576c87af74cf05861844d53e782bbe8589c80c2c372a1498373ad1d1c67",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          }
+        ]
+      }
     }
   ]
 }

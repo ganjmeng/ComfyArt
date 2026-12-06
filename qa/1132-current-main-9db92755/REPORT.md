@@ -16,4 +16,10 @@
 
 ## 本机复跑
 
-在保留当前主线稀疏检出、测试虚拟环境、#30 通用浏览器夹具和 #1132 冻结输入的工作区，运行 `bash /workspace/scratch/comfyart-41-current-replay/run.sh /tmp/crayon-41-fresh-output`。脚本使用现有 Chromium、清空继承环境变量并限制到回环网络。发布子集包含截图和筛选后的收据，交付 PNG 引用相同字节的归档原件，复跑脚本及归档源保留在本地工作区。
+在固定主干检出的根目录运行下面的命令。用实际检出路径替换 `/path/to/review-assets`。需要项目 pytest、Playwright 依赖、`/usr/bin/chromium`、C 编译器及回环 TCP。脚本加载归档中的 #30 共用浏览器夹具，使用空环境及新的 HOME。可以通过 `COMFYART_REPLAY_PYTHON` 指定测试虚拟环境的 Python。
+
+```sh
+bash /path/to/review-assets/qa/1132-current-main-9db92755/fixture/run.sh /tmp/crayon-41-fresh-output
+```
+
+该入口在原冻结主干复验通过。脚本直接断言画布下载为原始 1664×2224 PNG 且与历史原件二进制相等。 [可复跑脚本](fixture/run.sh) · [复验日志](fixture/browser.log)

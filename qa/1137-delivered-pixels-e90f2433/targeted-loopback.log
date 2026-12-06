@@ -1,0 +1,15 @@
+................................F.................................ssssss [ 73%]
+sss.......................                                               [100%]
+=================================== FAILURES ===================================
+_____________ TestLoopGuard.test_identical_call_three_times_stops ______________
+tests/test_bot_local_llm.py:302: in test_identical_call_three_times_stops
+    assert [c[0] for c in mcp] == ["skill", "generate_image",
+E   AssertionError: assert ['skill', 'generate_image'] == ['skill', 'ge...nerate_image']
+E
+E     Right contains one more item: 'generate_image'
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.bot.local_llm:local_llm.py:2960 [ComfyArt/local-llm] loop guard: generate_image repeat=3 cached_skill_reads=0, stopping
+=========================== short test summary info ============================
+FAILED tests/test_bot_local_llm.py::TestLoopGuard::test_identical_call_three_times_stops
+1 failed, 88 passed, 9 skipped in 1.79s

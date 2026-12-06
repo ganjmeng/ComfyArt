@@ -1,0 +1,4 @@
+1 tests collected
+E   AssertionError: Done and wait receipt must report {'width': 2560, 'height': 1440} from the same placed PNG. Visible Done: 已生成完成：北岸一号起居厅主视角（16:9，2048×1152），使用 GPT Image 2.6 Flare，这是通用生图的默认模型。. Wait receipt delivered_size: None
+FAILED tests/test_local_interior_frozen_44.py::test_interior_frozen_current_main
+1 failed, 1 warning in 6.38s

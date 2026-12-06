@@ -1,0 +1,353 @@
+{
+  "main": {
+    "pins": {
+      "head": "9db927553255a86a232e4efd698da977db7cac9e",
+      "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+      "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+    },
+    "run_budget": true,
+    "workflow_passed": true,
+    "passed": false,
+    "brief": "为上海滨江独立住宅「北岸一号」做一套室内与建筑可视化，呈现面向江景的起居厅与落地窗黄昏景，请先和我确认机位镜头、材质光线和画幅比例再开始画",
+    "selected_labels": [
+      "人眼高度广角，正对落地窗",
+      "暖橡木 + 黄铜 + 黄昏暖金光",
+      "16:9 横版",
+      "只出1张起居厅主视角"
+    ],
+    "question": {
+      "block_count": 4,
+      "selected": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "editable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "prompts": [
+        "机位与镜头：起居厅主视角希望怎么拍？",
+        "材质与光线：希望锁定哪种基调？",
+        "画幅比例：这张主视角用哪个比例？",
+        "交付范围：这次先出几张？"
+      ]
+    },
+    "selected_answers": {
+      "camera": {
+        "selected": [
+          "A"
+        ]
+      },
+      "materials_light": {
+        "selected": [
+          "A"
+        ]
+      },
+      "aspect_ratio": {
+        "selected": [
+          "A"
+        ]
+      },
+      "deliverables": {
+        "selected": [
+          "A"
+        ]
+      }
+    },
+    "quote_rows": 1,
+    "quote_price": "9 积分",
+    "start": {
+      "status": 202,
+      "selected": [
+        "start"
+      ]
+    },
+    "submissions": 1,
+    "supplier_input": {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "ratio": "16:9",
+      "resolution": "2k"
+    },
+    "reference_uploads": 0,
+    "automatic_continue": 0,
+    "terminal": {
+      "status": "done",
+      "run_stop": "done",
+      "self_check": {
+        "self_check": "pass",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0
+      }
+    },
+    "wait": {
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "delivered_size": null
+    },
+    "delivered_png": {
+      "pixels": [
+        2560,
+        1440
+      ],
+      "sha256": "8f954933ab456f4aacdc545bf3fb903ef199dce9c2c03ff4d2299ad2f8079228",
+      "same_as_archive": true
+    },
+    "visible_completion": "已生成完成：北岸一号起居厅主视角（16:9，2048×1152），使用 GPT Image 2.6 Flare，这是通用生图的默认模型。",
+    "closing_checks": {
+      "model_short_name": true,
+      "actual_delivered_pixels": false,
+      "wait_receipt_delivered_size": null,
+      "wait_receipt_matches_png": false,
+      "expected_text": "已生成完成：北岸一号起居厅主视角（16:9，2560×1440），使用 GPT Image 2.6 Flare，这是通用生图的默认模型。"
+    },
+    "historical_provider_prompt_archived": false,
+    "real_vendor_calls": 0,
+    "new_spend_usd": 0
+  },
+  "candidate": {
+    "pins": {
+      "head": "e90f2433d71824a4f982a1309d83e59570571bce",
+      "tree": "e045efd2235f31ae38869ce8c622711f91c28af3",
+      "dist": "5ed2ef5239ca374d7ea717cb6c45b8a3047cdc37"
+    },
+    "run_budget": true,
+    "workflow_passed": true,
+    "passed": true,
+    "brief": "为上海滨江独立住宅「北岸一号」做一套室内与建筑可视化，呈现面向江景的起居厅与落地窗黄昏景，请先和我确认机位镜头、材质光线和画幅比例再开始画",
+    "selected_labels": [
+      "人眼高度广角，正对落地窗",
+      "暖橡木 + 黄铜 + 黄昏暖金光",
+      "16:9 横版",
+      "只出1张起居厅主视角"
+    ],
+    "question": {
+      "block_count": 4,
+      "selected": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "editable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "prompts": [
+        "机位与镜头：起居厅主视角希望怎么拍？",
+        "材质与光线：希望锁定哪种基调？",
+        "画幅比例：这张主视角用哪个比例？",
+        "交付范围：这次先出几张？"
+      ]
+    },
+    "selected_answers": {
+      "camera": {
+        "selected": [
+          "A"
+        ]
+      },
+      "materials_light": {
+        "selected": [
+          "A"
+        ]
+      },
+      "aspect_ratio": {
+        "selected": [
+          "A"
+        ]
+      },
+      "deliverables": {
+        "selected": [
+          "A"
+        ]
+      }
+    },
+    "quote_rows": 1,
+    "quote_price": "9 积分",
+    "start": {
+      "status": 202,
+      "selected": [
+        "start"
+      ]
+    },
+    "submissions": 1,
+    "supplier_input": {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "ratio": "16:9",
+      "resolution": "2k"
+    },
+    "reference_uploads": 0,
+    "automatic_continue": 0,
+    "terminal": {
+      "status": "done",
+      "run_stop": "done",
+      "self_check": {
+        "self_check": "pass",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0
+      }
+    },
+    "wait": {
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "delivered_size": {
+        "width": 2560,
+        "height": 1440
+      }
+    },
+    "delivered_png": {
+      "pixels": [
+        2560,
+        1440
+      ],
+      "sha256": "8f954933ab456f4aacdc545bf3fb903ef199dce9c2c03ff4d2299ad2f8079228",
+      "same_as_archive": true
+    },
+    "visible_completion": "已生成完成：北岸一号起居厅主视角（16:9，2560×1440），使用 GPT Image 2.6 Flare，这是通用生图的默认模型。",
+    "closing_checks": {
+      "model_short_name": true,
+      "actual_delivered_pixels": true,
+      "wait_receipt_delivered_size": {
+        "width": 2560,
+        "height": 1440
+      },
+      "wait_receipt_matches_png": true,
+      "expected_text": "已生成完成：北岸一号起居厅主视角（16:9，2560×1440），使用 GPT Image 2.6 Flare，这是通用生图的默认模型。"
+    },
+    "historical_provider_prompt_archived": false,
+    "real_vendor_calls": 0,
+    "new_spend_usd": 0
+  },
+  "optional_legacy": {
+    "pins": {
+      "head": "e90f2433d71824a4f982a1309d83e59570571bce",
+      "tree": "e045efd2235f31ae38869ce8c622711f91c28af3",
+      "dist": "5ed2ef5239ca374d7ea717cb6c45b8a3047cdc37"
+    },
+    "run_budget": false,
+    "workflow_passed": true,
+    "passed": true,
+    "brief": "为上海滨江独立住宅「北岸一号」做一套室内与建筑可视化，呈现面向江景的起居厅与落地窗黄昏景，请先和我确认机位镜头、材质光线和画幅比例再开始画",
+    "selected_labels": [
+      "人眼高度广角，正对落地窗",
+      "暖橡木 + 黄铜 + 黄昏暖金光",
+      "16:9 横版",
+      "只出1张起居厅主视角"
+    ],
+    "question": {
+      "block_count": 4,
+      "selected": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "editable": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "prompts": [
+        "机位与镜头：起居厅主视角希望怎么拍？",
+        "材质与光线：希望锁定哪种基调？",
+        "画幅比例：这张主视角用哪个比例？",
+        "交付范围：这次先出几张？"
+      ]
+    },
+    "selected_answers": {
+      "camera": {
+        "selected": [
+          "A"
+        ]
+      },
+      "materials_light": {
+        "selected": [
+          "A"
+        ]
+      },
+      "aspect_ratio": {
+        "selected": [
+          "A"
+        ]
+      },
+      "deliverables": {
+        "selected": [
+          "A"
+        ]
+      }
+    },
+    "quote_rows": 1,
+    "quote_price": "9 积分",
+    "start": {
+      "status": 202,
+      "selected": [
+        "start"
+      ]
+    },
+    "submissions": 1,
+    "supplier_input": {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "ratio": "16:9",
+      "resolution": "2k"
+    },
+    "reference_uploads": 0,
+    "automatic_continue": 0,
+    "terminal": {
+      "status": "done",
+      "run_stop": null,
+      "self_check": {
+        "self_check": "pass",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0
+      }
+    },
+    "wait": {
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "delivered_size": {
+        "width": 2560,
+        "height": 1440
+      }
+    },
+    "delivered_png": {
+      "pixels": [
+        2560,
+        1440
+      ],
+      "sha256": "8f954933ab456f4aacdc545bf3fb903ef199dce9c2c03ff4d2299ad2f8079228",
+      "same_as_archive": true
+    },
+    "visible_completion": "已生成完成：北岸一号起居厅主视角（16:9，2560×1440），使用 GPT Image 2.6 Flare，这是通用生图的默认模型。",
+    "closing_checks": {
+      "model_short_name": true,
+      "actual_delivered_pixels": true,
+      "wait_receipt_delivered_size": {
+        "width": 2560,
+        "height": 1440
+      },
+      "wait_receipt_matches_png": true,
+      "expected_text": "已生成完成：北岸一号起居厅主视角（16:9，2560×1440），使用 GPT Image 2.6 Flare，这是通用生图的默认模型。"
+    },
+    "historical_provider_prompt_archived": false,
+    "real_vendor_calls": 0,
+    "new_spend_usd": 0
+  }
+}
