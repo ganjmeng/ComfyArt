@@ -201,3 +201,45 @@ async def test_authenticated_template_scope_survives_continue(bot_client, monkey
         assert priced == [skill]
     else:
         assert not priced and result["content"].startswith("[tool error]")
+
+
+@pytest.mark.parametrize("source_saved", [True, False])
+async def test_paused_upload_requirement_survives_a_newer_skill_chip(bot_client, monkeypatch, source_saved):
+    import asyncio
+    from dataclasses import replace
+
+    from ComfyArt.api import bot_turns, chat_store, providers
+    from ComfyArt.api.mcp_tools.canvas import missing_image_admission
+    from ComfyArt.bot.local_llm import _run_image_source_policy
+
+    run, turn, _handle, _clock = await _run(bot_client, monkeypatch, project="portrait-resume")
+    run.requires_verified_image = True
+    if source_saved:
+        run.input_image_source = {
+            "user": "default", "chat": turn.chat_id, "project": turn.project_id, "producer_stage": None,
+            "uploaded": True, "digest": "a" * 64, "ref_id": "loose:0", "shape_id": "", "asset_id": "",
+            "src": "/api/view?filename=portrait.png&type=input",
+        }
+    run.checkpoint(status="paused")
+    run.store.release_lease(run.run_id, run.lease_owner)
+    bot_turns.ACTIVE_TURNS.pop(turn.chat_id)
+    chat_store.create_message(chat_id=turn.chat_id, role="user", blocks=[{
+        "type": "skill", "name": "studio-model",
+    }])
+    monkeypatch.setattr(providers, "ensure_run_store", lambda: run.store)
+    seen = asyncio.Future()
+
+    async def on_start(_chat, _text, state, **options):
+        seen.set_result((state, options))
+    monkeypatch.setattr(bot_turns, "_run_turn", on_start)
+
+    response = await bot_client.post(f"/comfyart/bot/runs/{run.run_id}/continue", json={"lang": "en"})
+    assert response.status == 200
+    state, options = await asyncio.wait_for(seen, 2)
+    assert state.requires_verified_image
+    assert options["input_image_source"] == run.input_image_source
+    assert missing_image_admission(turn.chat_id)
+    resumed = replace(run, requires_verified_image=False, input_image_source=None)
+    resumed.load_persisted_counters(run.store.get_run(run.run_id)["state"])
+    assert resumed.input_image_source == run.input_image_source
+    assert _run_image_source_policy(resumed, "studio-model").delivery_count is None

@@ -518,6 +518,7 @@ def request_owner_id(request: web.Request) -> str:
 async def bot_run_continue(request: web.Request) -> web.Response:
     import uuid
 
+    from ..bot.generated_choice import restore_input_source
     from ..bot.run_budget import resolve_policy
     from .bot_turns import begin_turn
     from .providers import ensure_run_store, user_policy_layer
@@ -548,9 +549,17 @@ async def bot_run_continue(request: web.Request) -> web.Response:
     try:
         user_msg = chat_store.create_message(chat_id=chat["id"], role="user",
                                              blocks=[{"type": "text", "text": _CONTINUE_TEXT[lang]}])
-        assistant_msg = begin_turn(chat, text="", provider_text="", attachments=[], user_msg=user_msg,
-                                   lang=lang, resume_run_id=run["id"], lease_owner=lease_owner,
-                                   owner_id=run["owner_id"], workspace_id=run["workspace_id"])
+        saved = run["state"]
+        source = restore_input_source(saved.get("input_image_source"))
+        requires_verified_image = saved.get("requires_verified_image")
+        if (source or {}).get("uploaded") is True:
+            requires_verified_image = True
+        assistant_msg = begin_turn(
+            chat, text="", provider_text="", attachments=[], user_msg=user_msg,
+            lang=lang, resume_run_id=run["id"], lease_owner=lease_owner,
+            owner_id=run["owner_id"], workspace_id=run["workspace_id"], input_image_source=source,
+            source_preset_id=str(saved.get("source_preset_id") or ""),
+            requires_verified_image=requires_verified_image if type(requires_verified_image) is bool else None)
     except Exception:
         store.release_lease(run["id"], lease_owner)
         raise

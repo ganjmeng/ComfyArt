@@ -300,6 +300,7 @@ class RunContext:
     generated_choice: dict | None = None
     input_image_source: dict | None = None
     source_preset_id: str = ""
+    requires_verified_image: bool = False
     # Confirmed-quote id -> generate_image units already dispatched. A new quote id
     # starts at 0. A failed submit still counts; skip and refuse never reach this.
     # #1144: every skill, not only a COUNT_TABLE skill. #1136 (unmerged) reads the
@@ -337,6 +338,7 @@ class RunContext:
                 "generated_choice": self.generated_choice,
                 "input_image_source": self.input_image_source,
                 "source_preset_id": self.source_preset_id,
+                "requires_verified_image": self.requires_verified_image,
                 "hard_quantity_limit": self.hard_quantity_limit}
 
     def load_persisted_counters(self, state: Optional[dict]) -> None:
@@ -392,6 +394,8 @@ class RunContext:
         self.input_image_source = restore_input_source(st.get("input_image_source"))
         preset = st.get("source_preset_id")
         self.source_preset_id = preset if isinstance(preset, str) else ""
+        self.requires_verified_image = st.get("requires_verified_image") is True or (
+            (self.input_image_source or {}).get("uploaded") is True)
         quantity = st.get("hard_quantity_limit")
         if type(quantity) is int and quantity >= 0:
             self.hard_quantity_limit = quantity
@@ -964,6 +968,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         from .generated_choice import restore_input_source
         ctx.input_image_source = restore_input_source(turn.input_image_source)
         ctx.source_preset_id = turn.source_preset_id
+        ctx.requires_verified_image = getattr(turn, "requires_verified_image", False)
         ctx.hard_quantity_limit = hard_quantity_limit(turn.goal_text)
         if store:
             store.create_run(run_id=run_id, chat_id=turn.chat_id, message_id="", mode=ctx.mode,

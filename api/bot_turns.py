@@ -465,6 +465,7 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                 project_id=str(chat.get("project") or "local"),
                 input_image_source=input_image_source,
                 source_preset_id=source_preset_id,
+                requires_verified_image=state.requires_verified_image,
             ),
             emit,
             state.handle,
@@ -545,18 +546,20 @@ def begin_turn(chat: dict, *, text: str, provider_text: str,
                resume_run_id: str = "", lease_owner: str = "",
                run_mode: str = "interactive", owner_id: str = LOCAL_OWNER_ID,
                workspace_id: str = LOCAL_WORKSPACE_ID, input_image_source: dict | None = None,
-               source_preset_id: str = "") -> dict:
+               source_preset_id: str = "", requires_verified_image: bool | None = None) -> dict:
     assistant_msg = chat_store.create_message(
         chat_id=chat["id"], role="assistant", blocks=[], status="streaming",
         parent_id=user_msg["id"],
     )
     state = _TurnState(TurnHandle(), chat["id"], assistant_msg["id"])
-    from ..bot.skill_output import image_source_policy
-    from .skill_param_guard import context_from_chat
-    source_policy = image_source_policy(
-        context_from_chat(chat["id"], through_message=user_msg["id"]).skill, source_preset_id)
-    state.requires_verified_image = bool(
-        source_policy and source_policy.producer_stage is None and source_policy.delivery_count is None)
+    if requires_verified_image is None:
+        from ..bot.skill_output import image_source_policy
+        from .skill_param_guard import context_from_chat
+        source_policy = image_source_policy(
+            context_from_chat(chat["id"], through_message=user_msg["id"]).skill, source_preset_id)
+        requires_verified_image = bool(
+            source_policy and source_policy.producer_stage is None and source_policy.delivery_count is None)
+    state.requires_verified_image = requires_verified_image
     state.lang = ask_card_lang(text, lang)
     ACTIVE_TURNS[chat["id"]] = state
     broadcast("turn_start", {

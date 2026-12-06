@@ -1996,6 +1996,8 @@ def _choice_stage(run, skill: str, project_id: str) -> int | None:
 def _run_image_source_policy(run, skill: str) -> ImageSourcePolicy | None:
     from .skill_output import image_source_policy
 
+    if getattr(run, "requires_verified_image", False):
+        return ImageSourcePolicy(None)
     state = getattr(run, "generated_choice", None) or {}
     if state.get("mode") == "single":
         return ImageSourcePolicy(state["producer_stage"])

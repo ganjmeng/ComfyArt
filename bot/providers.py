@@ -40,6 +40,7 @@ class TurnRequest:
     project_id: str = "local"   # #391: on agent_runs + run logs (locked naming)
     input_image_source: dict | None = None  # Frozen by authenticated Send for source-dependent image plans.
     source_preset_id: str = ""  # The selected preset ID from Send, separate from editable prompt text.
+    requires_verified_image: bool = False
 
 
 @dataclass
