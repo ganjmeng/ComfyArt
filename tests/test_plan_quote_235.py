@@ -207,7 +207,7 @@ async def _run(monkeypatch, responses, *, lang="zh", quote=None, confirm="start"
         mcp.append((name, dict(arguments)))
         return f"ok {name}", []
 
-    async def fake_quote(steps, lang_, *, active_skill=None):
+    async def fake_quote(steps, lang_, **_options):
         quoted.append(steps)
         return quote
 

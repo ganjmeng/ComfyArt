@@ -582,6 +582,18 @@ OUTPUTS: dict[str, dict] = {
         "names": ("packaging-design-director", "包装设计", "Packaging Design",
                   "品牌包装设计系统", "Brand Packaging Design System"),
     },
+    # #1106 / #911 #30: agent-planned product-to-packaging. Default 3:4 product +
+    # primary-packaging anchor; selected extension boards map through the ratio table.
+    "product-to-packaging": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "names": ("product-to-packaging", "产品到包装系统", "Product-to-Packaging System"),
+    },
 }
 OUTPUTS.update(TYPE_OUTPUTS_982)
 # #982 design 6874380577: these values are PROVISIONAL and must be reviewed
@@ -874,6 +886,7 @@ USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["product-to-packaging"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"

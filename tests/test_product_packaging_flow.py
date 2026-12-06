@@ -105,7 +105,15 @@ def no_paid_keys(monkeypatch):
 def _instructions() -> str:
     m = re.search(r"\{ id: 'product-to-packaging', name: t\('skills.productToPackaging'\), instructions: '((?:\\.|[^'\\])*)'", SKILLS)
     assert m, "product-to-packaging instructions did not parse"
-    return m.group(1).replace("\\n", "\n").replace("\\'", "'").replace("\\\\", "\\")
+    return (
+        m.group(1)
+        .replace("\\\\", "\0")
+        .replace("\\n", "\n")
+        .replace("\\'", "'")
+        .replace('\\"', '"')
+        .replace("\\t", "\t")
+        .replace("\0", "\\")
+    )
 
 
 def _with_lang(lang: str | None, goal_text: str, fn):
@@ -287,36 +295,32 @@ def test_no_reference_brand_name_in_shared_ask_and_bot_files():
 
 # --- skill text ----------------------------------------------------------------------------------
 
-def test_skill_text_carries_the_card_and_default_4():
+def test_skill_text_is_zero_hardcode_anchor_then_extend():
+    """#1106: instructions are concise principles, not a 4.4KB verbatim card script."""
     instr = _instructions()
-    for qid, prompt, placeholder in zip(IDS, (FALLBACK_Q1, LOVART_Q2, LOVART_Q3), PLACEHOLDERS["zh"]):
-        assert f'id "{qid}"' in instr and prompt in instr and placeholder in instr, qid
-    assert "这款产品 is only the fallback when it cannot be identified" in instr
-    assert "as is for a dropper bottle" not in instr
-    assert 'prompt "这瓶滴管产品具体是什么' not in instr
-    for label in LOVART_Q3_OPTS:  # the reference wording, as the example for a dropper bottle
-        assert f'label:"{label}"' in instr, label
-    assert "exactly four options in this order: A 核心三件, B 延伸件, C 变体家族, D 技术件" in instr
-    assert "a box or pouch has no 瓶标 or 多香型" in instr
-    assert "round-robin in A-D order" in instr and "pk_scope skipped or not answered: A." in instr
-    assert "image_plan" in instr and "This image shows:" in instr
-    assert LOVART_Q1_OPTS[0] in instr and LOVART_Q2_OPTS[0] in instr  # examples of live options
-    assert instr.index('id "pk_product"') < instr.index('id "pk_color"') < instr.index('id "pk_scope"')
-    assert "page_count 3, so the header is 1 of 3" in instr
-    assert "min_selections 1, max_selections 4" in instr
-    assert "Do not set defaults or recommended" in instr and "none is marked 推荐" in instr
-    assert "default 4 images" in instr and "one generate_image call per image with count 1" in instr
-    assert "Image 1 is the anchor" in instr and "image 1 3:4, images 2-4 4:3" in instr
+    assert "ask_user" in instr
+    assert "allow_other: true" in instr
+    assert "zero-preselection" in instr
+    assert "Do not re-ask" in instr
+    assert "quote_plan" in instr
+    assert "3:4 anchor hero" in instr or "anchor hero image" in instr
+    assert 'ref_modes: ["content"]' in instr
+    assert "shape id" in instr
+    assert "skill ratio table" in instr
     assert 'skill: "product-to-packaging"' in instr
-    for needle in ("recommended: true", '"recommended"', "defaults: ["):
-        assert needle not in instr
-    # The original lines 1)-4) are kept as they were on main.
-    for line in ("1) Intake: require productImage; optional packNotes.",
-                 "2) Deliver: structure/dieline logic, front hero, and shelf row when asked (box/bottle/pouch presets).",
-                 "3) Identity: keep product silhouette and label cues honest to the upload.",
-                 "4) Cross-link: this starts from product truth; brief-only packaging stays on packaging."):
-        assert line in instr
-    assert "5) Refs: pass product shape id in refs on every generate_image call." not in instr
+    assert "plain text" in instr
+    assert "Do not send another ask_user card" in instr
+    # Old hardcoded stems, typo, hash, page_count, and fixed pixels are gone.
+    for needle in (
+        "e304e2fa", "page_count 3", "结构的构图纸",
+        FALLBACK_Q1, LOVART_Q1, LOVART_Q2, LOVART_Q3,
+        *LOVART_Q3_OPTS, LOVART_Q1_OPTS[0], LOVART_Q2_OPTS[0],
+        *PLACEHOLDERS["zh"],
+        "id \"pk_product\"", "id \"pk_color\"", "id \"pk_scope\"",
+        "1536", "2048",
+        "GPT Image", "Sunburst",
+    ):
+        assert needle not in instr, needle
 
 
 def test_default_output_is_4_images_anchor_then_extensions():
@@ -338,6 +342,10 @@ def relay(monkeypatch):
     APPROVALS.clear()
 
     async def submit(action, args, project, timeout, chat=""):
+        if action == "wait_generation":
+            return {"status": "done", "results": [
+                {"id": args["ids"][0], "status": "done", "placed": True, "shapes": ["shape:anchor"]},
+            ]}
         SENT.append((action, dict(args)))
         return {"ids": [f"shape:g{len(SENT)}"], "model": args.get("edit_model") or args.get("model")}
 
@@ -351,7 +359,12 @@ def relay(monkeypatch):
 
 def _run_turn(lang, calls):
     async def go():
-        return [await canvas.TOOLS["generate_image"]["handler"](dict(a)) for a in calls]
+        generate = canvas.TOOLS["generate_image"]["handler"]
+        first, *rest = calls
+        result = await generate(dict(first))
+        if rest and pk.applies(first):
+            await canvas.TOOLS["wait_generation"]["handler"]({"ids": result["ids"]})
+        return [result, *[await generate(dict(args)) for args in rest]]
     return _with_lang(lang, "", lambda: asyncio.run(go()))
 
 
@@ -360,6 +373,12 @@ def _call(prompt, refs=None, **extra):
     if refs is not None:
         a["refs"] = refs
     return a
+
+
+def _accept_call(args, holder):
+    prepared = pk.lock_request(args)
+    pk.record_submitted({"ids": [holder]}, prepared, pk.relay_lock())
+    return prepared
 
 
 def test_with_product_photo_4_calls_anchor_3x4_then_4x3_sunburst_edit_2k(relay):
@@ -393,23 +412,65 @@ def test_without_product_photo_anchor_is_text_to_image(relay):
 
 def test_model_size_args_are_replaced(relay):
     _run_turn("zh", [_call("anchor", ["shape:p"], width=1024, height=1024, ratio="1:1", resolution="4k", edit_resolution="1k"),
-                     _call("ext", ["shape:p"], ratio="3:4", width=1536, height=2048)])
+                     _call("ext", ["shape:p", "shape:anchor"], ratio="3:4", width=1536, height=2048)])
     a, b = SENT[0][1], SENT[1][1]
     assert (a["ratio"], a["edit_resolution"]) == ("3:4", "2k") and "resolution" not in a and "width" not in a
     assert (b["ratio"], b["edit_resolution"]) == ("4:3", "2k") and "width" not in b
 
 
 def test_a_new_turn_starts_a_new_set(relay):
-    _run_turn("zh", [_call("anchor", ["shape:p1"]), _call("ext", ["shape:p1"])])
+    _run_turn("zh", [_call("anchor", ["shape:p1"]), _call("ext", ["shape:p1", "shape:anchor"])])
     _run_turn("zh", [_call("anchor 2", ["shape:p2"])])
     assert [r["ratio"] for _, r in SENT] == ["3:4", "4:3", "3:4"]
     assert SENT[2][1]["refs"] == ["shape:p2"]
 
 
+@pytest.mark.parametrize("cancel_in_browser", [False, True])
+def test_cancelled_anchor_keeps_next_quote_and_accepted_retry_in_anchor_slot(monkeypatch, cancel_in_browser):
+    cancelled = {"status": "declined", "cancelled": True, "submitted": False}
+    submitted = []
+    deny = True
+
+    async def approve(_label):
+        return cancelled if deny and not cancel_in_browser else None
+
+    async def submit(action, args, project, timeout, chat=""):
+        if action == "wait_generation":
+            return {"results": [{"id": "shape:accepted", "status": "done", "placed": True,
+                                 "shapes": ["shape:placed-anchor"]}]}
+        submitted.append(args)
+        return cancelled if deny else {"ids": ["shape:accepted"]}
+
+    monkeypatch.setattr(canvas, "maybe_ask_run_approval", approve)
+    monkeypatch.setattr(canvas, "submit_command", submit)
+
+    async def go():
+        nonlocal deny
+        chat = paid_guard.resolve_guard_chat_id()
+        generate = canvas.TOOLS["generate_image"]["handler"]
+        assert (await generate(_call("cancelled anchor", ["shape:unconfirmed-product"])))["cancelled"]
+        assert pk.anchor_for(chat) == "" and len(submitted) == int(cancel_in_browser)
+        retry = _call("approved anchor", ["shape:product"])
+        quote = canvas.quote_route("generate_image", retry, position=0)[1]
+        assert quote["ratio"] == "3:4" and quote["image_role"] == pk.ANCHOR_ROLE
+        deny = False
+        # A separately approved attempt can proceed under the shared guard's next plan item.
+        paid_guard.TURNS[chat].plan_item = "revised anchor"
+        assert (await generate(retry))["ids"] == ["shape:accepted"]
+        assert submitted[-1]["ratio"] == "3:4" and submitted[-1]["refs"] == ["shape:product"]
+        assert pk.anchor_for(chat) == ""
+        await canvas.TOOLS["wait_generation"]["handler"]({"ids": ["shape:accepted"]})
+        assert pk.anchor_for(chat) == "shape:placed-anchor"
+        extension = canvas.quote_route("generate_image", _call("outer box", ["shape:product", "shape:placed-anchor"]), position=0)[1]
+        assert extension["ratio"] == "4:3" and extension["image_role"] == pk.EXTENSION_ROLE
+
+    _with_lang("zh", "", lambda: asyncio.run(go()))
+
+
 def test_a_fallback_retry_keeps_the_image_place():
     def go():
-        a = pk.lock_request(_call("anchor", ["shape:p"]))
-        b = pk.lock_request({**_call("anchor", ["shape:p"]), "fallback_for": "x/y"})
+        a = _accept_call(_call("anchor", ["shape:p"]), "shape:first")
+        b = _accept_call(_call("anchor", ["shape:p"], fallback_for="x/y"), "shape:fallback")
         c = pk.lock_request(_call("ext", ["shape:p"]))
         return a, b, c
     a, b, c = _with_lang("zh", "", go)
@@ -510,7 +571,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "f8cbd2c50b07dd8a31b8fac5968a02e310f28bcada1598a602bff8d47cd27092",  # #1123 premium-website on main@dcb59a87 ratio scope
+    "bot/skill_output.py": "cd68e62139d19aaeccfd0745cb946f1e543ad8b3df9b4f29b778c8d4d41be1bc",  # #1106 product packaging agent plan
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
 }
@@ -618,8 +679,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "b79418c08f6a8d1396180ccb4d97820907a0220a30e4d99c46f546aa9faa9ac3",  # merged main@1c37cf06 + #1127 logo-animation
-    "src/locales/en.json": "e8b2c64185c023a7475e1f2d44c5fb6b3de67b1e278c33476b0cb0ac10692bdc",  # merged main@1c37cf06 + #1127 logo-animation
+    "src/locales/zh.json": "b79418c08f6a8d1396180ccb4d97820907a0220a30e4d99c46f546aa9faa9ac3",  # merged main@564865ea + #1106 product-to-packaging
+    "src/locales/en.json": "e8b2c64185c023a7475e1f2d44c5fb6b3de67b1e278c33476b0cb0ac10692bdc",  # merged main@564865ea + #1106 product-to-packaging
 }
 
 
@@ -694,7 +755,7 @@ def _answered_turn(answers, labels=LOVART_Q3_OPTS, calls=4):
     """ask_user answered in this turn, then `calls` generate_image calls through the per-image hook."""
     def go():
         plan = pk.record_card_answer(_spec_with_q3(labels), answers)
-        reqs = [pk.lock_request(_call(f"image {n + 1}", ["shape:p"])) for n in range(calls)]
+        reqs = [_accept_call(_call(f"image {n + 1}", ["shape:p"]), f"shape:{n}") for n in range(calls)]
         return plan, reqs
     return _with_lang("zh", "", go)
 
@@ -741,8 +802,8 @@ def test_extension_images_use_the_wording_shown_on_the_card():
 def test_shows_line_is_replaced_not_stacked_and_kept_on_retry():
     def go():
         pk.record_card_answer(_spec_with_q3(), _sel("B"))
-        a = pk.lock_request(_call("anchor", ["shape:p"]))
-        b = pk.lock_request(_call("x\nThis image shows: something else.", ["shape:p"]))
+        a = _accept_call(_call("anchor", ["shape:p"]), "shape:first")
+        b = _accept_call(_call("x\nThis image shows: something else.", ["shape:p"]), "shape:ext")
         c = pk.lock_request({**_call("x", ["shape:p"]), "fallback_for": "m"})
         return a, b, c
     a, b, c = _with_lang("zh", "", go)
@@ -752,6 +813,274 @@ def test_shows_line_is_replaced_not_stacked_and_kept_on_retry():
 def test_no_card_answer_this_turn_leaves_prompts_alone():
     reqs = _with_lang("zh", "", lambda: [pk.lock_request(_call(f"p{n}", ["shape:p"])) for n in range(4)])
     assert [r["prompt"] for r in reqs] == ["p0", "p1", "p2", "p3"]
+
+
+def test_batched_packaging_extensions_keep_each_accepted_slot(monkeypatch):
+    requests = []
+
+    async def submit(action, args, project, timeout, chat=""):
+        if action == "wait_generation":
+            return {"results": [{"id": "shape:g1", "status": "done", "placed": True,
+                                 "shapes": ["shape:placed-anchor"]}]}
+        requests.append(dict(args))
+        holder = f"shape:g{len(requests)}"
+        await asyncio.sleep(0)
+        return {"ids": [holder]}
+
+    async def approve(_label):
+        return None
+
+    monkeypatch.setattr(canvas, "maybe_ask_run_approval", approve)
+    monkeypatch.setattr(canvas, "submit_command", submit)
+
+    async def go():
+        pk.record_card_answer(_spec_with_q3(), _sel("A"))
+        generate = canvas.TOOLS["generate_image"]["handler"]
+        await generate(_call("anchor", ["shape:product"]))
+        await canvas.TOOLS["wait_generation"]["handler"]({"ids": ["shape:g1"]})
+        results = await asyncio.gather(*(
+            generate(_call(prompt, ["shape:product", "shape:placed-anchor"]))
+            for prompt in ("outer box", "label", "tray")
+        ))
+        assert [r["ids"] for r in results] == [["shape:g2"], ["shape:g3"], ["shape:g4"]]
+
+    _with_lang("zh", "", lambda: asyncio.run(go()))
+    assert [r["ratio"] for r in requests] == ["3:4", "4:3", "4:3", "4:3"]
+    assert [_shows(r) for r in requests[1:]] == ["外盒", "瓶标", "内托"]
+
+
+def test_unknown_packaging_handoff_holds_queued_generation(monkeypatch):
+    requests = []
+
+    async def submit(action, args, project, timeout, chat=""):
+        requests.append(dict(args))
+        await asyncio.sleep(0)
+        raise canvas.BrowserReplyUncertain("browser acceptance unknown")
+
+    async def approve(_label):
+        return None
+
+    monkeypatch.setattr(canvas, "maybe_ask_run_approval", approve)
+    monkeypatch.setattr(canvas, "submit_command", submit)
+
+    async def go():
+        generate = canvas.TOOLS["generate_image"]["handler"]
+        unknown, held = await asyncio.gather(
+            generate(_call("anchor", ["shape:product"])),
+            generate(_call("another image", ["shape:product"])),
+        )
+        assert unknown["status"] == "unknown" and held["status"] == "failed"
+        assert unknown["possibly_billed"] and held["submitted"] is False and held["charged"] is False
+        assert "possibly_billed" not in held
+        assert held["fallback_blocked"] and pk.anchor_for(paid_guard.resolve_guard_chat_id()) == ""
+
+        from ComfyArt.bot.local_llm import LocalLlmProvider
+        from ComfyArt.bot.plan_quote import PlanQuoteRefused
+
+        async def forbidden_price(*_args):
+            pytest.fail("An unknown packaging handoff must not request another price")
+
+        provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+        monkeypatch.setattr(provider, "_price_one", forbidden_price)
+        step = {"tool": "generate_image", "arguments": _call("another anchor", ["shape:product"])}
+        with pytest.raises(PlanQuoteRefused, match="no browser receipt") as refused:
+            await provider._quote_steps([step], "en", chat_id=paid_guard.resolve_guard_chat_id())
+        assert refused.value.result["fallback_blocked"]
+        assert refused.value.result["submitted"] is False and refused.value.result["charged"] is False
+
+    _with_lang("zh", "", lambda: asyncio.run(go()))
+    assert [r["ratio"] for r in requests] == ["3:4"]
+
+
+def test_queued_packaging_extension_rechecks_placement_under_the_relay_lock(monkeypatch):
+    requests = []
+
+    async def go():
+        anchor_dispatched = asyncio.Event()
+        accept_anchor = asyncio.Event()
+
+        async def submit(action, args, project, timeout, chat=""):
+            if action == "wait_generation":
+                return {"results": [{"id": "shape:holder", "status": "done", "placed": True,
+                                     "shapes": ["shape:placed-anchor"]}]}
+            requests.append(dict(args))
+            if len(requests) == 1:
+                anchor_dispatched.set()
+                await accept_anchor.wait()
+                return {"ids": ["shape:holder"]}
+            return {"ids": ["shape:extension"]}
+
+        async def approve(_label):
+            return None
+
+        monkeypatch.setattr(canvas, "submit_command", submit)
+        monkeypatch.setattr(canvas, "maybe_ask_run_approval", approve)
+        generate = canvas.TOOLS["generate_image"]["handler"]
+        anchor = asyncio.create_task(generate(_call("anchor", ["shape:product"])))
+        await anchor_dispatched.wait()
+        wrong = _call("extension", ["shape:product", "shape:wrong-anchor"])
+        queued = asyncio.create_task(generate(wrong))
+        await asyncio.sleep(0)
+        assert not queued.done() and len(requests) == 1
+        accept_anchor.set()
+
+        assert (await anchor)["ids"] == ["shape:holder"]
+        denied = await queued
+        assert denied["kind"] == "packagingAnchorRefused"
+        assert denied["submitted"] is False and denied["charged"] is False
+        assert len(requests) == 1
+
+        await canvas.TOOLS["wait_generation"]["handler"]({"ids": ["shape:holder"]})
+        assert (await generate(wrong))["submitted"] is False
+        delivered = await generate(_call("extension", ["shape:product", "shape:placed-anchor"]))
+        assert delivered["ids"] == ["shape:extension"]
+        assert [request["ratio"] for request in requests] == ["3:4", "4:3"]
+
+    _with_lang("zh", "", lambda: asyncio.run(go()))
+
+
+@pytest.mark.parametrize("after_dispatch", [False, True])
+def test_packaging_task_cancellation_holds_only_a_dispatched_role(monkeypatch, after_dispatch):
+    requests = []
+
+    async def go():
+        interrupted = asyncio.Event()
+        approvals = 0
+
+        async def approve(_label):
+            nonlocal approvals
+            approvals += 1
+            if approvals == 1 and not after_dispatch:
+                interrupted.set()
+                await asyncio.Future()
+
+        async def submit(action, args, project, timeout, chat=""):
+            requests.append(dict(args))
+            if len(requests) == 1 and after_dispatch:
+                interrupted.set()
+                await asyncio.Future()
+            return {"ids": ["shape:accepted"]}
+
+        monkeypatch.setattr(canvas, "maybe_ask_run_approval", approve)
+        monkeypatch.setattr(canvas, "submit_command", submit)
+        generate = canvas.TOOLS["generate_image"]["handler"]
+        first = asyncio.create_task(generate(_call("first anchor", ["shape:p1"])))
+        await interrupted.wait()
+        second = asyncio.create_task(generate(_call("second anchor", ["shape:p2"])))
+        await asyncio.sleep(0)
+        assert not second.done()
+
+        first.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await first
+        result = await second
+        if after_dispatch:
+            assert len(requests) == 1
+            assert result["submitted"] is False and result["charged"] is False
+            assert result["fallback_blocked"]
+        else:
+            assert result["ids"] == ["shape:accepted"]
+
+    _with_lang("zh", "", lambda: asyncio.run(go()))
+    assert [r["ratio"] for r in requests] == ["3:4"]
+    assert [r["refs"] for r in requests] == [["shape:p1" if after_dispatch else "shape:p2"]]
+
+
+def test_only_the_first_actual_placement_binds_the_accepted_packaging_holder():
+    def go():
+        _accept_call(_call("anchor", ["shape:product"]), "shape:holder")
+
+        def receipt(holder, shape, placed):
+            return {"results": [{"id": holder, "status": "done", "placed": placed, "shapes": [shape]}]}
+
+        assert pk.record_wait(receipt("shape:wrong-holder", "shape:wrong", True)) == ""
+        assert pk.record_wait(receipt("shape:holder", "shape:unplaced", False)) == ""
+        assert pk.record_wait(receipt("shape:holder", "shape:actual-anchor", True)) == "shape:actual-anchor"
+        assert pk.record_wait(receipt("shape:holder", "shape:other", True)) == "shape:actual-anchor"
+
+    _with_lang("zh", "", go)
+
+
+@pytest.mark.parametrize(("refunded", "accepted_extension", "ratio"), [
+    (True, False, "3:4"),
+    (False, False, None),
+    (True, True, "4:3"),
+])
+def test_packaging_void_reopens_only_the_current_unused_anchor(monkeypatch, refunded, accepted_extension, ratio):
+    from ComfyArt.api import mcp
+
+    requests = []
+    first_holder = "shape:g1"
+    placed_anchor = "shape:placed-anchor"
+    wait_calls = 0
+    extension_sent = asyncio.Event()
+    release_extension = asyncio.Event()
+    void_seen = asyncio.Event()
+
+    async def submit(action, args, project, timeout, chat=""):
+        nonlocal wait_calls
+        if action == "wait_generation":
+            wait_calls += 1
+            if accepted_extension and wait_calls == 1:
+                return {"results": [{"id": first_holder, "status": "done", "placed": True,
+                                     "generation_succeeded": True, "shapes": [placed_anchor]}]}
+            void_seen.set()
+            return {"results": [{"id": first_holder, "status": "error", "placed": False,
+                                 "generation_succeeded": False, "refunded": refunded,
+                                 "charged": not refunded}]}
+        requests.append(dict(args))
+        if accepted_extension and len(requests) == 2:
+            extension_sent.set()
+            await release_extension.wait()
+        return {"ids": [f"shape:g{len(requests)}"], "submitted": True}
+
+    async def approve(_label):
+        return None
+
+    monkeypatch.setattr(canvas, "maybe_ask_run_approval", approve)
+    monkeypatch.setattr(canvas, "submit_command", submit)
+
+    async def go():
+        async def call(tool, args):
+            packet = await mcp._tools_call({"name": tool, "arguments": args})
+            assert not packet.get("isError"), packet
+            return json.loads(packet["content"][0]["text"])
+
+        await call("generate_image", _call("original anchor", ["shape:product"]))
+        args = {"ids": [first_holder]}
+        if accepted_extension:
+            await call("wait_generation", args)
+            confirmed_refs = ["shape:product", placed_anchor]
+            extension = asyncio.create_task(call("generate_image", _call("extension", confirmed_refs)))
+            await asyncio.wait_for(extension_sent.wait(), timeout=3)
+            waiting = asyncio.create_task(call("wait_generation", args))
+            await asyncio.wait_for(void_seen.wait(), timeout=3)
+            release_extension.set()
+            await asyncio.gather(extension, waiting)
+        else:
+            await call("wait_generation", args)
+        turn = paid_guard.TURNS[paid_guard.resolve_guard_chat_id()]
+        assert turn.used[turn.plan_item] == 1 + int(accepted_extension) - int(refunded)
+
+        retry = _call("another packaging asset", confirmed_refs) if accepted_extension else _call("replace the failed anchor")
+        _, quote = canvas.quote_route("generate_image", retry, position=0)
+        if ratio is None:
+            assert quote["param_blocked"]["kind"] == "packagingAnchorRefused"
+            assert len(requests) == 1
+            return
+        assert quote["ratio"] == ratio
+        if accepted_extension:
+            assert quote["image_index"] == 3
+        if ratio == "3:4":
+            await call("wait_generation", args)  # repeated void cannot affect the retry
+            await call("generate_image", retry)
+            assert requests[-1]["ratio"] == "3:4" and requests[-1]["refs"] == ["shape:product"]
+            await call("wait_generation", args)  # late void for the old holder stays ignored
+            _, next_quote = canvas.quote_route("generate_image", retry, position=0)
+            assert next_quote["param_blocked"]["kind"] == "packagingAnchorRefused"
+            assert turn.used[turn.plan_item] == 1
+
+    _with_lang("zh", "", lambda: asyncio.run(go()))
 
 
 def test_other_cards_record_nothing():
@@ -836,7 +1165,10 @@ def test_more_than_three_scopes_without_a_keep_the_anchor_free():
                                             "标注尺寸的结构的构图纸; 平面刀版稿"]
 
 
-def test_skill_text_puts_a_on_the_anchor_for_all_four():
+def test_skill_text_does_not_hardcode_scope_to_image_assignment():
+    """#1106: scope-to-image assignment is planned from the user's selection, not a verbatim script."""
     instr = _instructions()
-    assert "More than three scopes with A among them: image 1, the anchor, is A" in instr
-    assert "A+B+C+D is A / B / C / D" in instr
+    assert "selected extension view boards" in instr
+    assert "More than three scopes with A among them: image 1, the anchor, is A" not in instr
+    assert "A+B+C+D is A / B / C / D" not in instr
+    assert "round-robin in A-D order" not in instr

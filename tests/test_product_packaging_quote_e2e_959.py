@@ -45,8 +45,8 @@ def built_dist():
     if not index.is_file():
         pytest.fail("dist/index.html is missing: run `npx vite build` (local build, not committed) before this e2e")
     bundle = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in (ROOT / "dist").rglob("*.js"))
-    if "pk_scope" not in bundle or "chat-inline-planquote" not in bundle:
-        pytest.fail("dist/ is stale (no packaging card / plan-quote card): run `npx vite build` (local, not committed)")
+    if "product-to-packaging" not in bundle or "chat-inline-planquote" not in bundle:
+        pytest.fail("dist/ is stale (no packaging skill / plan-quote card): run `npx vite build` (local, not committed)")
 
 
 @pytest.fixture(autouse=True)
@@ -204,13 +204,13 @@ def local_agent(monkeypatch):
     real_quote = provider._quote_steps
     real_route = LocalLlmProvider._quote_route
 
-    async def quote_capture(steps, lang, *, active_skill=None):
-        quote = await real_quote(steps, lang)
+    async def quote_capture(steps, lang, **options):
+        quote = await real_quote(steps, lang, **options)
         state["quote"] = quote
         return quote
 
-    def route_capture(tool, args, position=0):
-        routed = real_route(tool, args, position=position)
+    def route_capture(tool, args, position=0, *, chat_id=None, lang=None):
+        routed = real_route(tool, args, position=position, chat_id=chat_id, lang=lang)
         if routed is None:
             return None
         model, inputs = routed
@@ -224,13 +224,7 @@ def local_agent(monkeypatch):
 
     async def send_capture(turn, emit, handle):
         state["turn"] = turn
-        token = BOT_CHAT_ID.set(turn.chat_id)
-        guard_token = GUARD_CHAT_ID.set(turn.chat_id)
-        try:
-            res = await real_send(turn, emit, handle)
-        finally:
-            BOT_CHAT_ID.reset(token)
-            GUARD_CHAT_ID.reset(guard_token)
+        res = await real_send(turn, emit, handle)
         state["result"] = res
         return res
 
@@ -301,18 +295,13 @@ async def _open_skill(p, app_url, lang, sockets):  # noqa: F811
     await card.scroll_into_view_if_needed()
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
-    dlg = pg.locator('[data-testid="skill-run-dialog"][data-skill="product-to-packaging"]')
-    await dlg.wait_for(timeout=15000)
-    await dlg.locator('input[type="file"]').first.set_input_files(str(UPLOAD))
-    await pg.wait_for_function(
-        "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
-        " return b && !b.disabled && !b.getAttribute('data-missing'); }"
-    )
-    await dlg.get_by_test_id("skill-run-go").click()
-    await pg.locator(".ca-composer__input").wait_for(timeout=20000)
-    await pg.locator(".ca-composer").get_by_text(LOC[lang]["skills.productToPackaging"]).first.wait_for(timeout=15000)
-    # The Agent provider list must have arrived before the composer can send (#294).
+    chip = pg.get_by_test_id("composer-skill-chip")
+    await chip.wait_for(timeout=15000)
+    assert LOC[lang]["skills.productToPackaging"] in (await chip.inner_text())
     await pg.locator('.ca-composer__mode[data-agent="local-llm"]').wait_for(timeout=20000)
+    await _bind_open_project(pg)
+    await pg.locator('.ca-composer__foot input[type="file"]').set_input_files(str(UPLOAD))
+    await pg.get_by_test_id("user-ref-chip").wait_for(timeout=15000)
     return browser, pg
 
 
@@ -354,7 +343,6 @@ async def test_fullapp_quote_card_then_four_real_submits(app_url, mock_ws, local
     async with pw.async_playwright() as p:
         browser, pg = await _open_skill(p, app_url, lang, ws_forward)
         try:
-            await _bind_open_project(pg)
             from ComfyArt.api import mcp_commands as _mc
             monkeypatch.setattr(_mc, "_open_pages", lambda: dict(_mc._pages))
             await _send_text(pg, USER_TEXT[lang])
@@ -386,7 +374,7 @@ async def test_fullapp_quote_card_then_four_real_submits(app_url, mock_ws, local
             assert all(r["model"] == SUNBURST_EDIT for r in state["routed"]), state["routed"]
             # What the supplier received (mock): the quote's per-image plan, not the placeholder.
             payloads = [body for _model, body in mock_ws["submits"]]
-            # The four jobs are submitted concurrently: compare the set, not the arrival order.
+            # Match the four paid payloads independently of request arrival order.
             assert sorted((p.get("aspect_ratio"), len(p.get("images") or [])) for p in payloads) == [
                 ("3:4", 1), ("4:3", 2), ("4:3", 2), ("4:3", 2)], payloads
             assert all(p.get("resolution") == "2k" for p in payloads), payloads

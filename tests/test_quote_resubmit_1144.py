@@ -61,7 +61,7 @@ def _install(chat: str, skill: str, count: int, quote_id: str = "q-confirmed") -
 def _provider():
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
 
-    async def quote_steps(steps, lang, active_skill=None):
+    async def quote_steps(steps, lang, **_options):
         return None
 
     provider._quote_steps = quote_steps

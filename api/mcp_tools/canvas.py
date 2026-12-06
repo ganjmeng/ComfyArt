@@ -1,4 +1,8 @@
+import asyncio
 import logging
+from contextlib import nullcontext
+
+from .. import product_packaging
 
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
@@ -80,23 +84,44 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 # the reply lists, written into this image's prompt (api/mcp_tools/portrait.py).
                 args = portrait_studio.apply_plan(args, str(BOT_CHAT_ID.get() or ""))
             args.pop("shot", None)  # portrait-studio only
-            # product-to-packaging (reference run e304e2fa): one call per image; image 1 3:4, later images 4:3.
-            from .. import product_packaging
-            if product_packaging.applies(args):
+        packaging = action == "generate_image" and product_packaging.applies(args)
+        stage = product_packaging.relay_lock() if packaging else None
+        queued = stage is not None and stage.locked()
+        async with stage if stage is not None else nullcontext():
+            if stage is not None:
+                blocked = product_packaging.relay_refusal(stage)
+                if blocked is not None:
+                    return blocked
+                if queued:
+                    # A prior accepted call may have changed the phase while this call waited.
+                    blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
+                    if blocked_params is not None:
+                        return blocked_params
+                    from .. import paid_guard
+                    refused = paid_guard.before_call(paid_guard.resolve_guard_chat_id(), action, args)
+                    if refused:
+                        raise paid_guard.PaidRefused(refused)
                 args = product_packaging.lock_request(args)
-        fallback_for = str(args.pop("fallback_for", "") or "")
-        if approval:
-            label = str(args.get("prompt") or args.get("to") or "")[:80]
-            blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
-            if blocked is not None:
-                return blocked
-        try:
-            result = await _relay_run(action, args, fallback_for, timeout)
-        except UnregisteredModel as e:
-            # #712: an unregistered table model is an explicit error, never a silent swap to another model
-            log.error("%s", e)
-            return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
-                    "user_message": _unregistered_copy()}
+            if approval:
+                label = str(args.get("prompt") or args.get("to") or "")[:80]
+                blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
+                if blocked is not None:
+                    return blocked
+            if stage is not None:
+                blocked = product_packaging.relay_refusal(stage)
+                if blocked is not None:
+                    return blocked
+            relay_args = dict(args) if stage is not None else args
+            fallback_for = str(relay_args.pop("fallback_for", "") or "")
+            try:
+                result = await _relay_run(action, relay_args, fallback_for, timeout, packaging_stage=stage)
+            except UnregisteredModel as e:
+                # #712: an unregistered table model is an explicit error, never a silent swap to another model
+                log.error("%s", e)
+                return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
+                        "user_message": _unregistered_copy()}
+            if stage is not None:
+                product_packaging.record_submitted(result, args, stage)
         if action == "skill":
             from ...bot.skill_output import apply_agent_visible_skill_read
             return apply_agent_visible_skill_read(result, args)
@@ -125,8 +150,8 @@ def _unregistered_copy() -> str:
     return " / ".join(_json.loads((loc / f"{l}.json").read_text(encoding="utf-8"))["wsErr.unregisteredModel"] for l in ("zh", "en"))
 
 
-async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float) -> dict:
-    from .. import product_packaging
+async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float, *,
+                     packaging_stage: asyncio.Lock | None = None) -> dict:
     from .. import multi_angle
     multi_meta = None
     if action == "generate_image":
@@ -137,7 +162,6 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         args.pop("multi_angle_stage", None)
         args.pop("composition_id", None)
         args.pop("composition_plan", None)
-    packaging_run = action == "generate_image" and product_packaging.applies(args)
     if action == "generate_image":
         # #707: a named skill's declared pixels reach the page even if the provider omitted them.
         from ...bot.skill_output import REF_RATIO_KEY, RATIO_REFUSAL_994, apply_generate, follows_ref
@@ -297,6 +321,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             return replay
     try:
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
+    except asyncio.CancelledError:
+        if packaging_stage is not None:
+            product_packaging.mark_handoff_unknown(packaging_stage)
+        raise
     except BrowserReplyUncertain as exc:
         if action != "generate_image":
             raise
@@ -308,7 +336,6 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             return {**multi_angle.mark_unknown(multi_meta, type(exc).__name__), **unresolved}
         return unresolved
     except Exception as exc:
-        import asyncio
         import aiohttp
         if multi_meta is not None and isinstance(exc, (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, OSError)):
             # The reservation stays. A timeout is not a free slot and is not a new submit.
@@ -318,9 +345,6 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if not multi_angle.trusted_submit(result):
             return multi_angle.mark_unknown(multi_meta, "untrusted")
         multi_angle.submitted(multi_meta, result)
-    if packaging_run and isinstance(result, dict) and not result.get("cancelled"):
-        # #963: image 1's returned shape is the anchor holder; wait_generation swaps in the placed shape.
-        product_packaging.record_submitted(result)
     if choice and isinstance(result, dict) and not result.get("cancelled"):
         ran = result.get("model")
         if choice["auto"] and choice.get("category") != "skill_size" and "edit_model" not in choice and choice["category"] != "references" and ran and ran != choice["model"]:
@@ -355,7 +379,9 @@ async def _wait_generation(args: dict) -> dict:
     from .. import product_packaging
     payload = await submit_command("wait_generation", {**args, "timeout_s": timeout}, PROJECT.get(), timeout + 15)
     # #963: the placed anchor image shape (image 1 of a packaging turn) is what the plan gate binds to.
-    product_packaging.record_wait(payload)
+    packaging_relay = product_packaging.void_relay_lock(payload)
+    async with packaging_relay if packaging_relay is not None else nullcontext():
+        product_packaging.record_wait(payload, relay=packaging_relay)
     from .. import multi_angle
     multi_angle.record_wait(payload)
     # #1072: attach job_id / shape_id / prompt / label so ask_user options cannot
@@ -737,7 +763,8 @@ def _auto_choice(action: str, args: dict, catalog: dict | None = None, cfg: dict
 
 
 def quote_route(action: str, args: dict, user_text: str | None = None, catalog: dict | None = None,
-                position: int | None = None) -> tuple[str, dict] | None:
+                position: int | None = None, *, chat_id: str | None = None,
+                lang: str | None = None) -> tuple[str, dict] | None:
     """#910: the model a paid call will actually run on and the inputs to price it with, so a quote card names and
     prices the routed model (not the dearest model of the feature). Same pick as the tool: an unregistered model
     falls back to Auto (#734), refs/base run on image_edit, a skill pin brings its resolution/ratio. The references
@@ -756,14 +783,18 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if action == "generate_image":
         # #956 / #957: same validation as the tool; quotes use validated actual params.
         from ..bot_turns import resolve_loose_refs
-        from ..skill_param_guard import prepare_for_quote
+        from ..skill_param_guard import KIND_PACKAGING_ANCHOR, preflight, prepare_for_quote
+        current_chat = (BOT_CHAT_ID.get() or "") if chat_id is None else chat_id
         try:
-            clean = resolve_loose_refs(clean, BOT_CHAT_ID.get() or "")
+            clean = resolve_loose_refs(clean, current_chat)
         except ValueError:
+            blocked = preflight(args, current_chat, lang=lang)
+            if blocked and blocked["kind"] == KIND_PACKAGING_ANCHOR:
+                return "", {"param_blocked": blocked, "plan_blocked": True}
             return None
-        validated, blocked = prepare_for_quote(clean, BOT_CHAT_ID.get() or "", position)
+        validated, blocked = prepare_for_quote(clean, current_chat, position, lang=lang)
         if blocked is not None:
-            return "", {"param_blocked": blocked}
+            return "", {"param_blocked": blocked, "plan_blocked": blocked["kind"] == KIND_PACKAGING_ANCHOR}
         clean = validated
         from .. import multi_angle
         clean, blocked_multi = multi_angle.prepare(clean)

@@ -304,9 +304,9 @@ async def test_requote_prices_only_the_steps_not_yet_submitted(monkeypatch, budg
     monkeypatch.setattr(rig.p, "_confirm_plan", confirm)
     real = rig.p._quote_steps
 
-    async def spy(steps, lang, *, active_skill=None):
+    async def spy(steps, lang, **options):
         quoted.append(len(steps))
-        return await real(steps, lang)
+        return await real(steps, lang, **options)
 
     monkeypatch.setattr(rig.p, "_quote_steps", spy)
     await rig.send("做一个品牌", goal="")
@@ -403,9 +403,9 @@ async def test_approved_quote_plan_releases_exactly_the_quoted_calls(monkeypatch
     priced = []
     real = rig.p._quote_steps
 
-    async def spy(steps, lang, *, active_skill=None):
+    async def spy(steps, lang, **options):
         priced.append([s.get("model") for s in steps])
-        return await real(steps, lang)
+        return await real(steps, lang, **options)
 
     monkeypatch.setattr(rig.p, "_quote_steps", spy)
     _res, events = await rig.send("做一个品牌", goal="")

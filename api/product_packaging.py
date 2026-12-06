@@ -22,14 +22,15 @@ zh text is verbatim from the Lovart card (question-card-1-*.png at e304e2fa; whe
 differs from the screenshot, the screenshot wins). Lovart showed only zh; en is our translation
 for the en UI (same rule as every other ask card: `bot_asks.card_lang`).
 
-Per image: the server sets the ratio (image 1 of the turn 3:4, later images 4:3) and count 1, and
-keeps the turn's first product photo in refs. The pin (api/auto_models.json, Sunburst edit with
+Per image: the server sets the ratio (first accepted image 3:4, later images 4:3) and count 1, and
+keeps the accepted anchor's product photo in refs. The pin (api/auto_models.json, Sunburst edit with
 refs / text-to-image without) and its 2k fill (canvas._pin_args) are not touched here.
 #959: a multi-step pre-quote walks this same plan through `lock_request(preview_position=...)`:
 the quoted image 1..n gets the ratio/role/refs of the real submit, without advancing the turn.
 """
 from __future__ import annotations
 
+import asyncio
 import re
 
 SKILL = "product-to-packaging"
@@ -264,7 +265,7 @@ def normalize_card(args: dict, lang: str | None = None) -> dict:
 
 # --- one generate_image per image: image 1 anchor 3:4, images 2-4 4:3 -----------------------------
 
-# chat id -> {"guard": TurnGuard | None, "refs": list | None, "n": calls so far this turn,
+# chat id -> {"guard": TurnGuard | None, "refs": list | None, "n": accepted steps so far this turn,
 #             "scopes": Q3 scopes answered on this turn's card, or None when no card answer was seen}
 # Only live turns are kept: an entry whose turn ended (or was replaced by a newer turn) is dropped.
 _LOCKS: dict[str, dict] = {}
@@ -300,16 +301,17 @@ def role_for(index: int) -> str:
     return ANCHOR_ROLE if index <= 0 else EXTENSION_ROLE
 
 
-def _turn_lock() -> dict:
+def _turn_lock(chat_id: str | None = None) -> dict:
     from . import paid_guard
-    chat = paid_guard.resolve_guard_chat_id()
+    chat = paid_guard.resolve_guard_chat_id() if chat_id is None else chat_id
     guard = paid_guard.TURNS.get(chat)
     for stale in [c for c, lk in _LOCKS.items() if paid_guard.TURNS.get(c) is not lk["guard"]]:
         del _LOCKS[stale]  # ended or replaced turns (this chat's previous turn included)
     lock = _LOCKS.get(chat)
     if lock is None:  # a new turn starts a new set
         lock = _LOCKS[chat] = {"guard": guard, "refs": None, "n": 0, "scopes": None, "items": None,
-                               "last_index": None, "anchor": "", "anchor_holder": ""}
+                               "relay": asyncio.Lock(), "submitted": [], "uncertain": False,
+                               "anchor": "", "anchor_holder": ""}
     return lock
 
 
@@ -404,7 +406,7 @@ def _with_shows(prompt: str, shows: str) -> str:
     return "\n".join(lines + [f"{SHOWS_HEAD} {shows}."]).strip()
 
 
-def lock_request(args: dict, preview_position: int | None = None) -> dict:
+def lock_request(args: dict, preview_position: int | None = None, *, chat_id: str | None = None) -> dict:
     """One product-to-packaging generate_image call of this turn: ratio by its place in the set
     (anchor 3:4, then 4:3), count 1, and the first call's product photo kept first in refs
     (later calls add the anchor image to it). When this turn's card was answered, images 2-4 get a
@@ -412,11 +414,11 @@ def lock_request(args: dict, preview_position: int | None = None) -> dict:
 
     #959 `preview_position`: this step's 0-based place in a quoted plan. The plan is walked from
     the turn's real next place, so a quote shows image 1..n with the same ratio/role/refs a real
-    submit would get, without advancing the turn (the preview caller restores _LOCKS). None is a
-    real submit and advances the turn as before.
+    submit would get. Preparing either the preview or the real call leaves the image position
+    unchanged until the browser returns the accepted generation holder.
     """
     args = dict(args)
-    lock = _turn_lock()
+    lock = _turn_lock(chat_id)
     # A fallback_for retry re-submits the same image on another model: same place in the set.
     retry = bool(args.get("fallback_for")) and lock["n"] > 0
     if preview_position is None:
@@ -424,10 +426,7 @@ def lock_request(args: dict, preview_position: int | None = None) -> dict:
     else:
         # #959: virtual image number. A quoted step is never a fallback retry of the image before it.
         index = lock["n"] + max(0, int(preview_position))
-        retry = False
-    if lock["refs"] is None:
-        lock["refs"] = [str(r) for r in (args.get("refs") or [])]
-    refs = list(lock["refs"])
+    refs = list(lock["refs"] or [])
     for r in args.get("refs") or []:
         if str(r) not in refs:
             refs.append(str(r))
@@ -437,9 +436,6 @@ def lock_request(args: dict, preview_position: int | None = None) -> dict:
         args.pop("refs", None)
     for k in _SIZE_KEYS:
         args.pop(k, None)
-    if preview_position is None:
-        # #963: this call's image place, so the anchor submit can be told from the extensions.
-        lock["last_index"] = index
     args["ratio"] = ratio_for(index)
     args["count"] = 1
     # #959: the quoted plan names its image number/role so the preview can be compared with
@@ -452,60 +448,144 @@ def lock_request(args: dict, preview_position: int | None = None) -> dict:
         shows = anchor if index == 0 else ext[index - 1]
         if shows:
             args["prompt"] = _with_shows(args.get("prompt") or "", shows)
-    if not retry and preview_position is None:
-        lock["n"] += 1
     return args
 
 
 # --- #963: bind the plan gate to the anchor image actually placed on this turn ---------------------
 
-def _live_lock() -> dict | None:
-    """This chat's packaging lock without creating/pruning one (preview/gate read only)."""
+def _live_lock(chat_id: str | None = None) -> dict | None:
+    """This chat's current packaging lock, without creating or pruning one."""
     from . import paid_guard
-    return _LOCKS.get(paid_guard.resolve_guard_chat_id())
+
+    chat = paid_guard.resolve_guard_chat_id() if chat_id is None else chat_id
+    lock = _LOCKS.get(chat)
+    return lock if lock is not None and lock["guard"] is paid_guard.TURNS.get(chat) else None
 
 
-def record_submitted(result: object) -> str:
-    """After a real packaging submit, remember the shape the anchor call returned.
+def relay_lock() -> asyncio.Lock:
+    return _turn_lock()["relay"]
 
-    Image 1 is the anchor; the page later replaces that holder with the placed image
-    shape, which `record_wait` swaps in. Only image 1 (the first place) records here,
-    so an extension submission can never become the anchor.
-    """
+
+def relay_refusal(relay: asyncio.Lock) -> dict | None:
     lock = _live_lock()
-    if lock is None:
-        return ""
-    if lock.get("last_index") != 0:
-        return str(lock.get("anchor") or "")
-    ids = result.get("ids") if isinstance(result, dict) else None
-    if ids:
-        # Only the holder is known here; `record_wait` sets the placed image shape that
-        # #963's gate binds to. Until then a 2-ref extension is not submittable.
-        lock["anchor_holder"] = str(ids[0])
-    return str(lock.get("anchor") or "")
+    if lock is None or lock["relay"] is not relay:
+        return {"status": "failed", "generation_succeeded": False, "submitted": False,
+                "error": "The packaging turn changed before submission."}
+    if lock["uncertain"]:
+        # A queued call cannot tell which packaging role a lost browser reply accepted.
+        return {"status": "failed", "generation_succeeded": False, "submitted": False,
+                "charged": False, "fallback_blocked": True,
+                "error": "A prior packaging image has no browser receipt. Check the canvas and task history before continuing."}
+    return None
 
 
-def record_wait(result: object) -> str:
+def mark_handoff_unknown(relay: asyncio.Lock) -> None:
+    """Hold this live packaging turn when its dispatched browser call has no receipt."""
+    lock = _live_lock()
+    if lock is not None and lock["relay"] is relay:
+        lock["uncertain"] = True
+
+
+def record_submitted(result: dict, args: dict, relay: asyncio.Lock) -> None:
+    """Advance only once for an accepted holder on the same live turn."""
+    from ..bot.run_budget import generation_ids
+
+    lock = _live_lock()
+    if lock is None or lock["relay"] is not relay or not isinstance(result, dict):
+        return
+    if result.get("status") == "unknown" and result.get("possibly_billed"):
+        lock["uncertain"] = True
+        return
+    if (result.get("submitted") is False or result.get("cancelled") or result.get("error")
+            or result.get("status") in ("cancelled", "declined", "error", "failed", "unknown", "quoted")):
+        return
+    ids = generation_ids(result)
+    if len(ids) != 1 or ids[0] in lock["submitted"]:
+        return
+    holder = ids[0]
+    lock["submitted"].append(holder)
+    retry = bool(args.get("fallback_for")) and lock["n"] > 0
+    if (lock["n"] - int(retry)) == 0:
+        # #963: remember the holder now and bind the actual placed shape on wait_generation.
+        lock["anchor_holder"] = holder
+        lock["anchor"] = ""
+        if lock["refs"] is None:
+            lock["refs"] = list(args.get("refs") or [])
+    if not retry:
+        lock["n"] += 1
+
+
+def _voided_anchor(lock: dict, result: object) -> bool:
+    from ..bot.run_budget import void_ids
+
+    return (lock["n"] == 1 and not lock["anchor"] and not lock["uncertain"]
+            and lock["anchor_holder"] in void_ids(result))
+
+
+def void_relay_lock(result: object) -> asyncio.Lock | None:
+    """Order an anchor refund against ongoing packaging submissions."""
+    lock = _live_lock()
+    return lock["relay"] if lock is not None and _voided_anchor(lock, result) else None
+
+
+def record_wait(result: object, *, relay: asyncio.Lock | None = None) -> str:
     """Bind the anchor to the placed image shape from the anchor's wait_generation result.
 
     The page reports the delivered image shapes next to the holder id it was asked
     to wait on; the anchor is the shape that replaced image 1's holder.
     """
     lock = _live_lock()
-    if lock is None:
+    if lock is None or (relay is not None and lock["relay"] is not relay):
         return ""
     holder = str(lock.get("anchor_holder") or "")
-    if not holder or not isinstance(result, dict):
+    if lock["anchor"] or not holder or not isinstance(result, dict):
         return str(lock.get("anchor") or "")
     for row in result.get("results") or []:
-        if not isinstance(row, dict) or str(row.get("id") or "") != holder:
+        if (not isinstance(row, dict) or row.get("id") != holder or row.get("status") != "done"
+                or row.get("placed") is not True or row.get("generation_succeeded") is False):
             continue
         shapes = row.get("shapes") or []
-        if isinstance(shapes, list) and shapes:
-            lock["anchor"] = str(shapes[0])
-    return str(lock.get("anchor") or "")
+        if isinstance(shapes, list) and len(shapes) == 1 and isinstance(shapes[0], str) and shapes[0].startswith("shape:"):
+            lock["anchor"] = shapes[0]
+            return lock["anchor"]
+    if _voided_anchor(lock, result):
+        # Keep the original product refs and remember the old holder for submit deduplication.
+        lock["n"] = 0
+        lock["anchor_holder"] = ""
+    return ""
 
 
-def anchor_for(chat_id: str) -> str:
-    """The placed anchor image shape id of this chat's live packaging turn ("" when none)."""
-    return str(((_LOCKS.get(chat_id) or {}).get("anchor")) or "")
+def extension_ref_problem(args: dict, chat_id: str = "") -> str:
+    """Validate dependent inputs against the active turn's accepted anchor."""
+    if not applies(args):
+        return ""
+    from .bot_turns import resolve_loose_refs
+
+    lock = _live_lock(chat_id or None)
+    if lock is not None and lock["uncertain"]:
+        return "unknown"
+    if not lock or not lock["n"] or (args.get("fallback_for") and lock["n"] == 1):
+        return ""
+    anchor = str(lock["anchor"] or "")
+    if not anchor:
+        # A draft that has not submitted an anchor still uses the #963 planned slot.
+        return "pending" if lock["anchor_holder"] else ""
+    # Older callers may omit the original refs; lock_request restores them
+    # from the accepted anchor call. Supplied source refs must match in order.
+    expected = list(lock["refs"] or []) + [anchor]
+    allowed = (expected, [anchor])
+    refs = args.get("refs")
+    if args.get("base") or not isinstance(refs, list):
+        return "mismatch"
+    if refs in allowed:
+        return ""
+    try:
+        cleaned = resolve_loose_refs(dict(args), chat_id)
+    except ValueError:
+        return "mismatch"
+    return "" if cleaned.get("refs") in allowed else "mismatch"
+
+
+def anchor_for(chat_id: str | None = None) -> str:
+    """The placed anchor image shape id of this chat's live packaging turn."""
+    return str(((_live_lock(chat_id) or {}).get("anchor")) or "")

@@ -38,6 +38,14 @@ Router = Callable[..., Optional[tuple[str, dict]]]
 
 QUOTE_TOOL = "quote_plan"
 
+
+class PlanQuoteRefused(ValueError):
+    """A required input could not be bound to this quote before pricing."""
+
+    def __init__(self, result: dict) -> None:
+        super().__init__(result["error"])
+        self.result = result
+
 # #968: the three-state price contract (api/wavespeed.py::quote_detail). `quote` is exact, `estimate`
 # must be labelled 「约」 and `unpriced` shows no number and always asks.
 SOURCE_QUOTE = "quote"
@@ -258,6 +266,13 @@ def price_inputs(args: dict) -> dict:
 
 
 PLANNED_ANCHOR = "<planned-anchor>"  # #963: semantic slot for the packaging anchor a quote cannot name yet
+
+
+def quote_anchor(chat_id: str | None) -> str | None:
+    """Use literal quote refs once this turn's anchor can be named."""
+    from ..api.product_packaging import anchor_for
+
+    return "" if anchor_for(chat_id) else None
 
 
 def _planned_args(tool: str, args: dict, anchor: Optional[str] = None,
@@ -497,13 +512,14 @@ async def _max_model(feature: str, models_for: ModelsFor) -> tuple[str, Optional
     return best_id, best
 
 
-def _route(router: Router, tool: str, args: dict, position: int):
-    """Call a router with the step's plan position; older routers take (tool, args) only."""
+def _route(router: Router, tool: str, args: dict, position: int, chat_id: str | None, lang: str):
+    """Pass trusted quote context to routers which support it."""
     try:
-        takes = "position" in inspect.signature(router).parameters
+        params = inspect.signature(router).parameters
     except (TypeError, ValueError):
-        takes = False
-    return router(tool, args, position=position) if takes else router(tool, args)
+        params = {}
+    available = {"position": position, "chat_id": chat_id, "lang": lang}
+    return router(tool, args, **{key: value for key, value in available.items() if key in params})
 
 
 def _plan_positions(steps: list[dict]) -> list[int]:
@@ -546,19 +562,17 @@ class _StepPrice:
 
 
 async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
-                      router: Optional[Router] = None, position: int = 0) -> _StepPrice:
+                      routed: Optional[tuple[str, dict]]) -> _StepPrice:
     """(line amount, approx, model id to show, optional model_choice for the quote copy,
     optional param-block, paid units, source, reason). Unknown prices use the dearest model of that type.
     #910: with a router, the step is shown and priced as the model it is routed to (Auto included), with its
     reference images counted, so the card's model and price are the ones that will run.
-    #959: `position` is the step's place in the quoted plan (see _plan_positions).
     #968: the pricer's source is carried through; an `estimate` line is marked 约 and an explicit
     `unpriced` answer never borrows another model's number."""
     tool, args, model = step["tool"], step["arguments"], step["model"]
     inputs = price_inputs(args)
     units = units_of(tool, args)
     feature = feature_of_step(tool, args)
-    routed = _route(router, tool, args, position) if router is not None and not step.get("svg_blocked") else None
     choice = None
     quoted_plan = None
     quoted_snapshot = None
@@ -692,7 +706,8 @@ def _needs_ask(total: float, threshold: float, unknown_price: bool) -> bool:
 
 async def build_quote(steps: object, lang: str, *, threshold: float,
                       pricer: Pricer, models_for: ModelsFor, router: Optional[Router] = None,
-                      active_skill: Optional[str] = None, force_confirm: bool = False) -> Optional[Quote]:
+                      active_skill: Optional[str] = None, force_confirm: bool = False,
+                      chat_id: str | None = None) -> Optional[Quote]:
     """A quote for 2+ steps. #418: a single step gets a quote only when it needs asking
     (unknown price, threshold 0, or spend >= threshold); otherwise None (no card, run as before).
     #904: a known 0-credit plan never asks, and a blocked step makes no paid call."""
@@ -707,22 +722,31 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
     priced_currency = ""
     priced_keys: list[str] = []
     positions = _plan_positions(prepared)
+    anchor = quote_anchor(chat_id)
+    # A required source failure invalidates the whole plan before any row is priced.
+    routes = []
     for step, position in zip(prepared, positions):
+        routed = (_route(router, step["tool"], step["arguments"], position, chat_id, lang)
+                  if router is not None and not step.get("svg_blocked") else None)
+        if routed and (routed[1] or {}).get("plan_blocked"):
+            raise PlanQuoteRefused(routed[1]["param_blocked"])
+        routes.append(routed)
+    for step, position, routed in zip(prepared, positions, routes):
         if step.get("svg_blocked"):
             lines.append(Line(
                 text=step["svg_blocked"]["message"], price="", amount=0.0, approx=True,
-                unpriced=True, key=canon_key(step["tool"], step["arguments"], step["model"], plan=True, plan_position=position),
+                unpriced=True, key=canon_key(step["tool"], step["arguments"], step["model"], plan=True, anchor=anchor, plan_position=position),
                 units=0, source=SOURCE_UNPRICED, reason="svg_blocked",
             ))
             continue
-        priced = await _price_step(step, pricer, models_for, router, position)
+        priced = await _price_step(step, pricer, models_for, routed)
         show, routed_choice, blocked, units = priced.show, priced.choice, priced.blocked, priced.units
         if blocked:
             # #956 / #957: required params are missing; name the real refusal and price nothing.
             lines.append(Line(
                 text=str(blocked.get("error") or blocked.get("user_message") or ""),
                 price="", amount=0.0, approx=True, unpriced=True,
-                key=canon_key(step["tool"], step["arguments"], "", plan=True, plan_position=position),
+                key=canon_key(step["tool"], step["arguments"], "", plan=True, anchor=anchor, plan_position=position),
                 units=0, source=SOURCE_UNPRICED, reason="param_blocked",
             ))
             continue
@@ -775,7 +799,7 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         amount_n = 0.0 if unpriced else float(amount or 0)
         lines.append(Line(
             text=text, price="", amount=amount_n, approx=approx or unpriced,
-            unpriced=unpriced, key=canon_key(step["tool"], step["arguments"], step["model"], plan=True, plan_position=position),
+            unpriced=unpriced, key=canon_key(step["tool"], step["arguments"], step["model"], plan=True, anchor=anchor, plan_position=position),
             units=units, source=source, reason=reason, credits=0, raw_key=step.get("_raw_key"),
         ))
     total = round(sum(ln.amount for ln in lines), 4)

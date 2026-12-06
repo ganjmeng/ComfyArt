@@ -61,6 +61,15 @@ def _payload_to_content(payload) -> list[dict]:
     return blocks
 
 
+def _skill_param_block(name: str, arguments: dict, chat_id: str) -> dict | None:
+    """#956/#957: missing skill params must return structured missingSkillParams
+    before the paid-guard product-ref plain-text block can fire."""
+    if name != "generate_image":
+        return None
+    from .skill_param_guard import preflight
+    return preflight(arguments or {}, str(chat_id or ""))
+
+
 def _multi_angle_preflight(name: str, arguments: dict, chat_id: str) -> tuple[dict, dict | None]:
     """#1002 / Refs #911: resolve staged refs/replays before paid unit accounting.
 
@@ -88,6 +97,9 @@ def _wrap_paid_handler(name: str, original):
         arguments, staged_result = _multi_angle_preflight(name, arguments, chat_id)
         if staged_result is not None:
             return staged_result
+        blocked_params = _skill_param_block(name, arguments, chat_id)
+        if blocked_params is not None:
+            return blocked_params
         refused = paid_guard.before_call(chat_id, name, arguments, external=external)
         if refused:
             raise paid_guard.PaidRefused(refused)
@@ -132,6 +144,9 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     arguments, staged_result = _multi_angle_preflight(name, arguments, chat_id)
     if staged_result is not None:
         return {"content": _payload_to_content(staged_result), "isError": False}
+    blocked_params = _skill_param_block(name, arguments, chat_id)
+    if blocked_params is not None:
+        return {"content": _payload_to_content(blocked_params), "isError": False}
     # Paid handlers are also wrapped for direct calls; use _paid_inner here to avoid double-counting.
     refused = paid_guard.before_call(chat_id, name, arguments, external=external) if chat_id else None
     if refused:
