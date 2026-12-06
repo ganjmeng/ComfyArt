@@ -1,0 +1,1 @@
+10 JSON, log and XML files passed provider credential-format scan. Replay starts from a clean environment and uses loopback only.

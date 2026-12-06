@@ -1,0 +1,1 @@
+JSON, log and XML scanned for credential-shaped strings. Real HTTP was loopback-only. No private providers environment was loaded.

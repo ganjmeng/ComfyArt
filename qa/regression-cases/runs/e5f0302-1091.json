@@ -79,8 +79,56 @@
         900
       ],
       "expected": "visible mismatch, retain downloaded original and avoid automatic resubmission"
+    },
+    {
+      "id": "uploaded-anchor",
+      "input": {
+        "text": "请为木语工坊 KIGU 制作一张白橡木书桌翻新前后对比的静态图片。上传的是同一张书桌已经翻新后的实拍，保留它作为右侧「翻新后」锚点，只派生一张左侧「翻新前」：桌面有日常磨损、轻微水印和细划痕。保持相同机位、窗边侧光、木纹走向和陶瓷笔筒摆位。请先确认成品画幅和品牌署名。",
+        "attachment": {
+          "path": "../../offline1092-e5f-before-after/uploaded-anchor/synthetic-user-after-anchor.png",
+          "sha256": "91dffc66ba35335830b27db805b27ab33b6192f07db3c3264f4e2184203b3ef7",
+          "size": [
+            2048,
+            2048
+          ],
+          "role": "After / right"
+        },
+        "answers": [
+          {
+            "id": "ratio",
+            "option": "B",
+            "text": "16:9 横版"
+          },
+          {
+            "id": "copy",
+            "option": "B",
+            "text": "加品牌名「木语工坊 KIGU」"
+          }
+        ]
+      },
+      "confirmations": 2,
+      "provider_posts": 2,
+      "reference_counts": [
+        1,
+        2
+      ],
+      "original_sizes": [
+        [
+          2048,
+          2048
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          2048,
+          1152
+        ]
+      ],
+      "evidence": "../../offline1092-e5f-before-after/uploaded-anchor/REPORT.md"
     }
   ],
   "evidence": "../../offline1092-e5f-before-after/REPORT.md",
-  "known_scope": "no uploaded photo, no commercial provider calls, no photorealism or real billing assessment"
+  "known_scope": "synthetic upload for the attachment scenario, no commercial provider calls, no photorealism or real billing assessment"
 }

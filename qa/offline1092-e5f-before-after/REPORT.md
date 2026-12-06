@@ -31,3 +31,17 @@
 上述 B/B/A 为同一轮真实点击的问询答项。另起一条用户消息只写「16:9 横版」仍触发共享的全局比例规则，会覆盖方形锚点比例。按图命名的输入可以只调整指定一张。
 
 托管 Ubuntu 原版门禁记录在 [正式候选](https://github.com/ganjmeng/ComfyArt/actions/runs/47607175920) 和 [同产物对照](https://github.com/ganjmeng/ComfyArt/actions/runs/47607321403)。同产物对照另外包含 #1160、#1162 和 #1164。
+
+## 补测用户上传锚点
+
+使用单独固定的补充 brief 指明上传图片为右侧 After，只派生左侧 Before。用户点击 B/B，分别确认派生和合成，两次生成提交。原上传文件以同一 SHA-256 成为首次唯一参考和终稿第一参考。终稿第二参考是已落图的 Before。画布保留上传原件、2048×2048 派生图及 2048×1152 终稿。替身素材用于验证上传和角色映射。 [上传锚点报告](uploaded-anchor/REPORT.md) · [终态画布](uploaded-anchor/03-final-canvas.png) · [JUnit](uploaded-anchor/browser.xml)
+
+## 首轮托管门禁
+
+| Ubuntu 22.04 源码 | UNIT | E2E | 原门禁 |
+| --- | --- | --- | --- |
+| 主干 `9db92755` | 6,516 通过、26 跳过、5 失败 | 202/214 | 失败 |
+| PR 头 `e5f03028` | 6,543 通过、26 跳过、5 失败 | 200/214 | 失败 |
+| 同 `dist` 对照 `5a3986cd` | 6,564 通过、26 跳过 | 213/215 | 失败 |
+
+首轮正式头复现主干的 17 个失败，另有 #687 双语入口用例的两条失败。对照中的 #1160、#1162 和 #1164 清除了 17 条继承失败。两条剩余失败均源于测试的双语映射漏掉室内与建筑技能。提交 `cc678f3d` 恢复该测试值，前端打包树与 `e5f03028` 完全一致。两候选的 TypeScript、Vite 与 458 条 Node 检查完成。旧 Before & After 模板的四条 Node 断言由新代理规划的 Python 测试替换。 [正式候选统计](hosted-e5/exact.json) · [同产物对照统计](hosted-e5/combo.json) · [主干统计](hosted-e5/main.json) · [修复后矩阵门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47608522024)

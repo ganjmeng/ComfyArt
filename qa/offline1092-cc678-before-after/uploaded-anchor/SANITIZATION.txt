@@ -1,0 +1,1 @@
+JSON, logs and XML passed provider credential-format scan. Only loopback HTTP was allowed.

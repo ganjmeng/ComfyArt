@@ -20,3 +20,10 @@ POSTER_PYTHON=/path/to/test/python POSTER_CHROMIUM=/usr/bin/chromium \
 脚本验证精确 Git 树，编译 loopback guard，使用干净环境。pytest 从外部装载仓库测试夹具，不写目标 checkout。独立可选 `unstaged` 模式保留原 brief、选项与报价，省去 active plan item，留存 guard 的实际响应作对照。
 
 独立 `wrong-size` 模式仅让第三个替身返回 1600×900。核验真实 history 的 requested、provider、delivered、size notice；同一原件保留到画布，且一共只提交三次。
+
+入口对照用同一脚本执行。当前候选使用 `plaza-composer`，主干使用 `plaza-dialog`。保持 checkout 干净，使用已经构建的 `dist/`。页面的外部请求由测试拦截，主干样张在已检出的 `643/wash/before-after/` 下从本机读取。浏览器和测试服务需要监听本机回环地址。使用仓库的 pytest、aiohttp、Playwright 与 Chromium 测试环境。额外的 Python 依赖路径可通过 `POSTER_EXTRA_PYTHONPATH` 指定。
+
+| 入口 | 提交 | 整树 | `dist` |
+| --- | --- | --- | --- |
+| `plaza-dialog` | `9db927553255a86a232e4efd698da977db7cac9e` | `6c5662f159610ab2b9987ed839bb383d95eea6c5` | `74d0b8fd4e5b19d719248280999ebab5097191b7` |
+| `plaza-composer` | `e5f03028828153124580264119a64ed6fb6cd19b` | `64829b25724494993e237627b41ede47e327f162` | `a64edaa36018cba320c26d7f124f320f32354ef5` |

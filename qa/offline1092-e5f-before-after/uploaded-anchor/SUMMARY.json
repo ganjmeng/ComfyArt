@@ -1,0 +1,67 @@
+{
+  "pins": [
+    "e5f03028828153124580264119a64ed6fb6cd19b",
+    "64829b25724494993e237627b41ede47e327f162",
+    "a64edaa36018cba320c26d7f124f320f32354ef5"
+  ],
+  "test_passed": 1,
+  "seconds": 7.658,
+  "input": {
+    "shape": "shape:e9P-ovHJwp4ycncGDxw2K",
+    "pixels": [
+      2048,
+      2048
+    ],
+    "src": "/api/view?filename=synthetic-user-after-anchor.png&subfolder=comfyart&type=input",
+    "sha256": "91dffc66ba35335830b27db805b27ab33b6192f07db3c3264f4e2184203b3ef7",
+    "filename": "synthetic-user-after-anchor.png",
+    "role": "After / right",
+    "capture_rgb": [
+      72,
+      81,
+      119
+    ]
+  },
+  "answers": {
+    "ratio": {
+      "selected": [
+        "B"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "B"
+      ]
+    }
+  },
+  "asset_sizes": [
+    [
+      2048,
+      2048
+    ],
+    [
+      2048,
+      2048
+    ],
+    [
+      2048,
+      1152
+    ]
+  ],
+  "prior_provider_submits_before_starts": [
+    0,
+    1
+  ],
+  "fixture_provider_submits": 2,
+  "external_cost_usd": 0,
+  "source_sha_by_call": [
+    [
+      "91dffc66ba35335830b27db805b27ab33b6192f07db3c3264f4e2184203b3ef7"
+    ],
+    [
+      "91dffc66ba35335830b27db805b27ab33b6192f07db3c3264f4e2184203b3ef7",
+      "76f1e3d2e6a4f8843600f096a3890c64da83d35dd72baab8c51eca92c60bfbb2"
+    ]
+  ],
+  "completion": "done"
+}

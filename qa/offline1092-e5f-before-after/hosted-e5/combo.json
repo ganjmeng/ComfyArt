@@ -1,0 +1,46 @@
+{
+  "summary": {
+    "E2E.pure": {
+      "failed": 2,
+      "passed": 212
+    },
+    "E2E.serial": {
+      "passed": 1,
+      "deselected": 44
+    },
+    "UNIT.pure": {
+      "passed": 6411,
+      "skipped": 20
+    },
+    "UNIT.pw": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial": {
+      "passed": 44,
+      "deselected": 1
+    }
+  },
+  "exceptions": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skill_dialog_fields_match_lovart_687[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skill_dialog_fields_match_lovart_687[zh-light]"
+    ]
+  ],
+  "gate_exit": 1,
+  "collected": {
+    "UNIT": "6590",
+    "E2E": "215"
+  },
+  "tsc_passed": true,
+  "build_passed": true,
+  "node_unit_count": 458
+}
