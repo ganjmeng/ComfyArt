@@ -89,6 +89,9 @@ def _wrap_paid_handler(name: str, original):
     """#730: direct handler() calls still hit before_call/after_call (no bot turn / no _tools_call)."""
 
     async def handler(arguments: dict):
+        closed = paid_guard.mcp_turn_refusal(name)
+        if closed:
+            raise paid_guard.PaidRefused(closed)
         chat_id = paid_guard.resolve_guard_chat_id()
         if not chat_id or chat_id.startswith(paid_guard.NOTURN_PREFIX):
             chat_id = chat_id if chat_id.startswith(paid_guard.NOTURN_PREFIX) else paid_guard.noturn_key("anonymous")
@@ -134,6 +137,9 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     spec = TOOLS.get(name)
     if spec is None or not _tool_visible(name):
         return None
+    closed = paid_guard.mcp_turn_refusal(name)
+    if closed:
+        return {"content": [{"type": "text", "text": closed}], "isError": True}
     arguments = params.get("arguments") or {}
     if not isinstance(arguments, dict):
         arguments = {}
@@ -223,6 +229,12 @@ def _guard_key_for_request(request: web.Request) -> str:
 async def mcp_post(request: web.Request) -> web.Response:
     if not mcp_enabled() and not internal_request(request):
         return web.json_response(_error(None, -32000, "ComfyArt MCP is off: turn it on in Agent settings"), status=403)
+    raw_chat = str(request.query.get("bot_chat") or "").strip()
+    requested_turn = request.query.get("bot_turn")
+    guard = paid_guard.TURNS.get(raw_chat) if raw_chat else None
+    if requested_turn is not None and (not requested_turn or guard is None or guard.message_id != requested_turn):
+        guard = None
+    turn_scope = (raw_chat, guard) if raw_chat or requested_turn is not None else None
     try:
         msg = await request.json()
     except ValueError:
@@ -232,7 +244,6 @@ async def mcp_post(request: web.Request) -> web.Response:
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0":
         return web.json_response(_error(None, -32600, "invalid JSON-RPC 2.0 message"), status=400)
 
-    raw_chat = str(request.query.get("bot_chat") or "").strip()
     if raw_chat:
         chat = chat_store.get_chat(raw_chat)
         if chat is None:
@@ -254,9 +265,11 @@ async def mcp_post(request: web.Request) -> web.Response:
     guard_token = GUARD_CHAT_ID.set(guard_id)
     project_token = PROJECT.set(project)
     external_token = MCP_EXTERNAL.set(external)
+    turn_token = paid_guard.MCP_TURN.set(turn_scope)
     try:
         response = await _dispatch(msg, external=external)
     finally:
+        paid_guard.MCP_TURN.reset(turn_token)
         BOT_CHAT_ID.reset(chat_token)
         GUARD_CHAT_ID.reset(guard_token)
         PROJECT.reset(project_token)
