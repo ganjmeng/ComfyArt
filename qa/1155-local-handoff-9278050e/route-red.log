@@ -1,0 +1,24 @@
+F..FF.                                                                   [100%]
+=================================== FAILURES ===================================
+_______ test_configured_replicate_uses_local_handoff[stop-409-0-refused] _______
+../../comfyart-1189-ownership-review/test_configured_route_controls.py:180: in test_configured_replicate_uses_local_handoff
+    assert len(calls) == expected_calls
+E   AssertionError: assert 1 == 0
+E    +  where 1 = len(['https://api.replicate.com/v1/models/openai/gpt-image-2.6-flare/predictions'])
+_ test_configured_replicate_uses_local_handoff[stop-before-backup-409-1-refused] _
+../../comfyart-1189-ownership-review/test_configured_route_controls.py:180: in test_configured_replicate_uses_local_handoff
+    assert len(calls) == expected_calls
+E   AssertionError: assert 2 == 1
+E    +  where 2 = len(['https://api.replicate.com/v1/models/openai/gpt-image-2.6-flare/predictions', 'https://api.replicate.com/v1/models/openai/gpt-image-2.6-sunburst/predictions'])
+_____ test_configured_replicate_uses_local_handoff[unknown-503-1-unknown] ______
+../../comfyart-1189-ownership-review/test_configured_route_controls.py:182: in test_configured_replicate_uses_local_handoff
+    assert mcp_commands._local_usage_submissions[envelope["id"]].phase == phase
+E   AssertionError: assert 'refused' == 'unknown'
+E
+E     - unknown
+E     + refused
+=========================== short test summary info ============================
+FAILED ../../comfyart-1189-ownership-review/test_configured_route_controls.py::test_configured_replicate_uses_local_handoff[stop-409-0-refused]
+FAILED ../../comfyart-1189-ownership-review/test_configured_route_controls.py::test_configured_replicate_uses_local_handoff[stop-before-backup-409-1-refused]
+FAILED ../../comfyart-1189-ownership-review/test_configured_route_controls.py::test_configured_replicate_uses_local_handoff[unknown-503-1-unknown]
+3 failed, 3 passed, 7 deselected in 0.58s

@@ -1,0 +1,20 @@
+{"job_usd": 0.07, "route": "known-fallback", "supplier": "wavespeed", "supplier_calls": ["replicate-refusal", "wavespeed-accepted"], "usage_amounts": [0.2, 0.07]}
+F{"job_usd": null, "route": "route-changed", "supplier": "wavespeed", "supplier_calls": ["wavespeed-accepted"], "usage_amounts": [0.2]}
+F
+=================================== FAILURES ===================================
+_____ test_usage_meters_the_wavespeed_task_using_its_price[known-fallback] _____
+../test_supplier_price.py:126: in test_usage_meters_the_wavespeed_task_using_its_price
+    assert ledger["provider"] == "wavespeed" and ledger["quoted_usd"] == .04
+E   AssertionError: assert ('wavespeed' == 'wavespeed'
+E
+E       wavespeed and 0.07 == 0.04)
+_____ test_usage_meters_the_wavespeed_task_using_its_price[route-changed] ______
+../test_supplier_price.py:126: in test_usage_meters_the_wavespeed_task_using_its_price
+    assert ledger["provider"] == "wavespeed" and ledger["quoted_usd"] == .04
+E   AssertionError: assert ('wavespeed' == 'wavespeed'
+E
+E       wavespeed and None == 0.04)
+=========================== short test summary info ============================
+FAILED ../test_supplier_price.py::test_usage_meters_the_wavespeed_task_using_its_price[known-fallback]
+FAILED ../test_supplier_price.py::test_usage_meters_the_wavespeed_task_using_its_price[route-changed]
+2 failed in 0.14s
