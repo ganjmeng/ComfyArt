@@ -1,0 +1,17 @@
+{
+  "sourcePin": "5b66c8d1d1a5b630ed6ca1fa5de412d9527a5ebb",
+  "historicalHead": "88cbd35874028f0c9f30a33c7f8dbd7fcc91ca3f",
+  "providerCompleted": "done",
+  "providerModel": "openai/gpt-image-2.6-sunburst/edit",
+  "quotedUsd": 0.045,
+  "actualUsd": 0.117,
+  "walletBefore": 29.848866,
+  "walletAfter": 29.731866,
+  "oldAppWait": "failed",
+  "oldAppReportedDelivery": false,
+  "oldAppOutputs": {},
+  "sources": {
+    "billingSha256": "621010547e885ad376b57b5c44663d28f28535c8f678099a312905a98919db73",
+    "waitSha256": "762043c2673bbc0bf25cc0075040a59485203bfedb03e073f15ec865cd39335d"
+  }
+}

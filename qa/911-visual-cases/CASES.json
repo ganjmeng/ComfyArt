@@ -1885,6 +1885,139 @@
         ]
       },
       "archiveReplay": "../1130-restaurant-hero/REPLAY.md"
+    },
+    {
+      "skill": "clothing-swap",
+      "issue": 1115,
+      "pr": 1119,
+      "head": "88cbd35874028f0c9f30a33c7f8dbd7fcc91ca3f",
+      "currentHead": "bded93d5aaaa010b87b368dc73a3e039fdce8791",
+      "brief": "把第二张图里的这件T恤换到第一张图这个人身上，其他不变，3:4竖版。不要加任何文字。",
+      "left": "9967bf48b536969da61e0938d5c3cb07506837c7/911/lovart-ai/clothing-swap",
+      "leftOriginal": "result-original.png",
+      "leftOriginalSha256": "b94e9565314c2bb84f6ace5bd5782aa0f57550135eed609eba7f870b70d59f88",
+      "frozenAnswers": {
+        "left": [
+          "整套上身都换成它"
+        ],
+        "right": [
+          "整体换成蓝色T恤"
+        ]
+      },
+      "expected": {
+        "ratio": "3:4",
+        "imageCount": 1,
+        "refOrder": [
+          "person",
+          "garment"
+        ]
+      },
+      "observed": "Lovart spent 19 credits for one 1536×2048 clothing swap. The US$0.117 historical provider PNG was returned at 1664×2224 and rejected by the old exact-pixel app rule. Draft bded93d5 now replays that same PNG onto the canvas with the original two ordered refs and one Start. Fresh generation and release acceptance remain pending.",
+      "acceptance": [
+        "The person reference comes first, the replacement garment second, even across separate uploads.",
+        "Replace the full upper garment. Preserve the reference person, stance, framing, trousers and accessories, and keep the royal-blue color, cut, printed panel and era-consistent lighting.",
+        "Approve the single draft, quote once, and place one delivered 3:4 still. Record actual file pixels and any display scaling separately."
+      ],
+      "proof": "../clothing-swap-native-bded93d5/REPORT.md",
+      "visualComparison": "../../911/ours/clothing-swap/main-88cbd358/lr.png",
+      "billingRecord": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-6810952350",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../clothing-swap-native-bded93d5/HISTORICAL.json",
+            "checks": {
+              "providerCompleted": "done",
+              "quotedUsd": 0.045,
+              "actualUsd": 0.117,
+              "walletBefore": 29.848866,
+              "walletAfter": 29.731866,
+              "oldAppWait": "failed",
+              "oldAppReportedDelivery": false,
+              "oldAppOutputs": {}
+            }
+          },
+          {
+            "path": "../clothing-swap-native-bded93d5/EVIDENCE.json",
+            "checks": {
+              "pins.head": "bded93d5aaaa010b87b368dc73a3e039fdce8791",
+              "pins.dist": "15727f3ef2d8775ce89b0fd15254ed397de323bd",
+              "intake.question_count": 1,
+              "intake.zero_preselection": true,
+              "intake.custom_editable": true,
+              "intake.selected_letter": "A",
+              "approval.start_clicks": 1,
+              "approval.start_status": 202,
+              "wire.native_local_post_count": 1,
+              "wire.aspect_ratio": "3:4",
+              "wire.resolution": "2k",
+              "wire.local_reference_uploads": 2,
+              "wire.provider_reference_order": [
+                {
+                  "role": "person",
+                  "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+                  "bytes": 1795055
+                },
+                {
+                  "role": "garment",
+                  "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+                  "bytes": 217318
+                }
+              ],
+              "wire.provider_prompt_sha256": "595066abb3be15c54af0ecded0bb600a5e8a32cd3390ea37a946fbdc23b6541f",
+              "wait_generation.status": "done",
+              "wait_generation.delivered": 1,
+              "wait_generation.placed": true,
+              "canvas.pixels": [
+                1664,
+                2224
+              ],
+              "canvas.sha256": "3e585cf288da2b79b23a4941af1d13d29e53b5fb9a2f90001eaeace988db5f23",
+              "canvas.same_bytes_as_historical": true,
+              "canvas.raster_resized": false,
+              "isolation_and_close.external_requests": 0,
+              "isolation_and_close.new_cost_usd": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/clothing-swap/person-input.png",
+            "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+            "pngPixels": [
+              1776,
+              2368
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/clothing-swap/garment-input.png",
+            "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+            "pngPixels": [
+              960,
+              970
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/clothing-swap/result-original.png",
+            "sha256": "b94e9565314c2bb84f6ace5bd5782aa0f57550135eed609eba7f870b70d59f88",
+            "pngPixels": [
+              1536,
+              2048
+            ]
+          },
+          {
+            "path": "../../911/ours/clothing-swap/main-88cbd358/original.png",
+            "sha256": "3e585cf288da2b79b23a4941af1d13d29e53b5fb9a2f90001eaeace988db5f23",
+            "pngPixels": [
+              1664,
+              2224
+            ]
+          },
+          {
+            "path": "../../911/ours/clothing-swap/main-88cbd358/prompt.txt",
+            "sha256": "595066abb3be15c54af0ecded0bb600a5e8a32cd3390ea37a946fbdc23b6541f"
+          }
+        ]
+      }
     }
   ]
 }
