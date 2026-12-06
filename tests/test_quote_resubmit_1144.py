@@ -449,7 +449,7 @@ async def test_strict_quote_scope_refusal_is_not_counted_as_completed(monkeypatc
 
 
 @pytest.mark.parametrize(("case", "skill", "copy"), [
-    pytest.param("unsupported-ratio", "banner-design-director", "未提交", id="unsupported-ratio"),
+    pytest.param("unsupported-ratio", "product-website", "未提交", id="unsupported-ratio"),
     pytest.param("pending-shot-plan", shot_plan.SKILL_ID, shot_plan.REFUSE, id="pending-shot-plan"),
     pytest.param("failed-quote", PPT, "offline quote failure", id="failed-quote"),
 ])
