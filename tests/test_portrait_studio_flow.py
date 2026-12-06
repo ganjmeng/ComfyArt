@@ -554,6 +554,30 @@ def test_shot_crops_follow_the_reference_notes(shot, lower_frame, visible_featur
     assert visible_features in prompt
 
 
+@pytest.mark.parametrize("shot", ("closeup", "half", "three_quarter"))
+def test_quote_uses_same_active_portrait_plan_as_submit_without_recording_slot(monkeypatch, shot):
+    from ComfyArt.api import paid_guard
+    from ComfyArt.api.skill_param_guard import prepare_for_quote
+
+    chat = "portrait-preview-active"
+    args = {"skill": ps.SKILL, "shot": shot, "prompt": "Same subject and original outfit.",
+            "refs": ["shape:portrait"], "count": 1}
+    plan = ps.make_plan({"refs": args["refs"], "locked": ["face and hairstyle"], "scene": "A"}, lang="en")
+    monkeypatch.setitem(ps.PLANS, chat, plan)
+    monkeypatch.setattr(ps, "_LOCKS", {})
+    monkeypatch.setattr(paid_guard, "resolve_guard_chat_id", lambda: chat)
+
+    preview, blocked = prepare_for_quote(args, chat)
+    assert blocked is None
+    assert plan["subject"] is None and not plan["slot_args"]
+    assert not ps._LOCKS
+    submitted = ps.apply_plan(ps.lock_request(args), chat)
+    assert preview["prompt"] == submitted["prompt"]
+    assert f"at {ps.SHOTS[shot]['aperture']}." in preview["prompt"]
+    assert ps.LIGHT["prompt"] in preview["prompt"]
+    assert len(plan["slot_args"]) == 1
+
+
 def test_closeup_pose_has_no_off_frame_body_instructions():
     pose = ps.POSE_LINE["closeup"].lower()
     assert "chin" in pose and "shoulder" in pose

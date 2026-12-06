@@ -795,8 +795,8 @@ def current_shot() -> str:
     return shots[-1] if shots else SHOT_KEYS[0]
 
 
-def apply_plan(args: dict, chat_id: str) -> dict:
-    """After lock_request: add the plan's lines to this image's prompt and remember the call for a redo."""
+def apply_plan(args: dict, chat_id: str, *, record_slot: bool = True) -> dict:
+    """Add the plan's lines after lock_request. Only execution records the slot for a redo."""
     plan = PLANS.get(chat_id)
     if not plan:
         return args
@@ -828,7 +828,7 @@ def apply_plan(args: dict, chat_id: str) -> dict:
     args["prompt"] = f"{str(args.get('prompt') or '').rstrip()}\n{extra}"
     args["count"] = 1
     # Follow-up must not overwrite the original slot snapshot; redo still uses the first set.
-    if shot in plan["shots"] and not follow:
+    if record_slot and shot in plan["shots"] and not follow:
         slot = plan["shots"].index(shot) + 1
         if plan.get("subject") is None:
             plan["subject"] = _turn_lock()["subject"]
