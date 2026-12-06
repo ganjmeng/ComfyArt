@@ -1,0 +1,27 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________________________ test_yt_banner_same_input ___________________________
+tests/test_local_youtube_banner_replay.py:323: in test_yt_banner_same_input
+    assert script.waits.get('board', {}).get('placed'), script.waits
+E   AssertionError: {'board': {'id': 'shape:XYZeIiCACYff5AihR2YbS', 'status': 'error', 'error': '这次生成没有完成，请稍后再试。', 'user_message': '这次生成没有完成，请稍后再试。', ...}}
+E   assert None
+E    +  where None = <built-in method get of dict object at 0x7f83c1379c40>('placed')
+E    +    where <built-in method get of dict object at 0x7f83c1379c40> = {'id': 'shape:XYZeIiCACYff5AihR2YbS', 'status': 'error', 'error': '这次生成没有完成，请稍后再试。', 'user_message': '这次生成没有完成，请稍后再试。', ...}.get
+E    +      where {'id': 'shape:XYZeIiCACYff5AihR2YbS', 'status': 'error', 'error': '这次生成没有完成，请稍后再试。', 'user_message': '这次生成没有完成，请稍后再试。', ...} = <built-in method get of dict object at 0x7f83c18d1680>('board', {})
+E    +        where <built-in method get of dict object at 0x7f83c18d1680> = {'board': {'id': 'shape:XYZeIiCACYff5AihR2YbS', 'status': 'error', 'error': '这次生成没有完成，请稍后再试。', 'user_message': '这次生成没有完成，请稍后再试。', ...}}.get
+E    +          where {'board': {'id': 'shape:XYZeIiCACYff5AihR2YbS', 'status': 'error', 'error': '这次生成没有完成，请稍后再试。', 'user_message': '这次生成没有完成，请稍后再试。', ...}} = <test_local_youtube_banner_replay.Loomi object at 0x7f83c14162d0>.waits
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.bot.local_llm:local_llm.py:3502 [ComfyArt/local-llm] no distinct #133 fallback for openai/gpt-image-2.6-sunburst/text-to-image; not submitting it again
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_local_youtube_banner_replay.py::test_yt_banner_same_input
+1 failed, 1 warning in 7.30s

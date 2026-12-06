@@ -1,0 +1,21 @@
+{
+  "brief": "帮我做一张 YouTube 频道横幅。频道名 Loomi Studio，内容是 AI 绘画教程和创意工作流，每周二、周五更新。风格明亮活泼。",
+  "skill": "youtube-channel-banner",
+  "archive": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+  "archive_path": "911/lovart-ai/youtube-channel-banner",
+  "lovart": {
+    "credit_balances": [1945, 1930, 1915, 1900],
+    "credits": 45,
+    "final_status": "Code ready · Switch to Agent Plus",
+    "board": {"file": "step-1-original.png", "pixels": [2048, 1152], "sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f"},
+    "base": {"file": "step-2-original.png", "pixels": [2048, 1152], "sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d"}
+  },
+  "copy": {"channel_name": "Loomi Studio", "tagline": "AI 绘画教程 · 创意工作流", "schedule": "每周二 / 周五更新"},
+  "questions": [
+    [{"id": "yt_delivery", "prompt": "这次横幅想怎么交付？（影响后续步骤与文字精度）", "options": ["先出三方向选择板，再做终稿", "直接出一张终稿，文字用精确排版渲染", "直接出一张终稿，文字由图像模型生成"]},
+     {"id": "yt_banner_text", "prompt": "横幅上实际要出现哪些文字？", "options": ["Loomi Studio ＋ AI 绘画教程·创意工作流 ＋ 每周二/五更新", "Loomi Studio ＋ AI 绘画教程·创意工作流", "只有 Loomi Studio"]},
+     {"id": "yt_brand_assets", "prompt": "有需要放进去的品牌资产吗？（Logo／头像／真人）", "options": ["没有，纯图形＋文字构成识别", "有 Logo／头像，我上传给你", "需要预留真人出镜位置"]}],
+    [{"id": "yt_direction", "prompt": "选哪个方向做 2560×1440 终稿？", "options": ["方向 A：品牌主导·大留白", "方向 B：全画幅叙事场景", "方向 C：模块化工作流网格"]},
+     {"id": "yt_text_mode", "prompt": "终稿的文字怎么上？（中文＋三行信息，精度差异较大）", "options": ["精确排版（推荐）", "图像模型直出"]}]
+  ]
+}
