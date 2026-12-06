@@ -5,9 +5,9 @@
    live card. Any skill whose row sets always_confirm / confirm_ttl_s gets this; no skill is named
    in the code under test.
 2. A submitted image that later fails with no charge kept is voided once, keyed by its generation
-   id: the unit goes back to the run budget and the paid-guard cap, so its retry dispatches once
-   and the confirmed units are not consumed twice. A failure that kept a charge, or whose text
-   says nothing about money, stays counted.
+   id. The unit goes back to the run budget and the paid-guard cap. The original approval stays
+   spent, and a retry needs a new Start. A failure that kept a charge, or whose text says nothing
+   about money, stays counted.
 """
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ import pytest
 
 from ComfyArt.api import paid_guard
 from ComfyArt.bot import agent_loop
+from ComfyArt.bot.local_llm import _QUOTE_COUNT_USED
 from ComfyArt.bot.plan_quote import EXPIRED_TEXT, MAX_REQUOTES, REQUOTED_TEXT
 from ComfyArt.bot.run_budget import ProgressTracker, StepObservation, generation_ids, void_ids
 
@@ -213,10 +214,10 @@ def test_paid_void_releases_one_images_share_and_marks_the_metering_row_once():
 
 
 @pytest.mark.parametrize("budget", [True, False], ids=["agent_loop", "local_llm"])
-async def test_one_failed_image_of_a_confirmed_step_retries_once_without_a_new_charge(monkeypatch, budget):
+async def test_refunded_image_needs_a_new_start_to_retry(monkeypatch, budget):
     from test_agent_budget_391 import calls, reply
     first = [_call("1:1") for _ in range(3)]
-    retry = dict(first[0])  # same quoted image again: the confirmed card covers it
+    retry = dict(first[0])
     state = {"gens": 0}
 
     def script(messages, n):
@@ -224,7 +225,10 @@ async def test_one_failed_image_of_a_confirmed_step_retries_once_without_a_new_c
             [("generate_image", a) for a in first],
             [("wait_generation", {"ids": ["g-1", "g-2", "g-3"]})],
             [("generate_image", retry)],
+            [("quote_plan", {"steps": [{"tool": "generate_image", "arguments": retry}]})],
+            [("generate_image", retry)],
             [("wait_generation", {"ids": ["g-4"]})],
+            [("generate_image", retry)],
         ]
         if n < len(steps):
             out = calls(*steps[n])
@@ -235,6 +239,23 @@ async def test_one_failed_image_of_a_confirmed_step_retries_once_without_a_new_c
 
     rig, seen = _rig(monkeypatch, [], budget=budget)
     rig.script = script
+    original_confirm = rig.p._confirm_plan
+    submissions_before_start = []
+    credits_before_start = []
+    runs = []
+
+    async def confirm(spec, turn, handle, *, run, **kwargs):
+        submissions_before_start.append(len(rig.paid_mcp()))
+        credits_before_start.append(run.budget.used.credits)
+        runs.append(run)
+        return await original_confirm(spec, turn, handle, run=run, **kwargs)
+
+    async def price(name, args):
+        assert name == "generate_image"
+        return 0.04
+
+    monkeypatch.setattr(rig.p, "_confirm_plan", confirm)
+    monkeypatch.setattr(rig.p, "_price_call", price)
 
     def mcp(name, args, i):
         if name == "generate_image":
@@ -261,14 +282,24 @@ async def test_one_failed_image_of_a_confirmed_step_retries_once_without_a_new_c
         return orig(self, obs)
 
     monkeypatch.setattr(ProgressTracker, "over_budget", spy)
-    res, _events = await rig.send("做一个品牌", goal="")
-    assert len(rig.paid_mcp()) == 4, "three images plus exactly one retry"
-    assert len(seen) == 1, "the retry is covered by the confirmed card: no second charge prompt"
+    res, events = await rig.send("做一个品牌", goal="")
+    sent = [args["prompt"] for _, args in rig.paid_mcp()]
+    assert sent == [args["prompt"] for args in first] + [retry["prompt"]]
+    assert submissions_before_start == [0, 3]
+    assert [len(spec["lines"]) for spec in seen] == [3, 1]
+    assert runs[-1].count_table_sent == {seen[0]["confirmation_id"]: 3, seen[1]["confirmation_id"]: 1}
+    refusals = {e.id: (e.text, e.is_error) for e in events if e.t == "tool_result" and e.id in ("r2-t0", "r6-t0")}
+    assert refusals == dict.fromkeys(("r2-t0", "r6-t0"), (_QUOTE_COUNT_USED["zh"], True))
     assert not (res.error or "")
     if budget:
+        assert credits_before_start == pytest.approx([0.0, 0.08])
+        assert runs[-1].budget.used.credits == pytest.approx(0.12)
+        paid = {entry["ids"][0]: entry for entry in runs[-1].paid.values() if entry.get("ids")}
+        assert paid["g-1"]["status"] == "void" and paid["g-1"]["voided"] == ["g-1"]
+        assert paid["g-4"]["status"] == "done" and paid["g-4"]["price"] == 0.04
         t = trackers[-1]
         assert t.voided == ["g-1"]
-        assert t.gen_calls == 3, "the void image's unit was given back; the retry took it, not a fourth"
+        assert t.gen_calls == 3, "the refund releases one unit and refused retries add none"
 
 
 # ---------------------------------------------------------------- narrowed requote
