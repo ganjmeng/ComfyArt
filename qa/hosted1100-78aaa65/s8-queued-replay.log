@@ -1,0 +1,6 @@
+[ComfyArt/paid-guard] chat review-s8-9db9275: generate_image on plan item '' used 4 of 4, stopping
+[ComfyArt/paid-guard] chat review-s8-78aaa65: generate_image on plan item '' used 4 of 4, stopping
+[ComfyArt/paid-guard] chat review-s8-361578e: generate_image on plan item '' used 4 of 4, stopping
+9db9275 fifth refused at cap; queued callback isError False actual stub submits 5 last E-commerce shot 24
+78aaa65 fifth refused at cap; queued callback isError False actual stub submits 5 last E-commerce shot 24
+361578e fifth refused at cap; queued callback isError True actual stub submits 4 last E-commerce shot 3

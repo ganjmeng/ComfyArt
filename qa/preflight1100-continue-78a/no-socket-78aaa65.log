@@ -1,0 +1,4 @@
+1 tests collected
+AUDIT {"run_id": "run-continue-quantity-audit", "goal": "总共一张图。", "handoff": {"text": "", "provider_text": "", "run_id": "run-continue-quantity-audit"}, "guards": [{"cap": 1, "total": true, "used": 0}, {"cap": 4, "total": false, "used": 0}], "mock_mcp_submissions": ["mock result 1", "mock result 2"], "paid_at_pause": {"status": "done", "price": 0.0, "result": "{\"ids\": [\"shape:mock-1\"], \"submitted\": true}", "artifacts": ["shape:mock-1"], "tool": "generate_image", "ids": ["shape:mock-1"], "event_id": 1}, "usage_statuses": ["done", "done"]}
+.
+1 passed in 0.39s

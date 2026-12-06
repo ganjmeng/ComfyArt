@@ -20,5 +20,7 @@
   "replay": "../../offline1100-78aaa65-creator/reproduce.sh",
   "open_selection_control": "../../preflight1100-prequote-93f/REPORT.md",
   "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47620537797",
-  "real_provider_calls": 0
+  "real_provider_calls": 0,
+  "gate_report": "../../hosted1100-78aaa65/REPORT.md",
+  "open_continue_control": "../../preflight1100-continue-78a/REPORT.md"
 }

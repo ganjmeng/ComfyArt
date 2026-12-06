@@ -1,0 +1,4 @@
+1 tests collected
+AUDIT {"goal": "总共一张图。", "run_id": "run-09b468e1acd8439a", "pause_paid": {"status": "done", "price": 0.07, "result": "{\"ids\": [\"shape:ws:task1\"], \"submitted\": true}", "artifacts": ["shape:ws:task1"], "tool": "generate_image", "ids": ["shape:ws:task1"], "event_id": 1}, "guards": [{"resume": false, "cap": 1, "explicit": true, "used_before": 0}, {"resume": true, "cap": 4, "explicit": false, "used_before": 0}], "posts": [["alibaba/qwen-image-3.0/text-to-image", {"size": "2048*1152", "prompt": "Quantity audit phase 1"}], ["alibaba/qwen-image-3.0/text-to-image", {"size": "2048*1152", "prompt": "Quantity audit phase 2"}]], "checkpoints_by_quote": {"69e14793f2784a928dc05e7586d3c5a0": 1, "ef2a1415cfed4396abca5d9ebfee3325": 1}, "usage": [{"status": "done", "tool": "generate_image"}, {"status": "done", "tool": "generate_image"}]}
+.
+1 passed in 0.97s

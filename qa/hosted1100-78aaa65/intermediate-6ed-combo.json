@@ -1,0 +1,40 @@
+{
+  "summary": {
+    "E2E.pure": {
+      "passed": 263
+    },
+    "E2E.serial": {
+      "passed": 1,
+      "deselected": 44
+    },
+    "UNIT.pure": {
+      "failed": 1,
+      "passed": 6452,
+      "skipped": 20
+    },
+    "UNIT.pw": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial": {
+      "passed": 44,
+      "deselected": 1
+    }
+  },
+  "exceptions": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_s8_replay_claude_code_fifth_paid_submit_is_zero[zh-\\u5df2\\u751f\\u6210 4 \\u5f20\\u4ecd\\u672a\\u5b8c\\u6210\\uff0c\\u5df2\\u505c\\u6b62\\uff0c\\u672a\\u7ee7\\u7eed\\u6263\\u8d39\\uff0c\\u8bf7\\u544a\\u8bc9\\u6211\\u600e\\u4e48\\u8c03\\u6574]"
+    ]
+  ],
+  "gate_exit": 1,
+  "collected": {
+    "UNIT": "6632",
+    "E2E": "264"
+  },
+  "tsc_passed": true,
+  "build_passed": true,
+  "node_unit_count": 462
+}

@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="1.013" timestamp="2026-12-06T07:04:13.446388+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_continue_reopens_empty_quantity_guard_after_a_paid_checkpoint" time="0.520" /></testsuite></testsuites>

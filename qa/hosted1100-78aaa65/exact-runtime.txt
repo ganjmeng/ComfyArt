@@ -1,0 +1,7 @@
+78aaa65fe58c47f4094409b9fd74682a6b6d1274 dbae1797df97fc89c6035a7d9e66b486c9af86f2 Keep stage-specific quantities separate from whole-turn limits
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers
