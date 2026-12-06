@@ -1,0 +1,20 @@
+{
+  "unit": {
+    "collected": 6796,
+    "passed": 6770,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 26
+  },
+  "e2e": {
+    "collected": 218,
+    "passed": 218,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "nodeUnitPassed": 462,
+  "typecheck": "pass",
+  "vite": "pass",
+  "exit": 0
+}
