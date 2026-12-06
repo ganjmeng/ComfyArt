@@ -16,4 +16,16 @@
 
 旧版本误将有效 PNG 来源凭证中的 SVG 片段归为 SVG。已支付流程对应的未决状态还写入了不合法的画布元数据。本回放在旧版本记录两次提交后仍只有源图，并保存失败画面。同一份 1200×1600 原件在候选中可正常落位。 [旧版场景](before-fix-canvas.png) · [机器回执](receipt.json) · [JUnit](browser.xml)
 
-复跑入口 `run.sh` 接收 checkout、固定 PIN JSON、Lovart 档案目录、共享 loopback fixture 目录和新输出目录。第六参数 `photo_split_replay` 运行四条分支。媒体源文件由归档目录提供。
+在 `review-assets` 工作树根目录执行。准备固定候选提交的工作树，安装仓库测试依赖、Chromium 和 C 编译器。设置 `REPLAY_PYTHON` 与 `REPLAY_CHROMIUM` 可指定环境路径，`REPLAY_PYTHONPATH` 可指向环境额外依赖。
+
+```sh
+bash qa/1192-photo-split-native-66b4b414/run.sh \
+  /path/to/ComfyArt \
+  qa/1192-photo-split-native-66b4b414/PIN.json \
+  911/lovart-ai/photo-split-poster \
+  qa/product-packaging-native-befc01b/fixture \
+  /tmp/comfyart-photo-split-66b4b414-replay \
+  photo_split_replay
+```
+
+共享 `loopback_fixture.py` 和 `loopback.c` 沿用公开归档的原件，SHA-256 分别为 `8bfb0baf34cbdf07e0bea9fe34025be978af789aedc2022497d69129b6db44a1` 和 `0ba8969e984a42629e0b0d2a0122a566946554aa9df3ec5ebe1a4ee05a039ef0`。 [固定共享夹具](https://github.com/ganjmeng/ComfyArt/tree/898ed4556a8e42519add0bbcc9f147b41de8dcb4/qa/product-packaging-native-befc01b/fixture)
