@@ -1887,6 +1887,10 @@ _CHOICE_REQUOTE_REQUIRED = {
     "zh": "这个方向步骤没有提交，也未扣费。仅为此步骤重新报价并确认开始。",
     "en": "This direction step was not submitted or charged. Requote this step and confirm Start.",
 }
+_CHOICE_WAIT_UNAVAILABLE = {
+    "zh": "无法继续核对已提交的方向板。需要原先提交任务的浏览器页面及有效的任务记录。",
+    "en": "The approved board couldn't be recovered. Waiting requires the original open browser page and its saved submission.",
+}
 
 
 def _choice_requote_rows(run, role: str, keys: list[tuple]) -> list[dict] | None:
@@ -2975,12 +2979,47 @@ class LocalLlmProvider(AgentProvider):
                                  shape_id=placement.shape_id, asset_id=placement.asset_id,
                                  src=placement.src, digest=placement.digest)
 
+    def _recover_choice_wait(self, run, turn, handle, holders: list[str]) -> bool:
+        from ..api.mcp_commands import (ApprovedImageReceipt, accepted_image_receipt,
+                                       restore_accepted_image_receipts)
+
+        user, active = _choice_owner(run, turn, handle)
+        if (not user or not active() or turn.resume_run_id != run.run_id
+                or not holders or len(holders) != len(set(holders))):
+            return False
+        if all(accepted_image_receipt(turn.chat_id, turn.project_id, holder, user=user) for holder in holders):
+            return True
+        saved = run.store.get_run(run.run_id, owner_id=run.owner_id, workspace_id=run.workspace_id)
+        if (not saved or saved["lease_owner"] != run.lease_owner or saved["chat_id"] != turn.chat_id
+                or saved["project_id"] != turn.project_id):
+            return False
+        state = saved["state"]
+        prior_choice = state.get("generated_choice") or {}
+        if prior_choice.get("batch_id") != run.generated_choice["batch_id"] or prior_choice.get("status") != "collecting":
+            return False
+        row_ids = {row["row_id"] for row in run.generated_choice["rows"]}
+        producer_rows = {row.get("choice_holder"): row for row in state.get("confirmed_image_rows") or []
+                         if row.get("choice_role") == "producer" and row.get("choice_row_id") in row_ids
+                         and row.get("choice_status") == "accepted" and row.get("remaining") == 0}
+        proofs = {}
+        for holder in holders:
+            row = producer_rows.get(holder) or {}
+            client, task, key = (row.get(field) for field in ("choice_client", "choice_task", "choice_paid_key"))
+            if not all(isinstance(value, str) and value for value in (client, task, key)) or not task.startswith("ws:"):
+                return False
+            paid = (state.get("paid") or {}).get(key) or {}
+            if (paid.get("status") != "done" or paid.get("tool") != "generate_image"
+                    or paid.get("ids") != [holder] or holder in (paid.get("voided") or [])):
+                return False
+            proofs[holder] = ApprovedImageReceipt(client, task)
+        return restore_accepted_image_receipts(turn.chat_id, turn.project_id, proofs, user=user, active=active)
+
     async def _emit_mcp(self, item: dict, *, session, turn, emit, handle,
                         done: list, lang: str, skill_cache: dict, llm_model: str,
                         run=None, cache_hits: int = 0,
                         viewed_canvas: Optional[set] = None) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
-        from .agent_loop import LeaseLost
+        from .agent_loop import LeaseLost, paid_key
 
         name, args, tc_id = item["name"], item["args"], item["id"]
         skill_key, cached = item["skill_key"], item["cached"]
@@ -3042,6 +3081,7 @@ class LocalLlmProvider(AgentProvider):
         await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
         tool_failed = False
         protected_dispatch = False
+        choice_receipt_key = ""
         images: list[str] = []
         try:
             if cached:
@@ -3059,12 +3099,16 @@ class LocalLlmProvider(AgentProvider):
                 holders = _shape_ids(args.get("ids") or args.get("id"))
                 protected_wait = bool(getattr(run, "generated_choice", None)) and any(
                     row.get("choice_holder") in holders for row in (run.confirmed_image_rows or []))
-                result_text = await self._wait_stage_done(
-                    session, turn.mcp_endpoint, {**args, "_approved_receipt": True} if protected_wait else args,
-                    llm_model, handle)
-                if protected_wait:
-                    self._record_choice_placements(run, turn, handle, holders)
-                result_text = _append_wait_refs_hint(result_text, lang)
+                if protected_wait and turn.resume_run_id and not self._recover_choice_wait(run, turn, handle, holders):
+                    result_text = f"[tool error] {_CHOICE_WAIT_UNAVAILABLE[lang]}"
+                    tool_failed = True
+                else:
+                    result_text = await self._wait_stage_done(
+                        session, turn.mcp_endpoint, {**args, "_approved_receipt": True} if protected_wait else args,
+                        llm_model, handle)
+                    if protected_wait:
+                        self._record_choice_placements(run, turn, handle, holders)
+                    result_text = _append_wait_refs_hint(result_text, lang)
             elif name == "ask_user" and getattr(run, "generated_choice", None):
                 from . import generated_choice
 
@@ -3097,7 +3141,9 @@ class LocalLlmProvider(AgentProvider):
                         holder = ids[0] if len(ids) == 1 and isinstance(ids[0], str) else ""
                         receipt = accepted_image_receipt(turn.chat_id, turn.project_id, holder, user=user) if holder else None
                         if receipt and active():
-                            choice_row.update(choice_holder=holder, choice_task=receipt.task_id)
+                            choice_receipt_key = paid_key(run, name, args, tc_id or "")
+                            choice_row.update(choice_holder=holder, choice_task=receipt.task_id,
+                                              choice_client=receipt.client, choice_paid_key=choice_receipt_key)
             else:
                 result_text, images = await self._mcp_call_tool(
                     session, turn.mcp_endpoint, name, args)
@@ -3148,6 +3194,8 @@ class LocalLlmProvider(AgentProvider):
                                  billing_unknown=submit_charge == "possibly_billed")
             if known_zero:
                 run.paid_sent.discard(agent_loop.paid_key(run, name, args, tc_id or ""))
+                run.checkpoint()
+            elif choice_receipt_key and (run.paid.get(choice_receipt_key) or {}).get("status") == "done":
                 run.checkpoint()
         # #421: model/payload failures (not only transport) must be is_error so the UI
         # shows a failed step instead of the success/done generation row.

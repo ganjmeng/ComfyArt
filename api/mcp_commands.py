@@ -39,6 +39,7 @@ class ApprovedImageReceipt:
     client: str
     task_id: str
     placement: ImagePlacement | None = None
+    recovery_active: Callable[[], bool] | None = None
 
 
 ImageReceipts = dict[tuple[str, str], ApprovedImageReceipt]  # (project, holder)
@@ -190,6 +191,35 @@ def accepted_image_receipt(chat: str, project: str, holder: str, *, user: str) -
 def placed_image_receipt(chat: str, project: str, holder: str, *, user: str) -> ApprovedImageReceipt | None:
     receipt = accepted_image_receipt(chat, project, holder, user=user)
     return receipt if receipt is not None and receipt.placement is not None else None
+
+
+def _registered_page(client: str, project: str, user: str) -> bool:
+    return _open_pages().get(client) == project and _page_users.get(client) == user
+
+
+def restore_accepted_image_receipts(chat: str, project: str, proofs: dict[str, ApprovedImageReceipt], *,
+                                    user: str, active: Callable[[], bool]) -> bool:
+    """Restore trusted paid producer receipts for a leased Continue in their original page."""
+    receipts = _live_image_receipts(chat)
+    clients = {proof.client for proof in proofs.values()}
+    if (receipts is None or _image_receipt_user(chat, project) != user or not active()
+            or len(clients) != 1 or not _registered_page(next(iter(clients)), project, user)):
+        return False
+    for holder, proof in proofs.items():
+        current = receipts.get((project, holder))
+        if current is not None and (current.client, current.task_id) != (proof.client, proof.task_id):
+            return False
+        if any(key != (project, holder) and existing.task_id == proof.task_id for key, existing in receipts.items()):
+            return False
+    if len({proof.task_id for proof in proofs.values()}) != len(proofs):
+        return False
+
+    def same_turn() -> bool:
+        return _live_image_receipts(chat) is receipts and active()
+
+    for holder, proof in proofs.items():
+        receipts.setdefault((project, holder), replace(proof, recovery_active=same_turn))
+    return True
 
 
 async def verify_image_placement(chat_id: str, project_id: str, placement: ImagePlacement, *,
@@ -346,7 +376,19 @@ async def submit_command(action: str, payload: dict, project: str,
         receipts = None
     if (admission is not None or active is not None) and (receipts is None or (active is not None and not active())):
         raise ValueError("The approved image command is no longer available.")
-    client, project = _target(project, user)
+    accepted = [receipts.get((project, holder)) for holder in holders] if holders is not None and receipts is not None else []
+    recovery_checks = [proof.recovery_active for proof in accepted if proof is not None and proof.recovery_active is not None]
+    if recovery_checks:
+        clients = {proof.client for proof in accepted if proof is not None}
+        if (user is None or None in accepted or len(clients) != 1
+                or not _registered_page(next(iter(clients)), project, user)):
+            raise ValueError("Waiting for the approved images requires the original open browser page.")
+        active = lambda: all(check() for check in recovery_checks)
+        if not active():
+            raise ValueError("The approved image wait is no longer active.")
+        client = next(iter(clients))
+    else:
+        client, project = _target(project, user)
     command_id = uuid.uuid4().hex
     future: asyncio.Future = asyncio.get_running_loop().create_future()
     approval = None
@@ -406,7 +448,10 @@ async def post_command_result(request: web.Request) -> web.Response:
                                                or _page_users.get(origin.client) != origin.user):
         return web.json_response({"ok": False, "reason": "command owner changed"}, status=403)
     if origin and origin.active is not None and not origin.active():
-        future.set_result({"current": False})
+        if origin.holders is not None:
+            future.set_exception(ValueError("The approved image wait is no longer active."))
+        else:
+            future.set_result({"current": False})
         return web.json_response({"ok": False, "reason": "command owner changed"}, status=409)
     approval = _image_submissions.get(command_id)
     result = body.get("result")
