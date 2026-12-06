@@ -1,0 +1,20 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________________________ test_packaging_same_input ___________________________
+tests/test_local_packaging_stages_replay.py:320: in test_packaging_same_input
+    assert not mismatches, mismatches
+E   AssertionError: ["second quote aspect ratios: ['3:4', '4:3', '4:3']", "submitted 3; rejected ['outer-box']", "placed ['anchor', 'label', 'inner-tray']"]
+E   assert not ["second quote aspect ratios: ['3:4', '4:3', '4:3']", "submitted 3; rejected ['outer-box']", "placed ['anchor', 'label', 'inner-tray']"]
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_local_packaging_stages_replay.py::test_packaging_same_input
+1 failed, 1 warning in 8.36s

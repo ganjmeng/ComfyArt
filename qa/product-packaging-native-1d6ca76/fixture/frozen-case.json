@@ -1,0 +1,111 @@
+{
+  "source_candidate": "1d6ca7686fe2dfec669c1269274a22887604aeec",
+  "source_dist_tree": "d09c118b3c2981d19cedaa551082cdbf3fa68e87",
+  "left_review_assets_ref": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+  "input_ref_path": "911/lovart-ai/product-to-packaging/input/product-input.jpg",
+  "input_file": "product-input.jpg",
+  "input_sha256": "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5",
+  "input_pixels": [
+    1200,
+    1800
+  ],
+  "user_text": "用这张产品图做一套包装。",
+  "answers": {
+    "pk_product": {
+      "selected": [
+        "A"
+      ],
+      "expected_label": "护肤精华油"
+    },
+    "pk_color": {
+      "selected": [
+        "A"
+      ],
+      "expected_label": "琥珀棕暖沙白"
+    },
+    "pk_scope": {
+      "selected": [
+        "A"
+      ],
+      "expected_components": [
+        "外盒",
+        "瓶标",
+        "内托"
+      ]
+    }
+  },
+  "model": "openai/gpt-image-2.6-sunburst/edit",
+  "quotes": [
+    {
+      "rows": [
+        {
+          "role": "anchor",
+          "ratio": "3:4",
+          "resolution": "2k",
+          "ref_count": 1,
+          "mock_output": "mock-anchor.png",
+          "mock_output_sha256": "e242d32fd4f6becb6fc419c628758c4c90568c246f6eed656e11f9d5d6302df4",
+          "mock_output_pixels": [
+            1664,
+            2224
+          ]
+        }
+      ],
+      "refs": [
+        "original-upload"
+      ]
+    },
+    {
+      "rows": [
+        {
+          "role": "outer-box",
+          "ratio": "4:3",
+          "resolution": "2k",
+          "ref_count": 2,
+          "mock_output": "mock-outer-box.png",
+          "mock_output_sha256": "3ad2452393a2aa9846a971fb75d988e257eb9cea748747638aa61f622618309d",
+          "mock_output_pixels": [
+            2224,
+            1664
+          ]
+        },
+        {
+          "role": "label",
+          "ratio": "4:3",
+          "resolution": "2k",
+          "ref_count": 2,
+          "mock_output": "mock-label.png",
+          "mock_output_sha256": "89acf9344db4c0a90163594add5272b7beb8f3ab940f0fca2f50a8438ce7d602",
+          "mock_output_pixels": [
+            2224,
+            1664
+          ]
+        },
+        {
+          "role": "inner-tray",
+          "ratio": "4:3",
+          "resolution": "2k",
+          "ref_count": 2,
+          "mock_output": "mock-inner-tray.png",
+          "mock_output_sha256": "577c50f8cbb88cd0afa1ea8379df3c59d27aabde14a014f5b27cbdaee2883b6e",
+          "mock_output_pixels": [
+            2224,
+            1664
+          ]
+        }
+      ],
+      "refs": [
+        "original-upload",
+        "actually-placed-anchor"
+      ]
+    }
+  ],
+  "expected_counts": {
+    "user_asks_excluding_cost_cards": 1,
+    "user_confirmed_quote_cards": 2,
+    "supplier_posts": 4,
+    "placed_images": 4,
+    "actual_spend_usd": 0
+  },
+  "supplier_fixture_note": "Distinct synthetic output bytes for identity and placement assertions, not a visual comparison to Lovart."
+}

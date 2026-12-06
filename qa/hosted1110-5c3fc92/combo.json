@@ -1,0 +1,40 @@
+{
+  "summary": {
+    "E2E.pure": {
+      "passed": 214
+    },
+    "E2E.serial": {
+      "passed": 1,
+      "deselected": 44
+    },
+    "UNIT.pure": {
+      "failed": 1,
+      "passed": 6456,
+      "skipped": 20
+    },
+    "UNIT.pw": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial": {
+      "passed": 44,
+      "deselected": 1
+    }
+  },
+  "exceptions": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_new19_present_production_copy_dialog_inputs"
+    ]
+  ],
+  "gate_exit": 1,
+  "collected": {
+    "UNIT": "6636",
+    "E2E": "215"
+  },
+  "tsc_passed": true,
+  "build_passed": true,
+  "node_unit_count": 462
+}

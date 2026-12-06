@@ -1,0 +1,10 @@
+{
+  "revision": "1d6ca7686fe2dfec669c1269274a22887604aeec",
+  "tree": "cddbf82018234975cc749ec195eef3d03f3bb3c2",
+  "src_tree": "9b8ab0ae417e4c5303bf3e80b41f56687adeb068",
+  "api_tree": "69dee556ceeb658c6a43007f9b456ece0597c400",
+  "dist_tree": "d09c118b3c2981d19cedaa551082cdbf3fa68e87",
+  "dist_tracked_file_count": 148,
+  "tracked_dist_sha256_manifest": "a9df63f0259d4b2c6bfe307b70922ec83b7cdcb7d4e5edeb823e697bd94de945",
+  "served_index_sha256": "12991c8eafffd1b10233f3676ac4936f1041faca27d963b5a5d00f2ed93576a0"
+}
