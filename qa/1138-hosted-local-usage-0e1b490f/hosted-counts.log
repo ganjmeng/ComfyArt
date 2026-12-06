@@ -1,0 +1,13 @@
+gate	Verify checkout and run the original gate offline	2026-12-06T17:36:45.5844439Z hosted911 UNIT: collected=6812 collect_exit=0
+gate	Verify checkout and run the original gate offline	2026-12-06T17:36:45.6049821Z hosted911 UNIT node-unit: 463 tests (node v24.22.3)
+gate	Verify checkout and run the original gate offline	2026-12-06T17:36:45.6050282Z hosted911 UNIT: duration=359s
+gate	Verify checkout and run the original gate offline	2026-12-06T17:36:45.6063902Z hosted911 UNIT: 6629 passed, 20 skipped in 284.81s (0:04:44)
+gate	Verify checkout and run the original gate offline	2026-12-06T17:36:45.6064410Z hosted911 UNIT: 109 passed, 6 skipped in 48.56s
+gate	Verify checkout and run the original gate offline	2026-12-06T17:36:45.6064826Z hosted911 UNIT: 48 passed, 1 deselected in 20.11s
+gate	Verify checkout and run the original gate offline	2026-12-06T17:36:45.6065259Z hosted911 UNIT: exit=0
+gate	Verify checkout and run the original gate offline	2026-12-06T17:42:11.6794097Z hosted911 E2E: collected=218 collect_exit=0
+gate	Verify checkout and run the original gate offline	2026-12-06T17:42:11.6794510Z hosted911 E2E: duration=324s
+gate	Verify checkout and run the original gate offline	2026-12-06T17:42:11.6807291Z hosted911 E2E: 217 passed in 318.23s (0:05:18)
+gate	Verify checkout and run the original gate offline	2026-12-06T17:42:11.6807839Z hosted911 E2E: 1 passed, 48 deselected in 3.88s
+gate	Verify checkout and run the original gate offline	2026-12-06T17:42:11.6809105Z hosted911 E2E: exit=0
+gate	Verify checkout and run the original gate offline	2026-12-06T17:42:12.0508856Z hosted911 GATE_EXIT=0
