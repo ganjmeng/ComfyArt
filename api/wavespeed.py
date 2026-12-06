@@ -1532,6 +1532,13 @@ async def priced_inputs(model: str, inputs: dict) -> dict:
     except (WaveSpeedError, aiohttp.ClientError, asyncio.TimeoutError, AttributeError):
         props = {}
     out = _submitted_tier(props, inputs, priced)
+    from . import reference_video
+    plan = inputs.get(reference_video.CONTRACT)
+    if isinstance(plan, dict):
+        native = reference_video.priced_fields(plan)
+        for field in (*reference_video.REFS, "generate_audio"):
+            if field in native and field in props:
+                out[field] = native[field]
     if (n := ref_count(props, inputs)) and "images" in props:
         # #192: WaveSpeed prices image edits by the number of reference images (sunburst +$0.015 per extra image; the
         # free price API only counts them, verified with placeholder strings), so quote the count build_payload submits
@@ -2029,28 +2036,43 @@ async def _prepare(session: aiohttp.ClientSession, model: str, inputs: dict) -> 
 
 
 async def submit(inputs: dict) -> str:
-    if inputs.get("feature") == "move_object":
+    from . import reference_video
+
+    protected_video = reference_video.CONTRACT in inputs
+    if protected_video:
+        from .provider_admin import _confirm_user
+        user = _confirm_user.get() or None
+        model = str(inputs.get("model") or "")
+        try:
+            model = resolve_model(reference_video.FEATURE, model)
+            meta = (await catalog()).get(model)
+            reference_video.validate_provider_inputs(inputs, _schema(meta), model, user)
+        except (reference_video.ReferenceVideoRefused, WaveSpeedError) as exc:
+            raise WaveSpeedError(str(reference_video.ReferenceVideoRefused()), 400, kind="referenceVideoUnsupported") from exc
+        feature, model_choice = reference_video.FEATURE, None
+    elif inputs.get("feature") == "move_object":
         return await _submit_move(inputs)
-    if inputs.get("paste") is not None:
-        return await _submit_paste(inputs)
-    if isinstance(inputs.get("scenes"), list):
-        return await _submit_scenes(inputs)
-    if inputs.get("feature") == "mockup_surface":
-        return await _submit_surface(inputs)
-    inputs = await route_gif_live(dict(inputs))
-    routed = svg_image.route(inputs)
-    if isinstance(routed, dict) and routed.get("svg_error"):
-        err = routed["svg_error"]
-        raise WaveSpeedError(err["message"], 400, kind=err["kind"])
-    inputs = routed
-    feature = feature_of(str(inputs.get("feature") or ""))
-    if inputs.get("custom"):
-        model = custom_model(inputs.get("model"), await catalog())
-        model_choice = None
-    else:
-        model, model_choice = resolve_model_choice(feature, inputs)
+    if not protected_video:
+        if inputs.get("paste") is not None:
+            return await _submit_paste(inputs)
+        if isinstance(inputs.get("scenes"), list):
+            return await _submit_scenes(inputs)
+        if inputs.get("feature") == "mockup_surface":
+            return await _submit_surface(inputs)
+        inputs = await route_gif_live(dict(inputs))
+        routed = svg_image.route(inputs)
+        if isinstance(routed, dict) and routed.get("svg_error"):
+            err = routed["svg_error"]
+            raise WaveSpeedError(err["message"], 400, kind=err["kind"])
+        inputs = routed
+        feature = feature_of(str(inputs.get("feature") or ""))
+        if inputs.get("custom"):
+            model = custom_model(inputs.get("model"), await catalog())
+            model_choice = None
+        else:
+            model, model_choice = resolve_model_choice(feature, inputs)
+        meta = (await catalog()).get(model)
     _check_limits()
-    meta = (await catalog()).get(model)
     validate_user_ratio(_schema(meta), inputs, model)
     if meta and needs_voice_sample(model, feature, _schema(meta), inputs):
         raise WaveSpeedError(VOICE_SAMPLE_MISSING, 400)
@@ -2083,8 +2105,19 @@ async def submit(inputs: dict) -> str:
         inputs = dict(inputs)
         inputs["prompt"] = final
         inputs.pop("ref_hints", None)
+    if protected_video:
+        try:
+            video_claim = reference_video.claim(inputs[reference_video.CONTRACT], user)
+        except reference_video.ReferenceVideoRefused as exc:
+            raise WaveSpeedError(str(exc), 400, kind="referenceVideoUnsupported") from exc
     async with aiohttp.ClientSession(headers=_headers()) as session:
         payload = await build_payload(session, _schema(meta), await _prepare(session, model, inputs), model)
+        if protected_video:
+            try:
+                reference_video.validate_provider_payload(inputs[reference_video.CONTRACT], payload)
+                video_claim.mark_posting(inputs["_reference_video_holder"])
+            except reference_video.ReferenceVideoRefused as exc:
+                raise WaveSpeedError(str(exc), 400, kind="referenceVideoUnsupported") from exc
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:
@@ -2098,6 +2131,8 @@ async def submit(inputs: dict) -> str:
     task = ((body or {}).get("data") or {}).get("id")
     if not task:
         raise await _no_task_id(model, feature, inputs, "WaveSpeed did not return a task id")
+    if protected_video:
+        video_claim.task = str(task)
     quoted = await _quoted(model, inputs)
     # #712: persist the request id before the first poll, so a lost poll can be retried with the same id
     gen_ledger.record_submit(task, "wavespeed", model, feature, quoted)
@@ -3063,7 +3098,8 @@ async def wavespeed_run(request: web.Request) -> web.Response:
         return error("inputs must be an object", 400)
     from ._common import request_user
     from .provider_admin import bind_confirm_user, reset_confirm_user
-    user_token = bind_confirm_user(request_user(request))
+    user = request_user(request)
+    user_token = bind_confirm_user(user)
     try:
         task = await submit(inputs)
     except WaveSpeedError as e:

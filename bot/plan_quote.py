@@ -78,8 +78,8 @@ _PROMPT_ONE = {
 # A skill whose output row declares always_confirm shows the card under the line too.
 # Below the line the card must not claim the confirm limit was reached.
 _PROMPT_ALWAYS = {
-    "zh": "这次生成 {total} 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
-    "en": "This generation is {total} credits. Every paid generation in this skill needs your confirmation. Start now?",
+    "zh": "这次生成 {total}。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "en": "This generation is {total}. Every paid generation in this skill needs your confirmation. Start now?",
 }
 # Shown when a confirm card passed its declared lifetime before Start.
 EXPIRED_TEXT = {
@@ -228,6 +228,9 @@ def feature_of_step(tool: str, args: dict) -> str:
     if tool == "generate_image" and (args.get("refs") or args.get("base")):
         return "image_edit"
     if tool == "generate_video":
+        from ..api import reference_video
+        if reference_video.requested(args):
+            return reference_video.FEATURE
         if any(args.get(k) for k in _VIDEO_REF_KEYS):
             return "image_to_video"
         return "text_to_video"
@@ -581,6 +584,8 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
         if isinstance(maybe, dict):
             choice = maybe
         inputs = {**inputs, **{k: v for k, v in payload.items() if k in _PRICE_KEYS or k in ("images", "width", "height")}}
+        if isinstance(payload.get("_reference_video"), dict):
+            inputs["_reference_video"] = payload["_reference_video"]
         # #956 / #957: units follow the validated args (e.g. packaging/portrait lock count to 1).
         if "count" in payload or "n" in payload:
             units = units_of(tool, {**args, **{k: payload[k] for k in ("count", "n") if k in payload}})
@@ -633,6 +638,8 @@ def _forces_quote_card(prepared: list[dict], active_skill: Optional[str] = None)
             named = resolve(args.get("skill") or active_skill) or str(args.get("skill") or active_skill or "")
             if named == SKILL or applies(args):
                 return True
+        if tool == "generate_video" and args.get("_reference_video"):
+            return True
         if _skill_row_flag(args, "always_confirm", active_skill=active_skill):
             return True
     return False
@@ -763,6 +770,13 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         # #968: the row label is a single-line ellipsis (.ca-lib__name), so a long tag at the END gets
         # cut. Keep the list-price tag one short word and put it BEFORE the (often long) model copy.
         parts = [name]
+        video = step["arguments"].get("_reference_video")
+        if isinstance(video, dict):
+            parts.extend([video["ratio"], f"{video['duration']} s"])
+            if video["resolution"]:
+                parts.append(video["resolution"])
+            if video["generate_audio"] is False:
+                parts.append("静音" if lang == "zh" else "Silent")
         if source == SOURCE_ESTIMATE and reason == "list_price":
             parts.append(LIST_PRICE_NOTE[lang])
         if label:
@@ -814,10 +828,12 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         prompt = (_PROMPT_ONE if len(lines) == 1 else _PROMPT)[lang].format(
             n=len(lines), total=total_credits, threshold=ui_credits(threshold))
         # Under the line, an always_confirm skill does not claim the limit was reached.
-        if always and total < float(threshold) and lines and not any_estimate:
-            prompt = _PROMPT_ALWAYS[lang].format(total=total_credits)
+        if always and total < float(threshold):
+            prompt = _PROMPT_ALWAYS[lang].format(total=total_text)
     if any(ln.reason == "list_price" for ln in lines):
         question = "确定开始吗？" if lang == "zh" else "Start?"
+        if prompt.endswith("Start now?"):
+            question = "Start now?"
         gap = "" if lang == "zh" else " "  # en: "…lower. Start?", never "…lower.Start?"
         prompt = prompt.replace(question, f"{LIST_PRICE_EXPLAIN[lang]}{gap}{question}")
     if quoted_plan is not None:

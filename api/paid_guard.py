@@ -528,7 +528,9 @@ def after_call(chat_id: str, name: str, args: dict, payload: Any,
     elif name == "wait_generation":
         _release_void(guard, payload)
     elif name in PAID_TOOLS:
-        if charged(payload):
+        unknown_video = (name == "generate_video" and isinstance(payload, dict)
+                         and payload.get("status") == "unknown" and payload.get("possibly_billed") is True)
+        if charged(payload) or unknown_video:
             units = gen_units(name, args)
             guard.used[guard.plan_item] = guard.used.get(guard.plan_item, 0) + units
             ids = generation_ids(payload) if name == "generate_image" else []
