@@ -917,6 +917,7 @@ def resolution_from_inputs(inputs: dict, enum, default=None) -> str | None:
 
 MEDIA_FIELDS = ("video", "audio", "last_image")
 MEDIA_LISTS = ("reference_images", "reference_videos", "reference_audios")
+_OTHER_IMAGE_SOURCES = (*MEDIA_FIELDS, *MEDIA_LISTS, "image2", "base", "mask", "mask_image", "input_image")
 
 
 async def _media_fields(session: aiohttp.ClientSession, props: dict, inputs: dict, payload: dict) -> None:
@@ -2095,6 +2096,34 @@ async def _approved_image_input(session, prepared: dict, approval) -> str:
     return url
 
 
+async def _check_single_image_inputs(inputs: dict, approval) -> None:
+    placement = approval.placement
+    source_only = placement is not None and placement.sole_reference
+    if not approval.reference_free and not source_only:
+        return
+    params = inputs.get("params") or {}
+    if (inputs.get("custom") or inputs.get("prep")
+            or any(inputs.get(key) for key in _OTHER_IMAGE_SOURCES)
+            or not isinstance(params, dict) or set(params) - {"quality", "complexity"}):
+        raise _approved_source_changed()
+    image, images = inputs.get("image"), inputs.get("images") or []
+    if not isinstance(images, list):
+        raise _approved_source_changed()
+    refs = ([image] if image else []) + images
+    if approval.reference_free:
+        if refs or inputs.get("feature") != "text_to_image":
+            raise _approved_source_changed()
+        return
+    try:
+        source_matches = (len(refs) == 1 and isinstance(refs[0], str)
+                          and _local_path(refs[0]) == _local_path(placement.src))
+    except (ValueError, OSError):
+        source_matches = False
+    if (not source_matches or inputs.get("feature") != "image_edit"
+            or not await image_source_matches_digest(placement)):
+        raise _approved_source_changed()
+
+
 async def submit(inputs: dict, *, image_approval=None) -> str:
     approved = inputs.get("approved_model")
     if approved and (inputs.get("feature") not in ("text_to_image", "image_edit")
@@ -2145,6 +2174,7 @@ async def submit(inputs: dict, *, image_approval=None) -> str:
         if _controls(inputs):
             # Auxiliary control generation has its own pricing and cannot be authorized by this image row.
             raise _approved_image_model_error()
+        await _check_single_image_inputs(inputs, image_approval)
         price, source, reason = await quote_detail(model, inputs, fresh=True)
         if not image_approval.active():
             raise _approved_image_cancelled()
@@ -2194,6 +2224,12 @@ async def submit(inputs: dict, *, image_approval=None) -> str:
         if source_url is not None and payload.get("image") != source_url:
             images = payload.get("images")
             if not isinstance(images, list) or source_url not in images:
+                raise _approved_source_changed()
+        if image_approval is not None and (image_approval.reference_free or (
+                image_approval.placement and image_approval.placement.sole_reference)):
+            supplied = ([payload["image"]] if payload.get("image") else []) + list(payload.get("images") or [])
+            expected = [source_url] if source_url is not None else []
+            if supplied != expected or any(payload.get(key) for key in _OTHER_IMAGE_SOURCES):
                 raise _approved_source_changed()
         if approved and not payload:
             raise _approved_image_model_error()

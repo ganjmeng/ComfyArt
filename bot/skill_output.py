@@ -433,6 +433,7 @@ OUTPUTS: dict[str, dict] = {
         "always_confirm": True,
         "confirm_ttl_s": 600,
         "refs": "product anchor or uploaded product photo shape id (ref_modes content)",
+        "single_image_source_stage": 1,
         "names": ("product-website", "产品网站设计师", "Product Website Designer"),
     },
     # #979: five templates, five plans (collection entry).
@@ -1526,6 +1527,12 @@ def generated_choice_stage(skill: str, preset: str = "") -> int | None:
     return row.get("generated_choice_stage") if row else None
 
 
+def single_image_source_stage(skill: str, preset: str = "") -> int | None:
+    """Producer stage for a plan that depends on one verified content image."""
+    row = _agent_plan_row(resolve(skill) or "", {"preset": preset})
+    return row.get("single_image_source_stage") if row else None
+
+
 _INTERNAL_MARK = re.compile(
     r"(?i)(?:\b(?:STRUCTURE|GUIDELINE|LAYOUT|APPLICATION)\s+LOCK(?:\s*[ABC])?\s*:?|\bOutput lock:)"
 )
@@ -1869,6 +1876,15 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
     finished visual review (#982 design 6874380577)."""
     hint = _run_hint_declared(name, user_text, ref_image, preset_id)
     sid = resolve(name)
+    source_stage = single_image_source_stage(sid or "", preset_id)
+    if source_stage is not None:
+        hint += (f" This plan uses one verified image source. If no image was attached to this Send, "
+                 f"quote one standalone generate_image at stage={source_stage}, count=1, without references. "
+                 "After Start and wait_generation, use only the verified placed shape ID as the content source. "
+                 "When this Send includes one source image, use that attachment ID and skip generating a source. "
+                 "If it includes multiple image attachments, ask the user to resend with the single primary image. "
+                 f"Quote the next stage separately at stage={source_stage + 1} and set refs to the one source "
+                 "ID and ref_modes to [content] for every image.")
     note = str((OUTPUTS.get(sid) or {}).get("provisional") or "") if sid else ""
     if hint and note:
         hint += f" PROVISIONAL: {note}; visual review pending, do not treat it as final."

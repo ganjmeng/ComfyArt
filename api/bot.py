@@ -1,3 +1,4 @@
+import asyncio
 import time
 
 from aiohttp import web
@@ -214,8 +215,17 @@ async def bot_send(request: web.Request) -> web.Response:
     skill_name = str(body.get("skill") or "").strip()
     lang = str(body.get("lang") or "")
     notice_lang = lang if lang in ("zh", "en") else "zh"
+    preset_id = send_core.parse_preset_id(body.get("preset"))
     try:
         attachments, lines = await send_core.prepare_attachments(refs, kits, docs, page_images=can_see)
+        input_image_source = None
+        if refs and chat["provider"] == "local-llm":
+            from ..bot.agent_loop import current_skill_from_chat
+            from ..bot.skill_output import single_image_source_stage
+            stage = single_image_source_stage(skill_name or current_skill_from_chat(chat["id"]), preset_id)
+            if stage is not None:
+                input_image_source = await asyncio.to_thread(send_core.freeze_input_image_source,
+                                                             chat, refs, stage, notice_lang)
     except send_core.PlannerPixelOverflow:
         from ..bot.llm_usd_gate import user_notice
         return error(user_notice("image_too_large", notice_lang), 400)
@@ -244,7 +254,7 @@ async def bot_send(request: web.Request) -> web.Response:
         lines=[*lines, *([context] if context else [])], review=review_on,
         ref_image=first_image_bytes(attachments) if skill_name else None,
         preset_prompt=send_core.parse_preset(body.get("preset")),
-        preset_id=send_core.parse_preset_id(body.get("preset")))
+        preset_id=preset_id)
     # #388: turn run_mode (interactive|unattended) — distinct from chat auto|ask
     turn_run_mode = str(body.get("run_mode") or "interactive")
     if turn_run_mode not in ("interactive", "unattended"):
@@ -253,7 +263,7 @@ async def bot_send(request: web.Request) -> web.Response:
         chat, text=text, provider_text=provider_text,
         attachments=attachments, display_blocks=display_blocks,
         lang=lang if lang in ("zh", "en") else "",
-        run_mode=turn_run_mode)
+        run_mode=turn_run_mode, input_image_source=input_image_source)
     if assistant_msg is None:
         return web.json_response({"queued": True, "user_message": user_msg})
     return web.json_response({"user_message": user_msg, "assistant_message": assistant_msg})

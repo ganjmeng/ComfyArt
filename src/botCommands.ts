@@ -168,8 +168,10 @@ function sizeLockCandidates(args: Args): string[] {
 async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string, commandId?: string) {
   const approvedModel = !video && typeof args.approved_model === 'string' ? args.approved_model : undefined
   const placement = approvedModel && commandId ? args._approved_placement : undefined
-  if (placement && (!currentImagePlacement(editor, placement) || !Array.isArray(args.refs)
-      || args.refs.filter((ref: unknown) => ref === placement.shape_id).length !== 1)) {
+  const validPlacement = placement && Array.isArray(args.refs) && (placement.shape_id
+    ? currentImagePlacement(editor, placement) && args.refs.filter((ref: unknown) => ref === placement.shape_id).length === 1
+    : args.refs.length === 1 && args.refs[0] === placement.src)
+  if (placement && !validPlacement) {
     return { ...APPROVED_SOURCE_CHANGED }
   }
   const models = agentModels(video)

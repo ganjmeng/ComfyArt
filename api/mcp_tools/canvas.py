@@ -36,11 +36,19 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        admission = APPROVED_IMAGE_ADMISSION.get() if action == "generate_image" else None
+        source = admission.placement if admission else None
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
-            from ..bot_turns import resolve_loose_refs
-            args = resolve_loose_refs(args, BOT_CHAT_ID.get() or "")
+            if source and source.sole_reference:
+                if args.get("refs") != [source.ref_id or source.shape_id] or args.get("ref_modes") != ["content"]:
+                    return approved_image_refusal("approved_source_changed")
+                if not source.shape_id:
+                    args["refs"] = [source.src]
+            else:
+                from ..bot_turns import resolve_loose_refs
+                args = resolve_loose_refs(args, BOT_CHAT_ID.get() or "")
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
         if action == "generate_image":
@@ -970,8 +978,8 @@ SPECS: dict[str, dict] = {
                                    "playful/panels/shelf). The output contract is per template; omit only when the "
                                    "user did not pick one (the skill's default template is used)."},
          "stage": {"type": "integer",
-                   "description": "1-based delivery stage of the selected template's output contract; "
-                                  "the Output lock names each stage's count and size. Default 1."},
+                   "description": "1-based delivery stage. Follow the selected template's Output lock. Default 1. "
+                                  "Declare the producer stage explicitly when the plan requires a verified source."},
          "multi_angle_stage": {"type": "string", "enum": ["preview", "final"],
                                "description": "multi-angle only: preview lineart, then final after composition answer"},
          "composition_id": {"type": "string", "description": "multi-angle final: one answered panel number 1..9"},

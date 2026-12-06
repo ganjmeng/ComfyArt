@@ -1,5 +1,10 @@
 import asyncio
+import hashlib
+from pathlib import Path
 from typing import Optional
+from urllib.parse import parse_qs, urlsplit
+
+import folder_paths
 
 from . import chat_store
 from .bot_docs import DOC_ERRORS, document_line, read_document
@@ -27,7 +32,8 @@ def parse_refs(raw) -> list[dict]:
             raise ValueError(f"refs[{i}] needs src")
         refs.append({"id": str(item.get("id") or ""), "src": item["src"], "name": str(item.get("name") or ""),
                      "kind": item.get("kind") if item.get("kind") in ("video", "audio") else "image",
-                     "transcript": str(item.get("transcript") or "")})
+                     "transcript": str(item.get("transcript") or ""),
+                     **({"asset_id": item["asset_id"]} if isinstance(item.get("asset_id"), str) else {})})
     return refs
 
 
@@ -60,6 +66,48 @@ def parse_kits(raw) -> list[dict]:
 
 def visual_refs(refs: list[dict]) -> list[dict]:
     return [r for r in refs if r["kind"] != "audio"]
+
+
+def freeze_input_image_source(chat: dict, refs: list[dict], producer_stage: int, lang: str) -> dict | None:
+    """Capture the original input referenced by this authenticated Send."""
+    from ..bot.generated_choice import restore_input_source
+    from ._common import view_path
+
+    images = [ref for ref in refs if ref["kind"] == "image"]
+    if not images:
+        return None
+    scope = dict(user=chat["user"], project=chat["project"], chat=chat["id"], producer_stage=producer_stage)
+    message = ("请在本条消息中仅附加一张可用的主参考图。" if lang == "zh"
+               else "Attach exactly one available source image to this message.")
+    if len(images) != 1:
+        return {**scope, "ambiguous": True}
+    ref = images[0]
+    src = ref["src"]
+    parts = urlsplit(src)
+    query = parse_qs(parts.query, keep_blank_values=True)
+    source_type = query.get("type", ["output"])
+    loose = ref["id"].startswith("loose:")
+    if (parts.scheme or parts.netloc or parts.fragment or parts.path not in ("/api/view", "/view")
+            or set(query) - {"filename", "type", "subfolder"} or any(len(v) != 1 for v in query.values())
+            or source_type[0] not in ("input", "output", "temp") or (loose and source_type[0] != "input")):
+        raise ValueError(message)
+    try:
+        path = Path(view_path(src)).resolve(strict=True)
+        root = Path(folder_paths.get_directory_by_type(source_type[0])).resolve(strict=True)
+        if not path.is_relative_to(root):
+            raise ValueError(message)
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+    except (ValueError, OSError, TypeError):
+        raise ValueError(message) from None
+    source = restore_input_source(dict(ref_id=ref["id"], shape_id="" if loose else ref["id"],
+                                       asset_id="" if loose else ref.get("asset_id", ""), src=src,
+                                       digest=digest.hexdigest(), **scope))
+    if source is None:
+        raise ValueError(message)
+    return source
 
 
 async def prepare_attachments(refs: list[dict], kits: list[dict], docs: list[dict] = (),
@@ -162,7 +210,8 @@ def compose_provider_text(text: str, *, skill_name: str = "", memory: str = "",
 
 def queue_or_begin(chat: dict, *, text: str, provider_text: str,
                    attachments: list[dict], display_blocks: list[dict],
-                   lang: str = "", run_mode: str = "interactive") -> tuple[dict, Optional[dict]]:
+                   lang: str = "", run_mode: str = "interactive",
+                   input_image_source: dict | None = None) -> tuple[dict, Optional[dict]]:
     if chat["id"] in ACTIVE_TURNS:
         user_msg = chat_store.create_message(chat_id=chat["id"], role="user", blocks=display_blocks, status="queued")
         QUEUED.setdefault(chat["id"], []).append({
@@ -170,6 +219,7 @@ def queue_or_begin(chat: dict, *, text: str, provider_text: str,
             "text": text,
             "provider_text": provider_text,
             "attachments": attachments,
+            "input_image_source": input_image_source,
             "lang": lang,
             "run_mode": run_mode,
         })
@@ -178,5 +228,5 @@ def queue_or_begin(chat: dict, *, text: str, provider_text: str,
     user_msg = chat_store.create_message(chat_id=chat["id"], role="user", blocks=display_blocks)
     assistant_msg = begin_turn(chat, text=text, provider_text=provider_text,
                                attachments=attachments, user_msg=user_msg, lang=lang,
-                               run_mode=run_mode)
+                               run_mode=run_mode, input_image_source=input_image_source)
     return user_msg, assistant_msg

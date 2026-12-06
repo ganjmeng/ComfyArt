@@ -510,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "0e01ae268e7c0e6ef7d0b16be3e027c7cbcac256bae3db77998c2e93250b6563",  # #1099 shared agent plan and generated choice
+    "bot/skill_output.py": "abe974c70fdae57745a40b06e58297628243b7bff28b3171c86ff3d89b7379aa",  # Shared agent-plan source contract.
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "0eaad137ba14229d36b111e805c583a692408cda787d9655257bbd3582dca9d0",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
 }

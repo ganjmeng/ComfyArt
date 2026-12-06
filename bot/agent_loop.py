@@ -298,6 +298,7 @@ class RunContext:
     confirmed_image_rows: list[dict] | None = None
     confirmed_plan_scope: dict | None = None
     generated_choice: dict | None = None
+    input_image_source: dict | None = None
     # Confirmed-quote id -> generate_image units already dispatched. A new quote id
     # starts at 0. A failed submit still counts; skip and refuse never reach this.
     # #1144: every skill, not only a COUNT_TABLE skill. #1136 (unmerged) reads the
@@ -333,6 +334,7 @@ class RunContext:
                 "confirmed_image_rows": self.confirmed_image_rows,
                 "confirmed_plan_scope": self.confirmed_plan_scope,
                 "generated_choice": self.generated_choice,
+                "input_image_source": self.input_image_source,
                 "hard_quantity_limit": self.hard_quantity_limit}
 
     def load_persisted_counters(self, state: Optional[dict]) -> None:
@@ -383,8 +385,9 @@ class RunContext:
             self.confirmed_image_rows = [dict(row) for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
         scope = st.get("confirmed_plan_scope")
         self.confirmed_plan_scope = scope if isinstance(scope, dict) else None
-        from .generated_choice import restore
+        from .generated_choice import restore, restore_input_source
         self.generated_choice = restore(st.get("generated_choice"))
+        self.input_image_source = restore_input_source(st.get("input_image_source"))
         quantity = st.get("hard_quantity_limit")
         if type(quantity) is int and quantity >= 0:
             self.hard_quantity_limit = quantity
@@ -933,6 +936,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                          owner_id=turn.owner_id, workspace_id=turn.workspace_id,
                          project_id=turn.project_id or "local", window=window)
         ctx.goal = turn.goal_text  # set by the chat turn (api/bot_turns); empty = no #383 check
+        from .generated_choice import restore_input_source
+        ctx.input_image_source = restore_input_source(turn.input_image_source)
         ctx.hard_quantity_limit = hard_quantity_limit(turn.goal_text)
         if store:
             store.create_run(run_id=run_id, chat_id=turn.chat_id, message_id="", mode=ctx.mode,

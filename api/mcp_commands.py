@@ -25,6 +25,8 @@ class ImagePlacement:
     src: str
     digest: str
     client: str = ""
+    sole_reference: bool = False
+    ref_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,7 @@ class ImageAdmission:
     max_usd: float
     active: Callable[[], bool]
     placement: ImagePlacement | None = None
+    reference_free: bool = False
 
 
 @dataclass(frozen=True)
@@ -62,6 +65,7 @@ class ImageSubmission:
     receipts: ImageReceipts | None = None
     user: str | None = None
     placement: ImagePlacement | None = None
+    reference_free: bool = False
 
     def active(self) -> bool:
         page_current = (_open_pages().get(self.client) == self.project if self.user is None
@@ -143,7 +147,8 @@ def _image_receipt_user(chat: str, project: str) -> str | None:
 
 
 def issue_image_admission(chat_id: str, project_id: str, model: str, max_usd: float, *,
-                          active: Callable[[], bool], placement: ImagePlacement | None = None) -> str:
+                          active: Callable[[], bool], placement: ImagePlacement | None = None,
+                          reference_free: bool = False) -> str:
     """Issue a single-use Local relay ticket after the run has reserved the approved row."""
     from .bot_turns import ACTIVE_TURNS
 
@@ -159,7 +164,8 @@ def issue_image_admission(chat_id: str, project_id: str, model: str, max_usd: fl
         return ACTIVE_TURNS.get(chat_id) is turn and not turn.handle.stop_requested and active()
 
     ticket = uuid.uuid4().hex
-    turn.approved_image_admissions[ticket] = (project_id, ImageAdmission(model, max_usd, same_turn, placement))
+    turn.approved_image_admissions[ticket] = (project_id, ImageAdmission(model, max_usd, same_turn,
+                                                                          placement, reference_free))
     return ticket
 
 
@@ -254,6 +260,8 @@ async def verify_image_placement(chat_id: str, project_id: str, placement: Image
         return False
     if not await image_source_matches_digest(placement):
         return False
+    if placement.sole_reference and placement.ref_id.startswith("loose:") and not placement.shape_id:
+        return same_turn()
     try:
         result = await submit_command("verify_approved_image_source", {
             "shape_id": placement.shape_id, "asset_id": placement.asset_id, "src": placement.src,
@@ -469,7 +477,7 @@ async def submit_command(action: str, payload: dict, project: str,
     if admission is not None:
         approval = ImageSubmission(client, project, admission.model, admission.max_usd, future,
                                    lambda: not admission.active(), chat=receipt_chat, receipts=receipts, user=user,
-                                   placement=admission.placement)
+                                   placement=admission.placement, reference_free=admission.reference_free)
         _image_submissions[command_id] = approval
     _pending[command_id] = future
     if approval is not None or holders is not None or active is not None:
