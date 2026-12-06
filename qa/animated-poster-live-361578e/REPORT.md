@@ -1,6 +1,6 @@
 # #45 桐灯海报的真实静帧验收
 
-精确候选 `361578e3` 运行实际 DeepSeek 和 WaveSpeed。用已冻结的简报及构图、动效、3:4、6 秒静音实答，应用显示一张含两行的 US$1.386 报价并实际确认一次。WaveSpeed 完成静帧任务，实扣 US$0.09。供应商原图 1664×2224，应用原生交付尺寸为 1536×2048。两次浏览器尝试共消耗 DeepSeek US$0.01398150，本页已观察的总额 US$0.10398150。 [费用与提交回执](still-and-source-proof.json) · [实际整包报价](live-one-quote.png)
+精确候选 `361578e3` 运行实际 DeepSeek 和 WaveSpeed。用已冻结的简报及构图、动效、3:4、6 秒静音实答，应用显示一张含两行的 US$1.386 报价并实际确认一次。WaveSpeed 完成静帧任务，实扣 US$0.09。供应商原图 1664×2224，应用原生交付尺寸为 1536×2048。两次浏览器尝试按实际模型用量计 DeepSeek US$0.009789（US$0.0041925 + US$0.0055965），与静帧合计 US$0.099789。 [费用与提交回执](still-and-source-proof.json) · [实际整包报价](live-one-quote.png)
 
 ![左为 Lovart 历史真实静帧，右为 ComfyArt 实际落画布的静帧](left-lovart-right-comfyart.png)
 

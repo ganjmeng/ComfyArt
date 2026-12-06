@@ -58,7 +58,7 @@
   "llm_cost_usd": 0.009788999999999999,
   "retained_prior_planner_usd": 0.0041925,
   "media_wallet_delta_usd": 0.09,
-  "attempt_total_observed_usd": 0.1039815,
+  "attempt_total_observed_usd": 0.099789,
   "app_placed_original": {
     "shape_id": "shape:biiopcsy37bd7CBxIz6s4",
     "asset_id": "asset:tluQQC_MMs-e4Qh0SUGjl",
@@ -96,5 +96,6 @@
     "submitted": false,
     "source_uploads": 0,
     "reason": "Replay guard incorrectly expected the raw supplier file bytes after native 1536×2048 output sizing."
-  }
+  },
+  "new_planner_usd_in_media_attempt": 0.0055965
 }
