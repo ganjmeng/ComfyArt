@@ -1,0 +1,195 @@
+[
+  {
+    "case": "muted",
+    "result": {
+      "ok": true,
+      "result": {
+        "ids": [
+          "shape:LU279DES8RNM02cpH-zh2"
+        ],
+        "model": "alibaba/wan-3.0/reference-to-video",
+        "duration": 7,
+        "task_id": "fixture-video",
+        "duration_note": {
+          "zh": "该模型不支持 5 秒，将按 7 秒生成。",
+          "en": "This model doesn't take 5s, so it will be 7s."
+        },
+        "note": "call wait_generation with these ids; the video is 7s, not the 5s asked: tell the user (duration_note, in their language)"
+      }
+    },
+    "browser_requests": [
+      {
+        "feature": "reference_to_video",
+        "model": "alibaba/wan-3.0/reference-to-video",
+        "prompt": "Animate the approved reference clip",
+        "ratio": "16:9",
+        "duration": 7,
+        "resolution": "720p",
+        "reference_images": [],
+        "reference_videos": [
+          "sealed-clip [input]"
+        ],
+        "reference_audios": [],
+        "params": {
+          "generate_audio": false
+        },
+        "_reference_video": {
+          "model": "alibaba/wan-3.0/reference-to-video",
+          "ratio": "16:9",
+          "duration": 7,
+          "resolution": "720p",
+          "generate_audio": false,
+          "references": {
+            "reference_videos": [
+              "shape:native-video-ref"
+            ],
+            "reference_images": [],
+            "reference_audios": []
+          },
+          "sources": {
+            "reference_videos": [
+              null
+            ],
+            "reference_images": [],
+            "reference_audios": []
+          },
+          "seal": "offline-reference-fixture"
+        },
+        "_reference_video_holder": "shape:LU279DES8RNM02cpH-zh2"
+      }
+    ]
+  },
+  {
+    "case": "audio-omitted",
+    "result": {
+      "ok": true,
+      "result": {
+        "ids": [
+          "shape:LAwlGg7wo0zduq36l5BBN"
+        ],
+        "model": "alibaba/wan-3.0/reference-to-video",
+        "duration": 7,
+        "task_id": "fixture-video",
+        "duration_note": {
+          "zh": "该模型不支持 5 秒，将按 7 秒生成。",
+          "en": "This model doesn't take 5s, so it will be 7s."
+        },
+        "note": "call wait_generation with these ids; the video is 7s, not the 5s asked: tell the user (duration_note, in their language)"
+      }
+    },
+    "browser_requests": [
+      {
+        "feature": "reference_to_video",
+        "model": "alibaba/wan-3.0/reference-to-video",
+        "prompt": "Animate the approved reference clip",
+        "ratio": "16:9",
+        "duration": 7,
+        "resolution": "720p",
+        "reference_images": [],
+        "reference_videos": [
+          "sealed-clip [input]"
+        ],
+        "reference_audios": [],
+        "_reference_video": {
+          "model": "alibaba/wan-3.0/reference-to-video",
+          "ratio": "16:9",
+          "duration": 7,
+          "resolution": "720p",
+          "generate_audio": null,
+          "references": {
+            "reference_videos": [
+              "shape:native-video-ref"
+            ],
+            "reference_images": [],
+            "reference_audios": []
+          },
+          "sources": {
+            "reference_videos": [
+              null
+            ],
+            "reference_images": [],
+            "reference_audios": []
+          },
+          "seal": "offline-reference-fixture"
+        },
+        "_reference_video_holder": "shape:LAwlGg7wo0zduq36l5BBN"
+      }
+    ]
+  },
+  {
+    "case": "bound-loose",
+    "result": {
+      "ok": true,
+      "result": {
+        "ids": [
+          "shape:cTxmU9_tljQCOUSLf9v9h"
+        ],
+        "model": "alibaba/wan-3.0/reference-to-video",
+        "duration": 7,
+        "task_id": "fixture-video",
+        "duration_note": {
+          "zh": "该模型不支持 5 秒，将按 7 秒生成。",
+          "en": "This model doesn't take 5s, so it will be 7s."
+        },
+        "note": "call wait_generation with these ids; the video is 7s, not the 5s asked: tell the user (duration_note, in their language)"
+      }
+    },
+    "browser_requests": [
+      {
+        "feature": "reference_to_video",
+        "model": "alibaba/wan-3.0/reference-to-video",
+        "prompt": "Animate the approved reference clip",
+        "ratio": "16:9",
+        "duration": 7,
+        "resolution": "720p",
+        "reference_images": [],
+        "reference_videos": [
+          "sealed-clip [input]"
+        ],
+        "reference_audios": [],
+        "params": {
+          "generate_audio": false
+        },
+        "_reference_video": {
+          "model": "alibaba/wan-3.0/reference-to-video",
+          "ratio": "16:9",
+          "duration": 7,
+          "resolution": "720p",
+          "generate_audio": false,
+          "references": {
+            "reference_videos": [
+              "loose:1"
+            ],
+            "reference_images": [],
+            "reference_audios": []
+          },
+          "sources": {
+            "reference_videos": [
+              "/api/view?filename=sealed-clip&type=input"
+            ],
+            "reference_images": [],
+            "reference_audios": []
+          },
+          "seal": "offline-reference-fixture"
+        },
+        "_reference_video_holder": "shape:cTxmU9_tljQCOUSLf9v9h"
+      }
+    ]
+  },
+  {
+    "case": "wrong-kind",
+    "result": {
+      "ok": false,
+      "error": "这次生成没有完成，请稍后再试。"
+    },
+    "browser_requests": []
+  },
+  {
+    "case": "loose-unbound",
+    "result": {
+      "ok": false,
+      "error": "这次生成没有完成，请稍后再试。"
+    },
+    "browser_requests": []
+  }
+]

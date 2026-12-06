@@ -1,0 +1,3 @@
+34 JSON, log and XML files passed provider credential-format scan.
+Approval proof seals removed recursively from the publish copies. Presence is marked with seal_present.
+Only loopback network was used.

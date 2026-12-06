@@ -7,7 +7,7 @@
 | #1091 前后对比 | [cc678f3](cc678f3-1091.json) | [四条 Chromium 回放](../../offline1092-cc678-before-after/REPORT.md) · [原版门禁对照](../../hosted1092-cc678-recheck/REPORT.md) · [前一轮](e5f0302-1091.json) |
 | #1093 极简几何 Logo | [aeb91a6](aeb91a6-1093.json) | [同源、缺源和明确比例回放](../../offline1094-aeb91-logo/REPORT.md) · [原版门禁对照](../../hosted1094-aeb91/REPORT.md) |
 | #1095 晨屿咖啡横幅 | [3a03eb7](3a03eb7-1095.json) | [冻结停手与两阶段回放](../../offline1096-3a03-banner/REPORT.md) · [HTTP 续跑 A/B](../../offline1096-3a03-banner/resume/REPORT.md) · [原版门禁对照](../../hosted1096-3a03/REPORT.md) |
-| #1097 实拍视频转 2D | [a233ce6](a233ce6-1097.json) | [同源预验及已确认的提交缺口](../../preflight1098-a233-video/REPORT.md) |
+| #1097 实拍视频转 2D | [a5696f0](a5696f0-1097.json) | [11 条同源浏览器回放](../../native1098-a569-video/REPORT.md) · [前一轮](a233ce6-1097.json) |
 | #1138 动态海报 | [fe87574](fe87574-1138.json) | [4 秒、6 秒与关联估价](../../hosted1138-fe87574-comparison/REPORT.md) |
 
 [历史用例索引](../cases.json)

@@ -1,0 +1,5 @@
+# Build and adjacent verification
+
+Exact `a5696f0f0870a2a6b4aed5c1586041a386c4e0ea` passed 276 focused tests, with one skip. An independent review used 16 additional missing-source paths through direct generation and explicit quote, with mute omitted and false and with all four skill contexts. All reported zero catalog reads, price calls, confirmation cards, relays, completed steps and paid units. The 5 Chromium transport cases and the two bilingual entry checks used the same `bd7f04ec71091a69c724d06eb642885e5afe6fce` distribution as final exact.
+
+TypeScript and Vite completed twice. All 148 output files matched byte for byte. On comparison to `main` `9db927553255a86a232e4efd698da977db7cac9e`, the built assets have 23 changed paths and `api/auto_models.json` is byte-identical. The original offline GitHub Actions gate pins the exact candidate and a separate source with the three baseline PR fixes and the same distribution. [Hosted run](https://github.com/ganjmeng/ComfyArt/actions/runs/47617009547) · [Matrix pins](hosted-pins.json) · [Exact local results](exact-adjacent.xml) · [Bilingual results](same-dist-bilingual.xml)
