@@ -1,0 +1,9 @@
+# YouTube Channel Banner same-input Chromium replay
+
+Run from the exact source checkout with its tracked `dist`. Set `YTBANNER_PINS` to the full `head`, `tree`, and `dist`, `YTBANNER_OUT` to a fresh folder and `YTBANNER_ARCHIVE_DIR` to the local directory holding the two archived original PNGs. The fixture validates their SHA-256. Provide `YTBANNER_LOOPBACK_PRELOAD` for localhost-only networking. Set `YTBANNER_PYTEST` and `YTBANNER_TEST_PYTHONPATH` when pytest and Playwright have different installed prefixes. Run `bash /path/to/fixture/run.sh original-png` or `implicit-board`. The launcher removes its temporary test link.
+
+Both variants serve the original archival PNG bytes in the local supplier responses. `original-png` includes `banner_stage: "board"` in the first quote proposal and subsequent generation. `implicit-board` omits that field entirely from both; the server infers the board from the accepted first answer. Both variants verify the production board prompt reaching the provider, and explicitly cite the same placed board as `content` in the second quote and generation.
+
+Chromium answers the two real question cards and approves the two real quote cards. The scripted model does not provide thumbnail URLs. The application binds all three previews to its accepted board and each must decode at 2048×1152. Real server-side `compose_banner_text` places the final 2560×1440 PNG; the test independently locates the changed pixels on the downloaded final against the upscaled RGB base. [Lovart frozen files and notes](https://github.com/ganjmeng/ComfyArt/tree/c16b4c56898fff161ef2c2657dd96c46656fdac5/911/lovart-ai/youtube-channel-banner)
+
+The fixture records the DOM image sources, decoded pixels and media response statuses, and stops before choosing a direction if the thumbnails cannot decode.

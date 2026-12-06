@@ -1,0 +1,920 @@
+{
+  "candidate": {
+    "head": "f95a4c4fd4bf75ae34876e9dd658960480eb293c",
+    "tree": "439640abded98e220b192940347a46d0761911e1",
+    "dist": "b02f447fb6f603830b250d8f7a8b602c765ec45d"
+  },
+  "brief": "帮我做一张 YouTube 频道横幅。频道名 Loomi Studio，内容是 AI 绘画教程和创意工作流，每周二、周五更新。风格明亮活泼。",
+  "mode": "original-png",
+  "implicit_board": false,
+  "archive_pngs": {
+    "board": {
+      "archive_sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+      "supplied_sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+      "supplied_bytes": 2446569,
+      "rgb_sha256": "fbf081421a4b1b6fc744082d5db390b99a9b0322136aabc2617705bddf2e23c0"
+    },
+    "base": {
+      "archive_sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+      "supplied_sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+      "supplied_bytes": 2991436,
+      "rgb_sha256": "ed616324c06a323bdf25593e2766a6e131c0951a86e1603e4fd0d0bd948a4d04"
+    }
+  },
+  "asks": [
+    {
+      "initial": [
+        {
+          "block_count": 3,
+          "prompts": [
+            "这次横幅想怎么交付？（影响后续步骤与文字精度）",
+            "横幅上实际要出现哪些文字？",
+            "有需要放进去的品牌资产吗？（Logo／头像／真人）"
+          ],
+          "labels": [
+            [
+              "先出三方向选择板，再做终稿",
+              "直接出一张终稿，文字用精确排版渲染",
+              "直接出一张终稿，文字由图像模型生成"
+            ],
+            [
+              "Loomi Studio ＋ AI 绘画教程·创意工作流 ＋ 每周二/五更新",
+              "Loomi Studio ＋ AI 绘画教程·创意工作流",
+              "只有 Loomi Studio"
+            ],
+            [
+              "没有，纯图形＋文字构成识别",
+              "有 Logo／头像，我上传给你",
+              "需要预留真人出镜位置"
+            ]
+          ],
+          "placeholders": [
+            "其它想法（比如一次出多个方向终稿）...",
+            "自己指定文案（含大小写、符号、换行）...",
+            "其它（比如指定参考图／配色）..."
+          ],
+          "descs": [
+            [
+              "推荐：一张板上放 3 个结构不同的方向，你选定后我做 2560×1440 终稿",
+              "跳过选择板，文字层按像素安全区精确合成，较慢但不易出错字",
+              "最快，但英文/中文字形有出错风险，可能需要返修"
+            ],
+            [],
+            [
+              "我用频道主题自绘图形化视觉元素",
+              "请发图，我会锁定外观不做改动",
+              "目前无照片时按占位处理，不凭空捏造面容身份"
+            ]
+          ],
+          "thumbs": [
+            [],
+            [],
+            []
+          ],
+          "selected": [
+            0,
+            0,
+            0
+          ],
+          "head": "问题\n1 of 3",
+          "submit": "下一步 ↵",
+          "scroll_card": "true",
+          "chevrons_disabled": true
+        }
+      ],
+      "http": {
+        "status": 202,
+        "request": {
+          "selected": [],
+          "other_text": "",
+          "answers": {
+            "yt_delivery": {
+              "selected": [
+                "A"
+              ]
+            },
+            "yt_banner_text": {
+              "selected": [
+                "A"
+              ]
+            },
+            "yt_brand_assets": {
+              "selected": [
+                "A"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "initial": [
+        {
+          "block_count": 1,
+          "prompts": [
+            "选哪个方向做 2560×1440 终稿？"
+          ],
+          "labels": [
+            [
+              "方向 A：品牌主导·大留白",
+              "方向 B：全画幅叙事场景",
+              "方向 C：模块化工作流网格"
+            ]
+          ],
+          "placeholders": [
+            "想调整（说哪里改）或让我直接定..."
+          ],
+          "descs": [
+            [
+              "选择板顶部，沿用对应方向的结构",
+              "选择板中部，沿用对应方向的结构",
+              "选择板底部，沿用对应方向的结构"
+            ]
+          ],
+          "thumbs": [
+            [
+              "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+            ]
+          ],
+          "selected": [
+            0
+          ],
+          "head": "问题\n1 of 2",
+          "submit": "下一步 ↵",
+          "scroll_card": null,
+          "chevrons_disabled": true
+        },
+        {
+          "block_count": 1,
+          "prompts": [
+            "终稿的文字怎么上？（中文＋三行信息，精度差异较大）"
+          ],
+          "labels": [
+            [
+              "精确排版（推荐）",
+              "图像模型直出"
+            ]
+          ],
+          "placeholders": [
+            "其它要求..."
+          ],
+          "descs": [
+            [
+              "先生成无字底图，再按像素安全区把三行文字确定性合上去，不会错字，但多一步",
+              "一次生成，快；中文有出错字风险，可能需要返修"
+            ]
+          ],
+          "thumbs": [
+            []
+          ],
+          "selected": [
+            0
+          ],
+          "head": "问题\n2 of 2",
+          "submit": "提交 ↵",
+          "scroll_card": null,
+          "chevrons_disabled": false
+        }
+      ],
+      "http": {
+        "status": 202,
+        "request": {
+          "selected": [],
+          "other_text": "",
+          "answers": {
+            "yt_direction": {
+              "selected": [
+                "A"
+              ]
+            },
+            "yt_text_mode": {
+              "selected": [
+                "A"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "starts": [
+    {
+      "ask_id": "d7469f498a44494cb8f22993ca80d6b0",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "ask_id": "51f614310c8047d097479311a17b22ed",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "board": {
+    "id": "shape:EvKyMDci3VNuGlTLvI507",
+    "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+    "pixels": [
+      2048,
+      1152
+    ],
+    "display": [
+      1824,
+      1026
+    ]
+  },
+  "provider_at_direction": [
+    1,
+    1,
+    0
+  ],
+  "direction_thumbnails": [
+    {
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "complete": true,
+      "pixels": [
+        2048,
+        1152
+      ]
+    },
+    {
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "complete": true,
+      "pixels": [
+        2048,
+        1152
+      ]
+    },
+    {
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "complete": true,
+      "pixels": [
+        2048,
+        1152
+      ]
+    }
+  ],
+  "canvas_media_http": [
+    {
+      "status": 200,
+      "resource_type": "image",
+      "path": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+    },
+    {
+      "status": 200,
+      "resource_type": "image",
+      "path": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+    },
+    {
+      "status": 200,
+      "resource_type": "image",
+      "path": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+    },
+    {
+      "status": 200,
+      "resource_type": "image",
+      "path": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+    },
+    {
+      "status": 200,
+      "resource_type": "image",
+      "path": "/api/view?filename=yt-banner-30deff6c7453.png&subfolder=comfyart%2Fbanner&type=output"
+    },
+    {
+      "status": 200,
+      "resource_type": "image",
+      "path": "/api/view?filename=yt-banner-30deff6c7453.png&subfolder=comfyart%2Fbanner&type=output"
+    }
+  ],
+  "final_canvas": [
+    {
+      "id": "shape:EvKyMDci3VNuGlTLvI507",
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "display": [
+        1824,
+        1026
+      ]
+    },
+    {
+      "id": "shape:x78e2kYpo4j9JgB7U9kmS",
+      "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "display": [
+        1824,
+        1026
+      ]
+    },
+    {
+      "id": "shape:kFscJJs-kGs5ItvzTUC_U",
+      "src": "/api/view?filename=yt-banner-30deff6c7453.png&subfolder=comfyart%2Fbanner&type=output",
+      "pixels": [
+        2560,
+        1440
+      ],
+      "display": [
+        1824,
+        1026
+      ]
+    }
+  ],
+  "waits": {
+    "board": {
+      "id": "shape:FNza0bQKEShh8RHF9gz8t",
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "urls": [
+        "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+      ],
+      "shapes": [
+        "shape:EvKyMDci3VNuGlTLvI507"
+      ],
+      "job_id": "shape:FNza0bQKEShh8RHF9gz8t",
+      "prompt": "为 Loomi Studio 做一张三方向选择板。上部品牌主导大留白，中部全画幅叙事，下部模块化工作流网格。明亮活泼，蓝色笔触和珊瑚色、奶油黄色点缀。文案仅「Loomi Studio」「AI 绘画教程 · 创意工作流」「每周二 / 周五更新」。",
+      "label": "三方向选择板",
+      "shape_id": "shape:EvKyMDci3VNuGlTLvI507"
+    },
+    "base": {
+      "id": "shape:FSHa-Hx-9exKyvhMJdWPW",
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "urls": [
+        "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+      ],
+      "shapes": [
+        "shape:x78e2kYpo4j9JgB7U9kmS"
+      ],
+      "job_id": "shape:FSHa-Hx-9exKyvhMJdWPW",
+      "prompt": "选定方向 A，品牌主导大留白。以所选方向板顶部为内容参考。只做无字底图，右侧保留蓝色颜料笔触与明亮点缀，左侧留白给后置精确排版。",
+      "label": "方向 A 无字底图与精确排版",
+      "shape_id": "shape:x78e2kYpo4j9JgB7U9kmS"
+    }
+  },
+  "composition": {
+    "status": "done",
+    "charged": false,
+    "id": "shape:kFscJJs-kGs5ItvzTUC_U",
+    "url": "/api/view?filename=yt-banner-30deff6c7453.png&subfolder=comfyart%2Fbanner&type=output",
+    "width": 2560,
+    "height": 1440,
+    "all_inside_strict_core": true,
+    "all_inside_hard_boundary": true,
+    "text_area_clear": true,
+    "lines": [
+      {
+        "role": "channel",
+        "text": "Loomi Studio",
+        "ink_bbox": [
+          827,
+          615,
+          1347,
+          683
+        ]
+      },
+      {
+        "role": "tagline",
+        "text": "AI 绘画教程 · 创意工作流",
+        "ink_bbox": [
+          820,
+          709,
+          1270,
+          747
+        ]
+      },
+      {
+        "role": "schedule",
+        "text": "每周二 / 周五更新",
+        "ink_bbox": [
+          821,
+          782,
+          1086,
+          818
+        ]
+      },
+      {
+        "role": "accent",
+        "text": "",
+        "ink_bbox": [
+          822,
+          763,
+          990,
+          766
+        ]
+      }
+    ]
+  },
+  "ink_audit": {
+    "diff_bbox": [
+      820,
+      615,
+      1347,
+      818
+    ],
+    "changed_pixels": 24236,
+    "strict_core": [
+      642,
+      551,
+      1918,
+      889
+    ],
+    "hard_boundary": [
+      482,
+      509,
+      2078,
+      931
+    ],
+    "text_area_clear": true,
+    "ink": [
+      {
+        "role": "channel",
+        "text": "Loomi Studio",
+        "ink_bbox": [
+          827,
+          615,
+          1347,
+          683
+        ]
+      },
+      {
+        "role": "tagline",
+        "text": "AI 绘画教程 · 创意工作流",
+        "ink_bbox": [
+          820,
+          709,
+          1270,
+          747
+        ]
+      },
+      {
+        "role": "schedule",
+        "text": "每周二 / 周五更新",
+        "ink_bbox": [
+          821,
+          782,
+          1086,
+          818
+        ]
+      }
+    ]
+  },
+  "final_png_sha256": "f9b57981f4a37c6e2e5f5649c4cf54afb9d96d52898ec1d9d6db66ea57df8615",
+  "wire_counts": [
+    2,
+    2,
+    1
+  ],
+  "external_request_attempts": [],
+  "provider": {
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "16:9"
+          }
+        }
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-sunburst/text-to-image",
+        "body": {
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "为 Loomi Studio 做一张三方向选择板。上部品牌主导大留白，中部全画幅叙事，下部模块化工作流网格。明亮活泼，蓝色笔触和珊瑚色、奶油黄色点缀。文案仅「Loomi Studio」「AI 绘画教程 · 创意工作流」「每周二 / 周五更新」。\nDirection board: ONE 16:9 image made of three stacked 16:3 horizontal YouTube channel banners (top, middle, bottom) separated by thin light gutters. The three directions differ in structure, not only in color: top = brand-led layout with generous white space and one simple graphic device; middle = full-frame illustrated scene spanning the whole banner; bottom = modular grid / node system with the text set inside the grid. All three share the same brand colors, the same Chinese sans-serif typeface and the same copy, exactly as quoted. No panel labels, no captions, no direction names, no fake UI, no buttons, no invented dates, accounts, handles or contact details, no prompt text."
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-sunburst/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "16:9",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:45733/cdn/upload-1.png",
+        "sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+        "bytes": 2446569
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-sunburst/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:45733/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "选定方向 A，品牌主导大留白。以所选方向板顶部为内容参考。只做无字底图，右侧保留蓝色颜料笔触与明亮点缀，左侧留白给后置精确排版。\nText-free background plate for a 2560x1440 YouTube channel banner: absolutely NO text of any kind - no letters, words, numbers, logos, wordmarks, watermarks, signatures, captions, labels, signage, user-interface elements, buttons, icons, frames or fake UI anywhere in the image. Keep the chosen direction's main graphic and place it in the right part of the middle horizontal band (about 70%-81% across, 36%-64% down), fully inside that band. Leave the left and center of the middle band (about 30%-68% across) as a light, calm, empty area for text that will be added later. Soft extension of the same light texture toward the top, bottom and edges."
+        }
+      },
+      {
+        "event": "result",
+        "task": "task2",
+        "sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      }
+    ],
+    "outputs": {
+      "task1": {
+        "sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      },
+      "task2": {
+        "sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      }
+    },
+    "uploads": {
+      "http://127.0.0.1:45733/cdn/upload-1.png": {
+        "sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+        "bytes": 2446569
+      }
+    }
+  },
+  "quotes": [
+    {
+      "lines": [
+        {
+          "text": "三方向选择板 · Auto · GPT Image 2.6 Sunburst（youtube-channel-banner 技能固定模型）",
+          "price": "9 积分",
+          "source": "quote"
+        }
+      ],
+      "total": "9 积分",
+      "price_state": "quote"
+    },
+    {
+      "lines": [
+        {
+          "text": "方向 A 无字底图与精确排版 · Auto · GPT Image 2.6 Sunburst（youtube-channel-banner 技能固定模型）",
+          "price": "11 积分",
+          "source": "quote"
+        }
+      ],
+      "total": "11 积分",
+      "price_state": "quote"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "yt_delivery",
+            "prompt": "这次横幅想怎么交付？（影响后续步骤与文字精度）",
+            "options": [
+              {
+                "id": "A",
+                "label": "先出三方向选择板，再做终稿"
+              },
+              {
+                "id": "B",
+                "label": "直接出一张终稿，文字用精确排版渲染"
+              },
+              {
+                "id": "C",
+                "label": "直接出一张终稿，文字由图像模型生成"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "yt_banner_text",
+            "prompt": "横幅上实际要出现哪些文字？",
+            "options": [
+              {
+                "id": "A",
+                "label": "Loomi Studio ＋ AI 绘画教程·创意工作流 ＋ 每周二/五更新"
+              },
+              {
+                "id": "B",
+                "label": "Loomi Studio ＋ AI 绘画教程·创意工作流"
+              },
+              {
+                "id": "C",
+                "label": "只有 Loomi Studio"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "yt_brand_assets",
+            "prompt": "有需要放进去的品牌资产吗？（Logo／头像／真人）",
+            "options": [
+              {
+                "id": "A",
+                "label": "没有，纯图形＋文字构成识别"
+              },
+              {
+                "id": "B",
+                "label": "有 Logo／头像，我上传给你"
+              },
+              {
+                "id": "C",
+                "label": "需要预留真人出镜位置"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      }
+    },
+    {
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "三方向选择板",
+            "tool": "generate_image",
+            "arguments": {
+              "skill": "youtube-channel-banner",
+              "count": 1,
+              "ratio": "16:9",
+              "prompt": "为 Loomi Studio 做一张三方向选择板。上部品牌主导大留白，中部全画幅叙事，下部模块化工作流网格。明亮活泼，蓝色笔触和珊瑚色、奶油黄色点缀。文案仅「Loomi Studio」「AI 绘画教程 · 创意工作流」「每周二 / 周五更新」。",
+              "banner_stage": "board"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "youtube-channel-banner",
+        "count": 1,
+        "ratio": "16:9",
+        "prompt": "为 Loomi Studio 做一张三方向选择板。上部品牌主导大留白，中部全画幅叙事，下部模块化工作流网格。明亮活泼，蓝色笔触和珊瑚色、奶油黄色点缀。文案仅「Loomi Studio」「AI 绘画教程 · 创意工作流」「每周二 / 周五更新」。",
+        "banner_stage": "board"
+      }
+    },
+    {
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "yt_direction",
+            "prompt": "选哪个方向做 2560×1440 终稿？",
+            "options": [
+              {
+                "id": "A",
+                "label": "方向 A：品牌主导·大留白",
+                "description": "选择板顶部，沿用对应方向的结构"
+              },
+              {
+                "id": "B",
+                "label": "方向 B：全画幅叙事场景",
+                "description": "选择板中部，沿用对应方向的结构"
+              },
+              {
+                "id": "C",
+                "label": "方向 C：模块化工作流网格",
+                "description": "选择板底部，沿用对应方向的结构"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "yt_text_mode",
+            "prompt": "终稿的文字怎么上？（中文＋三行信息，精度差异较大）",
+            "options": [
+              {
+                "id": "A",
+                "label": "精确排版（推荐）"
+              },
+              {
+                "id": "B",
+                "label": "图像模型直出"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      }
+    },
+    {
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "方向 A 无字底图与精确排版",
+            "tool": "generate_image",
+            "arguments": {
+              "skill": "youtube-channel-banner",
+              "banner_stage": "base",
+              "count": 1,
+              "ratio": "16:9",
+              "refs": [
+                "shape:EvKyMDci3VNuGlTLvI507"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "channel_name": "Loomi Studio",
+              "tagline": "AI 绘画教程 · 创意工作流",
+              "schedule": "每周二 / 周五更新",
+              "prompt": "选定方向 A，品牌主导大留白。以所选方向板顶部为内容参考。只做无字底图，右侧保留蓝色颜料笔触与明亮点缀，左侧留白给后置精确排版。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "youtube-channel-banner",
+        "banner_stage": "base",
+        "count": 1,
+        "ratio": "16:9",
+        "refs": [
+          "shape:EvKyMDci3VNuGlTLvI507"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "channel_name": "Loomi Studio",
+        "tagline": "AI 绘画教程 · 创意工作流",
+        "schedule": "每周二 / 周五更新",
+        "prompt": "选定方向 A，品牌主导大留白。以所选方向板顶部为内容参考。只做无字底图，右侧保留蓝色颜料笔触与明亮点缀，左侧留白给后置精确排版。"
+      }
+    },
+    {
+      "tool": "compose_banner_text",
+      "arguments": {
+        "skill": "youtube-channel-banner",
+        "base": "shape:x78e2kYpo4j9JgB7U9kmS",
+        "brand_color": "#2F6BFF",
+        "channel_name": "Loomi Studio",
+        "tagline": "AI 绘画教程 · 创意工作流",
+        "schedule": "每周二 / 周五更新"
+      }
+    }
+  ],
+  "browser_image_acks": [
+    {
+      "status": 200,
+      "body": {
+        "command_id": "e3067060763c4c8e9d670b00f44b37f5",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:FNza0bQKEShh8RHF9gz8t"
+          ],
+          "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "command_id": "4693507a355b4d03852e0d2ce229863e",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:FNza0bQKEShh8RHF9gz8t",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:EvKyMDci3VNuGlTLvI507"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "command_id": "3010f8a8d5cf453cab7ca0350eebe09f",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:FSHa-Hx-9exKyvhMJdWPW"
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "command_id": "058fa9cdbe2f4b86b8a95cc1460d2b7d",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:FSHa-Hx-9exKyvhMJdWPW",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:x78e2kYpo4j9JgB7U9kmS"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "command_id": "ea1af33f6ac447c6b083be0bbf5987c0",
+        "ok": true,
+        "result": {
+          "id": "shape:kFscJJs-kGs5ItvzTUC_U",
+          "url": "/api/view?filename=yt-banner-30deff6c7453.png&subfolder=comfyart%2Fbanner&type=output",
+          "pixels": "2560x1440"
+        }
+      }
+    }
+  ],
+  "terminal": [
+    {
+      "status": "done",
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 2,
+        "placed": 2,
+        "missing": 0,
+        "placed_ids": [
+          "shape:EvKyMDci3VNuGlTLvI507",
+          "shape:x78e2kYpo4j9JgB7U9kmS"
+        ]
+      }
+    }
+  ]
+}
