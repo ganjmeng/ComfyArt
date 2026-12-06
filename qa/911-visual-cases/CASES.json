@@ -334,6 +334,53 @@
           }
         ]
       }
+    },
+    {
+      "skill": "crt-interface",
+      "issue": 1135,
+      "pr": 1136,
+      "head": "e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e",
+      "left": "7ce1f5ac96b2ce9f427c6ce960fdeb66f0169c15/911/lovart-ai/crt-interface",
+      "leftScope": "One 2048×1536 Sunburst original after two intake cards and approval, 15 Lovart credits.",
+      "leftOriginal": "originals/final-01.png",
+      "leftOriginalSha256": "7cc5d66e5e32824dc8969cf01c0e0c7bc0b7f702092792b81b656a592507ee6a",
+      "brief": "为复古音乐合成器品牌「PULSE-84」设计一套 CRT 复古界面像素插画，呈现早期计算机终端与音频波形面板，请先和我确认磷光配色、画幅比例和界面信息模块再开始画",
+      "frozenAnswers": {
+        "palette": "Classic green phosphor",
+        "modules": [
+          "Waveform oscilloscope and oscillator controls",
+          "16-step sequencer grid"
+        ],
+        "ratio": "4:3",
+        "count": 1
+      },
+      "livePricePreflight": {
+        "provider": "WaveSpeed",
+        "model": "midjourney/text-to-image",
+        "aspectRatio": "4:3",
+        "quotedUsd": 0.1,
+        "quotedOn": "2026-12-06",
+        "pricingOnly": true
+      },
+      "expected": {
+        "ratio": "4:3",
+        "canvasPixels": [
+          2048,
+          1536
+        ],
+        "approvedQuoteCount": 1,
+        "imageCount": 1,
+        "source": "Text brief; no uploaded image",
+        "brand": "PULSE-84"
+      },
+      "acceptance": [
+        "Compare the original and right artwork for curved CRT edges, green-on-dark phosphor contrast, crisp hard pixels, controlled scanlines, and legible separation of overlapping windows.",
+        "Keep the PULSE-84 hardware and waveform as clear focal points; preserve a recognizable synthesizer, oscillator controls, and a legible 16-step sequencer with consecutive labels.",
+        "Review title, waveform, and hierarchy at a 512-pixel thumbnail, then check glyphs and grid integrity at full size. Keep the display language consistent and omit stray tool signatures.",
+        "Require one scoped approval, one paid provider original, a matching on-canvas placement with decoded pixels, and a task-linked usage record."
+      ],
+      "observed": "Lovart has a complete original. ComfyArt's exact candidate validates zero-preselected intake, one approved 4:3 placeholder and normal completion. Right real visual output, provider charge and full release gate are pending.",
+      "proof": "../offline1136-fullapp-aggregate-f8f18d4/REVIEW.md"
     }
   ]
 }
