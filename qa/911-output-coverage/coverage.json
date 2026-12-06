@@ -612,13 +612,14 @@
         "i1138#issuecomment-7451158614"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
-      "validationScope": "Exact 361578e3 real Chromium with official DeepSeek and WaveSpeed. Real 1536×2048 still, internally meets frozen visual brief. Motion was not submitted as part of initial package.",
+      "validationScope": "Exact 361578e3 with real DeepSeek and WaveSpeed. Actual 1536×2048 still passed scoped internal visual review. Separate video-only recovery reuses the exact placed still and returns a real 834×1112 6.042s silent loop. No historic Lovart motion original. The original project reopened and placed the same already-paid video; Chromium served bytes matching the provider original and sought to 3 seconds.",
       "trueStillMediaUsd": 0.09,
       "validationOutstanding": [
-        "live 6s motion playback and charge",
         "complete one-approval package live acceptance",
         "same-revision independent release approvals"
-      ]
+      ],
+      "trueMotionMediaUsd": 1.296,
+      "trueTotalObservedUsd": 1.3980591
     },
     {
       "rank": 46,

@@ -1,0 +1,66 @@
+{
+  "pins": {
+    "head": "361578e3277800a08764a503c5bf30c144061d10",
+    "tree": "4bca0d28ad778f18a93ea5ae9447fa72373c6c4b",
+    "dist": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c"
+  },
+  "mode": "separate actual video-only confirmation on reopened saved original project",
+  "provider": {
+    "task_id": "fa9f6db8b9c1483698d04a6b09a9fb8a",
+    "status": "completed",
+    "bytes": 2347895,
+    "sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8",
+    "recovery": "same accepted task GET; no submission"
+  },
+  "model": "bytedance/seedance-2.0/image-to-video",
+  "approved_usd": 1.296,
+  "submitted_parameters": {
+    "duration": 6,
+    "aspect_ratio": "3:4",
+    "generate_audio": false
+  },
+  "source_lineage": {
+    "provider_sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+    "delivered_sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+    "recomputed_sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+    "exact_bytes": true,
+    "exact_decoded_pixels": true,
+    "fit": {
+      "raw": {
+        "width": 1664,
+        "height": 2224
+      },
+      "scaled": {
+        "width": 1536,
+        "height": 2053
+      },
+      "final": {
+        "width": 1536,
+        "height": 2048
+      },
+      "crop_px": {
+        "width": 0,
+        "height": 5
+      }
+    }
+  },
+  "pending_only_when_browser_wait_expired": {
+    "self_check": "pending",
+    "kind": "image",
+    "expected": 1,
+    "generated": 0,
+    "placed": 0,
+    "missing": 0,
+    "placed_ids": [],
+    "pending": 1,
+    "pending_ids": [
+      "shape:Hng4tqwVGvgekdMQvfQEg"
+    ]
+  },
+  "media_cost_usd": {
+    "still": 0.09,
+    "motion": 1.296
+  },
+  "planner_cumulative_usd": 0.0120591,
+  "total_usd": 1.3980591
+}
