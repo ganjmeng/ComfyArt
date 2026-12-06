@@ -1,31 +1,58 @@
 import asyncio
+import hmac
+import secrets
 import uuid
+from dataclasses import dataclass
+from typing import Callable
 
 from aiohttp import web
 from server import PromptServer
 
-from ._common import json_body, routes
+from ._common import json_body, request_user, routes
 
 COMMAND_EVENT = "comfyart-mcp-command"
 DEFAULT_TIMEOUT_S = 20.0
 
 _pending: dict[str, asyncio.Future] = {}
 _pages: dict[str, str] = {}
+_page_users: dict[str, str] = {}
+_wait_origins: dict[str, tuple[str, str, str, Callable[[], bool] | None]] = {}
+
+
+@dataclass
+class _WaitContinuation:
+    token: str
+    client: str
+    project: str
+    user: str
+    deadline: float
+    active: Callable[[], bool]
+    successor: asyncio.Future[str]
+
+
+_wait_continuations: dict[str, _WaitContinuation] = {}
 
 
 class BrowserReplyUncertain(ValueError):
     """A command was sent to the browser, but no completion reply arrived."""
 
 
+def _socket_open(client: str) -> bool:
+    socket = PromptServer.instance.sockets.get(client)
+    return socket is not None and not getattr(socket, "closed", False)
+
+
 def _open_pages() -> dict[str, str]:
-    live = PromptServer.instance.sockets
-    for client in [c for c in _pages if c not in live]:
+    for client in [client for client in _pages if not _socket_open(client)]:
         del _pages[client]
+        _page_users.pop(client, None)
     return _pages
 
 
-def _target(project: str) -> tuple[str, str]:
+def _target(project: str, user: str = "") -> tuple[str, str]:
     pages = _open_pages()
+    if user:
+        pages = {client: page for client, page in pages.items() if _page_users.get(client) == user}
     if project:
         clients = [c for c, p in pages.items() if p == project]
         if not clients:
@@ -36,7 +63,7 @@ def _target(project: str) -> tuple[str, str]:
         raise ValueError("no ComfyArt project is open in a browser tab — open one and retry")
     if len(projects) > 1:
         raise ValueError(f"several ComfyArt projects are open ({', '.join(projects)}); connect with ?project=<id> to pick one")
-    return _target(projects[0])
+    return _target(projects[0], user)
 
 
 def require_project_tab(project: str) -> str:
@@ -84,23 +111,128 @@ async def submit_command(action: str, payload: dict, project: str,
         _pending.pop(command_id, None)
 
 
+def _wait_disconnected(project: str) -> BrowserReplyUncertain:
+    return BrowserReplyUncertain(f"the ComfyArt tab of project {project} closed before 'wait_generation' finished")
+
+
+async def submit_wait(payload: dict, project: str, *, chat: str, user: str, active: Callable[[], bool]) -> dict:
+    """Wait on existing holder IDs, with one authenticated replacement browser attempt."""
+    action = "wait_generation"
+    if not active():
+        raise _wait_disconnected(project)
+    client, project = _target(project, user)
+    loop = asyncio.get_running_loop()
+    timeout = payload["timeout_s"] + 15
+    deadline = loop.time() + timeout
+    resume = _WaitContinuation(secrets.token_urlsafe(32), client, project, user, deadline, active, loop.create_future())
+    original = attempt = uuid.uuid4().hex
+    reply = loop.create_future()
+    _wait_continuations[original] = resume
+    _wait_origins[original] = (client, project, user, None)
+    _pending[original] = reply
+    try:
+        message = {"id": original, "action": action, "project": project, "chat": chat, "args": payload,
+                   "wait_continuation": resume.token}
+        PromptServer.instance.send_sync(COMMAND_EVENT, message, client)
+        done, _ = await asyncio.wait((reply, resume.successor), timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
+        if reply.done():
+            return reply.result()
+        if resume.successor not in done:
+            if not _socket_open(client):
+                raise _wait_disconnected(project)
+            raise BrowserReplyUncertain(
+                f"the ComfyArt page did not finish {action!r} within {timeout:.0f}s; it may still complete — "
+                "check get_canvas before retrying")
+
+        successor = resume.successor.result()
+        remaining = deadline - loop.time()
+        if (remaining < 1 or not active() or _socket_open(client)
+                or _open_pages().get(successor) != project or _page_users.get(successor) != user):
+            raise _wait_disconnected(project)
+        _pending.pop(original, None)
+        _wait_origins.pop(original, None)
+        _wait_continuations.pop(original, None)
+        reply.cancel()
+        attempt = uuid.uuid4().hex
+        reply = loop.create_future()
+        _pending[attempt] = reply
+        _wait_origins[attempt] = (successor, project, user, active)
+        browser_timeout = max(1, min(payload["timeout_s"], int(remaining) - 1))
+        replacement = {"id": attempt, "action": action, "project": project, "chat": chat,
+                       "args": {**payload, "timeout_s": browser_timeout}}
+        PromptServer.instance.send_sync(COMMAND_EVENT, replacement, successor)
+        while not reply.done() and active():
+            left = deadline - loop.time()
+            if left <= 0:
+                break
+            await asyncio.wait((reply,), timeout=min(left, 0.25))
+        if not reply.done():
+            raise _wait_disconnected(project)
+        result = reply.result()
+        rows = result.get("results")
+        if (not active() or not isinstance(rows, list)
+                or any(not isinstance(row, dict) or row.get("status") not in ("running", "done", "declined", "error")
+                       for row in rows)
+                or [row.get("id") for row in rows] != payload["ids"]):
+            raise _wait_disconnected(project)
+        return result
+    finally:
+        _wait_continuations.pop(original, None)
+        _wait_origins.pop(attempt, None)
+        _pending.pop(attempt, None)
+        resume.successor.cancel()
+        reply.cancel()
+
+
+def _claim_wait(body: dict, client: str, project: str, user: str) -> bool:
+    """Return whether the reload should retry registering while its old socket closes."""
+    command_id, token = body.get("command_id"), body.get("token")
+    if not isinstance(command_id, str) or not isinstance(token, str) or not token.isascii():
+        return False
+    resume = _wait_continuations.get(command_id)
+    if (resume is None or resume.successor.done() or client == resume.client
+            or (project, user) != (resume.project, resume.user)
+            or not hmac.compare_digest(token, resume.token) or not resume.active()
+            or asyncio.get_running_loop().time() >= resume.deadline or not _socket_open(client)):
+        return False
+    if _socket_open(resume.client):
+        return True
+    resume.successor.set_result(client)
+    return False
+
+
 @routes.post("/comfyart/mcp_page")
 async def register_page(request: web.Request) -> web.Response:
     body = await json_body(request)
     client, project = str(body.get("client_id") or ""), str(body.get("project") or "")
     if not client or not project:
         return web.json_response({"error": "client_id and project are required"}, status=400)
+    user = request_user(request)
     _pages.pop(client, None)
     _pages[client] = project
+    _page_users[client] = user
+    claims = body.get("continue_waits")
+    if isinstance(claims, list):
+        waiting = [claim["command_id"] for claim in claims[:32]
+                   if isinstance(claim, dict) and _claim_wait(claim, client, project, user)]
+        return web.json_response({"ok": True, "waiting_for_disconnect": waiting})
     return web.json_response({"ok": True})
 
 
 @routes.post("/comfyart/mcp_command_result")
 async def post_command_result(request: web.Request) -> web.Response:
     body = await json_body(request)
-    future = _pending.get(str(body.get("command_id") or ""))
+    command_id = str(body.get("command_id") or "")
+    future = _pending.get(command_id)
     if future is None or future.done():
         return web.json_response({"ok": False, "reason": "unknown or expired command"})
+    origin = _wait_origins.get(command_id)
+    if origin:
+        client, project, user, active = origin
+        if ((body.get("client_id"), body.get("project"), body.get("action")) != (client, project, "wait_generation")
+                or request_user(request) != user or _open_pages().get(client) != project
+                or _page_users.get(client) != user or (active is not None and not active())):
+            return web.json_response({"ok": False, "reason": "command page or turn changed"}, status=403)
     if body.get("ok"):
         result = body.get("result")
         future.set_result(result if isinstance(result, dict) else {"result": result})

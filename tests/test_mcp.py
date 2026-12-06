@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+import json
+
+import pytest
 
 from conftest import SENT, write_settings
 from server import PromptServer
 
-from ComfyArt.api import chat_store, mcp_commands
+from ComfyArt.api import chat_store, mcp, mcp_commands
 from ComfyArt.api.mcp_tools import bot_tools
 from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState
 from ComfyArt.bot.guide import CORE_MCP_TOOLS
@@ -101,6 +104,116 @@ async def test_page_errors_come_back_as_tool_errors(bot_client):
     await _answer_commands(bot_client, lambda c: {"ok": False, "error": "no shape x"})
     result = (await (await call).json())["result"]
     assert result["isError"] is True and "no shape x" in result["content"][0]["text"]
+
+
+async def _wait_command():
+    for _ in range(100):
+        commands = [data for event, data in SENT if event == mcp_commands.COMMAND_EVENT]
+        if commands:
+            assert len(commands) == 1 and commands[0]["action"] == "wait_generation"
+            SENT.clear()
+            return commands[0]
+        await asyncio.sleep(0.01)
+    pytest.fail("no wait command was sent")
+
+
+async def _wait_from_chat(client, chat_id, *, internal=True):
+    response = await client.post(f"/comfyart/mcp?bot_chat={chat_id}",
+                                 headers={mcp.INTERNAL_HEADER: mcp.INTERNAL_TOKEN} if internal else {},
+                                 json=_rpc("tools/call", {"name": "wait_generation", "arguments": {
+                                     "ids": ["shape:held"], "timeout_s": 4}}))
+    return (await response.json())["result"]
+
+
+async def _announce_wait(client, tab, project, command, user="default", token=None):
+    PromptServer.instance.sockets[tab] = object()
+    claim = {"command_id": command["id"], "token": command["wait_continuation"] if token is None else token}
+    response = await client.post("/comfyart/mcp_page", headers={"Comfy-User": user}, json={
+        "client_id": tab, "project": project, "continue_waits": [claim],
+    })
+    assert response.ok
+    return (await response.json())["waiting_for_disconnect"]
+
+
+def _wait_result(command, tab, status="done"):
+    return {"command_id": command["id"], "client_id": tab, "project": command["project"],
+            "action": "wait_generation", "ok": True, "result": {"status": "done", "results": [
+                {"id": "shape:held", "status": status},
+            ]}}
+
+
+@pytest.mark.parametrize("outcome", ["done", "unavailable-holder", "stop", "new-turn"])
+async def test_wait_only_reattaches_to_verified_live_reload(bot_client, outcome):
+    chat = chat_store.create_chat(user="default", project="p", provider="local-llm")
+    cid = chat["id"]
+    handle = TurnHandle()
+    ACTIVE_TURNS[cid] = _TurnState(handle, cid, "original-message")
+    await _open(bot_client, "p", "origin")
+    PromptServer.instance.sockets["alice"] = object()
+    await bot_client.post("/comfyart/mcp_page", headers={"Comfy-User": "alice"},
+                          json={"client_id": "alice", "project": "p"})
+    call = asyncio.create_task(_wait_from_chat(bot_client, cid))
+    try:
+        old = await _wait_command()
+        assert old["_sid"] == "origin" and old["chat"] == cid
+        assert await _announce_wait(bot_client, "replacement", "p", old) == [old["id"]]
+        assert not SENT
+        PromptServer.instance.sockets.pop("origin")
+        assert not await _announce_wait(bot_client, "different-project", "other", old)
+        assert not await _announce_wait(bot_client, "alice", "p", old, user="alice")
+        assert not await _announce_wait(bot_client, "sibling", "p", old, token="wrong-token")
+        assert not SENT
+        assert not await _announce_wait(bot_client, "replacement", "p", old)
+        resumed = await _wait_command()
+        assert resumed["id"] != old["id"] and resumed["_sid"] == "replacement" and resumed["chat"] == cid
+        assert resumed["args"]["ids"] == old["args"]["ids"] == ["shape:held"]
+        assert "wait_continuation" not in resumed
+        assert not await _announce_wait(bot_client, "sibling", "p", old)
+        assert not SENT
+        expired = await bot_client.post("/comfyart/mcp_command_result", json=_wait_result(old, "origin"))
+        assert (await expired.json())["reason"] == "unknown or expired command"
+        denied = await bot_client.post("/comfyart/mcp_command_result", json=_wait_result(resumed, "sibling"))
+        assert denied.status == 403
+        if outcome == "stop":
+            handle.stop_requested = True
+        elif outcome == "new-turn":
+            ACTIVE_TURNS[cid] = _TurnState(TurnHandle(), cid, "replacement-message")
+        result = _wait_result(resumed, "replacement", "unknown id" if outcome == "unavailable-holder" else "done")
+        response = await bot_client.post("/comfyart/mcp_command_result", json=result)
+        if outcome in {"done", "unavailable-holder"}:
+            assert (await response.json())["ok"]
+        else:
+            assert response.status == 403
+        actual = await asyncio.wait_for(call, timeout=2)
+        assert actual["isError"] is (outcome != "done")
+        if outcome == "done":
+            assert json.loads(actual["content"][0]["text"])["results"][0]["id"] == "shape:held"
+        else:
+            assert mcp_commands.mandatory_browser_stop(actual["content"][0]["text"])
+        duplicate = await bot_client.post("/comfyart/mcp_command_result", json=result)
+        assert (await duplicate.json())["reason"] == "unknown or expired command"
+        assert not SENT
+    finally:
+        call.cancel()
+        await asyncio.gather(call, return_exceptions=True)
+        ACTIVE_TURNS.pop(cid, None)
+
+
+async def test_unmanaged_wait_does_not_issue_a_continuation(bot_client):
+    chat = chat_store.create_chat(user="default", project="p", provider="local-llm")
+    cid = chat["id"]
+    ACTIVE_TURNS[cid] = _TurnState(TurnHandle(), cid, "message")
+    await _open(bot_client, "p", "origin")
+    call = asyncio.create_task(_wait_from_chat(bot_client, cid, internal=False))
+    try:
+        cmd = await _wait_command()
+        assert "wait_continuation" not in cmd
+        await bot_client.post("/comfyart/mcp_command_result", json=_wait_result(cmd, "origin"))
+        assert not (await call)["isError"]
+    finally:
+        call.cancel()
+        await asyncio.gather(call, return_exceptions=True)
+        ACTIVE_TURNS.pop(cid, None)
 
 
 async def test_no_open_page_fails_at_once():

@@ -25,11 +25,34 @@ import { MOCKUP, type MockupShape } from './shapes/MockupShape'
 import { vectorize } from './vectorize'
 import type { Edit, TransitionType } from './videoEdit'
 import type { Crop } from './workflows'
-import { CLIENT_ID, onComfyEvent, onReconnect } from './ws'
+import { CLIENT_ID, onComfyEvent, onConnected } from './ws'
 import { setPendingModel } from './wavespeed'
 import { CUSTOM_MODEL3D, customWorkflowCommand } from './customWorkflows'
 
 const AUDIO_MAX_SECONDS = 1000
+const WAIT_CLAIMS = 'comfyart-wait-continuations'
+
+interface WaitClaim {
+  command_id: string
+  token: string
+  project: string
+  expires: number
+}
+
+function waitClaims(): WaitClaim[] {
+  const claims = history.state?.[WAIT_CLAIMS]
+  return Array.isArray(claims) ? claims.filter((claim) => claim?.expires > Date.now()) : []
+}
+
+function saveWaitClaims(claims: WaitClaim[]) {
+  try {
+    history.replaceState({ ...history.state, [WAIT_CLAIMS]: claims.slice(-32) }, '')
+  } catch { /* An unavailable history store leaves the original wait in place. */ }
+}
+
+function forgetWaitClaims(ids: string[]) {
+  saveWaitClaims(waitClaims().filter((claim) => !ids.includes(claim.command_id)))
+}
 
 /** Tool result when the user declines the cost confirm. Agent must reply as normal chat text (#127). */
 const COST_DECLINED = {
@@ -410,8 +433,23 @@ const HANDLERS: Record<string, Handler> = {
 }
 
 export function registerCommandBus(editor: Editor, project: string, isStale: () => boolean, onError: ErrorSink) {
-  const announce = () => api('/comfyart/mcp_page', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: CLIENT_ID, project }) }).catch((e) => onError(errorText(e)))
-  void announce()
+  const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+  const reloadClaims = navigation?.type === 'reload' ? waitClaims().filter((claim) => claim.project === project) : []
+  let registrationTimer: ReturnType<typeof setTimeout> | undefined
+  let closed = false
+  const announce = async () => {
+    clearTimeout(registrationTimer)
+    if (closed || isStale()) return
+    const currentClaims = waitClaims().filter((claim) => reloadClaims.some((stored) => stored.command_id === claim.command_id))
+    try {
+      const response = await api('/comfyart/mcp_page', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: CLIENT_ID, project,
+        ...(currentClaims.length ? { continue_waits: currentClaims.map(({ command_id, token }) => ({ command_id, token })) } : {}) }) })
+      if (!response.ok || !currentClaims.length || closed) return
+      const { waiting_for_disconnect: waiting = [] } = await response.json()
+      forgetWaitClaims(currentClaims.filter((claim) => !waiting.includes(claim.command_id)).map((claim) => claim.command_id))
+      if (waiting.length && !closed) registrationTimer = setTimeout(() => void announce(), 200)
+    } catch (e) { onError(errorText(e)) }
+  }
   // Same generate_image handler the agent command bus calls. Tests use it to drive auto args
   // through startGenerator; it is not a second model picker.
   try {
@@ -433,16 +471,25 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
     }
   } catch { /* storage unavailable */ }
   const stops = [
-    onReconnect(() => void announce()),
-    onComfyEvent('comfyart-mcp-command', (msg: { id: string; action: string; project: string; chat?: string; args: Args }) => {
+    onComfyEvent('comfyart-mcp-command', (msg: { id: string; action: string; project: string; chat?: string; args: Args; wait_continuation?: string }) => {
       if (msg.project !== project || isStale()) return
       const handler = HANDLERS[msg.action]
-      const reply = (body: object) => api('/comfyart/mcp_command_result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command_id: msg.id, ...body }) })
+      const continuation = msg.action === 'wait_generation' && msg.wait_continuation
+      if (continuation) {
+        const expires = Date.now() + ((Number(msg.args.timeout_s) || 60) + 15) * 1000
+        saveWaitClaims([...waitClaims(), { command_id: msg.id, token: continuation, project, expires }])
+      }
+      const reply = (body: object) => api('/comfyart/mcp_command_result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command_id: msg.id, client_id: CLIENT_ID, project, action: msg.action, ...body }) })
+        .then(async (response) => {
+          if (continuation && response.ok && (await response.json()).ok) forgetWaitClaims([msg.id])
+        })
         .catch((e) => onError(errorText(e)))
       if (!handler) return void reply({ ok: false, error: `unknown command ${msg.action}` })
-      editor.markHistoryStoppingPoint(`agent:${msg.action}`)
+      const readOnlyWait = msg.action === 'wait_generation'
+      if (!readOnlyWait) editor.markHistoryStoppingPoint(`agent:${msg.action}`)
       Promise.resolve()
         .then(() => {
+          if (readOnlyWait) return handler(editor, msg.args ?? {}, onError, msg.chat ?? '')
           // #235: depth stays up until the handler promise settles, so startJob can snapshot the plan bypass
           pushAgentCommand()
           // generate_image/video pick their model from list_models themselves; other tools pass it to the cloud job
@@ -450,8 +497,13 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
           try { return handler(editor, msg.args ?? {}, onError, msg.chat ?? '') } finally { setPendingModel(undefined) }
         })
         .then((result) => reply({ ok: true, result }), (e) => reply({ ok: false, error: errorText(e) }))
-        .finally(() => popAgentCommand())
+        .finally(() => { if (!readOnlyWait) popAgentCommand() })
     }),
+    onConnected(() => void announce()),
   ]
-  return () => stops.forEach((stop) => stop())
+  return () => {
+    closed = true
+    clearTimeout(registrationTimer)
+    stops.forEach((stop) => stop())
+  }
 }
