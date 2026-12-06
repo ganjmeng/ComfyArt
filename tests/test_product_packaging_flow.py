@@ -511,7 +511,7 @@ PINNED_SHA256 = {
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
     "bot/skill_output.py": "f103f5a9a07d2bfbd086858ee259dc2944a3994eaabd27a11919a0543d037fd6",  # #1108 portrait-studio agent-plan contract
-    "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
+    "api/portrait_studio.py": "b0f4212fe677e5d7eda6f8737d78876c89b8137f0647a556a788fc032247d892",
     "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
 }
 

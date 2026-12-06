@@ -6,10 +6,9 @@ preselected, no 推荐 marker, last row of each question is free text), then one
 generation step on GPT Image 2.6 Sunburst that delivers 3 images (first option of
 question 1: close-up + half body + three-quarter body).
 
-Code enforces the card SKELETON (ids, prompts, option labels, free-text placeholders,
-nothing preselected) in the ask-card language, and refuses generate_image without a
-reference photo (no model call: the user is asked to upload one). The model pin
-(api/auto_models.json) is not touched here.
+Full requests use the archived card skeleton in the ask-card language. An
+explicit partial intake keeps the missing question roles and their live copy.
+generate_image requires a reference photo. The model pin stays in auto_models.json.
 
 zh text is verbatim from the Lovart card (notes.txt + card-1..3.png at 7fc60c86).
 Lovart showed only zh; en is our translation for the en UI (same rule as every
@@ -133,13 +132,41 @@ def card_spec(lang: str | None = None) -> dict:
 
 
 def normalize_card(args: dict, lang: str | None = None) -> dict:
-    """Force the Lovart 7fc60c86 card skeleton: all three questions, verbatim, one language."""
+    """Keep explicit partial intake; recover legacy or incomplete full requests."""
     args = dict(args or {})
     if not is_portrait_card(args):
         return args
+    spec = card_spec(lang)
+    questions = args.get("questions")
+    count = args.get("page_count")
+    if isinstance(questions, list) and type(count) is int and 0 < count == len(questions) < PAGE_COUNT:
+        templates = {q["id"]: q for q in spec["questions"]}
+        roles = [q.get("id") if isinstance(q, dict) else None for q in questions]
+        if all(isinstance(role, str) and role in templates for role in roles) and len(set(roles)) == count:
+            from ..bot.skill_output import strip_recommended_marks
+
+            kept = []
+            for raw in questions:
+                template = templates[raw["id"]]
+                question = {
+                    **template,
+                    "prompt": str(raw.get("prompt") or "").strip() or template["prompt"],
+                    "placeholder": str(raw.get("placeholder") or "").strip() or template["placeholder"],
+                    "options": raw.get("options", []),
+                    "multi_select": False,
+                }
+                if isinstance(question["options"], list):
+                    question["options"] = [
+                        {key: strip_recommended_marks(value) if key in ("label", "description") else value
+                         for key, value in option.items() if key != "recommended"}
+                        if isinstance(option, dict) else option
+                        for option in question["options"]
+                    ]
+                kept.append(question)
+            spec.update(questions=kept, page_count=count, prompt=kept[0]["prompt"], options=kept[0]["options"])
     for k in ("defaults", "id", "placeholder"):
         args.pop(k, None)
-    args.update(card_spec(lang))
+    args.update(spec)
     return args
 
 

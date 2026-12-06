@@ -143,6 +143,71 @@ def test_unknown_ui_language_defaults_to_zh():
     _assert_card(spec, LOVART_ZH)
 
 
+@pytest.mark.parametrize(
+    "lang,prompt,choices,descriptions,placeholder",
+    [
+        ("zh", "这组棚拍用藏蓝还是暖灰？", ("藏蓝（推荐）", "暖灰"),
+         ("推荐：深色背景", "柔和中性色"), "输入其他背景色…"),
+        ("en", "Navy or warm gray for this set?", ("Navy (Recommended)", "Warm gray"),
+         ("Recommended: Deep background", "Soft neutral"), "Enter another backdrop…"),
+    ],
+)
+def test_partial_portrait_intake_keeps_only_missing_scene_and_live_values(
+    lang, prompt, choices, descriptions, placeholder,
+):
+    spec = _with_lang(lang, "", lambda: bot_asks.validate_spec({
+        "questions": [{
+            "id": ps.PS_SCENE, "prompt": prompt, "placeholder": placeholder, "allow_other": False,
+            "options": [{"id": option, "label": label, "description": desc, "recommended": True}
+                        for option, label, desc in zip(("navy", "gray"), choices, descriptions)],
+            "defaults": ["navy"],
+        }],
+        "page_count": 1,
+        "defaults": ["navy"],
+    }))
+    assert spec["page_count"] == 1
+    assert [q["id"] for q in spec["questions"]] == [ps.PS_SCENE]
+    question = spec["questions"][0]
+    assert question["prompt"] == prompt and question["placeholder"] == placeholder
+    assert question["page"] == 1 and question["allow_other"] is True
+    assert [o["id"] for o in question["options"]] == ["navy", "gray"]
+    assert [o["label"] for o in question["options"]] == (["藏蓝", "暖灰"] if lang == "zh" else ["Navy", "Warm gray"])
+    assert [o["description"] for o in question["options"]] == (
+        ["深色背景", "柔和中性色"] if lang == "zh" else ["Deep background", "Soft neutral"]
+    )
+    assert all("recommended" not in o for o in question["options"])
+    assert "defaults" not in question and "defaults" not in spec
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_partial_portrait_intake_can_ask_two_known_roles_or_allow_free_text(lang):
+    _, outfit, scene = ps.card_questions(lang)
+    scene["options"] = []
+    spec = _with_lang(lang, "", lambda: bot_asks.validate_spec({
+        "questions": [outfit, scene],
+        "page_count": 2,
+    }))
+    assert spec["page_count"] == 2
+    assert [q["id"] for q in spec["questions"]] == [ps.PS_OUTFIT, ps.PS_SCENE]
+    assert all(q["page"] == 1 and q["allow_other"] for q in spec["questions"])
+    assert spec["questions"][0]["options"] == outfit["options"]
+    assert spec["questions"][1]["options"] == []
+    assert spec["questions"][1]["min_selections"] == spec["questions"][1]["max_selections"] == 0
+
+
+@pytest.mark.parametrize("count,roles", [
+    (3, ("ps_scene",)), (2, ("ps_scene",)), (None, ("ps_scene",)),
+    (2, ("ps_scene", "ps_scene")), (2, ("ps_scene", "extra")), (True, ("ps_scene",)),
+])
+def test_partial_portrait_intake_requires_an_explicit_matching_count_and_distinct_roles(count, roles):
+    raw = {
+        "questions": [{"id": role, "prompt": "Background?", "allow_other": True} for role in roles],
+        "page_count": count,
+    }
+    spec = _with_lang("en", "", lambda: bot_asks.validate_spec(raw))
+    _assert_card(spec, EXPECTED["en"])
+
+
 def test_other_skill_cards_are_untouched():
     raw = {"questions": [{"id": "look", "prompt": "模特长相方向选哪一档？", "options": [{"id": "A", "label": "x"}, {"id": "B", "label": "y"}],
                           "defaults": ["A"]}], "page_count": 3}
@@ -202,8 +267,8 @@ def test_skill_text_is_zero_hardcode_upload_first_ask_and_refs_lock():
     """
     instr = _instructions()
     assert "7fc60c86" not in instr and "review-assets" not in instr
-    assert "page_count" not in instr and "ps_shots" not in instr
-    assert "ps_outfit" not in instr and "ps_scene" not in instr
+    assert "page_count 3" not in instr
+    assert all(role in instr for role in (ps.PS_SHOTS, ps.PS_OUTFIT, ps.PS_SCENE))
     assert "1536" not in instr and "2048" not in instr
     assert "GPT Image" not in instr and "Sunburst" not in instr
     assert "ask_user" in instr

@@ -54,9 +54,6 @@ HARDCODED_CARD = (
     "其它场景，我来描述...",
     "page_count 3",
     "header 1 of 3",
-    "ps_shots",
-    "ps_outfit",
-    "ps_scene",
     "7fc60c86",
     "review-assets 7fc60c86",
 )
@@ -190,6 +187,8 @@ def test_upload_first_then_zero_cost_ask_user_and_plain_text_close():
     assert "shot count and framing/crop" in instr
     assert "outfit handling" in instr
     assert "studio backdrop or setting" in instr
+    assert all(role in instr for role in ("ps_shots", "ps_outfit", "ps_scene"))
+    assert "set page_count to the number asked" in instr
     assert "quote_plan" in instr
     assert "skill ratio table" in instr or "ratio table" in instr
     assert 'skill: "portrait-studio"' in instr
