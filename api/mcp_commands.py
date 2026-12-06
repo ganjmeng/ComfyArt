@@ -24,6 +24,7 @@ class ImagePlacement:
     asset_id: str
     src: str
     digest: str
+    client: str = ""
 
 
 @dataclass(frozen=True)
@@ -63,8 +64,9 @@ class ImageSubmission:
     placement: ImagePlacement | None = None
 
     def active(self) -> bool:
-        return (not self.future.done() and _open_pages().get(self.client) == self.project
-                and (self.user is None or _page_users.get(self.client) == self.user)
+        page_current = (_open_pages().get(self.client) == self.project if self.user is None
+                        else _registered_page(self.client, self.project, self.user))
+        return (not self.future.done() and page_current
                 and (self.stopped is None or not self.stopped()))
 
 
@@ -146,7 +148,9 @@ def issue_image_admission(chat_id: str, project_id: str, model: str, max_usd: fl
     from .bot_turns import ACTIVE_TURNS
 
     turn = ACTIVE_TURNS.get(chat_id)
-    if (_live_image_receipts(chat_id) is None or _image_receipt_user(chat_id, project_id) is None
+    user = _image_receipt_user(chat_id, project_id)
+    if (_live_image_receipts(chat_id) is None or user is None
+            or (placement and placement.client and not _registered_page(placement.client, project_id, user))
             or not active() or not isinstance(model, str) or not model
             or type(max_usd) not in (float, int) or not math.isfinite(max_usd) or max_usd < 0):
         raise ValueError("The approved image row is no longer available.")
@@ -193,8 +197,22 @@ def placed_image_receipt(chat: str, project: str, holder: str, *, user: str) -> 
     return receipt if receipt is not None and receipt.placement is not None else None
 
 
+def _socket_open(client: str) -> bool:
+    socket = PromptServer.instance.sockets.get(client)
+    return socket is not None and not getattr(socket, "closed", False)
+
+
 def _registered_page(client: str, project: str, user: str) -> bool:
-    return _open_pages().get(client) == project and _page_users.get(client) == user
+    return _open_pages().get(client) == project and _page_users.get(client) == user and _socket_open(client)
+
+
+def image_placement_client(chat: str, project: str, *, user: str, preferred: str = "") -> str | None:
+    if _live_image_receipts(chat) is None or _image_receipt_user(chat, project) != user:
+        return None
+    if isinstance(preferred, str) and preferred and _registered_page(preferred, project, user):
+        return preferred
+    return next((client for client, registered_project in reversed(_open_pages().items())
+                 if registered_project == project and _page_users.get(client) == user and _socket_open(client)), None)
 
 
 def restore_accepted_image_receipts(chat: str, project: str, proofs: dict[str, ApprovedImageReceipt], *,
@@ -229,7 +247,8 @@ async def verify_image_placement(chat_id: str, project_id: str, placement: Image
     receipts = _live_image_receipts(chat_id)
 
     def same_turn() -> bool:
-        return receipts is not None and _live_image_receipts(chat_id) is receipts and active()
+        return (receipts is not None and _live_image_receipts(chat_id) is receipts and active()
+                and (not placement.client or _registered_page(placement.client, project_id, user)))
 
     if not same_turn() or _image_receipt_user(chat_id, project_id) != user:
         return False
@@ -238,7 +257,7 @@ async def verify_image_placement(chat_id: str, project_id: str, placement: Image
     try:
         result = await submit_command("verify_approved_image_source", {
             "shape_id": placement.shape_id, "asset_id": placement.asset_id, "src": placement.src,
-        }, project_id, chat=chat_id, active=same_turn)
+        }, project_id, chat=chat_id, active=same_turn, expected_client=placement.client)
     except ValueError:
         return False
     return same_turn() and result.get("current") is True
@@ -356,7 +375,7 @@ def mandatory_browser_stop(text: str) -> str:
 
 async def submit_command(action: str, payload: dict, project: str,
                          timeout: float = DEFAULT_TIMEOUT_S, chat: str = "", *,
-                         active: Callable[[], bool] | None = None) -> dict:
+                         active: Callable[[], bool] | None = None, expected_client: str = "") -> dict:
     from .mcp_tools._context import APPROVED_IMAGE_ADMISSION, BOT_CHAT_ID
 
     holders = None
@@ -370,6 +389,8 @@ async def submit_command(action: str, payload: dict, project: str,
     admission = APPROVED_IMAGE_ADMISSION.get() if action == "generate_image" else None
     if admission is not None or action == "verify_approved_image_source":
         receipt_chat = chat
+    if admission is not None and admission.placement is not None:
+        expected_client = admission.placement.client
     receipts = _live_image_receipts(receipt_chat) if receipt_chat else None
     user = _image_receipt_user(receipt_chat, project) if receipts is not None else None
     if user is None:
@@ -387,6 +408,13 @@ async def submit_command(action: str, payload: dict, project: str,
         if not active():
             raise ValueError("The approved image wait is no longer active.")
         client = next(iter(clients))
+    elif expected_client:
+        if user is None or not _registered_page(expected_client, project, user):
+            if admission is not None:
+                from .mcp_tools.canvas import approved_image_refusal
+                return approved_image_refusal("approved_source_changed")
+            raise ValueError("The verified browser page for this image is no longer available.")
+        client = expected_client
     else:
         client, project = _target(project, user)
     command_id = uuid.uuid4().hex

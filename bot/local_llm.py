@@ -2910,13 +2910,26 @@ class LocalLlmProvider(AgentProvider):
 
     async def _verify_chosen_image(self, run, turn, handle):
         from .generated_choice import selected_source
-        from ..api.mcp_commands import ImagePlacement, verify_image_placement
+        from ..api.mcp_commands import (ImagePlacement, accepted_image_receipt, image_placement_client,
+                                       verify_image_placement)
 
         source = selected_source(run)
         user, active = _choice_owner(run, turn, handle)
         if not source or not user or not active():
             return None
-        placement = ImagePlacement(source["shape_id"], source["asset_id"], source["src"], source.get("digest") or "")
+        holder, task = source["holder_id"], source["task_id"]
+        receipt = accepted_image_receipt(turn.chat_id, turn.project_id, holder, user=user)
+        preferred = source.get("client_id") or next((
+            row["choice_client"] for row in run.confirmed_image_rows or []
+            if row.get("choice_role") == "producer" and row.get("choice_client")
+            and row.get("choice_holder") == holder and row.get("choice_task") == task
+        ), "")
+        if receipt is not None and receipt.task_id == task:
+            preferred = receipt.client
+        client = image_placement_client(turn.chat_id, turn.project_id, user=user, preferred=preferred)
+        if not client or not active():
+            return None
+        placement = ImagePlacement(source["shape_id"], source["asset_id"], source["src"], source.get("digest") or "", client)
         verified = await verify_image_placement(turn.chat_id, turn.project_id, placement, user=user, active=active)
         return placement if verified else None
 
@@ -2977,7 +2990,7 @@ class LocalLlmProvider(AgentProvider):
                 placement = receipt.placement
                 record_placement(run, batch_id, row["choice_row_id"], holder_id=holder, task_id=receipt.task_id,
                                  shape_id=placement.shape_id, asset_id=placement.asset_id,
-                                 src=placement.src, digest=placement.digest)
+                                 src=placement.src, digest=placement.digest, client_id=receipt.client)
 
     def _recover_choice_wait(self, run, turn, handle, holders: list[str]) -> bool:
         from ..api.mcp_commands import (ApprovedImageReceipt, accepted_image_receipt,
