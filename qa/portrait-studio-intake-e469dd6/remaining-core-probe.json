@@ -1,0 +1,19 @@
+{
+  "dynamic_question_sent": [
+    "ps_scene"
+  ],
+  "normalized_question_ids": [
+    "ps_shots",
+    "ps_outfit",
+    "ps_scene"
+  ],
+  "normalized_background_prompt": "Which scene and background?",
+  "recognized_unrelated_first_ref_without_quote_or_submit": true,
+  "request_arg_reference": [
+    "shape:other-valid-image"
+  ],
+  "known_original": [
+    "/api/view?filename=original.png&type=input"
+  ],
+  "note": "Direct offline functions only. This does not assert a real browser accepted unauthorized payment."
+}

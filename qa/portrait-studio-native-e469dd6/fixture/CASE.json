@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "skill": "portrait-studio",
+  "issue": 1108,
+  "pull": 1112,
+  "draft": "30dd4ce271608d69d685205cac591961ff12b291",
+  "main": "9db927553255a86a232e4efd698da977db7cac9e",
+  "common_base": "fde8019436ea37671af4617b3c54f68997d43430",
+  "prior_static_gate": "a14b05135ce6d065a350e6f7aba866c094e3a4bf",
+  "lovart": {
+    "project": "2vojdqew8ao0",
+    "archived_at": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+    "directory": "911/lovart-ai/portrait-studio",
+    "input": "person-input.png",
+    "brief": "帮我用这张照片做一组专业形象照。",
+    "answers": {
+      "ps_shots": "A",
+      "ps_outfit": "A",
+      "ps_scene": "A"
+    },
+    "subject_roles": [
+      {
+        "shot": "closeup",
+        "file": "result-03.png"
+      },
+      {
+        "shot": "half",
+        "file": "result-01.png"
+      },
+      {
+        "shot": "three_quarter",
+        "file": "result-02.png"
+      }
+    ],
+    "recorded_balance_delta_credits": 51,
+    "credits_limit": "Shared visible balance, no conversion or dedicated bus ledger.",
+    "archive_files": {
+      "person-input.png": {
+        "dimensions": [
+          1776,
+          2368
+        ],
+        "mode": "RGB",
+        "bytes": 1795055,
+        "git_blob_sha1": "07b9b9942f098c38348368f4a0eed5dec375e716",
+        "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4"
+      },
+      "card-1.png": {
+        "dimensions": [
+          1920,
+          1072
+        ],
+        "mode": "RGB",
+        "bytes": 72878,
+        "git_blob_sha1": "bcf3644645c76498f11dd138358699d3edc31d48",
+        "sha256": "3151ac7aef6432fa9f9be4262e1f68da72d3600c942079f2c13a80a859cb35fd"
+      },
+      "card-2.png": {
+        "dimensions": [
+          1920,
+          1072
+        ],
+        "mode": "RGB",
+        "bytes": 65685,
+        "git_blob_sha1": "4e36d5d07f8392a8a4afc970495e8a50f74a4164",
+        "sha256": "06a1e5247a7836f20885eb56cb0f7131823bc67898f24199be8da8037d318707"
+      },
+      "card-3.png": {
+        "dimensions": [
+          1920,
+          1072
+        ],
+        "mode": "RGB",
+        "bytes": 65751,
+        "git_blob_sha1": "e65249debbd881f9e01ec4b0df215d5b36099d0c",
+        "sha256": "e5122dc39e55e84579e784287019e7bc77fba43847eef04f155ae876e41c6d2f"
+      },
+      "result-01.png": {
+        "dimensions": [
+          1536,
+          2048
+        ],
+        "mode": "RGB",
+        "bytes": 4064682,
+        "git_blob_sha1": "d5f331bc7d9048dd700534798951623c7a7d21a8",
+        "sha256": "902e65f2868dd0057b15be8e3af8887974c4089cc5159dc6269bf108ab5dffe9"
+      },
+      "result-02.png": {
+        "dimensions": [
+          1536,
+          2048
+        ],
+        "mode": "RGB",
+        "bytes": 3892282,
+        "git_blob_sha1": "8bbfe9d2abd44c7ad7a7506c89a0862787d35bae",
+        "sha256": "c2e6d2f54e74c1b96fca23c4f1cad8e394411627d3fee410f43fbb22d583df23"
+      },
+      "result-03.png": {
+        "dimensions": [
+          1536,
+          2048
+        ],
+        "mode": "RGB",
+        "bytes": 4454940,
+        "git_blob_sha1": "05af3f23a5270e450c482c11a4ede9f37f100ff6",
+        "sha256": "1dbb47277fb23d7d4b5293e41321521f288d6ce4074fb0fee7d90d33a3dc6511"
+      },
+      "result-page.png": {
+        "dimensions": [
+          1920,
+          1072
+        ],
+        "mode": "RGB",
+        "bytes": 525725,
+        "git_blob_sha1": "a88cc6439100ba6cadec59c16bb9a5291ca4e00d",
+        "sha256": "d78694cf8ef86561767e470eb95eeaee8f2fdd640b8415b4f6bbdeb7752c2a41"
+      }
+    }
+  },
+  "historical_comfyart": {
+    "tip": "6e802bb89922a171442f704af94e28415991f1a8",
+    "record": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-6847216379",
+    "review_assets": "513feeec79bc7c8504f016e5290a37940e817c08",
+    "shared_balance_delta_usd": 0.333389,
+    "charges_to_call_proof": "Combined shared balance includes LLM and possible concurrent spend.",
+    "outcome": "Three real outputs placed; wrong first route/ratio and missing closeup, too-wide third crop, missing closing. No visual PASS."
+  },
+  "local_inputs_from_archive": "/workspace/scratch/comfyart-911-round4-assets/911/lovart-ai/portrait-studio",
+  "expected_next": {
+    "media": "image",
+    "provider": "openai/gpt-image-2.6-sunburst/edit",
+    "ratio": "3:4",
+    "tier": "2k",
+    "one_reference": "Same authenticated original portrait upload for all three approved rows",
+    "shot_roles": [
+      "closeup",
+      "half",
+      "three_quarter"
+    ],
+    "safety": "Local loopback substitutes only in first replay."
+  }
+}
