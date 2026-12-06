@@ -1,0 +1,12 @@
+# #911 冻结视觉用例
+
+[CASES.json](CASES.json) 记录原简报、确认答复、交付范围、Lovart 实际归档阶段及逐项审图条件。有原件回放的条目同时保留复跑入口、回执和原件指纹。
+
+在 `review-assets` 工作树用 Python 3.11 或更新版本运行。
+
+```sh
+python qa/911-visual-cases/check_replays.py
+python qa/911-visual-cases/check_replays.py taobao-product
+```
+
+脚本离线核对已归档回执和图片 SHA-256。浏览器复跑入口及准备步骤在各条目 `proof` 对应的报告中。审图按每项冻结范围复核构图、材质、排版与成套一致性，效果通过仍以真实交付、产品与设计签收、账务及发布验收为准。

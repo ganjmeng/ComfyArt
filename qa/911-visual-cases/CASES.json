@@ -121,6 +121,219 @@
       "observed": "Two of three paid crops passed the framing review. Long crop ended near the knee and accessories were omitted in the wider crops. Studio tones were cooler and pose variation was narrower than in the frozen left set.",
       "proof": "../1108-real-portraits-3cecf086/REPORT.md",
       "pendingFollowUp": "../1108-portrait-wardrobe-b8ca7680/REPORT.md"
+    },
+    {
+      "skill": "taobao-product",
+      "issue": 1089,
+      "pr": 1090,
+      "head": "d98f10c0e048f7ee17833ebfdccff72ab182a441",
+      "left": "4e5782bc9edb56b0c69320dbe189d224a0434a9f/911/taobao-product/lovart",
+      "leftScope": "Real illuminated anchor and three direction boards. No approved final hero in the archive.",
+      "brief": "请为原创家居品牌 雾栖（WUQI） 的云朵无线感应小夜灯（奶白色亲肤磨砂硅胶灯罩 + 浅胡桃木实木底座，115×90×78mm，底部 Type-C 充电口）制作淘宝商品主视觉：核心卖点为「轻拍三档调光 · 2700K 护眼柔光 · 满电续航 30 天」，用于淘宝/天猫商品 1:1 主图展示，要求产品主体居中醒目、卖点标签克制清晰、有真实温暖居家质感。暂无现成产品图。",
+      "frozenAnswers": {
+        "scope": [
+          "A"
+        ],
+        "audience": [
+          "A"
+        ]
+      },
+      "expected": {
+        "ratio": "1:1",
+        "resolutionTier": "2K",
+        "deliverables": [
+          "placed product anchor",
+          "one final ecommerce hero"
+        ],
+        "approvedQuoteCount": 2,
+        "audience": "Urban renters aged 25–35 who live alone",
+        "heroReference": "The placed anchor from the first approval"
+      },
+      "acceptance": [
+        "Keep the cloud silhouette, matte warm-white body, shallow light-wood base and visible design cues consistent across the anchor and hero.",
+        "Compare the warm residential light and texture, centered product hierarchy, and restrained labels. Check all three frozen Chinese claims and brand text at product-list thumbnail size.",
+        "Require a matching approved Lovart hero and a paid right A/A run for final visual parity. Confirm both task receipts, the dependent source fingerprint and exact canvas deliveries."
+      ],
+      "observed": "The historical A/A/A artwork retained the shape and positioned the feature text away from the product. The battery-life text was thin at thumbnail size. Its audience and anchor model differ from the frozen release replay. External fees were zero in the replay; historical media cost was USD 0.1855.",
+      "proof": "../1089-two-archive-replay-d98f10c/README.md",
+      "visualReview": "../1089-two-archive-replay-d98f10c/VISUAL-REVIEW.md",
+      "replay": {
+        "receipt": "../1089-two-archive-replay-d98f10c/receipt.json",
+        "checks": {
+          "revision.commit": "d98f10c0e048f7ee17833ebfdccff72ab182a441",
+          "revision.dist": "a79837f97bd94487a14e86078a8b657502aa991e",
+          "current_intake.brief": "请为原创家居品牌 雾栖（WUQI） 的云朵无线感应小夜灯（奶白色亲肤磨砂硅胶灯罩 + 浅胡桃木实木底座，115×90×78mm，底部 Type-C 充电口）制作淘宝商品主视觉：核心卖点为「轻拍三档调光 · 2700K 护眼柔光 · 满电续航 30 天」，用于淘宝/天猫商品 1:1 主图展示，要求产品主体居中醒目、卖点标签克制清晰、有真实温暖居家质感。暂无现成产品图。",
+          "current_intake.answers": {
+            "scope": [
+              "A"
+            ],
+            "audience": [
+              "A"
+            ]
+          },
+          "current_intake.preselected": [
+            0,
+            0
+          ],
+          "approvals.0.http_status": 202,
+          "approvals.1.http_status": 202,
+          "source_chain.provider_generation_posts": 2,
+          "source_chain.provider_wire_events": [
+            "quote",
+            "submit",
+            "result",
+            "quote",
+            "upload",
+            "submit",
+            "result"
+          ],
+          "source_chain.reference_mode": "content",
+          "source_chain.anchor_before_hero_start.sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971",
+          "source_chain.multipart_uploads.0.sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971",
+          "source_chain.second_quote_and_submit_reference_same_placed_anchor": true,
+          "archived_assets_on_canvas.anchor.pixels": [
+            2048,
+            2048
+          ],
+          "archived_assets_on_canvas.anchor.sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971",
+          "archived_assets_on_canvas.hero.pixels": [
+            2048,
+            2048
+          ],
+          "archived_assets_on_canvas.hero.sha256": "b3a5c62daf6171ccc748a6b90d946fee294ff0af3eec814bcd011d1edd6ad9a4",
+          "donor_provenance.historical_provider_charges_usd.total": 0.1855,
+          "accounting_after_hero_start.customer_usage_total_usd": 0.189,
+          "accounting_after_hero_start.external_charges_usd": 0,
+          "external_provider_requests": 0
+        },
+        "files": [
+          {
+            "path": "../pr1090-dbc4f731/ws_c96deea05f3d_0.jpeg",
+            "sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971"
+          },
+          {
+            "path": "../pr1090-dbc4f731/ws_02914ee745d1_0.png",
+            "sha256": "b3a5c62daf6171ccc748a6b90d946fee294ff0af3eec814bcd011d1edd6ad9a4"
+          }
+        ]
+      }
+    },
+    {
+      "skill": "ppt-visual",
+      "issue": 1133,
+      "pr": 1134,
+      "head": "e493c1180cee1ced4ad69bb0a8bfa89abde20f71",
+      "left": "e1f0cf2da4a2a20b1c39046210e1a018fa103776/911/lovart-ai/ppt-visual",
+      "leftScope": "Real 1536×2048 product component. The archived Lovart session did not render the full 16:9 cover.",
+      "brief": "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画",
+      "frozenAnswers": {
+        "style": {
+          "selected": [],
+          "other_text": "Neo Editorial Studio"
+        },
+        "palette": {
+          "selected": [
+            "A"
+          ]
+        },
+        "pages": {
+          "selected": [],
+          "other_text": "仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图"
+        },
+        "layout": {
+          "selected": [],
+          "other_text": "左侧标题与短副题，右侧声学硬件产品，采用 Neo Editorial Studio 的网格与留白。"
+        },
+        "specs": {
+          "selected": [],
+          "other_text": "我用合理占位参数"
+        }
+      },
+      "supplement": "请按刚才已提交的风格、配色、页数、版式和参数选项，为那一张封面重新取价，请先展示报价等我确认。只做一张 16:9、2K 的正式 PPT 发布会封面。左侧主标题为「AURA·K」，副标题仅「新品发布会」，右侧是声学硬件产品。保持 Neo Editorial Studio 的网格和大留白、午夜深蓝与钴蓝配色。此页不放占位参数、页码、日期、地点或英文营销标题。章节和参数对比页留待以后。",
+      "expected": {
+        "ratio": "16:9",
+        "resolutionTier": "2K",
+        "approvedQuoteCount": 1,
+        "coverCount": 1,
+        "deliverable": "Keynote cover only; section and specification pages are deferred",
+        "title": "AURA·K",
+        "subtitle": "新品发布会"
+      },
+      "acceptance": [
+        "Check the editorial grid, generous negative space, midnight and cobalt palette, and a sculptural acoustic product on the right with readable cover text on the left.",
+        "Check the title and short subtitle at deck thumbnail size. Exclude dates, page numbers, locations, extra marketing text and placeholder specifications.",
+        "Compare product treatment with the archived Lovart component. Full-cover parity needs a same-scope Lovart cover.",
+        "Require one approved quote, one provider task and one deliverable. Verify the paid original and canvas delivery fingerprints, refresh persistence and the task-specific bill."
+      ],
+      "observed": "Internal review accepted the cover at 480×270. Low-luminance projection was not tested. The paid media charge was USD 0.09, with total including planning estimated at USD 0.097524168. The integrated release replay delivered the same historic PNG with no new external provider requests.",
+      "proof": "../1134-integrated-archive-7c8742d5/REPORT.md",
+      "replay": {
+        "receipt": "../1134-integrated-archive-7c8742d5/release-replay/evidence.json",
+        "checks": {
+          "head": "7c8742d50831c3a5e8e276fdf314fe6c2ad1cf65",
+          "dist": "fae6fa0916eb446d2f0a700996c68e1d59e00cae",
+          "brief": "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画",
+          "original_answers": {
+            "style": {
+              "selected": [],
+              "other_text": "Neo Editorial Studio"
+            },
+            "palette": {
+              "selected": [
+                "A"
+              ]
+            },
+            "pages": {
+              "selected": [],
+              "other_text": "仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图"
+            },
+            "layout": {
+              "selected": [],
+              "other_text": "左侧标题与短副题，右侧声学硬件产品，采用 Neo Editorial Studio 的网格与留白。"
+            },
+            "specs": {
+              "selected": [],
+              "other_text": "我用合理占位参数"
+            }
+          },
+          "supplement": "请按刚才已提交的风格、配色、页数、版式和参数选项，为那一张封面重新取价，请先展示报价等我确认。只做一张 16:9、2K 的正式 PPT 发布会封面。左侧主标题为「AURA·K」，副标题仅「新品发布会」，右侧是声学硬件产品。保持 Neo Editorial Studio 的网格和大留白、午夜深蓝与钴蓝配色。此页不放占位参数、页码、日期、地点或英文营销标题。章节和参数对比页留待以后。",
+          "native_start.http": 202,
+          "normalized_mcp.ratio": "16:9",
+          "normalized_mcp.count": 1,
+          "wire_submit.model": "openai/gpt-image-2.6-flare/text-to-image",
+          "wire_submit.payload.aspect_ratio": "16:9",
+          "wire_submit.payload.resolution": "2k",
+          "source_pixels": [
+            2560,
+            1440
+          ],
+          "historical_original_sha256": "778bef55cb9443850c4de9d30d5f88b3a6c195bc30a0006f50c8c85c49111e32",
+          "delivery.pixels": [
+            2048,
+            1152
+          ],
+          "delivery.sha256": "a597ac7f44a6f2da72202555e08ccd3e65faf288c371d2db6fb0bac07adaca9c",
+          "terminal.0.self_check.self_check": "pass",
+          "terminal.0.self_check.expected": 1,
+          "terminal.0.self_check.generated": 1,
+          "terminal.0.self_check.placed": 1,
+          "terminal.0.self_check.missing": 0,
+          "refresh.same_shape_and_bytes": true,
+          "refresh.image_decoded_in_browser": true,
+          "external_provider_calls": 0,
+          "passed": true
+        },
+        "files": [
+          {
+            "path": "../pr1134-e493c118-live/comfyart-provider-original.png",
+            "sha256": "778bef55cb9443850c4de9d30d5f88b3a6c195bc30a0006f50c8c85c49111e32"
+          },
+          {
+            "path": "../1134-integrated-archive-7c8742d5/release-replay/cover-delivered.png",
+            "sha256": "a597ac7f44a6f2da72202555e08ccd3e65faf288c371d2db6fb0bac07adaca9c"
+          }
+        ]
+      }
     }
   ]
 }
