@@ -1,0 +1,18 @@
+{
+  "mock_supplier_posts": 1,
+  "run_status": "unknown",
+  "provider_estimate_usd": 0.03,
+  "amounts_before_reply": [
+    null
+  ],
+  "amounts_after_reply": [
+    0.03,
+    null
+  ],
+  "default_view_total": 1,
+  "real_supplier_spend_usd": 0,
+  "browser_cost_labels": [
+    "-$0.03",
+    "扣费情况未知"
+  ]
+}

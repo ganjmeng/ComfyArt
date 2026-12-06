@@ -1,0 +1,3 @@
+FAILED tests/test_usage_acp_link_1155.py::test_managed_image_has_one_usage_estimate[0.03-done]
+FAILED tests/test_usage_acp_link_1155.py::test_managed_image_has_one_usage_estimate[0.03-late]
+2 failed, 5 deselected in 0.89s

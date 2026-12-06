@@ -571,6 +571,75 @@
           "evidence": "../offline1090-d98f10c/REPORT.md"
         }
       ]
+    },
+    {
+      "id": "managed-acp-usage-estimate-by-provider-task",
+      "input_version": 1,
+      "issue": 1155,
+      "pull_request": 1156,
+      "brief": "Draw one navy square",
+      "references": [],
+      "answers": [
+        "Replace WaveSpeed with the loopback fixture",
+        "Approve one simulated US$0.04 image and reprice it to US$0.03"
+      ],
+      "assertions": [
+        "只发出一次本机模拟任务，保留 ACP 准入和供应商提交两条内部账目",
+        "同一已接受任务在使用页面只显示一笔 fresh 提交估价",
+        "任务号晚于超时时仍显示一条金额未知，默认导出不会附送一笔估价",
+        "分页、未绑定历史、独立同价任务和实际费用边界可回测"
+      ],
+      "baseline": "https://github.com/ganjmeng/ComfyArt/blob/6442eb2977c0bad8b3acfd8c116f66dc32c2913f/qa/offline1156-usage-quotes-82b8edb/REPORT.md",
+      "runs": [
+        {
+          "mode": "mock",
+          "revision": "82b8edb133fd4baf98c77f02cd97938a16837544",
+          "dist_tree": "143131059e869dd01577b7c86a2020e7967c7124",
+          "media_submissions": 1,
+          "spend_usd": 0,
+          "checks": [
+            "浏览器提交与回执正常",
+            "Usage 显示 2 行"
+          ],
+          "evidence": "../offline1155-usage-link/82b8edb/settled.json"
+        },
+        {
+          "mode": "mock",
+          "revision": "82b8edb133fd4baf98c77f02cd97938a16837544",
+          "dist_tree": "143131059e869dd01577b7c86a2020e7967c7124",
+          "media_submissions": 1,
+          "spend_usd": 0,
+          "checks": [
+            "供应商真实环回回执晚于本地超时",
+            "Usage 显示 2 行"
+          ],
+          "evidence": "../offline1155-usage-link/82b8edb/late-reply.json"
+        },
+        {
+          "mode": "mock",
+          "revision": "d019c13eef1d6232b635e0b1fea8e3dea8e8d439",
+          "dist_tree": "143131059e869dd01577b7c86a2020e7967c7124",
+          "media_submissions": 1,
+          "spend_usd": 0,
+          "checks": [
+            "浏览器提交与回执正常",
+            "Usage 显示 1 行"
+          ],
+          "evidence": "../offline1155-usage-link/d019c13/settled.json"
+        },
+        {
+          "mode": "mock",
+          "revision": "d019c13eef1d6232b635e0b1fea8e3dea8e8d439",
+          "dist_tree": "143131059e869dd01577b7c86a2020e7967c7124",
+          "media_submissions": 1,
+          "spend_usd": 0,
+          "checks": [
+            "供应商真实环回回执晚于本地超时",
+            "Usage 显示 1 行"
+          ],
+          "evidence": "../offline1155-usage-link/d019c13/late-reply.json"
+        }
+      ]
     }
   ]
 }

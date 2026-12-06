@@ -1,0 +1,22 @@
+{
+  "admission_usd": 0.04,
+  "submit_estimate_usd": 0.03,
+  "mock_supplier_posts": 1,
+  "price_rpcs": 2,
+  "durable_paid_rows": 2,
+  "totals": {
+    "/comfyart/usage": 2,
+    "/comfyart/usage?include_unknown=1": 2,
+    "/comfyart/usage?page_size=1": 2,
+    "/comfyart/usage?page=2&page_size=1": 2
+  },
+  "usage_amounts_usd": [
+    0.03,
+    0.04
+  ],
+  "real_supplier_spend_usd": 0,
+  "browser_cost_labels": [
+    "-$0.03",
+    "-$0.04"
+  ]
+}
