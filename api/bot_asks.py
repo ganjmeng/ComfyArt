@@ -782,26 +782,37 @@ def _youtube_board_receipt_from_blocks(blocks: list[dict]) -> tuple[bool, YouTub
     """Find the latest board's own delivered image and distinguish pending from absent."""
     from ..bot.local_llm import _json_obj, _tool_base
 
-    saw_board = False
-    board_call = holder = ""
+    banner_calls: dict[str, tuple[int, str]] = {}
+    board_order = -1
+    holder = ""
     receipt = None
-    for block in blocks:
+    for order, block in enumerate(blocks):
         kind = block.get("type")
         name = _tool_base(str(block.get("name") or ""))
         call_id = str(block.get("id") or "")
         if kind == "tool_use" and name == "generate_image":
             args = block.get("input")
-            if (isinstance(args, dict) and args.get("skill") == YT_SKILL
-                    and str(args.get("banner_stage") or "").strip().lower() == "board"):
-                saw_board = True
-                board_call, holder, receipt = call_id, "", None
-        if not board_call or kind != "tool_result" or block.get("status") in ("error", "cancelled"):
+            if isinstance(args, dict) and args.get("skill") == YT_SKILL:
+                stage = str(args.get("banner_stage") or "").strip().lower()
+                if call_id:
+                    banner_calls[call_id] = (order, stage)
+                if stage == "board":
+                    board_order, holder, receipt = order, "", None
+        if kind != "tool_result" or block.get("status") in ("error", "cancelled"):
             continue
-        if name == "generate_image" and call_id == board_call and not holder:
+        if name == "generate_image" and call_id in banner_calls:
+            call_order, explicit_stage = banner_calls.pop(call_id)
+            if call_order < board_order:
+                continue
             payload = _json_obj(block.get("text")) or {}
+            if payload.get("banner_stage", explicit_stage) != "board":
+                continue
+            if call_order > board_order:
+                board_order, holder, receipt = call_order, "", None
             ids = payload.get("ids")
             if (isinstance(ids, list) and len(ids) == 1 and isinstance(ids[0], str)
-                    and ids[0] and payload.get("submitted") is not False and not payload.get("error")):
+                    and ids[0] and payload.get("submitted") is not False
+                    and not (payload.get("error") or payload.get("cancelled"))):
                 holder = ids[0]
         elif name == "wait_generation" and holder and receipt is None:
             payload = _json_obj(block.get("text")) or {}
@@ -819,7 +830,7 @@ def _youtube_board_receipt_from_blocks(blocks: list[dict]) -> tuple[bool, YouTub
                         shape_id = None
                     receipt = YouTubeBoardReceipt(holder, urls[0], shape_id)
                     break
-    return saw_board, receipt
+    return board_order >= 0, receipt
 
 
 def latest_youtube_board_receipt(chat_id: str | None = None) -> YouTubeBoardReceipt | None:
