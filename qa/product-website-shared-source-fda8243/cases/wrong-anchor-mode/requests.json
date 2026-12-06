@@ -1,0 +1,233 @@
+{
+  "head": "fda8243fe16a2cc42fd709450df57c3f9030f7ad",
+  "tree": "f1b2849cb747c38c36c3c992cce317801adb0bd6",
+  "dist": "5a0fff1c51f562aeedb9defa76956fdfd3f614c5",
+  "mode": "wrong-anchor-mode",
+  "start": [
+    {
+      "ask_id": "d22cfb36ef084453ac9901ff8ac5f621",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "intake_answer": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "scope": {
+        "selected": [
+          "B"
+        ]
+      },
+      "copy": {
+        "selected": [
+          "C"
+        ]
+      },
+      "comparison": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  },
+  "observed": true,
+  "price_submit_upload_before_sections": [
+    2,
+    1,
+    0
+  ],
+  "price_submit_upload_after_invalid": [
+    2,
+    1,
+    0
+  ],
+  "final_canvas": [
+    {
+      "id": "shape:EMV4mKx1gAs4_HUdGhKP_",
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        1536
+      ],
+      "display": [
+        2048,
+        1536
+      ]
+    }
+  ],
+  "verified_ref": "shape:EMV4mKx1gAs4_HUdGhKP_",
+  "external_request_attempts": [],
+  "provider": {
+    "quotes": [
+      {
+        "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "4:3"
+        }
+      },
+      {
+        "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "4:3"
+        }
+      }
+    ],
+    "submits": [
+      [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        {
+          "aspect_ratio": "4:3",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 干净的产品基准图。桌面蓝牙音箱，铝镁合金腔体，冷静工业极简，显示 SONA 字样，无官网布局。"
+        }
+      ]
+    ],
+    "uploads": {},
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "4:3"
+          }
+        }
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "4:3"
+          }
+        }
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/text-to-image",
+        "body": {
+          "aspect_ratio": "4:3",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 干净的产品基准图。桌面蓝牙音箱，铝镁合金腔体，冷静工业极简，显示 SONA 字样，无官网布局。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+        "pixels": [
+          2048,
+          1536
+        ],
+        "ratio": "4:3"
+      }
+    ]
+  },
+  "quote_results": [
+    {
+      "status": "success",
+      "text": "{\"ok\": true, \"start\": true}"
+    },
+    {
+      "status": "error",
+      "text": "[tool error] 请仅用 shape:EMV4mKx1gAs4_HUdGhKP_ 作为内容参考，再重新报价或提交。"
+    }
+  ],
+  "quote_proposals": [
+    {
+      "steps": [
+        {
+          "tool": "generate_image",
+          "text": "产品基准锚点",
+          "arguments": {
+            "skill": "product-website",
+            "count": 1,
+            "stage": 1,
+            "ratio": "4:3",
+            "prompt": "SONA Mini 2 干净的产品基准图。桌面蓝牙音箱，铝镁合金腔体，冷静工业极简，显示 SONA 字样，无官网布局。"
+          }
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "tool": "generate_image",
+          "text": "首屏 Hero",
+          "arguments": {
+            "skill": "product-website",
+            "count": 1,
+            "stage": 2,
+            "ratio": "16:9",
+            "prompt": "SONA Mini 2 官网首屏 Hero。双语排版，冷静工业极简，突出产品与 SONA 标识。",
+            "refs": [
+              "shape:EMV4mKx1gAs4_HUdGhKP_"
+            ],
+            "ref_modes": [
+              "style"
+            ]
+          }
+        },
+        {
+          "tool": "generate_image",
+          "text": "核心卖点",
+          "arguments": {
+            "skill": "product-website",
+            "count": 1,
+            "stage": 2,
+            "ratio": "16:9",
+            "prompt": "SONA Mini 2 官网核心卖点。展示铝镁合金声学腔体、360° 全向声场与 24 小时续航，双语排版。",
+            "refs": [
+              "shape:EMV4mKx1gAs4_HUdGhKP_"
+            ],
+            "ref_modes": [
+              "style"
+            ]
+          }
+        },
+        {
+          "tool": "generate_image",
+          "text": "规格对比",
+          "arguments": {
+            "skill": "product-website",
+            "count": 1,
+            "stage": 2,
+            "ratio": "16:9",
+            "prompt": "SONA Mini 2 官网规格对比区。与上一代 SONA Mini 对比。未给实测的值清楚标注为概念示例数据。",
+            "refs": [
+              "shape:EMV4mKx1gAs4_HUdGhKP_"
+            ],
+            "ref_modes": [
+              "style"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "first_quote": {
+    "ask_id": "d22cfb36ef084453ac9901ff8ac5f621",
+    "lines": [
+      {
+        "text": "产品基准锚点 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+        "price": "9 积分",
+        "source": "quote"
+      }
+    ],
+    "total": "9 积分",
+    "total_label": "总价",
+    "price_state": "quote"
+  }
+}

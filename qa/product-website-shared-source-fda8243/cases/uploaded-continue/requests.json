@@ -1,0 +1,437 @@
+{
+  "head": "fda8243fe16a2cc42fd709450df57c3f9030f7ad",
+  "tree": "f1b2849cb747c38c36c3c992cce317801adb0bd6",
+  "dist": "5a0fff1c51f562aeedb9defa76956fdfd3f614c5",
+  "mode": "uploaded-continue",
+  "start": [
+    {
+      "ask_id": "90a3a25f34074fa89ce51926b0ec4f33",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "intake_answer": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "scope": {
+        "selected": [
+          "B"
+        ]
+      },
+      "copy": {
+        "selected": [
+          "C"
+        ]
+      },
+      "comparison": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  },
+  "observed": true,
+  "price_submit_upload_before_sections": [
+    0,
+    0,
+    0
+  ],
+  "final_canvas": [
+    {
+      "id": "shape:iPyWMIyppuA88sFLLgoOK",
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "display": [
+        2048,
+        1152
+      ]
+    },
+    {
+      "id": "shape:45RlbV09DgHTUyI-K-yw-",
+      "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "display": [
+        2048,
+        1152
+      ]
+    },
+    {
+      "id": "shape:XjlZpXI7fh_2sBJWk670s",
+      "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "display": [
+        2048,
+        1152
+      ]
+    }
+  ],
+  "verified_ref": "loose:0",
+  "external_request_attempts": [],
+  "provider": {
+    "quotes": [
+      {
+        "model_id": "openai/gpt-image-2.6-flare/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "16:9",
+          "images": [
+            "ref-1"
+          ]
+        }
+      },
+      {
+        "model_id": "openai/gpt-image-2.6-flare/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "16:9",
+          "images": [
+            "ref-1"
+          ]
+        }
+      },
+      {
+        "model_id": "openai/gpt-image-2.6-flare/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "16:9",
+          "images": [
+            "ref-1"
+          ]
+        }
+      },
+      {
+        "model_id": "openai/gpt-image-2.6-flare/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "16:9",
+          "images": [
+            "ref-1"
+          ]
+        }
+      }
+    ],
+    "submits": [
+      [
+        "openai/gpt-image-2.6-flare/edit",
+        {
+          "images": [
+            "http://127.0.0.1:39607/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 官网首屏 Hero。双语排版，冷静工业极简，突出产品与 SONA 标识。"
+        }
+      ],
+      [
+        "openai/gpt-image-2.6-flare/edit",
+        {
+          "images": [
+            "http://127.0.0.1:39607/cdn/upload-2.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 官网核心卖点。展示铝镁合金声学腔体、360° 全向声场与 24 小时续航，双语排版。"
+        }
+      ],
+      [
+        "openai/gpt-image-2.6-flare/edit",
+        {
+          "images": [
+            "http://127.0.0.1:39607/cdn/upload-3.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 官网规格对比区。与上一代 SONA Mini 对比。未给实测的值清楚标注为概念示例数据。"
+        }
+      ]
+    ],
+    "uploads": {
+      "http://127.0.0.1:39607/cdn/upload-1.png": {
+        "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+        "bytes": 3923424
+      },
+      "http://127.0.0.1:39607/cdn/upload-2.png": {
+        "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+        "bytes": 3923424
+      },
+      "http://127.0.0.1:39607/cdn/upload-3.png": {
+        "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+        "bytes": 3923424
+      }
+    },
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "16:9",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "16:9",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:39607/cdn/upload-1.png",
+        "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+        "bytes": 3923424
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:39607/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 官网首屏 Hero。双语排版，冷静工业极简，突出产品与 SONA 标识。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "619f054619094892fb50de491fc901fca37fa8a8d1709e3d4254917335e7d4dc",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "16:9",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:39607/cdn/upload-2.png",
+        "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+        "bytes": 3923424
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:39607/cdn/upload-2.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 官网核心卖点。展示铝镁合金声学腔体、360° 全向声场与 24 小时续航，双语排版。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task2",
+        "sha256": "db70527e139c82cd3e2121513f9c48b6e415d70039f3d081ba40908980dc60a5",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "16:9",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:39607/cdn/upload-3.png",
+        "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+        "bytes": 3923424
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:39607/cdn/upload-3.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 官网规格对比区。与上一代 SONA Mini 对比。未给实测的值清楚标注为概念示例数据。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task3",
+        "sha256": "422e67b0c16c21ea3e9b95a121d231db8e8679f93bf10845289ff6ea86e3ce34",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      }
+    ]
+  },
+  "quote_results": [
+    {
+      "status": "success",
+      "text": "{\"ok\": true, \"start\": true}"
+    }
+  ],
+  "quote_proposals": [
+    {
+      "steps": [
+        {
+          "tool": "generate_image",
+          "text": "首屏 Hero",
+          "arguments": {
+            "skill": "product-website",
+            "count": 1,
+            "stage": 2,
+            "ratio": "16:9",
+            "prompt": "SONA Mini 2 官网首屏 Hero。双语排版，冷静工业极简，突出产品与 SONA 标识。",
+            "refs": [
+              "loose:0"
+            ],
+            "ref_modes": [
+              "content"
+            ]
+          }
+        },
+        {
+          "tool": "generate_image",
+          "text": "核心卖点",
+          "arguments": {
+            "skill": "product-website",
+            "count": 1,
+            "stage": 2,
+            "ratio": "16:9",
+            "prompt": "SONA Mini 2 官网核心卖点。展示铝镁合金声学腔体、360° 全向声场与 24 小时续航，双语排版。",
+            "refs": [
+              "loose:0"
+            ],
+            "ref_modes": [
+              "content"
+            ]
+          }
+        },
+        {
+          "tool": "generate_image",
+          "text": "规格对比",
+          "arguments": {
+            "skill": "product-website",
+            "count": 1,
+            "stage": 2,
+            "ratio": "16:9",
+            "prompt": "SONA Mini 2 官网规格对比区。与上一代 SONA Mini 对比。未给实测的值清楚标注为概念示例数据。",
+            "refs": [
+              "loose:0"
+            ],
+            "ref_modes": [
+              "content"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "first_quote": {
+    "ask_id": "90a3a25f34074fa89ce51926b0ec4f33",
+    "lines": [
+      {
+        "text": "首屏 Hero · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "11 积分",
+        "source": "quote"
+      },
+      {
+        "text": "核心卖点 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "11 积分",
+        "source": "quote"
+      },
+      {
+        "text": "规格对比 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "10 积分",
+        "source": "quote"
+      }
+    ],
+    "total": "32 积分",
+    "total_label": "总价",
+    "price_state": "quote"
+  },
+  "continue_request": {
+    "http_status": 200,
+    "request": {
+      "lang": "zh"
+    },
+    "run_id": "run-78006e35e1494f65",
+    "original_reference": {
+      "type": "image",
+      "url": "/api/view?filename=sona-source-original.png&subfolder=comfyart&type=input",
+      "shape": "loose:0"
+    },
+    "price_submit_upload_before_continue": [
+      0,
+      0,
+      0
+    ],
+    "checkpoint_image_source": {
+      "ref_id": "loose:0",
+      "src": "/api/view?filename=sona-source-original.png&subfolder=comfyart&type=input",
+      "digest": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+      "producer_stage": 1
+    }
+  },
+  "original_send_refs": [
+    {
+      "id": "loose:0",
+      "src": "/api/view?filename=sona-source-original.png&subfolder=comfyart&type=input",
+      "name": "sona-source-original.png",
+      "kind": "image"
+    }
+  ]
+}

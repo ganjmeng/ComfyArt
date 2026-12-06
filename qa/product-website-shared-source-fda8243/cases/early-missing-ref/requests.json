@@ -1,0 +1,93 @@
+{
+  "head": "fda8243fe16a2cc42fd709450df57c3f9030f7ad",
+  "tree": "f1b2849cb747c38c36c3c992cce317801adb0bd6",
+  "dist": "5a0fff1c51f562aeedb9defa76956fdfd3f614c5",
+  "mode": "early-missing-ref",
+  "start": [],
+  "intake_answer": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "scope": {
+        "selected": [
+          "B"
+        ]
+      },
+      "copy": {
+        "selected": [
+          "C"
+        ]
+      },
+      "comparison": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  },
+  "observed": true,
+  "price_submit_upload_before_sections": [
+    0,
+    0,
+    0
+  ],
+  "price_submit_upload_after_invalid": [
+    0,
+    0,
+    0
+  ],
+  "final_canvas": [],
+  "verified_ref": null,
+  "external_request_attempts": [],
+  "provider": {
+    "quotes": [],
+    "submits": [],
+    "uploads": {},
+    "wire": []
+  },
+  "quote_results": [
+    {
+      "status": "error",
+      "text": "[tool error] 请上传一张主参考图，或先确认生成一张基准图并等它落到画布。后续报价和提交请引用该图。"
+    }
+  ],
+  "quote_proposals": [
+    {
+      "steps": [
+        {
+          "tool": "generate_image",
+          "text": "首屏 Hero",
+          "arguments": {
+            "skill": "product-website",
+            "count": 1,
+            "stage": 2,
+            "ratio": "16:9",
+            "prompt": "SONA Mini 2 官网首屏 Hero。双语排版，冷静工业极简，突出产品与 SONA 标识。"
+          }
+        },
+        {
+          "tool": "generate_image",
+          "text": "核心卖点",
+          "arguments": {
+            "skill": "product-website",
+            "count": 1,
+            "stage": 2,
+            "ratio": "16:9",
+            "prompt": "SONA Mini 2 官网核心卖点。展示铝镁合金声学腔体、360° 全向声场与 24 小时续航，双语排版。"
+          }
+        },
+        {
+          "tool": "generate_image",
+          "text": "规格对比",
+          "arguments": {
+            "skill": "product-website",
+            "count": 1,
+            "stage": 2,
+            "ratio": "16:9",
+            "prompt": "SONA Mini 2 官网规格对比区。与上一代 SONA Mini 对比。未给实测的值清楚标注为概念示例数据。"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "brief": "为便携音频硬件品牌「声屿 SONA」的桌面蓝牙音箱「SONA Mini 2」设计产品官网落地页视觉：主打铝镁合金声学腔体、360° 全向声场与 24 小时续航，调性冷静克制偏工业设计极简感，需要涵盖首屏 Hero、核心卖点展示与规格对比区，暂无现成产品图或官网线框。",
+  "ask_fixture": {
+    "questions": [
+      {
+        "id": "scope",
+        "prompt": "这组声屿落地页希望以什么形态交付？",
+        "options": [
+          {
+            "id": "A",
+            "label": "整幅长页视觉"
+          },
+          {
+            "id": "B",
+            "label": "分区视觉稿一组 3 张"
+          },
+          {
+            "id": "C",
+            "label": "先明确首屏方向"
+          }
+        ],
+        "allow_other": true
+      },
+      {
+        "id": "copy",
+        "prompt": "SONA Mini 2 的页面文案用什么语言？",
+        "options": [
+          {
+            "id": "A",
+            "label": "中文"
+          },
+          {
+            "id": "B",
+            "label": "英文"
+          },
+          {
+            "id": "C",
+            "label": "中英混排"
+          }
+        ],
+        "allow_other": true
+      },
+      {
+        "id": "comparison",
+        "prompt": "产品规格要和哪个对象比较？",
+        "options": [
+          {
+            "id": "A",
+            "label": "上一代 SONA Mini"
+          },
+          {
+            "id": "B",
+            "label": "只展示本代规格"
+          }
+        ],
+        "allow_other": true
+      }
+    ]
+  },
+  "frozen_choice": {
+    "scope": "B",
+    "copy": "C",
+    "comparison": "A"
+  },
+  "answered_http": 202
+}
