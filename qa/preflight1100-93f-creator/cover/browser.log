@@ -1,0 +1,24 @@
+1 tests collected
+F
+=================================== FAILURES ===================================
+____________________________ test_frozen_yebai_lab _____________________________
+../../comfyart-1100-replay/frame-scope-harness/test_creator_replay.py:297: in test_frozen_yebai_lab
+    assert state.get('boards'), {'turn_done': finished, 'mock_submissions': len(mock_ws['submits'])}
+E   AssertionError: {'turn_done': [{'chat_id': 'edbb579bbfee4dd4aa00d76b75d4c909', 'message_id': '6e82295f3cfc47478febdd662b961423', 'status': 'error', 'error': '已生成 1 张仍未完成，已停止，未继续扣费，请告诉我怎么调整。已做步骤：向你提问\xa0×2、计划、生成图像。', ...}], 'mock_submissions': 1}
+E   assert None
+E    +  where None = <built-in method get of dict object at 0x7f6acbe2d4c0>('boards')
+E    +    where <built-in method get of dict object at 0x7f6acbe2d4c0> = {'n': 6, 'respond': <function scripted.<locals>.respond at 0x7f6acbd13380>, 'chat': 'edbb579bbfee4dd4aa00d76b75d4c909', 'mcp': [], ...}.get
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:489 [ComfyArt/paid-guard] chat edbb579bbfee4dd4aa00d76b75d4c909: generate_image on plan item '创作者视觉识别方向板' used 1 of 1, stopping
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_frozen_yebai_lab - AssertionError: {'turn_done': [{'chat_id': '...
+1 failed, 1 warning in 7.81s

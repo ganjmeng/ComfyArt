@@ -1,0 +1,92 @@
+{
+  "quotes": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "ratio": "16:9",
+      "width": 2048,
+      "height": 1152,
+      "images": null
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "ratio": "16:9",
+      "width": 2048,
+      "height": 1152,
+      "images": null
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "ratio": "16:9",
+      "width": 2048,
+      "height": 1152,
+      "images": null
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "ratio": "3:4",
+      "width": 1536,
+      "height": 2048,
+      "images": [
+        "ref-1"
+      ]
+    }
+  ],
+  "confirmations": [
+    {
+      "item": "Direction boards",
+      "rows": 3,
+      "submits_before": 0
+    },
+    {
+      "item": "Platform assets",
+      "rows": 1,
+      "submits_before": 3
+    }
+  ],
+  "submits": [
+    {
+      "skill": "creator-identity",
+      "ratio": "16:9",
+      "count": 1,
+      "prompt": "Identity board A",
+      "width": 2048,
+      "height": 1152,
+      "size_lock": true
+    },
+    {
+      "skill": "creator-identity",
+      "ratio": "16:9",
+      "count": 1,
+      "prompt": "Identity board B",
+      "width": 2048,
+      "height": 1152,
+      "size_lock": true
+    },
+    {
+      "skill": "creator-identity",
+      "ratio": "16:9",
+      "count": 1,
+      "prompt": "Identity board C",
+      "width": 2048,
+      "height": 1152,
+      "size_lock": true
+    },
+    {
+      "skill": "creator-identity",
+      "ratio": "3:4",
+      "count": 1,
+      "prompt": "Channel cover",
+      "refs": [
+        "shape:b"
+      ],
+      "ref_modes": [
+        "content"
+      ],
+      "width": 1536,
+      "height": 2048,
+      "size_lock": true
+    }
+  ],
+  "error": "",
+  "refused": []
+}

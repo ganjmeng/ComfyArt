@@ -1,0 +1,16 @@
+{
+  "issue": 1099,
+  "pull_request": 1100,
+  "source": "93f1752eba0ffb91e49ab22fdbc535d03add2746",
+  "tree": "0c3b7d69216f3c7d0a918742877bfd2c6e2d12f5",
+  "dist": "e3b98d45348a7b7222b320075bc2f4287c257f87",
+  "brief_delta": "头像 1:1。再给频道做一张封面。",
+  "outcome": "blocked at item cap 1 after one board",
+  "expected_control": {
+    "cover-implicit-count": "passed",
+    "mixed": "passed"
+  },
+  "report": "../../preflight1100-93f-creator/REPORT.md",
+  "replay": "../../preflight1100-93f-creator/reproduce.sh",
+  "real_provider_calls": 0
+}

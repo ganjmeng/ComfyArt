@@ -1,0 +1,283 @@
+{
+  "pins": [
+    "93f1752eba0ffb91e49ab22fdbc535d03add2746",
+    "0c3b7d69216f3c7d0a918742877bfd2c6e2d12f5",
+    "e3b98d45348a7b7222b320075bc2f4287c257f87"
+  ],
+  "real_provider_calls": 0,
+  "external_cost_usd": 0,
+  "runs": {
+    "cover": {
+      "seconds": 7.818,
+      "passed": false,
+      "initial_user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。再给频道做一张封面。",
+      "requested_count": 1,
+      "quote_ratios": [
+        "16:9",
+        "16:9",
+        "16:9"
+      ],
+      "starts": 1,
+      "submission_posts": 1,
+      "supplier_ratios": [
+        "16:9"
+      ],
+      "price_posts": 1,
+      "upload_posts": 0,
+      "preapproval_posts": [
+        0
+      ],
+      "raw_terminal_status": [
+        [
+          "error",
+          "paused"
+        ]
+      ],
+      "last_guard": {
+        "cap": 1,
+        "user_count": 1,
+        "active_item": "创作者视觉识别方向板",
+        "used": {
+          "创作者视觉识别方向板": 1
+        }
+      },
+      "terminal_notice": "已生成 1 张仍未完成，已停止，未继续扣费，请告诉我怎么调整。已做步骤：向你提问 ×2、计划、生成图像。"
+    },
+    "cover-implicit-count": {
+      "seconds": 11.1,
+      "passed": true,
+      "initial_user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。再给频道做封面。",
+      "requested_count": 0,
+      "quote_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "3:4"
+      ],
+      "starts": 2,
+      "submission_posts": 4,
+      "supplier_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "3:4"
+      ],
+      "price_posts": 2,
+      "upload_posts": 1,
+      "preapproval_posts": [
+        0,
+        3
+      ],
+      "raw_terminal_status": [
+        [
+          "done",
+          "done"
+        ]
+      ],
+      "selected": [
+        "B"
+      ],
+      "source_hash": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+      "assets": [
+        {
+          "shape": "shape:RrVHH0SaSgswCppy7a165",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "src": "/api/view?filename=ws_task4_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:yYuXBukiA7AxUTOtXnvwF",
+          "sha256": "a0be68c40da1aecc1973c342628c30cafea2ccdf33362fa8d6502e671f59a8db",
+          "file": "mock-artifact-4.png"
+        }
+      ],
+      "agreement": [
+        {
+          "n": 1,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 2,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 3,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 4,
+          "ratio": "3:4",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "refs": [
+            "shape:yVeHF4Frt249nCFUxEN3f"
+          ]
+        }
+      ]
+    },
+    "mixed": {
+      "seconds": 10.959,
+      "passed": true,
+      "initial_user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1，横幅 16:9，封面 3:4。",
+      "requested_count": 0,
+      "quote_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "1:1",
+        "16:9",
+        "3:4"
+      ],
+      "starts": 2,
+      "submission_posts": 6,
+      "supplier_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "1:1",
+        "16:9",
+        "3:4"
+      ],
+      "price_posts": 4,
+      "upload_posts": 1,
+      "preapproval_posts": [
+        0,
+        3
+      ],
+      "raw_terminal_status": [
+        [
+          "done",
+          "done"
+        ]
+      ],
+      "selected": [
+        "B"
+      ],
+      "source_hash": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+      "assets": [
+        {
+          "shape": "shape:BAGnFjWsZEdJGk2SRSoAg",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "src": "/api/view?filename=ws_task4_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:k6IC8nlj-Lg8y4azmvDQU",
+          "sha256": "c28f1a91e25532c4057584b21f80a94e7ea645ec28771cc658258c36091c7171",
+          "file": "mock-artifact-4.png"
+        },
+        {
+          "shape": "shape:UsxFhTv3RLey7qq_zr-ot",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "src": "/api/view?filename=ws_task5_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:e-d-CHFhRl6lJsC6nfZTp",
+          "sha256": "9b4e16c9df9c05eab5933661f389f00f6e02b285a23583cc8d242502eb2ae875",
+          "file": "mock-artifact-5.png"
+        },
+        {
+          "shape": "shape:ox8mYJga3H5i_CW3JwakR",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "src": "/api/view?filename=ws_task6_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:JTaszDgaGUU7oyXeM49KE",
+          "sha256": "ebb38895282ed86613182e1e564bab67bf17e6f0766c3904c0d806473eba81d5",
+          "file": "mock-artifact-6.png"
+        }
+      ],
+      "agreement": [
+        {
+          "n": 1,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 2,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 3,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 4,
+          "ratio": "1:1",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "refs": [
+            "shape:dvsrPRiyo7kU4M8_LvkvT"
+          ]
+        },
+        {
+          "n": 5,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "refs": [
+            "shape:dvsrPRiyo7kU4M8_LvkvT"
+          ]
+        },
+        {
+          "n": 6,
+          "ratio": "3:4",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "refs": [
+            "shape:dvsrPRiyo7kU4M8_LvkvT"
+          ]
+        }
+      ]
+    }
+  }
+}
