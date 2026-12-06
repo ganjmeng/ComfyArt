@@ -888,7 +888,8 @@ RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
 _EXPLICIT_RATIO_994 = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)(?![\d.])")
 _LAYOUT_RATIO_BEFORE = re.compile(
-    r"(?:分割比例|分栏比例|分区比例|\b(?:split|column|panel) ratio)\s*(?:为|是|按|用|[:：=]|is|of|at)?\s*$",
+    r"(?:(?:分割|分栏|分区|切分)(?:\s*比例|时可?)\s*(?:为|是|按|采用|改用|用|[:：=])?"
+    r"|\b(?:split|column|panel) ratio\s*(?:is|of|at|[:=])?)\s*$",
     re.I,
 )
 _LAYOUT_RATIO_AFTER = re.compile(

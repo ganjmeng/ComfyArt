@@ -93,13 +93,14 @@ def test_typed_agent_plan_refuses_an_unsupported_ratio_before_pricing():
     assert quote_route('generate_image', args) == ('', {'param_blocked': refusal})
 
 
-@pytest.mark.parametrize('division', ['7:5', '3:2'])
-def test_separate_source_and_poster_aspects_ignore_the_composition_split(division):
+@pytest.mark.parametrize('layout', ['左实景右抽象按 7:5 分割', '左实景右抽象按 3:2 分割',
+                                   '明确分割时可采用 7:5，但是这次选左右对半'])
+def test_separate_source_and_poster_aspects_ignore_the_composition_split(layout):
     sid = 'photo-split-poster'
     refs = ['shape:source']
-    text = f'左实景右抽象按 {division} 分割，整张海报竖版 3:4。先生成 9:16 的江岸源图。'
+    text = f'{layout}，整张海报竖版 3:4。先生成 9:16 的江岸源图。'
     source = apply_generate({'skill': sid, 'ratio': '3:4'}, user_text=text, confirmed_images=1)
-    poster = apply_generate({'skill': sid, 'refs': refs, 'ratio': division}, user_text=text, confirmed_images=1)
+    poster = apply_generate({'skill': sid, 'refs': refs, 'ratio': '3:2'}, user_text=text, confirmed_images=1)
     assert source[STRICT_RATIO_994] == source['ratio'] == '9:16'
     assert poster[STRICT_RATIO_994] == poster['ratio'] == '3:4'
     assert poster['refs'] == refs
