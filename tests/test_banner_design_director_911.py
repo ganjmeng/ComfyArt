@@ -74,10 +74,12 @@ def test_banner_instructions_two_stage_flow_without_hardcoding():
     assert "with update_plan for the direction board and final delivery" in instr
     assert "Keep the two stage titles unchanged" in instr
     assert "mark only the current stage active before its quote" in instr
+    assert "stage: 1 on both the quote_plan step and the generate_image call" in instr
     # Turn 3: final at confirmed ratio, board + uploaded shape ids in refs (content).
     assert "Turn 3" in instr and "ref_modes content" in instr
     assert "chosen direction board shape id" in instr and "user-uploaded asset shape id" in instr
     assert "activate final delivery in the same checklist" in instr
+    assert "stage: 2 on both the quote_plan step and the generate_image call" in instr
     assert "21:9" in instr
     # Closure: plain text only, no extra ask_user card.
     assert "without issuing another ask_user card" in instr
@@ -95,6 +97,7 @@ def test_banner_agent_plan_contract_and_ratio_table():
     assert row.get("always_confirm") is True
     assert row.get("confirm_ttl_s") == 600
     assert row.get("ratio_pixels") is AGENT_PLAN_RATIO_PIXELS
+    assert row.get("user_ratio_stage") == 2
     assert AGENT_PLAN_RATIO_PIXELS["21:9"] == (2048, 878)
     assert AGENT_PLAN_RATIO_PIXELS["2:3"] == (1366, 2048)
     assert AGENT_PLAN_RATIO_PIXELS["3:2"] == (2048, 1366)
@@ -116,6 +119,7 @@ def test_banner_front_and_back_skill_output_are_synced():
     flat = m.group(1)
     assert "agent_plan: true" in flat and "no_placeholder_quote: true" in flat
     assert "ratio_pixels: AGENT_PLAN_RATIO_PIXELS" in flat
+    assert "user_ratio_stage: 2" in flat
     assert "width: 2048, height: 1152, ratio: '16:9', images: 1" in flat
     table = re.search(r"AGENT_PLAN_RATIO_PIXELS: Record<string, \[number, number\]> = \{(.*?)\n\}", ts, re.S).group(1)
     ts_pairs = {k: (int(a), int(b)) for k, a, b in re.findall(r"'(\d+:\d+)': \[(\d+), (\d+)\]", table)}
@@ -152,32 +156,74 @@ def test_banner_board_final_and_adaptation_calls_hit_the_table(brief):
     assert "width" not in bare and "height" not in bare and "ratio" not in bare
 
 
+@pytest.mark.parametrize(
+    ("stage", "brief", "expected"),
+    [
+        (1, "终稿成品请用21:9", "16:9"),
+        (2, "终稿成品请用21:9", "21:9"),
+        (2, "终稿成品请用21:9。可以用21:9", "21:9"),
+        (2, "终稿考虑21:9或4:5", "16:9"),
+        (2, "第1张需要21:9", "16:9"),
+        (None, "终稿成品请用21:9", "16:9"),
+        (True, "终稿成品请用21:9", "16:9"),
+        ("2", "终稿成品请用21:9", "16:9"),
+        (1, "全部用21:9", "21:9"),
+    ],
+)
+def test_banner_user_ratio_respects_explicit_stage_and_existing_scopes(stage, brief, expected):
+    proposed = {"skill": SID, "prompt": "visual", "ratio": "16:9"}
+    if stage is not None:
+        proposed["stage"] = stage
+    normalized = apply_generate(proposed, SID, user_text=brief, confirmed_images=2)
+    assert normalized["ratio"] == expected
+    assert (normalized["width"], normalized["height"]) == AGENT_PLAN_RATIO_PIXELS[expected]
+    assert apply_generate(normalized, SID) == normalized
+
+
+@pytest.mark.parametrize(
+    ("goal", "memory", "expected"),
+    [
+        ("", "过去项目偏好：全部用21:9。", "16:9"),
+        ("请继续做终稿", "过去项目偏好21:9。", "16:9"),
+        ("终稿成品请用21:9。", "过去项目偏好4:5。", "21:9"),
+    ],
+)
+def test_banner_user_ratio_uses_current_turn_instead_of_memory(goal, memory, expected):
+    provider_text = compose_provider_text(goal, skill_name=SID, memory=memory)
+    proposed = {"skill": SID, "prompt": "final visual", "ratio": "16:9", "stage": 2}
+    normalized = apply_generate(proposed, SID, user_text=provider_text, goal_text=goal)
+    assert normalized["ratio"] == expected
+    assert apply_generate(normalized, SID) == normalized
+
+
 @pytest.mark.parametrize("advance", [True, False], ids=["activate-final", "reuse-board"])
 async def test_banner_paid_stages_use_the_shared_active_item(monkeypatch, submits, advance):
     brief = "为晨屿咖啡设计一张海盐柚子冷萃新品上线横幅。终稿成品请用 21:9。"
     titles = ("方向板", "最终横幅")
     confirmations = []
+    prices = []
 
-    async def price(_model, _inputs):
+    async def price(_model, inputs):
+        prices.append((inputs.get("width"), inputs.get("height"), inputs.get("ratio")))
         return 0.03, "quote", ""
 
     async def confirm(_provider, spec, turn, _handle, **_kwargs):
         guard = paid_guard.TURNS[turn.chat_id]
         assert guard.cap == guard.user_count == 1
-        confirmations.append((guard.plan_item, len(submits)))
+        confirmations.append((guard.plan_item, len(submits), prices[-1]))
         spec["confirmation_id"] = f"start-{len(confirmations)}"
         return "start"
 
     monkeypatch.setattr(wavespeed, "quote_detail", price)
     monkeypatch.setattr(LocalLlmProvider, "_confirm_plan", confirm)
     calls = []
-    for index, (title, ratio) in enumerate(zip(titles, ("2:3", "21:9"))):
+    for index, (title, ratio) in enumerate(zip(titles, ("2:3", "16:9"))):
         if index == 0 or advance:
             calls.append(("update_plan", {"steps": [
                 {"text": name, "status": "done" if offset < index else "active" if offset == index else "pending"}
                 for offset, name in enumerate(titles)
             ]}))
-        args = {"skill": SID, "prompt": title, "count": 1, "ratio": ratio}
+        args = {"skill": SID, "prompt": title, "count": 1, "ratio": ratio, "stage": index + 1}
         if index:
             args.update(refs=["gen:1"], ref_modes=["content"])
         calls.extend([
@@ -187,13 +233,20 @@ async def test_banner_paid_stages_use_the_shared_active_item(monkeypatch, submit
         ])
 
     error, _events, _ = await _local(monkeypatch, calls, typed=brief,
-                                     user_text=compose_provider_text(brief, skill_name=SID))
-    actual = [(args["width"], args["height"], args.get("refs", [])) for _, args in submits]
+                                     user_text=compose_provider_text(brief, skill_name=SID,
+                                                                     memory="过去项目偏好4:5。"))
+    actual = [(args["stage"], args["width"], args["height"], args.get("refs", [])) for _, args in submits]
     if advance:
-        assert actual == [(1366, 2048, []), (2048, 878, ["gen:1"])]
-        assert confirmations == [(titles[0], 0), (titles[1], 1)]
+        assert actual == [(1, 1366, 2048, []), (2, 2048, 878, ["gen:1"])]
+        assert confirmations == [
+            (titles[0], 0, (1366, 2048, "2:3")),
+            (titles[1], 1, (2048, 878, "21:9")),
+        ]
         assert not error
     else:
-        assert actual == [(1366, 2048, [])]
-        assert confirmations == [(titles[0], 0), (titles[0], 1)]
+        assert actual == [(1, 1366, 2048, [])]
+        assert confirmations == [
+            (titles[0], 0, (1366, 2048, "2:3")),
+            (titles[0], 1, (2048, 878, "21:9")),
+        ]
         assert "已生成 1 张" in error

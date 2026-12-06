@@ -117,6 +117,7 @@ async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None):
     mcp_commands._pages[tab] = project
     try:
         result = await provider.send(TurnRequest(chat_id=chat_id, user_text=user_text, lang=lang,
+                                                 goal_text=typed if typed is not None else "",
                                                  mcp_endpoint="http://x/mcp", model="m1",
                                                  project_id=project), emit, handle)
     finally:

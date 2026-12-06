@@ -451,6 +451,7 @@ OUTPUTS: dict[str, dict] = {
         "no_template_default": True,
         "no_placeholder_quote": True,
         "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "user_ratio_stage": 2,
         "always_confirm": True,
         "confirm_ttl_s": 600,
         "refs": "Stage 1 direction board and any user-uploaded assets",
@@ -1265,7 +1266,7 @@ def _round_is_single(sid: str, confirmed_images: int | None) -> bool:
 
 def apply_generate(args: dict | None, current_skill: str = "", user_text: str | None = None,
                    ref_image: bytes | None = None, current_preset: str = "",
-                   confirmed_images: int | None = None) -> dict:
+                   confirmed_images: int | None = None, *, goal_text: str | None = None) -> dict:
     """Fill the skill id and its declared pixels.
 
     #982: skills without a declared canvas (and without a registered pin) get the
@@ -1278,6 +1279,8 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     loop); it sets or clears the USER_RATIO_KEY marker. Without it (the relay),
     only a marker matching the table is kept. A before-after reference with no
     user ratio follows the card inside it.
+    Staged ratio policies use goal_text when available, since the provider turn
+    can include memory and other generated context.
     #911: a FOLLOW_REF_SIZES skill takes image 1's ratio (ref_image bytes, or the
     marker a previous pass set); unreadable -> the declared fallback row.
     """
@@ -1361,23 +1364,26 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         if args.get(RATIO_REFUSAL_994):
             return args
     scoped_plan = _scope_agent_plan_ratio(sid, plan)
+    ratio_stage = row.get("user_ratio_stage")
+    ratio_text = goal_text if ratio_stage is not None and goal_text is not None else user_text
     keep_model_ratio = False
     picked = None
-    if scoped_plan and user_text is not None:
+    if scoped_plan and ratio_text is not None:
         # Direction words are not a pick. Without a scope word, a ratio the model
         # passed from this row's table is kept and only the pixels are filled.
         # A missing or out-of-table model ratio falls back to the named user ratio.
-        named, enforce, frame_only = agent_plan_named_ratio(sid, user_text)
+        named, enforce, frame_only = agent_plan_named_ratio(sid, ratio_text)
         asked = str(args.get("ratio") or "").strip()
-        # Only a card label or a scope word replaces the model's ratio.
-        # A number in the text does not, except one image this round for a
-        # USER_RATIOS agent_plan skill: then the user's own ratio is enforced.
-        # A frame-bound number stays on that frame. Locked brief and template
-        # text are already gone from own_user_text, so they never become `named`.
-        if (named and not enforce and not frame_only and sid in USER_RATIOS
-                and (OUTPUTS.get(sid) or {}).get("agent_plan")
-                and _round_is_single(sid, confirmed_images)):
-            enforce = True
+        # An unscoped user ratio can be authoritative for one declared stage
+        # or for the legacy USER_RATIOS single-image round. Stage scope does
+        # not depend on the quote's aggregate image count.
+        if named and not enforce and not frame_only:
+            stage = args.get("stage")
+            if ratio_stage is not None and type(stage) is int and stage == ratio_stage:
+                ratios = _ratios_in_text(own_user_text(ratio_text), _agent_plan_pixels(sid))
+                enforce = {ratio for ratio, _, _ in ratios} == {named}
+            elif sid in USER_RATIOS and _round_is_single(sid, confirmed_images):
+                enforce = True
         if enforce and named:
             picked = named
         elif asked in _frame_ratio_pixels(sid):

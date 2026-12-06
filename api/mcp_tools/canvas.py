@@ -940,8 +940,9 @@ SPECS: dict[str, dict] = {
                                    "playful/panels/shelf). The output contract is per template; omit only when the "
                                    "user did not pick one (the skill's default template is used)."},
          "stage": {"type": "integer",
-                   "description": "1-based delivery stage of the selected template's output contract; "
-                                  "the Output lock names each stage's count and size. Default 1."},
+                   "description": "1-based delivery stage. For a selected template the Output lock names each stage's "
+                                  "count and size (default stage 1). For a staged agent plan follow the skill's "
+                                  "stage instructions and use the same stage in quote_plan and generate_image."},
          "multi_angle_stage": {"type": "string", "enum": ["preview", "final"],
                                "description": "multi-angle only: preview lineart, then final after composition answer"},
          "composition_id": {"type": "string", "description": "multi-angle final: one answered panel number 1..9"},
