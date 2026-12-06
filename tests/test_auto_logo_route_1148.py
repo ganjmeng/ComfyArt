@@ -7,6 +7,8 @@ from __future__ import annotations
 import asyncio
 import uuid
 
+import pytest
+
 from ComfyArt.api import paid_guard, wavespeed
 from ComfyArt.api.auto_models import choose
 from ComfyArt.api.mcp_tools import canvas
@@ -42,6 +44,51 @@ def test_on_product_wordmark_does_not_use_the_logo_row():
         assert choice["auto"] is True
 
 
+def test_product_still_life_photo_stays_off_the_logo_row_before_size_lock():
+    schemas = {
+        RECRAFT: _schema(["1:1", "4:3"]),
+        FLARE: _schema(["1:1", "3:2", "4:3"]),
+    }
+    prompts = (
+        "Luxury product still-life photograph for a premium specialty coffee equipment brand. "
+        'The exact wordmark "KuroBrew" is engraved in small clean sans-serif letters on the kettle body.',
+        'The wordmark "Northlight" is embossed in widely spaced serif characters on the ceramic lamp base.',
+    )
+    for prompt in prompts:
+        for canvas_args in ({}, {"size_lock": True, "width": 2048, "height": 1366, "ratio": "3:2"}):
+            model, quote = canvas.quote_route("generate_image", {"prompt": prompt, **canvas_args}, catalog=schemas)
+            choice = quote["_model_choice"]
+            assert model == FLARE and choice["category"] == "default", choice
+            assert RECRAFT not in choice["reason"]["en"], choice
+
+
+@pytest.mark.parametrize(("prompt", "model", "category"), [
+    ("An embossed wordmark\non the ceramic lamp base.", FLARE, "default"),
+    ('The wordmark "N" is engraved\non the kettle body.', FLARE, "default"),
+    ('A wordmark "N" is engraved in small clean sans-serif letters on a white background with soft shadows.',
+     RECRAFT, "logo"),
+    ('A wordmark "N" is engraved in small clean sans-serif letters on a paper bag with soft shadows.',
+     FLARE, "default"),
+], ids=["wrapped-noun", "wrapped-application", "background-with-shadows", "paper-bag-with-shadows"])
+def test_wordmark_host_uses_the_noun_and_preserves_soft_wraps(prompt, model, category):
+    choice = choose("text_to_image", prompt, None, load_config())
+    assert (choice["model"], choice["category"]) == (model, category), choice
+
+
+@pytest.mark.parametrize(("host", "model", "category"), [
+    ("a plain white background with soft shadows", RECRAFT, "logo"),
+    ("a matte black backdrop with soft shadows", RECRAFT, "logo"),
+    ("a black background tile with soft shadows", FLARE, "default"),
+], ids=["modified-background", "modified-backdrop", "background-tile"])
+def test_applied_wordmark_distinguishes_a_design_ground_from_a_physical_host(host, model, category):
+    schemas = {RECRAFT: _schema(["1:1"]), FLARE: _schema(["1:1"])}
+    args = {"prompt": f'A wordmark "N" is engraved in small clean sans-serif letters on {host}.'}
+    choice = canvas.select_model("generate_image", args, catalog=schemas)
+    routed_model, quote = canvas.quote_route("generate_image", args, catalog=schemas)
+    assert (choice["model"], choice["category"]) == (model, category), choice
+    assert (routed_model, quote["_model_choice"]["category"]) == (model, category), quote
+
+
 def test_logo_design_prompt_still_uses_the_logo_row():
     cfg = load_config()
     for prompt in (
@@ -50,6 +97,13 @@ def test_logo_design_prompt_still_uses_the_logo_row():
         "Minimal logo for a tea brand",
         "字标设计，咖啡店",
         "Design an engraved wordmark for a jeweler",
+        'Design a standalone wordmark "KuroBrew" in small clean sans-serif letters on a plain white background.',
+        'A wordmark "KuroBrew" is engraved in small clean sans-serif letters on a white background.',
+        'A wordmark "KuroBrew" is engraved in small clean sans-serif letters. On the kettle body is a dial.',
+        'A wordmark "KuroBrew" is engraved in small clean sans-serif letters; on the kettle body is a dial.',
+        'A wordmark "KuroBrew" is engraved in small clean sans-serif letters and show a dial on the kettle body.',
+        'A wordmark "KuroBrew" is engraved in small clean sans-serif letters\nOn the kettle body is a dial.',
+        "Design a\nwordmark on a kettle body.",
     ):
         choice = choose("text_to_image", prompt, None, cfg)
         assert choice["category"] == "logo", (prompt, choice)

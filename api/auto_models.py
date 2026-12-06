@@ -92,9 +92,12 @@ def tool_feature(tool: str) -> str | None:
     return next((f for f, spec in load_table().items() if spec["tool"] == tool or tool in (spec.get("masked") or {}).get("tools", [])), None)
 
 
-def _norm(text: str) -> str:
+def _norm(text: str, *, keep_line_breaks: bool = False) -> str:
     text = (text or "").lower().replace("–", "-").replace("—", "-").replace("−", "-")
     text = re.sub(r"(?<=[a-z0-9])[-_/](?=[a-z0-9])", " ", text)
+    if keep_line_breaks:
+        # Preserve the same offsets as the flattened form by collapsing each whitespace run.
+        return re.sub(r"\s+", lambda run: "\n" if re.search(r"[\r\n]", run[0]) else " ", text)
     return re.sub(r"\s+", " ", text)
 
 
@@ -280,7 +283,9 @@ def _host_words(after: str) -> list[str] | None:
     m = re.search(rf"\b(?:{_PREP_EN})\s+((?:[a-z0-9]+\s+){{0,5}}[a-z0-9]+)", after)
     if not m:
         return None
-    words = [w for w in m.group(1).split() if w not in _DET]
+    # A following adjunct can describe the ground without becoming part of its name.
+    noun_phrase = re.split(r"\b(?:with|without)\b", m.group(1), maxsplit=1)[0]
+    words = [w for w in noun_phrase.split() if w not in _DET]
     return words or None
 
 
@@ -289,7 +294,7 @@ def _hosts_object(words: list[str] | None) -> bool:
     return bool(words) and any(w not in _GROUNDS for w in words)
 
 
-def _mark_is_on_object(before: str, after: str) -> bool:
+def _mark_is_on_object(before: str, after: str, clauses: str, end: int) -> bool:
     """True when this mark mention is applied onto a host, not asked for as the image itself."""
     if _HOST_BEFORE_ZH.search(before) or _HOST_AFTER_ZH.search(after):
         return True
@@ -301,21 +306,31 @@ def _mark_is_on_object(before: str, after: str) -> bool:
     if re.search(rf"\b(?:{_APPLY_EN})\b(?:\s+[a-z0-9]+){{0,3}}\s*$", before) and _hosts_object(
             _host_words(before) or _host_words(after)):
         return True
-    # mark, then up to three tokens (a name or a quoted string), then printed/engraved/embossed on <object>
-    return re.search(
-        rf"^\s*(?:{_GAP_TOKEN}\s+){{0,3}}\b(?:{_APPLY_EN})\b(?:\s+{_GAP_TOKEN}){{0,3}}\s+\b(?:{_PREP_EN})\b",
-        after) is not None and _hosts_object(_host_words(after))
+    apply_prefix = rf"^\s*(?:{_GAP_TOKEN}\s+){{0,3}}\b(?:{_APPLY_EN})\b"
+    host = rf"\s+(?P<host>{_PREP_EN})\b"
+    applied = re.match(rf"{apply_prefix}(?:\s+{_GAP_TOKEN}){{0,3}}{host}", after)
+    if applied is not None:
+        return _hosts_object(_host_words(after[applied.start("host"):]))
+    # A longer manner phrase must reach its host without crossing into another line.
+    manner_token = rf"(?!(?:and|then|{_PREP_EN})\b){_GAP_TOKEN}"
+    applied = re.match(rf"{apply_prefix}\s+in(?:\s+{manner_token}){{1,8}}{host}", _clause_after(clauses, end))
+    if applied is None:
+        return False
+    # Read the host from its own offset so a long manner phrase cannot truncate the noun or adjunct.
+    words = _host_words(_clause_after(clauses, end + applied.start("host")))
+    # The final noun distinguishes a modified design ground from a compound such as "background tile".
+    return bool(words) and words[-1] not in _GROUNDS
 
 
-def _span_is_deliverable(text: str, start: int, end: int) -> bool:
+def _span_is_deliverable(text: str, clauses: str, start: int, end: int) -> bool:
     before, after = _clause_before(text, start), _clause_after(text, end)
     if (_BRIEF_BEFORE_EN.search(before) or _BRIEF_AFTER_EN.search(after)
             or _BRIEF_BEFORE_ZH.search(before) or _BRIEF_AFTER_ZH.search(after)):
         return True
-    return not _mark_is_on_object(before, after)
+    return not _mark_is_on_object(before, after, clauses, end)
 
 
-def _logo_marks_are_the_deliverable(cat: dict, text: str) -> bool:
+def _logo_marks_are_the_deliverable(cat: dict, text: str, clauses: str) -> bool:
     """True when some logo-row keyword is the thing being made, not a mark on a host.
 
     No keyword span (the row matched another way) keeps today's logo route.
@@ -323,14 +338,15 @@ def _logo_marks_are_the_deliverable(cat: dict, text: str) -> bool:
     spans = [(s, e) for k in (cat.get("keywords") or []) for s, e in _spans(k, text) if not _negated(text, s)]
     if not spans:
         return True
-    return any(_span_is_deliverable(text, s, e) for s, e in spans)
+    return any(_span_is_deliverable(text, clauses, s, e) for s, e in spans)
 
 
-def _logo_row_blocked(cat: dict, text: str) -> bool:
+def _logo_row_blocked(cat: dict, text: str, prompt: str) -> bool:
     """#1058 / #1067 / #1148: not a logo task when the mark is only on a photo, a UI, or a host object."""
     if _is_photorealistic_product_photo(text) or _is_ui_design_board(text):
         return True
-    return not _logo_marks_are_the_deliverable(cat, text)
+    clauses = _norm(prompt, keep_line_breaks=True)
+    return not _logo_marks_are_the_deliverable(cat, text, clauses)
 
 
 # #1148: a size lock (Output lock width×height, or an explicit ratio) may not land on a
@@ -741,7 +757,7 @@ def choose(feature: str, prompt: str, named: str | None, catalog: dict, masked: 
     for cat in spec["categories"]:
         if not _matches(cat, text):
             continue
-        if feature == "text_to_image" and cat.get("id") == "logo" and _logo_row_blocked(cat, text):
+        if feature == "text_to_image" and cat.get("id") == "logo" and _logo_row_blocked(cat, text, prompt):
             continue
         # #712: only an explicitly registered fallback may stand in; otherwise registered() raises
         model, failed = resolve(cat, f"{feature}/{cat['id']}")
