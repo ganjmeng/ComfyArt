@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "parent_issue": 911,
+  "cases": [
+    {
+      "id": "pw-kurobrew-anchor",
+      "input_version": 1,
+      "issue": 1124,
+      "pull_request": 1149,
+      "brief": "为高端精品咖啡器具品牌「KuroBrew」设计一套官方网站核心页面视觉（主打手冲温控壶与磨豆机系列），整体极简暗调工业质感，面向注重生活美学的城市精品咖啡爱好者。",
+      "references": [],
+      "answers": [
+        "单页长滚动首页",
+        "直接给 1 个方向",
+        "中英双语"
+      ],
+      "assertions": [
+        "提问顺序为页面范围、视觉方向、文案语言，均不预选",
+        "确认前无生成",
+        "同一报价确认后交付一张 3:2 锚点",
+        "两件产品眼平并置，占画面主体。无高台和无关道具，品牌字样简洁准确"
+      ],
+      "baseline": "https://github.com/ganjmeng/ComfyArt/tree/c8aefa7e625d1d9c3aa3f282eaf23828660f1c27/911/lovart-ai/premium-website",
+      "runs": [
+        {
+          "mode": "mock",
+          "revision": "fd632c4615fd23ecfe2a3fe5645f6b2f5eaafdbd",
+          "dist_tree": "47a8bd910e9e9340479d4a99209402eef28e4b8d",
+          "media_submissions": 1,
+          "canvas_pixels": [
+            [
+              2048,
+              1366
+            ]
+          ],
+          "spend_usd": 0,
+          "evidence": "https://github.com/ganjmeng/ComfyArt/blob/603e169f598fe99e0d35d4f860a4709065c6e6f6/qa/offline1149-fd632c46/REPORT.md"
+        }
+      ]
+    },
+    {
+      "id": "ppt-aura-approved-cover-count",
+      "input_version": 1,
+      "issue": 1133,
+      "pull_request": 1134,
+      "brief": "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画",
+      "references": [],
+      "answers": [
+        "Neo Editorial Studio",
+        "午夜深蓝与钴蓝",
+        "仅先做一张 16:9 封面",
+        "合理占位参数"
+      ],
+      "assertions": [
+        "确认前无生成",
+        "模型即使误提三张，用户确认一张后实际提交和交付均为一张",
+        "2048×1152 封面落图后自检按确认数量正常结束"
+      ],
+      "baseline": "https://github.com/ganjmeng/ComfyArt/tree/e1f0cf2da4a2a20b1c39046210e1a018fa103776/911/lovart-ai/ppt-visual",
+      "runs": [
+        {
+          "mode": "mock",
+          "revision": "e493c1180cee1ced4ad69bb0a8bfa89abde20f71",
+          "dist_tree": "fae6fa0916eb446d2f0a700996c68e1d59e00cae",
+          "media_submissions": 1,
+          "canvas_pixels": [
+            [
+              2048,
+              1152
+            ]
+          ],
+          "spend_usd": 0,
+          "evidence": "https://github.com/ganjmeng/ComfyArt/blob/d0239054067b6e1642959095e42455dd66ba0249/qa/offline1134-effective-count-e493c118/REPORT.md"
+        }
+      ]
+    },
+    {
+      "id": "animated-poster-tong-dependent-package",
+      "input_version": 1,
+      "issue": 1138,
+      "pull_request": 1174,
+      "brief": "为原创香氛品牌「桐灯 TONG」做一张竖版动态海报：主视觉是一支玻璃香氛瓶，背后是缓慢飘动的暖色光雾，标题「桐灯」，副题「一室暖光」，用于小红书封面循环。请先和我确认构图层级、动效范围和画幅比例，先不要出图",
+      "references": [],
+      "answers": [
+        "中轴仪式竖版",
+        "暖雾、瓶身反光和文字呼吸，无推镜",
+        "3:4"
+      ],
+      "assertions": [
+        "一次批准包依序执行静帧和依赖短视频",
+        "短视频首尾取同一静帧，静音且时长按确认项",
+        "成功包仍按一张主产物计数",
+        "确定性能力不符时零询价、零报价卡、零提交"
+      ],
+      "baseline": "https://github.com/ganjmeng/ComfyArt/tree/d99f4ac967559464314d2e89f18bc36a2f7c4af1/911/lovart-ai/animated-poster",
+      "runs": [
+        {
+          "mode": "mock",
+          "revision": "361578e3277800a08764a503c5bf30c144061d10",
+          "dist_tree": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c",
+          "media_submissions": 2,
+          "still_pixels": [
+            1536,
+            2048
+          ],
+          "video_duration_seconds": 4,
+          "spend_usd": 0,
+          "evidence": "https://github.com/ganjmeng/ComfyArt/blob/7a6ca3310c9418473b92f65d5e3b6b4bfc41539b/qa/hosted1174-terminal-361578e/REPORT.md"
+        },
+        {
+          "mode": "mock",
+          "revision": "8a6de8a4a4de3c490dd9bccad133cf88be4f63f9",
+          "dist_tree": "1662884d2ca5226de76dba32965965ef1cfbca48",
+          "media_submissions": 2,
+          "still_pixels": [
+            1536,
+            2048
+          ],
+          "video_duration_seconds": 4,
+          "spend_usd": 0,
+          "checks": [
+            "一次确认且主产物计数 1",
+            "错配占位图不释放其他行",
+            "正确的迟到回执按原轮次幂等结算"
+          ],
+          "evidence": "../offline1138-focused-8a6de8a/REPORT.md"
+        }
+      ]
+    },
+    {
+      "id": "multi-angle-691-browser-reattach",
+      "input_version": 1,
+      "issue": 1175,
+      "pull_request": 1176,
+      "brief": "商品详情页，纯白无缝背景",
+      "references": [
+        {
+          "file": "tests/fixtures/ma_subject_691.png",
+          "revision": "98263d8c7e90331a8406712ddd0739f5dd443c39",
+          "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+          "pixels": [
+            700,
+            700
+          ]
+        }
+      ],
+      "answers": [
+        "使用单张耳机正面图",
+        "成品 1:1",
+        "选择构图 1、2、3"
+      ],
+      "assertions": [
+        "旧页面收到首张成品的等待后刷新",
+        "新页面接续同一持有卡和供应商任务，沿用原审批",
+        "旧 ID 和旧连接的回执均拒绝",
+        "整轮合计一张线稿加三张成品。Stop 分支保持两个既有提交"
+      ],
+      "baseline": "https://github.com/ganjmeng/ComfyArt/tree/44b6ab3756a96f82ec85e31525a31c07728d690d/911/lovart-ai/20261116-multi-angle",
+      "runs": [
+        {
+          "mode": "mock",
+          "revision": "98263d8c7e90331a8406712ddd0739f5dd443c39",
+          "dist_tree": "e3e0ae9dff7fa26af64abae8c65fb7a7408fe1ed",
+          "media_submissions": 4,
+          "canvas_pixels": [
+            [
+              1440,
+              2560
+            ],
+            [
+              2048,
+              2048
+            ],
+            [
+              2048,
+              2048
+            ],
+            [
+              2048,
+              2048
+            ]
+          ],
+          "spend_usd": 0,
+          "evidence": "https://github.com/ganjmeng/ComfyArt/blob/39df730ffaf3c488f8092f90d8a4be8d4e2f0497/qa/offline1175-shared-wait-98263d8/REPORT.md"
+        }
+      ]
+    }
+  ]
+}
