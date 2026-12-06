@@ -221,11 +221,12 @@ async def bot_send(request: web.Request) -> web.Response:
         input_image_source = None
         if refs and chat["provider"] == "local-llm":
             from ..bot.agent_loop import current_skill_from_chat
-            from ..bot.skill_output import single_image_source_stage
-            stage = single_image_source_stage(skill_name or current_skill_from_chat(chat["id"]), preset_id)
-            if stage is not None:
-                input_image_source = await asyncio.to_thread(send_core.freeze_input_image_source,
-                                                             chat, refs, stage, notice_lang)
+            from ..bot.skill_output import image_source_policy
+            policy = image_source_policy(skill_name or current_skill_from_chat(chat["id"]), preset_id)
+            if policy is not None:
+                input_image_source = await asyncio.to_thread(
+                    send_core.freeze_input_image_source, chat, refs, policy.producer_stage, notice_lang,
+                    delivery_count=policy.delivery_count)
     except send_core.PlannerPixelOverflow:
         from ..bot.llm_usd_gate import user_notice
         return error(user_notice("image_too_large", notice_lang), 400)

@@ -20,7 +20,7 @@ from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
 from .plan_quote import CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, canon_key, normalize_steps, units_of
-from .skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START
+from .skill_output import ImageSourcePolicy, TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START
 from .llm_call_guard import chat_timeout_s as _chat_timeout_s
 from .ratio_display import ratio_refusal_display
 from .providers import (
@@ -1907,6 +1907,14 @@ _SINGLE_SOURCE_NEEDED = {
     "zh": "请上传一张主参考图，或先确认生成一张基准图并等它落到画布。后续报价和提交请引用该图。",
     "en": "Upload one primary reference image, or approve and place one base image first. Use that image for the next quote and submission.",
 }
+_UPLOADED_SOURCE_NEEDED = {
+    "zh": "请在当前消息附上一张主参考图，再为成品报价。",
+    "en": "Attach one primary reference image to the current message before requesting a quote.",
+}
+_UPLOADED_SOURCE_LIMIT = {
+    "zh": "这个流程允许交付 {count} 张成品，请按剩余数量重新报价。",
+    "en": "This workflow allows {count} finished images. Quote only the remaining work.",
+}
 _SINGLE_SOURCE_WRONG = {
     "zh": "请仅用 {shape} 作为内容参考，再重新报价或提交。",
     "en": "Use only {shape} as the content reference, then quote or submit again.",
@@ -1977,25 +1985,25 @@ def _choice_stage(run, skill: str, project_id: str) -> int | None:
     return state.get("producer_stage") or generated_choice_stage(skill, getattr(run, "current_preset", ""))
 
 
-def _single_source_stage(run, skill: str) -> int | None:
-    from .skill_output import single_image_source_stage
+def _run_image_source_policy(run, skill: str) -> ImageSourcePolicy | None:
+    from .skill_output import image_source_policy
 
     state = getattr(run, "generated_choice", None) or {}
     if state.get("mode") == "single":
-        return state["producer_stage"]
+        return ImageSourcePolicy(state["producer_stage"])
     if attached := getattr(run, "input_image_source", None):
-        return attached["producer_stage"]
-    return single_image_source_stage(skill, getattr(run, "current_preset", ""))
+        return ImageSourcePolicy(attached.get("producer_stage"), attached.get("delivery_count"))
+    return image_source_policy(skill, getattr(run, "current_preset", ""))
 
 
-def _choice_role(run, stage: int | None, name: str, args: dict, *, single: bool = False) -> str:
-    if stage is None:
+def _choice_role(run, stage: int | None, name: str, args: dict, *, policy: ImageSourcePolicy | None = None) -> str:
+    if stage is None and policy is None:
         return ""
     state = getattr(run, "generated_choice", None)
     if _tool_base(str(name or "")) != "generate_image":
-        return "unsupported" if (state or single) and name in PAID_TOOLS else ""
-    if single:
-        if type(args.get("stage")) is int and args["stage"] == stage:
+        return "unsupported" if (state or policy) and name in PAID_TOOLS else ""
+    if policy:
+        if type(args.get("stage")) is int and args["stage"] == policy.producer_stage:
             return "producer"
         return "consumer"
     call_stage = _positive_int(args.get("stage"))
@@ -2006,13 +2014,15 @@ def _choice_role(run, stage: int | None, name: str, args: dict, *, single: bool 
     return "consumer"
 
 
-def _choice_source_refusal(run, args: dict, lang: str, *, single: bool = False) -> str:
+def _choice_source_refusal(run, args: dict, lang: str, *, policy: ImageSourcePolicy | None = None) -> str:
     from .generated_choice import selected_source
 
     source = selected_source(run)
     lang = "zh" if lang == "zh" else "en"
     if not source:
-        return (_SINGLE_SOURCE_NEEDED if single else _CHOICE_SOURCE_NEEDED)[lang]
+        if policy and policy.delivery_count is not None:
+            return _UPLOADED_SOURCE_NEEDED[lang]
+        return (_SINGLE_SOURCE_NEEDED if policy else _CHOICE_SOURCE_NEEDED)[lang]
     shape = source.get("ref_id") or source["shape_id"]
     refs, modes = args.get("refs"), args.get("ref_modes")
     state = run.generated_choice or {}
@@ -3000,12 +3010,12 @@ class LocalLlmProvider(AgentProvider):
         return placement if verified else None
 
     async def _check_choice_quote(self, run, turn, handle, lang: str, stage: int | None, steps: list[dict],
-                                  *, single: bool = False):
+                                  *, policy: ImageSourcePolicy | None = None):
         from ..api.bot_asks import _MAX_OPTIONS
 
-        if stage is None:
+        if stage is None and policy is None:
             return "", ""
-        if single and (getattr(run, "input_image_source", None) or {}).get("ambiguous") is True:
+        if policy and (getattr(run, "input_image_source", None) or {}).get("ambiguous") is True:
             return "", _SINGLE_SOURCE_AMBIGUOUS[lang]
         try:
             primary_steps = normalize_steps(steps)
@@ -3013,12 +3023,12 @@ class LocalLlmProvider(AgentProvider):
             return "", _CHOICE_PRODUCER_INVALID[lang]
         calls = [(step["tool"], step["arguments"]) for step in primary_steps]
         keys = [canon_key(step["tool"], step["arguments"], step["model"], plan=True) for step in primary_steps]
-        roles = {_choice_role(run, stage, name, args, single=single) for name, args in calls}
+        roles = {_choice_role(run, stage, name, args, policy=policy) for name, args in calls}
         protected = roles - {""}
         if not protected:
             return "", ""
         if roles == {"producer"}:
-            if single and (len(calls) != 1 or getattr(run, "input_image_source", None)
+            if policy and (len(calls) != 1 or getattr(run, "input_image_source", None)
                            or not _single_source_producer(calls[0][1])):
                 return "producer", _CHOICE_PRODUCER_INVALID[lang]
             batch = getattr(run, "generated_choice", None) or {}
@@ -3034,12 +3044,14 @@ class LocalLlmProvider(AgentProvider):
             old = {tuple(row["key"]) for row in rows
                    if row.get("choice_role") == "consumer" and row.get("remaining") == 0
                    and row.get("choice_status") != "requote"}
+            if policy and policy.delivery_count is not None and len(old) + len(calls) > policy.delivery_count:
+                return "consumer", _UPLOADED_SOURCE_LIMIT[lang].format(count=policy.delivery_count)
             if any(key in old for key in keys) or (
                     any(row.get("choice_role") == "consumer" and row.get("choice_status") == "requote" for row in rows)
                     and not _choice_requote_rows(run, "consumer", keys)):
                 return "consumer", _CHOICE_PRODUCER_INVALID[lang]
             for _name, args in calls:
-                if problem := _choice_source_refusal(run, args, lang, single=single):
+                if problem := _choice_source_refusal(run, args, lang, policy=policy):
                     return "consumer", problem
             placement = await self._verify_chosen_image(run, turn, handle)
             return "consumer", "" if placement else _CHOICE_SOURCE_CHANGED[lang]
@@ -3112,18 +3124,18 @@ class LocalLlmProvider(AgentProvider):
         view_unchanged = bool(view_key) and viewed_canvas is not None and view_key in viewed_canvas
         price = 0.0
         choice_role = item.get("choice_role")
-        source_stage = item.get("single_source_stage")
+        source_policy = item.get("image_source_policy")
         choice_row = None
         placement = None
         if choice_role and not item.get("replay"):
             problem = ""
             if choice_role == "consumer":
-                problem = _choice_source_refusal(run, args, lang, single=bool(source_stage))
+                problem = _choice_source_refusal(run, args, lang, policy=source_policy)
                 if not problem:
                     placement = await self._verify_chosen_image(run, turn, handle)
                     if placement is None:
                         problem = _CHOICE_SOURCE_CHANGED[lang]
-            if source_stage and choice_role == "producer" and not _single_source_producer(args):
+            if source_policy and choice_role == "producer" and not _single_source_producer(args):
                 problem = _CHOICE_PRODUCER_INVALID[lang]
             if choice_role in ("producer", "consumer") and run is not None:
                 choice_row = _approved_image_row(run, item.get("quote_args", args), item.get("model_args"),
@@ -3207,7 +3219,7 @@ class LocalLlmProvider(AgentProvider):
                     if protected_wait:
                         self._record_choice_placements(run, turn, handle, holders)
                     result_text = _append_wait_refs_hint(result_text, lang)
-            elif name == "ask_user" and getattr(run, "generated_choice", None) and not _single_source_stage(run, ""):
+            elif name == "ask_user" and getattr(run, "generated_choice", None) and not _run_image_source_policy(run, ""):
                 from . import generated_choice
 
                 if generated_choice.selected_source(run) is None:
@@ -3220,7 +3232,7 @@ class LocalLlmProvider(AgentProvider):
 
                 ticket = ""
                 try:
-                    options = {"reference_free": True} if source_stage and choice_role == "producer" else {}
+                    options = {"reference_free": True} if source_policy and choice_role == "producer" else {}
                     ticket = issue_image_admission(turn.chat_id, turn.project_id, choice_row["routed_model"],
                                                    choice_row["unit_price"], active=active, placement=placement, **options)
                 except ValueError:
@@ -3452,8 +3464,8 @@ class LocalLlmProvider(AgentProvider):
 
         viewed_canvas = loop.setdefault("viewed_canvas", set())
         active_skill = _resolve_active_skill(run_for_plan, messages, chat_id)
-        source_stage = _single_source_stage(run_for_plan, active_skill)
-        choice_stage = source_stage or _choice_stage(run_for_plan, active_skill, turn.project_id)
+        source_policy = _run_image_source_policy(run_for_plan, active_skill)
+        choice_stage = source_policy.producer_stage if source_policy else _choice_stage(run_for_plan, active_skill, turn.project_id)
 
         async def run_mcp(i: int) -> None:
             ran.append(i)
@@ -3473,22 +3485,24 @@ class LocalLlmProvider(AgentProvider):
             if it["replay"]:
                 await run_mcp(i)
                 continue
-            role = _choice_role(run_for_plan, choice_stage, it["name"], it["args"], single=bool(source_stage))
+            role = _choice_role(run_for_plan, choice_stage, it["name"], it["args"], policy=source_policy)
             it["choice_role"] = role
-            if role and source_stage:
-                it["single_source_stage"] = source_stage
-            if source_stage and quote_item is None and role:
+            if role and source_policy:
+                it["image_source_policy"] = source_policy
+            if source_policy and quote_item is None and role:
                 row = _approved_image_row(run_for_plan, it["args"], it.get("model_args"), chat_id,
                                           units_of(it["name"], it["args"])) if role != "unsupported" else None
                 if not gate.strict or not row or row.get("choice_role") != role:
-                    chunks[i] = await self._emit_result(it, f"[tool error] {_CHOICE_EXPLICIT_QUOTE[lang]}",
+                    problem = (_choice_source_refusal(run_for_plan, it["args"], lang, policy=source_policy)
+                               if role == "consumer" else "")
+                    chunks[i] = await self._emit_result(it, f"[tool error] {problem or _CHOICE_EXPLICIT_QUOTE[lang]}",
                                                         emit=emit, done=[], lang=lang, is_error=True)
                     continue
             if role in ("producer", "consumer") and quote_item is None and _choice_requote_rows(
                     run_for_plan, role, [canon_key(it["name"], it["args"], plan=True)]):
                 it["needs_image_confirmation"] = True
             if role == "consumer" and quote_item is None:
-                if problem := _choice_source_refusal(run_for_plan, it["args"], lang, single=bool(source_stage)):
+                if problem := _choice_source_refusal(run_for_plan, it["args"], lang, policy=source_policy):
                     chunks[i] = await self._emit_result(it, f"[tool error] {problem}", emit=emit, done=[],
                                                         lang=lang, is_error=True)
                     continue
@@ -3533,9 +3547,8 @@ class LocalLlmProvider(AgentProvider):
         confirmation_id = ""
         retry_approved = False
         run = loop.get("run")
-        choice_stage = source_stage or _choice_stage(run, active_skill, turn.project_id)
         for it in paid:
-            it["choice_role"] = _choice_role(run, choice_stage, it["name"], it["args"], single=bool(source_stage))
+            it["choice_role"] = _choice_role(run, choice_stage, it["name"], it["args"], policy=source_policy)
         if run is not None and turn is not None:
             from ..api import multi_angle as _ma_plan
             existing_plan = _ma_plan.load_confirmed_plan(turn.chat_id)
@@ -3568,14 +3581,14 @@ class LocalLlmProvider(AgentProvider):
                     st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
                     steps.append(st)
             choice_role, source_error = await self._check_choice_quote(run, turn, handle, lang, choice_stage, steps,
-                                                                       single=bool(source_stage))
+                                                                       policy=source_policy)
             if choice_role and not source_error:
                 for it in paid:
                     if it["choice_role"] != choice_role:
                         source_error = _CHOICE_PRODUCER_INVALID[lang]
                     elif choice_role == "consumer":
-                        source_error = _choice_source_refusal(run, it["args"], lang, single=bool(source_stage))
-                    elif source_stage and choice_role == "producer" and not _single_source_producer(it["args"]):
+                        source_error = _choice_source_refusal(run, it["args"], lang, policy=source_policy)
+                    elif source_policy and choice_role == "producer" and not _single_source_producer(it["args"]):
                         source_error = _CHOICE_PRODUCER_INVALID[lang]
                     if source_error:
                         break
@@ -3707,7 +3720,7 @@ class LocalLlmProvider(AgentProvider):
                                               for i, line in enumerate(quote.lines)]
                                 user_refs = [a.get("id") for a in turn.attachments if isinstance(a, dict)]
                                 if not configure(run, confirmation_id, candidates, user_refs=user_refs,
-                                                 producer_stage=choice_stage, single=bool(source_stage)):
+                                                 producer_stage=choice_stage, single=source_policy is not None):
                                     quote_error, decision = _CHOICE_PRODUCER_INVALID[lang], "error"
                                     break
                             if choice_role and not approved_images:
@@ -4125,14 +4138,14 @@ class LocalLlmProvider(AgentProvider):
         try:
             policy = self._run_policy()
             from .agent_loop import current_preset_from_messages
-            from .skill_output import generated_choice_stage, single_image_source_stage
+            from .skill_output import generated_choice_stage, image_source_policy
 
             initial_messages = [{"role": "user", "content": turn.user_text}]
             initial_skill = _resolve_active_skill(None, initial_messages, turn.chat_id)
             initial_preset = current_preset_from_messages(initial_messages)
             choice_required = project not in ("", "local") and generated_choice_stage(initial_skill, initial_preset) is not None
             budgeted = (policy.enabled or bool(turn.resume_run_id) or choice_required
-                        or single_image_source_stage(initial_skill, initial_preset) is not None)
+                        or image_source_policy(initial_skill, initial_preset) is not None)
             store = self._run_store() if budgeted else None
             if turn.resume_run_id and store is None:
                 return TurnResult(error=("无法读取原任务记录，续跑未开始。" if lang == "zh"

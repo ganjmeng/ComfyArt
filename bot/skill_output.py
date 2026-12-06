@@ -14,6 +14,7 @@ here) and are listed as open questions in the #982 PR.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
 # images: how many separate generate_image calls the skill is built for.
 # A single-image skill is exactly one call. pose-fission is one call per shot.
@@ -447,6 +448,7 @@ OUTPUTS: dict[str, dict] = {
         "always_confirm": True,
         "confirm_ttl_s": 600,
         "refs": "uploaded garment shape id (ref_modes content)",
+        "uploaded_image_deliveries": 1,
         "names": ("studio-model", "电商高端工作室模特着装摄影", "Studio Model Apparel Photography"),
     },
     # #979: five templates, five plans (collection entry).
@@ -1541,10 +1543,21 @@ def generated_choice_stage(skill: str, preset: str = "") -> int | None:
     return row.get("generated_choice_stage") if row else None
 
 
-def single_image_source_stage(skill: str, preset: str = "") -> int | None:
-    """Producer stage for a plan that depends on one verified content image."""
+@dataclass(frozen=True)
+class ImageSourcePolicy:
+    producer_stage: int | None
+    delivery_count: int | None = None
+
+
+def image_source_policy(skill: str, preset: str = "") -> ImageSourcePolicy | None:
+    """Source and delivery requirements of an agent-planned default workflow."""
     row = _agent_plan_row(resolve(skill) or "", {"preset": preset})
-    return row.get("single_image_source_stage") if row else None
+    if row:
+        if row.get("uploaded_image_deliveries") is not None:
+            return ImageSourcePolicy(None, row["uploaded_image_deliveries"])
+        if row.get("single_image_source_stage") is not None:
+            return ImageSourcePolicy(row["single_image_source_stage"])
+    return None
 
 
 _INTERNAL_MARK = re.compile(
@@ -1890,7 +1903,8 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
     finished visual review (#982 design 6874380577)."""
     hint = _run_hint_declared(name, user_text, ref_image, preset_id)
     sid = resolve(name)
-    source_stage = single_image_source_stage(sid or "", preset_id)
+    policy = image_source_policy(sid or "", preset_id)
+    source_stage = policy.producer_stage if policy else None
     if source_stage is not None:
         hint += (f" This plan uses one verified image source. If no image was attached to this Send, "
                  f"quote one standalone generate_image at stage={source_stage}, count=1, without references. "
@@ -1899,6 +1913,10 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
                  "If it includes multiple image attachments, ask the user to resend with the single primary image. "
                  f"Quote the next stage separately at stage={source_stage + 1} and set refs to the one source "
                  "ID and ref_modes to [content] for each dependent output.")
+    elif policy:
+        hint += (" This plan requires one uploaded image from the user's current message. If it is missing or "
+                 "ambiguous, ask for one primary image. Use its attachment ID in refs with ref_modes=[content]. "
+                 "Use quote_plan and wait for Start before generating.")
     note = str((OUTPUTS.get(sid) or {}).get("provisional") or "") if sid else ""
     if hint and note:
         hint += f" PROVISIONAL: {note}; visual review pending, do not treat it as final."

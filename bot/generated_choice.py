@@ -19,8 +19,12 @@ def _digest(value: object) -> bool:
 
 
 def restore_input_source(value: object) -> dict | None:
-    if (not isinstance(value, dict) or type(value.get("producer_stage")) is not int or value["producer_stage"] < 1
+    if (not isinstance(value, dict)
             or any(not isinstance(value.get(key), str) or not value[key] for key in ("user", "project", "chat"))):
+        return None
+    stage, deliveries = value.get("producer_stage"), value.get("delivery_count")
+    if not ((type(stage) is int and stage > 0 and deliveries is None)
+            or (stage is None and type(deliveries) is int and deliveries > 0)):
         return None
     if value.get("ambiguous") is True:
         return value if "ref_id" not in value else None

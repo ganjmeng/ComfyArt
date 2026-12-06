@@ -68,7 +68,8 @@ def visual_refs(refs: list[dict]) -> list[dict]:
     return [r for r in refs if r["kind"] != "audio"]
 
 
-def freeze_input_image_source(chat: dict, refs: list[dict], producer_stage: int, lang: str) -> dict | None:
+def freeze_input_image_source(chat: dict, refs: list[dict], producer_stage: int | None, lang: str,
+                              *, delivery_count: int | None = None) -> dict | None:
     """Capture the original input referenced by this authenticated Send."""
     from ..bot.generated_choice import restore_input_source
     from ._common import view_path
@@ -77,6 +78,8 @@ def freeze_input_image_source(chat: dict, refs: list[dict], producer_stage: int,
     if not images:
         return None
     scope = dict(user=chat["user"], project=chat["project"], chat=chat["id"], producer_stage=producer_stage)
+    if delivery_count is not None:
+        scope["delivery_count"] = delivery_count
     message = ("请在本条消息中仅附加一张可用的主参考图。" if lang == "zh"
                else "Attach exactly one available source image to this message.")
     if len(images) != 1:
