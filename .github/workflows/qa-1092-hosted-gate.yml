@@ -1,4 +1,4 @@
-name: '#1092 Before and After with baseline fixes hosted gate'
+name: '#1092 Before and After bilingual composer hosted recheck'
 
 on:
   push:
@@ -7,13 +7,24 @@ on:
 permissions:
   contents: read
 
-env:
-  GATE_SOURCE: 5a3986cdefffe81aea6354d7232df5beeaf0f9fe
-
 jobs:
   gate:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - source: cc678f3de0914c2ca79d6e2cc66ad368f979a72f
+            tree: 536a5a484d060d92058db8cc780a82dfac7aac9d
+            tag: hosted1092exactrecheck
+          - source: 4bc9eb6efff8cc2957bf34d657c57b33c48262b4
+            tree: 25d7a55dd8ba6fbd93c69fdb4cdc273c3a4b081d
+            tag: hosted1092comborecheck
+    env:
+      GATE_SOURCE: ${{ matrix.source }}
+      GATE_TREE: ${{ matrix.tree }}
+      GATE_TAG: ${{ matrix.tag }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -48,7 +59,7 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright
         run: |
           test "$(git rev-parse HEAD)" = "$GATE_SOURCE"
-          test "$(git rev-parse HEAD^{tree})" = 7545159733717740bb745491f782afaa854da9f7
+          test "$(git rev-parse HEAD^{tree})" = "$GATE_TREE"
           test "$(git rev-parse HEAD:dist)" = a64edaa36018cba320c26d7f124f320f32354ef5
           mkdir -p "$RUNNER_TEMP/qa" "$RUNNER_TEMP/gate-home" "$RUNNER_TEMP/gate-evidence"
           git worktree add --detach "$RUNNER_TEMP/qa/ComfyArt" "$GATE_SOURCE"
@@ -75,15 +86,15 @@ jobs:
             HOME="$RUNNER_TEMP/gate-home" LANG=C.UTF-8 PATH="$PATH" GATE=1 \
             GATE_MAIN="$PWD" GATE_WT="$RUNNER_TEMP/qa/ComfyArt" \
             GATE_PY="$(command -v python)" PLAYWRIGHT_BROWSERS_PATH="$PLAYWRIGHT_BROWSERS_PATH" \
-            bash "$RUNNER_TEMP/qa/ComfyArt/scripts/gate.sh" hosted1092baseline --require-node \
+            bash "$RUNNER_TEMP/qa/ComfyArt/scripts/gate.sh" "$GATE_TAG" --require-node \
             2>&1 | tee "$RUNNER_TEMP/gate-evidence/stdout.log"
       - name: Upload gate evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hosted1092baseline-gate-evidence
+          name: ${{ matrix.tag }}-gate-evidence
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/gate-evidence/
-            /tmp/gate_hosted1092baseline_*/
+            /tmp/gate_${{ matrix.tag }}_*/
             ${{ runner.temp }}/qa/ComfyArt/docs/qa/707-local-canvas/*-placed.png
