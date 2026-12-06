@@ -1150,7 +1150,7 @@
         "ratio": "3:4",
         "imageCount": 1
       },
-      "observed": "Lovart delivered one 1536×2048 garment photo for 17 credits. The historical right still passed Product for this side-facing direction, with a paler background and flatter light. The current native paid path and release sign-off are still pending.",
+      "observed": "Lovart delivered one 1536×2048 garment photo for 17 credits. The historical right still passed Product for this side-facing direction, with a paler background and flatter light. Draft c2c0217 replayed the paid archive via the native browser with one approval and one original-byte placement. A paid run of the current default options and release sign-off are pending.",
       "acceptance": [
         "Keep the royal-blue garment body, graphic, drop shoulder and oversized silhouette.",
         "Frame the torso through the upper thighs in side-facing three-quarter view. Keep added typography out of the photograph."
@@ -1178,6 +1178,58 @@
               ],
               "studio-model.evidenceBasis": "operator-reported wallet delta and direct historical supplier submission"
             }
+          },
+          {
+            "path": "../1107-option-c-c2c0217/EVIDENCE.json",
+            "checks": {
+              "pins.head": "c2c0217d4410f996b85fa9c9c026813e665e907f",
+              "pins.dist": "5522485abbd6adf5c374bde6d3849072daa66659",
+              "intake.0.initial_selected_count": [
+                0,
+                0,
+                0
+              ],
+              "intake.0.selected_options": [
+                "A",
+                "A",
+                "A"
+              ],
+              "intake.1.initial_selected_count": [
+                0
+              ],
+              "intake.1.selected_options": [
+                "C"
+              ],
+              "approval": {
+                "quote_cards": 1,
+                "quote_lines": 1,
+                "native_start": 1,
+                "http": 202
+              },
+              "wire.local_price_posts": 1,
+              "wire.local_generation_posts": 1,
+              "wire.local_garment_uploads": 1,
+              "wire.external_generation_calls": 0,
+              "wire.new_spend_usd": 0,
+              "wire.payload.aspect_ratio": "3:4",
+              "wire.payload.resolution": "2k",
+              "wire.payload.images": [
+                {
+                  "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165"
+                }
+              ],
+              "native_output.pixels": [
+                880,
+                1184
+              ],
+              "native_output.sha256": "e7fa57f2fc55d98ea362665ad019c7f995b60f96ba593868bd42659c2a130490",
+              "native_output.same_bytes_as_history": true,
+              "native_output.resized": false,
+              "terminal.status": "done",
+              "terminal.self_check.placed": 1,
+              "terminal.self_check.missing": 0,
+              "verification.passed": 1
+            }
           }
         ],
         "files": [
@@ -1199,7 +1251,8 @@
           }
         ]
       },
-      "originalUploadSha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165"
+      "originalUploadSha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+      "archiveReplay": "../1107-option-c-c2c0217/REPORT.md"
     },
     {
       "skill": "ai-model",

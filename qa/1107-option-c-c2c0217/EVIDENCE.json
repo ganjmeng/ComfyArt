@@ -1,0 +1,105 @@
+{
+  "scenario": "#911 #27 studio-model, historical Option C replay under PR #1107 draft",
+  "pins": {
+    "head": "c2c0217d4410f996b85fa9c9c026813e665e907f",
+    "tree": "cea66b5341c21e6aa99b3a7d3d7fb5de7e82eb25",
+    "dist": "5522485abbd6adf5c374bde6d3849072daa66659"
+  },
+  "brief": "用这件衣服做电商详情页的棚拍上身图，3:4竖版。不要加任何文字。",
+  "historical_image": {
+    "head": "dbed74e1",
+    "variant": "C",
+    "sha256": "e7fa57f2fc55d98ea362665ad019c7f995b60f96ba593868bd42659c2a130490"
+  },
+  "intake": [
+    {
+      "prompts": [
+        "这件是中性落肩款，出镜模特性别选哪个？",
+        "详情页这张图，你最想让买家第一眼看到什么？",
+        "模特族裔："
+      ],
+      "initial_selected_count": [
+        0,
+        0,
+        0
+      ],
+      "selected_labels": [
+        "女模特",
+        "皇家蓝纯色主体与整体廓形",
+        "亚洲人"
+      ],
+      "selected_options": [
+        "A",
+        "A",
+        "A"
+      ]
+    },
+    {
+      "prompts": [
+        "选一个棚拍方向继续生成："
+      ],
+      "initial_selected_count": [
+        0
+      ],
+      "selected_labels": [
+        "浅米色无缝背景 + 3/4 侧身半身，单手轻拉下摆"
+      ],
+      "selected_options": [
+        "C"
+      ]
+    }
+  ],
+  "approval": {
+    "quote_cards": 1,
+    "quote_lines": 1,
+    "native_start": 1,
+    "http": 202
+  },
+  "wire": {
+    "local_price_posts": 1,
+    "local_generation_posts": 1,
+    "local_garment_uploads": 1,
+    "external_generation_calls": 0,
+    "new_spend_usd": 0,
+    "model": "openai/gpt-image-2.6-sunburst/edit",
+    "payload": {
+      "images": [
+        {
+          "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165"
+        }
+      ],
+      "aspect_ratio": "3:4",
+      "resolution": "2k",
+      "prompt": "E-commerce detail-page on-body studio still, 3:4 vertical. A female Asian model wears the exact reference garment: a royal blue oversized drop-shoulder short-sleeve crew-neck T-shirt with a blue-and-white graphic print panel on the chest. Keep the garment's color, cut, neckline, print and fabric honest to the reference. Selling point to read first: the royal blue solid body and overall silhouette. Studio backdrop: light beige seamless background. Pose: three-quarter side angle, half body, one hand lightly pulling the hem. No text, no lettering, no logos added, no watermark."
+    }
+  },
+  "native_output": {
+    "mime": "image/png",
+    "pixels": [
+      880,
+      1184
+    ],
+    "archive_pixels": [
+      880,
+      1184
+    ],
+    "sha256": "e7fa57f2fc55d98ea362665ad019c7f995b60f96ba593868bd42659c2a130490",
+    "same_bytes_as_history": true,
+    "resized": false
+  },
+  "terminal": {
+    "status": "done",
+    "self_check": {
+      "self_check": "pass",
+      "expected": 1,
+      "generated": 1,
+      "placed": 1,
+      "missing": 0
+    }
+  },
+  "verification": {
+    "browser": "Chromium",
+    "passed": 1,
+    "elapsed_seconds": 6.64
+  }
+}
