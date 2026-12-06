@@ -204,23 +204,26 @@ SHOT_KEYS = ("closeup", "half", "three_quarter", "full")
 SHOTS_BY_OPTION = {"A": ("closeup", "half", "three_quarter"),
                    "B": ("closeup", "half", "three_quarter", "full"),
                    "C": ("half",)}
-SHOT_LINE = {  # crops from notes.txt (7fc60c86): 头肩 / 大腿上缘以上 / 小腿中部以上 / 全身
-    "closeup": "Shot size: face close-up, head and shoulders.",
-    "half": "Shot size: half body, framed from the upper thigh up.",
-    "three_quarter": "Shot size: three-quarter body, framed from mid-calf up.",
-    "full": "Shot size: full body, head to feet in frame.",
+# The recorded Lovart framing defines the lower image edge as well as the subject scale.
+SHOT_LINE = {
+    "closeup": ("Shot size: face close-up. The face and shoulders fill the portrait, with the top of the hair "
+                "inside the frame and the lower edge through the upper chest. Hands and waist stay outside the frame."),
+    "half": ("Shot size: half body. Include the whole head and waist, with the lower edge across the upper thighs. "
+             "The knees and shoes stay outside the image."),
+    "three_quarter": ("Shot size: three-quarter body. Include the whole head and both knees, with the lower edge "
+                      "through mid-calf. Ankles and shoes stay outside the image."),
+    "full": ("Shot size: full body. Include the whole body from the top of the hair to the soles, with a small "
+             "margin of floor below both shoes."),
 }
-# Shared posing from notes.txt (7fc60c86): S 型脊柱 + 一肩微高一肩微低 + 下巴前伸微低拉紧下颌线；手部统一走
-# "插兜 / 自然垂落侧手"路线，规避手指畸变，腰侧保留负空间. Every shot uses all of it; each line only says
-# what that framing shows. Nothing else is added.
-POSE_SHARED = ("S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down "
-               "to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger "
-               "distortion), negative space kept at the sides of the waist.")
+# Keep the archived shoulder and jawline direction. Describe the hands only when the crop shows them.
 POSE_LINE = {
-    "closeup": "Pose: " + POSE_SHARED + " In this framing only the shoulders, chin and jawline show.",
-    "half": "Pose: " + POSE_SHARED + " In this framing the spine curve, shoulders, hands and waist show.",
-    "three_quarter": "Pose: " + POSE_SHARED + " In this framing the S-curve down to the legs, the hands and waist show.",
-    "full": "Pose: " + POSE_SHARED + " In this framing the whole S-curve stance shows, head to feet.",
+    "closeup": "Pose: one shoulder slightly higher, chin gently forward and down, relaxed head and neck.",
+    "half": ("Pose: a gentle S-curve, one shoulder slightly higher, chin slightly forward and down. "
+             "Rest one hand in a pocket and let the other arm hang naturally, with some space at the waist."),
+    "three_quarter": ("Pose: a relaxed S-curve through the hips and knees, one shoulder slightly higher, "
+                      "chin gently forward and down. Rest both hands naturally in the pockets."),
+    "full": ("Pose: a relaxed S-curve through the shoulders, hips and legs, with one shoulder slightly higher "
+             "and both feet grounded. Keep the hands relaxed at the sides or in the pockets."),
 }
 IDENTITY_LINE = ("Same person as the reference photo: face, facial features, hairstyle and body proportions "
                  "exactly as in the reference; do not change them.")
@@ -319,7 +322,7 @@ LIGHT = {
     "prompt": "Light: loop lighting, a large softbox high from camera-left at 30 degrees, a soft hair light for rim separation.",
 }
 LIGHT_SHORT = {"zh": "Loop 环形光 + 柔光", "en": "Loop lighting + softbox"}
-POSE = {  # the posing lock_request writes on every shot (POSE_SHARED); zh is Lovart's line verbatim
+POSE = {  # the summarized posing direction from the reference notes
     "zh": "S 型脊柱 + 一肩微高一肩微低 + 下巴前伸微低拉紧下颌线；手部统一走\"插兜 / 自然垂落侧手\"路线，规避手指畸变，腰侧保留负空间",
     "en": "S-curve spine, one shoulder slightly higher, chin slightly forward and down to tighten the jawline; hands in pockets or hanging naturally at the sides, avoiding finger distortion, with negative space at the sides of the waist",
 }
