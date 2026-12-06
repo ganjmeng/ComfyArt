@@ -1,0 +1,1 @@
+8 JSON, log and XML files passed provider credential-format scan. Network restricted to loopback.

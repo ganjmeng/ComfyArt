@@ -1,0 +1,148 @@
+{
+  "real_provider_calls": 0,
+  "external_cost_usd": 0,
+  "runs": {
+    "frozen": {
+      "status": "direction_selection",
+      "seconds": 9.984,
+      "board_image_receipts": [
+        {
+          "shape": "shape:MD2BPvhjEtnh8czXZ3396",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:-TiWaa3VNKpXLNYucCVov",
+          "sha256": "4ac56577f223952636160071ffa99bb7e17be89d1295b11ec44cc6a23ecba99f",
+          "file": "mock-artifact-1.png"
+        },
+        {
+          "shape": "shape:C26stsZXR9oelbDr-oFkQ",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:-9rFTq2JjRPMtk1Bp-KRD",
+          "sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+          "file": "mock-artifact-2.png"
+        },
+        {
+          "shape": "shape:en0WQvcMXE2zumRSoGWbJ",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:19eoVnzOq0lIFyx1_a4yp",
+          "sha256": "3c3bef59d90fd919dc43410e06f26c98e4b7a93465b11fa669485a1cc3606fa4",
+          "file": "mock-artifact-3.png"
+        }
+      ],
+      "starts": 1,
+      "submit_posts": 3,
+      "price_posts": 1,
+      "supplier_uploads": 0,
+      "preapproval_submit_counts": [
+        0
+      ],
+      "pending_direction": {
+        "selected": [],
+        "labels": [
+          "方向A · 路线档案",
+          "方向B · 暗房田野",
+          "方向C · 田野笔记白"
+        ],
+        "submit_disabled": true
+      }
+    },
+    "avatar": {
+      "status": "avatar_complete",
+      "seconds": 11.189,
+      "board_image_receipts": [
+        {
+          "shape": "shape:lvnkO4cabx6FOKiSBj083",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:EcKMLvS7fvS3O4d6RcxXR",
+          "sha256": "4ac56577f223952636160071ffa99bb7e17be89d1295b11ec44cc6a23ecba99f",
+          "file": "mock-artifact-1.png"
+        },
+        {
+          "shape": "shape:n5kn-VyuaKdp2sHiMwlbY",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:4y04OVhWL3NIDtZkp4IBZ",
+          "sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+          "file": "mock-artifact-2.png"
+        },
+        {
+          "shape": "shape:I7pcw-i-ncR_QqbKCPhCr",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:70i0HP9w9viDipd4T6qyQ",
+          "sha256": "3c3bef59d90fd919dc43410e06f26c98e4b7a93465b11fa669485a1cc3606fa4",
+          "file": "mock-artifact-3.png"
+        }
+      ],
+      "starts": 2,
+      "submit_posts": 4,
+      "price_posts": 2,
+      "supplier_uploads": 1,
+      "preapproval_submit_counts": [
+        0,
+        3
+      ],
+      "pending_direction": {
+        "selected": [],
+        "labels": [
+          "方向A · 路线档案",
+          "方向B · 暗房田野",
+          "方向C · 田野笔记白"
+        ],
+        "submit_disabled": true
+      },
+      "avatar": {
+        "shape": "shape:IqSy9ckzBZy5g2QjkxjV6",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "src": "/api/view?filename=ws_task4_0.png&subfolder=wavespeed&type=output",
+        "holder": "shape:9CKwXdXmJFEwXsnnEmv3A",
+        "sha256": "c28f1a91e25532c4057584b21f80a94e7ea645ec28771cc658258c36091c7171",
+        "file": "mock-artifact-4.png"
+      },
+      "approved_source_sha256": "4ac56577f223952636160071ffa99bb7e17be89d1295b11ec44cc6a23ecba99f",
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 4,
+        "placed": 4,
+        "missing": 0,
+        "placed_ids": [
+          "shape:lvnkO4cabx6FOKiSBj083",
+          "shape:n5kn-VyuaKdp2sHiMwlbY",
+          "shape:I7pcw-i-ncR_QqbKCPhCr",
+          "shape:IqSy9ckzBZy5g2QjkxjV6"
+        ]
+      }
+    }
+  },
+  "pins": [
+    "1ac6ab3ea79bc137164fe044fe19b1b42c06b48c",
+    "ce61a3b274ff1ff46643508b428400cf62441c40",
+    "265c7e2ad9733cd548c2b21b674b45ce534a54a4"
+  ]
+}

@@ -1,0 +1,501 @@
+{
+  "cases": [
+    {
+      "final_count": 1,
+      "stage_updates": false,
+      "brief": "帮我为野白电台 YEBAI LAB 做一套创作者视觉识别系统，针对城市微徒步与轻量户外装备测评。覆盖 YouTube、小红书、播客。没有现成标志或头像照片。",
+      "error": "",
+      "cards": [
+        {
+          "units": 3,
+          "used_before": 0,
+          "item": "",
+          "cap": 4,
+          "user_count": 0
+        },
+        {
+          "units": 1,
+          "used_before": 3,
+          "item": "",
+          "cap": 4,
+          "user_count": 0
+        }
+      ],
+      "prices": [
+        {
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "width": 2048,
+          "height": 2048,
+          "ratio": "1:1",
+          "refs": null,
+          "ref_modes": null
+        }
+      ],
+      "submitted": [
+        {
+          "prompt": "shape:micro-lines",
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "prompt": "shape:darkroom",
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "prompt": "shape:field-notes",
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "prompt": "Avatar",
+          "width": 2048,
+          "height": 2048,
+          "ratio": "1:1",
+          "refs": [
+            "gen:2"
+          ],
+          "ref_modes": [
+            "content"
+          ]
+        }
+      ],
+      "refusals": []
+    },
+    {
+      "final_count": 3,
+      "stage_updates": false,
+      "brief": "帮我为野白电台 YEBAI LAB 做一套创作者视觉识别系统，针对城市微徒步与轻量户外装备测评。覆盖 YouTube、小红书、播客。没有现成标志或头像照片。",
+      "error": "已生成 4 张仍未完成，已停止，未继续扣费，请告诉我怎么调整。已完成：生成图像 ×4。",
+      "cards": [
+        {
+          "units": 3,
+          "used_before": 0,
+          "item": "",
+          "cap": 4,
+          "user_count": 0
+        },
+        {
+          "units": 3,
+          "used_before": 3,
+          "item": "",
+          "cap": 4,
+          "user_count": 0
+        }
+      ],
+      "prices": [
+        {
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "width": 2048,
+          "height": 2048,
+          "ratio": "1:1",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "width": 1536,
+          "height": 2048,
+          "ratio": "3:4",
+          "refs": null,
+          "ref_modes": null
+        }
+      ],
+      "submitted": [
+        {
+          "prompt": "shape:micro-lines",
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "prompt": "shape:darkroom",
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "prompt": "shape:field-notes",
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "prompt": "Avatar",
+          "width": 2048,
+          "height": 2048,
+          "ratio": "1:1",
+          "refs": [
+            "gen:2"
+          ],
+          "ref_modes": [
+            "content"
+          ]
+        }
+      ],
+      "refusals": [
+        {
+          "id": "t10",
+          "text": "[tool error] 已生成 4 张仍未完成，已停止，未继续扣费，请告诉我怎么调整。已完成：生成图像 ×4。"
+        }
+      ]
+    },
+    {
+      "final_count": 3,
+      "stage_updates": true,
+      "brief": "帮我为野白电台 YEBAI LAB 做一套创作者视觉识别系统，针对城市微徒步与轻量户外装备测评。覆盖 YouTube、小红书、播客。没有现成标志或头像照片。",
+      "error": "",
+      "cards": [
+        {
+          "units": 3,
+          "used_before": 0,
+          "item": "Identity boards",
+          "cap": 4,
+          "user_count": 0
+        },
+        {
+          "units": 3,
+          "used_before": 3,
+          "item": "Individual platform assets",
+          "cap": 4,
+          "user_count": 0
+        }
+      ],
+      "prices": [
+        {
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "width": 2048,
+          "height": 2048,
+          "ratio": "1:1",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "width": 1536,
+          "height": 2048,
+          "ratio": "3:4",
+          "refs": null,
+          "ref_modes": null
+        }
+      ],
+      "submitted": [
+        {
+          "prompt": "shape:micro-lines",
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "prompt": "shape:darkroom",
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "prompt": "shape:field-notes",
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": null,
+          "ref_modes": null
+        },
+        {
+          "prompt": "Avatar",
+          "width": 2048,
+          "height": 2048,
+          "ratio": "1:1",
+          "refs": [
+            "gen:2"
+          ],
+          "ref_modes": [
+            "content"
+          ]
+        },
+        {
+          "prompt": "YouTube banner",
+          "width": 2048,
+          "height": 1152,
+          "ratio": "16:9",
+          "refs": [
+            "gen:2"
+          ],
+          "ref_modes": [
+            "content"
+          ]
+        },
+        {
+          "prompt": "Social cover",
+          "width": 1536,
+          "height": 2048,
+          "ratio": "3:4",
+          "refs": [
+            "gen:2"
+          ],
+          "ref_modes": [
+            "content"
+          ]
+        }
+      ],
+      "refusals": []
+    }
+  ],
+  "typed_case": {
+    "final_count": 3,
+    "stage_updates": true,
+    "brief": "帮我为野白电台 YEBAI LAB 做一套创作者视觉识别系统，针对城市微徒步与轻量户外装备测评。覆盖 YouTube、小红书、播客。没有现成标志或头像照片。头像 1:1，横幅 16:9，封面 3:4。",
+    "error": "",
+    "cards": [
+      {
+        "units": 3,
+        "used_before": 0,
+        "item": "Identity boards",
+        "cap": 4,
+        "user_count": 0
+      },
+      {
+        "units": 3,
+        "used_before": 3,
+        "item": "Individual platform assets",
+        "cap": 4,
+        "user_count": 0
+      }
+    ],
+    "prices": [
+      {
+        "width": 1024,
+        "height": 1024,
+        "ratio": "1:1",
+        "refs": null,
+        "ref_modes": null
+      },
+      {
+        "width": 1024,
+        "height": 1024,
+        "ratio": "1:1",
+        "refs": null,
+        "ref_modes": null
+      },
+      {
+        "width": 1024,
+        "height": 1024,
+        "ratio": "1:1",
+        "refs": null,
+        "ref_modes": null
+      },
+      {
+        "width": 2048,
+        "height": 2048,
+        "ratio": "1:1",
+        "refs": null,
+        "ref_modes": null
+      },
+      {
+        "width": 2048,
+        "height": 1152,
+        "ratio": "16:9",
+        "refs": null,
+        "ref_modes": null
+      },
+      {
+        "width": 1536,
+        "height": 2048,
+        "ratio": "3:4",
+        "refs": null,
+        "ref_modes": null
+      }
+    ],
+    "submitted": [
+      {
+        "prompt": "shape:micro-lines",
+        "width": 2048,
+        "height": 1152,
+        "ratio": "16:9",
+        "refs": null,
+        "ref_modes": null
+      },
+      {
+        "prompt": "shape:darkroom",
+        "width": 2048,
+        "height": 1152,
+        "ratio": "16:9",
+        "refs": null,
+        "ref_modes": null
+      },
+      {
+        "prompt": "shape:field-notes",
+        "width": 2048,
+        "height": 1152,
+        "ratio": "16:9",
+        "refs": null,
+        "ref_modes": null
+      },
+      {
+        "prompt": "Avatar",
+        "width": 2048,
+        "height": 2048,
+        "ratio": "1:1",
+        "refs": [
+          "gen:2"
+        ],
+        "ref_modes": [
+          "content"
+        ]
+      },
+      {
+        "prompt": "YouTube banner",
+        "width": 2048,
+        "height": 1152,
+        "ratio": "16:9",
+        "refs": [
+          "gen:2"
+        ],
+        "ref_modes": [
+          "content"
+        ]
+      },
+      {
+        "prompt": "Social cover",
+        "width": 1536,
+        "height": 2048,
+        "ratio": "3:4",
+        "refs": [
+          "gen:2"
+        ],
+        "ref_modes": [
+          "content"
+        ]
+      }
+    ],
+    "refusals": []
+  },
+  "direct_explicit_ratio_scope": [
+    {
+      "user_text": "",
+      "ratios": [
+        "16:9",
+        "1:1",
+        "16:9",
+        "3:4"
+      ]
+    },
+    {
+      "user_text": "YouTube 横幅要 16:9。",
+      "ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "16:9"
+      ]
+    },
+    {
+      "user_text": "头像 1:1，横幅 16:9，封面 3:4。",
+      "ratios": [
+        "1:1",
+        "1:1",
+        "1:1",
+        "1:1"
+      ]
+    },
+    {
+      "user_text": "先出方向板 16:9。",
+      "ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "16:9"
+      ]
+    }
+  ]
+}

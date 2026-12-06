@@ -1,0 +1,348 @@
+{
+  "pins": [
+    "ed06ea6400201ac1f04ad6a486614a62caa16c89",
+    "c352e52aa47c500edc082c164a5a7e6858d56388",
+    "bd7f04ec71091a69c724d06eb642885e5afe6fce"
+  ],
+  "real_provider_calls": 0,
+  "external_cost_usd": 0,
+  "runs": {
+    "missing": {
+      "duration_seconds": 6.744,
+      "passed": true,
+      "price_posts": 0,
+      "native_catalog_calls": 0,
+      "media_uploads": 0,
+      "submit_posts": 0,
+      "stop": "missing_video",
+      "turns": []
+    },
+    "answer-only": {
+      "duration_seconds": 6.184,
+      "passed": true,
+      "price_posts": 0,
+      "native_catalog_calls": 0,
+      "media_uploads": 0,
+      "submit_posts": 0,
+      "stop": "answered_waiting_source",
+      "turns": [
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip",
+            "reason": "awaiting_input"
+          }
+        }
+      ]
+    },
+    "quote": {
+      "duration_seconds": 8.811,
+      "passed": true,
+      "price_posts": 1,
+      "native_catalog_calls": 1,
+      "media_uploads": 0,
+      "submit_posts": 0,
+      "stop": "quote",
+      "turns": [
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip",
+            "reason": "awaiting_input"
+          }
+        }
+      ]
+    },
+    "mock-continue": {
+      "duration_seconds": 9.442,
+      "passed": true,
+      "price_posts": 1,
+      "native_catalog_calls": 2,
+      "media_uploads": 1,
+      "submit_posts": 1,
+      "stop": null,
+      "turns": [
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip",
+            "reason": "awaiting_input"
+          }
+        },
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip"
+          }
+        }
+      ]
+    },
+    "invalid-ref-quote": {
+      "duration_seconds": 8.506,
+      "passed": true,
+      "price_posts": 0,
+      "native_catalog_calls": 1,
+      "media_uploads": 0,
+      "submit_posts": 0,
+      "stop": "invalid_reference_quote",
+      "turns": [
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip",
+            "reason": "awaiting_input"
+          }
+        },
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip"
+          }
+        }
+      ]
+    },
+    "missing-ref-quote": {
+      "duration_seconds": 7.27,
+      "passed": true,
+      "price_posts": 0,
+      "native_catalog_calls": 0,
+      "media_uploads": 0,
+      "submit_posts": 0,
+      "stop": "invalid_reference_quote",
+      "turns": [
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip",
+            "reason": "awaiting_input"
+          }
+        },
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip"
+          }
+        }
+      ]
+    },
+    "changed-ref": {
+      "duration_seconds": 8.208,
+      "passed": true,
+      "price_posts": 1,
+      "native_catalog_calls": 2,
+      "media_uploads": 0,
+      "submit_posts": 0,
+      "stop": "mismatched_quote_authority",
+      "turns": [
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip",
+            "reason": "awaiting_input"
+          }
+        },
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip"
+          }
+        }
+      ]
+    },
+    "changed-audio": {
+      "duration_seconds": 9.032,
+      "passed": true,
+      "price_posts": 1,
+      "native_catalog_calls": 2,
+      "media_uploads": 0,
+      "submit_posts": 0,
+      "stop": "mismatched_quote_authority",
+      "turns": [
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip",
+            "reason": "awaiting_input"
+          }
+        },
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip"
+          }
+        }
+      ]
+    },
+    "cancel": {
+      "duration_seconds": 7.897,
+      "passed": true,
+      "price_posts": 1,
+      "native_catalog_calls": 1,
+      "media_uploads": 0,
+      "submit_posts": 0,
+      "stop": "quote_cancelled",
+      "turns": [
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip",
+            "reason": "awaiting_input"
+          }
+        },
+        {
+          "status": "aborted",
+          "self_check": {
+            "self_check": "skip"
+          }
+        }
+      ]
+    },
+    "missing-both-controls": {
+      "duration_seconds": 5.338,
+      "passed": true,
+      "price_posts": 0,
+      "native_catalog_calls": 0,
+      "media_uploads": 0,
+      "submit_posts": 0,
+      "stop": "missing_native_video_contract",
+      "turns": [
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip",
+            "reason": "awaiting_input"
+          }
+        }
+      ]
+    },
+    "missing-both-direct": {
+      "duration_seconds": 5.401,
+      "passed": true,
+      "price_posts": 0,
+      "native_catalog_calls": 0,
+      "media_uploads": 0,
+      "submit_posts": 0,
+      "stop": "missing_native_video_contract",
+      "turns": [
+        {
+          "status": "done",
+          "self_check": {
+            "self_check": "skip",
+            "reason": "awaiting_input"
+          }
+        }
+      ]
+    }
+  },
+  "source_metadata": {
+    "issue": "https://github.com/ganjmeng/ComfyArt/issues/1097",
+    "archive": "6303825f898bd028b581c18d3fcb0373381a148d",
+    "left_confirmed": false,
+    "source_basename": "M21.mp4",
+    "source_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+    "source_duration_format": 5.056,
+    "source_duration_video_track": 5.041667,
+    "source_pixels": [
+      960,
+      960
+    ],
+    "git_blob": "6e7bacf3615f6326241735e2477f1a8b2bef520b",
+    "ffprobe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_type": "video",
+          "width": 960,
+          "height": 960,
+          "duration": "5.041667"
+        },
+        {
+          "codec_type": "audio",
+          "channels": 2,
+          "duration": "5.056000"
+        }
+      ],
+      "format": {
+        "duration": "5.056000"
+      }
+    }
+  },
+  "positive": {
+    "quote": [
+      {
+        "model_id": "alibaba/wan-3.0/reference-to-video",
+        "input": {
+          "duration": 5,
+          "resolution": "480p",
+          "aspect_ratio": "1:1",
+          "reference_videos": [
+            "ref-1"
+          ],
+          "generate_audio": false
+        }
+      }
+    ],
+    "source_shape": "shape:aG6DC8bPJmybW8jeg5Rk7",
+    "submit": [
+      [
+        "alibaba/wan-3.0/reference-to-video",
+        {
+          "resolution": "480p",
+          "aspect_ratio": "1:1",
+          "reference_videos": [
+            "http://127.0.0.1:44247/cdn/input-1.mp4"
+          ],
+          "duration": 5,
+          "generate_audio": false,
+          "prompt": "<Video 1> 用作基底画面与动作来源。保留源视频镜头节奏、构图、人物动作与咖啡杯位置。只转绘为技能内置的扁平 2D 赛璐璐风格，粗黑描边、扁平哑光色块、极简阴影、几何色块背景。不迁移风格图中的无关人物、道具和水印。成片静音，不复用源声或生成音轨。"
+        }
+      ]
+    ],
+    "provider_input_sha256": [
+      "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb"
+    ],
+    "contract_checks": {
+      "capability_selected_model": true,
+      "same_model_priced": true,
+      "quote_ratio_and_duration": true,
+      "quote_explicit_mute": true,
+      "price_uses_source_placeholder": true,
+      "quote_price_state_exact": true,
+      "no_supplier_media_upload_before_start": true,
+      "approved_model_in_browser_run": true,
+      "resolved_native_contract": true,
+      "tool_has_actual_source_shape": true,
+      "browser_reference_video_lane": true,
+      "provider_receives_exact_original_bytes": true,
+      "one_exact_source_upload": true,
+      "quote_model_matches_submit": true,
+      "quote_submit_resolution": true,
+      "submit_ratio_and_duration": true,
+      "browser_explicit_mute": true,
+      "provider_explicit_mute": true,
+      "holder_and_native_task_receipt": true
+    },
+    "synthetic_output_ffprobe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_type": "video",
+          "width": 960,
+          "height": 960,
+          "duration": "5.000000"
+        }
+      ],
+      "format": {
+        "duration": "5.000000"
+      }
+    },
+    "holder_task_and_output": {
+      "holder": "shape:Cr9XuZo_dMHfQY9nsmuKk",
+      "task_id": "task1",
+      "shape": "shape:5SCOZhVOtC5laUn2HQbDS"
+    },
+    "provider_price_and_submit_args_match": true
+  }
+}

@@ -1,0 +1,9 @@
+test_accepts_frozen_and_explicit_avatar (test_replay_assertions.ReplayAssertionsTest.test_accepts_frozen_and_explicit_avatar) ... ok
+test_rejects_duplicate_submission_or_placement_after_recovery (test_replay_assertions.ReplayAssertionsTest.test_rejects_duplicate_submission_or_placement_after_recovery) ... ok
+test_rejects_preselection_wrong_board_size_and_early_final (test_replay_assertions.ReplayAssertionsTest.test_rejects_preselection_wrong_board_size_and_early_final) ... ok
+test_rejects_wrong_original_upload_and_reused_quote (test_replay_assertions.ReplayAssertionsTest.test_rejects_wrong_original_upload_and_reused_quote) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK

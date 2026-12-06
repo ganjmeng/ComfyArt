@@ -1,0 +1,2 @@
+[ComfyArt/paid-guard] chat c-local: generate_image on plan item '' used 4 of 4, stopping
+[{"final_count": 1, "stage_updates": false, "submits": 4, "error": ""}, {"final_count": 3, "stage_updates": false, "submits": 4, "error": "已生成 4 张仍未完成，已停止，未继续扣费，请告诉我怎么调整。已完成：生成图像 ×4。"}, {"final_count": 3, "stage_updates": true, "submits": 6, "error": ""}]

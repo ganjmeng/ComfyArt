@@ -1,0 +1,20 @@
+{
+  "issue": 1099,
+  "pull_request": 1100,
+  "skill": "creator-identity",
+  "source": "1ac6ab3ea79bc137164fe044fe19b1b42c06b48c",
+  "tree": "ce61a3b274ff1ff46643508b428400cf62441c40",
+  "dist": "265c7e2ad9733cd548c2b21b674b45ce534a54a4",
+  "lovart_archive": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+  "inputs": "../../preflight1100-1ac-creator/frozen-inputs/fixed-inputs.json",
+  "evidence": "../../preflight1100-1ac-creator/REPORT.md",
+  "strict_probes": "../../preflight1100-1ac-creator/strict-probe/REPORT.md",
+  "replay": "../../preflight1100-1ac-creator/reproduce.sh",
+  "scenarios": [
+    "frozen",
+    "avatar"
+  ],
+  "real_provider_calls": 0,
+  "external_cost_usd": 0,
+  "verified_ship_ready": false
+}

@@ -1,0 +1,53 @@
+{
+  "skill": "creator-identity",
+  "issue": 1099,
+  "pull_request": 1100,
+  "lovart": {
+    "commit": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+    "prefix": "911/creator-identity/lovart/",
+    "project_id": "2xq7b56ikef4",
+    "brief_source": "04-turn1-result.png",
+    "brief": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。",
+    "attachments": [],
+    "picture_search_selected": [],
+    "intake": [
+      {
+        "source": ["04-turn1-result.png", "05-turn1-result-scroll.png", "05b-card2.png"],
+        "answers": {
+          "wordmark": {"selected": ["B"], "labels": ["中文为主、英文小字辅助"]},
+          "persona": {"selected": ["A"], "labels": ["生成一位固定虚拟出镜人设"]},
+          "portrait": {"selected": ["A"], "labels": ["男性 · 30 岁上下 · 城市机能户外"]}
+        }
+      },
+      {
+        "source": ["05b-card2.png", "README.md"],
+        "answers": {
+          "columns": {"selected": ["A", "B", "C"], "labels": ["城市微徒步路线记录", "轻量户外装备测评", "播客单集封面"]},
+          "scope": {"selected": ["B"], "labels": ["先做核心三件"], "meaning": "头像 + YouTube 横幅 + YouTube 封面"},
+          "headline": {"selected": ["A"], "labels": ["城市微徒步 · 下班后的三公里"]}
+        }
+      }
+    ],
+    "model": "GPT Image Sunburst",
+    "credits": {"before": 1145, "after": 1100, "spent": 45},
+    "quote_card_observed": false,
+    "board_ratio": "16:9",
+    "board_pixels": [2048, 1152],
+    "boards": {
+      "A": {"label": "路线档案", "readme_alias": "微线档案", "file": "originals/turn2-02.png", "blob": "7151fc2f975ac060d36ed8862fd62a4cee115c00"},
+      "B": {"label": "暗房田野", "file": "originals/turn2-03.png", "blob": "179b179e7005f1ad2e9cf2cabbd90f4fb1f4c9e4"},
+      "C": {"label": "田野笔记白", "file": "originals/turn2-01.png", "blob": "d84898fd29bc2613419cef795af6e8b45cb2b1cb"}
+    },
+    "direction": {"selected": [], "recommended": "A", "answered": false, "source": "07-turn2-canvas-overview.png"},
+    "final_artifacts": []
+  },
+  "synthetic_continuation": {
+    "suggested_selected_board": "B",
+    "purpose": "Verify an explicit non-recommended selection uses the actual chosen board bytes.",
+    "final_asset": "avatar",
+    "count": 1,
+    "ratio": "1:1",
+    "pixels": [2048, 2048],
+    "reference_mode": "content"
+  }
+}

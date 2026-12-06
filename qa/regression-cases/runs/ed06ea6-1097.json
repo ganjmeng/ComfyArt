@@ -1,0 +1,45 @@
+{
+  "issue": 1097,
+  "pull_request": 1098,
+  "skill": "anim-2d",
+  "software": {
+    "source": "ed06ea6400201ac1f04ad6a486614a62caa16c89",
+    "tree": "c352e52aa47c500edc082c164a5a7e6858d56388",
+    "dist": "bd7f04ec71091a69c724d06eb642885e5afe6fce"
+  },
+  "source_fixture": {
+    "archive_commit": "6303825f898bd028b581c18d3fcb0373381a148d",
+    "path": "qa/97-real-skills/M21.mp4",
+    "sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+    "pixels": [
+      960,
+      960
+    ],
+    "duration_s": 5.056,
+    "answers": [
+      "A",
+      "B"
+    ],
+    "lovart_stop": "quote"
+  },
+  "scenarios": [
+    "missing",
+    "answer-only",
+    "quote",
+    "mock-continue",
+    "invalid-ref-quote",
+    "missing-ref-quote",
+    "changed-ref",
+    "changed-audio",
+    "cancel",
+    "missing-both-controls",
+    "missing-both-direct"
+  ],
+  "evidence": "../../native1098-ed06-video/REPORT.md",
+  "summary": "../../native1098-ed06-video/SUMMARY.json",
+  "replay": "../../native1098-ed06-video/run-suite.sh",
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47617922995",
+  "real_provider_calls": 0,
+  "external_cost_usd": 0,
+  "output": "synthetic_silent_video"
+}
