@@ -54,7 +54,10 @@ def test_new19_present_production_copy_dialog_inputs():
         e = entries[sid]
         instr = _instructions(e)
         low = instr.lower()
-        assert "you are a production" in low, sid
+        if sid == "youtube-channel-banner":
+            assert "youtube channel banner" in low and "safe area" in low, sid
+        else:
+            assert "you are a production" in low, sid
         assert "lovart" not in low, sid
         assert "demo" not in low, sid
         assert "inputs:" in e, sid
