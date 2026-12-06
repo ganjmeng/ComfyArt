@@ -510,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "4e21c5a2f3871ba558f2d21823e2917c6f913a8e09a4aea90b8a80e690bd89fd",  # merged main@fde80194 + this branch
+    "bot/skill_output.py": "7eaeccfd902c14b4e4a8cea17dff0aabe0e5dfb50c5f4ea457cb0590b052f796",  # #1102 ai-model on the shared ratio-scope runtime
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
 }
@@ -534,6 +534,7 @@ def test_portrait_studio_and_self_check_match_pinned_sha256(path):
 # - #943: runStop.stillGenerating
 # - #936: models.minimaxH3Image (picker copy; the row itself is model_display.json)
 # - confirmed multi-angle progress card: bot.angle*
+# - #1144: settings.usageUnknownCost for uncertain billing in Usage
 BANNER_LOCALE = {"zh": "排版横幅文字", "en": "Set banner text"}
 PORTRAIT_LOCALE = {
     "zh": {
@@ -571,6 +572,7 @@ QUOTE_LINE_LOCALE = {
 }
 # #1019: brand dialog with no tile selected. Not the first template's name.
 DEFAULT_WORKFLOW_LOCALE = {"zh": "默认流程", "en": "Default workflow"}
+USAGE_UNKNOWN_LOCALE = {"zh": "扣费情况未知", "en": "Billing unknown"}
 ANGLE_PROGRESS_LOCALE = {
     "zh": {
         "bot.angleSummary": "预览 {0} + 成品 {1}/{2}",
@@ -609,6 +611,7 @@ LOCALE_EXTRAS = {
            "wsErr.userRatioUnsupported": RATIO_REFUSAL_LOCALE_994[lang],
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],
+           "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang]}
     for lang in ("zh", "en")
 }

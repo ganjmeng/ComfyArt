@@ -157,6 +157,9 @@ def _check(r: dict) -> None:
     assert r["status"] == c.status, (r["status"], r["notices"])
     if c.llm_requests is not None:
         assert len(r["llm"].requests) == c.llm_requests
+    for body in r["llm"].requests:
+        cap = body.get("max_tokens")
+        assert type(cap) is int and 1 <= cap <= 131072, body.keys()
     if r["llm"].requests:
         assert set(r["llm"].auth) == {f"Bearer {LLM_KEY}"}
     EXTRA.get(c.extra or "", lambda r: None)(r)
@@ -235,9 +238,11 @@ def _retry_kind(r):
 
 
 def _x_retry_rows(r):
-    """#232: two retry rows (attempt 1/2, 2/2) of the fault kind; the paid tool ran once."""
+    """Two retries inside the shared per-step cap; the paid tool ran once."""
+    from ComfyArt.bot.llm_call_guard import max_attempts
     rows = r["retries"]
-    assert [(b["kind"], b["attempt"], b["max"]) for b in rows] == [(_retry_kind(r), 1, 2), (_retry_kind(r), 2, 2)]
+    cap = max_attempts()
+    assert [(b["kind"], b["attempt"], b["max"]) for b in rows] == [(_retry_kind(r), 1, cap), (_retry_kind(r), 2, cap)]
     assert all(b["until"] > 0 and b["wait_s"] >= 0 for b in rows)
 
 
