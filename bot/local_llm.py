@@ -3359,8 +3359,11 @@ class LocalLlmProvider(AgentProvider):
                             from ..api.bot_turns import ACTIVE_TURNS
 
                             plan = portrait.PLANS.get(turn.chat_id)
+                            resumed_plan = (plan and turn.resume_run_id
+                                            and turn.resume_run_id == plan.get("approved_run_id") == run.run_id)
                             if (plan and plan.get("approved_source") == run.input_image_source
-                                    and plan.get("scope_message_id") == ACTIVE_TURNS[turn.chat_id].message_id
+                                    and (resumed_plan
+                                         or plan.get("scope_message_id") == ACTIVE_TURNS[turn.chat_id].message_id)
                                     and args.get("shot") in plan["shots"]):
                                 plan.setdefault("approved_holders", {})[args["shot"]] = holder
             else:
@@ -3395,6 +3398,7 @@ class LocalLlmProvider(AgentProvider):
                         and plan.get("scope_message_id") == ACTIVE_TURNS[turn.chat_id].message_id
                         and plan["refs"] == [source.get("ref_id")]):
                     plan["approved_source"] = dict(source)
+                    plan["approved_run_id"] = run.run_id
         frame_args, model_args = item.get("quote_args", args), item.get("model_args")
         payload = (_payload_of(result_text) or {}) if choice_row is not None else {}
         known_zero = (choice_row is not None and _choice_known_zero(payload) and _release_choice_attempt(
