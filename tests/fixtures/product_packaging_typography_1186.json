@@ -1,0 +1,72 @@
+{
+  "source_sha": "58d82ac9ff4aa67fffd3c20537b99a43960c605c",
+  "user_text": "用这张产品图做一套包装。",
+  "rows": [
+    {
+      "prompt": "Editorial product key visual, 3:4 vertical. A 30ml amber glass dropper bottle of skincare serum stands on a warm ivory paperboard outer box, the box standing upright behind and slightly beside it. The bottle keeps the exact silhouette, amber glass, black ribbed dropper cap and glass pipette of the reference photo. A cream paper label is visibly attached to the bottle, printed with the exact text \"护肤精华油 / Serum\" and \"30ml\", set in a clean modern sans-serif, with a thin amber-brown rule and a small abstract botanical leaf motif; no other copy, no ingredients, no claims. The outer box is warm ivory with a subtle matte texture, the same amber-brown wordmark area and leaf motif on its front face, minimal and premium. Soft warm daylight from the left, gentle palm-leaf shadow falling across the ivory wall behind, a light wooden pedestal edge at the bottom, warm beige background, shallow depth of field, high-end skincare brand photography, natural film grain.",
+      "skill": "product-to-packaging",
+      "count": 1,
+      "ratio": "3:4",
+      "refs": [
+        "shape:KZbyKzNr_u5VAOq_T6AJR"
+      ],
+      "ref_modes": [
+        "content"
+      ],
+      "width": 1536,
+      "height": 2048,
+      "size_lock": true
+    },
+    {
+      "count": 1,
+      "prompt": "外盒多角度 4:3\nPackaging system board, 4:3 horizontal, warm ivory studio background with soft daylight and a faint palm-leaf shadow. Three views of the same tall rectangular paperboard outer box for a 30ml skincare serum, arranged side by side: front view, three-quarter view showing the side panel, and back view. The box is warm ivory matte paperboard with a subtle texture; the front face carries the exact text \"护肤精华油 / Serum\" in a clean modern sans-serif with a thin amber-brown rule beneath and a small amber-brown abstract botanical leaf motif; the side panel carries only the same leaf motif; the back face is plain ivory with a small amber-brown leaf motif, no other copy, no ingredients, no claims, no barcodes. Consistent typography, motif scale and amber-brown accent across all three views, crisp edges, premium minimal skincare branding, studio product photography.",
+      "ratio": "4:3",
+      "ref_modes": [
+        "content",
+        "content"
+      ],
+      "refs": [
+        "shape:KZbyKzNr_u5VAOq_T6AJR",
+        "shape:nPCU0Yx-voBHFjYpLmf11"
+      ],
+      "skill": "product-to-packaging",
+      "width": 2048,
+      "height": 1536,
+      "size_lock": true
+    },
+    {
+      "count": 1,
+      "prompt": "标签平面与贴标 4:3\nLabel system board, 4:3 horizontal, warm ivory background, soft daylight. Left half: the flat label artwork laid out as a clean rectangular cream paper label, printed with the exact text \"护肤精华油 / Serum\" in a modern sans-serif, a thin amber-brown rule beneath it, \"30ml\" at the bottom, and a small amber-brown abstract botanical leaf motif in the lower right; no other copy, no ingredients, no claims. Right half: the same label visibly applied on the amber glass dropper bottle with the black ribbed cap, identical copy, volume, typography, motif, color, layout and placement as the flat artwork, bottle standing upright. Both shown straight-on, sharp focus, premium minimal skincare branding, studio product photography.",
+      "ratio": "4:3",
+      "ref_modes": [
+        "content",
+        "content"
+      ],
+      "refs": [
+        "shape:KZbyKzNr_u5VAOq_T6AJR",
+        "shape:nPCU0Yx-voBHFjYpLmf11"
+      ],
+      "skill": "product-to-packaging",
+      "width": 2048,
+      "height": 1536,
+      "size_lock": true
+    },
+    {
+      "count": 1,
+      "prompt": "开箱内托 4:3\nUnboxing board, 4:3 horizontal, warm daylight on a light wooden table. The warm ivory paperboard outer box lies open, its lid lifted to the side, revealing a molded pulp tray in natural warm beige that cradles the 30ml amber glass dropper bottle; the bottle sits in its recess with the cream label visibly attached, showing the exact text \"护肤精华油 / Serum\", a thin amber-brown rule, \"30ml\" and a small amber-brown botanical leaf motif, identical to the closed-box design. A folded ivory card rests beside the tray. Clean layered composition, soft shadows, premium minimal skincare packaging, studio product photography.",
+      "ratio": "4:3",
+      "ref_modes": [
+        "content",
+        "content"
+      ],
+      "refs": [
+        "shape:KZbyKzNr_u5VAOq_T6AJR",
+        "shape:nPCU0Yx-voBHFjYpLmf11"
+      ],
+      "skill": "product-to-packaging",
+      "width": 2048,
+      "height": 1536,
+      "size_lock": true
+    }
+  ]
+}

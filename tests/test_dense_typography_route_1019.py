@@ -316,6 +316,9 @@ def test_cups_bags_and_storefronts_use_ordinary_auto_not_qwen_or_dense():
     "Multi-angle outer carton view board. Keep exactly the same palette, typography, motif and proportions.",
     "Bottle label flat layout and applied result board. Keep the same copy, volume, typography, motif and placement.",
     "Top-down unboxing with a molded pulp insert. Keep the same palette, typography, motif and label placement.",
+    "Shallow depth of field, crisp label typography, photorealistic, 3:4 vertical composition.",
+    "Keep the exact same palette (warm ivory and amber), motif scale and typography style as the anchor. "
+    "Photorealistic packaging mockup, sharp paper texture.",
 ])
 def test_preserving_typography_on_packaging_photos_keeps_the_edit_pin(prompt):
     args = {"prompt": prompt, "skill": "product-to-packaging", "ratio": "4:3", "count": 1,
@@ -323,3 +326,16 @@ def test_preserving_typography_on_packaging_photos_keeps_the_edit_pin(prompt):
     choice = select_model("generate_image", args, user_text="用这张产品图做一套包装。")
     assert choice["category"] == "skill"
     assert choice["model"] == choice["edit_model"] == "openai/gpt-image-2.6-sunburst/edit"
+
+
+@pytest.mark.parametrize("prompt,user_text", [
+    ("Typography for a concert poster", ""),
+    ("A photorealistic package with dense typography", ""),
+    ("Keep the existing photo composition. Redesign the label typography.", ""),
+    ("Keep the same palette and typography in a product photo", "Redesign the typography"),
+    ("Keep the same typography. Add a separate guideline sheet", ""),
+])
+def test_explicit_type_work_still_uses_dense_route(prompt, user_text):
+    choice = _route({"prompt": prompt, "refs": ["shape:source"], "skill": PACKAGING}, user_text)
+    assert choice["model"] == choice["edit_model"] == GPT
+    assert choice["category"] == "dense_typography"

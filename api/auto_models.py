@@ -646,6 +646,38 @@ def table_runtime_fallback_choice(feature: str, primary: dict, failed: str, ids:
     return out
 
 
+# Bare "typography" can describe existing artwork or a visual detail in a photo.
+# Keep these contextual checks out of the shared matcher and the configured phrases.
+_TYPE_CONTINUITY = re.compile(
+    r"\b(?:same|identical|consistent|unchanged|keep|preserve|retain)\b"
+    r"(?:[\s,]+[\w'-]+){0,8}[\s,]*$"
+)
+_TYPE_EDIT = re.compile(
+    r"\b(?:create|design|redesign|change|replace|update|revise|edit)\s+"
+    r"(?:(?:the|its|this|existing|label|current|consistent)\s+){0,3}$"
+)
+
+
+def _matches_dense_typography(row: dict, prompt: str, user_text: str) -> bool:
+    keywords = row.get("keywords") or []
+    combined = _norm(f"{prompt}\n{user_text}")
+    explicit = {**row, "keywords": [keyword for keyword in keywords if keyword != "typography"]}
+    if _matches(explicit, combined):
+        return True
+    if "typography" not in keywords:
+        return False
+    for source in (prompt, user_text):
+        text = _scrub(_norm(source), row.get("exclude") or [])
+        photo = _is_photorealistic_product_photo(text)
+        for start, _end in _spans("typography", text):
+            if _negated(text, start):
+                continue
+            prefix = text[max(0, start - 120):start]
+            if _TYPE_EDIT.search(prefix) or (not photo and not _TYPE_CONTINUITY.search(prefix)):
+                return True
+    return False
+
+
 def dense_typography_row() -> dict | None:
     """The image_edit.dense_typography config row, or None when it is not configured."""
     row = (load_table().get("image_edit") or {}).get("dense_typography")
@@ -667,8 +699,7 @@ def dense_typography_choice(args: dict | None, user_text: str | None = None,
     row = dense_typography_row()
     if not row:
         return None
-    blob = "\n".join(str(part or "") for part in (args.get("prompt"), user_text))
-    if not _matches(row, _norm(blob)):
+    if not _matches_dense_typography(row, str(args.get("prompt") or ""), str(user_text or "")):
         return None
     if catalog_ids is None:
         from .wavespeed import load_config
