@@ -78,6 +78,49 @@
         "Carton, label and tray are distinguishable, use consistent legible typography, preserve brand/product wording, and show usable details for each component.",
         "Compare the full four-image right set against the four Lovart originals. Verify actual source bytes, each provider task, placements and cost."
       ]
+    },
+    {
+      "skill": "portrait-studio",
+      "issue": 1108,
+      "pr": 1112,
+      "head": "3cecf08612bbed2d7a8e3ef7e04a49a651e4886f",
+      "left": "c16b4c56898fff161ef2c2657dd96c46656fdac5/911/lovart-ai/portrait-studio",
+      "leftScope": "Three full-size Lovart portrait originals matched by role.",
+      "originalUploadSha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "brief": "帮我用这张照片做一组专业形象照。",
+      "frozenAnswers": {
+        "ps_shots": "A",
+        "ps_outfit": "A",
+        "ps_scene": "A"
+      },
+      "expected": {
+        "ratio": "3:4",
+        "resolutionTier": "2K",
+        "approvedQuoteCount": 1,
+        "sourceRef": "Same original upload for each shot",
+        "shots": {
+          "closeup": {
+            "leftFile": "result-03.png",
+            "crop": "Head and shoulders dominate, waist and legs out of frame."
+          },
+          "half": {
+            "leftFile": "result-01.png",
+            "crop": "Torso and waist visible, lower edge at upper thigh, knees and shoes out of frame."
+          },
+          "three_quarter": {
+            "leftFile": "result-02.png",
+            "crop": "Both knees and visible upper calves inside frame, lower edge near mid-calf, shoes out of frame."
+          }
+        }
+      },
+      "acceptance": [
+        "Review each original at full resolution and the three images together as a professional portrait set. Compare framing, natural shoulder and hand poses, gaze variety, light softness, and neutral studio tone against the frozen Lovart set.",
+        "Keep the original hairstyle and garment construction, texture and color. Under the keep-outfit answer, retain visible personal accessories in the crops where the reference and approved pose put them in frame.",
+        "Check all three crop boundaries independently. Match each exact provider original to its canvas placement, recorded task and usage, verified against one approved quote."
+      ],
+      "observed": "Two of three paid crops passed the framing review. Long crop ended near the knee and accessories were omitted in the wider crops. Studio tones were cooler and pose variation was narrower than in the frozen left set.",
+      "proof": "../1108-real-portraits-3cecf086/REPORT.md",
+      "pendingFollowUp": "../1108-portrait-wardrobe-b8ca7680/REPORT.md"
     }
   ]
 }
