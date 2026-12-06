@@ -1,0 +1,51 @@
+{
+  "anchor-canvas.png": {
+    "pixels": [
+      1440,
+      900
+    ],
+    "sha256": "c92d73388f4a4f4bf6d83dd05ac7d25a1c67aaacbf48d577ea09b0c343de4249"
+  },
+  "anchor-comparison.jpg": {
+    "pixels": [
+      1428,
+      517
+    ],
+    "sha256": "0f8951a6dec466f444fe4ba2ca065ff1b28269eedfeb9ae8280c461e6807f753"
+  },
+  "anchor-original.png": {
+    "pixels": [
+      2352,
+      1568
+    ],
+    "sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25"
+  },
+  "anchor-wordmark-details.png": {
+    "pixels": [
+      608,
+      211
+    ],
+    "sha256": "0f4740d0967afee29f0b18b0a0f83b32cea44a094ec02e929b0730ea5ac13f90"
+  },
+  "question.png": {
+    "pixels": [
+      376,
+      442
+    ],
+    "sha256": "ac3a52c08a35783cd741f2780913c9c44e5a633abea0ad9d63b629c9dea32c86"
+  },
+  "quote.png": {
+    "pixels": [
+      372,
+      271
+    ],
+    "sha256": "10ab1f7a078e495ce9b9d8771e8c8e7b1e747e11bb8dd1d0fdadcfebdd3624ae"
+  },
+  "unapproved-followup.png": {
+    "pixels": [
+      372,
+      523
+    ],
+    "sha256": "2c6fa8a28c7c5d22b847e79fa1c76124e80ee9128808618aa4229c008be0009e"
+  }
+}
