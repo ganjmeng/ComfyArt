@@ -219,6 +219,7 @@ async def test_refunded_image_needs_a_new_start_to_retry(monkeypatch, budget):
     first = [_call("1:1") for _ in range(3)]
     retry = dict(first[0])
     state = {"gens": 0}
+    canvas = {}
 
     def script(messages, n):
         steps = [
@@ -261,10 +262,18 @@ async def test_refunded_image_needs_a_new_start_to_retry(monkeypatch, budget):
         if name == "generate_image":
             state["gens"] += 1
             return json.dumps({"ids": [f"g-{state['gens']}"]})
+        if name == "get_canvas":
+            return json.dumps({"shapes": list(canvas.values())})
+        assert name == "wait_generation"
         rows = []
-        for gid in args.get("ids", []):
-            rows.append({"id": gid, "status": "error", "error": "生成失败，已退款", "charged": True, "refunded": True}
-                        if gid == "g-1" else {"id": gid, "status": "done", "placed": True})
+        for gid in args["ids"]:
+            if gid == "g-1":
+                rows.append({"id": gid, "status": "error", "error": "生成失败，已退款",
+                             "charged": True, "refunded": True})
+                continue
+            shape = {"id": f"shape:placed-{gid}", "type": "image"}
+            canvas[gid] = shape
+            rows.append({"id": gid, "status": "done", "placed": True, "shapes": [shape]})
         return json.dumps(_wait(rows))
 
     rig_mcp_calls = rig.mcp
@@ -292,6 +301,12 @@ async def test_refunded_image_needs_a_new_start_to_retry(monkeypatch, budget):
     assert refusals == dict.fromkeys(("r2-t0", "r6-t0"), (_QUOTE_COUNT_USED["zh"], True))
     assert not (res.error or "")
     if budget:
+        assert ("get_canvas", {}) in rig.mcp
+        check = dict(res.run["self_check"])
+        assert set(check.pop("placed_ids")) == {"shape:placed-g-2", "shape:placed-g-3", "shape:placed-g-4"}
+        assert check == {
+            "self_check": "pass", "kind": "image", "expected": 3, "generated": 3, "placed": 3, "missing": 0,
+        }
         assert credits_before_start == pytest.approx([0.0, 0.08])
         assert runs[-1].budget.used.credits == pytest.approx(0.12)
         paid = {entry["ids"][0]: entry for entry in runs[-1].paid.values() if entry.get("ids")}
