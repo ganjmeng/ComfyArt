@@ -192,11 +192,13 @@ def _asks_for_required_input(blocks: list[dict]) -> bool:
 
 
 def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
-          prerequisite: tuple[str, str] | None = None) -> SelfCheck:
+          prerequisite: tuple[str, str] | None = None, require_image_delivery: bool = False) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
     goal = parse_goal(goal_text)
+    if goal is None and (prerequisite is not None or require_image_delivery):
+        goal = Goal("image", 1)
     if goal:
         planned = confirmed_plan_count(blocks, goal.kind)
         if planned > goal.count:
@@ -207,6 +209,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     if not goal:
         return sc
     source_holder, source_shape = prerequisite if prerequisite and goal.kind == "image" else ("", "")
+    source_ids = {value for value in (source_holder, source_shape) if value}
     anonymous_generated = 0
     completed: dict[str, int] = {}  # holder ID to the largest observed successful output count
     text_out = 0
@@ -235,6 +238,8 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
                     continue
                 rid = str(r.get("id") or "")
                 if source_holder and rid == source_holder:
+                    if not source_shape:
+                        source_ids.update(_shape_ids(r.get("shapes")))
                     continue
                 if rid in completed:
                     continue  # a repeated receipt cannot settle another pending holder
@@ -278,7 +283,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     # portrait_studio_redo is in _SHAPE_TYPE as "image", so a redo's wait_generation
     # node is already typed as an image here. Do not count a generic "shape" as an
     # image (other skills / no skill must still fail when nothing is on the canvas).
-    ids = [s["id"] for s in rec["shapes"] if s.get("type") in want and s["id"] != source_shape]
+    ids = [s["id"] for s in rec["shapes"] if s.get("type") in want and s["id"] not in source_ids]
     if canvas_ids is not None:
         ids = [i for i in ids if i in canvas_ids]
         sc.canvas_checked = True

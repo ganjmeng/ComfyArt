@@ -563,24 +563,32 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy) -> tuple[l
 
 
 def _check_run_deliveries(ctx: RunContext, canvas_ids: Optional[set] = None) -> sc_mod.SelfCheck:
-    """A verified source is a prerequisite once the dependent outputs have approval."""
+    """Count outputs of a declared source-dependent plan separately from its prerequisite."""
     choice = getattr(ctx, "generated_choice", None) or {}
-    if choice.get("mode") == "single" and any(row.get("choice_role") == "consumer"
-                                             for row in ctx.confirmed_image_rows or []):
+    rows = getattr(ctx, "confirmed_image_rows", None) or []
+    if choice.get("mode") == "single":
         from .generated_choice import selected_source
-        source = selected_source(ctx)
-        if source and source.get("holder_id") and source.get("shape_id"):
+        source = selected_source(ctx) or {}
+        holder = source.get("holder_id") or next((
+            row["choice_holder"] for row in rows
+            if row.get("choice_role") == "producer" and row.get("choice_status") == "accepted"
+            and row.get("choice_holder")
+        ), "")
+        if holder:
             return sc_mod.check(ctx.goal, ctx.blocks, canvas_ids,
-                                prerequisite=(source["holder_id"], source["shape_id"]))
+                                prerequisite=(holder, source.get("shape_id", "")))
+    if (getattr(ctx, "input_image_source", None) or {}).get("ref_id") and any(
+            row.get("choice_role") == "consumer" for row in rows):
+        return sc_mod.check(ctx.goal, ctx.blocks, canvas_ids, require_image_delivery=True)
     return sc_mod.check(ctx.goal, ctx.blocks, canvas_ids)
 
 
 def _remaining_steps(ctx: RunContext) -> int:
     """Projected steps left: missing deliverables x observed steps per deliverable (+1 to wrap up)."""
-    goal = sc_mod.parse_goal(ctx.goal)
+    check = _check_run_deliveries(ctx)
+    goal = sc_mod.parse_goal(ctx.goal) or check.goal
     if not goal:
         return 1
-    check = _check_run_deliveries(ctx)
     missing = max(0, goal.count - check.placed)
     if missing == 0:
         return 1
@@ -817,8 +825,8 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
 
 def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
                   check: Optional[sc_mod.SelfCheck] = None) -> dict:
-    goal = sc_mod.parse_goal(ctx.goal)
     check = check or _check_run_deliveries(ctx)
+    goal = check.goal
     from .local_llm import _done_items
     zh = ctx.lang == "zh"
     return {

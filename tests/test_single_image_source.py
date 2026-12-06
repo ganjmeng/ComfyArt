@@ -299,7 +299,7 @@ async def test_authenticated_send_freezes_only_the_current_uploaded_image(bot_cl
         await wavespeed._check_single_image_inputs({"feature": "image_edit", "images": [current_url]}, approval)
 
 
-def test_single_source_is_not_a_placed_section_after_consumer_approval():
+def test_single_source_is_not_a_placed_section():
     from types import SimpleNamespace
 
     from ComfyArt.bot.agent_loop import _check_run_deliveries
@@ -327,9 +327,26 @@ def test_single_source_is_not_a_placed_section_after_consumer_approval():
 
     source = {"holder_id": "shape:source-holder", "shape_id": "shape:source"}
     ctx = SimpleNamespace(goal="Generate one source image", blocks=[*approval(1, 1), *placement("source")],
-                          generated_choice={"mode": "single", "status": "bound", "rows": [{"placement": source}]},
-                          confirmed_image_rows=[{"choice_role": "producer"}])
+                          generated_choice=None, confirmed_image_rows=[])
     assert _check_run_deliveries(ctx).to_dict()["placed_ids"] == ["shape:source"]
+
+    ctx.goal = "Generate one product website hero image"
+    ctx.generated_choice = {"mode": "single", "status": "bound", "rows": [{"placement": source}]}
+    ctx.confirmed_image_rows = [{"choice_role": "producer", "choice_status": "accepted",
+                                 "choice_holder": source["holder_id"]}]
+    assert _check_run_deliveries(ctx).to_dict()["missing"] == 1
+    assert _check_run_deliveries(ctx).to_dict()["placed_ids"] == []
+    ctx.goal = "Design a homepage with hero, benefits and specs"
+    implicit_check = _check_run_deliveries(ctx).to_dict()
+    assert implicit_check["expected"] == implicit_check["missing"] == 1
+    assert not implicit_check["placed_ids"]
+
+    choice = ctx.generated_choice
+    ctx.generated_choice = {**choice, "status": "collecting", "rows": [{}]}
+    waiting = _check_run_deliveries(ctx).to_dict()
+    assert waiting["missing"] == 1 and not waiting["placed_ids"]
+
+    ctx.generated_choice = choice
     ctx.goal = "Generate three website images"
     ctx.blocks.extend([*approval(2, 3), *placement("hero"), *placement("benefits")])
     ctx.confirmed_image_rows.extend({"choice_role": "consumer"} for _ in range(3))
@@ -339,6 +356,16 @@ def test_single_source_is_not_a_placed_section_after_consumer_approval():
     assert result["placed_ids"] == ["shape:hero", "shape:benefits"]
     ctx.blocks.extend(placement("comparison"))
     assert _check_run_deliveries(ctx).to_dict()["missing"] == 0
+
+    ctx.goal = "Design a homepage with hero, benefits and specs"
+    ctx.generated_choice = None
+    ctx.input_image_source = {"ref_id": "loose:0"}
+    ctx.confirmed_image_rows = []
+    ctx.blocks = []
+    assert not _check_run_deliveries(ctx).applies
+    ctx.confirmed_image_rows = [{"choice_role": "consumer"}]
+    ctx.blocks = approval(2, 3)
+    assert _check_run_deliveries(ctx).to_dict()["missing"] == 3
 
 
 async def test_video_contact_sheet_is_not_original_image_provenance(bot_client, monkeypatch, fresh_user_dir):
