@@ -310,3 +310,16 @@ def test_cups_bags_and_storefronts_use_ordinary_auto_not_qwen_or_dense():
         assert "qwen" not in str(choice.get("model") or "").lower(), prompt
         assert "精确像素" not in str((choice.get("reason") or {})), prompt
         assert "exact pixel" not in str((choice.get("reason") or {})).lower(), prompt
+
+
+@pytest.mark.parametrize("prompt", [
+    "Multi-angle outer carton view board. Keep exactly the same palette, typography, motif and proportions.",
+    "Bottle label flat layout and applied result board. Keep the same copy, volume, typography, motif and placement.",
+    "Top-down unboxing with a molded pulp insert. Keep the same palette, typography, motif and label placement.",
+])
+def test_preserving_typography_on_packaging_photos_keeps_the_edit_pin(prompt):
+    args = {"prompt": prompt, "skill": "product-to-packaging", "ratio": "4:3", "count": 1,
+            "refs": ["shape:product", "shape:anchor"], "ref_modes": ["content", "content"]}
+    choice = select_model("generate_image", args, user_text="用这张产品图做一套包装。")
+    assert choice["category"] == "skill"
+    assert choice["model"] == choice["edit_model"] == "openai/gpt-image-2.6-sunburst/edit"

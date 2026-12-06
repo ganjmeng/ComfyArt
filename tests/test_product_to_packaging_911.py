@@ -261,6 +261,7 @@ def test_anchor_first_then_dual_refs_continuation():
 def test_bottle_label_design_is_locked_in_the_anchor_prompt():
     rule = next((line for line in _instructions().splitlines() if "Label continuity" in line), "")
     assert "bottle label is in the confirmed scope" in rule
+    assert "keep the confirmed wording verbatim and leave unconfirmed translations" in _instructions()
     assert "specify in the anchor prompt" in rule and "visibly attached to the bottle" in rule
     assert "uploaded product photo for bottle geometry" in rule
     assert "accepted anchor for the designed label" in rule
