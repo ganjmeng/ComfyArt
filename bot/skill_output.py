@@ -1884,7 +1884,7 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
                  "When this Send includes one source image, use that attachment ID and skip generating a source. "
                  "If it includes multiple image attachments, ask the user to resend with the single primary image. "
                  f"Quote the next stage separately at stage={source_stage + 1} and set refs to the one source "
-                 "ID and ref_modes to [content] for every image.")
+                 "ID and ref_modes to [content] for each dependent output.")
     note = str((OUTPUTS.get(sid) or {}).get("provisional") or "") if sid else ""
     if hint and note:
         hint += f" PROVISIONAL: {note}; visual review pending, do not treat it as final."

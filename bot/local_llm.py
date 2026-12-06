@@ -1903,6 +1903,16 @@ _SINGLE_SOURCE_AMBIGUOUS = {
 }
 
 
+_SINGLE_SOURCE_NEEDED = {
+    "zh": "请上传一张主参考图，或先确认生成一张基准图并等它落到画布。后续报价和提交请引用该图。",
+    "en": "Upload one primary reference image, or approve and place one base image first. Use that image for the next quote and submission.",
+}
+_SINGLE_SOURCE_WRONG = {
+    "zh": "请仅用 {shape} 作为内容参考，再重新报价或提交。",
+    "en": "Use only {shape} as the content reference, then quote or submit again.",
+}
+
+
 def _single_source_producer(args: dict) -> bool:
     return (type(args.get("count", 1)) is int and args.get("count", 1) == 1
             and not any(args.get(key) for key in ("refs", "ref_modes", "base", "image", "images",
@@ -1996,20 +2006,20 @@ def _choice_role(run, stage: int | None, name: str, args: dict, *, single: bool 
     return "consumer"
 
 
-def _choice_source_refusal(run, args: dict, lang: str) -> str:
+def _choice_source_refusal(run, args: dict, lang: str, *, single: bool = False) -> str:
     from .generated_choice import selected_source
 
     source = selected_source(run)
     lang = "zh" if lang == "zh" else "en"
     if not source:
-        return _CHOICE_SOURCE_NEEDED[lang]
+        return (_SINGLE_SOURCE_NEEDED if single else _CHOICE_SOURCE_NEEDED)[lang]
     shape = source.get("ref_id") or source["shape_id"]
     refs, modes = args.get("refs"), args.get("ref_modes")
     state = run.generated_choice or {}
     if (source.get("ref_id") or state.get("mode") == "single") and (
             refs != [shape] or modes != ["content"] or args.get("params")
             or type(args.get("count", 1)) is not int or args.get("count", 1) != 1):
-        return _CHOICE_SOURCE_WRONG[lang].format(shape=shape)
+        return _SINGLE_SOURCE_WRONG[lang].format(shape=shape)
     user_refs = set(state.get("user_refs") or [])
     if (not isinstance(refs, list) or not refs or refs[0] != shape or refs.count(shape) != 1
             or any(not isinstance(ref, str) or ref not in user_refs for ref in refs[1:])
@@ -2825,10 +2835,18 @@ class LocalLlmProvider(AgentProvider):
         return rows
 
     async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None,
-                           force_confirm: bool = False):
+                           force_confirm: bool = False, input_source: tuple[str, str] | None = None):
         from .plan_quote import build_quote
+
+        def route(tool, args, position):
+            # Route using the frozen file while the approved line keeps the attachment ID.
+            if input_source and tool == "generate_image" and args.get("refs") == [input_source[0]]:
+                args = {**args, "refs": [input_source[1]]}
+            return self._quote_route(tool, args, position)
+
         return await build_quote(steps, lang, threshold=self._threshold(),
-                                 pricer=self._price_one, models_for=self._models_for, router=self._quote_route,
+                                 pricer=self._price_one, models_for=self._models_for,
+                                 router=route if input_source else self._quote_route,
                                  active_skill=active_skill, force_confirm=force_confirm)
 
     @staticmethod
@@ -3021,7 +3039,7 @@ class LocalLlmProvider(AgentProvider):
                     and not _choice_requote_rows(run, "consumer", keys)):
                 return "consumer", _CHOICE_PRODUCER_INVALID[lang]
             for _name, args in calls:
-                if problem := _choice_source_refusal(run, args, lang):
+                if problem := _choice_source_refusal(run, args, lang, single=single):
                     return "consumer", problem
             placement = await self._verify_chosen_image(run, turn, handle)
             return "consumer", "" if placement else _CHOICE_SOURCE_CHANGED[lang]
@@ -3100,7 +3118,7 @@ class LocalLlmProvider(AgentProvider):
         if choice_role and not item.get("replay"):
             problem = ""
             if choice_role == "consumer":
-                problem = _choice_source_refusal(run, args, lang)
+                problem = _choice_source_refusal(run, args, lang, single=bool(source_stage))
                 if not problem:
                     placement = await self._verify_chosen_image(run, turn, handle)
                     if placement is None:
@@ -3128,10 +3146,13 @@ class LocalLlmProvider(AgentProvider):
                     choice_row["choice_status"] = "reserved"
                 return refusal
 
+            price_args = None
+            if placement and placement.ref_id.startswith("loose:"):
+                price_args = {**args, "refs": [placement.src]}
             action, text, price = await agent_loop.paid_gate(
                 run, name, args, ask, call_id=tc_id or "",
                 on_admitted=reserve if name == "generate_image" else None,
-                should_stop=lambda: handle.stop_requested)
+                should_stop=lambda: handle.stop_requested, price_args=price_args)
             if action != "call":
                 # #706: a skip with no text (quote / refuse that never said why) must not look like success.
                 shown = text or ""
@@ -3467,7 +3488,7 @@ class LocalLlmProvider(AgentProvider):
                     run_for_plan, role, [canon_key(it["name"], it["args"], plan=True)]):
                 it["needs_image_confirmation"] = True
             if role == "consumer" and quote_item is None:
-                if problem := _choice_source_refusal(run_for_plan, it["args"], lang):
+                if problem := _choice_source_refusal(run_for_plan, it["args"], lang, single=bool(source_stage)):
                     chunks[i] = await self._emit_result(it, f"[tool error] {problem}", emit=emit, done=[],
                                                         lang=lang, is_error=True)
                     continue
@@ -3553,7 +3574,7 @@ class LocalLlmProvider(AgentProvider):
                     if it["choice_role"] != choice_role:
                         source_error = _CHOICE_PRODUCER_INVALID[lang]
                     elif choice_role == "consumer":
-                        source_error = _choice_source_refusal(run, it["args"], lang)
+                        source_error = _choice_source_refusal(run, it["args"], lang, single=bool(source_stage))
                     elif source_stage and choice_role == "producer" and not _single_source_producer(it["args"]):
                         source_error = _CHOICE_PRODUCER_INVALID[lang]
                     if source_error:
@@ -3578,6 +3599,9 @@ class LocalLlmProvider(AgentProvider):
                 quote_options = {"active_skill": active_skill}
                 if requires_start:
                     quote_options["force_confirm"] = True
+                attached = getattr(run, "input_image_source", None) or {}
+                if choice_role == "consumer" and attached.get("ref_id", "").startswith("loose:"):
+                    quote_options["input_source"] = (attached["ref_id"], attached["src"])
                 quote = await self._quote_steps(steps, lang, **quote_options)
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")

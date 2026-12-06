@@ -191,7 +191,8 @@ def _asks_for_required_input(blocks: list[dict]) -> bool:
     return False
 
 
-def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) -> SelfCheck:
+def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
+          prerequisite: tuple[str, str] | None = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
@@ -205,6 +206,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
     sc = SelfCheck(goal)
     if not goal:
         return sc
+    source_holder, source_shape = prerequisite if prerequisite and goal.kind == "image" else ("", "")
     anonymous_generated = 0
     completed: dict[str, int] = {}  # holder ID to the largest observed successful output count
     text_out = 0
@@ -222,7 +224,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
                 and not data.get("cancelled") and data.get("status") not in ("error", "declined", "cancelled")):
             for sid in data.get("ids") or []:
                 sid = str(sid or "")
-                if sid and sid not in submitted and sid not in completed:
+                if sid and sid != source_holder and sid not in submitted and sid not in completed:
                     submitted.append(sid)
         if name == "wait_generation":
             results = data.get("results") if isinstance(data, dict) else None
@@ -232,6 +234,8 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
                 if not isinstance(r, dict) or r.get("status") in _UNRESOLVED_WAIT:
                     continue
                 rid = str(r.get("id") or "")
+                if source_holder and rid == source_holder:
+                    continue
                 if rid in completed:
                     continue  # a repeated receipt cannot settle another pending holder
                 failed_wait = block_failed or _failed_wait_row(r)
@@ -259,7 +263,8 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
             continue
         if name == "wait_generation":
             for r in data.get("results") or []:
-                if isinstance(r, dict) and r.get("status") not in _UNRESOLVED_WAIT and not _failed_wait_row(r):
+                if (isinstance(r, dict) and (not source_holder or r.get("id") != source_holder)
+                        and r.get("status") not in _UNRESOLVED_WAIT and not _failed_wait_row(r)):
                     outputs = max(1, len(_shape_ids(r.get("shapes"))))  # one job may hold N outputs
                     rid = str(r.get("id") or "")
                     if rid:
@@ -273,7 +278,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
     # portrait_studio_redo is in _SHAPE_TYPE as "image", so a redo's wait_generation
     # node is already typed as an image here. Do not count a generic "shape" as an
     # image (other skills / no skill must still fail when nothing is on the canvas).
-    ids = [s["id"] for s in rec["shapes"] if s.get("type") in want]
+    ids = [s["id"] for s in rec["shapes"] if s.get("type") in want and s["id"] != source_shape]
     if canvas_ids is not None:
         ids = [i for i in ids if i in canvas_ids]
         sc.canvas_checked = True

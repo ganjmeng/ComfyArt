@@ -185,13 +185,19 @@ async def test_single_source_uses_verified_wait_and_persists_through_continue(bo
     assert run.count_table_sent == {"start-1": 1, "start-2": 3}
 
 
-async def test_authenticated_send_freezes_only_the_current_uploaded_image(bot_client, monkeypatch, fresh_user_dir):
+@pytest.mark.parametrize("ambient_chat", [False, True])
+async def test_authenticated_send_freezes_only_the_current_uploaded_image(bot_client, monkeypatch, fresh_user_dir,
+                                                                         ambient_chat):
     import hashlib
 
     from PIL import Image
     from test_approved_image_placement import _open
+    from test_pdf import _pdf
 
-    from ComfyArt.api import chat_store, wavespeed
+    from ComfyArt.api import chat_store, skill_param_guard, wavespeed
+    from ComfyArt.api.mcp_commands import take_image_admission
+    from ComfyArt.api.mcp_tools import canvas
+    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
     from ComfyArt.api.bot_turns import QUEUED, loose_src_map
     from ComfyArt.bot.local_llm import _choice_source_refusal
 
@@ -203,18 +209,21 @@ async def test_authenticated_send_freezes_only_the_current_uploaded_image(bot_cl
     other = source.with_name("other.png")
     Image.new("RGB", (32, 24), "navy").save(source)
     Image.new("RGB", (32, 24), "red").save(other)
+    source.with_name("brief.pdf").write_bytes(_pdf(2))
     current_url, other_url = "/api/view?filename=current.png&type=input", "/api/view?filename=other.png&type=input"
     post = f"/comfyart/bot/chats/{turn.chat_id}/send"
     body = {"text": "Use my uploaded photograph", "skill": "product-website", "lang": "en",
-            "refs": [{"id": "loose:0", "kind": "image", "src": current_url}]}
+            "refs": [{"id": "loose:0", "kind": "image", "src": current_url}],
+            "docs": [{"name": "brief.pdf", "src": "/api/view?filename=brief.pdf&type=input"}]}
     assert (await bot_client.post(post, json=body, headers={"comfy-user": "alice"})).status == 404
     ambiguous = {**body, "refs": [*body["refs"], {"id": "loose:1", "kind": "image", "src": other_url}]}
     assert (await bot_client.post(post, json=ambiguous)).status == 200
     [entry] = QUEUED.pop(turn.chat_id)
-    assert entry["input_image_source"]["ambiguous"] is True and len(entry["attachments"]) == 2
+    assert entry["input_image_source"]["ambiguous"] is True and len(entry["attachments"]) == 4
     response = await bot_client.post(post, json=body)
     assert response.status == 200 and (await response.json())["queued"]
     [entry] = QUEUED.pop(turn.chat_id)
+    assert len(entry["attachments"]) == 3 and "brief.pdf" in entry["provider_text"]
     uploaded = entry["input_image_source"]
     assert uploaded["src"] == current_url and uploaded["digest"] == hashlib.sha256(source.read_bytes()).hexdigest()
     assert (uploaded["user"], uploaded["project"], uploaded["chat"]) == ("default", turn.project_id, turn.chat_id)
@@ -234,6 +243,50 @@ async def test_authenticated_send_freezes_only_the_current_uploaded_image(bot_cl
     assert not _choice_source_refusal(run, {"refs": ["loose:0"], "ref_modes": ["content"]}, "en")
     assert _choice_source_refusal(run, {"refs": ["loose:1"], "ref_modes": ["content"]}, "en")
     assert _choice_source_refusal(run, {"refs": ["loose:0", "loose:1"], "ref_modes": ["content", "content"]}, "en")
+    scoped_refs, budget_refs, submitted = [], [], []
+    prepare = skill_param_guard.prepare_for_quote
+
+    def prepare_quote(args, *other):
+        scoped_refs.append(args["refs"])
+        return prepare(args, *other)
+
+    async def price_one(model, inputs):
+        assert model == "fixture/edit" and inputs["images"] == ["ref-1"]
+        return 0.03, "quote", ""
+
+    async def price_budget(_name, args):
+        budget_refs.append(args["refs"])
+        return 0.03
+
+    async def start(spec, *_args, **_kwargs):
+        spec["confirmation_id"] = "source-start"
+        return "start"
+
+    async def relay(_session, _ep, name, args):
+        assert name == "generate_image" and args["refs"] == ["loose:0"]
+        admission = take_image_admission(turn.chat_id, turn.project_id, args["_approved_image"])
+        assert admission and admission.placement == placement
+        submitted.append(name)
+        return json.dumps({"ids": ["shape:output-holder"], "submitted": True}), []
+
+    monkeypatch.setattr(canvas, "select_model", lambda *_a, **_k: {"edit_model": "fixture/edit"})
+    monkeypatch.setattr(canvas, "unregistered_model", lambda *_args: None)
+    monkeypatch.setattr(skill_param_guard, "prepare_for_quote", prepare_quote)
+    monkeypatch.setattr(provider, "_price_one", price_one)
+    monkeypatch.setattr(provider, "_confirm_plan", start)
+    monkeypatch.setattr(provider, "_mcp_call_tool", relay)
+    run.pricer = price_budget
+    step = _step("Edited hero", stage=2, refs=["loose:0"], ref_modes=["content"])
+    gate = _PlanGate(turn.chat_id)
+    token = BOT_CHAT_ID.set(turn.chat_id if ambient_chat else "")
+    try:
+        await _dispatch(provider, run, turn, handle, gate, _call("quote_plan", {"steps": [step]}))
+        assert scoped_refs == [[current_url]]
+        await _dispatch(provider, run, turn, handle, gate, _call("generate_image", step["arguments"], "submit"))
+        assert budget_refs == [[current_url]] and submitted == ["generate_image"]
+    finally:
+        BOT_CHAT_ID.reset(token)
+
     from types import SimpleNamespace
 
     approval = SimpleNamespace(placement=placement, reference_free=False)
@@ -244,3 +297,62 @@ async def test_authenticated_send_freezes_only_the_current_uploaded_image(bot_cl
     assert await provider._verify_chosen_image(run, turn, handle) is None
     with pytest.raises(wavespeed.WaveSpeedError, match="source image changed"):
         await wavespeed._check_single_image_inputs({"feature": "image_edit", "images": [current_url]}, approval)
+
+
+def test_single_source_is_not_a_placed_section_after_consumer_approval():
+    from types import SimpleNamespace
+
+    from ComfyArt.bot.agent_loop import _check_run_deliveries
+
+    def tool_block(name, ident, data, *, request=False):
+        return {"name": name, "id": ident, **({"type": "tool_use", "input": data} if request else {
+            "type": "tool_result", "status": "success", "text": json.dumps(data),
+        })}
+
+    def approval(stage, count):
+        ident = f"stage-{stage}"
+        steps = [_step(str(row), stage=stage) for row in range(count)]
+        return [tool_block("quote_plan", ident, {"steps": steps}, request=True),
+                tool_block("quote_plan", ident, {"ok": True, "start": True})]
+
+    def placement(label):
+        holder = f"shape:{label}-holder"
+        ident = f"generate-{label}"
+        return [tool_block("generate_image", ident, {"prompt": label, "count": 1}, request=True),
+                tool_block("generate_image", ident, {"ids": [holder], "submitted": True}),
+                tool_block("wait_generation", f"wait-{label}", {"results": [
+                    {"id": holder, "status": "done", "placed": True,
+                     "generation_succeeded": True, "shapes": [f"shape:{label}"]},
+                ]})]
+
+    source = {"holder_id": "shape:source-holder", "shape_id": "shape:source"}
+    ctx = SimpleNamespace(goal="Generate one source image", blocks=[*approval(1, 1), *placement("source")],
+                          generated_choice={"mode": "single", "status": "bound", "rows": [{"placement": source}]},
+                          confirmed_image_rows=[{"choice_role": "producer"}])
+    assert _check_run_deliveries(ctx).to_dict()["placed_ids"] == ["shape:source"]
+    ctx.goal = "Generate three website images"
+    ctx.blocks.extend([*approval(2, 3), *placement("hero"), *placement("benefits")])
+    ctx.confirmed_image_rows.extend({"choice_role": "consumer"} for _ in range(3))
+    result = _check_run_deliveries(ctx, {"shape:source", "shape:hero", "shape:benefits"}).to_dict()
+    assert result["expected"] == 3 and result["missing"] == 1
+    assert result["generated"] == result["placed"] == 2
+    assert result["placed_ids"] == ["shape:hero", "shape:benefits"]
+    ctx.blocks.extend(placement("comparison"))
+    assert _check_run_deliveries(ctx).to_dict()["missing"] == 0
+
+
+async def test_video_contact_sheet_is_not_original_image_provenance(bot_client, monkeypatch, fresh_user_dir):
+    from test_bot_send import _video
+    from ComfyArt.api.bot_turns import QUEUED
+
+    _run_ctx, turn, _handle, _clock = await _run(bot_client, monkeypatch, project="image-source-with-video")
+    src = _video(fresh_user_dir)
+    ref = {"id": "shape:video", "asset_id": "asset:video", "kind": "image", "src": src}
+    path = f"/comfyart/bot/chats/{turn.chat_id}/send"
+    body = {"text": "Use this media", "skill": "product-website", "lang": "en", "refs": [ref]}
+    response = await bot_client.post(path, json=body)
+    assert response.status == 400 and not QUEUED.get(turn.chat_id)
+    response = await bot_client.post(path, json={**body, "refs": [{**ref, "kind": "video"}]})
+    assert response.status == 200
+    [entry] = QUEUED.pop(turn.chat_id)
+    assert entry["input_image_source"] is None and entry["attachments"][0]["media_type"] == "image/jpeg"

@@ -1,5 +1,4 @@
 import asyncio
-import hashlib
 from pathlib import Path
 from typing import Optional
 from urllib.parse import parse_qs, urlsplit
@@ -8,7 +7,8 @@ import folder_paths
 
 from . import chat_store
 from .bot_docs import DOC_ERRORS, document_line, read_document
-from .bot_media import ATTACH_MAX_COUNT, MEDIA_ERRORS, SHEET_FRAMES, ImageUnreadable, PlannerPixelOverflow, render_attachment
+from .bot_media import (ATTACH_MAX_COUNT, MEDIA_ERRORS, SHEET_FRAMES, ImageUnreadable, PlannerPixelOverflow,
+                        original_still_digest, render_attachment)
 from .bot_turns import (ACTIVE_TURNS, QUEUED, begin_turn, broadcast,
                         format_ref_lines)
 
@@ -96,15 +96,12 @@ def freeze_input_image_source(chat: dict, refs: list[dict], producer_stage: int,
         root = Path(folder_paths.get_directory_by_type(source_type[0])).resolve(strict=True)
         if not path.is_relative_to(root):
             raise ValueError(message)
-        digest = hashlib.sha256()
-        with path.open("rb") as handle:
-            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-                digest.update(chunk)
-    except (ValueError, OSError, TypeError):
+        digest = original_still_digest(path)
+    except (ValueError, OSError, TypeError, ImageUnreadable):
         raise ValueError(message) from None
     source = restore_input_source(dict(ref_id=ref["id"], shape_id="" if loose else ref["id"],
                                        asset_id="" if loose else ref.get("asset_id", ""), src=src,
-                                       digest=digest.hexdigest(), **scope))
+                                       digest=digest, **scope))
     if source is None:
         raise ValueError(message)
     return source

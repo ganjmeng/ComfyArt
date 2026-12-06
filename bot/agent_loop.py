@@ -562,12 +562,25 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy) -> tuple[l
 # ---------------------------------------------------------------------------
 
 
+def _check_run_deliveries(ctx: RunContext, canvas_ids: Optional[set] = None) -> sc_mod.SelfCheck:
+    """A verified source is a prerequisite once the dependent outputs have approval."""
+    choice = getattr(ctx, "generated_choice", None) or {}
+    if choice.get("mode") == "single" and any(row.get("choice_role") == "consumer"
+                                             for row in ctx.confirmed_image_rows or []):
+        from .generated_choice import selected_source
+        source = selected_source(ctx)
+        if source and source.get("holder_id") and source.get("shape_id"):
+            return sc_mod.check(ctx.goal, ctx.blocks, canvas_ids,
+                                prerequisite=(source["holder_id"], source["shape_id"]))
+    return sc_mod.check(ctx.goal, ctx.blocks, canvas_ids)
+
+
 def _remaining_steps(ctx: RunContext) -> int:
     """Projected steps left: missing deliverables x observed steps per deliverable (+1 to wrap up)."""
     goal = sc_mod.parse_goal(ctx.goal)
     if not goal:
         return 1
-    check = sc_mod.check(ctx.goal, ctx.blocks)
+    check = _check_run_deliveries(ctx)
     missing = max(0, goal.count - check.placed)
     if missing == 0:
         return 1
@@ -805,7 +818,7 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
 def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
                   check: Optional[sc_mod.SelfCheck] = None) -> dict:
     goal = sc_mod.parse_goal(ctx.goal)
-    check = check or sc_mod.check(ctx.goal, ctx.blocks)
+    check = check or _check_run_deliveries(ctx)
     from .local_llm import _done_items
     zh = ctx.lang == "zh"
     return {
@@ -983,7 +996,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def canvas_ids() -> Optional[set]:
         """#383: read the live canvas (free, read-only, no block) so a shape that was reported
         but is no longer on the canvas does not count. None when the read is unavailable."""
-        pre = sc_mod.check(ctx.goal, ctx.blocks)
+        pre = _check_run_deliveries(ctx)
         if not pre.applies or not pre.placed_ids:
             return None
         try:
@@ -1003,7 +1016,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         return {str(s.get("id")) for s in shapes if isinstance(s, dict) and s.get("id")}
 
     async def goal_check() -> sc_mod.SelfCheck:
-        return sc_mod.check(ctx.goal, ctx.blocks, await canvas_ids())
+        return _check_run_deliveries(ctx, await canvas_ids())
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
         check = await goal_check()
@@ -1406,7 +1419,8 @@ def _paid_replay(ctx: RunContext, key: str, lang: str) -> tuple[str, str, float]
 async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
                     call_id: str = "", *,
                     on_admitted: Callable[[], str | None] | None = None,
-                    should_stop: Callable[[], bool] | None = None) -> tuple[str, Optional[str], float]:
+                    should_stop: Callable[[], bool] | None = None,
+                    price_args: dict | None = None) -> tuple[str, Optional[str], float]:
     """Decide one paid call. Returns (action, text, price): action 'call' (run it, charge `price`),
     'reuse' (idempotent resume: `text` is the stored result), 'skip' (nothing called, `text` explains)."""
     key = paid_key(ctx, name, args, call_id)
@@ -1430,7 +1444,7 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
     price = 0.0
     if ctx.pricer is not None:
         try:
-            p = await ctx.pricer(name, args)
+            p = await ctx.pricer(name, args if price_args is None else price_args)
             price = float(p) if p is not None else 0.0
         except Exception as e:
             # #732: fail CLOSED. A pricing error (e.g. the old ModuleNotFoundError in bot/local_llm.py) used to
