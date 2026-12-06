@@ -1,0 +1,12 @@
+{
+  "revision": "98263d8c7e90331a8406712ddd0739f5dd443c39",
+  "dist": "e3e0ae9dff7fa26af64abae8c65fb7a7408fe1ed",
+  "aborted": true,
+  "status": "aborted",
+  "error": "",
+  "stop_http_status": 200,
+  "browser_socket_still_open": true,
+  "actual_external_spend_usd": 0,
+  "mock_provider_post_count": 2,
+  "private_raw_sha256": "fb678f9141e606b7247017f8ad311e5e5654b08e54163c3c2d78dd3e3ce9ab83"
+}

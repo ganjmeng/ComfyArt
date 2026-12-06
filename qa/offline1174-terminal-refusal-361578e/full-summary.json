@@ -1,0 +1,27 @@
+{
+  "revision": "361578e3277800a08764a503c5bf30c144061d10",
+  "dist_tree": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c",
+  "private_raw_sha256": "ada32807b481076e28ce47068743ec25ddf7d2a34fb0b93a4da47b835c5a2258",
+  "question_count": 3,
+  "quote_card_count": 1,
+  "mock_price_post_count": 4,
+  "mock_provider_post_count": 2,
+  "requested_primary_media": 1,
+  "visible_model_label_count": 0,
+  "placed_media": [
+    {
+      "type": "image",
+      "width": 1536,
+      "height": 2048
+    },
+    {
+      "type": "video",
+      "width": 48,
+      "height": 64
+    }
+  ],
+  "video_demo_duration_seconds": 4,
+  "video_demo_audio_tracks": 0,
+  "uploaded_frame_sha256": "fc4b5e84a9d378c9c8e8c12285a3bbe11a4b67107c13cb4c3a1a831a896da67a",
+  "actual_external_spend_usd": 0
+}

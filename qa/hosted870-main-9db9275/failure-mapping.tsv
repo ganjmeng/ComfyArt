@@ -1,0 +1,18 @@
+gate_bucket	outcome	node_id	observed_cause	fix
+UNIT.pure	failed	TestLoopGuard.test_identical_call_three_times_stops	报价与生成完成状态	#1160
+UNIT.pure	failed	test_agent_planned_stages_each_confirm_and_all_run[agent_loop]	报价与生成完成状态	#1160
+UNIT.pure	failed	test_agent_planned_stages_each_confirm_and_all_run[local_llm]	报价与生成完成状态	#1160
+UNIT.pure	failed	test_locales_only_add_memory_retrieved_430	计费文案 locale 固定值	#1160
+UNIT.serial	failed	test_three_product_states_are_local_fixtures	三态浏览器场景实际加载外部资产失败	#1164
+E2E.pure	failed	test_thumbnail_upgrade_skill_regression[zh-light]	缩略图或视频媒体依赖外部 CDN	#1164
+E2E.pure	failed	test_thumbnail_upgrade_skill_regression[en-dark]	缩略图或视频媒体依赖外部 CDN	#1164
+E2E.pure	failed	test_skillrun_748[motion-poster-generator-zh-light]	缩略图或视频媒体依赖外部 CDN	#1164
+E2E.pure	failed	test_skillrun_748[motion-poster-generator-en-light]	缩略图或视频媒体依赖外部 CDN	#1164
+E2E.pure	failed	test_skillrun_748[motion-poster-generator-zh-dark]	缩略图或视频媒体依赖外部 CDN	#1164
+E2E.pure	failed	test_skillrun_748[motion-poster-generator-en-dark]	缩略图或视频媒体依赖外部 CDN	#1164
+E2E.pure	failed	test_cards_chips_bookmark[zh-light]	缩略图或视频媒体依赖外部 CDN	#1164
+E2E.pure	failed	test_cards_chips_bookmark[zh-dark]	缩略图或视频媒体依赖外部 CDN	#1164
+E2E.pure	failed	test_cards_chips_bookmark[en-light]	缩略图或视频媒体依赖外部 CDN	#1164
+E2E.pure	failed	test_cards_chips_bookmark[en-dark]	缩略图或视频媒体依赖外部 CDN	#1164
+E2E.pure	failed	test_example_stage_contain_no_crop[yingzao-True]	缩略图或视频媒体依赖外部 CDN	#1164
+E2E.pure	failed	test_fullapp_940_cross_question_ink_and_native_thumb[en]	英文问卡测量末尾空格时误报溢出	#1162

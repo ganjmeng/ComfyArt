@@ -1,0 +1,17 @@
+{
+  "revision": "361578e3277800a08764a503c5bf30c144061d10",
+  "dist_tree": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c",
+  "private_raw_sha256": "723d74973bfc690df5f838dd2d39a62447b6f9488e3ff453eaac203b607a6c32",
+  "question_count": 3,
+  "all_questions_initially_unselected": true,
+  "visible_capability_reason_count": 1,
+  "visible_quote_card_count": 0,
+  "visible_retry_count": 0,
+  "mock_price_post_count": 0,
+  "mock_provider_post_count": 0,
+  "persisted_run_status": "stopped",
+  "persisted_stop_reason": "error:quote_route_refused",
+  "old_continue_http": 409,
+  "adjusted_run_status": "done",
+  "actual_external_spend_usd": 0
+}
