@@ -5,10 +5,10 @@ the paid tools through the same MCP endpoint (``/comfyart/mcp?bot_chat=...``),
 whose handlers relay the run to WaveSpeed. ``api/mcp.py`` asks this module
 before a paid tool runs, so the rules hold for all of them:
 
-* per turn, each update_plan item gets at most 4 paid images, or exactly N
-  when the user named a count, or the quoted plan's paid units when the user
-  named no whole-group count (#909); declined, cancelled and failed runs don't
-  count. Past the cap nothing is submitted, the turn is stopped and ends with
+* a user's explicit overall quantity caps paid generation units across the turn.
+  Otherwise each checklist item uses the named count, the quoted allowance
+  or the default four units (#909). Declined and uncharged runs do not count.
+  Past the cap nothing is submitted, the turn is stopped and ends with
   the localized stop notice (same red notice and language plumbing as #137);
 * after the user declines a cost confirm on a plan item, further paid calls for
   that same item are refused without opening another dialog (#127); the tool
@@ -135,11 +135,18 @@ _COMPOSITION_RE = re.compile(
 # message also lists its parts ("一共 4 张：一张主图，再加两张场景图").
 _TOTAL_BEFORE_RE = re.compile(
     r"(?:(?:一共|总共|共计|合计|总计|整组|整套|全套|一组|一套|加起来|共有|共)"
-    r"\s*(?:要|做|出|生成|画|拍|给我|来|是|有)?|"
+    r"\s*(?:(?:只|仅)\s*)?(?:要|做|出|生成|画|拍|给我|来|是|有)?|"
     r"\b(?:a\s+total\s+of|total\s+of|in\s+total|a\s+set\s+of|a\s+series\s+of|"
     r"set\s+of|series\s+of|altogether|overall|total)\b)\s*$", re.I)
 _TOTAL_AFTER_RE = re.compile(
     r"^\s*(?:in\s+total|total\b|altogether\b|一共|总共|合计|共)", re.I)
+_ONLY_BEFORE_RE = re.compile(
+    r"(?:只|仅|就)\s*(?:要|做|出|生成|画|拍|制作|设计)\s*$|"
+    r"\b(?:only|just)\s+(?:(?:make|create|design|produce|give)\s+)?$", re.I)
+_ONLY_AFTER_RE = re.compile(
+    r"^[^，。！？；,;.!?\n]{0,16}(?:就(?:够|行|好)(?:了)?|即可|"
+    r"[，,。.]?\s*(?:不要|不用|无需|别做)(?:其他|其它|别的))|"
+    r"^\s*(?:and nothing else|,?\s*no other (?:images?|pictures?|photos?))\b", re.I)
 # "做 3 张" / "就要 1 张": a making/asking verb turns a bare count into the
 # whole-group total, so it wins over a later item list.
 _VERB_BEFORE_RE = re.compile(
@@ -149,6 +156,22 @@ _VERB_BEFORE_RE = re.compile(
 _ORDINAL_BEFORE_RE = re.compile(r"(?:第|the)\s*$", re.I)
 _CLAUSE_END_RE = re.compile(
     r"[，。；、：！？,;:.!?\n]|再加|另外|还有|以及|分别|\bplus\b", re.I)
+# An explicitly requested set can have a counted addition. Require a fresh
+# request at the start of its clause, rather than a prior/hypothetical set.
+_REQUESTED_SET_RE = re.compile(
+    r"^\s*(?:"
+    r"(?:请\s*)?(?:帮我\s*)?(?:为[^，。；、：！？,;:.!?\n]{1,48}?)?"
+    r"(?:做|制作|设计|生成|创建)\s*(?:一|整)(?:套|组|系列)\s*[^\s，。；、：！？,;:.!?]|"
+    r"(?:please\s+)?(?:make|create|design|build|produce)\s+(?:me\s+)?"
+    r"(?:an?|the)\s+(?:[a-z-]+\s+){0,4}(?:set|kit|pack|series|collection)\b)", re.I)
+_ADDITION_BEFORE_RE = re.compile(
+    r"(?:^|[，。；、：！？,;:.!?\n])\s*(?:"
+    r"(?:再|另(?:外)?)(?:(?:给|为)[^，。；、：！？,;:.!?\n]{1,24}?)?"
+    r"(?:做|制作|设计|生成|出)|"
+    r"(?:(?:and\s+)?then|also)\s+(?:make|create|design|produce))\s*$", re.I)
+_LIMIT_WORD_RE = re.compile(r"只|仅|就要|一共|总共|总计|合计|共计|\b(?:only|just|total|overall)\b", re.I)
+_QUOTED_SCOPE_RE = re.compile(r'“[^”]*(?:”|$)|「[^」]*(?:」|$)|『[^』]*(?:』|$)|‘[^’]*(?:’|$)|"[^"]*(?:"|$)')
+_NONREQUEST_RE = re.compile(r"不要|不用|别|不必|无需|不需要|已经|之前|曾经|如果|假如")
 _SHAPE_ID_RE = re.compile(r"shape:[A-Za-z0-9_\-]+")
 _PRODUCT_RE = re.compile(r"产品|商品|电商|\bproducts?\b", re.I)
 REF_FIELDS = {
@@ -164,15 +187,43 @@ def _count_value(raw: str) -> int:
     return _ZH_NUM.get(raw) or _EN_NUM.get(raw.lower(), 0)
 
 
-def requested_count(user_text: str) -> int:
-    """The whole group's image count ("做 6 张", "3 images"), else 0.
+def _explicit_total(text: str) -> int:
+    limits = []
+    for pattern in (_COUNT_RE, _EN_ITEM_ADJ_RE, _EN_SCENE_COUNT_RE, _EN_ADJ_COUNT_RE):
+        for match in pattern.finditer(text):
+            before = text[max(0, match.start() - 32):match.start()]
+            after = text[match.end():match.end() + 48]
+            if _PART_OF_BEFORE_RE.search(before) or _ORDINAL_BEFORE_RE.search(before):
+                continue
+            if (_TOTAL_BEFORE_RE.search(before) or _TOTAL_AFTER_RE.search(after)
+                    or _ONLY_BEFORE_RE.search(before) or _ONLY_AFTER_RE.search(after)):
+                n = _count_value(match[1])
+                if n:
+                    limits.append(n)
+    return min(limits, default=0)
 
-    #909: only an explicit whole-group total sets the paid-guard cap. A count
-    that belongs to one item of a list ("一张主图，两张场景图") must not become
-    the total; a lone item request ("做一张主图") still counts as 1. Vague
-    amounts (几张 / a few) never become a number.
-    """
+
+def _counted_addition(text: str, prior_set: re.Match | None, match: re.Match) -> bool:
+    if prior_set is None or prior_set.end() > match.start():
+        return False
+    left = max(prior_set.end(), match.start() - 48)
+    prefix = _ADDITION_BEFORE_RE.search(text, left, match.start())
+    if prefix is None:
+        return False
+    suffix = _CLAUSE_END_RE.split(text[match.end():match.end() + 32], 1)[0]
+    return not _LIMIT_WORD_RE.search(prefix[0] + suffix)
+
+
+def _requested_count_scope(user_text: str) -> tuple[int, bool]:
     text = _SKILL_HINT_RE.sub("", user_text or "")
+    # Quoted examples cannot establish a new whole-plan or additive scope.
+    scope = _QUOTED_SCOPE_RE.sub(lambda match: " " * len(match[0]), text)
+    explicit = _explicit_total(scope)
+    if explicit:
+        return explicit, True
+    prior_set = _REQUESTED_SET_RE.match(scope)
+    if prior_set is not None and _NONREQUEST_RE.search(prior_set[0]):
+        prior_set = None
     totals: list[int] = []
     generics: list[int] = []
     plain: list[int] = []
@@ -191,6 +242,8 @@ def requested_count(user_text: str) -> int:
         if _ORDINAL_BEFORE_RE.search(before):
             continue  # 第二张图 / the 2 images name one of them, not a new total
         clause = _CLAUSE_END_RE.split(after, 1)[0]
+        if not m[0].isascii() and clause.lstrip()[:1].isalpha() and _counted_addition(scope, prior_set, m):
+            continue  # A named addition to an earlier set, not the set's total.
         if _ITEM_AFTER_RE.search(clause) or _ITEM_BEFORE_RE.search(before):
             items.append(n)
         elif _VERB_BEFORE_RE.search(before):
@@ -199,36 +252,33 @@ def requested_count(user_text: str) -> int:
             generics.append(n)
         else:
             plain.append(n)
-    for m in _EN_ITEM_ADJ_RE.finditer(text):
-        n = _count_value(m.group(1))
-        if n and not _PART_OF_BEFORE_RE.search(text[max(0, m.start() - 16):m.start()]):
-            items.append(n)
-    for m in _EN_SCENE_COUNT_RE.finditer(text):
-        n = _count_value(m.group(1))
-        if n and not _PART_OF_BEFORE_RE.search(text[max(0, m.start() - 16):m.start()]):
-            items.append(n)
-    for m in _EN_ADJ_COUNT_RE.finditer(text):
-        n = _count_value(m.group(1))
-        if n and not _PART_OF_BEFORE_RE.search(text[max(0, m.start() - 16):m.start()]):
-            generics.append(n)
+    for pattern, bucket in ((_EN_ITEM_ADJ_RE, items), (_EN_SCENE_COUNT_RE, items), (_EN_ADJ_COUNT_RE, generics)):
+        for m in pattern.finditer(text):
+            n = _count_value(m.group(1))
+            if (n and not _PART_OF_BEFORE_RE.search(text[max(0, m.start() - 16):m.start()])
+                    and not _counted_addition(scope, prior_set, m)):
+                bucket.append(n)
     vague_item = bool(_VAGUE_ITEM_RE.search(text) or _EN_VAGUE_ITEM_RE.search(text))
     if totals:
-        return max(totals)
+        return max(totals), False
     if _COMPOSITION_RE.search(text):
-        return 0  # "…，再加…" / "… plus …": parts of a set, no stated total
+        return 0, False  # "…，再加…" / "… plus …": parts of a set, no stated total
     if generics:
         total = max(generics)
         # "两张图，一张主图一张场景" states 2; parts that already exceed it do not.
         if items and sum(items) > total:
-            return 0
-        return total
+            return 0, False
+        return total, False
     if plain:
-        return max(plain)
+        return max(plain), False
     if len(items) >= 2 or (items and vague_item):
-        return 0  # several parallel items, no whole-group total
-    if items:
-        return items[0]  # one item only: "做一张主图" is still 1
-    return 0
+        return 0, False  # several parallel items, no whole-group total
+    return (items[0] if items else 0), False
+
+
+def requested_count(user_text: str) -> int:
+    """Count that limits generation, or zero when a larger plan was requested."""
+    return _requested_count_scope(user_text)[0]
 
 
 def product_refs(provider_text: str) -> list[str]:
@@ -327,9 +377,14 @@ class TurnGuard:
     # #909: the explicit group total from the user, 0 when they named none.
     # The plan quote may raise the cap only in that second case.
     user_count: int = 0
+    limit_is_total: bool = False
     # Delivery ledger by generation id: (plan item, units) it counted, and ids already given back.
     submitted: dict[str, tuple[str, int]] = field(default_factory=dict)
     voided: set[str] = field(default_factory=set)
+
+    def used_units(self) -> int:
+        """A literal whole-plan limit follows submissions across checklist items."""
+        return sum(self.used.values()) if self.limit_is_total else self.used.get(self.plan_item, 0)
 
     def summary(self) -> str:
         counts: dict[str, int] = {}
@@ -382,14 +437,15 @@ def begin_turn(chat_id: str, *, text: str, provider_text: str, lang: str = "",
                on_stop: Optional[Callable[[], None]] = None) -> TurnGuard:
     """Open the guard for one turn. ``text`` is what the user typed (the count
     comes from it); ``provider_text`` also carries attached-image lines."""
-    count = requested_count(text)
+    count, limit_is_total = _requested_count_scope(text)
     guard = TurnGuard(
         lang=lang if lang in ("zh", "en") else _reply_lang(text),
         cap=count or DEFAULT_CAP,
         refs=product_refs(provider_text),
         on_stop=on_stop,
         goal_text=text,
-        user_count=count)
+        user_count=count,
+        limit_is_total=limit_is_total)
     TURNS[chat_id] = guard
     return guard
 
@@ -459,7 +515,7 @@ def fallback_allowed(chat_id: str, name: str, args: dict) -> bool:
         return False
     if not passes_ref(name, args, guard.refs):
         return False
-    used = guard.used.get(guard.plan_item, 0)
+    used = guard.used_units()
     return used + gen_units(name, args) <= guard.cap
 
 
@@ -484,11 +540,11 @@ def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) 
     if not passes_ref(name, args, guard.refs):
         return REF_BLOCK_TEXT.format(ids=", ".join(guard.refs), tool=name,
                                      field=REF_FIELDS[name][0])
-    used = guard.used.get(guard.plan_item, 0)
+    used = guard.used_units()
     if used + gen_units(name, args) > guard.cap:
-        _log.warning("[ComfyArt/paid-guard] chat %s: %s on plan item %r used "
-                     "%d of %d, stopping", chat_id, name, guard.plan_item,
-                     used, guard.cap)
+        scope = "the entire turn" if guard.limit_is_total else f"plan item {guard.plan_item!r}"
+        _log.warning("[ComfyArt/paid-guard] chat %s: %s on %s used %d of %d, stopping",
+                     chat_id, name, scope, used, guard.cap)
         guard.stopped = guard.summary()
         if guard.on_stop:
             guard.on_stop()

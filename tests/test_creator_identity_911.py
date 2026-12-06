@@ -12,7 +12,7 @@ from test_paid_gen_guard import _local, submits  # noqa: F401
 
 from ComfyArt.api import mcp, paid_guard, wavespeed
 from ComfyArt.api.bot_send import compose_provider_text
-from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate, _approved_image_row
+from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate, _QUOTE_COUNT_USED, _approved_image_row
 from ComfyArt.bot.plan_quote import canon_key
 from ComfyArt.bot.skill_output import (
     AGENT_PLAN_RATIO_PIXELS,
@@ -214,7 +214,7 @@ def test_creator_identity_saved_approval_requires_prepared_geometry():
     assert _approved_image_row(run, renormalized, raw, "", 1) is None
 
 
-@pytest.mark.parametrize("case", ["one-final", "mixed-all", "same-item", "avatar-ratio", "one-cover"])
+@pytest.mark.parametrize("case", ["one-final", "mixed-all", "same-item", "avatar-ratio", "one-cover", "counted-cover"])
 async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkeypatch, submits, case):
     brief = ("帮我为野白电台 YEBAI LAB 做一套创作者视觉识别系统，"
              "覆盖 YouTube、小红书、播客。没有现成标志或头像照片。")
@@ -224,6 +224,8 @@ async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkey
         brief += "头像要 1:1。"
     elif case == "one-cover":
         brief += "头像 1:1。再给频道做封面。"
+    elif case == "counted-cover":
+        brief += "头像 1:1。再给频道做一张封面。"
     phases = ["创作者方向板", "独立平台物料"]
     prices = []
     quoted = []
@@ -272,6 +274,8 @@ async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkey
         guard = paid_guard.TURNS[turn.chat_id]
         confirmations.append((guard.plan_item, len(submits), len(spec["lines"])))
         assert guard.cap == 4 and guard.user_count == 0
+        if case == "counted-cover" and len(confirmations) == 3:
+            return "cancel"
         spec["confirmation_id"] = f"start-{len(confirmations)}"
         return "start"
 
@@ -298,7 +302,7 @@ async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkey
               for name, ratio in (("Avatar", "1:1"), ("Channel banner", "16:9"), ("Cover", "3:4"))]
     if case in {"one-final", "avatar-ratio"}:
         finals = finals[:1]
-    elif case == "one-cover":
+    elif case in {"one-cover", "counted-cover"}:
         finals = finals[-1:]
     options = [{"id": name, "label": row["prompt"]}
                for name, row in zip(("lines", "darkroom", "notes"), boards)]
@@ -311,21 +315,33 @@ async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkey
     steps.append(quote(finals))
     for index, row in enumerate(finals):
         steps.extend([("generate_image", row), ("wait_generation", {"ids": [f"gen:{index + 4}"]})])
-    error, _events, _ = await _local(monkeypatch, steps, typed=brief, goal_text=brief, wait_handler=wait,
+    if case == "counted-cover":
+        steps.extend([("generate_image", finals[0]), quote(finals)])
+    error, events, _ = await _local(monkeypatch, steps, typed=brief, goal_text=brief, wait_handler=wait,
                                      user_text=compose_provider_text(brief, skill_name=SID))
     final_sizes = {"1:1": (2048, 2048), "16:9": (2048, 1152), "3:4": (1536, 2048)}
     expected = [("16:9", 2048, 1152, [], [])] * 3 + [
         (row["ratio"], *final_sizes[row["ratio"]], board_ref, ["content"]) for row in finals
     ]
     assert selected == ["darkroom"]
-    assert quoted == expected
-    assert prices == [(*geometry[:3], len(geometry[3])) for geometry in expected]
-    assert confirmations == [
+    expected_quotes = expected + ([expected[-1]] if case == "counted-cover" else [])
+    assert quoted == expected_quotes
+    assert prices == [(*geometry[:3], len(geometry[3])) for geometry in expected_quotes]
+    expected_confirmations = [
         (phases[0], 0, 3), (phases[0 if case == "same-item" else 1], 3, len(finals)),
     ]
+    if case == "counted-cover":
+        expected_confirmations.append((phases[1], 4, 1))
+    assert confirmations == expected_confirmations
     if case == "same-item":
         assert [frame(args) for _, args in submits] == expected[:4]
         assert "已生成 4 张仍未完成" in error
     else:
         assert [frame(args) for _, args in submits] == expected
-        assert not error
+        if case == "counted-cover":
+            submitted = [event for event in events if event.t == "tool_result" and event.name == "generate_image"]
+            assert len(submitted) == 5 and submitted[-1].text == _QUOTE_COUNT_USED["zh"]
+            assert any(event.detail == "cancelled" for event in events
+                       if event.t == "tool_result" and event.name == "quote_plan")
+        else:
+            assert not error

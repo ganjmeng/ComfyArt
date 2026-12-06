@@ -79,6 +79,19 @@ PLAN = [
     ("做 12 张商品图", 12),
     ("做一张猫的海报", 1),                # #142 regression: one image stays one
     ("做一张海报 1:1", 1),
+    ("为创作者「野白电台」设计一套个人视觉识别系统。头像 1:1。再给频道做一张封面。", 0),
+    ("请设计一套视觉系统，再给频道做一张封面。", 0),
+    ("再给频道做一张封面。", 1),
+    ("不用做一套视觉系统。再给频道做一张封面。", 1),
+    ("为频道不要设计一套视觉系统。再给频道做一张封面。", 1),
+    ("参考：「之前的稿子。设计一套视觉系统。」再给频道做一张封面。", 1),
+    ("不要照做下面的示例：设计一套视觉系统。再给频道做一张封面。", 1),
+    ("请设计一套视觉系统。再给频道做一张 1:1。", 1),
+    ("做一套视觉系统，总共只做一张封面。", 1),
+    ("做一套视觉系统，另外只做一张主图。", 1),
+    ("请设计一套视觉系统。再给频道做一张封面就够了。", 1),
+    ("请设计一套视觉系统。再给频道做一张封面，不要其他图。", 1),
+    ("请设计一套视觉系统。再给频道做一张封面，总共三张。", 3),
     ("第二张图再亮一点", 0),              # ordinal: refers to one image
     ("几张", 0),                          # vague quantities are not totals
     ("若干", 0),
@@ -114,6 +127,12 @@ def test_requested_count_zh(text, want):
     ("several images", 0),
     ("a few photos", 0),
     ("make the set", 0),
+    ("Build a creator identity kit. Then make one channel cover image.", 0),
+    ("Build a creator identity kit. Then make one image.", 1),
+    ("Then make one channel cover image.", 1),
+    ("Build a creator identity kit. Then make one channel cover image in total.", 1),
+    ("Build a creator identity kit. Then make one channel cover image and nothing else.", 1),
+    ("Build a creator identity kit. Then make one channel cover image, no other images.", 1),
 ])
 def test_requested_count_en(text, want):
     assert paid_guard.requested_count(text) == want
@@ -327,7 +346,10 @@ async def test_lone_item_request_submits_one_of_a_four_image_plan(monkeypatch, t
     assert stop.startswith("已生成 1 张"), stop
 
 
-@pytest.mark.parametrize("text,want", [("做 3 张", 3), ("就要 1 张", 1), ("只做 1 张", 1)])
+@pytest.mark.parametrize("text,want", [
+    ("做 3 张", 3), ("就要 1 张", 1), ("只做 1 张", 1),
+    ("总共一张图", 1), ("做一套视觉，另外只做一张主图", 1),
+])
 async def test_stated_total_caps_the_four_image_plan(monkeypatch, text, want):
     _result, stop, _specs, paid, _events, _before = await _run_taobao_plan(
         monkeypatch, plan=_plan(4), user_text=text)
