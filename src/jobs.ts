@@ -1,6 +1,6 @@
 import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLParentId, type JsonValue, type TLAssetId, type TLImageAsset, type TLShape, type TLShapeId, type TLVideoAsset } from 'tldraw'
 
-import { ApprovedModelChanged, ApprovedPriceChanged, cancelPrompt, CostDeclined, NeedKeyError, UncertainResultError, mediaMeta, planBypassNow, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, type ImageRef } from './comfy'
+import { ApprovedModelChanged, ApprovedPriceChanged, cancelPrompt, CostDeclined, NeedKeyError, UncertainResultError, mediaMeta, planBypassNow, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, type ImageRef, type UsageCommand } from './comfy'
 import { placedFile } from './gifFile'
 import { svgAsset } from './svgFile'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -429,7 +429,7 @@ export async function startJob(
   editor: Editor,
   holderId: TLShapeId,
   build: Promise<Built>,
-  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; approvedModel?: string; imageCommandId?: string },
+  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; approvedModel?: string; imageCommandId?: string; usageCommand?: UsageCommand },
   onError: ErrorSink,
 ) {
   // Snapshot before any await: queuePrompt runs after build, and the command depth may already have popped.
@@ -442,7 +442,8 @@ export async function startJob(
     withModel(graph, model)
     const job: Job = {
       id: await queuePrompt(graph, opts.runOn, skipConfirm, opts.approvedModel,
-        opts.imageCommandId ? { id: opts.imageCommandId, holderId } : undefined),
+        opts.imageCommandId ? { id: opts.imageCommandId, holderId } : undefined,
+        opts.usageCommand ? { ...opts.usageCommand, holderId } : undefined),
       node: result,
       ...(partial ? { partial } : {}),
       name: opts.name,

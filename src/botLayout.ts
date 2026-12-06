@@ -2,6 +2,7 @@ import { createShapeId, type Editor, type TLFrameShape, type TLShape, type TLSha
 
 import { settingsAtom } from './bot'
 import { placeInChatFrame } from './chatFrame'
+import type { UsageCommand } from './comfy'
 import { placeHtml } from './embeds'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset } from './jobs'
@@ -18,7 +19,7 @@ import { skillTool } from './skills'
 import { t } from './i18n'
 
 export type Args = Record<string, any>
-export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string, commandId?: string) => unknown
+export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string, commandId?: string, usageCommand?: UsageCommand) => unknown
 
 const MAX_SHAPES = 300
 const VIEW_MAX_PX = 1024
