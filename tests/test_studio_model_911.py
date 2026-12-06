@@ -302,9 +302,12 @@ def test_generate_image_requires_skill_studio_model():
 
     bare = apply_generate({"prompt": "cat", "ratio": "1:1"})
     assert bare == {"prompt": "cat", "ratio": "1:1"}
-    # After stacking #912, an ai-model session also fills skill= (no size).
+    # #1102: ai-model joined OUTPUTS as an agent_plan row. Bare calls still
+    # fill skill= and must not invent a placeholder size (no_placeholder_quote).
     other = apply_generate({"prompt": "x"}, "ai-model")
-    assert other == {"prompt": "x", "skill": "ai-model"}
+    assert other["skill"] == "ai-model" and other["prompt"] == "x"
+    assert "width" not in other and "height" not in other
+    assert "size_lock" not in other
     # #911 clothing-swap now declares a 3:4 canvas (person-photo ratio, in-limit size).
     swap = apply_generate({"prompt": "x"}, "clothing-swap")
     assert swap["skill"] == "clothing-swap"
@@ -560,17 +563,13 @@ def test_pins_and_auto_models_unchanged():
     assert "edit_model" not in ours_auto["skills"]["portrait-studio"]
 
 def test_ai_model_rule5_names_registered_sunburst():
-    """#915 Rule 5 must name the registered Sunburst model; the pre-#915 wording must not remain."""
+    """#1102: ai-model instructions must not name a forbidden vendor/model; refs stay content-mode."""
     ours = _skill_entry(SKILLS, "ai-model")
-    old = 'pass skill: "ai-model" and shape ids in refs on every generate_image call.'
-    new = (
-        'pass skill: "ai-model" and shape ids in refs on every generate_image call '
-        "(the skill runs on its registered model, GPT Image 2.6 Sunburst)."
-    )
-    assert new in ours
-    assert old not in ours
-    assert "5) Refs:" in ours
-    assert "GPT Image 2.6 Sunburst" in ours
+    assert 'skill: "ai-model"' in ours
+    assert 'ref_modes: ["content"]' in ours or "ref_modes: [\"content\"]" in ours
+    assert "GPT Image 2.6 Sunburst" not in ours
+    assert "GPT Image" not in ours
+    assert "Sunburst" not in ours
 
 
 def test_mutation_red_then_green():
