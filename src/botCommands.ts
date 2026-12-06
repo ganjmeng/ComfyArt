@@ -46,6 +46,11 @@ const APPROVED_MODEL_CHANGED = {
   error: 'The approved image model changed or is unavailable. Nothing was submitted or charged. Request a new quote.',
 } as const
 
+const APPROVED_PRICE_CHANGED = {
+  status: 'price_changed', kind: 'approved_price_changed', submitted: false, generation_succeeded: false, charged: false,
+  error: 'The approved image price changed or is unavailable. Nothing was submitted or charged. Request a new quote.',
+} as const
+
 async function awaitSubmit(holderId: string) {
   const gate = whenSubmitted(holderId)
   if (!gate) return 'ok' as const
@@ -188,7 +193,7 @@ function sizeLockCandidates(args: Args): string[] {
   return ids
 }
 
-async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
+async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string, commandId?: string) {
   const approvedModel = !video && typeof args.approved_model === 'string' ? args.approved_model : undefined
   const models = agentModels(video)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
@@ -294,17 +299,19 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     meta: exact ? { ...meta, pixelSize: [exact.w, exact.h] } : meta,
   })
   place(editor, id, args, chat)
-  const approvedImageMaxUsd = typeof args.approved_image_max_usd === 'number' ? args.approved_image_max_usd : undefined
-  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, approvedModel, approvedImageMaxUsd)
+  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, approvedModel, approvedModel ? commandId : undefined)
   const outcome = await awaitSubmit(id)
   if (outcome === 'declined') return { ...COST_DECLINED }
   if (outcome === 'model_changed') return { ...APPROVED_MODEL_CHANGED }
+  if (outcome === 'price_changed') return { ...APPROVED_PRICE_CHANGED }
   if (outcome === 'error') {
     const err = resultsAtom.get()[id]?.error
     throw new Error(err ? agentErrorText(err) : 'generation submit failed')
   }
   if (notes?.en) return { ids: [id], model: model.id, duration, duration_note: notes, note: `call wait_generation with these ids; the video is ${duration}s, not the ${args.duration}s asked: tell the user (duration_note, in their language)` }
-  return { ids: [id], model: model.id, ...(video ? { duration } : {}), ...(exact ? { width: exact.w, height: exact.h } : {}), note: 'call wait_generation with these ids' }
+  return { ids: [id], model: model.id, ...(video ? { duration } : {}), ...(exact ? { width: exact.w, height: exact.h } : {}),
+    ...(approvedModel && commandId && typeof outcome === 'object' ? { task_id: outcome.taskId } : {}),
+    note: 'call wait_generation with these ids' }
 }
 
 async function started(editor: Editor, holder: TLShapeId | undefined) {
@@ -375,7 +382,7 @@ const HANDLERS: Record<string, Handler> = {
   ...LAYOUT_HANDLERS,
   // list_models is answered by the backend (api/mcp_tools/canvas.py _list_models: paged, under the 4000-char cap);
   // the MCP tool never reaches the page, so there is no frontend handler (#95).
-  generate_image: (editor, args, onError, chat) => startGenerator(editor, false, args, onError, chat),
+  generate_image: (editor, args, onError, chat, commandId) => startGenerator(editor, false, args, onError, chat, commandId),
   generate_video: (editor, args, onError, chat) => startGenerator(editor, true, args, onError, chat),
   edit_video: (editor, args, onError) => {
     const edit = editOf(editor, args)
@@ -503,7 +510,7 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
           pushAgentCommand()
           // generate_image/video pick their model from list_models themselves; other tools pass it to the cloud job
           setPendingModel(msg.action === 'generate_image' || msg.action === 'generate_video' ? undefined : msg.args?.model)
-          try { return handler(editor, msg.args ?? {}, onError, msg.chat ?? '') } finally { setPendingModel(undefined) }
+          try { return handler(editor, msg.args ?? {}, onError, msg.chat ?? '', msg.id) } finally { setPendingModel(undefined) }
         })
         .then((result) => reply({ ok: true, result }), (e) => reply({ ok: false, error: errorText(e) }))
         .finally(() => popAgentCommand())

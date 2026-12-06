@@ -394,7 +394,8 @@ def test_card_reuses_the_confirm_component_and_skips_the_second_dialog():
     assert "const skipConfirm = planBypassNow()" in jobs
     assert re.search(
         r"\bqueuePrompt\(\s*graph,\s*opts\.runOn,\s*skipConfirm,\s*"
-        r"opts\.approvedModel,\s*opts\.approvedImageMaxUsd,?\s*\)",
+        r"opts\.approvedModel,\s*opts\.imageCommandId\s*\?\s*"
+        r"\{\s*id:\s*opts\.imageCommandId,\s*holderId\s*\}\s*:\s*undefined,?\s*\)",
         jobs,
     )
     assert "pushAgentCommand()" in commands and "popAgentCommand()" in commands

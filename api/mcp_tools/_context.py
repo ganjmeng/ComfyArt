@@ -1,4 +1,5 @@
 import contextvars
+from collections.abc import Callable
 
 BOT_CHAT_ID: contextvars.ContextVar[str] = contextvars.ContextVar("comfyart_bot_chat", default="")
 PROJECT: contextvars.ContextVar[str] = contextvars.ContextVar("comfyart_project", default="")
@@ -8,3 +9,7 @@ MCP_EXTERNAL: contextvars.ContextVar[bool] = contextvars.ContextVar("comfyart_mc
 APPROVED_IMAGE_MODEL: contextvars.ContextVar[str] = contextvars.ContextVar("comfyart_approved_image_model", default="")
 APPROVED_IMAGE_MAX_USD: contextvars.ContextVar[float | None] = contextvars.ContextVar(
     "comfyart_approved_image_max_usd", default=None)
+APPROVED_IMAGE_STOPPED: contextvars.ContextVar[Callable[[], bool] | None] = contextvars.ContextVar(
+    "comfyart_approved_image_stopped", default=None)
+APPROVED_LINKED_STILL: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "comfyart_approved_linked_still", default=False)

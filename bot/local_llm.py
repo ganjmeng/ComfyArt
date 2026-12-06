@@ -1244,7 +1244,8 @@ def note_submit_outcome(run, args: dict, text: str, *, model_args: dict | None =
     if charge is None:
         data = _payload_of(text) or {}
         if (_generation_submitted(data) or data.get("cancelled")
-                or (data.get("kind") == "approved_model_changed" and data.get("charged") is False)):
+                or (data.get("kind") in ("approved_model_changed", "approved_price_changed", "approved_image_unsubmitted")
+                    and data.get("submitted") is False and data.get("charged") is False)):
             row["frames"].pop(fingerprint, None)
         return None
     row["frames"][fingerprint] = charge

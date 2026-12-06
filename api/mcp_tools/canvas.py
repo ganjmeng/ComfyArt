@@ -8,7 +8,7 @@ from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, re
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
-from ._context import APPROVED_IMAGE_MAX_USD, APPROVED_IMAGE_MODEL, BOT_CHAT_ID, PROJECT
+from ._context import APPROVED_IMAGE_MODEL, APPROVED_LINKED_STILL, BOT_CHAT_ID, PROJECT
 from .bot_tools import maybe_ask_run_approval
 
 log = logging.getLogger("comfyart")
@@ -279,6 +279,29 @@ def approved_model_changed(lang: str = "en") -> dict:
                       else "The approved image model changed or is unavailable. Nothing was submitted or charged. Request a new quote.")}
 
 
+def approved_price_changed(lang: str = "en") -> dict:
+    return {"status": "price_changed", "kind": "approved_price_changed", "submitted": False,
+            "generation_succeeded": False, "charged": False,
+            "error": ("已确认的图片价格已变更或不可用，请重新报价。未提交，未扣费。" if lang == "zh"
+                      else "The approved image price changed or is unavailable. Nothing was submitted or charged. Request a new quote.")}
+
+
+def approved_image_refusal(kind: str, lang: str = "en") -> dict:
+    if kind == "approved_model_changed":
+        return approved_model_changed(lang)
+    if kind == "approved_price_changed":
+        return approved_price_changed(lang)
+    if kind == "approved_image_unsubmitted":
+        return {"status": "failed", "kind": kind, "submitted": False,
+                "generation_succeeded": False, "charged": False,
+                "error": ("未能启动这次图片生成。未提交，未扣费。" if lang == "zh"
+                          else "This image request could not start. Nothing was submitted or charged.")}
+    return {"status": "cancelled", "kind": "approved_image_cancelled", "cancelled": True,
+            "submitted": False, "generation_succeeded": False, "charged": False,
+            "error": ("已停止本次图片生成。未提交，未扣费。" if lang == "zh"
+                      else "This image request stopped. Nothing was submitted or charged.")}
+
+
 def _unregistered_copy() -> str:
     """#712: the same zh/en copy as src/locales wsErr.unregisteredModel (the UI shows it for kind=unregisteredModel)."""
     import json as _json
@@ -293,6 +316,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     multi_meta = None
     if action == "generate_image":
         args.pop("approved_model", None)
+        args.pop("approved_image_max_usd", None)
         args, blocked_multi = multi_angle.prepare(args)
         if blocked_multi is not None:
             return blocked_multi
@@ -440,11 +464,9 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if model != approved:
             return approved_model_changed()
         args.update({model_field: approved, "approved_model": approved, "auto_model": False})
-        if (max_usd := APPROVED_IMAGE_MAX_USD.get()) is not None:
-            args["approved_image_max_usd"] = max_usd
         if args.get("size_lock"):
             args["size_candidates"] = [approved]
-    package_media = args.get("approved_image_max_usd") is not None or bool(args.get("_approved_source"))
+    package_media = (action == "generate_image" and APPROVED_LINKED_STILL.get()) or bool(args.get("_approved_source"))
     if package_media:
         args["model_choice"] = {"hidden": True}
     if multi_meta is not None:

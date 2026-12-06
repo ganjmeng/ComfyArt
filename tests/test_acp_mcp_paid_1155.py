@@ -4,9 +4,11 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import test_wavespeed as supplier_fixture
 from conftest import SENT, wait_bot_done
 from server import PromptServer
 
@@ -16,6 +18,7 @@ from ComfyArt.api.run_store_sqlite import SqliteRunStore
 from ComfyArt.bot import _acp_provider, deepseek_harness, hermes
 from ComfyArt.bot.guide import HOST
 from ComfyArt.bot.providers import BotEvent, TurnResult, _REGISTRY
+from test_wavespeed import ws  # noqa: F401
 
 
 _FAKE_ACP = r'''
@@ -154,27 +157,50 @@ async def _ask(client, chat_id, kind, choice, *, previous=None, before_answer=No
     return ask["ask_id"]
 
 
-async def _browser_reply(client, chat_id, result, *, previous=None):
+async def _browser_submit(client, chat_id, supplier, *, previous=None, lose_receipt=False):
     command = await _event(mcp_commands.COMMAND_EVENT, lambda row: row.get("chat") == chat_id
-                           and row.get("id") != previous)
-    response = await client.post("/comfyart/mcp_command_result", json={
-        "command_id": command["id"], "ok": True, "result": result,
+                           and row.get("action") == "generate_image" and row.get("id") != previous)
+    args = command["args"]
+    model, holder = args["approved_model"], "shape:offline"
+    supplier["no_id"] = lose_receipt
+    supplier["prices"][model] = 0.03
+    response = await client.post("/comfyart/wavespeed/run", json={
+        "inputs": {"model": model, "approved_model": model, "feature": "text_to_image", "prompt": args["prompt"]},
+        "image_command_id": command["id"], "image_holder_id": holder,
     })
+    body = await response.json()
+    if lose_receipt:
+        assert body["error"]["kind"] == "noTaskId", (model, body)
+        result = {"status": "unknown", "possibly_billed": True}
+    else:
+        assert response.status == 200, body
+        result = {"submitted": True, "ids": [holder], "task_id": body["prompt_id"]}
+    return command, result
+
+
+async def _browser_reply(client, command, result):
+    response = await client.post("/comfyart/mcp_command_result", json={
+        "command_id": command["id"], "client_id": command["_sid"], "project": command["project"],
+        "action": command["action"], "ok": True, "result": result,
+    })
+    assert response.status == 200, await response.text()
     assert (await response.json())["ok"]
-    return command["id"]
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["retry", "ask_run", "ask_cancel", "parallel_cap", "stop_quote", "stop_receipt"])
-async def test_acp_submissions_require_live_turn_and_real_start(bot_client, acp_runtime, monkeypatch, mode):
+async def test_acp_submissions_require_live_turn_and_real_start(bot_client, acp_runtime, monkeypatch, mode, ws):
     server = PromptServer.instance
     monkeypatch.setattr(server, "port", bot_client.server.port)
     monkeypatch.setitem(server.sockets, "mock-acp-page", object())
     monkeypatch.setitem(mcp_commands._pages, "mock-acp-page", "mock-acp-project")
+    catalog = json.loads((Path(__file__).parent / "fixtures/wavespeed_catalog_subset.json").read_text())
+    available = {row["model_id"]: row for row in supplier_fixture.MODELS}
+    monkeypatch.setattr(supplier_fixture, "MODELS", list({**catalog, **available}.values()))
     store = SqliteRunStore()
     monkeypatch.setattr(providers, "ensure_run_store", lambda: store)
 
-    async def offline_price(_model, _inputs):
+    async def offline_price(_model, _inputs, *, fresh=False):
         return 0.03, "quote", ""
 
     monkeypatch.setattr(wavespeed, "quote_detail", offline_price)
@@ -203,7 +229,8 @@ async def test_acp_submissions_require_live_turn_and_real_start(bot_client, acp_
         assert not _commands(chat_id)
     if mode == "parallel_cap":
         await _ask(bot_client, chat_id, "plan_quote", "start")
-        await _browser_reply(bot_client, chat_id, {"submitted": True, "ids": ["shape:offline"]})
+        command, result = await _browser_submit(bot_client, chat_id, ws)
+        await _browser_reply(bot_client, command, result)
     elif mode == "stop_quote":
         await _event("comfyart-bot", lambda row: row.get("chat_id") == chat_id
                      and row.get("event") == "turn_ask" and row.get("kind") == "plan_quote")
@@ -211,8 +238,8 @@ async def test_acp_submissions_require_live_turn_and_real_start(bot_client, acp_
         assert stopped.status == 200, await stopped.text()
     elif mode != "ask_cancel":
         first_ask = await _ask(bot_client, chat_id, "plan_quote", "start")
+        first_command, result = await _browser_submit(bot_client, chat_id, ws, lose_receipt=True)
         if mode == "stop_receipt":
-            await _event(mcp_commands.COMMAND_EVENT, lambda row: row.get("chat") == chat_id)
             stopped_request = asyncio.create_task(bot_client.post(f"/comfyart/bot/chats/{chat_id}/stop"))
             for _ in range(250):
                 if ACTIVE_TURNS[chat_id].handle.stop_requested:
@@ -220,18 +247,15 @@ async def test_acp_submissions_require_live_turn_and_real_start(bot_client, acp_
                 await asyncio.sleep(0.01)
             else:
                 pytest.fail("Stop did not reach the active turn before the browser replied")
-        first_command = await _browser_reply(bot_client, chat_id, {
-            "status": "unknown", "kind": "timeout", "possibly_billed": True, "fallback_blocked": True,
-            "error": "submit interrupted (offline browser fixture)",
-        })
+        await _browser_reply(bot_client, first_command, result)
         if mode == "stop_receipt":
             stopped = await stopped_request
             assert stopped.status == 200, await stopped.text()
         if mode == "retry":
             second_ask = await _ask(bot_client, chat_id, "plan_quote", "start", previous=first_ask)
             assert second_ask != first_ask
-            await _browser_reply(bot_client, chat_id, {"submitted": True, "ids": ["shape:offline"]},
-                                 previous=first_command)
+            command, result = await _browser_submit(bot_client, chat_id, ws, previous=first_command["id"])
+            await _browser_reply(bot_client, command, result)
     await wait_bot_done(bot_client, chat_id)
     replies = json.loads(replies_path.read_text(encoding="utf-8"))
     if mode in ("stop_quote", "stop_receipt"):
@@ -251,6 +275,7 @@ async def test_acp_submissions_require_live_turn_and_real_start(bot_client, acp_
     expected_submits = {"retry": 2, "ask_run": 1, "ask_cancel": 0, "parallel_cap": 1,
                         "stop_quote": 0, "stop_receipt": 1}[mode]
     assert len(_commands(chat_id)) == expected_submits
+    assert len(ws["submits"]) == expected_submits
     [run] = store.list_runs(chat_id=chat_id)
     assert run["lease_owner"] is None
     usage = store.list_usage_events(run_id=run["id"])

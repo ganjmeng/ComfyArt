@@ -319,6 +319,20 @@ def test_charged_reads_cancel_and_errors():
     assert not paid_guard.user_declined({"ids": ["gen:1"]})
 
 
+@pytest.mark.parametrize("cancelled", [False, True])
+def test_known_unsubmitted_paid_call_does_not_count_as_completed(cancelled):
+    chat_id = "guard-unsubmitted"
+    guard = paid_guard.begin_turn(chat_id, text="Draw an image", provider_text="", lang="en")
+    status = "declined" if cancelled else "model_changed"
+    payload = {"status": status, "submitted": False, "charged": False, "cancelled": cancelled}
+    try:
+        paid_guard.after_call(chat_id, "generate_image", {}, payload, True)
+        assert guard.done == [] and guard.used == {}
+        assert guard.declined_items == ({""} if cancelled else set())
+    finally:
+        paid_guard.end_turn(chat_id)
+
+
 def test_declined_copy_is_user_facing_not_internal():
     """#127: tool/agent copy is 「已取消该生成，未扣费」, not 「用户已拒绝」."""
     assert "已取消该生成，未扣费" in paid_guard.DECLINED_TEXT["zh"]

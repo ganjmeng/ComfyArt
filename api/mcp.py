@@ -12,8 +12,8 @@ from . import chat_store, paid_guard
 from .bot_turns import ACTIVE_TURNS, MANAGED_MCP_PROVIDERS, MCP_TURN_HEADER
 from ._common import routes
 from .mcp_tools import TOOLS, bot_tools, canvas
-from .mcp_tools._context import (APPROVED_IMAGE_MAX_USD, APPROVED_IMAGE_MODEL, BOT_CHAT_ID, GUARD_CHAT_ID,
-                                 MCP_EXTERNAL, PROJECT)
+from .mcp_tools._context import (APPROVED_IMAGE_MAX_USD, APPROVED_IMAGE_MODEL, APPROVED_IMAGE_STOPPED,
+                                 APPROVED_LINKED_STILL, BOT_CHAT_ID, GUARD_CHAT_ID, MCP_EXTERNAL, PROJECT)
 
 from .settings import mcp_enabled
 from ..bot.guide import CORE_MCP_TOOLS, PAID_TOOLS
@@ -167,7 +167,7 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     turn_guard = paid_guard.TURNS.get(chat_id)
 
     def record_result(args: dict, payload, *, approved_dependency: bool = False) -> None:
-        turn_bound = image_run is not None or approved_dependency or private_wait
+        turn_bound = image_run is not None or approved_dependency or private_wait or private_image
         if chat_id and (not turn_bound or paid_guard.TURNS.get(chat_id) is turn_guard):
             paid_guard.after_call(chat_id, name, args, payload, True, approved_dependency=approved_dependency)
 
@@ -209,11 +209,22 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
         else:
             check_guard(arguments, approved_dependency=private_animation)
             if private_image:
+                turn_chat = BOT_CHAT_ID.get()
+                origin_turn = ACTIVE_TURNS.get(turn_chat)
+
+                def stopped() -> bool:
+                    return (origin_turn is None or ACTIVE_TURNS.get(turn_chat) is not origin_turn
+                            or origin_turn.handle.stop_requested)
+
                 model_token = APPROVED_IMAGE_MODEL.set(model)
                 price_token = APPROVED_IMAGE_MAX_USD.set(amount)
+                stop_token = APPROVED_IMAGE_STOPPED.set(stopped)
+                linked_token = APPROVED_LINKED_STILL.set(True)
                 try:
                     payload = await invoke(arguments, approval_checked=True)
                 finally:
+                    APPROVED_LINKED_STILL.reset(linked_token)
+                    APPROVED_IMAGE_STOPPED.reset(stop_token)
                     APPROVED_IMAGE_MAX_USD.reset(price_token)
                     APPROVED_IMAGE_MODEL.reset(model_token)
             elif private_animation:

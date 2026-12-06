@@ -25,6 +25,13 @@ export class ApprovedModelChanged extends Error {
   }
 }
 
+export class ApprovedPriceChanged extends Error {
+  constructor() {
+    super('The approved image price changed or is unavailable. Nothing was submitted or charged.')
+    this.name = 'ApprovedPriceChanged'
+  }
+}
+
 /** No WaveSpeed key configured; settings already opened — soft like CostDeclined. #305 */
 export class NeedKeyError extends Error {
   constructor(message = t('wsKey.needKey')) {
@@ -212,7 +219,8 @@ export function askCost(price: number | null, segSplits?: number, segCapped?: bo
   }))
 }
 
-export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false, approvedModel?: string, approvedImageMaxUsd?: number): Promise<string> {
+export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false, approvedModel?: string,
+                                  imageCommand?: { id: string; holderId: string }): Promise<string> {
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
   const waveSpeedGraph = isWsGraph(prompt)
   if (approvedModel && !waveSpeedGraph) throw new ApprovedModelChanged()
@@ -225,18 +233,17 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
     if (approvedModel && (inputs.model !== approvedModel || !['text_to_image', 'image_edit'].includes(String(inputs.feature)))) {
       throw new ApprovedModelChanged()
     }
-    if (approvedModel) {
-      inputs.approved_model = approvedModel
-      if (approvedImageMaxUsd !== undefined) {
-        inputs.approved_image_max_usd = approvedImageMaxUsd
-        confirmed = true
-      }
-    }
+    if (approvedModel) inputs.approved_model = approvedModel
     const animation = inputs.animation_constraints as { max_usd?: unknown } | undefined
     if (inputs.feature === 'image_to_video' && typeof animation?.max_usd === 'number') confirmed = true
     // #235: the plan card already approved these agent steps, so the server must not 409
     if (confirmed) inputs.confirmed = true
-    let ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify({ inputs }) })
+    const post = (data: Record<string, unknown>) => api('/comfyart/wavespeed/run', {
+      ...init, body: JSON.stringify({
+        inputs: data, image_command_id: imageCommand?.id, image_holder_id: imageCommand?.holderId,
+      }),
+    })
+    let ws = await post(inputs)
     let wsBody = await ws.json().catch(() => null)
     const price = wsBody?.error?.confirm_usd
     const confirmToken = typeof wsBody?.error?.confirm_token === 'string' ? wsBody.error.confirm_token : ''
@@ -261,15 +268,18 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
         detail.openEnded || detail.unpriced || detail.estimate || detail.live || gif ? detail : undefined,
         async () => {
           const next = { ...inputs, confirmed: true, ...(confirmToken ? { confirm_token: confirmToken } : {}) }
-          ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify({ inputs: next }) })
+          ws = await post(next)
           wsBody = await ws.json().catch(() => null)
-          if (wsBody?.error?.kind === 'approved_model_changed') return
+          if (['approved_model_changed', 'approved_price_changed'].includes(wsBody?.error?.kind)) return
           // Without a task id, do not claim the submission failed or permit a second request.
           if (!ws.ok || typeof wsBody?.prompt_id !== 'string' || !wsBody.prompt_id) throw new Error(t('jobs.submissionUncertain'))
         },
       ))) throw new CostDeclined()
     }
     if (wsBody?.error?.kind === 'approved_model_changed') throw new ApprovedModelChanged()
+    if (wsBody?.error?.kind === 'approved_price_changed') throw new ApprovedPriceChanged()
+    if (wsBody?.error?.kind === 'approved_image_cancelled') throw new CostDeclined()
+    if (wsBody?.error?.kind === 'approved_submission_unavailable') throw new UncertainResultError()
     if (!ws.ok) throw new Error(promptError(wsBody, ws.status))
     if (typeof wsBody?.prompt_id !== 'string' || !wsBody.prompt_id) throw new UncertainResultError(t('jobs.resultPendingHint'))
     return String(wsBody.prompt_id)
