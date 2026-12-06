@@ -1,0 +1,15 @@
+{
+  "brief": "帮我做一张电商详情页用的模特头肩底图，3:4竖版。不要编品牌名、价格和数字。",
+  "skill": "ai-model",
+  "archive": "87857c351484948b416bcd086e6eee0d84d38226",
+  "archive_path": "911/lovart-ai/ai-model",
+  "lovart": {
+    "credits": 15,
+    "chosen": ["女 · 清冷东方 · 中国 · 象牙白", "纯白", "直接出 1 张 3:4 成品"],
+    "result": {"path": "result-original.png", "pixels": [1536, 2048], "bytes": 3220156, "git_blob": "e8ed3c957a4a52ba8bdec837b572c52a748a9f7a", "sha256": "6b44aa215eb37f3bb6639f6ba2657723f74e278f73e707c69b370fab1c033836"}
+  },
+  "questions": [
+    {"id": "identity", "prompt": "模特的身份和气质想走哪个方向？", "options": ["女 · 清冷东方 · 中国 · 象牙白", "女 · 甜美少女 · 中国 · 瓷白", "男 · 干净少年感 · 东亚 · 自然肤色"]},
+    {"id": "background", "prompt": "头肩底图用哪种背景？", "options": ["纯白", "浅灰", "米白暖调"]}
+  ]
+}

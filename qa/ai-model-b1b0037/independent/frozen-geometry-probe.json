@@ -1,0 +1,91 @@
+{
+  "frozen_brief": "帮我做一张电商详情页用的模特头肩底图，3:4竖版。不要编品牌名、价格和数字。",
+  "prepared": {
+    "skill": "ai-model",
+    "ratio": "3:4",
+    "prompt": "Synthetic studio headshot fixture",
+    "count": 1,
+    "width": 1536,
+    "height": 2048,
+    "_user_ratio": "3:4",
+    "size_lock": true
+  },
+  "quote_model": "openai/gpt-image-2.6-sunburst/text-to-image",
+  "quote_input": {
+    "ratio": "3:4",
+    "width": 1536,
+    "height": 2048,
+    "resolution": "2k",
+    "count": 1
+  },
+  "price_posts": [
+    {
+      "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "3:4"
+      }
+    }
+  ],
+  "relay": {
+    "ratio": "3:4",
+    "prompt": "Synthetic studio headshot fixture",
+    "count": 1,
+    "_user_ratio": "3:4",
+    "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+    "auto_model": true
+  },
+  "browser_sunburst_listed": true,
+  "browser_run_posts": [
+    {
+      "feature": "text_to_image",
+      "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+      "width": 1024,
+      "height": 1360,
+      "resolution": null,
+      "ratio": null
+    }
+  ],
+  "provider_submits": [
+    [
+      "openai/gpt-image-2.6-sunburst/text-to-image",
+      {
+        "aspect_ratio": "3:4",
+        "resolution": "2k",
+        "prompt": "Synthetic studio headshot fixture"
+      }
+    ]
+  ],
+  "started": {
+    "ok": true,
+    "result": {
+      "ids": [
+        "shape:SOxXkyIXAJ9UJCeCjOo6r"
+      ],
+      "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+      "note": "call wait_generation with these ids"
+    }
+  },
+  "wait_result": {
+    "ok": true,
+    "result": {
+      "status": "done",
+      "results": [
+        {
+          "id": "shape:SOxXkyIXAJ9UJCeCjOo6r",
+          "status": "done",
+          "placed": true,
+          "generation_succeeded": true,
+          "delivered": 1,
+          "urls": [
+            "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+          ],
+          "shapes": [
+            "shape:D8bSFxehFbCqh9g8gprjo"
+          ]
+        }
+      ]
+    }
+  },
+  "live_provider_spend": 0
+}

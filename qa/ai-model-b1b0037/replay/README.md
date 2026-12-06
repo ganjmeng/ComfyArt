@@ -1,0 +1,7 @@
+# AI Model same-input Chromium replay
+
+Use the exact clean checkout and its tracked `dist`. `AIMODEL_PINS` is a JSON object with the full `head`, `tree`, and `dist` Git IDs. Set `AIMODEL_OUT` to a fresh output directory and `AIMODEL_LOOPBACK_PRELOAD` to the localhost-only test preload. Set `AIMODEL_PYTEST` and `AIMODEL_TEST_PYTHONPATH` if pytest and Playwright use different installation prefixes. From the checkout run `bash /path/to/replay/run.sh same-input`. No image upload is required. The launcher removes its temporary test link.
+
+The scripted model reads the actual skill, returns one ask with the two unresolved questions in the frozen fixture, fetches the real plan quote, and uses the normal submit and wait tools. The Chromium client chooses both A responses and confirms the resulting paid-action card once. The application calls the real routes and serialized provider pipeline against localhost. The test records the configured display label, the independent quote and submit bodies, and the browser's placed-image receipt.
+
+The localhost provider exposes the two pinned Sunburst schemas from `tests/fixtures/wavespeed_catalog_subset.json`. The synthetic PNG uses the POST resolution or the schema's default when the field is missing. It never derives the raster size from the quote. The model script and placeholder make the interaction and geometry deterministic. [Historical Lovart archive](https://github.com/ganjmeng/ComfyArt/tree/87857c351484948b416bcd086e6eee0d84d38226/911/lovart-ai/ai-model)

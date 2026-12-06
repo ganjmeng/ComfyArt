@@ -1,0 +1,18 @@
+{
+  "issue": 1102,
+  "pull_request": 1104,
+  "source": "b1b0037cabe89286958577942dff4a9732f48c68",
+  "tree": "5c1cc40f4b7e7c09262d5035111917c28cb197c5",
+  "dist": "d2488ea759e30229cef65159c7ead0b3e43a9843",
+  "previous_draft": "61e6a86fb9fd982db3ce04f48db67693bbf26bf3",
+  "lovart_archive": "87857c351484948b416bcd086e6eee0d84d38226",
+  "report": "../../ai-model-b1b0037/REPORT.md",
+  "independent_report": "../../ai-model-b1b0037/independent/REPORT.md",
+  "scenarios": ["frozen-one-card-two-unprovided-fields", "no-reference-local-3x4-2k-wire", "bilingual-current-plaza"],
+  "focused_passes": 967,
+  "ui_neighbor_passes": 5,
+  "independent_route_passes": 314,
+  "mock_chromium_full_passes": 1,
+  "real_provider_calls": 0,
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47639801069"
+}

@@ -1,0 +1,358 @@
+{
+  "candidate": {
+    "head": "b1b0037cabe89286958577942dff4a9732f48c68",
+    "tree": "5c1cc40f4b7e7c09262d5035111917c28cb197c5",
+    "dist": "d2488ea759e30229cef65159c7ead0b3e43a9843"
+  },
+  "brief": "帮我做一张电商详情页用的模特头肩底图，3:4竖版。不要编品牌名、价格和数字。",
+  "intake": {
+    "block_count": 2,
+    "prompts": [
+      "模特的身份和气质想走哪个方向？",
+      "头肩底图用哪种背景？"
+    ],
+    "labels": [
+      [
+        "女 · 清冷东方 · 中国 · 象牙白",
+        "女 · 甜美少女 · 中国 · 瓷白",
+        "男 · 干净少年感 · 东亚 · 自然肤色"
+      ],
+      [
+        "纯白",
+        "浅灰",
+        "米白暖调"
+      ]
+    ],
+    "placeholders": [
+      "其他（输入你的答案）…",
+      "其他（输入你的答案）…"
+    ],
+    "descs": [
+      [],
+      []
+    ],
+    "thumbs": [
+      [],
+      []
+    ],
+    "selected": [
+      0,
+      0
+    ],
+    "head": "问题",
+    "submit": "下一步 ↵",
+    "scroll_card": "true",
+    "chevrons_disabled": false
+  },
+  "answer": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "identity": {
+        "selected": [
+          "A"
+        ]
+      },
+      "background": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  },
+  "answer_status": 202,
+  "quote_visible_copy": "确认费用\n\n这次生成 15 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\n一张 3:4 头肩底图 · Auto · GPT Image 2.6 Sunburst（ai-model 技能固定模型）\n15 积分\n总价\n15 积分\n取消\n继续生成",
+  "start": {
+    "ask_id": "e8fed4c24d74464692dcfa67a57973e7",
+    "status": 202,
+    "body": {
+      "selected": [
+        "start"
+      ],
+      "other_text": ""
+    }
+  },
+  "wire_counts": [
+    1,
+    1,
+    0
+  ],
+  "downloaded_pixels": [
+    1536,
+    2048
+  ],
+  "canvas": [
+    {
+      "id": "shape:UA8fCXTPXvAdnmDJM_9tl",
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        1536,
+        2048
+      ],
+      "display": [
+        1024,
+        1365.3333333333333
+      ]
+    }
+  ],
+  "wait_result": {
+    "id": "shape:FfLqCRKiQdLLEBK3pHZXP",
+    "status": "done",
+    "placed": true,
+    "generation_succeeded": true,
+    "delivered": 1,
+    "urls": [
+      "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+    ],
+    "shapes": [
+      "shape:UA8fCXTPXvAdnmDJM_9tl"
+    ],
+    "job_id": "shape:FfLqCRKiQdLLEBK3pHZXP",
+    "prompt": "电商详情页使用的一张头肩底图。清冷东方气质的女性模特，象牙白肤色，纯白背景，自然表情和克制妆造，给详情页文案留出空白。画面中完全不加文字、品牌、价格或数字。",
+    "label": "一张 3:4 头肩底图",
+    "shape_id": "shape:UA8fCXTPXvAdnmDJM_9tl"
+  },
+  "external_request_attempts": [],
+  "skill_instruction_check": {
+    "id": "ai-model",
+    "no_vendor_in_instructions": true,
+    "output": {
+      "agent_plan": true,
+      "no_template_default": true,
+      "no_placeholder_quote": true,
+      "always_confirm": true,
+      "confirm_ttl_s": 600,
+      "ratio_pixels": [
+        "1:1",
+        "16:9",
+        "9:16",
+        "3:4",
+        "4:3",
+        "4:5",
+        "9:21",
+        "2:3",
+        "3:2"
+      ]
+    }
+  },
+  "model_answer_receipt": {
+    "identity": {
+      "selected": [
+        "A"
+      ]
+    },
+    "background": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "send_had_attachments": false,
+  "quote": {
+    "lines": [
+      {
+        "text": "一张 3:4 头肩底图 · Auto · GPT Image 2.6 Sunburst（ai-model 技能固定模型）",
+        "price": "15 积分",
+        "source": "quote"
+      }
+    ],
+    "total": "15 积分",
+    "price_state": "quote"
+  },
+  "provider": {
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "3:4"
+          }
+        }
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-sunburst/text-to-image",
+        "body": {
+          "aspect_ratio": "3:4",
+          "resolution": "2k",
+          "prompt": "电商详情页使用的一张头肩底图。清冷东方气质的女性模特，象牙白肤色，纯白背景，自然表情和克制妆造，给详情页文案留出空白。画面中完全不加文字、品牌、价格或数字。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "d1e15edf99467abf72b1cb4486eb372b2256a98358f095f854f6434075e09c03",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "ratio": "3:4",
+        "submitted_tier": "2k",
+        "fixture_tier": "2k",
+        "catalog_default_tier": "1k"
+      }
+    ],
+    "uploads": {},
+    "outputs": {
+      "task1": {
+        "sha256": "d1e15edf99467abf72b1cb4486eb372b2256a98358f095f854f6434075e09c03",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "ratio": "3:4",
+        "submitted_tier": "2k",
+        "fixture_tier": "2k",
+        "catalog_default_tier": "1k"
+      }
+    }
+  },
+  "tool_calls": [
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "name": "ai-model"
+      }
+    },
+    {
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "identity",
+            "prompt": "模特的身份和气质想走哪个方向？",
+            "options": [
+              {
+                "id": "A",
+                "label": "女 · 清冷东方 · 中国 · 象牙白"
+              },
+              {
+                "id": "B",
+                "label": "女 · 甜美少女 · 中国 · 瓷白"
+              },
+              {
+                "id": "C",
+                "label": "男 · 干净少年感 · 东亚 · 自然肤色"
+              }
+            ],
+            "allow_other": true
+          },
+          {
+            "id": "background",
+            "prompt": "头肩底图用哪种背景？",
+            "options": [
+              {
+                "id": "A",
+                "label": "纯白"
+              },
+              {
+                "id": "B",
+                "label": "浅灰"
+              },
+              {
+                "id": "C",
+                "label": "米白暖调"
+              }
+            ],
+            "allow_other": true
+          }
+        ]
+      }
+    },
+    {
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "一张 3:4 头肩底图",
+            "arguments": {
+              "skill": "ai-model",
+              "count": 1,
+              "ratio": "3:4",
+              "prompt": "电商详情页使用的一张头肩底图。清冷东方气质的女性模特，象牙白肤色，纯白背景，自然表情和克制妆造，给详情页文案留出空白。画面中完全不加文字、品牌、价格或数字。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "ai-model",
+        "count": 1,
+        "ratio": "3:4",
+        "prompt": "电商详情页使用的一张头肩底图。清冷东方气质的女性模特，象牙白肤色，纯白背景，自然表情和克制妆造，给详情页文案留出空白。画面中完全不加文字、品牌、价格或数字。"
+      }
+    },
+    {
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:FfLqCRKiQdLLEBK3pHZXP"
+        ]
+      }
+    }
+  ],
+  "browser_image_result_acks": [
+    {
+      "status": 200,
+      "body": {
+        "command_id": "508394fd54e94bf3836491e8a4221f19",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:FfLqCRKiQdLLEBK3pHZXP"
+          ],
+          "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "command_id": "1556c7d6f5fa4c58940bdcffe0cbb9c7",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:FfLqCRKiQdLLEBK3pHZXP",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:UA8fCXTPXvAdnmDJM_9tl"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "terminal": [
+    {
+      "status": "done",
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:UA8fCXTPXvAdnmDJM_9tl"
+        ]
+      }
+    }
+  ]
+}
