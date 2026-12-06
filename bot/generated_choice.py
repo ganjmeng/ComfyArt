@@ -17,6 +17,7 @@ _PROOF_KEYS = ("holder_id", "task_id", "shape_id", "asset_id", "src")
 def _placement(value: object) -> bool:
     return (isinstance(value, dict)
             and all(isinstance(value.get(key), str) and value[key] for key in _PROOF_KEYS)
+            and ("client_id" not in value or isinstance(value["client_id"], str) and bool(value["client_id"]))
             and value["holder_id"].startswith("shape:") and value["shape_id"].startswith("shape:")
             and value["shape_id"] != value["holder_id"] and value["asset_id"].startswith("asset:"))
 
@@ -94,7 +95,8 @@ def configure(run: RunContext, batch_id: str, rows: list[dict], *, user_refs=(),
 
 
 def record_placement(run: RunContext, batch_id: str, row_id: str, *, holder_id: str, task_id: str,
-                     shape_id: str, asset_id: str, src: str, digest: str | None = None) -> bool:
+                     shape_id: str, asset_id: str, src: str, digest: str | None = None,
+                     client_id: str = "") -> bool:
     """Attach a placement obtained from the protected provider and wait receipts."""
     current = run.generated_choice
     if not current or current["batch_id"] != batch_id or not run.owns_lease():
@@ -104,6 +106,8 @@ def record_placement(run: RunContext, batch_id: str, row_id: str, *, holder_id: 
         return False
     if digest:
         proof["digest"] = digest
+    if client_id:
+        proof["client_id"] = client_id
     rows = current["rows"]
     matched = next((row for row in rows if row["row_id"] == row_id), None)
     if matched is None:
