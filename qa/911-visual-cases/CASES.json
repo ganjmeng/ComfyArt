@@ -387,8 +387,9 @@
         "Review title, waveform, and hierarchy at a 512-pixel thumbnail, then check glyphs and grid integrity at full size. Keep the display language consistent and omit stray tool signatures.",
         "Require one scoped approval, one paid provider original, a matching on-canvas placement with decoded pixels, and a task-linked usage record."
       ],
-      "observed": "Lovart has a complete original. ComfyArt's exact candidate validates zero-preselected intake, one approved 4:3 placeholder and normal completion. Right real visual output, provider charge and full release gate are pending.",
-      "proof": "../offline1136-fullapp-aggregate-f8f18d4/REVIEW.md"
+      "observed": "Lovart has a complete original. ComfyArt's exact candidate validates zero-preselected intake, one approved 4:3 placeholder and normal completion. The exact full gate has 17 failures; the same-dist shared integration passed. Right real visual output, provider charge and formal release acceptance are pending.",
+      "proof": "../offline1136-fullapp-aggregate-f8f18d4/REVIEW.md",
+      "releaseGate": "../1136-crt-original-gate/REPORT.md"
     },
     {
       "skill": "interior-architectural-visualization",
