@@ -6,3 +6,9 @@
 - 用量按实际接单的 WaveSpeed 模型计。关联的账本和 Usage 复用同一快照。模拟主路报价 US$0.07、接单方报价 US$0.04 时，记录 US$0.04。另验确认的零价和无报价。 [计量红绿](price-green.log)
 
 正式草稿头 `9278050e1493221e6216ab9c12b72f4b07ba58c1` 的 10 项针对性回归和 108 项相邻测试通过。同前端树叠加 #1160、#1162、#1164 的 95 项测试通过。外部供应商请求及新增媒体扣费均为零。 [精确头全量门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47707739469) · [共享兼容性](../1155-local-shared-compatibility-0b9d0fb/REPORT.md)
+
+## 原版门禁基线与组合
+
+旧头 `7c204f10` 的门禁退出 1，UNIT 6,602 通过、26 跳过、5 失败，E2E 203 通过、12 失败，Node 463，TypeScript 与构建通过。17 个失败节点与 #870 裸主干基线的名称和参数逐项一致。 [旧头作业及归档](https://github.com/ganjmeng/ComfyArt/actions/runs/47706584098/artifacts/16011908647) · [#870 失败映射](../hosted870-main-9db9275/failure-mapping.tsv)
+
+当前草稿头 `9278050e` 与叠加 #1160、#1162、#1164 的 `1a2388bc` 分开运行原版全量门禁，前端树均为 `31189d7`。草稿保持当前基线和依赖，正式签收待验。 [精确头](https://github.com/ganjmeng/ComfyArt/actions/runs/47707739469) · [共享集成](https://github.com/ganjmeng/ComfyArt/actions/runs/47708362202)
