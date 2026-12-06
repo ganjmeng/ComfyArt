@@ -478,6 +478,13 @@ def relay_refusal(relay: asyncio.Lock) -> dict | None:
     return None
 
 
+def mark_handoff_unknown(relay: asyncio.Lock) -> None:
+    """Hold this live packaging turn when its dispatched browser call has no receipt."""
+    lock = _live_lock()
+    if lock is not None and lock["relay"] is relay:
+        lock["uncertain"] = True
+
+
 def record_submitted(result: dict, args: dict, relay: asyncio.Lock) -> None:
     """Advance only once for an accepted holder on the same live turn."""
     from ..bot.run_budget import generation_ids

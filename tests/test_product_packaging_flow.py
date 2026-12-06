@@ -869,6 +869,53 @@ def test_unknown_packaging_handoff_holds_queued_generation(monkeypatch):
     assert [r["ratio"] for r in requests] == ["3:4"]
 
 
+@pytest.mark.parametrize("after_dispatch", [False, True])
+def test_packaging_task_cancellation_holds_only_a_dispatched_role(monkeypatch, after_dispatch):
+    requests = []
+
+    async def go():
+        interrupted = asyncio.Event()
+        approvals = 0
+
+        async def approve(_label):
+            nonlocal approvals
+            approvals += 1
+            if approvals == 1 and not after_dispatch:
+                interrupted.set()
+                await asyncio.Future()
+
+        async def submit(action, args, project, timeout, chat=""):
+            requests.append(dict(args))
+            if len(requests) == 1 and after_dispatch:
+                interrupted.set()
+                await asyncio.Future()
+            return {"ids": ["shape:accepted"]}
+
+        monkeypatch.setattr(canvas, "maybe_ask_run_approval", approve)
+        monkeypatch.setattr(canvas, "submit_command", submit)
+        generate = canvas.TOOLS["generate_image"]["handler"]
+        first = asyncio.create_task(generate(_call("first anchor", ["shape:p1"])))
+        await interrupted.wait()
+        second = asyncio.create_task(generate(_call("second anchor", ["shape:p2"])))
+        await asyncio.sleep(0)
+        assert not second.done()
+
+        first.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await first
+        result = await second
+        if after_dispatch:
+            assert len(requests) == 1
+            assert result["submitted"] is False and result["charged"] is False
+            assert result["fallback_blocked"]
+        else:
+            assert result["ids"] == ["shape:accepted"]
+
+    _with_lang("zh", "", lambda: asyncio.run(go()))
+    assert [r["ratio"] for r in requests] == ["3:4"]
+    assert [r["refs"] for r in requests] == [["shape:p1" if after_dispatch else "shape:p2"]]
+
+
 def test_only_the_first_actual_placement_binds_the_accepted_packaging_holder():
     def go():
         _accept_call(_call("anchor", ["shape:product"]), "shape:holder")

@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import nullcontext
 
@@ -109,7 +110,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             relay_args = dict(args) if stage is not None else args
             fallback_for = str(relay_args.pop("fallback_for", "") or "")
             try:
-                result = await _relay_run(action, relay_args, fallback_for, timeout)
+                result = await _relay_run(action, relay_args, fallback_for, timeout, packaging_stage=stage)
             except UnregisteredModel as e:
                 # #712: an unregistered table model is an explicit error, never a silent swap to another model
                 log.error("%s", e)
@@ -145,7 +146,8 @@ def _unregistered_copy() -> str:
     return " / ".join(_json.loads((loc / f"{l}.json").read_text(encoding="utf-8"))["wsErr.unregisteredModel"] for l in ("zh", "en"))
 
 
-async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float) -> dict:
+async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float, *,
+                     packaging_stage: asyncio.Lock | None = None) -> dict:
     from .. import multi_angle
     multi_meta = None
     if action == "generate_image":
@@ -315,6 +317,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             return replay
     try:
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
+    except asyncio.CancelledError:
+        if packaging_stage is not None:
+            product_packaging.mark_handoff_unknown(packaging_stage)
+        raise
     except BrowserReplyUncertain as exc:
         if action != "generate_image":
             raise
@@ -326,7 +332,6 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             return {**multi_angle.mark_unknown(multi_meta, type(exc).__name__), **unresolved}
         return unresolved
     except Exception as exc:
-        import asyncio
         import aiohttp
         if multi_meta is not None and isinstance(exc, (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, OSError)):
             # The reservation stays. A timeout is not a free slot and is not a new submit.
