@@ -326,3 +326,79 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
                 call.cancel()
         await asyncio.gather(*calls, return_exceptions=True)
         paid_guard.end_turn(chat)
+
+
+@pytest.mark.parametrize("case", ["current", "empty", "unknown", "mixed", "gone", "stopped", "replaced",
+                                  "lost-lease", "changed-receipt", "malformed"])
+async def test_internal_canvas_audit_reads_only_the_proven_live_page(bot_client, monkeypatch, case):
+    project, original, newer = "audit-project", "audit-original", "audit-newer"
+    chat = chat_store.create_chat(user="default", project=project, provider="local-llm")["id"]
+    turn = bot_turns._TurnState(TurnHandle(), chat, "audit-message")
+    monkeypatch.setitem(bot_turns.ACTIVE_TURNS, chat, turn)
+    await _open(bot_client, project, original)
+    await _open(bot_client, project, newer)
+    active = True
+    receipts = turn.approved_image_receipts
+    primary, other = "shape:verified-image", "shape:peer-image"
+    first_holder = (project, "shape:first-holder")
+
+    def receipt(client, shape):
+        return mcp_commands.ApprovedImageReceipt(client, f"ws:{shape}", mcp_commands.ImagePlacement(
+            shape, f"asset:{shape}", f"/api/view?filename={shape}.png", "fixture-digest"))
+
+    receipts[first_holder] = receipt(original, primary)
+    receipts[(project, "shape:second-holder")] = receipt(newer, other)
+    wanted = {primary}
+    if case == "unknown":
+        wanted = {"shape:ordinary-output"}
+    elif case == "mixed":
+        wanted.add(other)
+    elif case == "gone":
+        monkeypatch.delitem(PromptServer.instance.sockets, original)
+    waiting = asyncio.create_task(mcp_commands.audit_placed_images(chat, project, receipts, wanted, active=lambda: active))
+    try:
+        if case in ("unknown", "mixed", "gone"):
+            assert await asyncio.wait_for(waiting, 1) == (case != "unknown", None)
+            assert not [msg for event, msg in SENT if event == mcp_commands.COMMAND_EVENT]
+            return
+
+        for _ in range(100):
+            commands = [msg for event, msg in SENT if event == mcp_commands.COMMAND_EVENT]
+            if commands:
+                break
+            await asyncio.sleep(0.01)
+        [command] = commands
+        assert command["action"] == "get_canvas" and command["args"] == {}
+        assert command["_sid"] == original and command["chat"] == chat
+
+        async def reply(client, result, *, user="default"):
+            return await bot_client.post("/comfyart/mcp_command_result", json={
+                "command_id": command["id"], "action": "get_canvas", "project": project,
+                "ok": True, "client_id": client, "result": result,
+            }, headers={"Comfy-User": user})
+
+        shaped = {"shapes": [{"id": primary}, {"id": "shape:other-content"}]}
+        assert (await reply(newer, {"shapes": []})).status == 403
+        assert (await reply(original, {"shapes": []}, user="alice")).status == 403
+        assert not waiting.done()
+        if case == "stopped":
+            turn.handle.stop_requested = True
+        elif case == "replaced":
+            monkeypatch.setitem(bot_turns.ACTIVE_TURNS, chat, bot_turns._TurnState(TurnHandle(), chat, "new-message"))
+        elif case == "lost-lease":
+            active = False
+        elif case == "changed-receipt":
+            receipts[first_holder] = replace(receipts[first_holder], task_id="ws:other-task")
+        elif case == "empty":
+            shaped = {"shapes": []}
+        elif case == "malformed":
+            shaped = {"shapes": [{"id": primary}, {"type": "image"}]}
+        accepted = case in ("current", "empty", "malformed")
+        response = await reply(original, shaped)
+        assert response.status == (200 if accepted else 409)
+        expected = {primary, "shape:other-content"} if case == "current" else set() if case == "empty" else None
+        assert await asyncio.wait_for(waiting, 1) == (True, expected)
+    finally:
+        if not waiting.done():
+            waiting.cancel()
+            await asyncio.gather(waiting, return_exceptions=True)

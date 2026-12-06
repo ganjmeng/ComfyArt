@@ -862,6 +862,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         _call_key,
     )
     from ._cli_common import merge_usage
+    from ..api.bot_turns import ACTIVE_TURNS
+    from ..api.mcp_commands import audit_placed_images
 
     usage: Optional[dict] = None
     lease_owner = turn.lease_owner or f"lease-{uuid.uuid4().hex}"
@@ -953,6 +955,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     paid_before = set(ctx.paid or {})  # #419: paid calls submitted before this turn are not "submitted" by it
     first_tokens = ctx.budget.used.tokens
     heartbeat = lease_heartbeat(ctx)
+    origin_turn = ACTIVE_TURNS.get(turn.chat_id)
+    audit_receipts = (getattr(origin_turn, "approved_image_receipts", None)
+                      if getattr(origin_turn, "handle", None) is handle else None)
 
     async def rec_emit(ev: BotEvent) -> None:
         if ev.t == "tool_use":
@@ -977,6 +982,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         if not pre.applies or not pre.placed_ids:
             return None
         try:
+            if audit_receipts:
+                used_proof, checked_ids = await audit_placed_images(
+                    ctx.chat_id, ctx.project_id, audit_receipts, set(pre.placed_ids),
+                    active=lambda: not handle.stop_requested and ctx.owns_lease())
+                if used_proof:
+                    return checked_ids
             raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
             data = json.loads(raw)
         except Exception:  # noqa: BLE001 - fall back to the tool-reported shapes

@@ -263,6 +263,39 @@ async def verify_image_placement(chat_id: str, project_id: str, placement: Image
     return same_turn() and result.get("current") is True
 
 
+async def audit_placed_images(chat: str, project: str, receipts: ImageReceipts, shape_ids: set[str], *,
+                              active: Callable[[], bool]) -> tuple[bool, set[str] | None]:
+    """Read the proven canvas for an internal run audit. The flag distinguishes unavailable proof from no proof."""
+    proofs = {key: receipt for key, receipt in receipts.items()
+              if key[0] == project and receipt.placement is not None and receipt.placement.shape_id in shape_ids}
+    if not proofs:
+        return False, None
+    clients = {proof.client for proof in proofs.values()}
+    user = _image_receipt_user(chat, project)
+    if user is None or len(clients) != 1:
+        return True, None
+    client = next(iter(clients))
+
+    def same_canvas() -> bool:
+        return (receipts is _live_image_receipts(chat) and active() and _image_receipt_user(chat, project) == user
+                and _registered_page(client, project, user)
+                and all(receipts.get(key) == proof and (proof.active is None or proof.active())
+                        for key, proof in proofs.items()))
+
+    if not same_canvas():
+        return True, None
+    try:
+        result = await submit_command("get_canvas", {}, project, chat=chat, active=same_canvas, expected_client=client)
+    except ValueError:
+        return True, None
+    shapes = result.get("shapes")
+    if (not same_canvas() or not isinstance(shapes, list)
+            or any(not isinstance(shape, dict) or not isinstance(shape.get("id"), str) or not shape["id"]
+                   for shape in shapes)):
+        return True, None
+    return True, {shape["id"] for shape in shapes}
+
+
 def _source_matches(src: str, ref: dict) -> bool:
     try:
         url = urlsplit(src)
@@ -390,7 +423,7 @@ async def submit_command(action: str, payload: dict, project: str,
         holders = tuple(ids)
         receipt_chat = BOT_CHAT_ID.get()
     admission = APPROVED_IMAGE_ADMISSION.get() if action == "generate_image" else None
-    if admission is not None or action == "verify_approved_image_source":
+    if admission is not None or action == "verify_approved_image_source" or (action == "get_canvas" and active is not None):
         receipt_chat = chat
     if admission is not None and admission.placement is not None:
         expected_client = admission.placement.client
