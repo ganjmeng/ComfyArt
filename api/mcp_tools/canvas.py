@@ -36,6 +36,7 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        banner_stage = None
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
@@ -46,7 +47,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if action == "generate_image":
             from ..banner_compose import BannerPreparationRefused, prepare_generate
             try:
-                args = prepare_generate(args)
+                args, banner_stage = prepare_generate(args)
             except BannerPreparationRefused as exc:
                 return exc.result
             # #825: still→GIF is refused before approval, quote, confirm, and submit.
@@ -95,6 +96,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if action == "skill":
             from ...bot.skill_output import apply_agent_visible_skill_read
             return apply_agent_visible_skill_read(result, args)
+        if banner_stage and isinstance(result, dict) and result.get("ids") and not result.get("cancelled"):
+            return {**result, "banner_stage": banner_stage}
         return result
     return handler
 
@@ -758,7 +761,7 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         except ValueError:
             return None
         try:
-            clean = prepare_generate(clean, chat_id=banner_chat_id, lang=banner_lang)
+            clean, _ = prepare_generate(clean, chat_id=banner_chat_id, lang=banner_lang)
         except BannerPreparationRefused as exc:
             return "", {"param_blocked": exc.result}
         validated, blocked = prepare_for_quote(clean, BOT_CHAT_ID.get() or "", position)

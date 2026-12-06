@@ -1201,10 +1201,11 @@ def _current_stage_conflict(chat_id: str, stage: str, args: dict, *, lang: str) 
             "Use the delivery and text method the user confirmed.")
 
 
-def prepare_generate(args: dict, *, chat_id: str | None = None, lang: str | None = None) -> dict:
-    """Resolve and validate the same banner request before quote or relay."""
+def prepare_generate(args: dict, *, chat_id: str | None = None,
+                     lang: str | None = None) -> tuple[dict, str | None]:
+    """Resolve and validate banner args, keeping the effective stage outside the provider payload."""
     if str(args.get("skill") or "") != SKILL:
-        return args
+        return args, None
     lang = lang or shorten_copy_lang()
     current_chat = _banner_chat_id() if chat_id is None else chat_id
     try:
@@ -1220,4 +1221,4 @@ def prepare_generate(args: dict, *, chat_id: str | None = None, lang: str | None
     blocked = preflight_base_text(args, stage=stage, lang=lang)
     if blocked is not None:
         raise BannerPreparationRefused(blocked)
-    return stage_args(args, stage=stage)
+    return stage_args(args, stage=stage), stage

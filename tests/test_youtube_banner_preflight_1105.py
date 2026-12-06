@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from ComfyArt.api import banner_compose, wavespeed
-from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState
+from ComfyArt.api import banner_compose, bot_asks, wavespeed
+from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState, _apply_event
 from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
 from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
@@ -111,6 +111,97 @@ async def test_banner_quote_and_relay_use_current_card_decisions(monkeypatch, st
     assert relay.get("refs") == flags.get("refs")
     if stage == "base":
         assert "unwanted model text" not in relay["prompt"] and relay["prompt"].endswith(banner_compose.BASE_CLAUSE)
+
+
+@pytest.mark.parametrize("board_stage", [None, "board"])
+async def test_board_receipt_survives_inferred_stage_through_local_relay(monkeypatch, board_stage):
+    state = _live(monkeypatch, _card1_block(delivery="A"))
+    captured = []
+    prices = []
+
+    async def submit(action, args, *_args, **_kwargs):
+        captured.append((action, dict(args)))
+        if action == "wait_generation":
+            return json.loads(_delivered_board()[-1]["text"])
+        return {"ids": ["shape:board-holder" if len(captured) == 1 else "shape:base-holder"]}
+
+    async def approval(_label):
+        pass
+
+    async def catalog():
+        return FIXTURE
+
+    async def mcp(_session, _endpoint, name, args):
+        return json.dumps(await canvas.TOOLS[name]["handler"](args)), []
+
+    async def price(model, inputs):
+        prices.append((model, inputs))
+        return 0.20
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    monkeypatch.setattr(canvas, "maybe_ask_run_approval", approval)
+    monkeypatch.setattr(wavespeed, "catalog", catalog)
+    monkeypatch.setattr(wavespeed, "cached_models", lambda: FIXTURE)
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    monkeypatch.setattr(provider, "_mcp_call_tool", mcp)
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_threshold", lambda: 0.10)
+    turn = TurnRequest(chat_id=state.chat_id, user_text="", lang="en", model="fixture")
+
+    async def emit(event):
+        _apply_event(state, event)
+
+    async def dispatch(name, args, call_id):
+        return await provider._emit_mcp(
+            {"name": name, "args": args, "id": call_id, "skill_key": "", "cached": False},
+            session=None, turn=turn, emit=emit, handle=state.handle, done=[], lang="en", skill_cache={},
+            llm_model="fixture",
+        )
+
+    token = BOT_CHAT_ID.set(state.chat_id)
+    try:
+        initial = _stage_args(board_stage)
+        if board_stage is None:
+            initial.pop("banner_stage")
+        await dispatch("generate_image", initial, "board")
+        assert captured[0][1]["prompt"].endswith(banner_compose.BOARD_CLAUSE)
+        assert "banner_stage" not in captured[0][1]
+        await dispatch("wait_generation", {"ids": ["shape:board-holder"]}, "wait")
+        state.blocks.append(_card2_block(text_mode="A"))
+
+        final = _stage_args(None, refs=["shape:direction-board"], ref_modes=["content"])
+        final.pop("banner_stage")
+        model, payload = canvas.quote_route("generate_image", final, banner_chat_id=state.chat_id)
+        assert model == SUNBURST_EDIT, payload
+        assert payload["images"] == ["ref-1"] and payload["ratio"] == "16:9"
+        assert bot_asks.latest_youtube_board_receipt(state.chat_id).shape_id == "shape:direction-board"
+        quote = await provider._quote_steps(
+            [{"tool": "generate_image", "text": "Final banner", "arguments": final}],
+            "en", banner_chat_id=state.chat_id,
+        )
+        assert quote.ask and quote.image_units == 1
+        [(priced_model, priced_inputs)] = prices
+        assert priced_model == SUNBURST_EDIT and priced_inputs["images"] == ["ref-1"]
+        assert "banner_stage" not in priced_inputs
+
+        wrong = {**final, "refs": ["shape:unrelated"]}
+        blocked_model, blocked = canvas.quote_route("generate_image", wrong, banner_chat_id=state.chat_id)
+        assert blocked_model == "" and blocked["param_blocked"]["submitted"] is False
+        await dispatch("generate_image", wrong, "wrong")
+        assert [action for action, _ in captured] == ["generate_image", "wait_generation"]
+
+        await dispatch("generate_image", final, "base")
+        assert [action for action, _ in captured] == ["generate_image", "wait_generation", "generate_image"]
+        assert captured[-1][1]["refs"] == ["shape:direction-board"]
+        assert captured[-1][1]["prompt"].endswith(banner_compose.BASE_CLAUSE)
+        assert "banner_stage" not in captured[-1][1]
+        generation_results = {block["id"]: json.loads(block["text"]) for block in state.blocks
+                              if block.get("type") == "tool_result" and block.get("id") in {"board", "base"}}
+        assert generation_results["board"]["banner_stage"] == "board"
+        assert generation_results["base"]["banner_stage"] == "base"
+        assert bot_asks.latest_youtube_board_receipt(state.chat_id).shape_id == "shape:direction-board"
+    finally:
+        BOT_CHAT_ID.reset(token)
 
 
 @pytest.mark.parametrize("scenario,kind", [
