@@ -1,4 +1,4 @@
-name: '#1092 Before and After exact source hosted gate'
+name: '#1092 Before and After with baseline fixes hosted gate'
 
 on:
   push:
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  GATE_SOURCE: e5f03028828153124580264119a64ed6fb6cd19b
+  GATE_SOURCE: 5a3986cdefffe81aea6354d7232df5beeaf0f9fe
 
 jobs:
   gate:
@@ -48,7 +48,7 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright
         run: |
           test "$(git rev-parse HEAD)" = "$GATE_SOURCE"
-          test "$(git rev-parse HEAD^{tree})" = 64829b25724494993e237627b41ede47e327f162
+          test "$(git rev-parse HEAD^{tree})" = 7545159733717740bb745491f782afaa854da9f7
           test "$(git rev-parse HEAD:dist)" = a64edaa36018cba320c26d7f124f320f32354ef5
           mkdir -p "$RUNNER_TEMP/qa" "$RUNNER_TEMP/gate-home" "$RUNNER_TEMP/gate-evidence"
           git worktree add --detach "$RUNNER_TEMP/qa/ComfyArt" "$GATE_SOURCE"
@@ -75,15 +75,15 @@ jobs:
             HOME="$RUNNER_TEMP/gate-home" LANG=C.UTF-8 PATH="$PATH" GATE=1 \
             GATE_MAIN="$PWD" GATE_WT="$RUNNER_TEMP/qa/ComfyArt" \
             GATE_PY="$(command -v python)" PLAYWRIGHT_BROWSERS_PATH="$PLAYWRIGHT_BROWSERS_PATH" \
-            bash "$RUNNER_TEMP/qa/ComfyArt/scripts/gate.sh" hosted1092exact --require-node \
+            bash "$RUNNER_TEMP/qa/ComfyArt/scripts/gate.sh" hosted1092baseline --require-node \
             2>&1 | tee "$RUNNER_TEMP/gate-evidence/stdout.log"
       - name: Upload gate evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hosted1092exact-gate-evidence
+          name: hosted1092baseline-gate-evidence
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/gate-evidence/
-            /tmp/gate_hosted1092exact_*/
+            /tmp/gate_hosted1092baseline_*/
             ${{ runner.temp }}/qa/ComfyArt/docs/qa/707-local-canvas/*-placed.png
