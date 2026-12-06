@@ -66,6 +66,7 @@ def _u2_u6_ids() -> list[str]:
 
 GENERIC = _generic_ids()
 U2_U6 = _u2_u6_ids()
+UNSCOPED_SINGLE = [sid for sid in agent_plan_user_ratio_ids() if not OUTPUTS[sid].get("mixed_frame_ratios")]
 
 
 def test_discovery_finds_every_generic_agent_plan_skill():
@@ -200,7 +201,7 @@ def test_ratio_inside_a_sentence_is_not_a_first_card_label(sid):
         {"skill": sid, "prompt": "frame", "ratio": "9:16"},
         sid, user_text=_IN_SENTENCE,
     )
-    single = sid in USER_RATIOS and int(OUTPUTS[sid].get("images") or 0) == 1
+    single = sid in UNSCOPED_SINGLE and int(OUTPUTS[sid].get("images") or 0) == 1
     if single:
         assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
     else:
@@ -209,7 +210,7 @@ def test_ratio_inside_a_sentence_is_not_a_first_card_label(sid):
         )
 
 
-@pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
+@pytest.mark.parametrize("sid", UNSCOPED_SINGLE)
 def test_u4b_single_image_forces_a_ratio_next_to_a_direction_word(sid):
     assert int(OUTPUTS[sid]["images"]) == 1
     out = apply_generate(
@@ -315,7 +316,7 @@ def test_u4_single_image_agent_plan_matches_main_contracts(sid):
 _U4_TEXT = "请按 16:9 出图"
 
 
-@pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
+@pytest.mark.parametrize("sid", UNSCOPED_SINGLE)
 def test_u4a_row_images_1_forces_the_users_ratio(sid):
     """No quote is passed. images=1 on the row is enough structure to force."""
     assert int(OUTPUTS[sid]["images"]) == 1
@@ -326,7 +327,7 @@ def test_u4a_row_images_1_forces_the_users_ratio(sid):
     assert (out["width"], out["height"], out["ratio"]) == _fallback_pixels(sid, "16:9") + ("16:9",)
 
 
-@pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
+@pytest.mark.parametrize("sid", UNSCOPED_SINGLE)
 def test_u4_single_round_forces_the_users_ratio(sid):
     out = apply_generate(
         {"skill": sid, "prompt": "one", "ratio": "4:5"},
@@ -351,8 +352,12 @@ def test_u4a_row_images_above_1_does_not_force(monkeypatch):
 @pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
 def test_u4_multi_round_keeps_the_model_ratio(sid):
     hint = run_hint(sid, _U4_TEXT)
-    assert "every image" in hint
-    assert "one specific image only" not in hint
+    if sid in UNSCOPED_SINGLE:
+        assert "every image" in hint
+        assert "one specific image only" not in hint
+    else:
+        assert "on every image" not in hint
+        assert "only for that frame" in hint
     out = apply_generate(
         {"skill": sid, "prompt": "boards", "ratio": "4:5"},
         sid, user_text=_U4_TEXT, confirmed_images=3,
@@ -538,7 +543,7 @@ def _model_ratio_for_hold(sid: str) -> str:
 
 @pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
 def test_u8_card_label_beats_the_model_ratio_for_user_ratio_skills(sid):
-    """A labeled card answer is enforced. A bare 16:9 on a one-image row is too."""
+    """A labeled card answer is enforced. An unscoped instruction follows the row policy."""
     other = _model_ratio_for_hold(sid)
     card = apply_generate(
         {"skill": sid, "prompt": "frame", "ratio": other},
@@ -550,7 +555,11 @@ def test_u8_card_label_beats_the_model_ratio_for_user_ratio_skills(sid):
         {"skill": sid, "prompt": "frame", "ratio": other},
         sid, user_text="做一张图，16:9",
     )
-    assert (plain["width"], plain["height"], plain["ratio"]) == _fallback_pixels(sid, "16:9") + ("16:9",)
+    expected = (
+        _fallback_pixels(sid, "16:9") + ("16:9",) if sid in UNSCOPED_SINGLE
+        else _frame_pixels(sid, other) + (other,)
+    )
+    assert (plain["width"], plain["height"], plain["ratio"]) == expected
 
 
 def _frame_pixels(sid: str, ratio: str) -> tuple[int, int]:

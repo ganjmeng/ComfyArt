@@ -187,6 +187,12 @@ def test_creator_identity_global_ratio_comes_from_current_goal():
     assert apply_generate(raw, SID, **private)["ratio"] == "3:4"
     current = "头像 1:1，所有图全部用 16:9。"
     assert apply_generate(raw, SID, user_text=injected, goal_text=current)["ratio"] == "16:9"
+    for answer in (" 16:9 ", "画幅：16:9 · 横版"):
+        assert apply_generate(raw, SID, user_text=injected, goal_text=answer)["ratio"] == "16:9"
+    unscoped = "头像要 1:1。"
+    hint = run_hint(SID, user_text=unscoped)
+    assert "on every image" not in hint and "ratio=1:1" in hint
+    assert apply_generate({"skill": SID, "prompt": "asset"}, SID, user_text=unscoped)["ratio"] == "1:1"
 
 
 def test_creator_identity_saved_approval_requires_prepared_geometry():
@@ -208,12 +214,16 @@ def test_creator_identity_saved_approval_requires_prepared_geometry():
     assert _approved_image_row(run, renormalized, raw, "", 1) is None
 
 
-@pytest.mark.parametrize("case", ["one-final", "mixed-all", "same-item"], ids=str)
+@pytest.mark.parametrize("case", ["one-final", "mixed-all", "same-item", "avatar-ratio", "one-cover"])
 async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkeypatch, submits, case):
     brief = ("帮我为野白电台 YEBAI LAB 做一套创作者视觉识别系统，"
              "覆盖 YouTube、小红书、播客。没有现成标志或头像照片。")
     if case == "mixed-all":
         brief += "头像 1:1，横幅 16:9，封面 3:4。"
+    elif case == "avatar-ratio":
+        brief += "头像要 1:1。"
+    elif case == "one-cover":
+        brief += "头像 1:1。再给频道做封面。"
     phases = ["创作者方向板", "独立平台物料"]
     prices = []
     quoted = []
@@ -286,8 +296,10 @@ async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkey
     finals = [{"skill": SID, "prompt": name, "ratio": ratio, "count": 1,
                "refs": board_ref, "ref_modes": ["content"]}
               for name, ratio in (("Avatar", "1:1"), ("Channel banner", "16:9"), ("Cover", "3:4"))]
-    if case == "one-final":
+    if case in {"one-final", "avatar-ratio"}:
         finals = finals[:1]
+    elif case == "one-cover":
+        finals = finals[-1:]
     options = [{"id": name, "label": row["prompt"]}
                for name, row in zip(("lines", "darkroom", "notes"), boards)]
     steps = [activate(0), quote(boards)]
@@ -301,10 +313,10 @@ async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkey
         steps.extend([("generate_image", row), ("wait_generation", {"ids": [f"gen:{index + 4}"]})])
     error, _events, _ = await _local(monkeypatch, steps, typed=brief, goal_text=brief, wait_handler=wait,
                                      user_text=compose_provider_text(brief, skill_name=SID))
+    final_sizes = {"1:1": (2048, 2048), "16:9": (2048, 1152), "3:4": (1536, 2048)}
     expected = [("16:9", 2048, 1152, [], [])] * 3 + [
-        (ratio, width, height, board_ref, ["content"])
-        for ratio, width, height in (("1:1", 2048, 2048), ("16:9", 2048, 1152), ("3:4", 1536, 2048))
-    ][:len(finals)]
+        (row["ratio"], *final_sizes[row["ratio"]], board_ref, ["content"]) for row in finals
+    ]
     assert selected == ["darkroom"]
     assert quoted == expected
     assert prices == [(*geometry[:3], len(geometry[3])) for geometry in expected]

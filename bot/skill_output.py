@@ -1106,17 +1106,6 @@ def _bound_to_frame(text: str, start: int, end: int) -> bool:
     return bool(_FRAME_BIND_RE.search(window))
 
 
-def _clause_bounds(text: str, start: int, end: int) -> tuple[int, int]:
-    left, right = 0, len(text)
-    for match in _CLAUSE_SPLIT.finditer(text):
-        if match.start() < start:
-            left = match.end()
-        elif match.start() >= end:
-            right = match.start()
-            break
-    return left, right
-
-
 def _ratio_is_label(text: str, start: int, end: int) -> bool:
     """A first-card option, not a ratio written inside a sentence.
 
@@ -1140,45 +1129,49 @@ def _ratio_is_label(text: str, start: int, end: int) -> bool:
 
 def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
     """True when a scope word in this clause modifies the ratio, not a product noun."""
-    left, right = _clause_bounds(text, start, end)
-    before = text[max(left, start - _SCOPE_WINDOW):start]
-    after = text[end:min(right, end + _SCOPE_WINDOW)]
+    left = max(0, start - _SCOPE_WINDOW)
+    right = min(len(text), end + _SCOPE_WINDOW)
+    # Include one character beyond the window for the decimal-period lookahead.
+    for separator in _CLAUSE_SPLIT.finditer(text, left, right + 1):
+        if separator.start() < start:
+            left = separator.end()
+        elif separator.start() >= end:
+            right = separator.start()
+            break
+    before = text[left:start]
+    after = text[end:right]
     return bool(_SCOPE_BEFORE.search(before) or _SCOPE_AFTER.search(after))
 
 
 def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, bool, bool]:
     """(picked, enforce, frame_only).
 
-    The server enforces a ratio for a first-card option label, or a scope
-    word that modifies that ratio in the same clause (全部用 16:9, all images
-    16:9, 16:9 for every image). 所有产品 / all my products does not. A frame
-    word next to the ratio (首屏, hero, 第N张, 第一张, 第N帧, first frame) wins over a
-    scope word in another clause. A bare number is not enforced here;
-    apply_generate enforces it only for one image this round on a USER_RATIOS
-    skill. A mixed-frame plan does not infer one ratio from several unscoped
-    values. A direction word is not a pick.
+    A card option or a scope word modifying the ratio can apply to the whole
+    plan. A ratio constrained to one frame does not. Mixed-frame plans also
+    accept a standalone ratio as an answer, while a ratio within an unscoped
+    instruction never overrides a different valid frame ratio.
     """
     table = _agent_plan_pixels(sid)
     text = own_user_text(user_text)
     found = _ratios_in_text(text, table)
-    labeled = [item for item in found if _ratio_is_label(text, item[1], item[2])]
-    if labeled:
-        ratio, start, end = labeled[-1]
-        from_label = True
-    elif found:
-        if uses_mixed_frame_ratios(sid):
-            global_ratios = [item for item in found if _scope_modifies_ratio(text, item[1], item[2])]
-            if global_ratios:
-                found = global_ratios
-            if len({item[0] for item in found}) > 1:
-                return None, False, False
-        ratio, start, end = found[0]
-        from_label = False
-    else:
+    if not found:
         return None, False, False
-    frame_only = (not from_label) and _bound_to_frame(text, start, end)
-    scoped = (not from_label) and (not frame_only) and _scope_modifies_ratio(text, start, end)
-    return ratio, from_label or scoped, frame_only
+    labeled = [ratio for ratio, start, end in found if _ratio_is_label(text, start, end)]
+    if labeled:
+        return labeled[-1], True, False
+    ratio, start, end = found[0]
+    if uses_mixed_frame_ratios(sid):
+        if _RATIO_RE.fullmatch(text.strip()):
+            return ratio, True, False
+        global_ratios = {value for value, left, right in found
+                         if _scope_modifies_ratio(text, left, right) and not _bound_to_frame(text, left, right)}
+        if len(global_ratios) == 1:
+            return next(iter(global_ratios)), True, False
+        if len({item[0] for item in found}) > 1:
+            return None, False, False
+        return ratio, False, True
+    frame_only = _bound_to_frame(text, start, end)
+    return ratio, not frame_only and _scope_modifies_ratio(text, start, end), frame_only
 
 
 def _user_ratio_hint(sid: str, user_text: object) -> tuple[str | None, bool]:
