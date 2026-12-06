@@ -471,6 +471,9 @@ def before_call(chat_id: str, name: str, args: dict, *, external: bool = False,
     if guard is None and chat_id.startswith(NOTURN_PREFIX):
         guard = ensure_noturn(chat_id)
     if guard is None:
+        if external and chat_id and name in PAID_TOOLS:
+            # A late request must not bypass the guard removed at turn end.
+            return "No active generation turn. Nothing was submitted."
         return None
     if external:
         # A stopped external turn refuses every later tool, paid or not.
