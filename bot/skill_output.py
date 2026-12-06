@@ -147,9 +147,6 @@ AGENT_PLAN_RATIO_PIXELS: dict[str, tuple[int, int]] = {
 TYPE_OUTPUTS_982: dict[str, dict] = {
 
     # --- accepted 1:1 (product: keep 1024x1024) ---
-    "logo-abstract": _out(1024, 1024, "1:1", 1,
-        ("logo-abstract", "极简几何抽象 Logo", "Minimal Geometric Abstract Logo"),
-        refs="reference photo (image 1)"),
     "fabric-collage": _out(1024, 1024, "1:1", 1,
         ("fabric-collage", "布艺拼贴画", "Fabric Collage"),
         refs="uploaded refs"),
@@ -444,6 +441,19 @@ OUTPUTS: dict[str, dict] = {
         "media": "video",
         "names": ("product-tvc-advertisement-generator", "产品广告片", "Product TVC Advertisement",
                   "Product Commercial", "电商产品图", "E-commerce Product Images"),
+    },
+    # #1093 (#911 #22): agent-planned photo-to-geometric-minimalist-logo workflow
+    # (ALIGN-SKIP when source + constraints are clear; otherwise one zero-preselect card;
+    # default 1:1 2048x2048).
+    "logo-abstract": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("logo-abstract", "极简几何抽象 Logo", "Minimal Geometric Abstract Logo"),
     },
     # #1073 (#911 #13): agent-planned platform-native marketing campaign workflow
     # (Turn 1 0-cost intake -> Turn 2 product truth anchor + review -> Turn 3 differentiated direction boards + pick -> Turn 4 production).
@@ -874,6 +884,7 @@ USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["logo-abstract"] = dict(AGENT_PLAN_RATIO_PIXELS)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"

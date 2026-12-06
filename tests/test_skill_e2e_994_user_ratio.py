@@ -1,7 +1,7 @@
 """#994 actual Full App, scripted real LocalLlmProvider+MCP+page+mock provider.
 
 Assertions inspect real provider POST payload, not merely normalized tool args.
-Rollback disables the real production user_ratio recognizer for typed skills;
+Rollback disables the real user ratio recognizer or removes the agent-plan ratio registration;
 the SAME submission assertion must fail (photo4:5 is honestly a default control).
 CA994_SHOTS retains real app PNG/JSON; no fabricated Lovart comparison.
 """
@@ -24,10 +24,8 @@ from test_a_class_fullapp_e2e_911 import (
 from test_skill_param_guard_e2e_956_957 import _bind_open_project
 
 
-async def open_ratio_skill(p, app_url, lang, sid, sockets, text, reference=None):
-    """Official actual app flow, supporting BOTH text and textarea skill notes.
-    The older911 helper assumes textarea and its fixed skill-label map lacks
-    these three typed skills; do not alter that unrelated shared fixture."""
+async def open_ratio_skill(p, app_url, lang, sid, sockets, text, reference=None, *, plaza=False):
+    """Open the actual skill entry and fill either its dialog or its composer."""
     browser = await p.chromium.launch()
     try:
         ctx = await browser.new_context(viewport={'width':1280,'height':900}, locale='zh-CN' if lang=='zh' else 'en-US')
@@ -41,15 +39,25 @@ async def open_ratio_skill(p, app_url, lang, sid, sockets, text, reference=None)
         await tile.scroll_into_view_if_needed(); await tile.hover()
         await tile.get_by_test_id('skills-card-try').click()
         dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
-        await dlg.wait_for(timeout=15000)
-        if reference:
-            await dlg.locator('input[type=file]').first.set_input_files(str(reference))
-        await dlg.locator('textarea, input[data-type="text"]').first.fill(text)
-        await dlg.get_by_test_id('skill-run-go').click()
-        await pg.locator('.ca-composer__input').wait_for(timeout=20000)
+        if not plaza:
+            await dlg.wait_for(timeout=15000)
+            if reference:
+                await dlg.locator('input[type=file]').first.set_input_files(str(reference))
+            await dlg.locator('textarea, input[data-type="text"]').first.fill(text)
+            await dlg.get_by_test_id('skill-run-go').click()
+        box = pg.locator('.ca-composer__input')
+        await box.wait_for(timeout=20000)
         await pg.get_by_test_id('composer-skill-chip').wait_for(timeout=15000)
         await pg.locator('.ca-composer__mode[data-agent="local-llm"]').wait_for(timeout=20000)
         await _bind_open_project(pg)
+        if plaza:
+            assert await dlg.count() == 0
+            if reference:
+                await pg.locator('.ca-composer__foot input[type=file]').set_input_files(str(reference))
+                await pg.locator('.ca-composer__chips').get_by_test_id('user-ref-chip').wait_for(timeout=12000)
+            await box.click()
+            await box.press('Control+a')
+            await pg.keyboard.insert_text(text)
         return browser,pg
     except BaseException:
         await browser.close()
@@ -76,22 +84,27 @@ def assert_submitted_ratio(submit, ratio):
         assert abs(Fraction(w, h) / Fraction(a, b) - 1) < 0.01, body
 
 
-def script(state, sid, model=None, refusal=False):
+def script(state, sid, model=None, refusal=False, *, proposed_ratio=None):
     def respond(messages, n):
         refs = _attached(messages)
         if refs:
             state['attached'] = refs
         if n == 0:
             return _calls(('skill', {'action': 'read', 'name': sid}))
-        if n == 1:
-            # Deliberately omit ratio and dimensions. Only the USER'S actual
-            # turn, not the scripted model's guesses, can supply the override.
-            return _calls(('generate_image', {'skill': sid, 'prompt': 'A local ratio test design',
-                'refs': [] if model else _refs(state.get('attached') or []), **({'model': model} if model else {})}))
+        generate_step = 2 if proposed_ratio else 1
+        if n <= generate_step:
+            args = {'skill': sid, 'prompt': 'A local ratio test design',
+                    'refs': [] if model else _refs(state.get('attached') or []), **({'model': model} if model else {})}
+            if proposed_ratio:
+                args.update(ratio=proposed_ratio, ref_modes=['content'] * len(args['refs']))
+                if n == 1:
+                    return _calls(('quote_plan', {'steps': [
+                        {'text': 'Generate the requested mark', 'tool': 'generate_image', 'arguments': args}]}))
+            return _calls(('generate_image', args))
         if refusal:
             # Show the actual refusal/tool error, not an invented success reply.
             return _reply(str(messages[-1].get('content', '')))
-        if n == 2:
+        if n == generate_step + 1:
             ids = (_last_tool_json(messages, 'ids') or {}).get('ids') or []
             return _calls(('wait_generation', {'ids': ids}))
         return _reply('Mock ratio test complete / 本地比例验证完成（非真实付费输出）')
@@ -106,29 +119,42 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
     from ComfyArt.bot import skill_output as so
     import test_e2e_comment_edit as ce
     _add_flare_models(monkeypatch)
-    w, h = so.TYPED_USER_RATIOS_994[ratio]
+    plaza = so.is_generic_agent_plan(sid)
+    row = so.OUTPUTS[sid]
+    pixels = row['ratio_pixels'] if plaza else so.TYPED_USER_RATIOS_994
+    w, h = pixels[ratio]
     # Fake output follows the ACTUAL submitted default under rollback too;
     # never illustrate a successful requested ratio while the POST differs.
-    output = so.OUTPUTS[sid] if rollback else {'width':w,'height':h}
+    output = row if rollback else {'width':w,'height':h}
     monkeypatch.setattr(ce, 'RESULT', _png(output['width'], output['height']))
     if rollback:
-        real = so.user_ratio
-        monkeypatch.setattr(so, 'user_ratio', lambda skill, value: None if skill in so.TYPE_OUTPUTS_982 else real(skill, value))
+        if plaza:
+            monkeypatch.delitem(so.USER_RATIOS, sid)
+        else:
+            real = so.user_ratio
+            monkeypatch.setattr(so, 'user_ratio', lambda skill, value: None if skill in so.TYPE_OUTPUTS_982 else real(skill, value))
     _, state = local_agent
-    state['respond'] = script(state, sid)
+    state['respond'] = script(state, sid, proposed_ratio=row['ratio'] if plaza else None)
     out = Path(os.environ['CA994_SHOTS']) if os.environ.get('CA994_SHOTS') else None
     name = f'{sid}-{ratio.replace(":", "x")}-{lang}-' + ('rollback' if rollback else 'fixed')
     async with async_playwright() as p:
-        browser, pg = await open_ratio_skill(p, app_url, lang, sid, ws_forward, text, SUBJECT)
+        browser, pg = await open_ratio_skill(p, app_url, lang, sid, ws_forward, text, SUBJECT, plaza=plaza)
         try:
             await pg.set_viewport_size({'width': 1280, 'height': 900})
             await _send_default(pg)
+            if plaza:
+                quote = pg.get_by_test_id('chat-inline-planquote')
+                await quote.wait_for(timeout=20000)
+                assert not mock_ws['submits']
+                await quote.get_by_test_id('chat-inline-confirm-ok').click()
             await _wait(lambda: len(mock_ws['submits']) >= 1, timeout=60)
             await _wait(lambda: state.get('wait'), timeout=60)
             gens = _gen_args(state)
             assert len(gens) == 1 and len(mock_ws['submits']) == 1
             refs = _refs(state.get('attached') or [])
             assert refs and gens[0]['refs'] == refs and gens[0]['count'] == 1
+            if plaza:
+                assert gens[0]['ref_modes'] == ['content']
             payload = mock_ws['submits'][0][1]
             submitted_refs = payload.get('images') or ([payload['image']] if payload.get('image') else [])
             assert len(submitted_refs) == len(refs) == 1, payload
@@ -136,11 +162,12 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
             # No pinned model table/routing mutation. Ref edits use the existing
             # production Auto edit selection; record exactly which model ran.
             assert mock_ws['submits'][0][0] in ce.FIXTURE
-            control = so.OUTPUTS[sid]['ratio'] == ratio
+            control = row['ratio'] == ratio
             if rollback and not control:
                 with pytest.raises(AssertionError):
                     assert_submitted_ratio(mock_ws['submits'][0], ratio)
-                assert gens[0]['ratio'] == so.OUTPUTS[sid]['ratio']
+                assert gens[0]['ratio'] == row['ratio']
+                assert_submitted_ratio(mock_ws['submits'][0], row['ratio'])
             else:
                 assert_submitted_ratio(mock_ws['submits'][0], ratio)
                 assert (gens[0]['width'], gens[0]['height'], gens[0]['ratio']) == (w,h,ratio)
