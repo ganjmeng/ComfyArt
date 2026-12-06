@@ -1,0 +1,307 @@
+bringing up nodes...
+6416 tests collected
+bringing up nodes...
+
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+........................................................................ [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 25%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+........................................................................ [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+.............................................F.......................... [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+.....................................................FF................. [ 52%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 56%]
+................................s....................................... [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+..............................ss........................................ [ 61%]
+........................................................................ [ 62%]
+........................................................................ [ 63%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+.....................................................F.................. [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+............................................................ss.......... [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 92%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+...........................sssssssssssssss.............................. [ 99%]
+........                                                                 [100%]
+=================================== FAILURES ===================================
+_____________ TestLoopGuard.test_identical_call_three_times_stops ______________
+[gw2] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+self = <test_bot_local_llm.TestLoopGuard object at 0x7fd26e4ca990>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd2694a3dd0>
+
+    async def test_identical_call_three_times_stops(self, monkeypatch):
+        gen = ("generate_image", {"prompt": "cat"})
+        result, events, llm, mcp = await self._run(
+            monkeypatch, [("skill", {"action": "list"}), gen, gen, gen, gen])
+        assert len(llm) == 4  # no further LLM spend after the stop
+>       assert [c[0] for c in mcp] == ["skill", "generate_image",
+                                       "generate_image"]
+E       AssertionError: assert ['skill', 'generate_image'] == ['skill', 'ge...nerate_image']
+E         
+E         Right contains one more item: 'generate_image'
+E         Use -v to get more diff
+
+tests/test_bot_local_llm.py:302: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.bot.local_llm:local_llm.py:2960 [ComfyArt/local-llm] loop guard: generate_image repeat=3 cached_skill_reads=0, stopping
+________ test_agent_planned_stages_each_confirm_and_all_run[agent_loop] ________
+[gw3] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f93307d6d50>
+budget = True
+
+    @pytest.mark.parametrize("budget", [True, False], ids=["agent_loop", "local_llm"])
+    async def test_agent_planned_stages_each_confirm_and_all_run(monkeypatch, budget):
+        """1 + 3 + 4 images in three steps: one card per step, every image submitted.
+        The confirmed card raises the run's image budget; no skill-specific budget hook."""
+        batches = [[_call("16:9")], [_call("1:1") for _ in range(3)],
+                   [_call("3:4"), _call("3:4"), _call("3:4"), _call("16:9")]]
+        rig, seen = _rig(monkeypatch, batches, budget=budget)
+        _res, _events = await rig.send("做一个品牌", goal="")
+>       assert len(rig.paid_mcp()) == 8
+E       AssertionError: assert 4 == 8
+E        +  where 4 = len([('generate_image', {'prompt': 'image 0 16:9', 'skill': 'brand-identity-director', 'ratio': '16:9', 'width': 2048, ...... ('generate_image', {'prompt': 'image 3 1:1', 'skill': 'brand-identity-director', 'ratio': '1:1', 'width': 2048, ...})])
+E        +    where [('generate_image', {'prompt': 'image 0 16:9', 'skill': 'brand-identity-director', 'ratio': '16:9', 'width': 2048, ...... ('generate_image', {'prompt': 'image 3 1:1', 'skill': 'brand-identity-director', 'ratio': '1:1', 'width': 2048, ...})] = paid_mcp()
+E        +      where paid_mcp = <test_agent_budget_391.Rig object at 0x7f93307d7200>.paid_mcp
+
+tests/test_brand_identity_1019.py:378: AssertionError
+________ test_agent_planned_stages_each_confirm_and_all_run[local_llm] _________
+[gw3] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f93307d7cb0>
+budget = False
+
+    @pytest.mark.parametrize("budget", [True, False], ids=["agent_loop", "local_llm"])
+    async def test_agent_planned_stages_each_confirm_and_all_run(monkeypatch, budget):
+        """1 + 3 + 4 images in three steps: one card per step, every image submitted.
+        The confirmed card raises the run's image budget; no skill-specific budget hook."""
+        batches = [[_call("16:9")], [_call("1:1") for _ in range(3)],
+                   [_call("3:4"), _call("3:4"), _call("3:4"), _call("16:9")]]
+        rig, seen = _rig(monkeypatch, batches, budget=budget)
+        _res, _events = await rig.send("做一个品牌", goal="")
+>       assert len(rig.paid_mcp()) == 8
+E       AssertionError: assert 4 == 8
+E        +  where 4 = len([('generate_image', {'prompt': 'image 8 16:9', 'skill': 'brand-identity-director', 'ratio': '16:9', 'width': 2048, ......('generate_image', {'prompt': 'image 11 1:1', 'skill': 'brand-identity-director', 'ratio': '1:1', 'width': 2048, ...})])
+E        +    where [('generate_image', {'prompt': 'image 8 16:9', 'skill': 'brand-identity-director', 'ratio': '16:9', 'width': 2048, ......('generate_image', {'prompt': 'image 11 1:1', 'skill': 'brand-identity-director', 'ratio': '1:1', 'width': 2048, ...})] = paid_mcp()
+E        +      where paid_mcp = <test_agent_budget_391.Rig object at 0x7f93307d7350>.paid_mcp
+
+tests/test_brand_identity_1019.py:378: AssertionError
+__________________ test_locales_only_add_memory_retrieved_430 __________________
+[gw0] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+    def test_locales_only_add_memory_retrieved_430():
+        """#430 A + #436 Arti memory entry copy; chat memory strings stay."""
+        # keys #436 intentionally changes / adds on Arti page
+        allow = {
+            "arti.levelStatus", "arti.levelHint",
+            "arti.tellYourself", "arti.tellYourselfDesc",
+            "arti.learnPast", "arti.learnPastDesc", "arti.learnPastSoon",
+            "arti.memory.tabEmpty", "arti.memory.goComplete",
+            # #436 onboard welcome / Q1 copy
+            "memoryDialog.welcomeHi", "memoryDialog.welcomeBody", "memoryDialog.ready",
+            "memoryDialog.skip", "memoryDialog.confirm", "memoryDialog.other",
+            "memoryDialog.nickArtist", "memoryDialog.nickBoss", "memoryDialog.nickCaptain",
+            "memoryDialog.partTitle.about", "memoryDialog.partTitle.work",
+            "memoryDialog.partTitle.taste", "memoryDialog.partTitle.assets",
+            "memoryDialog.stepOf", "memoryDialog.freeHint",
+            # #806: motion title/desc (动态海报); desc.motion is the pre-id key if present
+            "skills.motionPoster", "skills.desc.motion",
+            # #751: Final-16 zh display names (INDEX / product-confirmed)
+            "skills.logoMaterialExplorer", "skills.packagingDesign",
+            # #570: to3d / upscale tool panel copy
+            "toolPanel.reset", "toolPanel.useNow", "toolPanel.model", "toolPanel.mode", "toolPanel.faithful", "toolPanel.enhance", "toolPanel.resolution",
+            # #423: 「已保存 N 条」 under the memory row
+            "chatMessage.memorySavedCount",
+            # portrait-studio redo-one PR (stacked on #926): step labels for the three portrait-studio tools
+            "bot.portraitStudioPlan", "bot.portraitStudioDone", "bot.portraitStudioRedo",
+            # #494: 技能页标签中文化、作者行「个人」，移除旧作者与浏览量文案
+            "home.skillsFavourites", "home.skillsExplore", "home.skillsPersonal",
+            "home.skillsAuthorPersonal", "home.skillsCommunity", "home.skillsViews",
+            "home.skills", "home.skillsCreate",
+            # #673: 隐藏技能的直显提示（旧链接/重新生成/试用）
+            "skills.hiddenUnavailable",
+            # #509: 配乐时长提示、空风格拦截、自定义配乐工作流文案（非记忆文案）
+            "audio.needMusicPrompt", "audio.needLyrics", "audio.durationByLyrics",
+            "customWorkflows.action.music", "customWorkflows.musicGone", "customWorkflows.group.audio",
+            "customWorkflows.action.speech", "customWorkflows.action.clone", "customWorkflows.action.sfx",
+            "customWorkflows.speechGone",
+            # #509 PR3: video extend/upscale/cutout + model3d custom workflows
+            "customWorkflows.action.extend", "customWorkflows.action.videoUpscale",
+            "customWorkflows.action.videoCutout", "customWorkflows.action.model3d",
+            "customWorkflows.group.model", "customWorkflows.model3dGone", "customWorkflows.needsVideo",
+            # #763: composer placeholder aligned to the original ("@" for context, "/" for skills)
+            "composer.describeYourDesignNeedsFor", "chatMessage.other", "chatMessage.skipThisQuestion",
+            "composer.atSearchPlaceholder", "composer.atGroupModel",
+            # #542: Skill Creator landing heading (not memory copy)
+            "agentPanel.creatorStartTitle",
+            # #539 PR-B: Assets page empty state + embedded detail upload copy (not memory copy)
+            "assets.emptyTitle", "assets.emptyHint", "assets.dropHint", "assets.importUrl", "assets.dropFormats",
+            "assets.newItem",
+            # #539 PR-C: 20MB upload + URL import errors (not memory copy)
+            "assets.tooLarge", "assets.urlInvalid", "assets.badFormat", "assets.urlFormat",
+            # #568: top-bar Saved/Saving label removed (not memory copy)
+            "projectHeader.saved", "projectHeader.savedAt", "projectHeader.saving",
+            # #672: builtin custom-workflow card removed (not memory copy)
+            "skills.customWorkflow", "skills.cat.custom-workflow", "skills.desc.custom-workflow",
+            # #712: billed-with-no-image failure copy (not memory copy)
+            "wsErr.noOutput", "wsErr.noOutputNoAmount", "wsErr.noTaskId", "wsErr.noTaskIdNoAmount", "wsErr.unregisteredModel",
+            "wsErr.userRatioUnsupported",  # #994 own validation copy, not memory copy
+            "wsErr.timeout", "wsErr.timeoutNoAmount", "wsErr.taskRef",  # #712: 后台 -> 控制台, {0} carries the $
+            # #825/#871: auto-pick pill reason prefix and skill-pin reason (not memory copy)
+            "chatMessage.autoPickedPrefix", "chatMessage.skillPinnedModel",
+            # #877 / #877 v2: conversation-model settings copy
+            "botSettings.llmSourceOfficial", "botSettings.llmSourceCustom",
+            "botSettings.llmSourceAdmin", "botSettings.useOfficialDefault", "botSettings.customLlmFailed",
+            "botSettings.customLlmFailHost", "botSettings.customLlmFailAuth",
+            "botSettings.customLlmFailTimeout", "botSettings.customLlmFailHttp",
+            "botSettings.llmManagedByAdmin", "botSettings.llmModeCustom",
+            "botSettings.llmModeOfficial", "botSettings.llmModeOfficialSub", "botSettings.llmModeCustomSub",
+            "botSettings.customLlmNotSetup", "botSettings.customLlmNotSetupModel", "botSettings.llmOfficialNotice",
+            "botSettings.llmCustomKept", "botSettings.llmKeyProvidedByAdmin",
+            "botSettings.builtinAgentHint", "botSettings.llmOfficialNotReady",
+            "botSettings.llmProvider", "botSettings.useCustomUrl",
+            "botSettings.fetchModels", "botSettings.refetchModels",
+            "botSettings.chooseModel", "botSettings.searchModels", "botSettings.modelCountHint",
+            "botSettings.chooseModelFirst", "botSettings.fetchModelsFailed",
+            "botSettings.enterUrlFirst", "botSettings.testOkWithModel", "botSettings.modelComboboxHint",
+            "botSettings.localLlmUrl", "botSettings.localLlmModel",
+            "botSettings.localLlmUrlHint", "botSettings.localLlmModelHint", "botSettings.localLlmKeyHint",
+            "botSettings.provider.wavespeed", "botSettings.provider.deepseek",
+            "botSettings.provider.siliconflow", "botSettings.provider.openrouter",
+            "botSettings.provider.openai", "botSettings.provider.ollama", "botSettings.provider.custom",
+            # #911 P1: Sunburst size-tolerance info toast (not memory copy)
+            "jobs.sizeNotice", "jobs.sizeNoticeUnread",
+            "llm.imageTooLarge", "llm.imageUnreadable",
+            "llm.overBudget", "llm.messageBlocked",
+            "bot.composeBannerText",  # #925
+            "runStop.stillGenerating",  # #943
+            "models.minimaxH3Image",  # #936 picker copy, not memory copy
+            # #1003: quote-card face for the pending line-art preview. The visible
+            # line is the size template with the call's width, height and ratio.
+            "quote.lineartPreview", "quote.lineartPreviewSize",
+            # #1019: no-template brand dialog names the default workflow. The pin below
+            # stays the previous normalized hash; this key is an additive locale line.
+            "skillRun.defaultWorkflow",
+            # confirmed multi-angle progress card (not memory copy)
+            "bot.angleSummary", "bot.angleGenerating", "bot.angleInterrupted",
+            "bot.anglePreview", "bot.angleFinal",
+            "bot.angleSlotDelivered", "bot.angleSlotGenerating", "bot.angleSlotPending",
+            "bot.angleSlotFailed", "bot.angleSlotWaiting",
+            "bot.angleRetry", "bot.angleRetryFinal", "bot.angleRetryPreview",
+        }
+        for p, v in (("src/locales/zh.json", "记忆已读取"), ("src/locales/en.json", "Memory retrieved")):
+            cur = json.loads(_src(p))
+            assert cur.pop("chatMessage.memoryRetrieved") == v
+            cur.pop("chatMessage.memoryUpdated")  # #441: › moved to an svg
+            cur.pop("chatMessage.memoryUpdating", None)
+            for k in allow:
+                cur.pop(k, None)
+            # #463 skill import copy is its own namespace, not memory copy
+            for k in [k for k in cur if k.startswith("skillsImport.")]:
+                cur.pop(k)
+            # #751 Final-16 hard cut: only Final skillKeys (+ their old assetDir aliases) leave the cat/desc check
+            final_slugs = set(FINAL_IDS) | {asset_dir(sid) for sid in FINAL_IDS}
+            for k in [k for k in cur if k.startswith(("skills.cat.", "skills.desc."))]:
+                slug = k.split(".", 2)[-1]
+                if slug in final_slugs:
+                    cur.pop(k)
+            digest = hashlib.sha256(_canonical_json(cur)).hexdigest()
+>           assert digest == LOCALE_NORMALIZED_SHA256[p], (p, digest)
+E           AssertionError: ('src/locales/zh.json', 'a88795b4e22deda6b89bc6b554bd1a94d93575e94dedbd20dfec613a67d6ea32')
+E           assert 'a88795b4e22d...c613a67d6ea32' == '4ea1305062a8...77727d27e6344'
+E             
+E             - 4ea1305062a8db5807c75bb065582ad5c22f9bd3ae00f736dcc77727d27e6344
+E             + a88795b4e22deda6b89bc6b554bd1a94d93575e94dedbd20dfec613a67d6ea32
+
+tests/test_memory_once_423.py:260: AssertionError
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_multi_angle_cell_crop_1003.py:52: real 5cf1 preview archive not on this box
+SKIPPED [1] tests/test_bot_providers.py:184: claude CLI not found (resolve_claude_command() is None); _build_argv needs the binary — install Claude Code or skip on this host
+SKIPPED [1] tests/test_bot_providers.py:201: claude CLI not found (resolve_claude_command() is None); _build_argv needs the binary — install Claude Code or skip on this host
+SKIPPED [2] tests/test_hold_751.py:114: needs the masked raw inputs
+SKIPPED [1] tests/test_design_573_78_shots.py:28: set DESIGN_573_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_576_78_shots.py:28: set DESIGN_576_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_581_78_shots.py:28: set DESIGN_581_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_583_78_shots.py:28: set DESIGN_583_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_590_78_shots.py:31: set DESIGN_590_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_595_78_shots.py:31: set DESIGN_595_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_601_78_shots.py:28: set DESIGN_601_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_607_78_shots.py:31: set DESIGN_607_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_608_78_shots.py:31: set DESIGN_608_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_622_78_shots.py:28: set DESIGN_622_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_623_78_shots.py:28: set DESIGN_623_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_635_78_shots.py:28: set DESIGN_635_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_636_78_shots.py:28: set DESIGN_636_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_637_78_shots.py:21: set DESIGN_637_78_SHOOT=1
+SKIPPED [1] tests/test_design_638_78_shots.py:31: set DESIGN_638_78_SHOOT=1 to re-shoot
+4 failed, 6392 passed, 20 skipped in 361.34s (0:06:01)

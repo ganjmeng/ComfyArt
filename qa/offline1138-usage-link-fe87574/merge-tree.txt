@@ -1,0 +1,14 @@
+6c4e17fb83dcde594c3ed1caed2e36bafd934e11
+100644 734a5dd75867a7bbd37d3fcf9951cad1b186bbd2 1	api/mcp_tools/_context.py
+100644 810a2f7191da6332660e0feb469419ec5229f169 2	api/mcp_tools/_context.py
+100644 ac8a1825bca14711ccb24594300ed952dbbaa79c 3	api/mcp_tools/_context.py
+100644 589754d9ca1bfc5fcb8c9b7f21019688499a7cff 1	bot/mcp_image_run.py
+100644 1c7b9e525f2fffbf60a3ebd162464affaed042a3 2	bot/mcp_image_run.py
+100644 143ecf26acd882815649caf7753b39ff6876fdc8 3	bot/mcp_image_run.py
+
+Auto-merging api/mcp_commands.py
+Auto-merging api/mcp_tools/_context.py
+CONFLICT (content): Merge conflict in api/mcp_tools/_context.py
+Auto-merging api/wavespeed.py
+Auto-merging bot/mcp_image_run.py
+CONFLICT (content): Merge conflict in bot/mcp_image_run.py

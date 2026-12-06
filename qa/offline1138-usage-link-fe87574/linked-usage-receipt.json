@@ -1,0 +1,62 @@
+{
+  "lane": "linked-still",
+  "exact_paid_key": "quote:linked-usage-start:1",
+  "admission_id": 1,
+  "usage_admission": [
+    "run-acp-aeed23fa5cf94cdc",
+    1
+  ],
+  "holder": "shape:linked-usage-still",
+  "task": "ws:task1",
+  "mock_provider_submits": 1,
+  "raw": [
+    {
+      "run_id": "run-acp-aeed23fa5cf94cdc",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.04,
+      "tokens": 0,
+      "reason": "generate_image at step 1",
+      "artifact_ids": [
+        "shape:linked-usage-still"
+      ],
+      "created_at": 1796528251.4195843,
+      "status": "done",
+      "call_id": "quote:linked-usage-start:1",
+      "id": 1
+    },
+    {
+      "run_id": "ws:task1",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "text_to_image",
+      "amount_usd": 0.03,
+      "tokens": 0,
+      "reason": "alibaba/qwen-image-3.0/text-to-image",
+      "artifact_ids": [],
+      "created_at": 1796528251.4347448,
+      "status": "done",
+      "call_id": "ws:task1",
+      "id": 2,
+      "linked_admission_id": 1
+    }
+  ],
+  "visible": {
+    "items": [
+      {
+        "id": 2,
+        "detail": "alibaba/qwen-image-3.0/text-to-image",
+        "tool": "text_to_image",
+        "amount_usd": 0.03,
+        "created_at": 1796528251.4347448
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "page_size": 10
+  },
+  "live_spend_usd": 0
+}

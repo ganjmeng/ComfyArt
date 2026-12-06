@@ -1,0 +1,19 @@
+{
+  "candidate": "29d20e8377d1f363e532e235846868c92f5b5d14",
+  "tree": "de18332bbe471b20135ee2ab35d4179f0ba5c4e0",
+  "dist": "a79837f97bd94487a14e86078a8b657502aa991e",
+  "first_parent": "d98f10c0e048f7ee17833ebfdccff72ab182a441",
+  "other_parents": {
+    "1160": "88f3a1498be0cb06f8b7fa36528e3f1b99d2be60",
+    "1162": "734998cf43a1248d874c7afe1b3210683da48e81",
+    "1164": "e37b7e099410574ef5e6f8fbb4ed8ac72343d8ed"
+  },
+  "overlap": "tests/test_e2e_regression_644.py",
+  "verified_functions": {
+    "test_live_home_and_skills_regression_20": "d98f10c0e048f7ee17833ebfdccff72ab182a441",
+    "test_thumbnail_upgrade_skill_regression": "e37b7e099410574ef5e6f8fbb4ed8ac72343d8ed"
+  },
+  "production_delta_from_d98": [
+    "bot/local_llm.py"
+  ]
+}

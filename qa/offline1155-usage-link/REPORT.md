@@ -17,3 +17,5 @@
 显式关联由服务端已持久化的准入事件和已接受的供应商任务建成。日志、模型、同价和时间不用于匹配。关联只影响 Usage 列表，保留账本用于预算、恢复和审计。无可信关联的历史、普通 Studio、不同任务与所有者保持各自记录，关联写入失败时供应商行仍可见。精确零价不回退到非零准入估价。只发生本地预算释放时，已接受供应商任务的估价仍可见。56 项邻接定向测试通过，独立复验覆盖晚回执与本地预算释放。 [原版定向红灯](usage-final-82b-red.log) · [修订定向](usage-final-green.log)
 
 同一提交另通过 134 项真实 ACP 子进程、恢复与预算回归，覆盖 Hermes 与 DeepSeek Harness。前端产物和正式 PR 的 Draft 状态已复核，标准 Actions 成功。 [恢复和预算](usage-acp-recovery.log) · [标准 Actions](https://github.com/ganjmeng/ComfyArt/actions/runs/47603299011)
+
+独立扩大回归 316 项通过，覆盖 MCP、ACP 子进程、Agent 预算、模型和价格授权、WaveSpeed 以及 Usage。 [原始邻接套件结果](d019-adjacent.log) · [JUnit](d019-adjacent.xml)

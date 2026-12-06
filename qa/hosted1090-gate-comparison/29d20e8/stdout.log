@@ -1,0 +1,17 @@
+hosted1090baseline TSC_OK
+hosted1090baseline UNIT: collected=6591 collect_exit=0
+hosted1090baseline UNIT node-unit: 462 tests (node v24.22.3)
+hosted1090baseline UNIT: duration=451s
+hosted1090baseline UNIT: 6412 passed, 20 skipped in 358.76s (0:05:58)
+hosted1090baseline UNIT: 109 passed, 6 skipped in 62.21s (0:01:02)
+hosted1090baseline UNIT: 44 passed, 1 deselected in 24.17s
+hosted1090baseline UNIT: exit=0
+hosted1090baseline BUILD_OK(local, not committed)
+hosted1090baseline E2E: collected=215 collect_exit=0
+hosted1090baseline E2E: duration=361s
+hosted1090baseline E2E: 214 passed in 354.51s (0:05:54)
+hosted1090baseline E2E: 1 passed, 44 deselected in 4.31s
+hosted1090baseline E2E: exit=0
+ M docs/qa/707-local-canvas/before-after-placed.png
+ M docs/qa/707-local-canvas/game-art-placed.png
+hosted1090baseline GATE_EXIT=0

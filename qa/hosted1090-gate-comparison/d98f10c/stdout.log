@@ -1,0 +1,32 @@
+hosted1090d98 TSC_OK
+hosted1090d98 UNIT: collected=6575 collect_exit=0
+hosted1090d98 UNIT node-unit: 462 tests (node v24.22.3)
+hosted1090d98 UNIT: duration=464s
+hosted1090d98 UNIT: 4 failed, 6392 passed, 20 skipped in 361.34s (0:06:01)
+hosted1090d98 UNIT: 109 passed, 6 skipped in 72.34s (0:01:12)
+hosted1090d98 UNIT:         assert page.locator("[data-testid=svg-preview-failed]").count() == 0
+hosted1090d98 UNIT:         page.goto(f"{fixture_page}/?state=failed")
+hosted1090d98 UNIT:         placeholder = page.locator("[data-testid=svg-preview-failed]")
+hosted1090d98 UNIT:         failed_face = art / "02-fail-face.png"
+hosted1090d98 UNIT:         placeholder.screenshot(path=str(failed_face))
+hosted1090d98 UNIT:         blank = Image.open(failed_face).convert("RGB")
+hosted1090d98 UNIT:         _shot(page, art, "02-preview-failed-download.png")
+hosted1090d98 UNIT:         assert page.locator("[data-testid=svg-preview-failed]").count() == 0
+hosted1090d98 UNIT: 1 failed, 43 passed, 1 deselected in 24.48s
+hosted1090d98 UNIT: exit=1
+hosted1090d98 GATE_FAIL: UNIT pytest exit 1
+hosted1090d98 BUILD_OK(local, not committed)
+hosted1090d98 E2E: collected=214 collect_exit=0
+hosted1090d98 E2E: duration=386s
+hosted1090d98 E2E: 12 failed, 201 passed in 378.56s (0:06:18)
+hosted1090d98 E2E: 1 passed, 44 deselected in 4.32s
+hosted1090d98 E2E: exit=1
+hosted1090d98 GATE_FAIL: E2E pytest exit 1
+482:        except Exception as error:
+483:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+GATE_FAIL: error lines found in /tmp/gate_hosted1090d98_usS0/E2E.log
+hosted1090d98 GATE_FAIL: E2E has error lines
+ M .tmp-svg826-public/vite.log
+ M docs/qa/707-local-canvas/before-after-placed.png
+hosted1090d98 FAILURE_LOGS: /tmp/gate_hosted1090d98_usS0.failure.tar.gz (tracebacks in /tmp/gate_hosted1090d98_usS0)
+hosted1090d98 GATE_EXIT=1
