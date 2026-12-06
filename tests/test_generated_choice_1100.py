@@ -12,7 +12,7 @@ from ComfyArt.api import bot_asks, chat_store
 from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState
 from ComfyArt.api.run_store_sqlite import SqliteRunStore
 from ComfyArt.bot import generated_choice
-from ComfyArt.bot.local_llm import LocalLlmProvider
+from ComfyArt.bot.local_llm import LocalLlmProvider, _choice_source_refusal
 from ComfyArt.bot.providers import TurnHandle, TurnRequest
 from ComfyArt.bot.run_budget import resolve_policy
 
@@ -98,6 +98,11 @@ async def test_prepared_choice_commits_exact_live_answer_before_resolving_it(bot
     assert await waiter == {"status": "answered", "selected": ["B"],
                            "source": {key: _placement("B")[key] for key in ("shape_id", "asset_id", "src")}}
     assert [choice["selected"] for choice in observed] == ["B"]
+    board = _placement("B")["shape_id"]
+    alternate = _placement("A")["shape_id"]
+    assert not _choice_source_refusal(run, {"refs": [board, "shape:user-logo"], "ref_modes": ["content", "style"]}, "en")
+    assert _choice_source_refusal(run, {"refs": [board, alternate], "ref_modes": ["content", "style"]}, "en")
+    assert _choice_source_refusal(run, {"refs": [board], "ref_modes": ["style"]}, "en")
     replay = await bot_client.post(route, json={"selected": ["A"]})
     assert replay.status == 409
     assert generated_choice.selected_source(run) == _placement("B")
