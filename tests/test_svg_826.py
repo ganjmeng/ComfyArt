@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, PngImagePlugin
 
 from ComfyArt.api import gif_image, svg_image, wavespeed
 from ComfyArt.api.mcp_tools import canvas
@@ -45,6 +45,20 @@ def _png(verdict):
     assert b"<svg" not in verdict.preview_png and b"<script" not in verdict.preview_png
     assert verdict.inline_svg is False and verdict.preview_type == "image/png"
     return Image.open(io.BytesIO(verdict.preview_png))
+
+
+def test_png_with_svg_metadata_keeps_its_raster_format():
+    metadata = PngImagePlugin.PngInfo()
+    metadata.add_text("thumbnail", '<svg xmlns="http://www.w3.org/2000/svg"/>')
+    encoded = io.BytesIO()
+    Image.new("RGB", (2, 2), "white").save(encoded, format="PNG", pnginfo=metadata)
+    png = encoded.getvalue()
+    assert b"<svg" in png[:800]
+    assert not svg_image.looks_like_svg(png, "image/png")
+    assert wavespeed.output_ext("https://example.test/result", png, "image/png") == ".png"
+    assert svg_image.looks_like_svg(png, "image/svg+xml")
+    assert svg_image.looks_like_svg(png, url="https://example.test/result.svg?download=1")
+    assert svg_image.looks_like_svg(_load("normal.svg"))
 
 
 def test_limits_are_the_production_caps():
