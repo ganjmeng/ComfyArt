@@ -163,6 +163,33 @@ def test_card1_partial_ask_is_completed_to_three_questions_on_page1(monkeypatch)
     assert spec["page_count"] == len(spec["questions"]) == 3
 
 
+@pytest.mark.parametrize(
+    ("lang", "prompt", "options"),
+    [
+        ("zh", "频道名下方还要带上更新时间吗？", ["加上更新时间", "仅频道名称"]),
+        ("en", "Include the update schedule below the channel name?", ["Include the schedule", "Channel name only"]),
+    ],
+)
+def test_banner_partial_intake_keeps_only_missing_role_and_live_copy(monkeypatch, lang, prompt, options):
+    spec = _spec(monkeypatch, lang, {
+        "questions": [{
+            "id": "yt_banner_text", "prompt": prompt,
+            "options": [{"id": k, "label": label, "recommended": True}
+                        for k, label in zip(("A", "B"), options)],
+            "defaults": ["A"],
+        }],
+        "page_count": 1,
+    })
+    assert spec["page_count"] == 1
+    assert [q["id"] for q in spec["questions"]] == ["yt_banner_text"]
+    question = spec["questions"][0]
+    assert question["prompt"] == prompt
+    assert question["allow_other"] and question["page"] == 1
+    assert [o["label"] for o in question["options"]] == options
+    assert all(not o.get("recommended") for o in question["options"])
+    assert not question.get("defaults")
+
+
 def test_card2_missing_text_mode_is_completed_like_card1(monkeypatch) -> None:
     """#934: a card-2 ask that only sent yt_direction is completed to both questions."""
     raw = {

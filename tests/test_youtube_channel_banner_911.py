@@ -48,11 +48,6 @@ FORBIDDEN_INSTRUCTION = (
     "有需要放进去的品牌资产吗",
     "选哪个方向做 2560×1440 终稿",
     "终稿的文字怎么上",
-    "yt_banner_text",
-    "yt_delivery",
-    "yt_brand_assets",
-    "yt_direction",
-    "yt_text_mode",
 )
 
 
@@ -199,6 +194,8 @@ def test_instructions_are_zero_hardcode_two_stage_and_compose():
         assert needle not in instr, needle
     assert "ask_user" in instr and "allow_other: true" in instr
     assert "zero-preselection" in instr
+    for role in ("yt_delivery", "yt_banner_text", "yt_brand_assets", "yt_direction", "yt_text_mode"):
+        assert role in instr
     assert "quote_plan" in instr
     assert "compose_banner_text" in instr
     assert 'ref_modes: ["content"]' in instr

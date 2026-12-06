@@ -153,7 +153,7 @@ def test_skill_text_matches_card_skeleton_and_flow():
     for needle in ("recommended: true", '"recommended"', "defaults: [",
                    "page_count 3", "page_count 2", "page 2",
                    "GPT Image 2.6 Sunburst", "d7672d03", "2048×1152", "2048x1152",
-                   "这次横幅想怎么交付", "yt_banner_text"):
+                   "这次横幅想怎么交付"):
         assert needle not in instr, needle
     assert "1) Brief: channel name, niche and series identity" not in instr
     assert 'Append "（推荐）" to the label' not in instr
@@ -162,7 +162,8 @@ def test_skill_text_matches_card_skeleton_and_flow():
 def test_skill_locks_card1_banner_text_punctuation_rule():
     """#1105: instructions no longer hardcode card-1 punctuation or option labels."""
     instr = _instructions()
-    assert "Do not hardcode question stems, option labels, page numbers, or pixel sizes" in instr
+    assert "Write the copy in the user's language" in instr
+    assert "yt_banner_text" in instr
     assert "join two descriptive phrases with a middle dot · instead of 和/与/、" not in instr
     assert "「品牌叙事·视觉实验」" not in instr
     assert 'label:"Loomi Studio ＋ AI 绘画教程·创意工作流 ＋ 每周二/五更新"' not in instr
@@ -217,6 +218,10 @@ def relay(monkeypatch):
     async def no_approval(label):
         return None
 
+    async def catalog():
+        return FIXTURE
+
+    monkeypatch.setattr(wavespeed, "catalog", catalog)
     monkeypatch.setattr(canvas, "submit_command", submit)
     monkeypatch.setattr(canvas, "maybe_ask_run_approval", no_approval)
 

@@ -860,20 +860,31 @@ def normalize_youtube_banner_card(args: dict, lang: str | None = None) -> dict:
             continue
         kept = []
         # #949 / HOLD #998: always emit every question of this card in this
-        # one ask, even when the model only sent Q1. Card 1 is a scrolling
+        # one ask when the model declared the full card but only sent Q1.
+        # A new intake can declare a smaller count for details still needed.
+        # Card 1 is a scrolling
         # card: every question is page 1; page_count 3 is header chrome only
         # (1 of 3). Next submits; chevrons do not page.
         # #934: card 2 is also completed in this ask (yt_text_mode is no
         # longer left missing) but paginated one question per page (1 of 2,
         # Next advances, submit on the last) — still one ask, not two.
         is_card1 = card is YT_CARD_1_BY_LANG[lang]
+        chosen_ids = {q.get("id") for q in questions
+                      if isinstance(q, dict) and isinstance(q.get("id"), str)}
+        partial_intake = (is_card1 and 0 < len(chosen_ids) == len(questions) < pages
+                          and args.get("page_count") == len(chosen_ids)
+                          and chosen_ids <= {q["id"] for q in card})
+        if partial_intake:
+            pages = len(chosen_ids)
         for index, lk in enumerate(card, start=1):
             page = 1 if is_card1 else index
             raw = next((q for q in questions if _yt_match(q, lk)), None)
-            if raw is not None:
-                kept.append(_yt_question(raw, lk, lang, page=page))
-            else:
-                kept.append(_yt_question({}, lk, lang, page=page))
+            if raw is None and partial_intake:
+                continue
+            question = _yt_question(raw or {}, lk, lang, page=page)
+            if partial_intake and raw:
+                question["prompt"] = str(raw.get("prompt") or "").strip() or question["prompt"]
+            kept.append(question)
         if not kept:
             continue
         if card is YT_CARD_2_BY_LANG[lang]:

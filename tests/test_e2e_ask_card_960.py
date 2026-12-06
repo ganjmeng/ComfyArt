@@ -3,8 +3,7 @@ real MCP tools, a scripted in-process agent (no LLM).
 
 1. The agent calls ask_user with only allow_skip (the QA failure) -> the real MCP rejects it,
    no card is rendered and no answer is recorded.
-2. It reads the real skill through the page relay: page 1 carries all three card-1 questions
-   and a next_offset, so the card spec is not in a dropped tail.
+2. It reads the short skill and canonical question roles through the real page relay.
 3. It calls ask_user again with card 1 -> the real QuestionCard renders 1 of 3, answerable;
    the test answers B / C / A and the agent receives exactly those answers, then continues.
 4. Nothing paid: mock WaveSpeed only, no submit, no quote.
@@ -167,8 +166,7 @@ async def test_fullapp_card1_appears_answers_and_continues(app_url, mock_ws, age
         a.bad = bad
         read = await _call(a, emit, "skill", {"action": "read", "id": "youtube-channel-banner"}, 2)
         a.read = read
-        # #934 lengthened the skill text; follow the pager so later asserts can see every card-1 id.
-        chunks = [read.get("content") or ""]
+        chunks = [read.get("instructions") or read.get("content") or ""]
         offset = read.get("next_offset")
         n = 10
         while offset and n < 16:
@@ -200,7 +198,7 @@ async def test_fullapp_card1_appears_answers_and_continues(app_url, mock_ws, age
         text = getattr(agent, "skill_text", "") or (r.get("content") or "")
         for needle in ("ask_user", "quote_plan", "compose_banner_text"):
             assert needle in text, needle
-        for banned in ("GPT Image 2.6 Sunburst", "d7672d03", "page_count 3", "yt_banner_text"):
+        for banned in ("GPT Image 2.6 Sunburst", "d7672d03", "page_count 3"):
             assert banned not in text, banned
 
         # (3+4) the card from the fixed call is real, a scrolling 1 of 3,

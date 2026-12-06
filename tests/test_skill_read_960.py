@@ -47,19 +47,17 @@ def test_long_skill_page1_is_not_the_whole_text_and_says_how_to_continue() -> No
 
 
 @needs_node
-def test_youtube_card1_spec_is_whole_on_page1_not_in_the_dropped_tail() -> None:
-    """Paging is now exercised on a still-long skill (portrait-studio). Card 1 ids
-    must sit on page 1, not in a dropped tail. youtube-channel-banner itself is
-    short: instructions only, no paged content, and no hardcoded card ids."""
+def test_short_banner_skill_keeps_role_ids_in_its_instructions() -> None:
+    """The long-skill paging check still covers portrait-studio. The banner skill
+    fits in one read and tells the agent how to identify live questions."""
     r = report()
     assert r["page1HasCard1"] is True
     yt = r["ytShort"]
     assert yt["hasContent"] is False
     assert not yt.get("hasMore")
     assert isinstance(yt["instructions"], str) and "Direction board" in yt["instructions"]
-    assert "yt_delivery" not in yt["instructions"]
-    assert "yt_banner_text" not in yt["instructions"]
-    assert "yt_brand_assets" not in yt["instructions"]
+    for role in ("yt_delivery", "yt_banner_text", "yt_brand_assets", "yt_direction", "yt_text_mode"):
+        assert role in yt["instructions"]
 
 
 @needs_node
