@@ -375,7 +375,9 @@ async def _wait_generation(args: dict) -> dict:
     from .. import product_packaging
     payload = await submit_command("wait_generation", {**args, "timeout_s": timeout}, PROJECT.get(), timeout + 15)
     # #963: the placed anchor image shape (image 1 of a packaging turn) is what the plan gate binds to.
-    product_packaging.record_wait(payload)
+    packaging_relay = product_packaging.void_relay_lock(payload)
+    async with packaging_relay if packaging_relay is not None else nullcontext():
+        product_packaging.record_wait(payload, relay=packaging_relay)
     from .. import multi_angle
     multi_angle.record_wait(payload)
     # #1072: attach job_id / shape_id / prompt / label so ask_user options cannot

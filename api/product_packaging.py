@@ -515,14 +515,27 @@ def record_submitted(result: dict, args: dict, relay: asyncio.Lock) -> None:
         lock["n"] += 1
 
 
-def record_wait(result: object) -> str:
+def _voided_anchor(lock: dict, result: object) -> bool:
+    from ..bot.run_budget import void_ids
+
+    return (lock["n"] == 1 and not lock["anchor"] and not lock["uncertain"]
+            and lock["anchor_holder"] in void_ids(result))
+
+
+def void_relay_lock(result: object) -> asyncio.Lock | None:
+    """Order an anchor refund against ongoing packaging submissions."""
+    lock = _live_lock()
+    return lock["relay"] if lock is not None and _voided_anchor(lock, result) else None
+
+
+def record_wait(result: object, *, relay: asyncio.Lock | None = None) -> str:
     """Bind the anchor to the placed image shape from the anchor's wait_generation result.
 
     The page reports the delivered image shapes next to the holder id it was asked
     to wait on; the anchor is the shape that replaced image 1's holder.
     """
     lock = _live_lock()
-    if lock is None:
+    if lock is None or (relay is not None and lock["relay"] is not relay):
         return ""
     holder = str(lock.get("anchor_holder") or "")
     if lock["anchor"] or not holder or not isinstance(result, dict):
@@ -534,8 +547,12 @@ def record_wait(result: object) -> str:
         shapes = row.get("shapes") or []
         if isinstance(shapes, list) and len(shapes) == 1 and isinstance(shapes[0], str) and shapes[0].startswith("shape:"):
             lock["anchor"] = shapes[0]
-            break
-    return str(lock.get("anchor") or "")
+            return lock["anchor"]
+    if _voided_anchor(lock, result):
+        # Keep the original product refs and remember the old holder for submit deduplication.
+        lock["n"] = 0
+        lock["anchor_holder"] = ""
+    return ""
 
 
 def extension_ref_problem(args: dict, chat_id: str = "") -> str:

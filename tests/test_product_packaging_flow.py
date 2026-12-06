@@ -940,6 +940,74 @@ def test_only_the_first_actual_placement_binds_the_accepted_packaging_holder():
     _with_lang("zh", "", go)
 
 
+@pytest.mark.parametrize(("refunded", "accepted_extension", "ratio"), [
+    (True, False, "3:4"),
+    (False, False, "4:3"),
+    (True, True, "4:3"),
+])
+def test_packaging_void_reopens_only_the_current_unused_anchor(monkeypatch, refunded, accepted_extension, ratio):
+    from ComfyArt.api import mcp
+
+    requests = []
+    first_holder = "shape:g1"
+    extension_sent = asyncio.Event()
+    release_extension = asyncio.Event()
+    void_seen = asyncio.Event()
+
+    async def submit(action, args, project, timeout, chat=""):
+        if action == "wait_generation":
+            void_seen.set()
+            return {"results": [{"id": first_holder, "status": "error", "placed": False,
+                                 "generation_succeeded": False, "refunded": refunded,
+                                 "charged": not refunded}]}
+        requests.append(dict(args))
+        if accepted_extension and len(requests) == 2:
+            extension_sent.set()
+            await release_extension.wait()
+        return {"ids": [f"shape:g{len(requests)}"], "submitted": True}
+
+    async def approve(_label):
+        return None
+
+    monkeypatch.setattr(canvas, "maybe_ask_run_approval", approve)
+    monkeypatch.setattr(canvas, "submit_command", submit)
+
+    async def go():
+        async def call(tool, args):
+            packet = await mcp._tools_call({"name": tool, "arguments": args})
+            assert not packet.get("isError"), packet
+            return json.loads(packet["content"][0]["text"])
+
+        await call("generate_image", _call("original anchor", ["shape:product"]))
+        args = {"ids": [first_holder]}
+        if accepted_extension:
+            extension = asyncio.create_task(call("generate_image", _call("extension", ["shape:product"])))
+            await extension_sent.wait()
+            waiting = asyncio.create_task(call("wait_generation", args))
+            await void_seen.wait()
+            release_extension.set()
+            await asyncio.gather(extension, waiting)
+        else:
+            await call("wait_generation", args)
+        turn = paid_guard.TURNS[paid_guard.resolve_guard_chat_id()]
+        assert turn.used[turn.plan_item] == 1 + int(accepted_extension) - int(refunded)
+
+        retry = _call("replace the failed anchor")
+        _, quote = canvas.quote_route("generate_image", retry, position=0)
+        assert quote["ratio"] == ratio
+        if accepted_extension:
+            assert quote["image_index"] == 3
+        if ratio == "3:4":
+            await call("wait_generation", args)  # repeated void cannot affect the retry
+            await call("generate_image", retry)
+            assert requests[-1]["ratio"] == "3:4" and requests[-1]["refs"] == ["shape:product"]
+            await call("wait_generation", args)  # late void for the old holder stays ignored
+            _, next_quote = canvas.quote_route("generate_image", retry, position=0)
+            assert next_quote["ratio"] == "4:3" and turn.used[turn.plan_item] == 1
+
+    _with_lang("zh", "", lambda: asyncio.run(go()))
+
+
 def test_other_cards_record_nothing():
     def go():
         assert pk.record_card_answer({"questions": [{"id": "ps_shots"}]}, {"ps_shots": {"selected": ["A"]}}) is None
