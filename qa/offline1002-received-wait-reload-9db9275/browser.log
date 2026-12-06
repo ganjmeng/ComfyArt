@@ -1,0 +1,55 @@
+1 tests collected
+LLM 0 
+LLM 1 {"id": "universal-multi-angle-grid", "name": "多角度图像生成器", "description": "为商品或人物生成多角度展示图", "instructions": "You are a production multi-angle catalog photographer. Use the existing ask_user ca
+LLM 2 {"status": "answered", "selected": [], "other_text": "", "answers": {"ma_source": {"selected": ["single_front"]}, "ma_aspect": {"selected": ["1:1"]}}, "note": "user answered; do NOT write a 
+FIRST QUOTE 确认费用
+
+这次生成预计约 9 积分，达到了你设置的 5 积分确认线。确定开始吗？
+
+线稿预览 · 1152×2048 · 9:16 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）
+9 积分
+总价
+9 积分
+取消
+继续生成
+FIRST QUOTE VERIFIED
+LLM 3 {"ok": true, "start": true}
+LLM 4 {"ids": ["shape:df1PBsXy31aExafPzO1kC"], "model": "openai/gpt-image-2.6-flare/edit", "width": 1152, "height": 2048, "note": "call wait_generation with these ids", "model_choice": {"model": "
+LLM 5 {"status": "done", "results": [{"id": "shape:df1PBsXy31aExafPzO1kC", "status": "done", "placed": true, "generation_succeeded": true, "delivered": 1, "urls": ["/api/view?filename=ws_task1_0.p
+LLM 6 {"status": "answered", "selected": ["1", "2", "3"], "other_text": "", "answers": {"ma_compositions": {"selected": ["1", "2", "3"]}}, "note": "user answered; do NOT write a separate pre-gener
+FINAL QUOTE 确认费用
+
+这个任务共 3 步，预计约 27 积分，超过了你设置的 5 积分确认线。确定开始吗？
+
+generate_image · Auto · Nano Banana 2.1（给了 2 张参考图，需要多图参考和角色或产品一致）
+9 积分
+generate_image · Auto · Nano Banana 2.1（给了 2 张参考图，需要多图参考和角色或产品一致）
+9 积分
+generate_image · Auto · Nano Banana 2.1（给了 2 张参考图，需要多图参考和角色或产品一致）
+9 积分
+总价
+27 积分
+取消
+继续生成
+LLM 7 {"ok": true, "start": true}
+LLM 8 {"ids": ["shape:J_1obffu21yNnOX12hgTm"], "model": "google/nano-banana-2.1/edit", "width": 2048, "height": 2048, "note": "call wait_generation with these ids", "model_choice": {"model": "goog
+CHROMIUM OLD DOCUMENT RECEIVED WAIT {'id': '233b4656763c46478c028497fd4b1b14', 'sid': 'a9ec7b24-39ef-469a-8c79-c0adbe6a06a6', 'holders': ['shape:J_1obffu21yNnOX12hgTm']}
+F
+=================================== FAILURES ===================================
+_____________________ test_1002_staged_chromium[in-flight] _____________________
+tests/test_local_1002_exact_wait_receipt.py:523: in test_1002_staged_chromium
+    assert len(assets) == 4 and [a["pixels"] for a in assets] == [[1440, 2560], *([[2048, 2048]] * 3)]
+E   AssertionError: assert (2 == 4)
+E    +  where 2 = len([{'shape': 'shape:0YH7qddvfFxIjMyz3Nl62', 'asset': 'asset:jZdrHDTN8MvpaUEiCwl_u', 'src': '/api/view?filename=ws_task1_...0nLvsFmyOfGN5OWn', 'src': '/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output', 'pixels': [2048, 2048]}])
+=============================== warnings summary ===============================
+../../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_local_1002_exact_wait_receipt.py::test_1002_staged_chromium[in-flight]
+1 failed, 1 deselected, 1 warning in 32.66s

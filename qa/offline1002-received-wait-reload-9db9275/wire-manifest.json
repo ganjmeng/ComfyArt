@@ -1,0 +1,137 @@
+{
+  "revision": "9db927553255a86a232e4efd698da977db7cac9e",
+  "committed_dist_tree": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+  "served_dist_index_sha256": "3e81a8adf338c740cf7a0ecb9a5f49fcd8f76eb83c5ac6d059e7377b81669dc1",
+  "original_source_sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+  "historical_preview_sha256": "bbfb2c13705ea811eee65d15e6cf9b64bb23bef731a471891c36d15cadac9115",
+  "old_wait_websocket_frame": {
+    "sid": "a9ec7b24-39ef-469a-8c79-c0adbe6a06a6",
+    "data": {
+      "id": "233b4656763c46478c028497fd4b1b14",
+      "action": "wait_generation",
+      "project": "51b72183",
+      "chat": "",
+      "args": {
+        "ids": [
+          "shape:J_1obffu21yNnOX12hgTm"
+        ],
+        "timeout_s": 7
+      }
+    }
+  },
+  "old_document_javascript_receipt": {
+    "id": "233b4656763c46478c028497fd4b1b14",
+    "sid": "a9ec7b24-39ef-469a-8c79-c0adbe6a06a6",
+    "holders": [
+      "shape:J_1obffu21yNnOX12hgTm"
+    ]
+  },
+  "socket_lifecycle": [
+    {
+      "action": "open",
+      "sid": "c84c9bd3-6f2f-48d5-ae14-f2111c238c72"
+    },
+    {
+      "action": "close",
+      "sid": "c84c9bd3-6f2f-48d5-ae14-f2111c238c72"
+    },
+    {
+      "action": "open",
+      "sid": "50bca794-a312-4350-8690-a42c9452790c"
+    },
+    {
+      "action": "close",
+      "sid": "50bca794-a312-4350-8690-a42c9452790c"
+    },
+    {
+      "action": "open",
+      "sid": "a9ec7b24-39ef-469a-8c79-c0adbe6a06a6"
+    },
+    {
+      "action": "close",
+      "sid": "a9ec7b24-39ef-469a-8c79-c0adbe6a06a6"
+    },
+    {
+      "action": "open",
+      "sid": "3e409697-7c6c-45e7-a1b7-8f50253303b1"
+    }
+  ],
+  "original_approval_ids": [
+    "22390cc1b99049bbb3b3d8ad3521494a",
+    "2c08d396a302461e850e2814ec4b6158"
+  ],
+  "holder_and_supplier_id": {
+    "holder": "shape:J_1obffu21yNnOX12hgTm",
+    "supplier_task": "ws:task2"
+  },
+  "old_wait_replied": false,
+  "reattached_wait_received": false,
+  "requested_browser_timeout_s": 7,
+  "configured_server_allowance_s": 15,
+  "observed_agent_turn_s": 25.69,
+  "supplier_submissions": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "references": [
+        {
+          "filename": "skill-universal-multi-angle-grid-ma_subject_691.png",
+          "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+          "pixels": [
+            700,
+            700
+          ]
+        }
+      ]
+    },
+    {
+      "model": "google/nano-banana-2.1/edit",
+      "references": [
+        {
+          "filename": "skill-universal-multi-angle-grid-ma_subject_691.png",
+          "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+          "pixels": [
+            700,
+            700
+          ]
+        },
+        {
+          "filename": "ma-cell1-58d7983197124ba2.png",
+          "sha256": "58d7983197124ba2a65c5973b31f0dd4c70269d02dc66419c3047fa772c0e1c6",
+          "pixels": [
+            469,
+            822
+          ]
+        }
+      ]
+    }
+  ],
+  "canvas_assets": [
+    {
+      "shape": "shape:0YH7qddvfFxIjMyz3Nl62",
+      "asset": "asset:jZdrHDTN8MvpaUEiCwl_u",
+      "pixels": [
+        1440,
+        2560
+      ]
+    },
+    {
+      "shape": "shape:lYtiZWpzSwaNAFYRR5v54",
+      "asset": "asset:vAATy0nLvsFmyOfGN5OWn",
+      "pixels": [
+        2048,
+        2048
+      ]
+    }
+  ],
+  "expected_canvas_assets": 4,
+  "observed_canvas_assets": 2,
+  "ledger": {
+    "preview_delivered": true,
+    "first_final_delivered": false,
+    "first_final_status": "submitted",
+    "additional_final_slots": []
+  },
+  "turn_stop_code": "error:browser_tab",
+  "turn_error": "BrowserReplyUncertain: the ComfyArt tab of project 51b72183 closed before 'wait_generation' finished",
+  "actual_external_spend_usd": 0
+}
