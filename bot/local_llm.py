@@ -3615,6 +3615,15 @@ class LocalLlmProvider(AgentProvider):
                 run_ctx.current_preset = current_preset_from_messages(messages)
                 loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "run": run_ctx}
                 gate = _PlanGate(turn.chat_id)
+                from .closing_copy import delivered_pixels_from_blocks, scrub_closing_copy
+                wait_results: list[dict] = []
+
+                async def emit_legacy(event: BotEvent) -> None:
+                    if event.t == "tool_result" and _tool_base(event.name) == "wait_generation":
+                        wait_results.append({"type": "tool_result", "name": event.name, "text": event.text,
+                                             "status": "error" if event.is_error else "success"})
+                    await emit(event)
+
                 limit = self._max_steps()
                 for _ in range(limit):
                     if handle.stop_requested:
@@ -3655,15 +3664,7 @@ class LocalLlmProvider(AgentProvider):
                     if reasoning.strip():
                         await emit(BotEvent(t="thinking", text=reasoning.strip()))
                     if content:
-                        from .closing_copy import delivered_pixels_from_blob, scrub_closing_copy
-                        delivered = None
-                        for prior in reversed(messages):
-                            if prior.get("role") != "tool":
-                                continue
-                            delivered = delivered_pixels_from_blob(str(prior.get("content") or ""))
-                            if delivered:
-                                break
-                        content = scrub_closing_copy(content, delivered)
+                        content = scrub_closing_copy(content, delivered_pixels_from_blocks(wait_results))
                         await emit(BotEvent(t="delta", text=content))
                     if not tool_calls:
                         return TurnResult(usage=usage)
@@ -3671,7 +3672,7 @@ class LocalLlmProvider(AgentProvider):
                     messages.append(assistant_history_message(message, content, tool_calls))
                     sent_before = len(messages)
                     stopped = await self._dispatch_tools(
-                        tool_calls, session=session, turn=turn, emit=emit, handle=handle,
+                        tool_calls, session=session, turn=turn, emit=emit_legacy, handle=handle,
                         messages=messages, done=done, lang=lang, skill_cache=skill_cache,
                         loop=loop, gate=gate, usage=usage, llm_model=model)
                     if stopped is not None:
