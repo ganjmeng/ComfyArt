@@ -1,0 +1,209 @@
+{
+  "candidate": {
+    "head": "dac5b42e75ad18ac11f09e6f9adafd39ad6f7ab1",
+    "tree": "16370e971005395531f4d9ab6235420354832c66",
+    "dist": "7e250aee11c22de1a89c2b23c5acb395b2fafcf3"
+  },
+  "mode": "requested-wide",
+  "brief": "Create a studio on-body product photo for the ecommerce detail page using this garment. Do not add any text. Use a full-frame aspect ratio of 16:9.",
+  "model_ratio": "3:4",
+  "expected_ratio": "16:9",
+  "start": [
+    {
+      "ask_id": "07eb65858e904e5f9e7355cdb397c976",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "canvas": [
+    {
+      "id": "shape:bTQDldHWYz3HhZSqrSsSS",
+      "src": "/api/view?filename=garment-input.png&subfolder=comfyart&type=input",
+      "pixels": [
+        960,
+        970
+      ],
+      "display": [
+        512,
+        517.3333333333334
+      ]
+    },
+    {
+      "id": "shape:9ieZdIaKDF5ugNgnVv-Av",
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "display": [
+        2048,
+        1152
+      ]
+    }
+  ],
+  "wire_counts": [
+    2,
+    1,
+    1
+  ],
+  "external_request_attempts": [],
+  "ask_receipts": [
+    {
+      "http_status": 202,
+      "initial_selected": [
+        0,
+        0,
+        0
+      ],
+      "answers": {
+        "gender": {
+          "selected": [
+            "A"
+          ]
+        },
+        "selling_points": {
+          "selected": [
+            "A"
+          ]
+        },
+        "ethnicity": {
+          "selected": [
+            "A"
+          ]
+        }
+      }
+    },
+    {
+      "http_status": 202,
+      "initial_selected": [
+        0
+      ],
+      "answers": {
+        "studio_direction": {
+          "selected": [
+            "A"
+          ]
+        }
+      }
+    }
+  ],
+  "source_ack": [
+    {
+      "status": 200,
+      "current": true
+    },
+    {
+      "status": 200,
+      "current": true
+    }
+  ],
+  "source": {
+    "id": "shape:bTQDldHWYz3HhZSqrSsSS",
+    "src": "/api/view?filename=garment-input.png&subfolder=comfyart&type=input",
+    "pixels": [
+      960,
+      970
+    ],
+    "display": [
+      512,
+      517.3333333333334
+    ]
+  },
+  "provider": {
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-sunburst/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "16:9",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-sunburst/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "16:9",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:33741/cdn/upload-1.png",
+        "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+        "bytes": 217318
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-sunburst/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:33741/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "单张电商详情页棚拍上身图，亚洲女模特，暖米色色纸背景，侧身站姿，让柔和方向光立出衣料与身形。忠实保留皇家蓝高饱和纯色、落肩宽松版型、细罗纹圆领和胸前横向艺术印花的图案位置及比例。画面不加任何文字。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "ca81999496c66a9ef4b90a5cdd1352aacf8e3be312502d44d1d9fd1ba010f21e",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      }
+    ],
+    "uploads": {
+      "http://127.0.0.1:33741/cdn/upload-1.png": {
+        "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+        "bytes": 217318
+      }
+    },
+    "outputs": {
+      "task1": {
+        "sha256": "ca81999496c66a9ef4b90a5cdd1352aacf8e3be312502d44d1d9fd1ba010f21e",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      }
+    }
+  },
+  "terminal": [
+    {
+      "status": "done",
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:9ieZdIaKDF5ugNgnVv-Av"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "issue": 1101,
+  "pull_request": 1107,
+  "source": "c2c0217d4410f996b85fa9c9c026813e665e907f",
+  "tree": "cea66b5341c21e6aa99b3a7d3d7fb5de7e82eb25",
+  "dist": "5522485abbd6adf5c374bde6d3849072daa66659",
+  "previous_run": "7b91235-1101.json",
+  "report": "../../studio-model-geometry-c2c0217/REPORT.md",
+  "focused_passes": 1083,
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47638697509",
+  "source_validation": "dac5b42-1101.json",
+  "real_provider_calls": 0
+}

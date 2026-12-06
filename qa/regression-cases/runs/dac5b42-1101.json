@@ -1,0 +1,22 @@
+{
+  "issue": 1101,
+  "pull_request": 1107,
+  "source": "dac5b42e75ad18ac11f09e6f9adafd39ad6f7ab1",
+  "tree": "16370e971005395531f4d9ab6235420354832c66",
+  "dist": "7e250aee11c22de1a89c2b23c5acb395b2fafcf3",
+  "previous_run": "058ea75-1101.json",
+  "report": "../../studio-model-compatibility-dac5b42/REPORT.md",
+  "independent_report": "../../studio-model-compatibility-dac5b42/independent/REPORT.md",
+  "scenarios": [
+    "default-portrait",
+    "requested-wide-terminal-period",
+    "source-continue",
+    "studio-typed-preset",
+    "ignored-template-looking-text"
+  ],
+  "chromium_replays": 2,
+  "focused_passes": 895,
+  "http_passes": 6,
+  "real_provider_calls": 0,
+  "validation_ref": "https://github.com/ganjmeng/ComfyArt/tree/codex/1107-shared-source-validation"
+}
