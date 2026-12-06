@@ -62,6 +62,7 @@ class SelfCheck:
     # between submit and wait. They are in flight, not missing, and must not be re-generated.
     pending: int = 0
     pending_ids: list = field(default_factory=list)
+    missing_labels: list[str] = field(default_factory=list)
 
     @property
     def applies(self) -> bool:
@@ -95,6 +96,8 @@ class SelfCheck:
                "kind": self.goal.kind,
                "expected": self.goal.count, "generated": self.generated, "placed": self.placed,
                "missing": self.missing, "placed_ids": list(self.placed_ids)}
+        if self.missing_labels:
+            out["missing_labels"] = self.missing_labels
         if self.pending:
             out["pending"] = self.pending
             out["pending_ids"] = list(self.pending_ids)
@@ -185,11 +188,24 @@ def _asks_for_required_input(blocks: list[dict]) -> bool:
     return False
 
 
-def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) -> SelfCheck:
+def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
+          confirmed: Optional[dict] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
+    from .delivery_plan import delivery_rows, unquoted_finals
+
     goal = parse_goal(goal_text)
+    state = confirmed or {}
+    kinds = {row["kind"] for row in state.get("rows", {}).values()}
+    if goal or len(kinds) == 1:
+        kind = goal.kind if goal else next(iter(kinds))
+        rows = delivery_rows(state, kind)
+        if rows:
+            units = sum(row["units"] for row in rows)
+            expected = max(goal.count if goal else 0, units)
+            extra = unquoted_finals(state, kind) if expected > units else []
+            return _check_approved(Goal(kind, expected), rows, extra, blocks, canvas_ids)
     if goal:
         planned = confirmed_plan_count(blocks, goal.kind)
         if planned > goal.count:
@@ -276,6 +292,44 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
     return sc
 
 
+
+def _check_approved(goal: Goal, rows: list[dict], extra: list[dict],
+                    blocks: list[dict], canvas_ids: Optional[set]) -> SelfCheck:
+    from .local_llm import turn_result_from_blocks
+
+    sc = SelfCheck(goal, canvas_checked=canvas_ids is not None)
+    sc.failures = (turn_result_from_blocks(blocks) or {}).get("failures", [])
+    used_shapes, used_holders = set(), set()
+
+    def count(row: dict, units: int) -> int:
+        placed = [shape for shape in row["placed"]
+                  if shape not in used_shapes and (canvas_ids is None or shape in canvas_ids)][:units]
+        used_shapes.update(placed)
+        sc.placed_ids.extend(placed)
+        generated = min(units, sum(row["generated"].values()))
+        sc.generated += generated
+        pending = [holder for holder in row["holders"]
+                   if holder not in row["finished"] and holder not in used_holders][:units - len(placed)]
+        used_holders.update(pending)
+        sc.pending_ids.extend(pending)
+        delivered = len(placed) + len(pending)
+        if row["label"] and delivered < units and row["label"] not in sc.missing_labels:
+            sc.missing_labels.append(row["label"])
+        return max(generated, delivered)
+
+    remaining = goal.count
+    for row in rows:
+        count(row, row["units"])
+        remaining -= row["units"]
+    # Ordinary below-threshold work can fulfill the explicit request beyond
+    # the quote, but it cannot fill any named confirmed slot.
+    for row in extra:
+        remaining -= count(row, remaining)
+    sc.placed = len(sc.placed_ids)
+    sc.pending = len(sc.pending_ids)
+    return sc
+
+
 def confirmed_plan_count(blocks: list[dict], kind: str) -> int:
     """#1067: paid steps of the goal kind in the turn's last confirmed quote_plan (0 when none).
 
@@ -341,6 +395,9 @@ def missing_note(sc: SelfCheck, lang: str) -> str:
                                         sub=min(sc.generated, sc.placed) + sc.pending, pending=sc.pending)
     text = _MISSING_TEXT[lk].format(exp=sc.goal.count, kind=_KIND_LABEL[lk][sc.goal.kind], unit=unit,
                                     gen=sc.generated, placed=sc.placed, miss=sc.missing)
+    if sc.missing_labels:
+        labels = ("、" if lk == "zh" else ", ").join(sc.missing_labels)
+        text += f" 缺少{labels}。" if lk == "zh" else f" Missing {labels}."
     if sc.pending:
         text += " " + _PENDING_SUFFIX[lk].format(pending=sc.pending, unit=unit)
     if sc.failures:

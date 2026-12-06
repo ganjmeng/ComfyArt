@@ -102,6 +102,7 @@ async def compose_banner_text(args: dict) -> dict:
     out = {
         "status": "done", "charged": False,
         "id": (placed or {}).get("id") if isinstance(placed, dict) else None,
+        **({"source_id": near} if near else {"source_url": base}),
         "url": view_url(ref), "width": report["width"], "height": report["height"],
         "all_inside_strict_core": report["all_inside_strict_core"],
         "all_inside_hard_boundary": report["all_inside_hard_boundary"],
