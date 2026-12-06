@@ -1,0 +1,15 @@
+{
+  "brief": "用这件衣服做电商详情页的棚拍上身图，3:4竖版。不要加任何文字。",
+  "skill": "studio-model",
+  "archive": "87857c351484948b416bcd086e6eee0d84d38226",
+  "archive_path": "911/lovart-ai/studio-model",
+  "lovart": {"credits_before": 1985, "credits_after": 1968, "credits": 17, "model_label": "GPT Image 2.6 Sunburst"},
+  "input": {"path": "input/garment-input.png", "pixels": [960, 970], "bytes": 217318, "git_blob": "19853d37290da7e842a4b022cdc411b6a1c14f0a", "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165"},
+  "result": {"path": "result-original.png", "pixels": [1536, 2048], "bytes": 4352678, "git_blob": "1c6bd3e6731f211a54e4f9db74ec5c73768bec31", "sha256": "9510e99f23b97a174abf53bc464950856e782f07ad4483f3c8ceb910319e5a3b"},
+  "questions": [
+    [{"id": "gender", "prompt": "这件是中性落肩款，出镜模特性别选哪个？", "options": ["女模特", "男模特"]},
+     {"id": "selling_points", "prompt": "详情页这张图，你最想让买家第一眼看到什么？", "options": ["皇家蓝高饱和纯色", "落肩宽松廓形", "胸前横向艺术印花", "细罗纹圆领"]},
+     {"id": "ethnicity", "prompt": "模特族裔：", "options": ["亚洲人", "白人", "黑人"]}],
+    [{"id": "studio_direction", "prompt": "选一个棚拍方向继续生成：", "options": ["暖米色色纸背景 + 侧身站姿（推荐）", "浅灰无缝纸 + 正面半身直视", "燕麦色轻纹理背景 + 倚靠松弛姿态"]}]
+  ]
+}

@@ -1,0 +1,23 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________________________ test_frozen_studio_model ___________________________
+tests/test_local_studio_model_replay.py:253: in test_frozen_studio_model
+    assert wire_counts() == [0, 0, 0] and not data['start'], 'A quote without explicit garment reference reached image pricing or submission'
+E   AssertionError: A quote without explicit garment reference reached image pricing or submission
+E   assert ([1, 0, 0] == [0, 0, 0]
+E
+E     At index 0 diff: 1 != 0
+E     Use -v to get more diff)
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_local_studio_model_replay.py::test_frozen_studio_model - As...
+1 failed, 1 warning in 6.68s

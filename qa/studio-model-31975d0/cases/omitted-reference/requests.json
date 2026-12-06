@@ -1,0 +1,292 @@
+{
+  "candidate": {
+    "head": "31975d0156a5402ea141923f78f0ce467be766be",
+    "tree": "fff5a0329289fe933c2694ce51ebab52faaceb17",
+    "dist": "5522485abbd6adf5c374bde6d3849072daa66659"
+  },
+  "mode": "omitted-reference",
+  "brief": "用这件衣服做电商详情页的棚拍上身图，3:4竖版。不要加任何文字。",
+  "cards": [
+    {
+      "visible": {
+        "block_count": 3,
+        "prompts": [
+          "这件是中性落肩款，出镜模特性别选哪个？",
+          "详情页这张图，你最想让买家第一眼看到什么？",
+          "模特族裔："
+        ],
+        "labels": [
+          [
+            "女模特",
+            "男模特"
+          ],
+          [
+            "皇家蓝高饱和纯色",
+            "落肩宽松廓形",
+            "胸前横向艺术印花",
+            "细罗纹圆领"
+          ],
+          [
+            "亚洲人",
+            "白人",
+            "黑人"
+          ]
+        ],
+        "placeholders": [
+          "其他（输入你的答案）…",
+          "其他（输入你的答案）…",
+          "其他（输入你的答案）…"
+        ],
+        "descs": [
+          [],
+          [],
+          []
+        ],
+        "thumbs": [
+          [],
+          [],
+          []
+        ],
+        "selected": [
+          0,
+          0,
+          0
+        ],
+        "head": "问题",
+        "submit": "下一步 ↵",
+        "scroll_card": "true",
+        "chevrons_disabled": false
+      },
+      "answer": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "gender": {
+            "selected": [
+              "A"
+            ]
+          },
+          "selling_points": {
+            "selected": [
+              "A"
+            ]
+          },
+          "ethnicity": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      },
+      "status": 202
+    },
+    {
+      "visible": {
+        "block_count": 1,
+        "prompts": [
+          "选一个棚拍方向继续生成："
+        ],
+        "labels": [
+          [
+            "暖米色色纸背景 + 侧身站姿（推荐）",
+            "浅灰无缝纸 + 正面半身直视",
+            "燕麦色轻纹理背景 + 倚靠松弛姿态"
+          ]
+        ],
+        "placeholders": [
+          "以上都不符合，我自己描述方向…"
+        ],
+        "descs": [
+          []
+        ],
+        "thumbs": [
+          []
+        ],
+        "selected": [
+          0
+        ],
+        "head": "问题",
+        "submit": "提交 ↵",
+        "scroll_card": null,
+        "chevrons_disabled": false
+      },
+      "answer": {
+        "selected": [
+          "A"
+        ],
+        "other_text": "",
+        "answers": {
+          "studio_direction": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      },
+      "status": 202
+    }
+  ],
+  "start": [
+    {
+      "ask_id": "b05d682b05d94c80b83c7de8636dbcc1",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "canvas": [
+    {
+      "id": "shape:MCbGaWNuWJUAvruKbFCqc",
+      "src": "/api/view?filename=garment-input.png&subfolder=comfyart&type=input",
+      "pixels": [
+        960,
+        970
+      ],
+      "display": [
+        512,
+        517.3333333333334
+      ]
+    }
+  ],
+  "uploaded_garment": {
+    "id": "shape:MCbGaWNuWJUAvruKbFCqc",
+    "src": "/api/view?filename=garment-input.png&subfolder=comfyart&type=input",
+    "pixels": [
+      960,
+      970
+    ],
+    "display": [
+      512,
+      517.3333333333334
+    ]
+  },
+  "wire_counts": [
+    1,
+    0,
+    0
+  ],
+  "model_answer_receipts": [
+    {
+      "gender": {
+        "selected": [
+          "A"
+        ]
+      },
+      "selling_points": {
+        "selected": [
+          "A"
+        ]
+      },
+      "ethnicity": {
+        "selected": [
+          "A"
+        ]
+      }
+    },
+    {
+      "studio_direction": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  ],
+  "refused_before_submit": true,
+  "external_request_attempts": [],
+  "quote": {
+    "ask_id": "b05d682b05d94c80b83c7de8636dbcc1",
+    "lines": [
+      {
+        "text": "一张 3:4 棚拍上身图 · Auto · GPT Image 2.6 Sunburst（studio-model 技能固定模型）",
+        "price": "9 积分",
+        "source": "quote"
+      }
+    ],
+    "total": "9 积分",
+    "total_label": "总价",
+    "price_state": "quote"
+  },
+  "provider": {
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "3:4"
+          }
+        }
+      }
+    ],
+    "uploads": {},
+    "outputs": {}
+  },
+  "send_refs": [
+    {
+      "id": "shape:MCbGaWNuWJUAvruKbFCqc",
+      "src": "/api/view?filename=garment-input.png&subfolder=comfyart&type=input"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "一张 3:4 棚拍上身图",
+            "arguments": {
+              "skill": "studio-model",
+              "count": 1,
+              "ratio": "3:4",
+              "prompt": "单张电商详情页棚拍上身图，亚洲女模特，暖米色色纸背景，侧身站姿，让柔和方向光立出衣料与身形。忠实保留皇家蓝高饱和纯色、落肩宽松版型、细罗纹圆领和胸前横向艺术印花的图案位置及比例。画面不加任何文字。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "studio-model",
+        "count": 1,
+        "ratio": "3:4",
+        "prompt": "单张电商详情页棚拍上身图，亚洲女模特，暖米色色纸背景，侧身站姿，让柔和方向光立出衣料与身形。忠实保留皇家蓝高饱和纯色、落肩宽松版型、细罗纹圆领和胸前横向艺术印花的图案位置及比例。画面不加任何文字。"
+      }
+    }
+  ],
+  "browser_result_ack": [],
+  "terminal": [
+    {
+      "status": "error",
+      "self_check": {
+        "self_check": "fail",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 1,
+        "placed_ids": []
+      },
+      "error": "目标核对未通过：要 1 张图，已生成 0 张，画布上 0 张，缺 1 张。已生成的部分保留在画布上。 失败原因：生成图像没有提交，未扣费。"
+    }
+  ],
+  "tool_results": [
+    {
+      "name": "quote_plan",
+      "status": "success",
+      "text": "{\"ok\": true, \"start\": true}"
+    },
+    {
+      "name": "generate_image",
+      "status": "error",
+      "text": "[tool error] 生成图像没有提交，未扣费。原因：blocked before submitting (nothing was charged): the user supplied the product image shape:MCbGaWNuWJUAvruKbFCqc. Every generate_image call must pass it - put the shape id in refs. Describing it in the prompt does not send the image.。请把这个原因原文告诉用户，不要用相同参数再次调用 generate_image。"
+    }
+  ]
+}

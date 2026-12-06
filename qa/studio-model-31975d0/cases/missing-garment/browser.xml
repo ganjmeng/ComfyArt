@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="5.418" timestamp="2026-12-06T10:07:34.280245+00:00" hostname="798e1f4cea24"><testcase classname="tests.test_local_studio_model_replay" name="test_frozen_studio_model" time="4.635"><failure message="AssertionError: A quote without explicit garment reference reached image pricing or submission&#10;assert ([1, 1, 0] == [0, 0, 0]&#10;  &#10;  At index 0 diff: 1 != 0&#10;  Use -v to get more diff)">tests/test_local_studio_model_replay.py:247: in test_frozen_studio_model
+    assert wire_counts() == [0, 0, 0] and not data['start'], 'A quote without explicit garment reference reached image pricing or submission'
+E   AssertionError: A quote without explicit garment reference reached image pricing or submission
+E   assert ([1, 1, 0] == [0, 0, 0]
+E
+E     At index 0 diff: 1 != 0
+E     Use -v to get more diff)</failure></testcase></testsuite></testsuites>

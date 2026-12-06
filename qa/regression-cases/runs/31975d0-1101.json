@@ -1,0 +1,21 @@
+{
+  "issue": 1101,
+  "pull_request": 1107,
+  "source": "31975d0156a5402ea141923f78f0ce467be766be",
+  "tree": "fff5a0329289fe933c2694ce51ebab52faaceb17",
+  "dist": "5522485abbd6adf5c374bde6d3849072daa66659",
+  "main": "9db927553255a86a232e4efd698da977db7cac9e",
+  "lovart_archive": "87857c351484948b416bcd086e6eee0d84d38226",
+  "original_garment_sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+  "report": "../../studio-model-31975d0/REPORT.md",
+  "scenarios": [
+    "with-garment",
+    "missing-garment",
+    "omitted-reference",
+    "wrong-garment-http"
+  ],
+  "unit_passes": 291,
+  "dialog_e2e_passes": 5,
+  "independent_locale_passes": 2,
+  "real_provider_calls": 0
+}

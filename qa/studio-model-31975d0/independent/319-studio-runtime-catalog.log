@@ -1,0 +1,7 @@
+2 tests collected
+no-garment first visible card plan_quote model and refs priced [('openai/gpt-image-2.6-sunburst/text-to-image', None)]
+no-garment actual local provider POST ('openai/gpt-image-2.6-sunburst/text-to-image', {'aspect_ratio': '3:4', 'resolution': '2k', 'prompt': 'Simple studio lookbook sample'})
+.different-picture first visible card plan_quote model and refs priced [('openai/gpt-image-2.6-sunburst/edit', ['ref-1'])]
+different-picture actual local provider POST ('openai/gpt-image-2.6-sunburst/edit', {'images': ['https://cdn.test/up1.png'], 'aspect_ratio': '3:4', 'resolution': '2k', 'prompt': 'Simple studio lookbook sample'})
+.
+2 passed in 1.33s

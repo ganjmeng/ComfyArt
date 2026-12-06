@@ -1,0 +1,412 @@
+{
+  "candidate": {
+    "head": "31975d0156a5402ea141923f78f0ce467be766be",
+    "tree": "fff5a0329289fe933c2694ce51ebab52faaceb17",
+    "dist": "5522485abbd6adf5c374bde6d3849072daa66659"
+  },
+  "mode": "with-garment",
+  "brief": "用这件衣服做电商详情页的棚拍上身图，3:4竖版。不要加任何文字。",
+  "cards": [
+    {
+      "visible": {
+        "block_count": 3,
+        "prompts": [
+          "这件是中性落肩款，出镜模特性别选哪个？",
+          "详情页这张图，你最想让买家第一眼看到什么？",
+          "模特族裔："
+        ],
+        "labels": [
+          [
+            "女模特",
+            "男模特"
+          ],
+          [
+            "皇家蓝高饱和纯色",
+            "落肩宽松廓形",
+            "胸前横向艺术印花",
+            "细罗纹圆领"
+          ],
+          [
+            "亚洲人",
+            "白人",
+            "黑人"
+          ]
+        ],
+        "placeholders": [
+          "其他（输入你的答案）…",
+          "其他（输入你的答案）…",
+          "其他（输入你的答案）…"
+        ],
+        "descs": [
+          [],
+          [],
+          []
+        ],
+        "thumbs": [
+          [],
+          [],
+          []
+        ],
+        "selected": [
+          0,
+          0,
+          0
+        ],
+        "head": "问题",
+        "submit": "下一步 ↵",
+        "scroll_card": "true",
+        "chevrons_disabled": false
+      },
+      "answer": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "gender": {
+            "selected": [
+              "A"
+            ]
+          },
+          "selling_points": {
+            "selected": [
+              "A"
+            ]
+          },
+          "ethnicity": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      },
+      "status": 202
+    },
+    {
+      "visible": {
+        "block_count": 1,
+        "prompts": [
+          "选一个棚拍方向继续生成："
+        ],
+        "labels": [
+          [
+            "暖米色色纸背景 + 侧身站姿（推荐）",
+            "浅灰无缝纸 + 正面半身直视",
+            "燕麦色轻纹理背景 + 倚靠松弛姿态"
+          ]
+        ],
+        "placeholders": [
+          "以上都不符合，我自己描述方向…"
+        ],
+        "descs": [
+          []
+        ],
+        "thumbs": [
+          []
+        ],
+        "selected": [
+          0
+        ],
+        "head": "问题",
+        "submit": "提交 ↵",
+        "scroll_card": null,
+        "chevrons_disabled": false
+      },
+      "answer": {
+        "selected": [
+          "A"
+        ],
+        "other_text": "",
+        "answers": {
+          "studio_direction": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      },
+      "status": 202
+    }
+  ],
+  "start": [
+    {
+      "ask_id": "94b2bb23b9cd4793871b46e1d7766ec6",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "canvas": [
+    {
+      "id": "shape:Np1K_SSe8eHosRQgYD1NL",
+      "src": "/api/view?filename=garment-input.png&subfolder=comfyart&type=input",
+      "pixels": [
+        960,
+        970
+      ],
+      "display": [
+        512,
+        517.3333333333334
+      ]
+    },
+    {
+      "id": "shape:EhZOBW0aq9kx6Zu1oxHbm",
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        1536,
+        2048
+      ],
+      "display": [
+        1536,
+        2048
+      ]
+    }
+  ],
+  "uploaded_garment": {
+    "id": "shape:Np1K_SSe8eHosRQgYD1NL",
+    "src": "/api/view?filename=garment-input.png&subfolder=comfyart&type=input",
+    "pixels": [
+      960,
+      970
+    ],
+    "display": [
+      512,
+      517.3333333333334
+    ]
+  },
+  "wire_counts": [
+    1,
+    1,
+    1
+  ],
+  "model_answer_receipts": [
+    {
+      "gender": {
+        "selected": [
+          "A"
+        ]
+      },
+      "selling_points": {
+        "selected": [
+          "A"
+        ]
+      },
+      "ethnicity": {
+        "selected": [
+          "A"
+        ]
+      }
+    },
+    {
+      "studio_direction": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  ],
+  "external_request_attempts": [],
+  "quote": {
+    "ask_id": "94b2bb23b9cd4793871b46e1d7766ec6",
+    "lines": [
+      {
+        "text": "一张 3:4 棚拍上身图 · Auto · GPT Image 2.6 Sunburst（studio-model 技能固定模型）",
+        "price": "11 积分",
+        "source": "quote"
+      }
+    ],
+    "total": "11 积分",
+    "total_label": "总价",
+    "price_state": "quote"
+  },
+  "provider": {
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-sunburst/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "3:4",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:35771/cdn/upload-1.png",
+        "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+        "bytes": 217318
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-sunburst/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:35771/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "3:4",
+          "resolution": "2k",
+          "prompt": "单张电商详情页棚拍上身图，亚洲女模特，暖米色色纸背景，侧身站姿，让柔和方向光立出衣料与身形。忠实保留皇家蓝高饱和纯色、落肩宽松版型、细罗纹圆领和胸前横向艺术印花的图案位置及比例。画面不加任何文字。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "c159b6937fa46202ac8c6775e73c0d51a95b0789890de5a31c0feb9a08978a92",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "ratio": "3:4"
+      }
+    ],
+    "uploads": {
+      "http://127.0.0.1:35771/cdn/upload-1.png": {
+        "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+        "bytes": 217318
+      }
+    },
+    "outputs": {
+      "task1": {
+        "sha256": "c159b6937fa46202ac8c6775e73c0d51a95b0789890de5a31c0feb9a08978a92",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "ratio": "3:4"
+      }
+    }
+  },
+  "send_refs": [
+    {
+      "id": "shape:Np1K_SSe8eHosRQgYD1NL",
+      "src": "/api/view?filename=garment-input.png&subfolder=comfyart&type=input"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "一张 3:4 棚拍上身图",
+            "arguments": {
+              "skill": "studio-model",
+              "count": 1,
+              "ratio": "3:4",
+              "prompt": "单张电商详情页棚拍上身图，亚洲女模特，暖米色色纸背景，侧身站姿，让柔和方向光立出衣料与身形。忠实保留皇家蓝高饱和纯色、落肩宽松版型、细罗纹圆领和胸前横向艺术印花的图案位置及比例。画面不加任何文字。",
+              "refs": [
+                "shape:Np1K_SSe8eHosRQgYD1NL"
+              ],
+              "ref_modes": [
+                "content"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "studio-model",
+        "count": 1,
+        "ratio": "3:4",
+        "prompt": "单张电商详情页棚拍上身图，亚洲女模特，暖米色色纸背景，侧身站姿，让柔和方向光立出衣料与身形。忠实保留皇家蓝高饱和纯色、落肩宽松版型、细罗纹圆领和胸前横向艺术印花的图案位置及比例。画面不加任何文字。",
+        "refs": [
+          "shape:Np1K_SSe8eHosRQgYD1NL"
+        ],
+        "ref_modes": [
+          "content"
+        ]
+      }
+    },
+    {
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:jGW0-BRp3HOGXwak7xoDA"
+        ]
+      }
+    }
+  ],
+  "browser_result_ack": [
+    {
+      "status": 200,
+      "body": {
+        "command_id": "abc12d1c554b4b61a14b0959b161d063",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:jGW0-BRp3HOGXwak7xoDA"
+          ],
+          "model": "openai/gpt-image-2.6-sunburst/edit",
+          "width": 1536,
+          "height": 2048,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "command_id": "642038aa3a904fb4ab5382cd38636bd5",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:jGW0-BRp3HOGXwak7xoDA",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:EhZOBW0aq9kx6Zu1oxHbm"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "terminal": [
+    {
+      "status": "done",
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:EhZOBW0aq9kx6Zu1oxHbm"
+        ]
+      },
+      "error": ""
+    }
+  ],
+  "tool_results": [
+    {
+      "name": "quote_plan",
+      "status": "success",
+      "text": "{\"ok\": true, \"start\": true}"
+    },
+    {
+      "name": "generate_image",
+      "status": "success",
+      "text": "{\"ids\": [\"shape:jGW0-BRp3HOGXwak7xoDA\"], \"model\": \"openai/gpt-image-2.6-sunburst/edit\", \"width\": 1536, \"height\": 2048, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-sunburst/edit\", \"auto\": true, \"category\": \"skill\", \"skill\": \"studio-model\", \"resolution\": null, \"ratio\": null, \"reason\": {\"zh\": \"studio-model 技能固定模型\", \"en\": \"studio-model skill pinned model\"}, \"edit_model\": \"openai/gpt-image-2.6-sunburst/edit\", \"note\": \"用了 openai/gpt-image-2.6-sunburst/edit，因为studio-model 技能固定模型。/ Used openai/gpt-image-2.6-sunburst/edit because studio-model skill pinned model.\"}}"
+    }
+  ]
+}
