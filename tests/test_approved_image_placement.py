@@ -1,6 +1,7 @@
 """Join approved submissions and placements over the actual private command relay."""
 
 import asyncio
+from dataclasses import replace
 import hashlib
 import json
 import os
@@ -73,7 +74,7 @@ async def test_late_command_guard_accounting_stays_with_its_turn(bot_client, mon
         paid_guard.end_turn(chat)
 
 
-@pytest.mark.parametrize("lifecycle", ["current", "stopped", "replaced", "multiple-outputs"])
+@pytest.mark.parametrize("lifecycle", ["current", "stopped", "replaced", "expired", "multiple-outputs"])
 async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_client, ws, monkeypatch, lifecycle):
     project, holder = "p", "shape:fixture-job"
     chat = chat_store.create_chat(user="default", project=project, provider="local-llm")["id"]
@@ -88,13 +89,17 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
                                          headers={"Comfy-User": "alice"})
     assert registration.status == 200
 
-    async def call_tool(name, arguments, *, private=True):
+    rejected_late_wait = False
+
+    async def call_tool(name, arguments, *, private=True, expect_error=False):
         response = await bot_client.post(f"/comfyart/mcp?bot_chat={chat}", json=_rpc("tools/call", {
             "name": name, "arguments": arguments,
         }), headers={mcp.INTERNAL_HEADER: mcp.INTERNAL_TOKEN} if private else {})
         assert response.status == 200
         envelope = (await response.json())["result"]
-        assert envelope["isError"] is False, envelope
+        assert envelope["isError"] is (expect_error or (name == "wait_generation" and rejected_late_wait)), envelope
+        if envelope["isError"]:
+            return envelope["content"][0]["text"]
         return json.loads(envelope["content"][0]["text"])
 
     async def start_command(name, coroutine):
@@ -117,15 +122,15 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
     async def start_tool(name, arguments, *, private=True):
         return await start_command(name, call_tool(name, arguments, private=private))
 
-    async def reply(command, result, *, user="default", status=200):
+    async def reply(command, result, *, user="default", status=200, client=None):
         response = await bot_client.post("/comfyart/mcp_command_result", json={
             "command_id": command["id"], "ok": True, "result": result,
-            "client_id": command["_sid"], "project": project, "action": command["action"],
+            "client_id": client or command["_sid"], "project": project, "action": command["action"],
         }, headers={"Comfy-User": user})
         assert response.status == status and (await response.json())["ok"] is (status == 200)
 
-    async def start_wait(*, protected=True):
-        args = {"ids": [holder], "timeout_s": 1}
+    async def start_wait(*, protected=True, wait_holder=holder):
+        args = {"ids": [wait_holder], "timeout_s": 1}
         if protected:
             args["_approved_receipt"] = True
         return await start_tool("wait_generation", args, private=protected)
@@ -134,8 +139,9 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
         return mcp_commands.placed_image_receipt(chat, project, holder, user="default")
 
     calls = []
+    lease_active = True
     try:
-        ticket = mcp_commands.issue_image_admission(chat, project, T2I, 0.04, active=lambda: True)
+        ticket = mcp_commands.issue_image_admission(chat, project, T2I, 0.04, active=lambda: lease_active)
         generation, command = await start_tool("generate_image", {
             "prompt": "Square", "ratio": "1:1", "model": T2I,
             "_approved_image": ticket,
@@ -175,9 +181,11 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
         result = {"id": holder, "status": "done", "placed": True, "generation_succeeded": True, "delivered": 1,
                   "shapes": [placed["shape_id"]], "urls": [src], "placed_output": placed, "placed_task_id": task_id}
 
-        async def wait_and_report(row, *, protected=True):
+        async def wait_and_report(row, *, protected=True, target=None):
             waiting, ready = await start_wait(protected=protected)
             calls.append(waiting)
+            if target:
+                assert ready["_sid"] == target
             await reply(ready, {"status": "done", "results": [row]})
             outcome = await waiting
             assert outcome["results"][0]["placed_output"] == row["placed_output"]
@@ -191,19 +199,36 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
             other_src = src.replace(ref["filename"], "another-image.png")
             await wait_and_report({**result, "urls": [other_src], "placed_output": {**placed, "src": other_src}})
             await _open(bot_client, project, "other-tab-in-project")
-            await wait_and_report(result)
+            await wait_and_report(public, protected=False, target="other-tab-in-project")
             assert receipt() is None
-            await _open(bot_client, project, "tab-owner")
+            peer = "shape:peer-holder"
+            turn.approved_image_receipts[(project, peer)] = mcp_commands.ApprovedImageReceipt(
+                "other-tab-in-project", "ws:peer-task")
+            for ids in ([holder, "shape:missing"], [holder, peer]):
+                error = await call_tool("wait_generation", {"ids": ids, "_approved_receipt": True}, expect_error=True)
+                assert "requires the original open browser page" in error
+                assert not [msg for event, msg in SENT if event == mcp_commands.COMMAND_EVENT]
 
         waiting, ready = await start_wait()
         calls.append(waiting)
         assert ready["_sid"] == "tab-owner"
         await reply(ready, {"status": "done", "results": [result]}, user="alice", status=403)
+        if lifecycle == "current":
+            await reply(ready, {"status": "done", "results": [result]}, client="other-tab-in-project", status=403)
         assert not waiting.done()
         if lifecycle == "stopped":
             turn.handle.stop_requested = True
         elif lifecycle == "replaced":
             bot_turns.ACTIVE_TURNS[chat] = bot_turns._TurnState(TurnHandle(), chat, "new-message")
+        elif lifecycle == "expired":
+            lease_active = False
+        if lifecycle in ("stopped", "replaced", "expired"):
+            rejected_late_wait = True
+            await reply(ready, {"status": "done", "results": [result]}, status=409)
+            assert "no longer active" in await waiting
+            assert turn.approved_image_receipts[(project, holder)].placement is None
+            assert len(ws["submits"]) == 1
+            return
         await reply(ready, {"status": "done", "results": [result]})
         public = (await waiting)["results"][0]
         assert public["placed_output"] == placed and "placed_task_id" not in public
@@ -242,7 +267,8 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
 
         async def edit_with_approved_source():
             edit_ticket = mcp_commands.issue_image_admission(
-                chat, project, EDIT, 0.04, active=lambda: True, placement=verified.placement)
+                chat, project, EDIT, 0.04, active=lambda: True,
+                placement=replace(verified.placement, client="tab-owner"))
             admission = mcp_commands.take_image_admission(chat, project, edit_ticket)
             token = APPROVED_IMAGE_ADMISSION.set(admission)
             try:
@@ -263,9 +289,16 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
         ws["prices"][EDIT] = 0.04
         editing, edit_command, edited = await edit()
         assert edited.status == 200, await edited.json()
+        assert edit_command["_sid"] == "tab-owner"
         edited_task = (await edited.json())["prompt_id"]
         await reply(edit_command, {"ids": ["shape:edit-holder"], "task_id": edited_task, "submitted": True})
         assert (await editing)["submitted"]
+        consumer_wait, waiting_edit = await start_wait(wait_holder="shape:edit-holder")
+        calls.append(consumer_wait)
+        assert waiting_edit["_sid"] == "tab-owner"
+        running_edit = {"status": "running", "results": [{"id": "shape:edit-holder", "status": "running"}]}
+        await reply(waiting_edit, running_edit)
+        assert await consumer_wait == running_edit
         [uploaded] = ws["submits"][-1][1]["images"]
         assert upload_bodies[uploaded] == b"PNGDATA"
 
@@ -279,6 +312,11 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
         refusal = await editing
         assert refusal["kind"] == "approved_source_changed" and refusal["submitted"] is False
         assert len(ws["submits"]) == 2 and ws["uploads"] == len(upload_bodies) == 1
+        monkeypatch.delitem(PromptServer.instance.sockets, "tab-owner")
+        expired_wait = await call_tool("wait_generation", {"ids": ["shape:edit-holder"], "_approved_receipt": True},
+                                       expect_error=True)
+        assert "requires the original open browser page" in expired_wait
+        assert not [msg for event, msg in SENT if event == mcp_commands.COMMAND_EVENT]
     finally:
         for call in calls:
             if not call.done():

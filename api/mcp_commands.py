@@ -40,7 +40,7 @@ class ApprovedImageReceipt:
     client: str
     task_id: str
     placement: ImagePlacement | None = None
-    recovery_active: Callable[[], bool] | None = None
+    active: Callable[[], bool] | None = None
 
 
 ImageReceipts = dict[tuple[str, str], ApprovedImageReceipt]  # (project, holder)
@@ -236,7 +236,7 @@ def restore_accepted_image_receipts(chat: str, project: str, proofs: dict[str, A
         return _live_image_receipts(chat) is receipts and active()
 
     for holder, proof in proofs.items():
-        receipts.setdefault((project, holder), replace(proof, recovery_active=same_turn))
+        receipts.setdefault((project, holder), replace(proof, active=same_turn))
     return True
 
 
@@ -347,7 +347,9 @@ def _settle_image_receipt(approval: ImageSubmission, body: dict) -> bool:
             if (receipts is not None and receipts is _live_image_receipts(approval.chat) and approval.active()
                     and all(receipt.task_id != approval.task_id for receipt in receipts.values())):
                 key = (approval.project, approval.holder)
-                receipts.setdefault(key, ApprovedImageReceipt(approval.client, approval.task_id))
+                stopped = approval.stopped
+                receipts.setdefault(key, ApprovedImageReceipt(approval.client, approval.task_id,
+                                                              active=(lambda: not stopped()) if stopped else None))
             dimensions = {key: result[key] for key in ("width", "height") if type(result.get(key)) is int}
             approval.future.set_result({"ids": ids, "model": approval.model, "submitted": True,
                                         "note": "call wait_generation with these ids", **dimensions})
@@ -382,7 +384,8 @@ async def submit_command(action: str, payload: dict, project: str,
     receipt_chat = ""
     if action == "wait_generation" and payload.get("_approved_receipt") is True:
         ids = payload.get("ids")
-        if not isinstance(ids, list) or not all(isinstance(holder, str) for holder in ids):
+        if (not isinstance(ids, list) or not ids or not all(isinstance(holder, str) and holder for holder in ids)
+                or len(ids) != len(set(ids))):
             raise ValueError("Approved wait requires a list of holder IDs.")
         holders = tuple(ids)
         receipt_chat = BOT_CHAT_ID.get()
@@ -397,17 +400,27 @@ async def submit_command(action: str, payload: dict, project: str,
         receipts = None
     if (admission is not None or active is not None) and (receipts is None or (active is not None and not active())):
         raise ValueError("The approved image command is no longer available.")
-    accepted = [receipts.get((project, holder)) for holder in holders] if holders is not None and receipts is not None else []
-    recovery_checks = [proof.recovery_active for proof in accepted if proof is not None and proof.recovery_active is not None]
-    if recovery_checks:
-        clients = {proof.client for proof in accepted if proof is not None}
-        if (user is None or None in accepted or len(clients) != 1
-                or not _registered_page(next(iter(clients)), project, user)):
+    if holders is not None:
+        accepted = {holder: receipts[(project, holder)] for holder in holders if receipts is not None
+                    and (project, holder) in receipts}
+        clients = {proof.client for proof in accepted.values()}
+        if user is None or len(accepted) != len(holders) or len(clients) != 1:
             raise ValueError("Waiting for the approved images requires the original open browser page.")
-        active = lambda: all(check() for check in recovery_checks)
+        client = next(iter(clients))
+        if not _registered_page(client, project, user):
+            raise ValueError("Waiting for the approved images requires the original open browser page.")
+        caller_active = active
+
+        def wait_active() -> bool:
+            return (receipts is _live_image_receipts(receipt_chat) and _registered_page(client, project, user)
+                    and (caller_active is None or caller_active())
+                    and all((current := receipts.get((project, holder))) is not None
+                            and (current.client, current.task_id) == (proof.client, proof.task_id)
+                            and (proof.active is None or proof.active()) for holder, proof in accepted.items()))
+
+        active = wait_active
         if not active():
             raise ValueError("The approved image wait is no longer active.")
-        client = next(iter(clients))
     elif expected_client:
         if user is None or not _registered_page(expected_client, project, user):
             if admission is not None:
