@@ -317,3 +317,52 @@ async def test_installed_wavespeed_http_route_checks_owner_and_passes_native_inp
     [(model, body)] = ws["submits"]
     assert model == WAN and body["generate_audio"] is False
     assert len(body["reference_videos"]) == 1 and ws["uploads"] == 1
+
+
+@pytest.mark.parametrize("tool", ["generate_video", "quote_plan"])
+async def test_active_source_video_skill_cannot_price_or_submit_without_a_source(monkeypatch, fresh_user_dir, tool):
+    chat = chat_store.create_chat(user="default", project="p-empty-video", provider="local-llm")["id"]
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn, run = _run(provider, chat, "anim-2d")
+    result_blocks = []
+
+    async def unexpected(*_args, **_kwargs):
+        pytest.fail("source-free conversion reached catalog, pricing, confirmation, or MCP")
+
+    async def emit(event):
+        if event.t == "tool_result":
+            result_blocks.append((event.name, json.loads(event.text)))
+
+    monkeypatch.setattr(reference_video, "catalog", unexpected)
+    monkeypatch.setattr(provider, "_price_one", unexpected)
+    monkeypatch.setattr(provider, "_models_for", unexpected)
+    monkeypatch.setattr(provider, "_confirm_plan", unexpected)
+    monkeypatch.setattr(provider, "_mcp_call_tool", unexpected)
+    # Omitting or changing the skill argument cannot override the selected source-only workflow.
+    args = {"prompt": "Restyle the missing footage", "skill": "another-video-skill"}
+    if tool == "quote_plan":
+        args = {"steps": [{"tool": "generate_video", "text": "Restyle", "arguments": args}]}
+    await provider._dispatch_tools(
+        [_tc("source-missing", tool, args)], session=None, turn=turn, emit=emit,
+        handle=TurnHandle(), messages=[], done=[], lang="zh", skill_cache={},
+        loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+        gate=_PlanGate(chat), usage=None, llm_model="m",
+    )
+    assert result_blocks == [(tool, reference_video.source_needed())]
+    assert run.paid == {}
+
+
+async def test_direct_mcp_source_video_skill_needs_an_attached_source(monkeypatch):
+    from ComfyArt.api.mcp_tools._context import MCP_EXTERNAL
+
+    async def unexpected(*_args, **_kwargs):
+        pytest.fail("missing source video reached the legacy relay")
+
+    monkeypatch.setattr(canvas, "_relay_run", unexpected)
+    handler = canvas._relay("generate_video")
+    token = MCP_EXTERNAL.set(True)
+    try:
+        result = await handler({"skill": "anim-2d", "prompt": "Convert the missing footage"})
+    finally:
+        MCP_EXTERNAL.reset(token)
+    assert result == reference_video.source_needed()

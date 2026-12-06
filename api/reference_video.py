@@ -56,6 +56,20 @@ class ReferenceVideoRefused(ValueError):
                 "kind": "referenceVideoUnsupported", "fallback_blocked": True, "error": str(self)}
 
 
+def missing_source(args: dict, active_skill: str = "") -> bool:
+    from ..bot.skill_output import SOURCE_VIDEO_SKILLS, resolve
+
+    return not args.get("reference_videos") and any(
+        resolve(skill) in SOURCE_VIDEO_SKILLS for skill in (active_skill, args.get("skill"))
+    )
+
+
+def source_needed() -> dict:
+    return {"status": "needs_input", "submitted": False, "fallback_blocked": True,
+            "kind": "referenceVideoNeeded",
+            "error": "请先上传源视频。未报价、未提交。 / Upload the source video before requesting a quote. Nothing was submitted."}
+
+
 def requested(args: dict) -> bool:
     return bool(args.get("reference_videos")) or "generate_audio" in args
 

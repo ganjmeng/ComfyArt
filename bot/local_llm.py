@@ -2740,7 +2740,11 @@ class LocalLlmProvider(AgentProvider):
                     new["model"] = prepared["model"]
             if _tool_base(tool) == "generate_video":
                 prepared = {k: v for k, v in raw_args.items() if k not in (reference_video.CONTRACT, reference_video.REFUSAL)}
-                if reference_video.requested(prepared):
+                active_skill = _resolve_active_skill(run, [], getattr(turn, "chat_id", ""))
+                if reference_video.missing_source(prepared, active_skill):
+                    prepared[reference_video.REFUSAL] = "missing_source"
+                    new.pop("_raw_key", None)
+                elif reference_video.requested(prepared):
                     try:
                         prepared = reference_video.prepare(prepared, video_catalog, getattr(turn, "chat_id", ""))
                     except reference_video.ReferenceVideoRefused:
@@ -2941,7 +2945,10 @@ class LocalLlmProvider(AgentProvider):
             if _tool_base(name) == "generate_video":
                 args.pop(reference_video.CONTRACT, None)
                 args.pop(reference_video.REFUSAL, None)
-                if reference_video.requested(args):
+                active_skill = _resolve_active_skill(run_for_plan, messages, chat_id)
+                if reference_video.missing_source(args, active_skill):
+                    video_refusal = json.dumps(reference_video.source_needed(), ensure_ascii=False)
+                elif reference_video.requested(args):
                     if video_catalog is None:
                         video_catalog = await reference_video.catalog()
                     try:
@@ -3235,7 +3242,7 @@ class LocalLlmProvider(AgentProvider):
                             decision = "error"
                         elif choice == "start":
                             if native_video_quote and not confirmation_id:
-                                quote_error, decision = _PLAN_REFUSE[lang_key], "error"
+                                quote_error, decision = _PLAN_REFUSE["zh" if lang == "zh" else "en"], "error"
                                 break
                             image_units = quote.image_units
                             approved_images = bool(confirmation_id and image_units > 0)
@@ -3335,8 +3342,18 @@ class LocalLlmProvider(AgentProvider):
                     chunks[i] = await self._emit_result(
                         it, text, emit=emit, done=done, lang=lang, detail="cancelled")
                 else:
-                    text = quote.started_result() if quote else json.dumps({"ok": True, "start": True})
-                    chunks[i] = await self._emit_result(it, text, emit=emit, done=done, lang=lang)
+                    missing_source = any(
+                        isinstance(step, dict) and isinstance(step.get("arguments"), dict)
+                        and step["arguments"].get(reference_video.REFUSAL) == "missing_source"
+                        for step in (steps if isinstance(steps, list) else [])
+                    )
+                    if missing_source and quote and not quote.units:
+                        chunks[i] = await self._emit_result(
+                            it, json.dumps(reference_video.source_needed(), ensure_ascii=False),
+                            emit=emit, done=done, lang=lang, count_done=False)
+                    else:
+                        text = quote.started_result() if quote else json.dumps({"ok": True, "start": True})
+                        chunks[i] = await self._emit_result(it, text, emit=emit, done=done, lang=lang)
                 continue
             if name in PAID_TOOLS and decision == "error":
                 # Quote or confirm failed or expired. Do not call the tool and do not leave a
