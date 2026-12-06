@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import time
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -1198,6 +1199,13 @@ def _submit_charge(text: str) -> str | None:
     return "not_charged" if no_task or http5 else None
 
 
+def _lost_paid_mcp_reply(lang: str) -> str:
+    message = ("未收到生成提交回执，扣费情况未知。" if lang == "zh"
+               else "The generation submission receipt was lost. Billing is unknown.")
+    return json.dumps({"status": "unknown", "possibly_billed": True, "fallback_blocked": True,
+                       "error": message}, ensure_ascii=False)
+
+
 def _book_submit_failure(text: str, charge: str, args: dict | None) -> None:
     """One ledger row for this failed submit. A row wavespeed already wrote is updated, not duplicated."""
     from ..api import gen_ledger
@@ -2359,13 +2367,18 @@ class LocalLlmProvider(AgentProvider):
     async def _mcp_call_tool(self, session: aiohttp.ClientSession,
                              endpoint: str, name: str,
                              arguments: dict) -> tuple[str, list[str]]:
-        data = await self._request_auxiliary_json(
-            "mcp_call", session, "POST", endpoint, headers=self._mcp_headers(),
-            json_body={"jsonrpc": "2.0", "id": f"call-{name}",
-                       "method": "tools/call",
-                       "params": {"name": name, "arguments": arguments}},
-            timeout=560 if name == "ask_user" else 200,
-        )
+        from ..api.mcp import LOCAL_ADMISSION_HEADER, with_local_admission
+        from .llm_scope_activation import auxiliary_no_redirects
+
+        headers = with_local_admission(self._mcp_headers())
+        with auxiliary_no_redirects() if LOCAL_ADMISSION_HEADER in headers else nullcontext():
+            data = await self._request_auxiliary_json(
+                "mcp_call", session, "POST", endpoint, headers=headers,
+                json_body={"jsonrpc": "2.0", "id": f"call-{name}",
+                           "method": "tools/call",
+                           "params": {"name": name, "arguments": arguments}},
+                timeout=560 if name == "ask_user" else 200,
+            )
         if not isinstance(data, dict):
             data = {}
         # #706: a JSON-RPC error (unknown / garbled tool name) used to become an empty tool
@@ -2969,6 +2982,16 @@ class LocalLlmProvider(AgentProvider):
             return False
         return outcome.get("status") == "answered" and OVER_QUOTE["confirm"] in (outcome.get("selected") or [])
 
+    def _paid_mcp_admission(self, run, turn, handle, tool: str, args: dict, call_id: str, *, approved_row=""):
+        from ..api import mcp
+        from .agent_loop import paid_key
+
+        if (run is None or run.store is None or turn is None or tool not in mcp.LOCAL_ADMISSION_TOOLS
+                or self._mcp_headers().get(mcp.INTERNAL_HEADER) != mcp.INTERNAL_TOKEN):
+            return None
+        reservation = approved_row or paid_key(run, tool, args, call_id)
+        return mcp.local_paid_admission(run, turn, handle, tool, args, reservation)
+
     async def _emit_mcp(self, item: dict, *, session, turn, emit, handle,
                         done: list, lang: str, skill_cache: dict, llm_model: str,
                         run=None, cache_hits: int = 0,
@@ -3019,6 +3042,8 @@ class LocalLlmProvider(AgentProvider):
         await emit(BotEvent(t="tool_use", name=name, input=shown_args, id=tc_id))
         tool_failed = False
         images: list[str] = []
+        local_receipt = None
+        lost_local_reply = False
         from .agent_loop import lease_heartbeat
         try:
             async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
@@ -3048,10 +3073,16 @@ class LocalLlmProvider(AgentProvider):
                         approval = {"model": row["model"], "max_usd": approved_price}
                         dispatched = ({**args, "_approved_source": placed, "_approved_animation": approval}
                                       if placed is not None else {**args, "_approved_image": approval})
-                    result_text, images = await self._mcp_call_tool(
-                        session, turn.mcp_endpoint, name, dispatched)
+                    admission = self._paid_mcp_admission(
+                        run, turn, handle, name, dispatched, tc_id or "", approved_row=approved_row)
+                    with admission or nullcontext() as local_receipt:
+                        result_text, images = await self._mcp_call_tool(
+                            session, turn.mcp_endpoint, name, dispatched)
         except _NET_ERRORS as e:
             result_text = f"[error] {type(e).__name__}: {e}"
+            lost_local_reply = bool(local_receipt and local_receipt.claimed)
+            if lost_local_reply:
+                result_text = _lost_paid_mcp_reply(lang)
             tool_failed = True
         if execution:
             payload = _payload_of(result_text) or {}
@@ -3083,12 +3114,21 @@ class LocalLlmProvider(AgentProvider):
         rejected = result_text.lstrip().startswith(("[tool error]", "[error]"))
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
+
+            local_motion_unknown = (name == "animate_image" and local_receipt is not None
+                                    and (_payload_of(result_text) or {}).get("possibly_billed") is True)
+            tool_failed = tool_failed or local_motion_unknown
             agent_loop.paid_done(run, name, args, result_text, price,
                                  tool_failed or model_failed or rejected, call_id=tc_id or "",
-                                 billing_unknown=submit_charge == "possibly_billed" or receipt_uncertain,
+                                 billing_unknown=(submit_charge == "possibly_billed" or receipt_uncertain
+                                                  or lost_local_reply or local_motion_unknown),
                                  **({"approved_row": approved_row} if execution else {}))
             if execution:
                 run.checkpoint()
+            if (lost_local_reply or local_motion_unknown) and run.pending_stop is None:
+                from .run_budget import Stop, StopReason
+                run.pending_stop = Stop(StopReason.ERROR, "network" if lost_local_reply else "tool",
+                                        step=run.budget.used.steps)
         # #421: model/payload failures (not only transport) must be is_error so the UI
         # shows a failed step instead of the success/done generation row.
         await emit(BotEvent(
@@ -3658,7 +3698,7 @@ class LocalLlmProvider(AgentProvider):
 
     async def _run_fallback_tool(self, session: aiohttp.ClientSession, endpoint: str,
                                  emit: EmitFn, lang: str, messages: list[dict], done: list[str],
-                                 name: str, args: dict) -> str:
+                                 name: str, args: dict, *, admission=None) -> str:
         base = _tool_base(name)
         tc_id = f"fb-{base}-{len(messages)}"
         messages.append({"role": "assistant", "content": None, "tool_calls": [{
@@ -3667,16 +3707,20 @@ class LocalLlmProvider(AgentProvider):
         }]})
         await emit(BotEvent(t="tool_use", name=base, input=args, id=tc_id))
         images: list[str] = []
+        receipt = None
         try:
-            result_text, images = await self._mcp_call_tool(session, endpoint, base, args)
+            with admission or nullcontext() as receipt:
+                result_text, images = await self._mcp_call_tool(session, endpoint, base, args)
         except _NET_ERRORS as e:
-            result_text = f"[error] {type(e).__name__}: {e}"
+            result_text = (_lost_paid_mcp_reply(lang) if receipt and receipt.claimed
+                           else f"[error] {type(e).__name__}: {e}")
         if len(result_text) > TOOL_RESULT_CAP:
             result_text = cap_tool_result(result_text, base, args, lang)
         detail = "cancelled" if _CANCEL_RE.search(result_text) else ""
         messages.append({"role": "tool", "tool_call_id": tc_id, "content": result_text})
+        billing_unknown = admission is not None and (_payload_of(result_text) or {}).get("possibly_billed") is True
         await emit(BotEvent(t="tool_result", name=base, text=result_text, id=tc_id,
-                            is_error=(result_text.startswith(("[tool error]", "[error]"))
+                            is_error=(billing_unknown or result_text.startswith(("[tool error]", "[error]"))
                                       or bool(model_call_failed(base, args, result_text))),
                             detail=detail))
         done.append(_step_label(base, args, lang))
@@ -3805,6 +3849,7 @@ class LocalLlmProvider(AgentProvider):
         price = 0.0
         gated = run is not None and tool in PAID_TOOLS
         cid = f"fb-{failed}-{len(messages)}"
+        admission = self._paid_mcp_admission(run, turn, handle, tool, fb_args, cid)
         if gated:
             from . import agent_loop
 
@@ -3815,11 +3860,15 @@ class LocalLlmProvider(AgentProvider):
             if action != "call":
                 return  # declined / stopping / pending: the fallback does not run and spends nothing
         text = await self._run_fallback_tool(
-            session, endpoint, emit, lang, messages, done, tool, fb_args)
+            session, endpoint, emit, lang, messages, done, tool, fb_args, admission=admission)
         if gated:
-            agent_loop.paid_done(run, tool, fb_args, text, price, bool(model_call_failed(tool, fb_args, text)),
-                                 call_id=cid,
-                                 billing_unknown=tool == "generate_image" and _submit_charge(text) == "possibly_billed")
+            unknown = (tool == "generate_image" or admission is not None) and _submit_charge(text) == "possibly_billed"
+            refused = admission is not None and text.startswith(("[tool error]", "[error]"))
+            agent_loop.paid_done(run, tool, fb_args, text, price,
+                                 bool(model_call_failed(tool, fb_args, text)) or refused, call_id=cid, billing_unknown=unknown)
+            if unknown and admission is not None and run.pending_stop is None:
+                from .run_budget import Stop, StopReason
+                run.pending_stop = Stop(StopReason.ERROR, "tool", step=run.budget.used.steps)
         _remember_generation(gens, tool, fb_args, text)
 
     async def send(self, turn: TurnRequest, emit: EmitFn,

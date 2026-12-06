@@ -5,11 +5,14 @@ import logging
 import math
 import secrets
 import uuid
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from aiohttp import web
 
 from . import chat_store, paid_guard
-from .bot_turns import ACTIVE_TURNS, MANAGED_MCP_PROVIDERS, MCP_TURN_HEADER
+from .bot_turns import ACTIVE_TURNS, MANAGED_MCP_PROVIDERS, MCP_TURN_HEADER, _TurnState
 from ._common import routes
 from .mcp_tools import TOOLS, bot_tools, canvas
 from .mcp_tools._context import (APPROVED_IMAGE_MAX_USD, APPROVED_IMAGE_MODEL, BOT_CHAT_ID, GUARD_CHAT_ID,
@@ -20,8 +23,91 @@ from ..bot.guide import CORE_MCP_TOOLS, PAID_TOOLS
 from ..bot.plan_quote import QUOTE_TOOL
 from ..bot.run_budget import unknown_tool_message
 
+if TYPE_CHECKING:
+    from ..bot.agent_loop import RunContext
+    from ..bot.providers import TurnHandle, TurnRequest
+
 _log = logging.getLogger(__name__)
 _MCP_IMAGE_RUN = contextvars.ContextVar("comfyart_mcp_image_run", default=None)
+_OUTGOING_LOCAL_ADMISSION = contextvars.ContextVar("comfyart_outgoing_local_admission", default="")
+LOCAL_ADMISSION_HEADER = "X-ComfyArt-Local-Admission"
+LOCAL_ADMISSION_TOOLS = frozenset({"generate_image", "animate_image"})
+
+
+@dataclass
+class _LocalAdmission:
+    run: "RunContext" = field(repr=False)
+    paid_key: str = field(repr=False)
+    event_id: int
+    tool: str
+    project: str
+    turn: _TurnState
+    arguments: str = field(repr=False)
+    claimed: bool = False
+
+
+_local_admissions: dict[str, _LocalAdmission] = {}
+
+
+def _admission_arguments(arguments: dict) -> str:
+    return json.dumps(arguments, sort_keys=True, separators=(",", ":"))
+
+
+def _pending_local_event(run: "RunContext", chat_id: str, project: str, paid_key: str) -> int | None:
+    if run.store is None:
+        return None
+    stored = run.store.get_run(run.run_id, owner_id=run.owner_id, workspace_id=run.workspace_id)
+    if (not stored or stored["lease_owner"] != run.lease_owner or stored["status"] != "running"
+            or stored["chat_id"] != chat_id or stored["project_id"] != project):
+        return None
+    pending = stored["state"].get("paid", {}).get(paid_key, {})
+    event_id = pending.get("event_id")
+    return event_id if pending.get("status") == "pending" and type(event_id) is int and event_id > 0 else None
+
+
+@contextmanager
+def local_paid_admission(run: "RunContext", turn: "TurnRequest", handle: "TurnHandle",
+                         tool: str, arguments: dict, paid_key: str):
+    """Make the existing durable reservation available to one internal JSON-RPC call."""
+    active = ACTIVE_TURNS.get(turn.chat_id)
+    if (active is None or active.handle is not handle or handle.stop_requested
+            or active.mcp_image_run is not None or tool not in LOCAL_ADMISSION_TOOLS):
+        raise ValueError("The paid call no longer belongs to an active turn.")
+    event_id = _pending_local_event(run, turn.chat_id, turn.project_id, paid_key)
+    if event_id is None:
+        raise ValueError("The paid call has no current reservation.")
+    receipt = _LocalAdmission(run, paid_key, event_id, tool, turn.project_id, active, _admission_arguments(arguments))
+    key = secrets.token_urlsafe(32)
+    _local_admissions[key] = receipt
+    token = _OUTGOING_LOCAL_ADMISSION.set(key)
+    try:
+        yield receipt
+    finally:
+        _OUTGOING_LOCAL_ADMISSION.reset(token)
+        _local_admissions.pop(key, None)
+
+
+def with_local_admission(headers: dict) -> dict:
+    """Send the opaque receipt only with the built-in MCP authentication."""
+    receipt = _OUTGOING_LOCAL_ADMISSION.get()
+    if receipt and headers.get(INTERNAL_HEADER) == INTERNAL_TOKEN:
+        return {**headers, LOCAL_ADMISSION_HEADER: receipt}
+    return headers
+
+
+def _claim_local_admission(key: str, msg: dict, chat_id: str, project: str) -> _LocalAdmission | None:
+    receipt = _local_admissions.get(key)
+    params = msg.get("params")
+    if (receipt is None or receipt.turn.chat_id != chat_id or ACTIVE_TURNS.get(chat_id) is not receipt.turn
+            or receipt.turn.handle.stop_requested or receipt.turn.mcp_image_run is not None
+            or (project or "local") != receipt.project or msg.get("method") != "tools/call" or "id" not in msg
+            or not isinstance(params, dict) or params.get("name") != receipt.tool
+            or _admission_arguments(params.get("arguments")) != receipt.arguments
+            or _pending_local_event(receipt.run, chat_id, receipt.project, receipt.paid_key) != receipt.event_id):
+        return None
+    del _local_admissions[key]
+    receipt.claimed = True
+    return receipt
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18")
 DEFAULT_PROTOCOL_VERSION = "2025-06-18"
@@ -311,6 +397,9 @@ async def mcp_post(request: web.Request) -> web.Response:
         return web.json_response(_error(None, -32600, "invalid JSON-RPC 2.0 message"), status=400)
 
     raw_chat = str(request.query.get("bot_chat") or "").strip()
+    local_admission_key = request.headers.get(LOCAL_ADMISSION_HEADER)
+    if local_admission_key is not None and (external or not raw_chat):
+        return web.json_response(_error(msg.get("id"), -32000, "Invalid paid admission"), status=403)
     image_run = None
     if raw_chat:
         chat = chat_store.get_chat(raw_chat)
@@ -336,14 +425,26 @@ async def mcp_post(request: web.Request) -> web.Response:
         paid_guard.ensure_noturn(guard_id)
         project = str(request.query.get("project") or "")
 
+    local_admission = None
+    if local_admission_key is not None:
+        if chat["provider"] not in MANAGED_MCP_PROVIDERS:
+            local_admission = _claim_local_admission(local_admission_key, msg, bot_chat_id, project)
+        if local_admission is None:
+            return web.json_response(_error(msg.get("id"), -32000, "Invalid paid admission"), status=403)
     chat_token = BOT_CHAT_ID.set(bot_chat_id)
     guard_token = GUARD_CHAT_ID.set(guard_id)
     project_token = PROJECT.set(project)
     external_token = MCP_EXTERNAL.set(external)
     image_run_token = _MCP_IMAGE_RUN.set(image_run)
+    usage_token = None
     try:
+        if local_admission is not None:
+            from .mcp_tools._context import APPROVED_LOCAL_USAGE
+            usage_token = APPROVED_LOCAL_USAGE.set((local_admission.run.run_id, local_admission.event_id))
         response = await _dispatch(msg, external=external)
     finally:
+        if usage_token is not None:
+            APPROVED_LOCAL_USAGE.reset(usage_token)
         BOT_CHAT_ID.reset(chat_token)
         GUARD_CHAT_ID.reset(guard_token)
         PROJECT.reset(project_token)
