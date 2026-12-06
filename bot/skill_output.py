@@ -1069,6 +1069,15 @@ def _scope_agent_plan_ratio(sid: str, plan: dict | None) -> bool:
     return True
 
 
+def uses_staged_user_ratio(args: dict) -> bool:
+    """Whether the image arguments identify a declared user-ratio stage."""
+    stage = args.get("stage")
+    if type(stage) is not int:
+        return False
+    row = OUTPUTS.get(resolve(args.get("skill"))) or {}
+    return bool(row.get("agent_plan") and stage == row.get("user_ratio_stage"))
+
+
 def _frame_ratio_pixels(sid: str) -> dict[str, tuple[int, int]]:
     """Pixels for a ratio the model passed. The row table wins; USER_RATIOS
     covers an agent_plan skill that was registered there before it grew a
@@ -1378,8 +1387,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         # or for the legacy USER_RATIOS single-image round. Stage scope does
         # not depend on the quote's aggregate image count.
         if named and not enforce and not frame_only:
-            stage = args.get("stage")
-            if ratio_stage is not None and type(stage) is int and stage == ratio_stage:
+            if uses_staged_user_ratio(args):
                 ratios = _ratios_in_text(own_user_text(ratio_text), _agent_plan_pixels(sid))
                 enforce = {ratio for ratio, _, _ in ratios} == {named}
             elif sid in USER_RATIOS and _round_is_single(sid, confirmed_images):

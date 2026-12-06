@@ -1859,12 +1859,26 @@ def _raw_keys(steps) -> set:
     return {st["_raw_key"] for st in (steps or []) if isinstance(st, dict) and st.get("_raw_key")}
 
 
+def _image_goal_text(turn, run) -> str:
+    goal = getattr(turn, "goal_text", "")
+    resumed_id = getattr(turn, "resume_run_id", "")
+    if not goal and resumed_id and resumed_id == getattr(run, "run_id", None):
+        return getattr(run, "goal", "") or ""
+    return goal
+
+
 def _quote_call_keys(name: str, args: dict, model_args: dict | None, chat_id: str):
     # #963: only the placed packaging anchor matches the semantic slot shown on the quote.
     anchor = ""
     if chat_id and name == "generate_image":
         from ..api import product_packaging
         anchor = product_packaging.anchor_for(chat_id)
+    if name == "generate_image":
+        from .skill_output import uses_staged_user_ratio
+        if uses_staged_user_ratio(args):
+            # A final-stage draft can disagree with what the user approved
+            # after normalization. Only the prepared key authorizes it.
+            model_args = None
     key = canon_key(name, args, plan=True, anchor=anchor)
     raw_key = canon_key(name, model_args, plan=True, anchor=anchor) if model_args is not None else None
     return key, raw_key
@@ -2723,7 +2737,7 @@ class LocalLlmProvider(AgentProvider):
                         ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
                         confirmed_images=confirmed_quote_budget(run)[1],
-                        goal_text=getattr(turn, "goal_text", ""))
+                        goal_text=_image_goal_text(turn, run))
                 except Exception:
                     _log.warning("[ComfyArt/local-llm] quote step prep failed; pricing as written", exc_info=True)
                     prepared = dict(raw_args)
@@ -2932,7 +2946,7 @@ class LocalLlmProvider(AgentProvider):
                                       ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
                                       current_preset=getattr(run, "current_preset", "") if run is not None else "",
                                       confirmed_images=confirmed_quote_budget(run)[1],
-                                      goal_text=getattr(turn, "goal_text", ""))
+                                      goal_text=_image_goal_text(turn, run))
                 preview, early_refuse = bind_generate(run, args, consume=False)
                 if not early_refuse:
                     args = preview

@@ -10,9 +10,13 @@ from pathlib import Path
 import pytest
 
 from ComfyArt.api import paid_guard, wavespeed
+from ComfyArt.api.bot_turns import ACTIVE_TURNS
+from ComfyArt.api.run_store_sqlite import SqliteRunStore
 from ComfyArt.api.bot_send import compose_provider_text
-from ComfyArt.bot.local_llm import LocalLlmProvider
-from test_paid_gen_guard import _local, submits  # noqa: F401
+from ComfyArt.bot.local_llm import LocalLlmProvider, _PLAN_REFUSE, _PlanGate
+from ComfyArt.bot.providers import TurnHandle
+from test_paid_gen_guard import _local, _tc, submits  # noqa: F401
+from test_quote_resubmit_1144 import _install, _run
 
 from ComfyArt.bot.skill_output import (
     AGENT_PLAN_RATIO_PIXELS,
@@ -232,7 +236,7 @@ async def test_banner_paid_stages_use_the_shared_active_item(monkeypatch, submit
             ("wait_generation", {"ids": [f"gen:{index + 1}"]}),
         ])
 
-    error, _events, _ = await _local(monkeypatch, calls, typed=brief,
+    error, _events, _ = await _local(monkeypatch, calls, typed=brief, goal_text=brief, placed=submits,
                                      user_text=compose_provider_text(brief, skill_name=SID,
                                                                      memory="过去项目偏好4:5。"))
     actual = [(args["stage"], args["width"], args["height"], args.get("refs", [])) for _, args in submits]
@@ -250,3 +254,82 @@ async def test_banner_paid_stages_use_the_shared_active_item(monkeypatch, submit
             (titles[0], 1, (2048, 878, "21:9")),
         ]
         assert "已生成 1 张" in error
+
+
+@pytest.mark.parametrize("saved_goal", ["终稿成品请用21:9。", ""], ids=["same-ratio", "missing-goal"])
+async def test_banner_resume_preserves_the_approved_ratio_or_refuses(monkeypatch, saved_goal):
+    chat = "banner-resumed-final"
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn, run = _run(provider, chat, SID)
+    turn.goal_text = "终稿成品请用21:9。"
+    run.goal = turn.goal_text
+    store = run.store = SqliteRunStore()
+    store.create_run(run_id=run.run_id, chat_id=chat, message_id="", mode=run.mode, goal=saved_goal,
+                     owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
+                     state=run.state())
+    assert store.acquire_lease(run.run_id, run.lease_owner, float(run.policy["lease_s"]))
+    proposed = {"skill": SID, "prompt": "final", "stage": 2, "ratio": "16:9",
+                "refs": ["shape:board"], "ref_modes": ["content"]}
+    steps = [{"tool": "generate_image", "text": "最终横幅", "arguments": proposed}]
+    sends = []
+    results = []
+
+    async def price(_model, _inputs):
+        return 0.03, "quote", ""
+
+    async def confirm(spec, _turn, _handle, **_kwargs):
+        spec["confirmation_id"] = "approved-final"
+        return "start"
+
+    async def invoke(_session, _endpoint, name, args):
+        assert name == "generate_image"
+        sends.append(args)
+        return '{"id":"job-1","status":"submitted","submitted":true}', []
+
+    async def emit(event):
+        if event.t == "tool_result" and event.name == "generate_image":
+            results.append(event.text)
+
+    async def dispatch(current_turn, current_run, gate, *calls):
+        return await provider._dispatch_tools(
+            list(calls), session=None, turn=current_turn, emit=emit, handle=TurnHandle(),
+            messages=[], done=[], lang="zh", skill_cache={},
+            loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": current_run},
+            gate=gate, usage=None, llm_model="m",
+        )
+
+    monkeypatch.setattr(wavespeed, "quote_detail", price)
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+    monkeypatch.setattr(provider, "_mcp_call_tool", invoke)
+    _install(chat, SID, 1)
+    try:
+        await dispatch(turn, run, _PlanGate(chat), _tc("quote", "quote_plan", {"steps": steps}))
+        assert not sends
+        run.checkpoint()
+        saved = store.get_run(run.run_id)
+        approved = saved["state"]["confirmed_image_rows"][0]
+        assert json.loads(approved["key"][2])["ratio"] == "21:9"
+        assert json.loads(approved["raw_key"][2])["ratio"] == "16:9"
+
+        continued, restored = _run(provider, chat, SID)
+        continued.user_text = ""
+        continued.resume_run_id = saved["id"]
+        restored.run_id = saved["id"]
+        restored.goal = saved["goal"]
+        restored.load_persisted_counters(saved["state"])
+        restored_gate = _PlanGate(chat, restored.confirmed_plan_scope)
+        expected = "21:9" if saved_goal else "16:9"
+        prepared = provider._prepared_plan_steps(steps, continued, restored)
+        assert prepared[0]["arguments"]["ratio"] == expected
+        await dispatch(continued, restored, restored_gate, _tc("submit", "generate_image", proposed))
+    finally:
+        ACTIVE_TURNS.pop(chat, None)
+
+    if saved_goal:
+        assert [(row["ratio"], row["width"], row["height"], row["refs"]) for row in sends] == [
+            ("21:9", 2048, 878, ["shape:board"]),
+        ]
+        assert json.loads(results[0])["submitted"] is True
+    else:
+        assert sends == []
+        assert results == [_PLAN_REFUSE["zh"]]
