@@ -1,0 +1,71 @@
+{
+  "pins": [
+    "0624768c639b3a3e3aba64af0a9d35949f716674",
+    "9ddad7e1a0af4b81de4cfa0040b9ede82415f8ed",
+    "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+  ],
+  "recovery_effects": {
+    "before": {
+      "routes": 3,
+      "price_calls": 3,
+      "supplier_prices": 4,
+      "confirmation_cards": 1,
+      "uploads": 0,
+      "supplier_submits": 3,
+      "generation_commands": 3
+    },
+    "after": {
+      "routes": 3,
+      "price_calls": 3,
+      "supplier_prices": 4,
+      "confirmation_cards": 1,
+      "uploads": 0,
+      "supplier_submits": 3,
+      "generation_commands": 3
+    }
+  },
+  "before_continue": {
+    "accepted": 3,
+    "original_canvas_images": 0
+  },
+  "resume_http_status": 200,
+  "routes": [
+    {
+      "action": "generate_image",
+      "page": "original"
+    },
+    {
+      "action": "generate_image",
+      "page": "original"
+    },
+    {
+      "action": "generate_image",
+      "page": "original"
+    },
+    {
+      "action": "wait_generation",
+      "page": "original"
+    },
+    {
+      "action": "verify_approved_image_source",
+      "page": "original"
+    },
+    {
+      "action": "verify_approved_image_source",
+      "page": "original"
+    },
+    {
+      "action": "generate_image",
+      "page": "original"
+    },
+    {
+      "action": "wait_generation",
+      "page": "newer"
+    }
+  ],
+  "starts": 2,
+  "supplier_posts": 4,
+  "uploads": 1,
+  "terminal_done": false,
+  "external_cost_usd": 0
+}

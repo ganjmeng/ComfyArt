@@ -1,0 +1,7 @@
+5a067571a969f509a869437398fd02c5e9d1f2cf 379ee4bc332f18fa67694e3731007aeaf5aaa876 Overlay baseline fix e37b7e09 on #1100 comparison
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers
