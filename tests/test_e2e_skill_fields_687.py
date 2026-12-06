@@ -68,6 +68,7 @@ async def _check(pg, sid, lang):
             "web-product-visual-design": ('Web 产品视觉设计', 'Web Product Visual Design'),
             "cover-design-director": ("封面设计", "Cover Design Director"),
             "logo-animation": ("LOGO动画视频", "Logo Animation Video"),
+            "interior-architectural-visualization": ("室内与建筑可视化", "Interior & Architectural Visualization"),
             "lifestyle-scene": ('电商生活场景设计师', 'E-commerce Lifestyle Scene Designer'),
             "person-swap": ('电商三图换人', 'E-commerce 3-Image Person Swap'),
             "commerce-strategist": ('电商视觉策略师', 'Commerce Visual Strategist'),

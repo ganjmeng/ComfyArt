@@ -45,7 +45,7 @@ class RunStore(ABC):
     @abstractmethod
     def finish_usage_event(self, event_id: int, *, status: str, amount_usd: float = 0.0,
                            artifact_ids: Optional[list] = None, reason: Optional[str] = None) -> None:
-        """Move a pending usage event to done|failed once the call returns."""
+        """Record the outcome of a pending event, including unknown billing after a submit interruption."""
 
     @abstractmethod
     def acquire_lease(self, run_id: str, lease_owner: str, ttl_s: float) -> bool:
@@ -70,7 +70,8 @@ class RunStore(ABC):
         """Unified metering record: who (owner/workspace/run), how much, why."""
 
     @abstractmethod
-    def list_usage_events(self, *, run_id: Optional[str] = None, owner_id: Optional[str] = None) -> list[dict]: ...
+    def list_usage_events(self, *, run_id: Optional[str] = None, owner_id: Optional[str] = None) -> list[dict]:
+        """Expose unknown charges with ``status='unknown'`` and ``amount_usd=None``."""
 
     @abstractmethod
     def add_run_log(self, *, run_id: str, record: dict, owner_id: str = LOCAL_OWNER_ID,
