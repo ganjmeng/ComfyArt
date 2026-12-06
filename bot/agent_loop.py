@@ -11,6 +11,7 @@ import asyncio
 
 import aiohttp
 import json
+import math
 import re
 import logging
 import time
@@ -25,7 +26,7 @@ from . import reasoning_boost
 from .assistant_history import assistant_history_message as _assistant_history_message
 from .assistant_history import hide_unanswered_ask_choices as _hide_unanswered_ask_choices
 from .run_budget import ui_credits
-from .providers import BotEvent, TurnResult
+from .providers import BotEvent, QUOTE_ROUTE_REFUSED, TurnResult
 from .run_budget import (
     BudgetLimits,
     IdenticalCallGuard,
@@ -42,6 +43,7 @@ from .run_budget import (
     message_tokens,
     messages_tokens,
     text_tokens,
+    void_ids,
 )
 from .run_store import RunStore
 
@@ -835,6 +837,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         _step_label,
         _PlanGate,
         _call_key,
+        _tool_base,
     )
     from ._cli_common import merge_usage
 
@@ -948,14 +951,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
         check = await goal_check()
-        # Every stop except done can be continued / retried from its checkpoint.
-        status = "done" if stop.reason == StopReason.DONE else "paused"
+        quote_refused = stop.reason == StopReason.ERROR and stop.sub == QUOTE_ROUTE_REFUSED
+        status = "stopped" if quote_refused else ("done" if stop.reason == StopReason.DONE else "paused")
         detail = stop.sub or stop.reason.value
-        card = _summary_card(ctx, stop, remaining, check)
-        if stop.reason == StopReason.USER_STOP and not stop.sub:
-            # #419: jobs already submitted to WaveSpeed cannot be cancelled: they finish, fill their
-            # placeholders, are charged. The UI shows only the charge note, and only when n > 0 (no stop label).
-            card["submitted"] = submitted_count(ctx, paid_before)
         try:
             ctx.checkpoint(messages, status=status, detail=detail, stop=stop)
         except LeaseLost:
@@ -982,7 +980,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             ctx.usage_event(kind="llm_tokens", tokens=ctx.budget.used.tokens - first_tokens,
                             amount_usd=round(llm_amount, 6), reason=llm_reason)
             ctx.store.release_lease(ctx.run_id, ctx.lease_owner)
-        await emit(BotEvent(t="run_stop", input=card))
+        if not quote_refused:  # The quote tool row already explains this terminal refusal.
+            card = _summary_card(ctx, stop, remaining, check)
+            if stop.reason == StopReason.USER_STOP and not stop.sub:
+                # #419: submitted jobs still finish; the card shows only their charge note.
+                card["submitted"] = submitted_count(ctx, paid_before)
+            await emit(BotEvent(t="run_stop", input=card))
         if ctx.mode == "unattended":  # nobody is watching: every stop reason notifies
             await emit(BotEvent(t="notify", text=stop_text(stop, ctx.lang, ctx.done), input={"run_id": ctx.run_id}))
         run_info = {"run_id": ctx.run_id, "status": status, "stop": stop.to_dict(), "self_check": check.to_dict(),
@@ -996,7 +999,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         if stop.code == "budget:paused" or stop.code == "stuck:timeout":
             return TurnResult(usage=usage, run=run_info)
         text = extra_error or stop_text(stop, ctx.lang, ctx.done, ctx.budget.limits.hard_steps, check)
-        return TurnResult(usage=usage, error=text, run=run_info)
+        return TurnResult(usage=usage, error=text, run=run_info,
+                          terminal_code=QUOTE_ROUTE_REFUSED if quote_refused else "")
 
     skill_cache: dict[str, str] = {}
     gens: dict[str, dict] = {}
@@ -1169,13 +1173,15 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             ctx.budget.end_step()
             if ctx.pending_stop is not None:
                 return await finish(ctx.pending_stop)
+            quote_refused = stopped is not None and stopped.terminal_code == QUOTE_ROUTE_REFUSED
             if stopped is not None:
                 if stopped.aborted or handle.stop_requested:
                     return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps))
-                if stopped.error:
-                    return await finish(Stop(StopReason.ERROR, "tool", step=ctx.budget.used.steps,
-                                             detail=stopped.error), extra_error=stopped.error)
-                return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps))
+                if not quote_refused:
+                    if stopped.error:
+                        return await finish(Stop(StopReason.ERROR, "tool", step=ctx.budget.used.steps,
+                                                 detail=stopped.error), extra_error=stopped.error)
+                    return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps))
             # Progress: one observation per tool result of this step.
             uses = {b.get("id"): b for b in ctx.blocks[b_before:] if b.get("type") == "tool_use"}
             obs = []
@@ -1192,22 +1198,30 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     for a in sorted(artifact_ids(o.result)):
                         if a not in ctx.artifacts:
                             ctx.artifacts.append(a)
-            from ..api.mcp_commands import mandatory_browser_stop
-            blocked = next((mandatory_browser_stop(o.result) for o in obs if mandatory_browser_stop(o.result)), "")
-            if blocked:
-                # The tool result is already known. Stop before the next reserve,
-                # without waiting for an external poller to notice the error.
-                handle.model_blocked = blocked
-                provider._model_blocked = blocked
-                return await finish(Stop(StopReason.ERROR, "browser_tab", step=ctx.budget.used.steps,
-                                         detail=blocked), extra_error=blocked)
-            fatal = next((o for o in obs if o.failed and NON_RETRYABLE_MARK in o.result), None)
-            if fatal is not None:  # #705: never let the model retry a call the tool says cannot succeed
-                _log.warning("[ComfyArt/agent] run %s non-retryable %s error, stopping", ctx.run_id, fatal.tool)
-                return await finish(Stop(StopReason.STUCK, "non_retryable", step=ctx.budget.used.steps))
+            if not quote_refused:
+                from ..api.mcp_commands import mandatory_browser_stop
+                blocked = next((mandatory_browser_stop(o.result) for o in obs if mandatory_browser_stop(o.result)), "")
+                if blocked:
+                    # Stop before the next reserve, without waiting for an external poller.
+                    handle.model_blocked = blocked
+                    provider._model_blocked = blocked
+                    return await finish(Stop(StopReason.ERROR, "browser_tab", step=ctx.budget.used.steps,
+                                             detail=blocked), extra_error=blocked)
+                fatal = next((o for o in obs if o.failed and NON_RETRYABLE_MARK in o.result), None)
+                if fatal is not None:  # #705: never let the model retry a call that cannot succeed
+                    _log.warning("[ComfyArt/agent] run %s non-retryable %s error, stopping", ctx.run_id, fatal.tool)
+                    return await finish(Stop(StopReason.STUCK, "non_retryable", step=ctx.budget.used.steps))
             over = ctx.tracker.over_budget(obs)  # #705: hard cap, no nudge (e.g. every step a new image, never done)
-            paid_void(ctx, ctx.tracker.voided_new)
+            refunds = ctx.tracker.voided_new
+            if quote_refused:
+                # A terminal batch can contain earlier-generation refunds beyond the image counter.
+                refunds = [*refunds, *(gid for o in obs if _tool_base(o.tool) == "wait_generation"
+                                       for gid in void_ids(o.result))]
+            paid_void(ctx, refunds)
             ctx.tracker.voided_new.clear()
+            if quote_refused:
+                return await finish(Stop(StopReason.ERROR, QUOTE_ROUTE_REFUSED, step=ctx.budget.used.steps,
+                                         detail=stopped.error), extra_error=stopped.error)
             if ctx.tracker.confirmed_generates:
                 point = ""
                 if any(o.tool == "generate_image" for o in obs) and not any(
@@ -1277,6 +1291,11 @@ _PRICE_ERROR_NOTE = {
     "en": "[non-retryable] The price check failed ({err}); this paid call was not sent and nothing was charged.",
 }
 
+_QUOTED_ROW_BLOCKED = {
+    "zh": "[tool error] 这一报价项已使用，或当前价格超出已确认的范围。请核对结果或重新报价。",
+    "en": "[tool error] This approved step was already used or its current cost is outside the approval. Check the result or request a new quote.",
+}
+
 
 def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
     """Per-call idempotency id: the step plus the model's tool_call id. Two calls with identical
@@ -1288,18 +1307,22 @@ def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
 async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
                     call_id: str = "", *,
                     on_admitted: Callable[[], str | None] | None = None,
-                    should_stop: Callable[[], bool] | None = None) -> tuple[str, Optional[str], float]:
+                    should_stop: Callable[[], bool] | None = None,
+                    approved_row: str = "", approved_price: float | None = None) -> tuple[str, Optional[str], float]:
     """Decide one paid call. Returns (action, text, price): action 'call' (run it, charge `price`),
     'reuse' (idempotent resume: `text` is the stored result), 'skip' (nothing called, `text` explains)."""
-    key = paid_key(ctx, name, args, call_id)
+    key = approved_row or paid_key(ctx, name, args, call_id)
     lk = "zh" if ctx.lang == "zh" else "en"
     prev = ctx.paid.get(key)
     if prev and prev.get("status") == "unknown":
         return "reuse", prev["result"], 0.0
     if prev and prev.get("status") == "done":
-        return "reuse", f"{prev.get('result') or ''}\n{_PAID_DEDUPE_NOTE[lk]}", 0.0
+        result = prev.get("result") or ""
+        return "reuse", result if approved_row else f"{result}\n{_PAID_DEDUPE_NOTE[lk]}", 0.0
     if prev and prev.get("status") == "pending":
         return "skip", _PAID_PENDING_NOTE[lk], 0.0
+    if approved_row and prev is not None:
+        return "skip", _QUOTED_ROW_BLOCKED[lk], 0.0
     if should_stop is not None and should_stop():
         return "skip", _PAID_STOPPED_NOTE[lk], 0.0
     if ctx.pending_stop is not None:
@@ -1308,6 +1331,7 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         why = f"{ctx.pending_stop.reason.value}:{ctx.pending_stop.sub}"
         return "skip", (_STOP_TEXT.get(why) or {}).get(lk, ""), 0.0
     price = 0.0
+    p = None
     if ctx.pricer is not None:
         try:
             p = await ctx.pricer(name, args)
@@ -1320,6 +1344,9 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         if should_stop is not None and should_stop():
             return "skip", _PAID_STOPPED_NOTE[lk], 0.0
     over_budget = not ctx.budget.can_afford(price)
+    if approved_row and (p is None or not math.isfinite(price) or price < 0
+                         or approved_price is None or price > approved_price + 1e-9 or over_budget):
+        return "skip", _QUOTED_ROW_BLOCKED[lk], 0.0
     if over_budget:
         if confirm_policy(ctx.mode, "paid_confirm") == "skip":
             ctx.pending_stop = Stop(StopReason.BUDGET, "unattended_skipped", dimension="credits",
@@ -1381,13 +1408,14 @@ def paid_void(ctx: RunContext, ids: list) -> None:
 
 
 def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, failed: bool,
-              messages_ref: Optional[list] = None, call_id: str = "", *, billing_unknown: bool = False) -> None:
+              messages_ref: Optional[list] = None, call_id: str = "", *, billing_unknown: bool = False,
+              approved_row: str = "") -> None:
     from .run_budget import artifact_ids, generation_ids
-    key = paid_key(ctx, name, args, call_id)
+    key = approved_row or paid_key(ctx, name, args, call_id)
     ids = sorted(artifact_ids(text))
     eid = (ctx.paid.get(key) or {}).get("event_id")
     status = "unknown" if billing_unknown else "failed" if failed else "done"
-    if status == "failed":
+    if status == "failed" and not approved_row:
         ctx.paid.pop(key, None)
     else:
         ctx.paid[key] = {"status": status, "price": price if status == "done" else None,

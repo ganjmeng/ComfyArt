@@ -2,6 +2,7 @@
 import { tl, type Lang } from './i18n'
 
 export type ModelChoice = {
+  hidden?: boolean
   model?: string
   auto?: boolean
   category?: string
@@ -78,7 +79,7 @@ export function skillPinReason(skill: string): { zh: string; en: string } {
 
 /** Visible label. Auto → 'Auto · <name>'; manual → name only; Auto with no model yet → 'Auto'; legacy empty → null. */
 export function autoPillLabel(choice: ModelChoice | null | undefined, catalogLabel?: string | null): string | null {
-  if (!choice || typeof choice !== 'object') return null
+  if (!choice || typeof choice !== 'object' || choice.hidden) return null
   const model = choice.model
   const auto = !!choice.auto
   const name = shortModelName(model, catalogLabel)
@@ -90,7 +91,7 @@ export function autoPillLabel(choice: ModelChoice | null | undefined, catalogLab
 
 /** Hover/tap reason. Manual: null. Table Auto: i18n prefix + category. Skill pin: no prefix. */
 export function autoPillTooltip(choice: ModelChoice | null | undefined, lang: string): string | null {
-  if (!choice || !choice.auto) return null
+  if (!choice || !choice.auto || choice.hidden) return null
   const L = tipLang(lang)
   const prefix = isSkillChoice(choice) ? '' : tl(L, 'chatMessage.autoPickedPrefix')
   const category = reasonText(choice, L)

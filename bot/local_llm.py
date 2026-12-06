@@ -19,7 +19,8 @@ from .assistant_history import assistant_history_message, hide_unanswered_ask_ch
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
-from .plan_quote import CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, canon_key
+from .plan_quote import (CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, QuoteRouteRefused, canon_key, dependent_call_key,
+                         is_quote_source_token, validate_source_steps)
 from .skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START
 from .llm_call_guard import chat_timeout_s as _chat_timeout_s
 from .ratio_display import ratio_refusal_display
@@ -29,6 +30,7 @@ from .providers import (
     EmitFn,
     ProviderCaps,
     ProviderStatus,
+    QUOTE_ROUTE_REFUSED,
     TurnHandle,
     TurnRequest,
     TurnResult,
@@ -1295,6 +1297,8 @@ _QUOTE_PLAN_TOOL = {
                             "tool": {"type": "string"},
                             "model": {"type": "string"},
                             "arguments": {"type": "object"},
+                            "source_step": {"type": "integer", "minimum": 1,
+                                            "description": "For animate_image only: the earlier, 1-based generate_image step whose single placed image becomes id. Omit id here and use its placed shape after wait_generation."},
                         },
                         "required": ["text", "tool", "arguments"],
                     },
@@ -1944,21 +1948,98 @@ class _PlanGate:
         self.raw_keys = {tuple(key) for key in saved.get("raw_keys", [])}
         self.implicit_images = saved.get("implicit_images") is True
         self.chat_id = chat_id
+        self.quote_id = saved.get("quote_id", "")
+        self.rows = saved.get("dependent_rows") or {}
 
     def snapshot(self) -> dict:
-        return {"keys": sorted(self.keys), "raw_keys": sorted(self.raw_keys),
-                "implicit_images": self.implicit_images}
+        scope = {"keys": sorted(self.keys), "raw_keys": sorted(self.raw_keys),
+                 "implicit_images": self.implicit_images}
+        if self.rows:
+            scope.update(quote_id=self.quote_id, dependent_rows=self.rows)
+        return scope
 
-    def allow(self, quote, strict: bool, raw_keys=(), *, implicit_images: bool = False) -> None:
+    def allow(self, quote, strict: bool, raw_keys=(), *, implicit_images: bool = False,
+              confirmation_id: str = "") -> None:
         self.strict = strict
         self.implicit_images = implicit_images
         self.keys = set(quote.keys)
         # The same steps as the model wrote them. A quoted step and its tool call carry the model's
         # arguments; the skill then fills sizes and models on the call, so both forms identify it.
         self.raw_keys = set(raw_keys or ())
+        self.quote_id = confirmation_id
+        self.rows = {}
+        producers = {line.source_step for line in quote.lines if getattr(line, "source_step", None) is not None}
+        for index, line in enumerate(quote.lines, 1) if producers else ():
+            source = line.source_step
+            if not source and index not in producers:
+                continue
+            self.rows[str(index)] = {"key": line.key, "raw_key": line.raw_key, "source": source,
+                                     "model": line.routed_model, "amount": line.amount}
+            if source:
+                self.keys.discard(line.key)
+                self.raw_keys.discard(line.raw_key)
 
-    def blocks(self, name: str, args: dict, model_args: Optional[dict] = None) -> bool:
+    def row_key(self, position: str | int) -> str:
+        return f"quote:{self.quote_id}:{position}"
+
+    def already_started(self, quote, run) -> bool:
+        if not quote or not self.rows or run is None or len(quote.lines) < max(map(int, self.rows)):
+            return False
+        return (all(tuple(row["key"]) == quote.lines[int(index) - 1].key for index, row in self.rows.items())
+                and any(self.row_key(index) in run.paid for index in self.rows))
+
+    def execution(self, name: str, args: dict, model_args, run) -> tuple[str, dict, dict | None] | None:
+        if not self.rows or not self.quote_id or run is None:
+            return None
+        for position, row in self.rows.items():
+            if row["key"][0] != name:
+                continue
+            placed = None
+            if row["source"]:
+                producer = run.paid.get(self.row_key(row["source"]), {})
+                placed = producer.get("placed_output") if producer.get("status") == "done" else None
+                if not placed:
+                    continue
+                key = dependent_call_key(name, args, row["source"], placed["shape_id"])
+                raw = (dependent_call_key(name, model_args, row["source"], placed["shape_id"])
+                       if model_args is not None else None)
+            else:
+                key, raw = _quote_call_keys(name, args, model_args, self.chat_id)
+            if key == tuple(row["key"]) or (raw is not None and raw == tuple(row["raw_key"] or ())):
+                return self.row_key(position), row, placed
+        return None
+
+    def record_placement(self, run, ids: list, text: str) -> None:
+        if not self.rows or run is None or not isinstance(ids, list):
+            return
+        rows = (_payload_of(text) or {}).get("results")
+        if not isinstance(rows, list):
+            return
+        for source in {row["source"] for row in self.rows.values() if row["source"]}:
+            producer = run.paid.get(self.row_key(source), {})
+            holders = producer.get("ids") or []
+            if producer.get("status") != "done" or producer.get("placed_output") or len(holders) != 1:
+                continue
+            if holders[0] not in ids:
+                continue
+            found = [row for row in rows if isinstance(row, dict) and row.get("id") == holders[0]]
+            if len(found) != 1:
+                continue
+            row = found[0]
+            receipt = row.get("placed_output")
+            if (row.get("status") != "done" or row.get("placed") is not True
+                    or row.get("generation_succeeded") is not True or row.get("delivered") != 1
+                    or not isinstance(receipt, dict) or receipt.get("kind") != "image"
+                    or not all(isinstance(receipt.get(field), str) and receipt[field]
+                               for field in ("shape_id", "asset_id", "src"))):
+                continue
+            producer["placed_output"] = {field: receipt[field] for field in ("shape_id", "asset_id", "kind", "src")}
+            run.checkpoint()
+
+    def blocks(self, name: str, args: dict, model_args: Optional[dict] = None, run=None) -> bool:
         if not self.strict or name not in PAID_TOOLS:
+            return False
+        if self.execution(name, args, model_args, run) is not None:
             return False
         key, raw_key = _quote_call_keys(name, args, model_args, self.chat_id)
         return key not in self.keys and raw_key not in self.raw_keys
@@ -2462,6 +2543,12 @@ class LocalLlmProvider(AgentProvider):
 
     async def _price_call(self, name: str, args: dict):
         """#391: price of one paid call (the quote it is capped by). None when unknown."""
+        if approved := args.get("_approved_price_model"):
+            routed = self._quote_route(name, {k: v for k, v in args.items() if k != "_approved_price_model"})
+            if not routed or routed[0] != approved:
+                return None
+            price = await self._price_one(approved, _call_price_params(routed[1]))
+            return price[0] if isinstance(price, tuple) and price[1] == "quote" else None
         args = _call_price_params(args)  # #953: display-only keys stay out of routing/pricing
         model = str(args.get("model") or "")
         if not model:
@@ -2743,9 +2830,17 @@ class LocalLlmProvider(AgentProvider):
 
     async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None,
                            force_confirm: bool = False):
-        from ..api.mcp_tools.canvas import warm_image_quote_routes
+        from ..api.mcp_tools.canvas import animate_requires_catalog, warm_image_quote_routes
         from .plan_quote import build_quote
         await warm_image_quote_routes(steps)
+        if any(isinstance(step, dict) and step.get("tool") == "animate_image"
+               and isinstance(step.get("arguments"), dict)
+               and animate_requires_catalog(step["arguments"]) for step in steps or []):
+            from ..api.wavespeed import WaveSpeedError, catalog
+            try:
+                await catalog()
+            except (WaveSpeedError, *_NET_ERRORS):
+                pass  # The route rejects an unavailable model catalog without submitting.
         return await build_quote(steps, lang, threshold=self._threshold(),
                                  pricer=self._price_one, models_for=self._models_for, router=self._quote_route,
                                  active_skill=active_skill, force_confirm=force_confirm)
@@ -2884,6 +2979,11 @@ class LocalLlmProvider(AgentProvider):
         view_key = _view_canvas_key(name, args)
         view_unchanged = bool(view_key) and viewed_canvas is not None and view_key in viewed_canvas
         price = 0.0
+        execution = item.get("approved_execution")
+        approved_row = execution[0] if execution else ""
+        approved_price = execution[1]["amount"] if execution else None
+        shown_args = ({**{k: v for k, v in args.items() if k not in ("model", "edit_model", "size_candidates")},
+                       "model_choice": {"hidden": True}} if execution else args)
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
 
@@ -2894,10 +2994,12 @@ class LocalLlmProvider(AgentProvider):
                 return reserve_image_attempt(
                     run, args, item.get("quote_args", args), item.get("model_args"), turn.chat_id, lang)
 
+            priced_args = {**args, "_approved_price_model": execution[1]["model"]} if execution else args
             action, text, price = await agent_loop.paid_gate(
-                run, name, args, ask, call_id=tc_id or "",
+                run, name, priced_args, ask, call_id=tc_id or "",
                 on_admitted=reserve if name == "generate_image" else None,
-                should_stop=lambda: handle.stop_requested)
+                should_stop=lambda: handle.stop_requested,
+                **({"approved_row": approved_row, "approved_price": approved_price} if execution else {}))
             if action != "call":
                 # #706: a skip with no text (quote / refuse that never said why) must not look like success.
                 shown = text or ""
@@ -2906,7 +3008,7 @@ class LocalLlmProvider(AgentProvider):
                     explained = explain_unsubmitted(name, "", lang)
                     if explained:
                         shown, notice = explained
-                await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
+                await emit(BotEvent(t="tool_use", name=name, input=shown_args, id=tc_id))
                 await emit(BotEvent(
                     t="tool_result", name=name, text=shown, id=tc_id,
                     is_error=bool(notice) or shown.startswith(("[error]", "[tool error]")),
@@ -2914,7 +3016,7 @@ class LocalLlmProvider(AgentProvider):
                 if notice:
                     await emit(BotEvent(t="notify", text=notice))
                 return [{"role": "tool", "tool_call_id": tc_id or name, "content": shown}]
-        await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
+        await emit(BotEvent(t="tool_use", name=name, input=shown_args, id=tc_id))
         tool_failed = False
         images: list[str] = []
         from .agent_loop import lease_heartbeat
@@ -2932,15 +3034,32 @@ class LocalLlmProvider(AgentProvider):
                     _log.info("[ComfyArt/agent] view_canvas unchanged, skipping image attach: %s", view_key)
                     result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
                 elif name == "wait_generation":
+                    gate = item.get("plan_gate")
+                    wait_args = {**args, "_approved_receipt": True} if gate is not None and gate.rows else args
                     result_text = await self._wait_stage_done(
-                        session, turn.mcp_endpoint, args, llm_model, handle)
+                        session, turn.mcp_endpoint, wait_args, llm_model, handle)
+                    if gate is not None:
+                        gate.record_placement(run, args.get("ids"), result_text)
                     result_text = _append_wait_refs_hint(result_text, lang)
                 else:
+                    dispatched = args
+                    if execution:
+                        _, row, placed = execution
+                        approval = {"model": row["model"], "max_usd": approved_price}
+                        dispatched = ({**args, "_approved_source": placed, "_approved_animation": approval}
+                                      if placed is not None else {**args, "_approved_image": approval})
                     result_text, images = await self._mcp_call_tool(
-                        session, turn.mcp_endpoint, name, args)
+                        session, turn.mcp_endpoint, name, dispatched)
         except _NET_ERRORS as e:
             result_text = f"[error] {type(e).__name__}: {e}"
             tool_failed = True
+        if execution:
+            payload = _payload_of(result_text) or {}
+            receipt_uncertain = bool(tool_failed or payload.get("possibly_billed"))
+            tool_failed = (tool_failed or not _generation_submitted(payload) or bool(payload.get("error"))
+                           or payload.get("submitted") is False or payload.get("generation_succeeded") is False)
+        else:
+            receipt_uncertain = False
         submit_charge = (note_submit_outcome(run, item.get("quote_args", args), result_text,
                                              model_args=item.get("model_args"), chat_id=turn.chat_id)
                          if name == "generate_image" else None)
@@ -2957,7 +3076,7 @@ class LocalLlmProvider(AgentProvider):
                 viewed_canvas.add(view_key)
             elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
                 viewed_canvas.clear()
-        if not cached:
+        if not cached and (not execution or not tool_failed):
             done.append(_step_label(name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)
         model_failed = bool(model_call_failed(name, args, result_text))
@@ -2966,7 +3085,10 @@ class LocalLlmProvider(AgentProvider):
             from . import agent_loop
             agent_loop.paid_done(run, name, args, result_text, price,
                                  tool_failed or model_failed or rejected, call_id=tc_id or "",
-                                 billing_unknown=submit_charge == "possibly_billed")
+                                 billing_unknown=submit_charge == "possibly_billed" or receipt_uncertain,
+                                 **({"approved_row": approved_row} if execution else {}))
+            if execution:
+                run.checkpoint()
         # #421: model/payload failures (not only transport) must be is_error so the UI
         # shows a failed step instead of the success/done generation row.
         await emit(BotEvent(
@@ -3008,6 +3130,9 @@ class LocalLlmProvider(AgentProvider):
         accepted_single = 0  # #707: a second generate in the same step is still the extra call
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
+        from .skill_output import output_of
+        active_skill = _resolve_active_skill(run_for_plan, messages, chat_id)
+        needs_source_quote = (output_of(active_skill) or {}).get("requires_source_quote") is True
         has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
         for tool_call in tool_calls:
@@ -3080,6 +3205,10 @@ class LocalLlmProvider(AgentProvider):
             if not _known_tool(name):
                 from .run_budget import unknown_tool_message
                 reject = "[tool error] " + unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang)
+            if (any(k.startswith("_approved_") for k in args)
+                    or is_quote_source_token(args.get("id"))
+                    or (name != QUOTE_TOOL and "source_step" in args)):
+                reject = _PLAN_REFUSE["zh" if lang == "zh" else "en"]
             from .skill_output import is_single, single_image_skip
             base_gens = int(getattr(run, "single_image_gens", 0) or 0) if run is not None else 0
             if failed_quote and failed_quote.get("single_image") and _tool_base(name) == "generate_image":
@@ -3093,7 +3222,9 @@ class LocalLlmProvider(AgentProvider):
                     args.get("skill") or current_skill, call_preset):
                 accepted_single += 1
             replay = False
-            if run is not None and name == "generate_image":
+            if not reject and not has_quote and (execution := gate.execution(name, args, model_args, run)):
+                replay = execution[0] in run.paid
+            if not replay and run is not None and name == "generate_image":
                 from .agent_loop import paid_key
                 previous = run.paid.get(paid_key(run, name, args, tc_id)) or {}
                 replay = previous.get("status") in ("done", "pending", "unknown")
@@ -3129,8 +3260,12 @@ class LocalLlmProvider(AgentProvider):
 
         async def run_mcp(i: int) -> None:
             ran.append(i)
+            it = parsed[i]
+            it["plan_gate"] = gate
+            it["approved_execution"] = gate.execution(it["name"], it.get("quote_args", it["args"]),
+                                                       it.get("model_args"), run_for_plan)
             chunks[i] = await self._emit_mcp(
-                parsed[i], session=session, turn=turn, emit=emit, handle=handle,
+                it, session=session, turn=turn, emit=emit, handle=handle,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
                 viewed_canvas=viewed_canvas)
@@ -3145,6 +3280,11 @@ class LocalLlmProvider(AgentProvider):
             if it["replay"]:
                 await run_mcp(i)
                 continue
+            if (needs_source_quote and quote_item is None and it["name"] in PAID_TOOLS
+                    and gate.execution(it["name"], it["args"], it.get("model_args"), run_for_plan) is None):
+                chunks[i] = await self._emit_result(
+                    it, _PLAN_REFUSE["zh" if lang == "zh" else "en"], emit=emit, done=done, lang=lang, is_error=True)
+                continue
             if quote_item is None and it["name"] == "generate_image" and not it.get("refuse"):
                 historic = _implicit_repeat_block(run_for_plan, it["args"], it.get("model_args"), chat_id, lang)
                 if historic:
@@ -3154,7 +3294,7 @@ class LocalLlmProvider(AgentProvider):
             next_image = (completed_implicit and it["name"] == "generate_image"
                           and _approved_image_row(run_for_plan, it["args"], it.get("model_args"), chat_id, 0) is None)
             if quote_item is None and not it.get("refuse") and not next_image and gate.blocks(
-                    it["name"], it["args"], it.get("model_args")):
+                    it["name"], it["args"], it.get("model_args"), run_for_plan):
                 lk = "zh" if lang == "zh" else "en"
                 chunks[i] = await self._emit_result(
                     it, _PLAN_REFUSE[lk], emit=emit, done=done, lang=lang, is_error=True)
@@ -3184,7 +3324,9 @@ class LocalLlmProvider(AgentProvider):
         decision = ""
         quote = None
         quote_error = ""
+        quote_refused = False
         confirmation_id = ""
+        steps: list[dict] = []
         narrowed = False
         retry_approved = False
         run = loop.get("run")
@@ -3199,36 +3341,53 @@ class LocalLlmProvider(AgentProvider):
         # Calls the user already started under an approved plan are not quoted again: a second card
         # for the same steps is what looped (Start -> same card). Anything outside the plan still is.
         covered = (quote_item is None and bool(paid) and gate.strict
-                   and not any(gate.blocks(it["name"], it["args"], it.get("model_args")) for it in paid))
+                   and not any(gate.blocks(it["name"], it["args"], it.get("model_args"), run_for_plan)
+                               for it in paid))
         if covered:
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (
                 single and (not gate.strict or paid[0].get("needs_image_confirmation"))):
-            if quote_item is not None:
-                steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, loop.get("run"))
-            else:
-                steps = []
-                for it in paid:
-                    st = self._implicit_step(it, lang)
-                    st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
-                    steps.append(st)
             try:
-                active_skill = _resolve_active_skill(run, messages, chat_id)
+                if quote_item is not None:
+                    raw_steps = quote_item["args"].get("steps")
+                    validate_source_steps(raw_steps)
+                    steps = self._prepared_plan_steps(raw_steps, turn, run)
+                    if any(isinstance(step, dict) and isinstance(step.get("arguments"), dict)
+                           and any(k.startswith("_approved_") for k in step["arguments"]) for step in steps):
+                        raise ValueError("Approval metadata is assigned by the server.")
+                else:
+                    for it in paid:
+                        st = self._implicit_step(it, lang)
+                        st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
+                        steps.append(st)
+                linked = any(isinstance(step, dict) and "source_step" in step for step in steps)
+                if linked and run is None:
+                    raise ValueError("A dependent quote needs a resumable run.")
+                if needs_source_quote and (not linked or len(steps) != 2):
+                    raise ValueError("This skill requires a single approved quote for a still and its animation.")
                 retry_image_quote = bool(failed_quote and any(
                     isinstance(step, dict) and step.get("tool") == "generate_image" for step in steps))
-                requires_start = retry_image_quote or any(it.get("needs_image_confirmation") for it in paid)
+                requires_start = linked or retry_image_quote or any(it.get("needs_image_confirmation") for it in paid)
                 confirmation_required = (_fail_sentence(failed_quote["last"], lang) if retry_image_quote else
                                          _QUOTE_COUNT_USED["zh" if lang == "zh" else "en"])
                 quote_options = {"active_skill": active_skill}
                 if requires_start:
                     quote_options["force_confirm"] = True
                 quote = await self._quote_steps(steps, lang, **quote_options)
+            except QuoteRouteRefused as exc:
+                quote_error = str(exc)
+                quote_refused = exc.terminal
+                decision = "error"
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
                 quote_error = f"[error] {type(e).__name__}: {e}"
                 decision = "error"
             else:
-                if requires_start and (quote is None or not quote.ask):
+                if linked and gate.already_started(quote, run):
+                    from .plan_quote import ALREADY_SENT_TEXT
+                    quote_error = ALREADY_SENT_TEXT["zh" if lang == "zh" else "en"]
+                    decision = "error"
+                elif requires_start and (quote is None or not quote.ask):
                     quote_error = confirmation_required
                     decision = "error"
                 elif quote is None:
@@ -3271,7 +3430,7 @@ class LocalLlmProvider(AgentProvider):
                             narrowed = False
                             try:
                                 fresh = await self._quote_steps(all_steps, lang, **quote_options)
-                                if fresh is not None and sent and len(fresh.lines) == len(all_steps):
+                                if not linked and fresh is not None and sent and len(fresh.lines) == len(all_steps):
                                     # Line keys are the plan-gate keys, the same space the submitted set uses.
                                     rest = [st for st, ln in zip(all_steps, fresh.lines) if ln.key not in sent]
                                     narrowed = len(rest) < len(all_steps)
@@ -3282,6 +3441,11 @@ class LocalLlmProvider(AgentProvider):
                                         break
                                     if narrowed:
                                         fresh = await self._quote_steps(rest, lang, **quote_options)
+                            except QuoteRouteRefused as exc:
+                                quote_error = str(exc)
+                                quote_refused = exc.terminal
+                                decision = "error"
+                                break
                             except Exception as e:
                                 _log.exception("[ComfyArt/local-llm] plan requote failed")
                                 quote_error = f"[error] {type(e).__name__}: {e}"
@@ -3308,6 +3472,10 @@ class LocalLlmProvider(AgentProvider):
                             quote_error = EXPIRED_TEXT["zh" if lang == "zh" else "en"]
                             decision = "error"
                         elif choice == "start":
+                            if linked and not confirmation_id:
+                                quote_error = _PLAN_REFUSE["zh" if lang == "zh" else "en"]
+                                decision = "error"
+                                break
                             image_units = quote.image_units
                             approved_images = bool(confirmation_id and image_units > 0)
                             if run is not None and approved_images:
@@ -3321,9 +3489,11 @@ class LocalLlmProvider(AgentProvider):
                                 implicit_images = quote_item is None and all(
                                     line.key[0] == "generate_image" for line in quote.lines)
                                 gate.allow(quote, True, _raw_keys(rest if narrowed else steps),
-                                           implicit_images=implicit_images)
+                                           implicit_images=implicit_images, confirmation_id=confirmation_id)
                                 if run is not None and confirmation_id:
                                     run.confirmed_plan_scope = gate.snapshot()
+                                    if linked:
+                                        run.checkpoint(messages)
                             decision = "start"
                         else:
                             decision = "cancel"
@@ -3359,6 +3529,10 @@ class LocalLlmProvider(AgentProvider):
                         decision_row["refuse"], ensure_ascii=False)
 
         lang_key = "zh" if lang == "zh" else "en"
+        if quote_refused:
+            # Only the authoritative quote row displays the reason; sibling calls still get results.
+            refused = json.dumps({"status": "blocked", "reason": QUOTE_ROUTE_REFUSED,
+                                  "submitted": False, "charged": False})
         for i, it in enumerate(parsed):
             if chunks[i] is not None:
                 continue
@@ -3370,8 +3544,9 @@ class LocalLlmProvider(AgentProvider):
                         for step in (rest if narrowed else steps) if isinstance(step, dict)
                     ]}
                 if decision == "error":
+                    rejection = refused if quote_refused and it is not quote_item else quote_error
                     chunks[i] = await self._emit_result(
-                        it, quote_error, emit=emit, done=done, lang=lang, is_error=True)
+                        it, rejection, emit=emit, done=done, lang=lang, is_error=True)
                 elif decision == "cancel":
                     text = quote.cancel_text if quote else CANCEL_TEXT[lang_key]
                     chunks[i] = await self._emit_result(
@@ -3384,15 +3559,16 @@ class LocalLlmProvider(AgentProvider):
             if name in PAID_TOOLS and decision == "error":
                 # Quote or confirm failed or expired. Do not call the tool and do not leave a
                 # result that a model fallback could resubmit.
+                rejection = refused if quote_refused else quote_error or "[error] quote failed"
                 chunks[i] = await self._emit_result(
-                    it, quote_error or "[error] quote failed", emit=emit, done=done,
+                    it, rejection, emit=emit, done=done,
                     lang=lang, is_error=True)
                 continue
             if name in PAID_TOOLS and decision == "cancel":
                 continue  # do not emit a paid row: the user stopped before anything ran
             if name in PAID_TOOLS and handle.stop_requested:
                 continue  # #419: stopped before this step was submitted: skip it, no row, no charge, no placeholder
-            if name in PAID_TOOLS and gate.blocks(name, it["args"], it.get("model_args")):
+            if name in PAID_TOOLS and gate.blocks(name, it["args"], it.get("model_args"), run_for_plan):
                 chunks[i] = await self._emit_result(
                     it, _PLAN_REFUSE[lang_key], emit=emit, done=done, lang=lang, is_error=True)
                 continue
@@ -3438,6 +3614,8 @@ class LocalLlmProvider(AgentProvider):
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"
+            if quote_refused:
+                return TurnResult(usage=usage, error=note, terminal_code=QUOTE_ROUTE_REFUSED)
             await emit(BotEvent(t="delta", text=_shown_quote_failure(note, lang)))
             return TurnResult(usage=usage, error=note)
         for i in ran:  # #236: one fallback per failed model call, after its result is in the transcript
@@ -3445,7 +3623,8 @@ class LocalLlmProvider(AgentProvider):
             run = loop.get("run")
             if run is not None and run.pending_stop is not None:
                 break  # #393: a declined quote (or any run stop) ends the run here: no fallback, no new quote
-            if handle.stop_requested or not ch or it["cached"] or it["replay"] or it["args"].get("fallback_for"):
+            if (handle.stop_requested or not ch or it["cached"] or it["replay"]
+                    or it.get("approved_execution") or it["args"].get("fallback_for")):
                 continue
             await self._maybe_model_fallback(
                 session, turn.mcp_endpoint, handle, emit, lang, messages, done,
