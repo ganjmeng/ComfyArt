@@ -101,8 +101,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 args = product_packaging.lock_request(args)
         fallback_for = str(args.pop("fallback_for", "") or "")
         if approval and (action != "generate_image" or APPROVED_IMAGE_ADMISSION.get() is None):
+            from .. import paid_guard
+
             label = str(args.get("prompt") or args.get("to") or "")[:80]
             blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
+            closed = paid_guard.mcp_turn_refusal(action)
+            if closed:
+                raise paid_guard.PaidRefused(closed)
             if blocked is not None:
                 return blocked
         try:
@@ -333,6 +338,11 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if admission.placement is not None:
             placed = admission.placement
             args["_approved_placement"] = {"shape_id": placed.shape_id, "asset_id": placed.asset_id, "src": placed.src}
+    # Approval and catalog lookup can outlive the turn that admitted this call.
+    from .. import paid_guard
+    closed = paid_guard.mcp_turn_refusal(action)
+    if closed:
+        raise paid_guard.PaidRefused(closed)
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:
@@ -363,7 +373,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if not multi_angle.trusted_submit(result):
             return multi_angle.mark_unknown(multi_meta, "untrusted")
         multi_angle.submitted(multi_meta, result)
-    if packaging_run and isinstance(result, dict) and not result.get("cancelled"):
+    if (packaging_run and isinstance(result, dict) and not result.get("cancelled")
+            and paid_guard.mcp_turn_is_current()):
         # #963: image 1's returned shape is the anchor holder; wait_generation swaps in the placed shape.
         product_packaging.record_submitted(result)
     if choice and isinstance(result, dict) and not result.get("cancelled"):
@@ -397,10 +408,11 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
 
 async def _wait_generation(args: dict) -> dict:
     timeout = max(1, min(int(args.get("timeout_s") or WAIT_MAX_S), WAIT_MAX_S))
-    from .. import product_packaging
+    from .. import paid_guard, product_packaging
     payload = await submit_command("wait_generation", {**args, "timeout_s": timeout}, PROJECT.get(), timeout + 15)
     # #963: the placed anchor image shape (image 1 of a packaging turn) is what the plan gate binds to.
-    product_packaging.record_wait(payload)
+    if paid_guard.mcp_turn_is_current():
+        product_packaging.record_wait(payload)
     from .. import multi_angle
     multi_angle.record_wait(payload)
     # #1072: attach job_id / shape_id / prompt / label so ask_user options cannot

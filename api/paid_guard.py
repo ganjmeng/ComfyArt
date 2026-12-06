@@ -22,6 +22,7 @@ import asyncio
 import json
 import logging
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
@@ -407,6 +408,8 @@ class TurnGuard:
     # Delivery ledger by generation id: (plan item, units) it counted, and ids already given back.
     submitted: dict[str, tuple[str, int]] = field(default_factory=dict)
     voided: set[str] = field(default_factory=set)
+    # Assistant message identifying the provider's current MCP turn.
+    message_id: str = ""
 
     def used_units(self) -> int:
         """A literal whole-plan limit follows submissions across checklist items."""
@@ -425,6 +428,16 @@ class TurnGuard:
 
 
 TURNS: dict[str, TurnGuard] = {}
+# Explicit bot-chat HTTP requests retain the turn that owned them on arrival.
+MCP_TURN: ContextVar[tuple[str, TurnGuard | None] | None] = ContextVar("comfyart_mcp_turn", default=None)
+_TURN_ENDED = {
+    "zh": "当前对话轮次已结束，已拒绝提交，未扣费。",
+    "en": "The agent turn has ended. Nothing was submitted or charged.",
+}
+_TURN_STOPPED = {
+    "zh": "当前对话轮次已停止，已拒绝提交，未扣费。",
+    "en": "The agent turn was stopped. Nothing was submitted or charged.",
+}
 
 NOTURN_PREFIX = "__noturn__:"
 
@@ -435,6 +448,30 @@ class PaidRefused(Exception):
     def __init__(self, message: str) -> None:
         self.message = message
         super().__init__(message)
+
+
+def mcp_turn_is_current() -> bool:
+    scope = MCP_TURN.get()
+    return scope is None or (scope[1] is not None and TURNS.get(scope[0]) is scope[1])
+
+
+def mcp_turn_refusal(name: str) -> str | None:
+    """Refuse a paid action whose explicit HTTP turn ended or stopped."""
+    scope = MCP_TURN.get()
+    if scope is None or name not in PAID_TOOLS:
+        return None
+    guard = scope[1]
+    if guard and guard.stopped:
+        return guard.stopped
+    if not mcp_turn_is_current():
+        return _TURN_ENDED[guard.lang if guard else "en"]
+    if guard and guard.message_id:
+        from .bot_turns import ACTIVE_TURNS
+
+        state = ACTIVE_TURNS.get(scope[0])
+        if state and state.message_id == guard.message_id and state.handle.stop_requested:
+            return _TURN_STOPPED[guard.lang]
+    return None
 
 
 def noturn_key(session_or_client: str) -> str:
@@ -460,7 +497,7 @@ def resolve_guard_chat_id() -> str:
 
 
 def begin_turn(chat_id: str, *, text: str, provider_text: str, lang: str = "",
-               on_stop: Optional[Callable[[], None]] = None) -> TurnGuard:
+               on_stop: Optional[Callable[[], None]] = None, message_id: str = "") -> TurnGuard:
     """Open the guard for one turn. ``text`` is what the user typed (the count
     comes from it); ``provider_text`` also carries attached-image lines."""
     count, limit_is_total = _requested_count_scope(text)
@@ -471,7 +508,8 @@ def begin_turn(chat_id: str, *, text: str, provider_text: str, lang: str = "",
         on_stop=on_stop,
         goal_text=text,
         user_count=count,
-        limit_is_total=limit_is_total)
+        limit_is_total=limit_is_total,
+        message_id=message_id)
     TURNS[chat_id] = guard
     return guard
 
@@ -594,6 +632,8 @@ def _release_void(guard: TurnGuard, payload: Any) -> None:
 
 def after_call(chat_id: str, name: str, args: dict, payload: Any,
                ok: bool) -> None:
+    if not mcp_turn_is_current():
+        return
     guard = TURNS.get(chat_id)
     if guard is None:
         return
@@ -625,7 +665,7 @@ def clip_external_screenshots(chat_id: str, blocks: list[dict]) -> list[dict]:
     #730 no-turn buckets (``__noturn__:``) cap paid submits. They are not a bot turn, so
     this cap stays off and a direct MCP call still returns every image (#804).
     """
-    if not chat_id or chat_id.startswith(NOTURN_PREFIX):
+    if not chat_id or chat_id.startswith(NOTURN_PREFIX) or not mcp_turn_is_current():
         return blocks
     guard = TURNS.get(chat_id)
     if guard is None or not blocks:
