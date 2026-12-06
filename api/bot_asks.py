@@ -3,7 +3,7 @@ import logging
 import re
 import time
 import uuid
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from ..bot import bot_asks as _kit
 from ..bot.run_budget import LOCAL_OWNER_ID, LOCAL_PROJECT_ID, LOCAL_WORKSPACE_ID
@@ -737,9 +737,6 @@ def clean_ask_placeholder(text: str) -> str:
 
 
 
-_VIEW_URL_RE = re.compile(r"/api/view\?\S+")
-
-
 def _yt_chat_blocks(chat_id: str | None = None) -> list[dict]:
     """Persisted messages, then the live turn (freshest), for board-image lookup."""
     if not chat_id:
@@ -775,38 +772,73 @@ def _yt_chat_blocks(chat_id: str | None = None) -> list[dict]:
     return blocks
 
 
-def latest_youtube_board_image_url(chat_id: str | None = None) -> str:
-    """The selection-board image just generated in this run (/api/view URL), or "".
+class YouTubeBoardReceipt(NamedTuple):
+    holder_id: str
+    url: str
+    shape_id: str | None
 
-    Looks for generate_image with banner_stage=board, then the matching
-    wait_generation (or generate_image) tool_result. Never invents or crops
-    a new image: the URL is the board already delivered to the canvas.
-    """
-    found = ""
-    pending = False
-    for block in _yt_chat_blocks(chat_id):
-        kind = str(block.get("type") or "")
-        name = str(block.get("name") or "")
-        if kind == "tool_use" and "generate_image" in name:
-            inp = block.get("input") if isinstance(block.get("input"), dict) else {}
-            stage = str(inp.get("banner_stage") or "").strip().lower()
-            pending = stage == "board"
-        if not pending or kind != "tool_result":
+
+def _youtube_board_receipt_from_blocks(blocks: list[dict]) -> tuple[bool, YouTubeBoardReceipt | None]:
+    """Find the latest board's own delivered image and distinguish pending from absent."""
+    from ..bot.local_llm import _json_obj, _tool_base
+
+    saw_board = False
+    board_call = holder = ""
+    receipt = None
+    for block in blocks:
+        kind = block.get("type")
+        name = _tool_base(str(block.get("name") or ""))
+        call_id = str(block.get("id") or "")
+        if kind == "tool_use" and name == "generate_image":
+            args = block.get("input")
+            if (isinstance(args, dict) and args.get("skill") == YT_SKILL
+                    and str(args.get("banner_stage") or "").strip().lower() == "board"):
+                saw_board = True
+                board_call, holder, receipt = call_id, "", None
+        if not board_call or kind != "tool_result" or block.get("status") in ("error", "cancelled"):
             continue
-        text = str(block.get("text") or "")
-        urls = _VIEW_URL_RE.findall(text)
-        if urls:
-            found = urls[-1].rstrip(".,;)]}")
-            pending = False
-    return found
+        if name == "generate_image" and call_id == board_call and not holder:
+            payload = _json_obj(block.get("text")) or {}
+            ids = payload.get("ids")
+            if (isinstance(ids, list) and len(ids) == 1 and isinstance(ids[0], str)
+                    and ids[0] and payload.get("submitted") is not False and not payload.get("error")):
+                holder = ids[0]
+        elif name == "wait_generation" and holder and receipt is None:
+            payload = _json_obj(block.get("text")) or {}
+            results = payload.get("results")
+            for row in results if isinstance(results, list) else []:
+                if (not isinstance(row, dict) or row.get("id") != holder or row.get("status") != "done"
+                        or row.get("placed") is not True or row.get("generation_succeeded") is not True):
+                    continue
+                urls = row.get("urls")
+                if (isinstance(urls, list) and len(urls) == 1 and isinstance(urls[0], str)
+                        and re.fullmatch(r"/api/view\?[^\s\"'#]+", urls[0])):
+                    shapes = row.get("shapes")
+                    shape_id = shapes[0] if isinstance(shapes, list) and len(shapes) == 1 else None
+                    if not isinstance(shape_id, str) or not shape_id.startswith("shape:"):
+                        shape_id = None
+                    receipt = YouTubeBoardReceipt(holder, urls[0], shape_id)
+                    break
+    return saw_board, receipt
+
+
+def latest_youtube_board_receipt(chat_id: str | None = None) -> YouTubeBoardReceipt | None:
+    """Return the same-chat board wait receipt with a shape only when unambiguous."""
+    return _youtube_board_receipt_from_blocks(_yt_chat_blocks(chat_id))[1]
+
+
+def latest_youtube_board_image_url(chat_id: str | None = None) -> str:
+    """Return the original local asset from the latest matching board wait receipt."""
+    receipt = latest_youtube_board_receipt(chat_id)
+    return receipt.url if receipt else ""
 
 
 def _yt_apply_board_thumbnails(questions: list[dict], board_url: str | None = None) -> None:
     """Force every card-2 direction option to share the same board image_url.
 
     The three directions are distinguished by the description (选择板顶部/中部/底部),
-    not by unique crops. If the run has no board URL yet, reuse the first
-    image_url the agent already sent (still one shared image, never three).
+    not by unique crops. Keep existing supplied previews only when no board
+    generation is recorded. A pending or failed board has no verified image.
     """
     direction = next((q for q in questions if q.get("id") == YT_DIRECTION["id"]), None)
     if direction is None:
@@ -814,7 +846,12 @@ def _yt_apply_board_thumbnails(questions: list[dict], board_url: str | None = No
     options = [o for o in (direction.get("options") or []) if isinstance(o, dict)]
     if not options:
         return
-    url = (board_url if board_url is not None else latest_youtube_board_image_url()).strip()
+    saw_board, receipt = _youtube_board_receipt_from_blocks(_yt_chat_blocks()) if board_url is None else (False, None)
+    url = (receipt.url if receipt else board_url or "").strip()
+    if saw_board and not url:
+        for item in options:
+            item.pop("image_url", None)
+        return
     if not url:
         provided = [str(o.get("image_url") or "").strip() for o in options]
         url = next((u for u in provided if u), "")

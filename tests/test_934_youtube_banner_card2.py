@@ -14,14 +14,20 @@ $0: mock / fake only. No WaveSpeed, no real LLM, no paid call.
 """
 from __future__ import annotations
 
+import json
+from types import SimpleNamespace
+
 import pytest
 
 from ComfyArt.api import bot_asks
 from ComfyArt.api import chat_store
+from ComfyArt.api.bot_turns import ACTIVE_TURNS
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
+from ComfyArt.bot.local_llm import _append_wait_refs_hint
 
 BOARD = "/api/view?filename=yt-board.png&subfolder=comfyart&type=output"
 OTHER = "/api/view?filename=other-crop.png&subfolder=comfyart&type=output"
+BOARD_HOLDER = "shape:board-holder"
 
 CARD2 = {
     "questions": [
@@ -100,17 +106,36 @@ def test_card2_direction_options_share_one_board_image_url(monkeypatch) -> None:
     assert all("image_url" not in o for o in spec["questions"][1]["options"])
 
 
-def test_card2_attaches_board_from_this_run_when_agent_omits_image_url(monkeypatch) -> None:
+def _tool_result(name: str, call_id: str, payload: dict) -> dict:
+    return {"type": "tool_result", "name": name, "id": call_id, "status": "success", "text": json.dumps(payload)}
+
+
+def _board_submission(call_id: str, holder: str) -> list[dict]:
+    return [
+        {"type": "tool_use", "name": "generate_image", "id": call_id,
+         "input": {"skill": "youtube-channel-banner", "banner_stage": "board"}},
+        _tool_result("generate_image", call_id, {"status": "started", "ids": [holder]}),
+    ]
+
+
+def _wait_receipt(call_id: str, holder: str, url: str, **changes) -> dict:
+    row = {"id": holder, "status": "done", "placed": True, "generation_succeeded": True,
+           "urls": [url], "shapes": ["shape:placed-image"], **changes}
+    result = _tool_result("wait_generation", call_id, {"status": "done", "results": [row]})
+    result["text"] = _append_wait_refs_hint(result["text"])
+    return result
+
+
+@pytest.mark.parametrize("intervening", [None, "get_canvas", "wait_generation"])
+def test_card2_attaches_board_from_this_run_when_agent_omits_image_url(monkeypatch, intervening) -> None:
     chat = chat_store.create_chat(user="default", project="p934", provider="local-llm")
-    chat_store.create_message(
-        chat_id=chat["id"], role="assistant", status="done",
-        blocks=[
-            {"type": "tool_use", "name": "generate_image", "id": "g1",
-             "input": {"skill": "youtube-channel-banner", "banner_stage": "board"}},
-            {"type": "tool_result", "name": "wait_generation", "id": "w1", "status": "success",
-             "text": f"placed {BOARD}"},
-        ],
-    )
+    blocks = _board_submission("g1", BOARD_HOLDER)
+    if intervening == "get_canvas":
+        blocks.append(_tool_result("get_canvas", "canvas1", {"shapes": [{"type": "image", "url": OTHER}]}))
+    elif intervening == "wait_generation":
+        blocks.append(_wait_receipt("otherwait", "shape:other-holder", OTHER))
+    blocks.append(_wait_receipt("w1", BOARD_HOLDER, BOARD))
+    monkeypatch.setitem(ACTIVE_TURNS, chat["id"], SimpleNamespace(blocks=blocks))
     token = BOT_CHAT_ID.set(chat["id"])
     try:
         raw = {
@@ -130,9 +155,35 @@ def test_card2_attaches_board_from_this_run_when_agent_omits_image_url(monkeypat
         spec = _spec(monkeypatch, "zh", raw)
         urls = [o["image_url"] for o in spec["questions"][0]["options"]]
         assert urls == [BOARD, BOARD, BOARD]
+        assert bot_asks.latest_youtube_board_receipt(chat["id"]) == (
+            BOARD_HOLDER, BOARD, "shape:placed-image",
+        )
         assert [q["id"] for q in spec["questions"]] == ["yt_direction", "yt_text_mode"]
     finally:
         BOT_CHAT_ID.reset(token)
+
+
+@pytest.mark.parametrize("changes", [{"id": "shape:other-holder"}, {"placed": False}, {"status": "error"}])
+def test_card2_pending_board_does_not_reuse_an_older_or_unplaced_image(monkeypatch, changes) -> None:
+    chat = chat_store.create_chat(user="default", project="p934", provider="local-llm")
+    blocks = [*_board_submission("g0", "shape:old-holder"), _wait_receipt("w0", "shape:old-holder", OTHER),
+              *_board_submission("g1", BOARD_HOLDER), _wait_receipt("w1", BOARD_HOLDER, BOARD, **changes)]
+    chat_store.create_message(chat_id=chat["id"], role="assistant", status="done", blocks=blocks)
+    token = BOT_CHAT_ID.set(chat["id"])
+    try:
+        spec = _spec(monkeypatch, "zh", CARD2)
+        assert all("image_url" not in option for option in spec["questions"][0]["options"])
+        assert bot_asks.latest_youtube_board_receipt(chat["id"]) is None
+    finally:
+        BOT_CHAT_ID.reset(token)
+
+
+def test_board_receipt_can_show_preview_without_an_unambiguous_canvas_shape(monkeypatch) -> None:
+    chat_id = "p934-two-board-copies"
+    blocks = [*_board_submission("g1", BOARD_HOLDER),
+              _wait_receipt("w1", BOARD_HOLDER, BOARD, shapes=["shape:first", "shape:second"])]
+    monkeypatch.setitem(ACTIVE_TURNS, chat_id, SimpleNamespace(blocks=blocks))
+    assert bot_asks.latest_youtube_board_receipt(chat_id) == (BOARD_HOLDER, BOARD, None)
 
 
 def test_mutation_unique_thumbnails_fails_the_shared_board_lock(monkeypatch) -> None:
