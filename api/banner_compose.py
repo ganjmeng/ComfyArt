@@ -1165,28 +1165,36 @@ class BannerPreparationRefused(ValueError):
         super().__init__(str(result.get("error") or result.get("prompt") or "Banner stage refused"))
 
 
-def _current_stage_conflict(chat_id: str, stage: str, *, lang: str) -> str:
-    from .bot_asks import YT_DELIVERY
+def _current_stage_conflict(chat_id: str, stage: str, args: dict, *, lang: str) -> str:
+    from .bot_asks import YT_DELIVERY, _youtube_board_receipt_from_blocks
     from .bot_turns import ACTIVE_TURNS
 
     state = ACTIVE_TURNS.get(chat_id)
     if state is None:
         return ""
     card1_i, card2_i, card1, card2 = _latest_answered_card_positions(chat_id, blocks=state.blocks)
-    if card2_i is not None and (card1_i is None or card2_i > card1_i):
-        expected = stage_from_card2(card2)
-    elif card1:
-        if not any(q.get("id") == YT_DELIVERY["id"] for q in _block_questions(card1)):
-            return ""
+    delivery = None
+    if card1 and any(q.get("id") == YT_DELIVERY["id"] for q in _block_questions(card1)):
         answer = _question_answer(card1, YT_DELIVERY)
-        if not (answer.get("selected") or str(answer.get("other_text") or "").strip()):
-            return ""
-        expected = stage_from_card1(card1)
-        if expected == "board" and stage != "board":
+        if answer.get("selected") or str(answer.get("other_text") or "").strip():
+            delivery = stage_from_card1(card1)
+
+    board_start = card1_i + 1 if card1_i is not None else 0
+    if card2_i is not None and card2_i >= board_start:
+        expected = stage_from_card2(card2)
+        saw_board, board = _youtube_board_receipt_from_blocks(state.blocks[board_start:card2_i])
+        if stage in ("base", "direct") and (delivery == "board" or saw_board):
+            refs = args.get("refs")
+            if not board or not board.shape_id or not isinstance(refs, list) or board.shape_id not in refs:
+                return ("请引用本次已放置的方向板后再继续。" if lang == "zh" else
+                        "Reference the direction board placed for this run before continuing.")
+    else:
+        expected = delivery
+        _, board = _youtube_board_receipt_from_blocks(state.blocks[board_start:])
+        if (delivery == "board" and stage != "board") or board:
             return ("请先完成方向板，并等待用户确认方向与上字方式。" if lang == "zh" else
                     "Finish the direction board and wait for the user to choose a direction and text method.")
-    else:
-        return ""
+
     if expected is None or stage == expected:
         return ""
     return ("请使用用户已确认的交付方式和上字方式。" if lang == "zh" else
@@ -1201,10 +1209,9 @@ def prepare_generate(args: dict, *, chat_id: str | None = None, lang: str | None
     current_chat = _banner_chat_id() if chat_id is None else chat_id
     try:
         stage = resolve_banner_stage(args, chat_id=chat_id)
-        if str(args.get("banner_stage") or "").strip():
-            conflict = _current_stage_conflict(current_chat, stage, lang=lang)
-            if conflict:
-                raise ValueError(conflict)
+        conflict = _current_stage_conflict(current_chat, stage, args, lang=lang)
+        if conflict:
+            raise ValueError(conflict)
     except ValueError as exc:
         raise BannerPreparationRefused({
             "status": "failed", "submitted": False, "charged": False, "generation_succeeded": False,

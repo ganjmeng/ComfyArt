@@ -28,8 +28,25 @@ def _live(monkeypatch, *blocks, history=()):
     return state
 
 
+def _delivered_board():
+    return [
+        {"type": "tool_use", "name": "generate_image", "id": "board",
+         "input": {"skill": SKILL, "banner_stage": "board"}},
+        {"type": "tool_result", "name": "generate_image", "id": "board",
+         "text": json.dumps({"ids": ["shape:board-holder"]})},
+        {"type": "tool_result", "name": "wait_generation", "id": "wait",
+         "text": json.dumps({"results": [{
+             "id": "shape:board-holder", "status": "done", "placed": True, "generation_succeeded": True,
+             "shapes": ["shape:direction-board"], "urls": ["/api/view?filename=board.png"],
+         }]})},
+    ]
+
+
+
 @pytest.mark.parametrize("stage,mode,delivery,allowed", [
     ("base", "pending", "A", False), ("direct", "pending", "A", False),
+    ("board", "pending", "A", False), (None, "pending", "A", False),
+    ("base", "wrong-board", "A", False), ("base", "without-board", "A", False),
     ("direct", "A", "A", False), ("base", "B", "A", False), ("board", "A", "A", False),
     ("base", "A", "A", True), ("direct", "B", "A", True),
     ("base", "none", "B", True), ("direct", "none", "C", True),
@@ -44,14 +61,16 @@ async def test_banner_quote_and_relay_use_current_card_decisions(monkeypatch, st
         first["questions"] = [q for q in first["questions"] if q["id"] != "yt_delivery"]
         first["answers"].pop("yt_delivery")
     blocks = [first]
+    if delivery == "A" and mode not in {"none", "without-board"}:
+        blocks.extend(_delivered_board())
     if mode == "pending":
         blocks.append(_card2_block(status="pending"))
     elif mode == "unmapped":
         blocks.append(_card2_block(other_text="Describe the composition differently"))
     elif mode == "skipped-second":
         blocks.append(_card2_block(direction=None))
-    elif mode in {"A", "B"}:
-        blocks.append(_card2_block(text_mode=mode))
+    elif mode in {"A", "B", "wrong-board", "without-board"}:
+        blocks.append(_card2_block(text_mode="B" if mode == "B" else "A"))
     state = _live(monkeypatch, history=blocks) if mode == "historical" else _live(monkeypatch, *blocks)
     captured = []
 
@@ -69,7 +88,8 @@ async def test_banner_quote_and_relay_use_current_card_decisions(monkeypatch, st
     monkeypatch.setattr(canvas, "submit_command", submit)
     monkeypatch.setattr(wavespeed, "catalog", catalog)
     # This legacy base field was priced as a reference even though stage_args removes it.
-    flags = {"refs": ["shape:direction-board"], "ref_modes": ["content"]} if mode in {"A", "B"} else {}
+    reference = "shape:unrelated" if mode == "wrong-board" else "shape:direction-board"
+    flags = {"refs": [reference], "ref_modes": ["content"]} if mode in {"A", "B", "wrong-board", "without-board", "unmapped", "skipped-second"} else {}
     args = _stage_args(stage, base="shape:ignored-legacy-base", **flags)
     model, quoted = canvas.quote_route("generate_image", args, catalog=FIXTURE, banner_chat_id=state.chat_id)
     token = BOT_CHAT_ID.set(state.chat_id)
