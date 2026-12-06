@@ -53,7 +53,7 @@ class AgentUsageEvent(db.Base):
     tokens:       Mapped[int] = mapped_column(Integer, default=0)
     reason:       Mapped[str] = mapped_column(Text, default="")
     artifact_ids: Mapped[str] = mapped_column(Text, default="[]")
-    status:       Mapped[str] = mapped_column(String, default="done")   # pending | done | failed
+    status:       Mapped[str] = mapped_column(String, default="done")   # pending | done | failed | void | unknown
     call_id:      Mapped[str] = mapped_column(String, default="")       # per-call idempotency id
     created_at:   Mapped[float] = mapped_column(Float)
 
@@ -199,7 +199,8 @@ class SqliteRunStore(RunStore):
             q = q.where(AgentUsageEvent.owner_id == owner_id)
         with db.session() as s:
             return [{"run_id": e.run_id, "owner_id": e.owner_id, "workspace_id": e.workspace_id, "kind": e.kind,
-                     "tool": e.tool, "amount_usd": e.amount_usd, "tokens": e.tokens, "reason": e.reason,
+                     "tool": e.tool, "amount_usd": None if e.status == "unknown" else e.amount_usd,
+                     "tokens": e.tokens, "reason": e.reason,
                      "artifact_ids": json.loads(e.artifact_ids or "[]"), "created_at": e.created_at,
                      "status": e.status, "call_id": e.call_id, "id": e.seq}
                     for e in s.scalars(q.order_by(AgentUsageEvent.seq))]
