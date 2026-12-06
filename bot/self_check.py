@@ -279,8 +279,9 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
 def confirmed_plan_count(blocks: list[dict], kind: str) -> int:
     """#1067: paid steps of the goal kind in the turn's last confirmed quote_plan (0 when none).
 
-    The plan is confirmed when its tool_result reports start/ok without a cancel. Steps are the
-    tool_use ``steps[].tool`` entries that produce the goal kind (generate_image -> image)."""
+    Read effective units from the server's start receipt. Legacy receipts only have start/ok,
+    so use their matching tool_use steps for compatibility."""
+    from .guide import PAID_TOOLS
     from .local_llm import _SHAPE_TYPE, _json_obj, _tool_base
     uses: dict[str, dict] = {}
     count = 0
@@ -297,6 +298,13 @@ def confirmed_plan_count(blocks: list[dict], kind: str) -> int:
         data = _json_obj(str(b.get("text") or ""))
         if not isinstance(data, dict) or data.get("cancelled") or data.get("start") is False \
                 or not (data.get("start") or data.get("ok")):
+            continue
+        if "approved_units_by_tool" in data:
+            units = data["approved_units_by_tool"]
+            if data.get("start") is True and isinstance(units, dict):
+                n = sum(value for tool, value in units.items() if tool in PAID_TOOLS and _SHAPE_TYPE.get(tool) == kind
+                        and type(value) is int and value > 0)
+                count = n or count
             continue
         plan = uses.get(str(b.get("id") or "")) or (list(uses.values())[-1] if uses else {})
         n = 0

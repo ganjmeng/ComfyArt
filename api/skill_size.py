@@ -99,6 +99,102 @@ def provider_submit(schema: dict, w: int, h: int, model: str = "") -> dict:
     return out
 
 
+def schema_is_tier_only(schema: dict | None) -> bool:
+    """True when the model takes a resolution tier and has no width, height, or size field.
+
+    Decided only from the schema properties. No model id is read.
+    """
+    props = (schema or {}).get("properties") or {}
+    has_tier = bool((props.get("resolution") or {}).get("enum"))
+    has_pixels = any(key in props for key in ("width", "height", "size"))
+    return has_tier and not has_pixels
+
+
+class CoverCropError(Exception):
+    """The provider file cannot be fitted to the output lock without upscaling or over-cropping."""
+
+    def __init__(self, message: str, *, read_error: bool = False):
+        super().__init__(message)
+        self.read_error = read_error
+
+
+def cover_crop_to_lock(data: bytes, lock_w: int, lock_h: int, *, save_format: str = "PNG") -> tuple[bytes, dict]:
+    """Lanczos-scale so the image just covers the lock, then center-crop.
+
+    No upscale, no non-proportional stretch, no pad, and no drawn content.
+    The returned bytes are the locked canvas. ``info`` keeps the raw provider
+    size and the final size.
+    """
+    import io
+    import math
+
+    from PIL import Image
+
+    lock_w, lock_h = int(lock_w), int(lock_h)
+    if lock_w < 1 or lock_h < 1:
+        raise CoverCropError(
+            "没有通过：锁定宽高无效，没有裁切。"
+            " / Not accepted: the output lock has no pixel size, so nothing was cropped."
+        )
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            img.load()
+            raw_w, raw_h = img.size
+            if raw_w < 1 or raw_h < 1:
+                raise CoverCropError(
+                    "没有通过：原图没有可读像素，没有裁切。"
+                    " / Not accepted: the provider file has no readable pixels, so nothing was cropped."
+                )
+            if raw_w < lock_w or raw_h < lock_h:
+                raise CoverCropError(
+                    f"没有通过：没有放大，原图 {raw_w}×{raw_h} 小于锁定 {lock_w}×{lock_h}。"
+                    f" / Not accepted: Not upscaled, the provider file is {raw_w}×{raw_h} and the lock is {lock_w}×{lock_h}."
+                )
+            if ratio_error((lock_w, lock_h), (raw_w, raw_h)) > RATIO_TOLERANCE:
+                raise CoverCropError(
+                    f"没有通过：比例误差超过 1%，原图 {raw_w}×{raw_h}，锁定 {lock_w}×{lock_h}。"
+                    f" / Not accepted: ratio error exceeds 1%, provider {raw_w}×{raw_h}, lock {lock_w}×{lock_h}."
+                )
+            scale = max(lock_w / raw_w, lock_h / raw_h)
+            scaled_w = max(lock_w, math.ceil(raw_w * scale - 1e-9))
+            scaled_h = max(lock_h, math.ceil(raw_h * scale - 1e-9))
+            crop_w, crop_h = scaled_w - lock_w, scaled_h - lock_h
+            if (scaled_w, scaled_h) != (raw_w, raw_h):
+                img = img.resize((scaled_w, scaled_h), Image.Resampling.LANCZOS)
+            left = (scaled_w - lock_w) // 2
+            top = (scaled_h - lock_h) // 2
+            img = img.crop((left, top, left + lock_w, top + lock_h))
+            if img.size != (lock_w, lock_h):
+                raise CoverCropError(
+                    f"没有通过：裁切结果不是锁定尺寸 {lock_w}×{lock_h}。"
+                    f" / Not accepted: the crop did not land on {lock_w}×{lock_h}."
+                )
+            buf = io.BytesIO()
+            fmt = (save_format or "PNG").upper()
+            if fmt == "JPG":
+                fmt = "JPEG"
+            if fmt not in ("PNG", "JPEG", "WEBP"):
+                fmt = "PNG"
+            if fmt == "JPEG" and img.mode not in ("RGB", "L"):
+                img = img.convert("RGB")
+            img.save(buf, format=fmt)
+    except CoverCropError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - unreadable bytes are a failed fit, not a delivery
+        raise CoverCropError(
+            "没有通过：原图读不出像素，没有裁切。"
+            " / Not accepted: the provider file could not be read, so nothing was cropped.",
+            read_error=True,
+        ) from exc
+    info = {
+        "raw": {"width": int(raw_w), "height": int(raw_h)},
+        "scaled": {"width": int(scaled_w), "height": int(scaled_h)},
+        "final": {"width": lock_w, "height": lock_h},
+        "crop_px": {"width": int(crop_w), "height": int(crop_h)},
+    }
+    return buf.getvalue(), info
+
+
 def accepts_exact_pixels(schema: dict, w: int, h: int, model: str = "") -> bool:
     """True only when the submit is the exact ``W*H`` string and no snapped ratio."""
     sent = provider_submit(schema, w, h, model)
@@ -147,7 +243,10 @@ def ratio_ok(requested: tuple[int, int], got: tuple[int, int] | None) -> bool:
 
 
 def reconcile_ratio(requested: tuple[int, int], provider_pixels: tuple[int, int] | None) -> dict:
-    """Ratio-mode reconcile. ``delivered`` is always the provider file pixels: no resize, no crop."""
+    """Ratio-mode reconcile. Records the raw provider pixels.
+
+    ``audit_file`` fits a passing file onto the lock after this returns.
+    """
     out = reconcile(requested, provider_pixels)
     out["match"] = ratio_ok(requested, provider_pixels)
     out["mode"] = RATIO_MODE
@@ -179,8 +278,12 @@ def size_notice(requested: tuple[int, int] | None, provider: tuple[int, int] | N
         zh, en = _UNREAD
         return {"kind": "unread", "zh": zh, "en": en}
     got = (int(provider[0]), int(provider[1]))
-    if requested is not None and ratio_ok((int(requested[0]), int(requested[1])), got):
-        return None
+    if requested is not None:
+        req = (int(requested[0]), int(requested[1]))
+        # A same-ratio file that covers the lock has no notice. An edge shorter
+        # than the lock cannot be fitted without upscaling, so it is a notice.
+        if ratio_ok(req, got) and got[0] >= req[0] and got[1] >= req[1]:
+            return None
     w, h = got
     zh, en = _BELOW
     return {"kind": "size", "zh": zh.format(w=w, h=h), "en": en.format(w=w, h=h)}
@@ -210,16 +313,39 @@ def size_reject(requested: tuple[int, int], provider: tuple[int, int] | None) ->
     return f"{n['zh']} / {n['en']}"
 
 
-def audit_file(data: bytes, requested: tuple[int, int], mode: str = "") -> dict:
-    """Read one provider file and reconcile it with the locked size. No network, no resize.
+def audit_file(data: bytes, requested: tuple[int, int], mode: str = "", *, save_format: str = "PNG") -> dict:
+    """Read one provider file and reconcile it with the locked size. No network.
 
-    ``mode == "ratio"`` (Sunburst pins) accepts ratio error <= 1% with long side >= target.
+    ``mode == "ratio"`` accepts ratio error <= ``RATIO_TOLERANCE`` with long side >= target.
+    A pass is then Lanczos-scaled to cover the lock and center-cropped to it.
+    ``provider_output`` stays the raw size. ``delivered`` becomes the lock.
+    A wider ratio, or a file smaller than the lock on either axis, is not resized.
     """
     got = file_pixels(data)
     out = reconcile_ratio(requested, got) if mode == RATIO_MODE else reconcile(requested, got)
     out["read_error"] = got is None
+    if mode == RATIO_MODE and out.get("match") and got is not None:
+        lock = (int(requested[0]), int(requested[1]))
+        if (int(got[0]), int(got[1])) == lock:
+            # Already the lock. Do not open or re-encode the file.
+            out["fitted"] = data
+            out["provider_output"] = {"width": lock[0], "height": lock[1]}
+            out["delivered"] = {"width": lock[0], "height": lock[1]}
+            out["crop_px"] = {"width": 0, "height": 0}
+        else:
+            try:
+                fitted, info = cover_crop_to_lock(data, lock[0], lock[1], save_format=save_format)
+            except CoverCropError as exc:
+                # Keep the raw file if it cannot be read or fitted.
+                out["match"] = False
+                out["read_error"] = exc.read_error
+            else:
+                out["fitted"] = fitted
+                out["provider_output"] = dict(info["raw"])
+                out["delivered"] = dict(info["final"])
+                out["crop_px"] = dict(info["crop_px"])
     # Exact pixels can differ while the #924 ratio rule still passes. That is not a user notice.
-    notice = None if out["match"] else size_notice(requested, got, mode)
+    notice = None if out["match"] else size_notice(requested, None if out["read_error"] else got, mode)
     out["notice"] = notice
     out["error"] = None if notice is None else f"{notice['zh']} / {notice['en']}"
     return out

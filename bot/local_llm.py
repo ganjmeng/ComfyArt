@@ -19,7 +19,7 @@ from .assistant_history import assistant_history_message, hide_unanswered_ask_ch
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
-from .plan_quote import CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, canon_key
+from .plan_quote import CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, canon_key, quote_started_result
 from .skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START
 from .llm_call_guard import chat_timeout_s as _chat_timeout_s
 from .ratio_display import ratio_refusal_display
@@ -3277,7 +3277,7 @@ class LocalLlmProvider(AgentProvider):
                     chunks[i] = await self._emit_result(
                         it, text, emit=emit, done=done, lang=lang, detail="cancelled")
                 else:
-                    text = quote.started_result() if quote else json.dumps({"ok": True, "start": True})
+                    text = quote.started_result() if quote else quote_started_result()
                     chunks[i] = await self._emit_result(it, text, emit=emit, done=done, lang=lang)
                 continue
             if name in PAID_TOOLS and decision == "error":

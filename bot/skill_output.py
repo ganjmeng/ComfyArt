@@ -164,11 +164,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("banner-design-director", "横幅设计", "Banner Design"),
         refs="uploaded refs; pass every one"),
     # PROVISIONAL 982: page counts pending visual review.
-    "ppt-visual": _out(2048, 1152, "16:9", 3,
-        ("ppt-visual", "高级感 PPT 视觉", "Premium PPT Visual"),
-        refs="uploaded refs; pass every one",
-        calls=[_call(2048, 1152, "16:9", "cover"), _call(2048, 1152, "16:9", "section"),
-               _call(2048, 1152, "16:9", "comparison")]),
     "product-website": _out(2048, 1152, "16:9", 3,
         ("product-website", "产品网站设计师", "Product Website Designer"),
         refs="uploaded refs; pass every one",
@@ -276,6 +271,20 @@ OUTPUTS: dict[str, dict] = {
         "confirm_ttl_s": 600,
         "refs": "product image (when provided)",
         "names": ("lifestyle-scene", "电商生活场景设计师", "E-commerce Lifestyle Scene Designer"),
+    },
+    # #1133 (#911 #42): plaza default is one 16:9 presentation cover.
+    "ppt-visual": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "media": "image",
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ask_allow_other": True,
+        "refs": "optional brand or product reference; pass via refs when provided",
+        "names": ("ppt-visual", "高级感 PPT 视觉", "Premium PPT Visual"),
     },
     "logo-material-explorer": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
@@ -589,7 +598,6 @@ OUTPUTS.update(TYPE_OUTPUTS_982)
 # has a deterministic default, but run_hint and the skill read say so.
 PROVISIONAL_982: dict[str, str] = {
     "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
-    "ppt-visual": "page count pending visual review; current 3",
     "product-website": "page count pending visual review; current 3",
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
     "anim-2d": "still ratio pending visual review; current 16:9",
@@ -874,6 +882,7 @@ USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["ppt-visual"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
@@ -1930,7 +1939,9 @@ def strip_ask_preselect(args: dict, skill: str | None) -> dict:
         ]
 
     open_card = bool(row.get("ask_allow_other"))
-    if open_card:
+    # ask_keep_recommended is row data. It does not name a skill or a question.
+    keep_marks = bool(row.get("ask_keep_recommended"))
+    if open_card and not keep_marks:
         _base_clean = _clean_options
 
         def _clean_options(opts):  # noqa: F811 - #1067: also drop （推荐）/(Recommended) markers

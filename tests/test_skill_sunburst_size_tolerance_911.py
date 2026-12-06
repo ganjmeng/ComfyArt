@@ -58,11 +58,14 @@ def sunburst_catalog():
 
 # ---------- QA 1-4: the ratio-mode validator ----------
 
-def test_qa1_portrait_3x4_1664x2224_accepted_and_delivered_unscaled():
+def test_qa1_portrait_3x4_1664x2224_fits_the_lock():
     body = _png(1664, 2224)
     out = audit_file(body, (1536, 2048), RATIO_MODE)
     assert out["match"] is True and out["error"] is None and out["notice"] is None
-    assert out["provider_output"] == out["delivered"] == {"width": 1664, "height": 2224}
+    assert out["provider_output"] == {"width": 1664, "height": 2224}
+    assert out["delivered"] == {"width": 1536, "height": 2048}
+    assert out["crop_px"] == {"width": 0, "height": 5}
+    assert Image.open(io.BytesIO(out["fitted"])).size == (1536, 2048)
     assert out["requested"] == {"width": 1536, "height": 2048}
     assert out["ratio_error_pct"] == pytest.approx(0.2398, abs=1e-3)
     # exact mode would still call it a mismatch: the tolerance is only for ratio mode
@@ -72,7 +75,8 @@ def test_qa1_portrait_3x4_1664x2224_accepted_and_delivered_unscaled():
 def test_qa2_landscape_4x3_2224x1664_accepted():
     out = audit_file(_png(2224, 1664), (2048, 1536), RATIO_MODE)
     assert out["match"] is True
-    assert out["delivered"] == {"width": 2224, "height": 1664}
+    assert out["provider_output"] == {"width": 2224, "height": 1664}
+    assert out["delivered"] == {"width": 2048, "height": 1536}
 
 
 def test_qa3_ratio_error_exactly_1pct_accepted_1_01pct_rejected():
@@ -97,6 +101,42 @@ def test_qa4_long_side_shorter_than_target_rejected():
     assert out["notice"] == {"kind": "size", "zh": "出图尺寸低于预期（实际 768×1024），已按原图交付。",
                              "en": "Output is smaller than expected (768×1024). Delivered as generated."}
     assert ratio_ok((2048, 1536), (1024, 768)) is False
+
+
+def test_crop_decode_failure_reports_unreadable_output():
+    source = _png(1664, 2224)
+    truncated = source[:len(source) // 2]
+    out = audit_file(truncated, (1536, 2048), RATIO_MODE)
+    assert out["provider_output"] == {"width": 1664, "height": 2224}
+    assert out["match"] is False and out["read_error"] is True
+    assert out["notice"] == size_notice((1536, 2048), None)
+    assert "fitted" not in out
+
+
+@pytest.mark.parametrize("order", [("fit-a", "small", "fit-b"), ("small", "fit-b", "fit-a")])
+async def test_poll_audits_outputs_after_a_size_mismatch(ws, sunburst_catalog, order):
+    sizes = {"fit-a": (1664, 2224), "small": (768, 1024), "fit-b": (1800, 2400)}
+    ws["cdn_by_file"] = {name: _png(*size) for name, size in sizes.items()}
+    base = os.environ["WAVESPEED_BASE_URL"].rstrip("/")
+    ws["outputs"] = [f"{base}/cdn/out.png?file={name}" for name in order]
+    _task, _payload, out = await _locked(ws, SB_T2I, "text_to_image", b"")
+
+    assert out["generation_succeeded"] is True
+    assert out["size_check"]["match"] is False
+    assert out["size_notice"] == size_notice((1536, 2048), sizes["small"], RATIO_MODE)
+    refs = out["outputs"]["ws"]["images"]
+    assert len(refs) == len(order)
+    for name, ref in zip(order, refs):
+        data = wavespeed._ref_bytes(ref)
+        if name == "small":
+            assert data == ws["cdn_by_file"][name]
+            assert ref["metadata"] == {"width": 768, "height": 1024}
+        else:
+            with Image.open(io.BytesIO(data)) as img:
+                assert img.size == (1536, 2048)
+            raw_w, raw_h = sizes[name]
+            assert ref["metadata"] == {"width": 1536, "height": 2048, "raw_width": raw_w, "raw_height": raw_h}
+    assert len(ws["submits"]) == 1
 
 
 def test_only_sunburst_ids_get_ratio_mode():
@@ -139,16 +179,21 @@ def _assert_neutral(*texts: str) -> None:
         for bad in _NEUTRAL_BANNED:
             assert bad.lower() not in low, (bad, text)
 
-async def test_qa1_poll_accepts_1664x2224_and_saves_original_bytes(ws, sunburst_catalog):
+async def test_qa1_poll_fits_1664x2224_onto_the_output_lock(ws, sunburst_catalog):
     body = _png(1664, 2224)
     task, payload, out = await _locked(ws, SB_T2I, "text_to_image", body)
     assert payload.get("aspect_ratio") == "3:4" and payload.get("resolution") == "2k"
     assert "size" not in payload
     assert out["generation_succeeded"] is True
-    assert out["size_check"] == {"match": True, "mode": "ratio", "ratio_error_pct": pytest.approx(0.2398, abs=1e-3)}
+    assert out["size_check"]["match"] is True and out["size_check"]["mode"] == "ratio"
+    assert out["size_check"]["ratio_error_pct"] == pytest.approx(0.2398, abs=1e-3)
     assert "size_notice" not in out
-    assert out["delivered_size"] == out["provider_output"] == {"width": 1664, "height": 2224}
-    assert _saved(out) == body  # not scaled, not cropped
+    assert out["provider_output"] == {"width": 1664, "height": 2224}
+    assert out["delivered_size"] == {"width": 1536, "height": 2048}
+    meta = out["outputs"]["ws"]["images"][0]["metadata"]
+    assert (meta["raw_width"], meta["raw_height"]) == (1664, 2224)
+    assert (meta["width"], meta["height"]) == (1536, 2048)
+    assert Image.open(io.BytesIO(_saved(out))).size == (1536, 2048)
     assert wavespeed._jobs[task]["size_mode"] == RATIO_MODE
 
 
@@ -172,14 +217,15 @@ async def test_qa5_rejected_but_charged_is_delivered_logged_and_noticed(ws, sunb
     assert len(ws["submits"]) == submits == 1  # no retry, no second charge
 
 
-async def test_qa5_main_bug_exact_lock_on_sunburst_no_longer_drops_the_image(ws, sunburst_catalog):
-    """Exact pixels still differ, but 1664×2224 vs 1536×2048 passes the #924 ratio rule, so there is no notice."""
+async def test_qa5_main_bug_exact_lock_on_sunburst_fits_the_lock(ws, sunburst_catalog):
+    """A tier-only edit schema still fits 1664×2224 onto the 1536×2048 lock."""
     body = _png(1664, 2224)
     _task, _payload, out = await _locked(ws, SB_EDIT, "image_edit", body, mode=None,
                                          images=["https://cdn.test/person.png", "https://cdn.test/garment.png"])
     assert out["generation_succeeded"] is True
-    assert _saved(out) == body
-    assert out["size_check"] == {"match": False, "mode": "exact"}
+    assert out["provider_output"] == {"width": 1664, "height": 2224}
+    assert out["delivered_size"] == {"width": 1536, "height": 2048}
+    assert Image.open(io.BytesIO(_saved(out))).size == (1536, 2048)
     assert "size_notice" not in out
     assert size_reject((1536, 2048), (1664, 2224)) == ""
     assert audit_file(body, (1536, 2048))["notice"] is None
@@ -207,7 +253,8 @@ async def test_ratio_mode_flag_ignored_for_non_sunburst_model(ws, sunburst_catal
     t2i = QWEN
     task, _p, out = await _locked(ws, t2i, "text_to_image", _png(1664, 2224))
     assert "size_mode" not in wavespeed._jobs[task]
-    assert out["size_check"]["mode"] == "exact" and out["size_check"]["match"] is False
+    assert out["size_check"] == {"match": False, "mode": "exact"}
+    assert "size_notice" not in out
     assert out["generation_succeeded"] is True  # still delivered
 
 
@@ -299,9 +346,14 @@ async def test_qa6_skill_full_flow_delivers_the_file(ws, sunburst_catalog, skill
     assert payload.get("aspect_ratio") == "3:4" and payload.get("resolution") == "2k" and "size" not in payload
     out = (await wavespeed.poll(task))[f"ws:{task}"]
     assert out["generation_succeeded"] is True
-    assert _saved(out) == body
+    assert out["provider_output"] == {"width": file_wh[0], "height": file_wh[1]}
     assert out["size_check"]["match"] is passes
     assert ("size_notice" in out) is (not passes)
+    if passes:
+        assert out["delivered_size"] == {"width": 1536, "height": 2048}
+        assert Image.open(io.BytesIO(_saved(out))).size == (1536, 2048)
+    else:
+        assert _saved(out) == body
 
 
 # ---------- page side (sizeLockPref.ts) ----------
@@ -320,6 +372,8 @@ def test_page_ratio_check_and_delivery_notice():
     assert got["exact1_34"] is True and got["over1_34"] is False
     assert got["short"]["mode"] == "ratio" and got["short"]["kind"] == "size"
     assert got["short"]["got"] == {"width": 768, "height": 1024}
+    assert got["shortEdge"]["kind"] == "size"
+    assert got["shortEdge"]["got"] == {"width": 1535, "height": 2048}
     assert got["ratioOff"]["kind"] == "size"
     assert got["exactMismatch"]["mode"] == "exact" and got["exactMismatch"]["kind"] == "size"
     assert got["sameRatioLarger"] is None

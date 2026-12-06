@@ -95,7 +95,7 @@ PLACEHOLDER = re.compile(r"\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}")
 def test_every_builtin_preset_is_delivered_and_every_variable_is_defined():
     r = report("en")
     rows = r["allPresets"]
-    assert len(rows) >= 93  # main floor 95; crayon-sketch presets 2->0 (delta 2)
+    assert len(rows) >= 90  # main floor 95; ppt-visual -3 (#1133) + crayon-sketch -2 (#1131)
     assert r["unresolved"] == []  # every {{x}} belongs to that template's own text inputs
     seen: set[str] = set()
     for row in rows:
