@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import asyncio
+from urllib.parse import urlsplit
 
 import pytest
-from conftest import write_settings
+from conftest import wait_bot_done, write_settings
 
 from ComfyArt.api import chat_store, mcp, paid_guard
 from ComfyArt.bot.guide import PAID_TOOLS
@@ -156,6 +157,47 @@ async def test_saved_chat_without_live_turn_allows_reads_and_refuses_paid(bot_cl
     assert result["isError"] is True
     assert "Nothing was submitted or charged" in result["content"][0]["text"]
     assert not submits
+
+
+async def test_old_provider_endpoint_refuses_new_paid_request_during_resumed_turn(
+        bot_client, submits, fake_provider, monkeypatch):
+    chat_id = chat_store.create_chat(user="default", project="p", provider=fake_provider.id)["id"]
+    send_url = f"/comfyart/bot/chats/{chat_id}/send"
+    assert (await bot_client.post(send_url, json={"text": "first turn"})).status == 200
+    await wait_bot_done(bot_client, chat_id)
+    old_url = urlsplit(fake_provider.last_turn.mcp_endpoint)
+
+    ready = asyncio.Event()
+    fake_provider.gate = asyncio.Event()
+    send = fake_provider.send
+
+    async def resumed_send(turn, emit, handle):
+        ready.set()
+        return await send(turn, emit, handle)
+
+    monkeypatch.setattr(fake_provider, "send", resumed_send)
+    assert (await bot_client.post(send_url, json={"text": "next turn"})).status == 200
+    try:
+        await asyncio.wait_for(ready.wait(), 4)
+        assert fake_provider.last_turn.resume_token == "tok-1"
+        new_url = urlsplit(fake_provider.last_turn.mcp_endpoint)
+        assert old_url.query != new_url.query
+
+        async def generate(endpoint):
+            response = await bot_client.post(f"{endpoint.path}?{endpoint.query}", json=_rpc(
+                "tools/call", {"name": "generate_image", "arguments": {"prompt": "mock sample"}}))
+            return (await response.json())["result"]
+
+        stale = await generate(old_url)
+        assert stale["isError"] is True
+        assert "Nothing was submitted or charged" in stale["content"][0]["text"]
+        assert not submits and not paid_guard.TURNS[chat_id].used
+        current = await generate(new_url)
+        assert current["isError"] is False
+        assert len(submits) == 1
+    finally:
+        fake_provider.gate.set()
+        await wait_bot_done(bot_client, chat_id)
 
 
 @pytest.mark.asyncio

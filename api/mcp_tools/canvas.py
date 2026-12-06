@@ -323,7 +323,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if not multi_angle.trusted_submit(result):
             return multi_angle.mark_unknown(multi_meta, "untrusted")
         multi_angle.submitted(multi_meta, result)
-    if packaging_run and isinstance(result, dict) and not result.get("cancelled"):
+    if (packaging_run and isinstance(result, dict) and not result.get("cancelled")
+            and paid_guard.mcp_turn_is_current()):
         # #963: image 1's returned shape is the anchor holder; wait_generation swaps in the placed shape.
         product_packaging.record_submitted(result)
     if choice and isinstance(result, dict) and not result.get("cancelled"):
@@ -357,10 +358,11 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
 
 async def _wait_generation(args: dict) -> dict:
     timeout = max(1, min(int(args.get("timeout_s") or WAIT_MAX_S), WAIT_MAX_S))
-    from .. import product_packaging
+    from .. import paid_guard, product_packaging
     payload = await submit_command("wait_generation", {**args, "timeout_s": timeout}, PROJECT.get(), timeout + 15)
     # #963: the placed anchor image shape (image 1 of a packaging turn) is what the plan gate binds to.
-    product_packaging.record_wait(payload)
+    if paid_guard.mcp_turn_is_current():
+        product_packaging.record_wait(payload)
     from .. import multi_angle
     multi_angle.record_wait(payload)
     # #1072: attach job_id / shape_id / prompt / label so ask_user options cannot

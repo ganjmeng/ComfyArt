@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
 from conftest import SENT, write_settings
 from server import PromptServer
 
-from ComfyArt.api import chat_store, mcp_commands, paid_guard
+from ComfyArt.api import chat_store, mcp_commands, paid_guard, product_packaging
 from ComfyArt.api.mcp_tools import bot_tools, canvas
 from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState
 from ComfyArt.bot.guide import CORE_MCP_TOOLS
@@ -165,11 +166,12 @@ async def test_generation_asks_first_when_the_chat_runs_in_ask_mode(bot_client):
         ACTIVE_TURNS.pop(chat["id"], None)
 
 
-async def test_paid_command_cannot_reach_browser_after_turn_replaced_while_awaiting_approval(
-        bot_client, monkeypatch):
+@pytest.mark.parametrize("replaced", [False, True])
+async def test_paid_command_cannot_reach_browser_after_turn_stops_while_awaiting_approval(
+        bot_client, monkeypatch, replaced):
     await _open(bot_client)
     chat_id = chat_store.create_chat(user="default", project="p", provider="codex")["id"]
-    paid_guard.begin_turn(chat_id, text="", provider_text="")
+    current = paid_guard.begin_turn(chat_id, text="", provider_text="")
     entered, resume = asyncio.Event(), asyncio.Event()
     submits = []
 
@@ -187,14 +189,19 @@ async def test_paid_command_cannot_reach_browser_after_turn_replaced_while_await
         "tools/call", {"name": "generate_image", "arguments": {"prompt": "mock image"}})))
     try:
         await asyncio.wait_for(entered.wait(), 4)
-        paid_guard.end_turn(chat_id)
-        current = paid_guard.begin_turn(chat_id, text="", provider_text="")
+        if replaced:
+            paid_guard.end_turn(chat_id)
+            current = paid_guard.begin_turn(chat_id, text="", provider_text="")
+            expected = "Nothing was submitted or charged"
+        else:
+            current.stopped = current.summary()
+            expected = current.stopped
     finally:
         resume.set()
     try:
         result = (await (await call).json())["result"]
         assert result["isError"] is True
-        assert "Nothing was submitted or charged" in result["content"][0]["text"]
+        assert expected in result["content"][0]["text"]
         assert not submits and not current.used
     finally:
         paid_guard.end_turn(chat_id)
@@ -205,6 +212,7 @@ async def test_late_paid_result_does_not_count_against_replacement_turn(bot_clie
     chat_id = chat_store.create_chat(user="default", project="p", provider="codex")["id"]
     paid_guard.begin_turn(chat_id, text="", provider_text="")
     sent, receipt = asyncio.Event(), asyncio.Event()
+    packaging_receipts = []
 
     async def approve(_label):
         return None
@@ -216,8 +224,11 @@ async def test_late_paid_result_does_not_count_against_replacement_turn(bot_clie
 
     monkeypatch.setattr(canvas, "maybe_ask_run_approval", approve)
     monkeypatch.setattr(canvas, "submit_command", submit)
+    monkeypatch.setattr(product_packaging, "record_submitted", packaging_receipts.append)
     call = asyncio.create_task(bot_client.post(f"/comfyart/mcp?bot_chat={chat_id}", json=_rpc(
-        "tools/call", {"name": "generate_image", "arguments": {"prompt": "mock image"}})))
+        "tools/call", {"name": "generate_image", "arguments": {
+            "prompt": "mock image", "skill": "product-to-packaging", "refs": ["shape:product"],
+        }})))
     try:
         await asyncio.wait_for(sent.wait(), 4)
         paid_guard.end_turn(chat_id)
@@ -228,6 +239,6 @@ async def test_late_paid_result_does_not_count_against_replacement_turn(bot_clie
         result = (await (await call).json())["result"]
         assert result["isError"] is False
         assert "mock-holder" in result["content"][0]["text"]
-        assert not current.used and not current.submitted
+        assert not current.used and not current.submitted and not packaging_receipts
     finally:
         paid_guard.end_turn(chat_id)

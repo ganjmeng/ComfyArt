@@ -215,7 +215,11 @@ async def mcp_post(request: web.Request) -> web.Response:
     if not mcp_enabled() and not internal_request(request):
         return web.json_response(_error(None, -32000, "ComfyArt MCP is off: turn it on in Agent settings"), status=403)
     raw_chat = str(request.query.get("bot_chat") or "").strip()
-    turn_scope = (raw_chat, paid_guard.TURNS.get(raw_chat)) if raw_chat else None
+    requested_turn = request.query.get("bot_turn")
+    guard = paid_guard.TURNS.get(raw_chat) if raw_chat else None
+    if requested_turn is not None and (not requested_turn or guard is None or guard.message_id != requested_turn):
+        guard = None
+    turn_scope = (raw_chat, guard) if raw_chat or requested_turn is not None else None
     try:
         msg = await request.json()
     except ValueError:
