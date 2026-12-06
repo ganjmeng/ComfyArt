@@ -79,13 +79,13 @@ def test_1091_named_ratio_uses_agent_plan_table():
 
 
 def test_1091_no_placeholder_when_ratio_is_omitted():
-    # #1047: the row placeholder must not be written into a real quote.
+    # #1047: with no ratio from the user or model, the row placeholder stays unset.
     bare = apply_generate({"skill": "before-after", "prompt": "card"})
     assert "width" not in bare and "height" not in bare
-    # User text alone does not force every call onto one ratio (anchors and the
-    # final comparison may differ). The agent names the ratio on each call.
-    text_only = _ba("帮我做一张祛黑眼圈前后对比图，比例 4:5")
-    assert "width" not in text_only and "height" not in text_only
+    # #1141: an unscoped user ratio fills in a missing ratio, while a frame can name its own.
+    brief = "帮我做一张前后对比图，比例 4:5"
+    assert _px(_ba(brief)) == (1638, 2048, "4:5")
+    assert _px(_ba(brief, ratio="1:1")) == (2048, 2048, "1:1")
 
 
 def test_905_other_exact_skills_ignore_user_ratio():

@@ -110,8 +110,8 @@ def test_every_builtin_preset_is_delivered_and_every_variable_is_defined():
 def test_template_ratio_never_overrides_this_turns_user_ratio():
     """#980 HOLD: the template block lives in the provider turn but must not be read as user intent.
 
-    #1091: before-after no longer has a USER_RATIOS row. user_ratio stays None (the template
-    16:9 is not treated as user intent). A call that names 4:5 fills the 2K table.
+    #1091 uses the shared agent-plan table. When the model omits a ratio, the
+    user's 4:5 is the fallback, and an explicit square anchor can keep its own ratio.
     """
     from ComfyArt.api.bot_send import compose_provider_text
     from ComfyArt.bot.skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START, apply_generate, user_ratio
@@ -121,9 +121,9 @@ def test_template_ratio_never_overrides_this_turns_user_ratio():
     assert "16:9" in provider and "4:5" in provider
     assert user_ratio("before-after", provider) is None
     bare = apply_generate({"prompt": "before after"}, "before-after", user_text=provider)
-    assert "width" not in bare and "height" not in bare
-    args = apply_generate({"prompt": "before after", "ratio": "4:5"}, "before-after", user_text=provider)
-    assert (args["width"], args["height"], args["ratio"]) == (1638, 2048, "4:5")
+    assert (bare["width"], bare["height"], bare["ratio"]) == (1638, 2048, "4:5")
+    args = apply_generate({"prompt": "anchor", "ratio": "1:1"}, "before-after", user_text=provider)
+    assert (args["width"], args["height"], args["ratio"]) == (2048, 2048, "1:1")
     assert args["count"] == 1 and args["size_lock"] is True
 
 
