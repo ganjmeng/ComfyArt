@@ -1003,7 +1003,7 @@ def test_only_the_first_actual_placement_binds_the_accepted_packaging_holder():
 
 @pytest.mark.parametrize(("refunded", "accepted_extension", "ratio"), [
     (True, False, "3:4"),
-    (False, False, "4:3"),
+    (False, False, None),
     (True, True, "4:3"),
 ])
 def test_packaging_void_reopens_only_the_current_unused_anchor(monkeypatch, refunded, accepted_extension, ratio):
@@ -1011,12 +1011,19 @@ def test_packaging_void_reopens_only_the_current_unused_anchor(monkeypatch, refu
 
     requests = []
     first_holder = "shape:g1"
+    placed_anchor = "shape:placed-anchor"
+    wait_calls = 0
     extension_sent = asyncio.Event()
     release_extension = asyncio.Event()
     void_seen = asyncio.Event()
 
     async def submit(action, args, project, timeout, chat=""):
+        nonlocal wait_calls
         if action == "wait_generation":
+            wait_calls += 1
+            if accepted_extension and wait_calls == 1:
+                return {"results": [{"id": first_holder, "status": "done", "placed": True,
+                                     "generation_succeeded": True, "shapes": [placed_anchor]}]}
             void_seen.set()
             return {"results": [{"id": first_holder, "status": "error", "placed": False,
                                  "generation_succeeded": False, "refunded": refunded,
@@ -1042,10 +1049,12 @@ def test_packaging_void_reopens_only_the_current_unused_anchor(monkeypatch, refu
         await call("generate_image", _call("original anchor", ["shape:product"]))
         args = {"ids": [first_holder]}
         if accepted_extension:
-            extension = asyncio.create_task(call("generate_image", _call("extension", ["shape:product"])))
-            await extension_sent.wait()
+            await call("wait_generation", args)
+            confirmed_refs = ["shape:product", placed_anchor]
+            extension = asyncio.create_task(call("generate_image", _call("extension", confirmed_refs)))
+            await asyncio.wait_for(extension_sent.wait(), timeout=3)
             waiting = asyncio.create_task(call("wait_generation", args))
-            await void_seen.wait()
+            await asyncio.wait_for(void_seen.wait(), timeout=3)
             release_extension.set()
             await asyncio.gather(extension, waiting)
         else:
@@ -1053,8 +1062,12 @@ def test_packaging_void_reopens_only_the_current_unused_anchor(monkeypatch, refu
         turn = paid_guard.TURNS[paid_guard.resolve_guard_chat_id()]
         assert turn.used[turn.plan_item] == 1 + int(accepted_extension) - int(refunded)
 
-        retry = _call("replace the failed anchor")
+        retry = _call("another packaging asset", confirmed_refs) if accepted_extension else _call("replace the failed anchor")
         _, quote = canvas.quote_route("generate_image", retry, position=0)
+        if ratio is None:
+            assert quote["param_blocked"]["kind"] == "packagingAnchorRefused"
+            assert len(requests) == 1
+            return
         assert quote["ratio"] == ratio
         if accepted_extension:
             assert quote["image_index"] == 3
@@ -1064,7 +1077,8 @@ def test_packaging_void_reopens_only_the_current_unused_anchor(monkeypatch, refu
             assert requests[-1]["ratio"] == "3:4" and requests[-1]["refs"] == ["shape:product"]
             await call("wait_generation", args)  # late void for the old holder stays ignored
             _, next_quote = canvas.quote_route("generate_image", retry, position=0)
-            assert next_quote["ratio"] == "4:3" and turn.used[turn.plan_item] == 1
+            assert next_quote["param_blocked"]["kind"] == "packagingAnchorRefused"
+            assert turn.used[turn.plan_item] == 1
 
     _with_lang("zh", "", lambda: asyncio.run(go()))
 
