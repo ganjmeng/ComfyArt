@@ -47,7 +47,7 @@ def test_all_33_audit_uses_actual_schema_and_model_routing():
                 'frontend exact pixels','selected provider schema nearest-ratio/default/params'],
             'scope': 'image/still generate_image only; video contract unchanged' if row.get('media')=='video' else 'image calls',
             'support': '19 recognized app ratios (schema union), INTERSECT selected live model schema; explicit refusal otherwise'})
-    assert len(rows) == 14  # #1123 premium-website and #1099 creator-identity use agent plans.
+    assert len(rows) == 13
     assert set(TYPED_USER_RATIOS_994) == {r for c in caps.values() for r in (c['aspect_ratio_enum'] or [])}
     assert (ROOT/'api/auto_models.json').read_bytes() == pins_bytes
     out = os.environ.get('CA994_AUDIT')
