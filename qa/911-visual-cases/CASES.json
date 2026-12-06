@@ -391,7 +391,94 @@
       ],
       "observed": "Two of three paid crops passed the framing review. Long crop ended near the knee and accessories were omitted in the wider crops. Studio tones were cooler and pose variation was narrower than in the frozen left set.",
       "proof": "../1108-real-portraits-3cecf086/REPORT.md",
-      "pendingFollowUp": "../1108-portrait-wardrobe-b8ca7680/REPORT.md"
+      "pendingFollowUp": "../1108-portrait-wardrobe-b8ca7680/REPORT.md",
+      "visualComparison": "../1108-real-portraits-3cecf086/role-comparison.jpg",
+      "integrationGate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47702201240",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1108-real-portraits-3cecf086/receipt.json",
+            "checks": {
+              "pin.head": "3cecf08612bbed2d7a8e3ef7e04a49a651e4886f",
+              "brief": "帮我用这张照片做一组专业形象照。",
+              "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+              "answer": {
+                "ps_shots": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "ps_outfit": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "ps_scene": {
+                  "selected": [
+                    "A"
+                  ]
+                }
+              },
+              "start.status": 202,
+              "uploads.0.sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+              "uploads.1.sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+              "uploads.2.sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+              "self_check.expected": 3,
+              "self_check.placed": 3,
+              "self_check.missing": 0,
+              "costs_usd.wavespeed": "0.3105",
+              "costs_usd.final_round_total": "0.369713",
+              "visual_review.closeup_crop": "pass",
+              "visual_review.half_crop": "pass",
+              "visual_review.three_quarter_crop": "too tight around knee-to-upper-calf",
+              "originals.closeup.sha256": "35708124944163adf7f1297a9fa10c61be2dc26d1f33901f7b9b4f1d7ff94453",
+              "originals.closeup.pixels": [
+                1664,
+                2224
+              ],
+              "originals.half.sha256": "aa67a731855f76ec1d39559d3978ee9cadf16ac1dfff110df48f79d3b11f6ead",
+              "originals.half.pixels": [
+                1664,
+                2224
+              ],
+              "originals.three_quarter.sha256": "69e788474ddb7b7d5a353844aa19b2386aef71e2469a370861ae370c8c0556b9",
+              "originals.three_quarter.pixels": [
+                1664,
+                2224
+              ]
+            }
+          },
+          {
+            "path": "../1108-portrait-wardrobe-b8ca7680/receipt.json",
+            "checks": {
+              "pin.head": "b8ca76802cf46f1ff9d4cbabffe5d641f5f939f4",
+              "mode": "dry",
+              "protocol_passed": true,
+              "external_spend_usd": 0,
+              "roles": [
+                "closeup",
+                "half",
+                "three_quarter"
+              ],
+              "self_check.placed": 3
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../1108-real-portraits-3cecf086/closeup-original.png",
+            "sha256": "35708124944163adf7f1297a9fa10c61be2dc26d1f33901f7b9b4f1d7ff94453"
+          },
+          {
+            "path": "../1108-real-portraits-3cecf086/half-original.png",
+            "sha256": "aa67a731855f76ec1d39559d3978ee9cadf16ac1dfff110df48f79d3b11f6ead"
+          },
+          {
+            "path": "../1108-real-portraits-3cecf086/three_quarter-original.png",
+            "sha256": "69e788474ddb7b7d5a353844aa19b2386aef71e2469a370861ae370c8c0556b9"
+          }
+        ]
+      }
     },
     {
       "skill": "taobao-product",
