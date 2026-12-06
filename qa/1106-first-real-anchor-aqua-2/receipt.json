@@ -1,0 +1,177 @@
+{
+  "pin": {
+    "head": "befc01bd07e4ad4b7dd70d3460183d5bf9bd2787",
+    "tree": "103671f5256c432088f21e700940c2792e76d4b4",
+    "dist": "d09c118b3c2981d19cedaa551082cdbf3fa68e87"
+  },
+  "case": "用这张产品图做一套包装。",
+  "case_id": "aqua-2",
+  "input_upload_hashes": [
+    "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5"
+  ],
+  "semantic_selections": [
+    {
+      "role": "product",
+      "index": 0,
+      "question_id": "category",
+      "positions": [
+        0
+      ],
+      "option_ids": [
+        "A"
+      ],
+      "labels": [
+        "面部精华油 / 品牌名「MOKA」"
+      ],
+      "other": ""
+    },
+    {
+      "role": "palette",
+      "index": 1,
+      "question_id": "color",
+      "positions": [
+        0
+      ],
+      "option_ids": [
+        "A"
+      ],
+      "labels": [
+        "暖米白 + 琥珀棕"
+      ],
+      "other": ""
+    },
+    {
+      "role": "scope",
+      "index": 2,
+      "question_id": "scope",
+      "positions": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "option_ids": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "labels": [
+        "主视觉：产品 + 外盒",
+        "外盒多角度 4:3",
+        "瓶身标签展开图 4:3",
+        "开箱内托 4:3"
+      ],
+      "other": ""
+    }
+  ],
+  "browser_answer_receipt": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "category": {
+        "selected": [
+          "A"
+        ]
+      },
+      "color": {
+        "selected": [
+          "A"
+        ]
+      },
+      "scope": {
+        "selected": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      }
+    }
+  },
+  "starts": [
+    {
+      "ask_id": "f2bb36d726eb4826b15c2e43d8fe6f67",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "tasks": {
+    "anchor": "94c5173d058640368fb2c72b8fb30d4e"
+  },
+  "placements": {
+    "anchor": {
+      "shape": "shape:sY9F3T1gTwlxxIoyPlHDr",
+      "sha256": "7a5f8048fc7512d6df88d00f320d3cb340d1737b88725b68cca1e48a7f47bc44"
+    }
+  },
+  "original_outputs": {
+    "anchor": {
+      "pixels": [
+        1664,
+        2224
+      ],
+      "extension": "png",
+      "file": "anchor-original.png",
+      "sha256": "7a5f8048fc7512d6df88d00f320d3cb340d1737b88725b68cca1e48a7f47bc44",
+      "bytes": 4460718,
+      "canvas_filename": "ws_94c5173d0586_0.png"
+    }
+  },
+  "quote_cards": [
+    {
+      "ask_id": "f2bb36d726eb4826b15c2e43d8fe6f67",
+      "roles": [
+        "anchor"
+      ],
+      "visible_rows": [
+        {
+          "text": "主视觉锚点图：琥珀滴管瓶 + 外盒（3:4） · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "11 积分"
+        }
+      ],
+      "visible_total": "11 积分"
+    },
+    {
+      "ask_id": "5b6e12a684dc4b6d99fec12b1dee6666",
+      "roles": [
+        "outer-box",
+        "label",
+        "inner-tray"
+      ],
+      "visible_rows": [
+        {
+          "text": "外盒多角度（正/侧/背）4:3 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "12 积分"
+        }
+      ],
+      "visible_total": "12 积分"
+    }
+  ],
+  "anchor_quote": {
+    "ask_id": "f2bb36d726eb4826b15c2e43d8fe6f67",
+    "rows": [
+      {
+        "role": "anchor",
+        "ratio": "3:4",
+        "prompt": "Premium packaging hero shot for a facial oil brand \"MOKA\". Keep the exact product from the reference photo: a 100ml amber glass dropper bottle with a black ribbed dropper cap, standing upright. Place it beside a newly designed primary carton box: a tall slim rigid box in warm ivory / cream paper with a matte finish, a wide amber-brown band wrapping the lower third, and a minimal botanical palm-leaf line motif printed in amber-brown on the front. The brand wordmark \"MOKA\" is set in a refined serif, small and centered on the box front, with a thin hairline rule beneath and the small line \"FACIAL OIL\" under it. Soft warm daylight from the side, crisp palm-leaf shadow falling across a warm ivory plaster wall behind, a light natural wood pedestal surface. Editorial skincare photography, shallow depth of field, calm and premium, no extra props, no clutter.",
+        "refs": [
+          "shape:gdtdwwQEiBX2pG-6FWI9h"
+        ],
+        "usd": 0.1035
+      }
+    ]
+  },
+  "followup_quoted_usd": 0.117,
+  "completed_provider_tasks": 1,
+  "provider_wallet_delta_usd": "0.10350",
+  "planner_cost_usd": "0.053727",
+  "planner_cost_prior_two_inquiry_replays_usd": "0.028333",
+  "all_observed_cost_usd": "0.185560",
+  "visual_result": "Anchor placed. Facial oil copy differs from the frozen Serum concept. Three extensions absent. No effect pass."
+}
