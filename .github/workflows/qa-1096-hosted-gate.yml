@@ -1,4 +1,4 @@
-name: '#1096 banner board and final hosted gate'
+name: '#1096 stage-aware banner hosted gate'
 
 on:
   push:
@@ -15,12 +15,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - source: ce2b97a7659782fd8c9e3561c29e0439b3c87097
-            tree: 1b8551f944c0d6f1724d0a4c097c8674b0864a26
-            tag: hosted1096exact
-          - source: 8b8f810b77898764adbe63fb654f399b3b488f18
-            tree: 52ba2d01289a26d5ec8f925125796c197ba884f6
-            tag: hosted1096combo
+          - source: 995726dbb08f4e4098e74fb37163d0066eb8dbb9
+            tree: 2fedba12cb3e63c22ac299a1e8a44b6476f25a49
+            tag: hosted1096stageexact
+          - source: 4fa81f970ff36bdd2d2e8ac18cc7e0a7e416be83
+            tree: d6d8339034a05177a8c0b16e8fc1d1fe6a533377
+            tag: hosted1096stagecombo
     env:
       GATE_SOURCE: ${{ matrix.source }}
       GATE_TREE: ${{ matrix.tree }}
@@ -60,7 +60,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GATE_SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$GATE_TREE"
-          test "$(git rev-parse HEAD:dist)" = df9ab8defa4923798277f3fd2a4079f14beeae17
+          test "$(git rev-parse HEAD:dist)" = beca1a027a80cf6b81d67917345eb996fc0692bc
           mkdir -p "$RUNNER_TEMP/qa" "$RUNNER_TEMP/gate-home" "$RUNNER_TEMP/gate-evidence"
           git worktree add --detach "$RUNNER_TEMP/qa/ComfyArt" "$GATE_SOURCE"
           {
