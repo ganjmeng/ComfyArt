@@ -866,7 +866,7 @@ async def test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay(b
     from conftest import SENT
     from server import PromptServer
 
-    from ComfyArt.api import mcp_commands
+    from ComfyArt.api import mcp_commands, paid_guard
     from ComfyArt.api.mcp_tools import canvas
     from ComfyArt.api.run_store_sqlite import SqliteRunStore
 
@@ -905,11 +905,13 @@ async def test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay(b
 
     run.pricer = price
     original = {"id": "first-image", "prompt": "One plain sample"}
+    paid_guard.begin_turn(chat, text=turn.user_text, provider_text=turn.user_text, lang=turn.lang)
     try:
         result = await _dispatch(provider, turn, run, [original], None, [], session=bot_client.session)
         retry = await _dispatch(provider, turn, run, [{**original, "id": "second-id"}], None, [],
                                 session=bot_client.session)
     finally:
+        paid_guard.end_turn(chat)
         sockets.pop(client, None)
 
     [reply] = transport_results

@@ -39,6 +39,8 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
 
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
+        from .. import paid_guard
+
         args = dict(args)
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
@@ -94,10 +96,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     return blocked
                 if queued:
                     # A prior accepted call may have changed the phase while this call waited.
+                    closed = paid_guard.mcp_turn_refusal(action)
+                    if closed:
+                        raise paid_guard.PaidRefused(closed)
                     blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
                     if blocked_params is not None:
                         return blocked_params
-                    from .. import paid_guard
                     refused = paid_guard.before_call(paid_guard.resolve_guard_chat_id(), action, args)
                     if refused:
                         raise paid_guard.PaidRefused(refused)
@@ -105,6 +109,9 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if approval:
                 label = str(args.get("prompt") or args.get("to") or "")[:80]
                 blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
+                closed = paid_guard.mcp_turn_refusal(action)
+                if closed:
+                    raise paid_guard.PaidRefused(closed)
                 if blocked is not None:
                     return blocked
             if stage is not None:
@@ -120,7 +127,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 log.error("%s", e)
                 return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                         "user_message": _unregistered_copy()}
-            if stage is not None:
+            if stage is not None and paid_guard.mcp_turn_is_current():
                 product_packaging.record_submitted(result, args, stage)
         if action == "skill":
             from ...bot.skill_output import apply_agent_visible_skill_read
@@ -312,6 +319,11 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
         args = {**args, "model_choice": {**choice, "note": note(choice) if choice.get("model") else (choice.get("fallback_reason") or {}).get("en", "")}}
         if choice.get("auto") and not (multi_meta is not None and multi_meta["stage_spec"]["exact_pixels"]):
             args["auto_model"] = True
+    # Approval and catalog lookup can outlive the turn that admitted this call.
+    from .. import paid_guard
+    closed = paid_guard.mcp_turn_refusal(action)
+    if closed:
+        raise paid_guard.PaidRefused(closed)
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:
@@ -376,12 +388,14 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
 
 async def _wait_generation(args: dict) -> dict:
     timeout = max(1, min(int(args.get("timeout_s") or WAIT_MAX_S), WAIT_MAX_S))
-    from .. import product_packaging
+    from .. import paid_guard, product_packaging
     payload = await submit_command("wait_generation", {**args, "timeout_s": timeout}, PROJECT.get(), timeout + 15)
     # #963: the placed anchor image shape (image 1 of a packaging turn) is what the plan gate binds to.
-    packaging_relay = product_packaging.void_relay_lock(payload)
-    async with packaging_relay if packaging_relay is not None else nullcontext():
-        product_packaging.record_wait(payload, relay=packaging_relay)
+    if paid_guard.mcp_turn_is_current():
+        packaging_relay = product_packaging.void_relay_lock(payload)
+        async with packaging_relay if packaging_relay is not None else nullcontext():
+            if paid_guard.mcp_turn_is_current():
+                product_packaging.record_wait(payload, relay=packaging_relay)
     from .. import multi_angle
     multi_angle.record_wait(payload)
     # #1072: attach job_id / shape_id / prompt / label so ask_user options cannot
