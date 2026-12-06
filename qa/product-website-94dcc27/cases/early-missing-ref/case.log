@@ -1,0 +1,10 @@
+Case: early-missing-ref
+Checkout: 94dcc27fd906bdb7ad1f4903fb00c67b1fd4e83b
+Loopback pricing requests: 1
+Loopback generation POSTs: 3
+Loopback media uploads: 0
+Visible quote numbers: 27 积分
+Browser termination: done
+Real supplier requests and spend: 0
+Network guard: 0 unexpected external requests
+1 passed, 1 warning in 6.39s

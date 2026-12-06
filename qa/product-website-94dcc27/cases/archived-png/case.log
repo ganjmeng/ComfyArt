@@ -1,0 +1,10 @@
+Case: archived-png
+Checkout: 94dcc27fd906bdb7ad1f4903fb00c67b1fd4e83b
+Loopback pricing requests: 1
+Loopback generation POSTs: 1
+Loopback media uploads: 0
+Visible quote numbers: 9 积分
+Browser termination: error
+Real supplier requests and spend: 0
+Network guard: 0 unexpected external requests
+The archived RGB PNG was received from the mock supplier. Browser wait returned an error before placement; the baseline scripted model stopped after its assertion. See the recorded wait result in requests.json.

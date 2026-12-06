@@ -1,0 +1,883 @@
+{
+  "revision": "94dcc27fd906bdb7ad1f4903fb00c67b1fd4e83b",
+  "tree": "abb95d7e63ba59ba738389e7fc6dfd697b8f26fa",
+  "dist": "324948986ab12e802d1f7003ad06117c492c1cd0",
+  "case": "anchored",
+  "intake": {
+    "block_count": 3,
+    "prompts": [
+      "这组声屿落地页希望以什么形态交付？",
+      "SONA Mini 2 的页面文案用什么语言？",
+      "产品规格要和哪个对象比较？"
+    ],
+    "labels": [
+      [
+        "整幅长页视觉",
+        "分区视觉稿一组 3 张",
+        "先明确首屏方向"
+      ],
+      [
+        "中文",
+        "英文",
+        "中英混排"
+      ],
+      [
+        "上一代 SONA Mini",
+        "只展示本代规格"
+      ]
+    ],
+    "placeholders": [
+      "其他（输入你的答案）…",
+      "其他（输入你的答案）…",
+      "其他（输入你的答案）…"
+    ],
+    "descs": [
+      [],
+      [],
+      []
+    ],
+    "thumbs": [
+      [],
+      [],
+      []
+    ],
+    "selected": [
+      0,
+      0,
+      0
+    ],
+    "head": "问题",
+    "submit": "下一步 ↵",
+    "scroll_card": "true",
+    "chevrons_disabled": false
+  },
+  "intake_answer": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "scope": {
+        "selected": [
+          "B"
+        ]
+      },
+      "copy": {
+        "selected": [
+          "C"
+        ]
+      },
+      "comparison": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  },
+  "start": [
+    {
+      "ordinal": 1,
+      "http_status": 202,
+      "answer": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "ordinal": 2,
+      "http_status": 202,
+      "answer": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "quote_cards": [
+    {
+      "type": "ask",
+      "status": "pending",
+      "prompt": "这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+      "options": [
+        {
+          "id": "start",
+          "label": "开始"
+        },
+        {
+          "id": "cancel",
+          "label": "取消"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": false,
+      "kind": "plan_quote",
+      "lines": [
+        {
+          "text": "产品基准锚点 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+          "price": "9 积分",
+          "source": "quote"
+        }
+      ],
+      "total_label": "总价",
+      "total": "9 积分",
+      "price_state": "quote"
+    },
+    {
+      "type": "ask",
+      "status": "pending",
+      "prompt": "这次生成 32 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+      "options": [
+        {
+          "id": "start",
+          "label": "开始"
+        },
+        {
+          "id": "cancel",
+          "label": "取消"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": false,
+      "kind": "plan_quote",
+      "lines": [
+        {
+          "text": "首屏 Hero · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+          "price": "11 积分",
+          "source": "quote"
+        },
+        {
+          "text": "核心卖点 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+          "price": "11 积分",
+          "source": "quote"
+        },
+        {
+          "text": "规格对比 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+          "price": "10 积分",
+          "source": "quote"
+        }
+      ],
+      "total_label": "总价",
+      "total": "32 积分",
+      "price_state": "quote"
+    }
+  ],
+  "provider": {
+    "pricing": [
+      {
+        "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "4:3"
+        }
+      },
+      {
+        "model_id": "openai/gpt-image-2.6-flare/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "16:9",
+          "images": [
+            "ref-1"
+          ]
+        }
+      }
+    ],
+    "submissions": [
+      [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        {
+          "aspect_ratio": "4:3",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 干净的产品基准图。桌面蓝牙音箱，铝镁合金腔体，冷静工业极简，显示 SONA 字样，无官网布局。"
+        }
+      ],
+      [
+        "openai/gpt-image-2.6-flare/edit",
+        {
+          "images": [
+            "http://localhost/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 官网首屏 Hero。双语排版，冷静工业极简，突出产品与 SONA 标识。"
+        }
+      ],
+      [
+        "openai/gpt-image-2.6-flare/edit",
+        {
+          "images": [
+            "http://localhost/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 官网核心卖点。展示铝镁合金声学腔体、360° 全向声场与 24 小时续航，双语排版。"
+        }
+      ],
+      [
+        "openai/gpt-image-2.6-flare/edit",
+        {
+          "images": [
+            "http://localhost/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 官网规格对比区。与上一代 SONA Mini 对比。未给实测的值清楚标注为概念示例数据。"
+        }
+      ]
+    ],
+    "uploads": {
+      "http://localhost/cdn/upload-1.png": {
+        "sha256": "a15b5c2be5376b415f4260c42e1a0ba1da046a431bddf7628df982560951a133",
+        "bytes": 3564961
+      }
+    },
+    "outputs": {
+      "task1": {
+        "sha256": "a15b5c2be5376b415f4260c42e1a0ba1da046a431bddf7628df982560951a133",
+        "pixels": [
+          2048,
+          1536
+        ],
+        "ratio": "4:3"
+      },
+      "task2": {
+        "sha256": "db70527e139c82cd3e2121513f9c48b6e415d70039f3d081ba40908980dc60a5",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      },
+      "task3": {
+        "sha256": "422e67b0c16c21ea3e9b95a121d231db8e8679f93bf10845289ff6ea86e3ce34",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      },
+      "task4": {
+        "sha256": "35412c20db86755075a8b97ee8babe66baf3c96bd9ed721692e80adb384134d6",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      }
+    },
+    "wire_order": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "4:3"
+          }
+        }
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/text-to-image",
+        "body": {
+          "aspect_ratio": "4:3",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 干净的产品基准图。桌面蓝牙音箱，铝镁合金腔体，冷静工业极简，显示 SONA 字样，无官网布局。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "a15b5c2be5376b415f4260c42e1a0ba1da046a431bddf7628df982560951a133",
+        "pixels": [
+          2048,
+          1536
+        ],
+        "ratio": "4:3"
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "16:9",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://localhost/cdn/upload-1.png",
+        "sha256": "a15b5c2be5376b415f4260c42e1a0ba1da046a431bddf7628df982560951a133",
+        "bytes": 3564961
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/edit",
+        "body": {
+          "images": [
+            "http://localhost/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 官网首屏 Hero。双语排版，冷静工业极简，突出产品与 SONA 标识。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task2",
+        "sha256": "db70527e139c82cd3e2121513f9c48b6e415d70039f3d081ba40908980dc60a5",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/edit",
+        "body": {
+          "images": [
+            "http://localhost/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 官网核心卖点。展示铝镁合金声学腔体、360° 全向声场与 24 小时续航，双语排版。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task3",
+        "sha256": "422e67b0c16c21ea3e9b95a121d231db8e8679f93bf10845289ff6ea86e3ce34",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/edit",
+        "body": {
+          "images": [
+            "http://localhost/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "SONA Mini 2 官网规格对比区。与上一代 SONA Mini 对比。未给实测的值清楚标注为概念示例数据。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task4",
+        "sha256": "35412c20db86755075a8b97ee8babe66baf3c96bd9ed721692e80adb384134d6",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "ratio": "16:9"
+      }
+    ]
+  },
+  "canvas": {
+    "before_sections": [
+      {
+        "id": "shape:fixture-01",
+        "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          2048,
+          1536
+        ],
+        "display": [
+          2048,
+          1536
+        ]
+      }
+    ],
+    "final": [
+      {
+        "id": "shape:fixture-01",
+        "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          2048,
+          1536
+        ],
+        "display": [
+          2048,
+          1536
+        ]
+      },
+      {
+        "id": "shape:fixture-02",
+        "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "display": [
+          2048,
+          1152
+        ]
+      },
+      {
+        "id": "shape:fixture-03",
+        "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "display": [
+          2048,
+          1152
+        ]
+      },
+      {
+        "id": "shape:fixture-04",
+        "src": "/api/view?filename=ws_task4_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "display": [
+          2048,
+          1152
+        ]
+      }
+    ]
+  },
+  "local_tool_events": [
+    {
+      "type": "tool_use",
+      "name": "quote_plan",
+      "input": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "产品基准锚点",
+            "arguments": {
+              "skill": "product-website",
+              "count": 1,
+              "ratio": "4:3",
+              "prompt": "SONA Mini 2 干净的产品基准图。桌面蓝牙音箱，铝镁合金腔体，冷静工业极简，显示 SONA 字样，无官网布局。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_result",
+      "name": "quote_plan",
+      "text": {
+        "ok": true,
+        "start": true
+      },
+      "status": "success",
+      "duration_ms": 2
+    },
+    {
+      "type": "tool_use",
+      "name": "generate_image",
+      "input": {
+        "skill": "product-website",
+        "count": 1,
+        "ratio": "4:3",
+        "prompt": "SONA Mini 2 干净的产品基准图。桌面蓝牙音箱，铝镁合金腔体，冷静工业极简，显示 SONA 字样，无官网布局。",
+        "width": 2048,
+        "height": 1536,
+        "size_lock": true
+      }
+    },
+    {
+      "type": "tool_result",
+      "name": "generate_image",
+      "text": {
+        "ids": [
+          "shape:fixture-05"
+        ],
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "width": 2048,
+        "height": 1536,
+        "note": "call wait_generation with these ids",
+        "model_choice": {
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "auto": true,
+          "category": "default",
+          "reason": {
+            "zh": "这是通用生图的默认模型",
+            "en": "the default model for general image generation"
+          },
+          "plain": true,
+          "note": "用了 openai/gpt-image-2.6-flare/text-to-image，这是通用生图的默认模型。/ Used openai/gpt-image-2.6-flare/text-to-image, the default model for general image generation."
+        }
+      },
+      "status": "success",
+      "duration_ms": 97
+    },
+    {
+      "type": "tool_use",
+      "name": "wait_generation",
+      "input": {
+        "ids": [
+          "shape:fixture-05"
+        ]
+      }
+    },
+    {
+      "type": "tool_result",
+      "name": "wait_generation",
+      "text": {
+        "status": "done",
+        "results": [
+          {
+            "id": "shape:fixture-05",
+            "status": "done",
+            "placed": true,
+            "generation_succeeded": true,
+            "delivered": 1,
+            "urls": [
+              "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+            ],
+            "shapes": [
+              "shape:fixture-01"
+            ],
+            "job_id": "shape:fixture-05",
+            "prompt": "SONA Mini 2 干净的产品基准图。桌面蓝牙音箱，铝镁合金腔体，冷静工业极简，显示 SONA 字样，无官网布局。",
+            "label": "产品基准锚点",
+            "shape_id": "shape:fixture-01"
+          }
+        ],
+        "refs_hint": "画布已落图 shape:fixture-01。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，请在 arguments.refs 中传入对应 shapeId（例如 shape:fixture-01）以保持视觉一致。"
+      },
+      "status": "success",
+      "duration_ms": 61
+    },
+    {
+      "type": "tool_use",
+      "name": "quote_plan",
+      "input": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "首屏 Hero",
+            "arguments": {
+              "skill": "product-website",
+              "count": 1,
+              "ratio": "16:9",
+              "prompt": "SONA Mini 2 官网首屏 Hero。双语排版，冷静工业极简，突出产品与 SONA 标识。",
+              "refs": [
+                "shape:fixture-01"
+              ],
+              "ref_modes": [
+                "content"
+              ]
+            }
+          },
+          {
+            "tool": "generate_image",
+            "text": "核心卖点",
+            "arguments": {
+              "skill": "product-website",
+              "count": 1,
+              "ratio": "16:9",
+              "prompt": "SONA Mini 2 官网核心卖点。展示铝镁合金声学腔体、360° 全向声场与 24 小时续航，双语排版。",
+              "refs": [
+                "shape:fixture-01"
+              ],
+              "ref_modes": [
+                "content"
+              ]
+            }
+          },
+          {
+            "tool": "generate_image",
+            "text": "规格对比",
+            "arguments": {
+              "skill": "product-website",
+              "count": 1,
+              "ratio": "16:9",
+              "prompt": "SONA Mini 2 官网规格对比区。与上一代 SONA Mini 对比。未给实测的值清楚标注为概念示例数据。",
+              "refs": [
+                "shape:fixture-01"
+              ],
+              "ref_modes": [
+                "content"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_result",
+      "name": "quote_plan",
+      "text": {
+        "ok": true,
+        "start": true
+      },
+      "status": "success",
+      "duration_ms": 3
+    },
+    {
+      "type": "tool_use",
+      "name": "generate_image",
+      "input": {
+        "skill": "product-website",
+        "count": 1,
+        "ratio": "16:9",
+        "prompt": "SONA Mini 2 官网首屏 Hero。双语排版，冷静工业极简，突出产品与 SONA 标识。",
+        "refs": [
+          "shape:fixture-01"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "width": 2048,
+        "height": 1152,
+        "size_lock": true
+      }
+    },
+    {
+      "type": "tool_result",
+      "name": "generate_image",
+      "text": {
+        "ids": [
+          "shape:fixture-06"
+        ],
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "width": 2048,
+        "height": 1152,
+        "note": "call wait_generation with these ids",
+        "model_choice": {
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "auto": true,
+          "category": "references",
+          "reason": {
+            "zh": "只有 1 张参考图（或底图），用图片编辑的默认模型就够了",
+            "en": "there is one reference (or base) image, which the image-edit default model handles"
+          },
+          "edit_model": "openai/gpt-image-2.6-flare/edit",
+          "note": "用了 openai/gpt-image-2.6-flare/edit，因为只有 1 张参考图（或底图），用图片编辑的默认模型就够了。/ Used openai/gpt-image-2.6-flare/edit because there is one reference (or base) image, which the image-edit default model handles."
+        }
+      },
+      "status": "success",
+      "duration_ms": 65
+    },
+    {
+      "type": "tool_use",
+      "name": "generate_image",
+      "input": {
+        "skill": "product-website",
+        "count": 1,
+        "ratio": "16:9",
+        "prompt": "SONA Mini 2 官网核心卖点。展示铝镁合金声学腔体、360° 全向声场与 24 小时续航，双语排版。",
+        "refs": [
+          "shape:fixture-01"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "width": 2048,
+        "height": 1152,
+        "size_lock": true
+      }
+    },
+    {
+      "type": "tool_result",
+      "name": "generate_image",
+      "text": {
+        "ids": [
+          "shape:fixture-07"
+        ],
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "width": 2048,
+        "height": 1152,
+        "note": "call wait_generation with these ids",
+        "model_choice": {
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "auto": true,
+          "category": "references",
+          "reason": {
+            "zh": "只有 1 张参考图（或底图），用图片编辑的默认模型就够了",
+            "en": "there is one reference (or base) image, which the image-edit default model handles"
+          },
+          "edit_model": "openai/gpt-image-2.6-flare/edit",
+          "note": "用了 openai/gpt-image-2.6-flare/edit，因为只有 1 张参考图（或底图），用图片编辑的默认模型就够了。/ Used openai/gpt-image-2.6-flare/edit because there is one reference (or base) image, which the image-edit default model handles."
+        }
+      },
+      "status": "success",
+      "duration_ms": 87
+    },
+    {
+      "type": "tool_use",
+      "name": "generate_image",
+      "input": {
+        "skill": "product-website",
+        "count": 1,
+        "ratio": "16:9",
+        "prompt": "SONA Mini 2 官网规格对比区。与上一代 SONA Mini 对比。未给实测的值清楚标注为概念示例数据。",
+        "refs": [
+          "shape:fixture-01"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "width": 2048,
+        "height": 1152,
+        "size_lock": true
+      }
+    },
+    {
+      "type": "tool_result",
+      "name": "generate_image",
+      "text": {
+        "ids": [
+          "shape:fixture-08"
+        ],
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "width": 2048,
+        "height": 1152,
+        "note": "call wait_generation with these ids",
+        "model_choice": {
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "auto": true,
+          "category": "references",
+          "reason": {
+            "zh": "只有 1 张参考图（或底图），用图片编辑的默认模型就够了",
+            "en": "there is one reference (or base) image, which the image-edit default model handles"
+          },
+          "edit_model": "openai/gpt-image-2.6-flare/edit",
+          "note": "用了 openai/gpt-image-2.6-flare/edit，因为只有 1 张参考图（或底图），用图片编辑的默认模型就够了。/ Used openai/gpt-image-2.6-flare/edit because there is one reference (or base) image, which the image-edit default model handles."
+        }
+      },
+      "status": "success",
+      "duration_ms": 155
+    },
+    {
+      "type": "tool_use",
+      "name": "wait_generation",
+      "input": {
+        "ids": [
+          "shape:fixture-06"
+        ]
+      }
+    },
+    {
+      "type": "tool_result",
+      "name": "wait_generation",
+      "text": {
+        "status": "done",
+        "results": [
+          {
+            "id": "shape:fixture-06",
+            "status": "done",
+            "placed": true,
+            "generation_succeeded": true,
+            "delivered": 1,
+            "urls": [
+              "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+            ],
+            "shapes": [
+              "shape:fixture-02"
+            ],
+            "job_id": "shape:fixture-06",
+            "prompt": "SONA Mini 2 官网首屏 Hero。双语排版，冷静工业极简，突出产品与 SONA 标识。",
+            "label": "首屏 Hero",
+            "shape_id": "shape:fixture-02"
+          }
+        ],
+        "refs_hint": "画布已落图 shape:fixture-02。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，请在 arguments.refs 中传入对应 shapeId（例如 shape:fixture-02）以保持视觉一致。"
+      },
+      "status": "success",
+      "duration_ms": 50
+    },
+    {
+      "type": "tool_use",
+      "name": "wait_generation",
+      "input": {
+        "ids": [
+          "shape:fixture-07"
+        ]
+      }
+    },
+    {
+      "type": "tool_result",
+      "name": "wait_generation",
+      "text": {
+        "status": "done",
+        "results": [
+          {
+            "id": "shape:fixture-07",
+            "status": "done",
+            "placed": true,
+            "generation_succeeded": true,
+            "delivered": 1,
+            "urls": [
+              "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output"
+            ],
+            "shapes": [
+              "shape:fixture-03"
+            ],
+            "job_id": "shape:fixture-07",
+            "prompt": "SONA Mini 2 官网核心卖点。展示铝镁合金声学腔体、360° 全向声场与 24 小时续航，双语排版。",
+            "label": "核心卖点",
+            "shape_id": "shape:fixture-03"
+          }
+        ],
+        "refs_hint": "画布已落图 shape:fixture-03。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，请在 arguments.refs 中传入对应 shapeId（例如 shape:fixture-03）以保持视觉一致。"
+      },
+      "status": "success",
+      "duration_ms": 50
+    },
+    {
+      "type": "tool_use",
+      "name": "wait_generation",
+      "input": {
+        "ids": [
+          "shape:fixture-08"
+        ]
+      }
+    },
+    {
+      "type": "tool_result",
+      "name": "wait_generation",
+      "text": {
+        "status": "done",
+        "results": [
+          {
+            "id": "shape:fixture-08",
+            "status": "done",
+            "placed": true,
+            "generation_succeeded": true,
+            "delivered": 1,
+            "urls": [
+              "/api/view?filename=ws_task4_0.png&subfolder=wavespeed&type=output"
+            ],
+            "shapes": [
+              "shape:fixture-04"
+            ],
+            "job_id": "shape:fixture-08",
+            "prompt": "SONA Mini 2 官网规格对比区。与上一代 SONA Mini 对比。未给实测的值清楚标注为概念示例数据。",
+            "label": "规格对比",
+            "shape_id": "shape:fixture-04"
+          }
+        ],
+        "refs_hint": "画布已落图 shape:fixture-04。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，请在 arguments.refs 中传入对应 shapeId（例如 shape:fixture-04）以保持视觉一致。"
+      },
+      "status": "success",
+      "duration_ms": 29
+    }
+  ],
+  "terminal_status": [
+    "done"
+  ],
+  "external_request_attempts": [],
+  "real_vendor_submissions": 0,
+  "real_spend_usd": 0
+}

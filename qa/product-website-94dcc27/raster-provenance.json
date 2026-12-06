@@ -1,0 +1,13 @@
+{
+  "source_sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+  "working_png_sha256": "a15b5c2be5376b415f4260c42e1a0ba1da046a431bddf7628df982560951a133",
+  "pixel_sha256": "6aae21fc2d9cfb9eaaee6d546b05d7d8ec928a4645196883ee955130fcdeef70",
+  "size": [
+    2048,
+    1536
+  ],
+  "mode": "RGB",
+  "source_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+  "source_blob": "1fcc485edb5db9bd979d5faca413dbf0e4ae0bd8",
+  "metadata_note": "The positive mock PNG includes the same pixels with no ancillary C2PA container. The pinned original bytes and raw anchored degradation evidence are kept separately."
+}

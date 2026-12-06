@@ -1,0 +1,9 @@
+# Reproduce from the exact packaged checkout
+
+Run from the `ComfyArt` root at `94dcc27fd906bdb7ad1f4903fb00c67b1fd4e83b` with the committed `dist/`. Install the repository test dependencies, Python Playwright and Chromium. The fixture currently launches `/usr/bin/chromium`. The shared loopback fixture adapts the previously verified #1149 browser harness and imports existing test helpers from `tests/test_a_class_fullapp_e2e_911.py`, `tests/test_e2e_comment_edit.py`, `tests/test_e2e_fullapp_982.py`, `tests/test_skill_e2e_portrait_studio.py` and `tests/ask_card_pages.py`. The fixture stubs the app WebSocket bridge and explicitly registers the project. Browser flows, approver HTTP calls, application MCP handlers, provider request assembly, and all local consumer HTTP endpoints execute in the test process.
+
+1. Download the immutable `turn2-01.png` from the URL in `../lovart-originals.json`. Keep that file for `archived-png`.
+2. Run `python path/to/prepare_reference.py /path/to/turn2-01.png /tmp/sona-reference.png` for the three other modes. The script checks the original digest and compares every decoded RGB pixel after recoding.
+3. Use `SONA_REFERENCE_PNG=/tmp/sona-reference.png SONA_LOOPBACK_PRELOAD=/path/to/localhost-only.so bash path/to/run.sh anchored`. Modes `uploaded` and `early-missing-ref` use the same reference. Mode `archived-png` uses the exact original. If Playwright comes from a different installed Python prefix, add it to `SONA_TEST_PYTHONPATH`. `SONA_PYTEST` can select a test installation.
+
+The fixture starts two localhost substitute services and prevents outbound browser traffic. The original baseline `archived-png` capture records the failed wait and subsequent scripted model assertion. The portable replay makes that failed wait a terminal assertion and captures it without the model retry noise. None of the uploaded or generated fixtures is sent to a live supplier.

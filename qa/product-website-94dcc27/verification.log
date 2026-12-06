@@ -1,0 +1,5 @@
+Exact source: 94dcc27fd906bdb7ad1f4903fb00c67b1fd4e83b
+TSC: pass
+Vite: two builds, 148 tracked files byte-identical
+Product website and shared gates: 885 passed in 5.86s
+Exact Chromium registry and #805 signed media: 16 passed in 101.42s

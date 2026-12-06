@@ -1,0 +1,10 @@
+Case: anchored
+Checkout: 94dcc27fd906bdb7ad1f4903fb00c67b1fd4e83b
+Loopback pricing requests: 2
+Loopback generation POSTs: 4
+Loopback media uploads: 1
+Visible quote numbers: 9 积分, 32 积分
+Browser termination: done
+Real supplier requests and spend: 0
+Network guard: 0 unexpected external requests
+1 passed, 1 warning in 6.36s

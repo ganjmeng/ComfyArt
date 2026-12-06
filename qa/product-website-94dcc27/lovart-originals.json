@@ -1,0 +1,53 @@
+{
+  "archive": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+  "project": "https://www.lovart.ai/canvas?projectId=2xqftdeiy3gg",
+  "frozen_credits": 66,
+  "recorded_balance_before": 1100,
+  "recorded_balance_after": 1034,
+  "assets": [
+    {
+      "label": "Product anchor",
+      "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/c16b4c56898fff161ef2c2657dd96c46656fdac5/911/product-website/lovart/originals/turn2-01.png",
+      "git_blob": "1fcc485edb5db9bd979d5faca413dbf0e4ae0bd8",
+      "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+      "bytes": 3923424,
+      "dimensions": [
+        2048,
+        1536
+      ]
+    },
+    {
+      "label": "Hero",
+      "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/c16b4c56898fff161ef2c2657dd96c46656fdac5/911/product-website/lovart/originals/turn2-02.png",
+      "git_blob": "b4ad360c2244201a8b4f30b04e26ed00bfb6452a",
+      "sha256": "63e2e299432b9d299f192470df04f86674babc3465ea7482d6dc4e70ac3e257e",
+      "bytes": 2769107,
+      "dimensions": [
+        2048,
+        1152
+      ]
+    },
+    {
+      "label": "Core benefits",
+      "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/c16b4c56898fff161ef2c2657dd96c46656fdac5/911/product-website/lovart/originals/turn2-03.png",
+      "git_blob": "cc0295c7377a7b869525a8a2753372466d2d8b1a",
+      "sha256": "d10e1fa36e2298e016d957337c0bf956985200ed363045d3b3bb9534034e8d6a",
+      "bytes": 2785292,
+      "dimensions": [
+        2048,
+        1152
+      ]
+    },
+    {
+      "label": "Specifications comparison",
+      "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/c16b4c56898fff161ef2c2657dd96c46656fdac5/911/product-website/lovart/originals/turn2-04.png",
+      "git_blob": "5d50a998a6742f4044447de04cf1a8fe6651e94b",
+      "sha256": "616cd2e067bed30166836c9d91da6441ac41dbe6eba946f28fdf9bef4f406b06",
+      "bytes": 2618936,
+      "dimensions": [
+        2048,
+        1152
+      ]
+    }
+  ]
+}
