@@ -214,7 +214,9 @@ def test_creator_identity_saved_approval_requires_prepared_geometry():
     assert _approved_image_row(run, renormalized, raw, "", 1) is None
 
 
-@pytest.mark.parametrize("case", ["one-final", "mixed-all", "same-item", "avatar-ratio", "one-cover", "counted-cover"])
+@pytest.mark.parametrize("case", [
+    "one-final", "mixed-all", "same-item", "avatar-ratio", "one-cover", "counted-cover", "scoped-cover",
+])
 async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkeypatch, submits, case):
     brief = ("帮我为野白电台 YEBAI LAB 做一套创作者视觉识别系统，"
              "覆盖 YouTube、小红书、播客。没有现成标志或头像照片。")
@@ -226,6 +228,8 @@ async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkey
         brief += "头像 1:1。再给频道做封面。"
     elif case == "counted-cover":
         brief += "头像 1:1。再给频道做一张封面。"
+    elif case == "scoped-cover":
+        brief += "请先做三张方向板。方向确定后，终稿只做一张封面。"
     phases = ["创作者方向板", "独立平台物料"]
     prices = []
     quoted = []
@@ -273,7 +277,8 @@ async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkey
     async def confirm(_provider, spec, turn, _handle, **_kwargs):
         guard = paid_guard.TURNS[turn.chat_id]
         confirmations.append((guard.plan_item, len(submits), len(spec["lines"])))
-        assert guard.cap == 4 and guard.user_count == 0
+        assert not guard.limit_is_total
+        assert (guard.cap, guard.user_count) == ((3, 3) if case == "scoped-cover" else (4, 0))
         if case == "counted-cover" and len(confirmations) == 3:
             return "cancel"
         spec["confirmation_id"] = f"start-{len(confirmations)}"
@@ -302,7 +307,7 @@ async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkey
               for name, ratio in (("Avatar", "1:1"), ("Channel banner", "16:9"), ("Cover", "3:4"))]
     if case in {"one-final", "avatar-ratio"}:
         finals = finals[:1]
-    elif case in {"one-cover", "counted-cover"}:
+    elif case in {"one-cover", "counted-cover", "scoped-cover"}:
         finals = finals[-1:]
     options = [{"id": name, "label": row["prompt"]}
                for name, row in zip(("lines", "darkroom", "notes"), boards)]
