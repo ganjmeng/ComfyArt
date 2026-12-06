@@ -3178,9 +3178,12 @@ async def wavespeed_run(request: web.Request) -> web.Response:
             approval.task_id = f"ws:{task}"
             approval.phase = "accepted"
     except WaveSpeedError as e:
-        if (local_usage is not None and local_usage.phase == "checking"
-                and (e.confirm is not None or e.unpriced)):
-            local_usage.phase = "awaiting_confirmation"
+        if local_usage is not None and local_usage.phase == "checking":
+            if e.confirm is not None or e.unpriced:
+                local_usage.phase = "awaiting_confirmation"
+            elif e.kind in ("unknown", "noTaskId", "timeout"):
+                # Configured provider routes can also return an ambiguous submission.
+                local_usage.phase = "unknown"
         if (approval is not None and approval.phase == "checking"
                 and e.kind in ("approved_price_changed", "approved_model_changed", "approved_image_cancelled")):
             approval.phase = "refused"

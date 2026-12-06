@@ -13,7 +13,9 @@ from ComfyArt.bot.providers import TurnHandle
 from test_wavespeed import T2I, ws  # noqa: F401
 
 
-@pytest.mark.parametrize("outcome", ["accepted", "confirm", "stopped", "lost-id", "lost-browser-receipt"])
+@pytest.mark.parametrize("outcome", [
+    "accepted", "confirm", "stopped", "lost-id", "lost-browser-receipt", "ambiguous-route",
+])
 async def test_local_command_pairs_exactly_one_provider_task(bot_client, ws, monkeypatch, outcome):
     store = SqliteRunStore()
     monkeypatch.setattr(providers, "ensure_run_store", lambda: store)
@@ -76,6 +78,12 @@ async def test_local_command_pairs_exactly_one_provider_task(bot_client, ws, mon
             body["inputs"]["confirmed"] = True
             assert (await submit({**body, "usage_holder_id": "shape:other"})).status == 409
             assert (await submit()).status == 200
+        elif outcome == "ambiguous-route":
+            async def ambiguous_submit(_inputs):
+                raise wavespeed.WaveSpeedError("Provider submit status is unknown.", 502, kind="unknown")
+
+            monkeypatch.setattr(wavespeed, "submit", ambiguous_submit)
+            assert (await submit()).status == 502
         else:
             first, second = await asyncio.gather(submit(), submit())
             expected_statuses = [409, 502] if outcome == "lost-id" else [200, 409]
@@ -85,12 +93,12 @@ async def test_local_command_pairs_exactly_one_provider_task(bot_client, ws, mon
         if outcome == "lost-browser-receipt":
             receipt.update(ok=False, error="network interrupted")
         assert (await bot_client.post("/comfyart/mcp_command_result", json=receipt)).status == 200
-        if outcome in ("lost-id", "lost-browser-receipt"):
+        if outcome in ("lost-id", "lost-browser-receipt", "ambiguous-route"):
             with pytest.raises(mcp_commands.BrowserReplyUncertain):
                 await command
         else:
             assert await command == receipt["result"]
-        assert len(ws["submits"]) == (0 if outcome == "stopped" else 1)
+        assert len(ws["submits"]) == (0 if outcome in ("stopped", "ambiguous-route") else 1)
         rows = store.list_usage_events()
         if outcome in ("accepted", "confirm", "lost-browser-receipt"):
             assert len(rows) == 2
