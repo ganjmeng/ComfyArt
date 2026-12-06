@@ -1,0 +1,18 @@
+{
+  "issue": 1101,
+  "pull_request": 1107,
+  "source": "c1da734938711681c4e6eecc6fbbe21de0f3ffd6",
+  "tree": "b73fa2791525db31547859ab28c9921feb018a5b",
+  "dist": "7e250aee11c22de1a89c2b23c5acb395b2fafcf3",
+  "previous_run": "31975d0-1101.json",
+  "lovart_archive": "87857c351484948b416bcd086e6eee0d84d38226",
+  "report": "../../studio-model-source-c1da734/REPORT.md",
+  "scenarios": ["with-garment", "missing-garment", "omitted-reference", "different-reference"],
+  "mock_supplier_counts": {
+    "with_garment": {"prices": 2, "submissions": 1, "uploads": 1},
+    "other_cases": {"prices": 0, "submissions": 0, "uploads": 0}
+  },
+  "chromium_replays": 4,
+  "focused_passes": 43,
+  "real_provider_calls": 0
+}

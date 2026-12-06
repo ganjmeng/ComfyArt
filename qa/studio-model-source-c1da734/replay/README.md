@@ -1,0 +1,14 @@
+# Replay archived studio-model brief in Chromium
+
+Run this fixture from the exact clean ComfyArt checkout with tracked `dist`. Set `STUDIO_PINS` to the JSON file with `head`, `tree`, and `dist` and `STUDIO_REFERENCE_PNG` to the archived `input/garment-input.png`. The test checks the file's SHA-256 from `frozen-brief.json`. Supply a fresh `STUDIO_OUT` directory for each run and a local-only preload library through `STUDIO_LOOPBACK_PRELOAD`. Set `STUDIO_PYTEST` and `STUDIO_TEST_PYTHONPATH` if pytest and Playwright are installed in different prefixes. Call `bash /path/to/replay/run.sh with-garment` or the desired case. The launcher refuses a dirty checkout or reused output and removes its temporary test link. [Original Lovart archive](https://github.com/ganjmeng/ComfyArt/tree/87857c351484948b416bcd086e6eee0d84d38226/911/lovart-ai/studio-model)
+
+| Case | Scripted model and browser expectations |
+| --- | --- |
+| `with-garment` | Open the skill from the plaza, upload the original PNG and submit the brief. Answer A/A/A and A on two unselected cards with custom answers available. Confirm the single quote. Verify the actual 3:4 2k Sunburst edit POST links to the original garment digest, and compare the one generated canvas image with the mock supplier download. |
+| `missing-garment` | Send the same brief without a reference. The scripted model skips intake and directly proposes a quote without a garment. Require a tool refusal before prices or submission. |
+| `omitted-reference` | Actual garment upload and two answers, followed by a model quote that omits the uploaded image from its tool arguments. Require the same before-pricing refusal. |
+| `different-reference` | Actual garment upload and two answers, followed by an attempt to pass the URL of another valid locally uploaded PNG. Only the original garment was selected and sent. Require the same before-pricing refusal. |
+
+This version expects the source guard to reject the three invalid cases before a price card. If a visible quote slips through, the replay captures the card, declines it and fails. The historical `31975d0` evidence contains a separate runner that confirmed the improper quotes inside the localhost-only fixture to capture the resulting wire behavior.
+
+The localhost fixture uses repository WaveSpeed controller and Chromium helpers. For both Sunburst routes, the mocked `/api/v3/models` serves the original schema entries from `tests/fixtures/wavespeed_catalog_subset.json`. The LLM is a deterministic localhost script and the image result is a labeled placeholder. The test exercises the real UI, approval endpoints, tool dispatch, provider request serialization and canvas placement. Historical question strings appear only in the frozen test data. The fixture measures interaction and payload fidelity, with actual studio image quality requiring a real acceptance run.
