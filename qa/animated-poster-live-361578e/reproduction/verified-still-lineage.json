@@ -1,0 +1,25 @@
+{
+  "provider_sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+  "delivered_sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+  "recomputed_sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+  "exact_bytes": true,
+  "exact_decoded_pixels": true,
+  "fit": {
+    "raw": {
+      "width": 1664,
+      "height": 2224
+    },
+    "scaled": {
+      "width": 1536,
+      "height": 2053
+    },
+    "final": {
+      "width": 1536,
+      "height": 2048
+    },
+    "crop_px": {
+      "width": 0,
+      "height": 5
+    }
+  }
+}

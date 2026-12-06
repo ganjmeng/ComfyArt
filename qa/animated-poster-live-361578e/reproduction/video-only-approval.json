@@ -1,0 +1,23 @@
+{
+  "ask_id": "2c15641b52e44a8f9bd52b235e6a1868",
+  "row": {
+    "motion": {
+      "role": "motion",
+      "text": "桐灯海报 6 秒无声循环（首尾帧同一张静帧，固定镜头） · Auto · Seedance 2.0（支持所选的动画选项）",
+      "model": "bytedance/seedance-2.0/image-to-video",
+      "usd": 1.296,
+      "price_source": "quote",
+      "units": 1,
+      "source_step": null
+    }
+  },
+  "source": {
+    "shape": "shape:biiopcsy37bd7CBxIz6s4",
+    "asset": "asset:tluQQC_MMs-e4Qh0SUGjl",
+    "src": "/api/view?filename=ws_4767d104f903_0.png&subfolder=wavespeed&type=output",
+    "pixels": [
+      1536,
+      2048
+    ]
+  }
+}

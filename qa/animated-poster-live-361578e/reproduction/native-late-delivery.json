@@ -1,0 +1,80 @@
+{
+  "pin": {
+    "head": "361578e3277800a08764a503c5bf30c144061d10",
+    "tree": "4bca0d28ad778f18a93ea5ae9447fa72373c6c4b",
+    "dist": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c"
+  },
+  "project": "81bc799b",
+  "original_holder": "shape:Hng4tqwVGvgekdMQvfQEg",
+  "task": "fa9f6db8b9c1483698d04a6b09a9fb8a",
+  "observed": true,
+  "playing_media": {
+    "readyState": 4,
+    "currentTime": 3,
+    "duration": 6.041667,
+    "width": 834,
+    "height": 1112
+  },
+  "canvas": [
+    {
+      "shape": "shape:biiopcsy37bd7CBxIz6s4",
+      "asset": "asset:tluQQC_MMs-e4Qh0SUGjl",
+      "kind": "image",
+      "src": "/api/view?filename=ws_4767d104f903_0.png&subfolder=wavespeed&type=output",
+      "width": 1536,
+      "height": 2048,
+      "sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e"
+    },
+    {
+      "shape": "shape:VF7ZUMQ3fiJxLY4_P30lG",
+      "asset": "asset:d-lF4xGY_ca5RQRAnS2Rt",
+      "kind": "video",
+      "src": "/api/view?filename=ws_fa9f6db8b9c1_0.mp4&subfolder=wavespeed&type=output",
+      "width": 834,
+      "height": 1112,
+      "sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8"
+    }
+  ],
+  "upstream": [
+    {
+      "method": "GET",
+      "kind": "startup_read",
+      "allowed": true
+    },
+    {
+      "method": "GET",
+      "kind": "startup_read",
+      "allowed": true
+    },
+    {
+      "method": "GET",
+      "kind": null,
+      "allowed": false
+    },
+    {
+      "method": "GET",
+      "kind": null,
+      "allowed": false
+    },
+    {
+      "method": "GET",
+      "kind": "task_poll",
+      "allowed": true
+    },
+    {
+      "method": "GET",
+      "kind": "media_fetch",
+      "allowed": true
+    },
+    {
+      "method": "GET",
+      "kind": "startup_read",
+      "allowed": true
+    }
+  ],
+  "prohibited_browser_post": [],
+  "new_quotes": 0,
+  "new_llm_calls": 0,
+  "new_uploads": 0,
+  "new_provider_write_count": 0
+}

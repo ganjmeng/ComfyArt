@@ -1,0 +1,17 @@
+{
+  "frame_indices": [
+    0,
+    72,
+    144
+  ],
+  "times_s": [
+    0,
+    3,
+    6
+  ],
+  "metrics": "Mean absolute difference across decoded RGB channels, 0\u2013255 units",
+  "difference": {
+    "first_vs_middle": 10.578855261114848,
+    "first_vs_last": 1.5264982258797282
+  }
+}

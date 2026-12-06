@@ -1,0 +1,287 @@
+{
+  "pin": {
+    "head": "361578e3277800a08764a503c5bf30c144061d10",
+    "tree": "4bca0d28ad778f18a93ea5ae9447fa72373c6c4b",
+    "dist": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c"
+  },
+  "case": {
+    "skill": "animated-poster",
+    "brief": "为原创香氛品牌「桐灯 TONG」做一张竖版动态海报：主视觉是一支玻璃香氛瓶，背后是缓慢飘动的暖色光雾，标题「桐灯」，副题「一室暖光」，用于小红书封面循环。请先和我确认构图层级、动效范围和画幅比例，先不要出图",
+    "duration_s": 6,
+    "aspect_ratio": "3:4",
+    "generate_audio": false,
+    "lock_context": "4 seconds remains the existing technical fixture. Six seconds matches the manually filled duration on the frozen Lovart comparison."
+  },
+  "lovart": {
+    "static_files": 1,
+    "original_asset": "Rs3FIhZJfiBn7gJO.png",
+    "static_credits": 15,
+    "video_approved": false,
+    "unconfirmed_video_credits": 126
+  },
+  "stages": [
+    {
+      "stage": "initial_question_only",
+      "planner_requests": 2,
+      "provider_generation_requests": 0,
+      "wallet_debit_usd": 0.0,
+      "new_planner_usd": 0.0041925,
+      "outcome": "Actual clarification card started with no preselection. Harness stopped at the separately phrased duration row before sending answers."
+    },
+    {
+      "stage": "two_line_quote",
+      "planner_requests": 10,
+      "provider_generation_requests": 1,
+      "wallet_debit_usd": 0.09,
+      "new_planner_usd": 0.0055965,
+      "initial_selection": {
+        "selected": [
+          {
+            "role": "composition",
+            "question": "构图层级：画面里谁最重？",
+            "picks": [],
+            "other": "中轴仪式感：上方标题、正中央香氛瓶、下方副题",
+            "observed_options": [
+              "香氛瓶为主，标题次之",
+              "标题为主，瓶为次",
+              "光雾为主，瓶与字都轻",
+              "瓶与标题并重、上下对分"
+            ]
+          },
+          {
+            "role": "motion",
+            "question": "动效范围：可以多选（主运动 + 次要运动）（多选）",
+            "picks": [
+              "光雾缓慢飘动",
+              "瓶身微光与高光流动",
+              "标题轻微呼吸/浮现"
+            ],
+            "other": "暖雾缓慢飘移为主，玻璃瓶身反光微动和标题、副题轻微呼吸为辅。 同意 6 秒静音循环，不要推镜、不要品牌蓝、不指定字体。",
+            "observed_options": [
+              "光雾缓慢飘动",
+              "瓶身微光与高光流动",
+              "标题轻微呼吸/浮现",
+              "细颗粒/尘埃漂浮",
+              "镜头缓慢推近"
+            ]
+          },
+          {
+            "role": "ratio",
+            "question": "画幅比例（小红书封面循环）",
+            "picks": [
+              "3:4"
+            ],
+            "other": "",
+            "observed_options": [
+              "3:4",
+              "9:16",
+              "4:5",
+              "2:3"
+            ]
+          },
+          {
+            "role": "duration",
+            "question": "循环时长",
+            "picks": [],
+            "other": "6 秒静音无缝循环",
+            "observed_options": [
+              "3 秒",
+              "5 秒",
+              "8 秒",
+              "10 秒"
+            ]
+          }
+        ],
+        "answer": {
+          "selected": [],
+          "other_text": "",
+          "answers": {
+            "hierarchy": {
+              "selected": [],
+              "other_text": "中轴仪式感：上方标题、正中央香氛瓶、下方副题"
+            },
+            "motion": {
+              "selected": [
+                "A",
+                "B",
+                "C"
+              ],
+              "other_text": "暖雾缓慢飘移为主，玻璃瓶身反光微动和标题、副题轻微呼吸为辅。 同意 6 秒静音循环，不要推镜、不要品牌蓝、不指定字体。"
+            },
+            "ratio": {
+              "selected": [
+                "A"
+              ]
+            },
+            "duration": {
+              "selected": [],
+              "other_text": "6 秒静音无缝循环"
+            }
+          }
+        },
+        "http": 202
+      },
+      "approved": {
+        "still": {
+          "role": "still",
+          "text": "生成 3:4 静帧海报（中轴构图）",
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "usd": 0.09,
+          "price_source": "quote",
+          "units": 1,
+          "source_step": null
+        },
+        "motion": {
+          "role": "motion",
+          "text": "生成 6 秒静音无缝循环动效",
+          "model": "bytedance/seedance-2.0/image-to-video",
+          "usd": 1.296,
+          "price_source": "quote",
+          "units": 1,
+          "source_step": 1
+        }
+      },
+      "start": {
+        "http": 202,
+        "ask_id": "9dd7388304314cca88b7b3e0210dc6a8"
+      },
+      "provider_tasks": {
+        "still": "4767d104f90340fba6c7cd394dbcb51f"
+      },
+      "outcome": "Actual still placed. Harness rejected the production size-locked delivery before any motion upload or submit. The original motion row failed without a provider task or charge."
+    },
+    {
+      "stage": "video_recovery",
+      "planner_requests": 5,
+      "provider_generation_requests": 1,
+      "wallet_debit_usd": 1.296,
+      "new_planner_usd": 0.0022701,
+      "approved": {
+        "motion": {
+          "role": "motion",
+          "text": "桐灯海报 6 秒无声循环（首尾帧同一张静帧，固定镜头） · Auto · Seedance 2.0（支持所选的动画选项）",
+          "model": "bytedance/seedance-2.0/image-to-video",
+          "usd": 1.296,
+          "price_source": "quote",
+          "units": 1,
+          "source_step": null
+        }
+      },
+      "start": {
+        "http": 202,
+        "ask_id": "2c15641b52e44a8f9bd52b235e6a1868"
+      },
+      "provider_tasks": {
+        "motion": "fa9f6db8b9c1483698d04a6b09a9fb8a"
+      },
+      "source": {
+        "shape": "shape:biiopcsy37bd7CBxIz6s4",
+        "asset": "asset:tluQQC_MMs-e4Qh0SUGjl",
+        "src": "/api/view?filename=ws_4767d104f903_0.png&subfolder=wavespeed&type=output",
+        "pixels": [
+          1536,
+          2048
+        ]
+      },
+      "source_frame_bindings": 2,
+      "unique_source_digests": [
+        "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e"
+      ],
+      "provider_request": {
+        "first_last_asset_same": true,
+        "source_ref_count": 1,
+        "duration_s": 6,
+        "aspect_ratio": "3:4",
+        "generate_audio": false,
+        "additional_references": 0
+      },
+      "outcome": "Processing when assistant reached its pending check. The same provider task completed upstream and the persisted native canvas reopened with both assets."
+    }
+  ],
+  "actual_total_usd": {
+    "wavespeed_wallet_debit": 1.386,
+    "deepseek_token_meter": 0.0120591,
+    "combined": 1.3980591,
+    "authorized_max": 2.0
+  },
+  "native_media_receipt": {
+    "pin": {
+      "head": "361578e3277800a08764a503c5bf30c144061d10",
+      "tree": "4bca0d28ad778f18a93ea5ae9447fa72373c6c4b",
+      "dist": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c"
+    },
+    "project": "81bc799b",
+    "original_holder": "shape:Hng4tqwVGvgekdMQvfQEg",
+    "task": "fa9f6db8b9c1483698d04a6b09a9fb8a",
+    "observed": true,
+    "playing_media": {
+      "readyState": 4,
+      "currentTime": 3,
+      "duration": 6.041667,
+      "width": 834,
+      "height": 1112
+    },
+    "canvas": [
+      {
+        "shape": "shape:biiopcsy37bd7CBxIz6s4",
+        "asset": "asset:tluQQC_MMs-e4Qh0SUGjl",
+        "kind": "image",
+        "src": "/api/view?filename=ws_4767d104f903_0.png&subfolder=wavespeed&type=output",
+        "width": 1536,
+        "height": 2048,
+        "sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e"
+      },
+      {
+        "shape": "shape:VF7ZUMQ3fiJxLY4_P30lG",
+        "asset": "asset:d-lF4xGY_ca5RQRAnS2Rt",
+        "kind": "video",
+        "src": "/api/view?filename=ws_fa9f6db8b9c1_0.mp4&subfolder=wavespeed&type=output",
+        "width": 834,
+        "height": 1112,
+        "sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8"
+      }
+    ],
+    "upstream": [
+      {
+        "method": "GET",
+        "kind": "startup_read",
+        "allowed": true
+      },
+      {
+        "method": "GET",
+        "kind": "startup_read",
+        "allowed": true
+      },
+      {
+        "method": "GET",
+        "kind": null,
+        "allowed": false
+      },
+      {
+        "method": "GET",
+        "kind": null,
+        "allowed": false
+      },
+      {
+        "method": "GET",
+        "kind": "task_poll",
+        "allowed": true
+      },
+      {
+        "method": "GET",
+        "kind": "media_fetch",
+        "allowed": true
+      },
+      {
+        "method": "GET",
+        "kind": "startup_read",
+        "allowed": true
+      }
+    ],
+    "prohibited_browser_post": [],
+    "new_quotes": 0,
+    "new_llm_calls": 0,
+    "new_uploads": 0,
+    "new_provider_write_count": 0
+  }
+}
