@@ -1,0 +1,321 @@
+{
+  "candidate": {
+    "head": "03651b627277ef51168eb3ca1c208e9333c0e62b",
+    "tree": "20da6a823c60aaa919fce95747a49daeff7e0dac",
+    "dist": "102cf29e943472a146125fcc3a3c654b358bda6e"
+  },
+  "brief": "用这张产品图做一套包装。",
+  "answer": {
+    "lovart_letters": "A/A/A",
+    "same_ask_ids_and_selections": false,
+    "validated_concepts": [
+      "30ml skincare Serum",
+      "warm ivory and amber brown",
+      "anchor, outer box, label, inner tray"
+    ]
+  },
+  "starts": [
+    {
+      "ask_id": "ee0b9872f520403b9bd48c0b40ef1776",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "quotes": [
+    {
+      "ask_id": "ee0b9872f520403b9bd48c0b40ef1776",
+      "roles": [
+        "anchor"
+      ],
+      "visible_rows": [
+        {
+          "text": "生成图像 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "11 积分"
+        }
+      ],
+      "visible_total": "11 积分"
+    },
+    {
+      "ask_id": "abd126f47e80480ea6a8044144f5c854",
+      "roles": [
+        "outer-box",
+        "label",
+        "inner-tray"
+      ],
+      "visible_rows": [
+        {
+          "text": "外盒多角度 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "12 积分"
+        },
+        {
+          "text": "瓶标展开图 + 贴标效果 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "12 积分"
+        },
+        {
+          "text": "开箱/内托场景 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "12 积分"
+        }
+      ],
+      "visible_total": "36 积分"
+    }
+  ],
+  "routes": [
+    {
+      "routes": [
+        {
+          "action": "generate_image",
+          "arguments": {
+            "skill": "product-to-packaging",
+            "count": 1,
+            "ratio": "3:4",
+            "refs": [
+              "shape:v9m6Pudsmez0fm1LpQ_E1"
+            ],
+            "ref_modes": [
+              "content"
+            ],
+            "prompt": "Premium skincare serum packaging key visual, studio product photography. The hero product is a 30ml amber glass dropper bottle, identical silhouette to the reference photo: cylindrical amber glass body, black ribbed screw cap with black rubber dropper bulb, clear glass pipette visible inside. A newly designed label is visibly attached to the bottle front: warm ivory paper label with a thin amber rule, the product category line \"护肤精华油 / Serum\" in small refined sans-serif, and a minimal amber botanical leaf motif; no invented brand name, no invented volume, no invented ingredients or regulatory text. The bottle stands beside its primary packaging: a rigid warm ivory folding carton box with a soft matte finish, amber foil hairline frame and the same minimal botanical leaf motif, standing upright at a slight angle. Palette strictly warm ivory and amber. Background: warm ivory plaster wall with soft palm-leaf shadow, a pale natural wood pedestal, gentle directional sunlight from the upper left, soft long shadows. Calm, editorial, high-end skincare mood, shallow depth of field, crisp label typography, photorealistic, 3:4 vertical composition.",
+            "width": 1536,
+            "height": 2048,
+            "size_lock": true
+          },
+          "routed": [
+            "openai/gpt-image-2.6-sunburst/edit",
+            {
+              "skill": "product-to-packaging",
+              "count": 1,
+              "prompt": "Premium skincare serum packaging key visual, studio product photography. The hero product is a 30ml amber glass dropper bottle, identical silhouette to the reference photo: cylindrical amber glass body, black ribbed screw cap with black rubber dropper bulb, clear glass pipette visible inside. A newly designed label is visibly attached to the bottle front: warm ivory paper label with a thin amber rule, the product category line \"护肤精华油 / Serum\" in small refined sans-serif, and a minimal amber botanical leaf motif; no invented brand name, no invented volume, no invented ingredients or regulatory text. The bottle stands beside its primary packaging: a rigid warm ivory folding carton box with a soft matte finish, amber foil hairline frame and the same minimal botanical leaf motif, standing upright at a slight angle. Palette strictly warm ivory and amber. Background: warm ivory plaster wall with soft palm-leaf shadow, a pale natural wood pedestal, gentle directional sunlight from the upper left, soft long shadows. Calm, editorial, high-end skincare mood, shallow depth of field, crisp label typography, photorealistic, 3:4 vertical composition.\nUser-confirmed product identity: 护肤精华油 / Serum（30ml 滴管瓶）",
+              "ratio": "3:4",
+              "image_index": 1,
+              "image_role": "anchor",
+              "edit_resolution": "2k",
+              "resolution": "2k",
+              "images": [
+                "ref-1"
+              ],
+              "_model_choice": {
+                "model": "openai/gpt-image-2.6-sunburst/edit",
+                "auto": true,
+                "category": "skill",
+                "skill": "product-to-packaging",
+                "resolution": null,
+                "ratio": null,
+                "reason": {
+                  "zh": "product-to-packaging 技能固定模型",
+                  "en": "product-to-packaging skill pinned model"
+                },
+                "edit_model": "openai/gpt-image-2.6-sunburst/edit"
+              }
+            }
+          ]
+        }
+      ],
+      "currency": "USD",
+      "total": 0.1035,
+      "lines": [
+        {
+          "text": "生成图像 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "units": 1,
+          "source": "quote",
+          "usd": 0.1035
+        }
+      ]
+    },
+    {
+      "routes": [
+        {
+          "action": "generate_image",
+          "arguments": {
+            "count": 1,
+            "prompt": "外盒多角度\nPackaging extension board, three-quarter multi-angle view of the outer carton for a skincare serum. Show the same warm ivory rigid folding carton from the anchor: matte warm ivory paper, thin amber foil hairline frame, minimal amber botanical leaf motif, clean edges and crisp folds. Present three views of the identical box in one clean studio composition on a warm ivory seamless background: front panel, side panel and a slightly tilted top view, evenly lit soft studio light with gentle shadows. Keep the exact same palette (warm ivory and amber), motif scale and typography style as the anchor. No invented brand name, no invented volume, no invented ingredients or regulatory copy. Photorealistic packaging mockup, sharp paper texture, 4:3 horizontal composition.",
+            "ratio": "4:3",
+            "ref_modes": [
+              "content",
+              "content"
+            ],
+            "refs": [
+              "shape:v9m6Pudsmez0fm1LpQ_E1",
+              "shape:uRB2NCz-tV35mP6Nxdpa1"
+            ],
+            "skill": "product-to-packaging",
+            "width": 2048,
+            "height": 1536,
+            "size_lock": true
+          },
+          "routed": [
+            "openai/gpt-image-2.6-sunburst/edit",
+            {
+              "count": 1,
+              "prompt": "外盒多角度\nPackaging extension board, three-quarter multi-angle view of the outer carton for a skincare serum. Show the same warm ivory rigid folding carton from the anchor: matte warm ivory paper, thin amber foil hairline frame, minimal amber botanical leaf motif, clean edges and crisp folds. Present three views of the identical box in one clean studio composition on a warm ivory seamless background: front panel, side panel and a slightly tilted top view, evenly lit soft studio light with gentle shadows. Keep the exact same palette (warm ivory and amber), motif scale and typography style as the anchor. No invented brand name, no invented volume, no invented ingredients or regulatory copy. Photorealistic packaging mockup, sharp paper texture, 4:3 horizontal composition.\nThis image shows: 外盒多角度.\nUser-confirmed product identity: 护肤精华油 / Serum（30ml 滴管瓶）",
+              "skill": "product-to-packaging",
+              "ratio": "4:3",
+              "image_index": 2,
+              "image_role": "extension",
+              "edit_resolution": "2k",
+              "resolution": "2k",
+              "images": [
+                "ref-1",
+                "ref-2"
+              ],
+              "_model_choice": {
+                "model": "openai/gpt-image-2.6-sunburst/edit",
+                "auto": true,
+                "category": "skill",
+                "skill": "product-to-packaging",
+                "resolution": null,
+                "ratio": null,
+                "reason": {
+                  "zh": "product-to-packaging 技能固定模型",
+                  "en": "product-to-packaging skill pinned model"
+                },
+                "edit_model": "openai/gpt-image-2.6-sunburst/edit"
+              }
+            }
+          ]
+        },
+        {
+          "action": "generate_image",
+          "arguments": {
+            "count": 1,
+            "prompt": "瓶标展开图 + 贴标效果\nBottle label flat layout and applied mockup board. Left side: the label artwork shown flat and detached, a warm ivory rectangular label with a thin amber rule border, the line \"护肤精华油 / Serum\" in small refined sans-serif, and the minimal amber botanical leaf motif, exactly matching the label on the bottle in the anchor. Right side: the same label applied on the 30ml amber glass dropper bottle with black ribbed cap, label wrapped around the cylindrical body at the same height and placement as the anchor, with realistic curvature and glass reflections. Warm ivory seamless studio background, soft even light, no invented brand name, no invented volume, no invented ingredients or regulatory copy. Photorealistic print mockup, 4:3 horizontal composition.",
+            "ratio": "4:3",
+            "ref_modes": [
+              "content",
+              "content"
+            ],
+            "refs": [
+              "shape:v9m6Pudsmez0fm1LpQ_E1",
+              "shape:uRB2NCz-tV35mP6Nxdpa1"
+            ],
+            "skill": "product-to-packaging",
+            "width": 2048,
+            "height": 1536,
+            "size_lock": true
+          },
+          "routed": [
+            "openai/gpt-image-2.6-sunburst/edit",
+            {
+              "count": 1,
+              "prompt": "瓶标展开图 + 贴标效果\nBottle label flat layout and applied mockup board. Left side: the label artwork shown flat and detached, a warm ivory rectangular label with a thin amber rule border, the line \"护肤精华油 / Serum\" in small refined sans-serif, and the minimal amber botanical leaf motif, exactly matching the label on the bottle in the anchor. Right side: the same label applied on the 30ml amber glass dropper bottle with black ribbed cap, label wrapped around the cylindrical body at the same height and placement as the anchor, with realistic curvature and glass reflections. Warm ivory seamless studio background, soft even light, no invented brand name, no invented volume, no invented ingredients or regulatory copy. Photorealistic print mockup, 4:3 horizontal composition.\nThis image shows: 瓶标展开图 + 贴标效果.\nUser-confirmed product identity: 护肤精华油 / Serum（30ml 滴管瓶）",
+              "skill": "product-to-packaging",
+              "ratio": "4:3",
+              "image_index": 3,
+              "image_role": "extension",
+              "edit_resolution": "2k",
+              "resolution": "2k",
+              "images": [
+                "ref-1",
+                "ref-2"
+              ],
+              "_model_choice": {
+                "model": "openai/gpt-image-2.6-sunburst/edit",
+                "auto": true,
+                "category": "skill",
+                "skill": "product-to-packaging",
+                "resolution": null,
+                "ratio": null,
+                "reason": {
+                  "zh": "product-to-packaging 技能固定模型",
+                  "en": "product-to-packaging skill pinned model"
+                },
+                "edit_model": "openai/gpt-image-2.6-sunburst/edit"
+              }
+            }
+          ]
+        },
+        {
+          "action": "generate_image",
+          "arguments": {
+            "count": 1,
+            "prompt": "开箱/内托场景\nUnboxing scene with molded pulp tray. An open warm ivory rigid carton box seen from a three-quarter top angle, lid lifted, revealing a natural molded pulp insert tray with a snug recess holding the 30ml amber glass dropper bottle with black ribbed cap. The bottle label is the same warm ivory label with thin amber rule, \"护肤精华油 / Serum\" line and minimal amber botanical leaf motif, same placement as the anchor. A folded warm ivory card rests beside the tray. Warm ivory background, soft directional sunlight with palm-leaf shadows, calm editorial styling, photorealistic, sharp paper and pulp texture, no invented brand name, no invented volume, no invented ingredients or regulatory copy, 4:3 horizontal composition.",
+            "ratio": "4:3",
+            "ref_modes": [
+              "content",
+              "content"
+            ],
+            "refs": [
+              "shape:v9m6Pudsmez0fm1LpQ_E1",
+              "shape:uRB2NCz-tV35mP6Nxdpa1"
+            ],
+            "skill": "product-to-packaging",
+            "width": 2048,
+            "height": 1536,
+            "size_lock": true
+          },
+          "routed": [
+            "openai/gpt-image-2.6-sunburst/edit",
+            {
+              "count": 1,
+              "prompt": "开箱/内托场景\nUnboxing scene with molded pulp tray. An open warm ivory rigid carton box seen from a three-quarter top angle, lid lifted, revealing a natural molded pulp insert tray with a snug recess holding the 30ml amber glass dropper bottle with black ribbed cap. The bottle label is the same warm ivory label with thin amber rule, \"护肤精华油 / Serum\" line and minimal amber botanical leaf motif, same placement as the anchor. A folded warm ivory card rests beside the tray. Warm ivory background, soft directional sunlight with palm-leaf shadows, calm editorial styling, photorealistic, sharp paper and pulp texture, no invented brand name, no invented volume, no invented ingredients or regulatory copy, 4:3 horizontal composition.\nThis image shows: 开箱/内托场景.\nUser-confirmed product identity: 护肤精华油 / Serum（30ml 滴管瓶）",
+              "skill": "product-to-packaging",
+              "ratio": "4:3",
+              "image_index": 4,
+              "image_role": "extension",
+              "edit_resolution": "2k",
+              "resolution": "2k",
+              "images": [
+                "ref-1",
+                "ref-2"
+              ],
+              "_model_choice": {
+                "model": "openai/gpt-image-2.6-sunburst/edit",
+                "auto": true,
+                "category": "skill",
+                "skill": "product-to-packaging",
+                "resolution": null,
+                "ratio": null,
+                "reason": {
+                  "zh": "product-to-packaging 技能固定模型",
+                  "en": "product-to-packaging skill pinned model"
+                },
+                "edit_model": "openai/gpt-image-2.6-sunburst/edit"
+              }
+            }
+          ]
+        }
+      ],
+      "currency": "USD",
+      "total": 0.351,
+      "lines": [
+        {
+          "text": "外盒多角度 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "units": 1,
+          "source": "quote",
+          "usd": 0.117
+        },
+        {
+          "text": "瓶标展开图 + 贴标效果 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "units": 1,
+          "source": "quote",
+          "usd": 0.117
+        },
+        {
+          "text": "开箱/内托场景 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "units": 1,
+          "source": "quote",
+          "usd": 0.117
+        }
+      ]
+    }
+  ],
+  "tasks": {
+    "anchor": "3977fbaf23af441385907686a3a0d769"
+  },
+  "placements": {
+    "anchor": {
+      "shape": "shape:uRB2NCz-tV35mP6Nxdpa1",
+      "sha256": "2bc1ffdd6ba3f82c89a99e21fe6709da0deea5661963bca73fab5150314c1b5c"
+    }
+  },
+  "decision": {
+    "sha256": "2bc1ffdd6ba3f82c89a99e21fe6709da0deea5661963bca73fab5150314c1b5c",
+    "accepted": false,
+    "reason": "锚图已贴标，暖白纸面与琥珀玻璃达标，瓶标和盒面均未印已确认的 30ml。提示把容量当成瓶型描述，未要求印出来。续图暂不确认。"
+  },
+  "cost_usd": 0.173178
+}
