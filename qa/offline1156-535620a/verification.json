@@ -1,0 +1,12 @@
+{
+  "tests": 19,
+  "failures": 0,
+  "elapsed_s": 10.818,
+  "chromium": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+  "runtime_git_blobs_verified": 1307,
+  "unexpected_mismatches": 0,
+  "paid_provider_calls": 0,
+  "images": {
+    "synthetic-edit-canvas.png": "679b38649ed341d1fe91abf4edf0dbc07d274218c0624797759111a1b0b14f29"
+  }
+}

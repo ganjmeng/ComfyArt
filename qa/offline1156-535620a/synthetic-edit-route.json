@@ -1,0 +1,54 @@
+{
+  "fixture": "Real built Chromium, MCP and Cloud routes, local mocked provider, synthetic images",
+  "catalog_before_quote": "cold",
+  "live_mock_schema": "tests/fixtures/wavespeed_catalog_subset.json",
+  "quote_card": {
+    "text": "generate_image · Auto · GPT Image 2.6 Flare（there is one reference (or base) image, which the image-edit default model handles）",
+    "price": "2 credits",
+    "source": "quote"
+  },
+  "pricing": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "catalog_warm": true
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "catalog_warm": true
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "catalog_warm": true
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "catalog_warm": true
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "catalog_warm": true
+    }
+  ],
+  "server_relay": {
+    "model": null,
+    "edit_model": "openai/gpt-image-2.6-flare/edit",
+    "approved_model": "openai/gpt-image-2.6-flare/edit",
+    "refs": [
+      "shape:synthetic-edit-reference-fixture"
+    ]
+  },
+  "browser_run": {
+    "feature": "image_edit",
+    "model": "openai/gpt-image-2.6-flare/edit",
+    "approved_model": "openai/gpt-image-2.6-flare/edit",
+    "reference_count": 1
+  },
+  "provider_model": "openai/gpt-image-2.6-flare/edit",
+  "mock_submits": 1,
+  "mock_uploads": 1,
+  "usage": {
+    "status": "done",
+    "simulated_amount_usd": 0.02
+  },
+  "placed": true
+}
