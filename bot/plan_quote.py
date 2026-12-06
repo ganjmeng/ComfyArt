@@ -333,6 +333,12 @@ def _lang(lang: str) -> str:
     return "zh" if lang == "zh" else "en"
 
 
+def quote_started_result(approved_units_by_tool: dict[str, int] | None = None) -> str:
+    """Send the effective deliverable counts without exposing pricing or routing."""
+    return json.dumps({"ok": True, "start": True, "approved_units_by_tool": approved_units_by_tool or {}},
+                      ensure_ascii=False)
+
+
 @dataclass
 class Line:
     text: str
@@ -417,8 +423,12 @@ class Quote:
         return "quote"
 
     def started_result(self) -> str:
-        """No prices: the card already showed them, and an under-threshold start shows none."""
-        return json.dumps({"ok": True, "start": True}, ensure_ascii=False)
+        units_by_tool: dict[str, int] = {}
+        for line in self.lines:
+            if type(line.units) is int and line.units > 0:
+                tool = line.key[0]
+                units_by_tool[tool] = units_by_tool.get(tool, 0) + line.units
+        return quote_started_result(units_by_tool)
 
 
 def normalize_steps(raw: object) -> list[dict]:

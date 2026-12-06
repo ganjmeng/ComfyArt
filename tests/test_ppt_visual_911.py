@@ -218,7 +218,7 @@ AURA_BRIEF = (
 async def test_aura_brief_quotes_one_cover_and_routes_to_shared_ratio_lock():
     from ComfyArt.api import skill_size, wavespeed
     from ComfyArt.api.mcp_tools.canvas import quote_route
-    from ComfyArt.bot import plan_quote
+    from ComfyArt.bot import plan_quote, self_check
 
     catalog = json.loads((ROOT / "tests/fixtures/wavespeed_catalog_subset.json").read_text())
     # The user's explicit deck aspect ratio wins if the model proposes a portrait.
@@ -245,6 +245,18 @@ async def test_aura_brief_quotes_one_cover_and_routes_to_shared_ratio_lock():
     )
     assert quote is not None and quote.ask is True
     assert len(quote.lines) == 1 and quote.lines[0].units == 1
+    raw_step = {"tool": "generate_image", "arguments": {"count": 3, "ratio": "3:4"}}
+    blocks = [
+        {"type": "tool_use", "name": "quote_plan", "id": "quote", "input": {"steps": [raw_step]}},
+        {"type": "tool_result", "name": "quote_plan", "id": "quote", "text": quote.started_result()},
+        {"type": "tool_use", "name": "generate_image", "input": args},
+        {"type": "tool_result", "name": "generate_image", "text": json.dumps({"ids": ["shape:holder"]})},
+        {"type": "tool_result", "name": "wait_generation", "text": json.dumps({"results": [
+            {"id": "shape:holder", "status": "done", "shapes": [{"id": "shape:aura-cover"}]},
+        ]})},
+    ]
+    checked = self_check.check(AURA_BRIEF, blocks, canvas_ids={"shape:aura-cover"})
+    assert checked.passed and (checked.goal.count, checked.generated, checked.placed) == (1, 1, 1)
     [(model, inputs)] = priced
     assert (inputs["width"], inputs["height"], inputs["ratio"]) == (2048, 1152, "16:9")
     schema = wavespeed._schema(catalog[model])

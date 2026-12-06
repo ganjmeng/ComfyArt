@@ -155,7 +155,9 @@ def test_quote_plan_without_active_skill_would_autostart_under_threshold():
     ))
     assert quote is not None
     assert quote.ask is False
-    assert json.loads(quote.started_result()) == {"ok": True, "start": True}
+    assert json.loads(quote.started_result()) == {
+        "ok": True, "start": True, "approved_units_by_tool": {"generate_image": 4},
+    }
 
 
 def test_quote_plan_forces_confirm_when_session_skill_is_flash_cut():

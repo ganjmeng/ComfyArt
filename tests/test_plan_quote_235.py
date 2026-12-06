@@ -85,7 +85,9 @@ async def test_threshold_boundary_and_zero_and_under():
     always, _ = await _quote(steps, threshold=0, prices={POSTER: 0.04})
     assert at is not None and at.total == 0.08 and at.ask
     assert under is not None and under.ask is False
-    assert under.started_result() == '{"ok": true, "start": true}'
+    assert json.loads(under.started_result()) == {
+        "ok": True, "start": True, "approved_units_by_tool": {"generate_image": 2},
+    }
     assert "$" not in under.started_result()
     assert always is not None and always.ask  # 0 means always confirm
 
@@ -285,7 +287,9 @@ async def test_start_runs_the_quoted_calls_and_skips_a_second_ask(monkeypatch):
     assert len(confirms) == 1
     assert result.error == "" and events[-1].text == "好了"
     quote_row = next(e for e in events if e.t == "tool_result" and e.name == "quote_plan")
-    assert quote_row.text == '{"ok": true, "start": true}'
+    assert json.loads(quote_row.text) == {
+        "ok": True, "start": True, "approved_units_by_tool": {"generate_image": 1, "generate_video": 1},
+    }
     assert "$" not in quote_row.text
 
 
