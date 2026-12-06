@@ -19,6 +19,7 @@ from ComfyArt.bot.skill_output import (
     PRESET_PLAN_SKILLS,
     TYPE_OUTPUTS_982,
     USER_RATIOS,
+    USER_RATIO_KEY,
     agent_plan_user_ratio_ids,
     LOCKED_BRIEF_END,
     LOCKED_BRIEF_START,
@@ -422,7 +423,11 @@ def test_u4_ratio_only_in_brief_or_template_is_not_forced(sid, wrapped):
         {"skill": sid, "prompt": "one", "ratio": "4:5"},
         sid, user_text=wrapped, confirmed_images=1,
     )
-    assert (out["width"], out["height"], out["ratio"]) == _frame_pixels(sid, "4:5") + ("4:5",)
+    row = OUTPUTS[sid]
+    expected = row["ratio"] if row.get("enforce_default_ratio") else "4:5"
+    assert (out["width"], out["height"], out["ratio"]) == _frame_pixels(sid, expected) + (expected,)
+    assert USER_RATIO_KEY not in out
+    assert "use ratio=16:9" not in run_hint(sid, wrapped)
 
 
 def _quote_blocks(image_count: int) -> list[dict]:
