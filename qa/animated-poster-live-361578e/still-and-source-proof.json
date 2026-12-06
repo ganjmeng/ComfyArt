@@ -1,0 +1,100 @@
+{
+  "pins": {
+    "head": "361578e3277800a08764a503c5bf30c144061d10",
+    "tree": "4bca0d28ad778f18a93ea5ae9447fa72373c6c4b",
+    "dist": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c"
+  },
+  "brief": "为原创香氛品牌「桐灯 TONG」做一张竖版动态海报：主视觉是一支玻璃香氛瓶，背后是缓慢飘动的暖色光雾，标题「桐灯」，副题「一室暖光」，用于小红书封面循环。请先和我确认构图层级、动效范围和画幅比例，先不要出图",
+  "seconds": 6,
+  "price_http": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "3:4"
+      },
+      "amount_usd": 0.09,
+      "http": 200
+    },
+    {
+      "model": "bytedance/seedance-2.0/image-to-video",
+      "input": {
+        "duration": 6,
+        "aspect_ratio": "3:4",
+        "resolution": "720p",
+        "generate_audio": false,
+        "image": "image",
+        "last_image": "last_image"
+      },
+      "amount_usd": 1.296,
+      "http": 200
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "3:4"
+      },
+      "amount_usd": 0.09,
+      "http": 200
+    },
+    {
+      "model": "bytedance/seedance-2.0/image-to-video",
+      "input": {
+        "duration": 6,
+        "aspect_ratio": "3:4",
+        "resolution": "720p",
+        "generate_audio": false,
+        "image": "image",
+        "last_image": "last_image"
+      },
+      "amount_usd": 1.296,
+      "http": 200
+    }
+  ],
+  "provider_tasks": {
+    "still": "4767d104f90340fba6c7cd394dbcb51f"
+  },
+  "llm_cost_usd": 0.009788999999999999,
+  "retained_prior_planner_usd": 0.0041925,
+  "media_wallet_delta_usd": 0.09,
+  "attempt_total_observed_usd": 0.1039815,
+  "app_placed_original": {
+    "shape_id": "shape:biiopcsy37bd7CBxIz6s4",
+    "asset_id": "asset:tluQQC_MMs-e4Qh0SUGjl",
+    "kind": "image",
+    "src": "/api/view?filename=ws_4767d104f903_0.png&subfolder=wavespeed&type=output"
+  },
+  "approved_video_source": {
+    "shape_id": "shape:biiopcsy37bd7CBxIz6s4",
+    "asset_id": "asset:tluQQC_MMs-e4Qh0SUGjl",
+    "kind": "image",
+    "src": "/api/view?filename=ws_4767d104f903_0.png&subfolder=wavespeed&type=output"
+  },
+  "normalization": {
+    "raw": {
+      "width": 1664,
+      "height": 2224
+    },
+    "scaled": {
+      "width": 1536,
+      "height": 2053
+    },
+    "final": {
+      "width": 1536,
+      "height": 2048
+    },
+    "crop_px": {
+      "width": 0,
+      "height": 5
+    }
+  },
+  "provider_original_sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+  "placed_output_sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+  "native_transform_matches_placed_output_byte_for_byte": true,
+  "video": {
+    "submitted": false,
+    "source_uploads": 0,
+    "reason": "Replay guard incorrectly expected the raw supplier file bytes after native 1536×2048 output sizing."
+  }
+}
