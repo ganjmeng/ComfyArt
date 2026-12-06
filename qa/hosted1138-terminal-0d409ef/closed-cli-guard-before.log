@@ -1,0 +1,36 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______ test_chat_scoped_external_tool_cannot_submit_after_its_turn_ends _______
+
+bot_client = <aiohttp.test_utils.TestClient object at 0x7f531fff6db0>
+submits = [('generate_image', {'prompt': 'E-commerce shot 0: the product from the reference image'}), ('generate_image', {'promp...from the reference image'}), ('generate_image', {'prompt': 'E-commerce shot 5: the product from the reference image'})]
+
+    async def test_chat_scoped_external_tool_cannot_submit_after_its_turn_ends(bot_client, submits):
+        chat = chat_store.create_chat(user="default", project="p", provider="claude-code")
+        chat_id = chat["id"]
+        paid_guard.begin_turn(chat_id, text="Make four images", provider_text="Make four images", lang="en")
+    
+        async def call(i):
+            name, args = _s8_gen(i)
+            response = await bot_client.post(f"/comfyart/mcp?bot_chat={chat_id}", json={
+                "jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": name, "arguments": args},
+            })
+            return (await response.json())["result"]
+    
+        try:
+            for i in range(4):
+                assert not (await call(i))["isError"]
+            assert (await call(4))["isError"]
+            assert paid_guard.end_turn(chat_id).startswith(EN_STOP)
+            # The CLI can already have written another HTTP request when its process stops.
+            late = await call(5)
+>           assert late["isError"] and late["content"][0]["text"] == "No active generation turn. Nothing was submitted."
+E           assert (False)
+
+tests/test_paid_gen_guard.py:210: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:491 [ComfyArt/paid-guard] chat 0bdce86692da4fd39b818ec161fa1a97: generate_image on plan item '' used 4 of 4, stopping
+=========================== short test summary info ============================
+FAILED tests/test_paid_gen_guard.py::test_chat_scoped_external_tool_cannot_submit_after_its_turn_ends
+1 failed, 26 deselected in 0.44s
