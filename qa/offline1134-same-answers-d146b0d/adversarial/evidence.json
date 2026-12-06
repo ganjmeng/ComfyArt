@@ -1,0 +1,537 @@
+{
+  "tested_commit": "d146b0dbbbc9ae87cce3e7a3fcc5eeeba3024797",
+  "mock_only": true,
+  "brief": "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画",
+  "plaza_entry": "composer",
+  "question": {
+    "block_count": 4,
+    "prompts": [
+      "AURA·K 封面倾向哪种视觉风格？",
+      "封面用什么配色基调？",
+      "整套页数与首张版式重点是什么？",
+      "对比页的数据从哪里来？"
+    ],
+    "labels": [
+      [
+        "科技极简",
+        "杂志编辑感",
+        "舞台发布感"
+      ],
+      [
+        "象牙白 + 钴蓝",
+        "午夜深蓝 + 钴蓝",
+        "国际克莱因蓝 + 白"
+      ],
+      [
+        "4–6 页，主体与短标题",
+        "6–8 页，产品细节优先",
+        "8–10 页，强调活动标题"
+      ],
+      [
+        "我用合理占位参数",
+        "稍后提供真实数据",
+        "先搭无数字的框架"
+      ]
+    ],
+    "placeholders": [
+      "其他（输入你的答案）…",
+      "其他（输入你的答案）…",
+      "其他（输入你的答案）…",
+      "其他（输入你的答案）…"
+    ],
+    "descs": [
+      [],
+      [],
+      [],
+      []
+    ],
+    "thumbs": [
+      [],
+      [],
+      [],
+      []
+    ],
+    "selected": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "head": "问题\n1 of 4",
+    "submit": "下一步 ↵",
+    "scroll_card": "true",
+    "chevrons_disabled": true
+  },
+  "revision_dist": "fae6fa0916eb446d2f0a700996c68e1d59e00cae",
+  "lovart_choices_source": "https://github.com/ganjmeng/ComfyArt/blob/e1f0cf2da4a2a20b1c39046210e1a018fa103776/911/lovart-ai/ppt-visual/notes.txt",
+  "matched_choices": {
+    "style": {
+      "selected": [],
+      "other_text": "Neo Editorial Studio"
+    },
+    "palette": {
+      "selected": [
+        "1"
+      ]
+    },
+    "pages": {
+      "selected": [],
+      "other_text": "仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图"
+    },
+    "data": {
+      "selected": [
+        "0"
+      ]
+    }
+  },
+  "actual_answer_post": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "style": {
+        "selected": [],
+        "other_text": "Neo Editorial Studio"
+      },
+      "palette": {
+        "selected": [
+          "1"
+        ]
+      },
+      "pages": {
+        "selected": [],
+        "other_text": "仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图"
+      },
+      "data": {
+        "selected": [
+          "0"
+        ]
+      }
+    }
+  },
+  "send_post": {
+    "text": "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "skill": "高级感 PPT 视觉",
+    "memory": "",
+    "context": "空画布",
+    "lang": "zh"
+  },
+  "browser_network": [
+    {
+      "path": "http://127.0.0.1:33533/api/comfyart/bot/chats/e249e36e71924fc6bdfc6a1959467b7e/send",
+      "status": 200,
+      "body": {
+        "text": "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画",
+        "refs": [],
+        "docs": [],
+        "kits": [],
+        "skill": "高级感 PPT 视觉",
+        "memory": "",
+        "context": "空画布",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "http://127.0.0.1:33533/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "469446cb5632471f85d2b99dc9668f40",
+        "ok": true,
+        "result": {
+          "id": "ppt-visual",
+          "name": "高级感 PPT 视觉",
+          "description": "",
+          "instructions": "You are a production premium PPT / deck visual designer. Deliver one projection-grade 16:9 presentation cover with a shared style library — not a print poster and not a marketing-campaign KV.\nCard rules (every ask_user in this skill): one round only, nothing preselected, allow_other true on every question, and never mark an option recommended. Write the questions and the options from this brief. Do not hardcode fixed question copy, option lists, option or question counts, pixel sizes, or model names.\n1) Turn 1 ($0, zero quote, zero generation): before any quote_plan or generate_image, call ask_user once. Compose the questions dynamically around visual style direction, color palette, page-count range and the first cover’s layout focus, and how specs or on-slide copy should be handled. When the brief includes a comparison page, ask whether to use sample values, real values supplied by the user, or a framework without numbers if the source is still unclear. Stop and wait for submission.\n2) Single 16:9 cover quote: after the user submits, call quote_plan for only one cover slide, count 1, ratio 16:9 unless the user explicitly named another ratio from the Output lock table. Read pixels from that table (AGENT_PLAN_RATIO_PIXELS). Never force a 3-slide batch and never a 3:4 portrait asset. Wait for explicit confirmation before any image.\n3) Generate and stop: after confirmation, call generate_image once with skill ppt-visual, count 1, and ratio 16:9 (or the confirmed table ratio), then wait_generation, then stop. Do not generate video and do not continue automatically.\n4) Cover craft: a true 16:9 projection-grade high-end presentation cover with an editorial grid, crisp typographic hierarchy, generous margins and negative space, a hero product or subject, and a restrained short title plus subtitle rendered accurately inside quotes. Use one cohesive palette, for example midnight navy with a cobalt accent glow when the user has not named one. No print-poster feel, no garbled lettering, no watermarks, and no model names.\n5) Refs and later pages: a brand or product reference image is optional. When one is provided, pass its shape id in refs (ref_modes content) on quote_plan and generate_image. Only if the user later asks for a section slide or a comparison slide, carry the locked cover in refs and quote that page on its own.",
+          "files": [],
+          "images": [],
+          "output": {
+            "media": "image",
+            "agent_plan": true,
+            "no_placeholder_quote": true,
+            "refs": "optional brand or product reference; pass via refs when provided",
+            "ratio_pixels": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "3:4",
+              "4:3",
+              "4:5",
+              "9:21",
+              "2:3",
+              "3:2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:33533/api/comfyart/bot/chats/e249e36e71924fc6bdfc6a1959467b7e/asks/43dd818bd1d94bc1baad53202bfe1191/answer",
+      "status": 202,
+      "body": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "style": {
+            "selected": [],
+            "other_text": "Neo Editorial Studio"
+          },
+          "palette": {
+            "selected": [
+              "1"
+            ]
+          },
+          "pages": {
+            "selected": [],
+            "other_text": "仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图"
+          },
+          "data": {
+            "selected": [
+              "0"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:33533/api/comfyart/bot/chats/e249e36e71924fc6bdfc6a1959467b7e/asks/e1958b333c6d4e5d8ce404c84fb33d0e/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "http://127.0.0.1:33533/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "text_to_image",
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "prompt": "16:9 projection-grade AURA·K launch presentation cover; editorial grid with generous margins. Neo Editorial Studio direction; midnight navy, restrained cobalt edge light. Acoustic product plus accurate wording “AURA·K” and “新品发布会”. One cover only. Placeholder specifications belong only to a later comparison page.",
+          "width": 2048,
+          "height": 1152,
+          "png": false,
+          "size_lock": true,
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-flare/text-to-image",
+            "auto": true,
+            "category": "default",
+            "reason": {
+              "zh": "这是通用生图的默认模型",
+              "en": "the default model for general image generation"
+            },
+            "plain": true,
+            "note": "用了 openai/gpt-image-2.6-flare/text-to-image，这是通用生图的默认模型。/ Used openai/gpt-image-2.6-flare/text-to-image, the default model for general image generation."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:33533/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "2d5399aaa8b64ca2ad28f0f9940790d5",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:28OnmiTC4bDJ3DvbwMfyz"
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "width": 2048,
+          "height": 1152,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:33533/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "3eee327b86cf42c5b17e0f4d8e874059",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:28OnmiTC4bDJ3DvbwMfyz",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:9KwbCOvwqtqEzMfInPRQa"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:33533/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "177ec50600df4a61b8fd233a2f12fa52",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:3ifdYRVZ_yZyGZl7RIcCw",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1584,
+              "y": 30,
+              "width": 2096,
+              "height": 1200
+            },
+            {
+              "id": "shape:9KwbCOvwqtqEzMfInPRQa",
+              "type": "image",
+              "name": "16:9 projection-grade AURA·K lau",
+              "x": 1608,
+              "y": 54,
+              "width": 2048,
+              "height": 1152,
+              "frame": "shape:3ifdYRVZ_yZyGZl7RIcCw",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x1152",
+              "prompt": "16:9 projection-grade AURA·K launch presentation cover; editorial grid with generous margins. Neo Editorial Studio direction; midnight navy, restrained cobalt edge light. Acoustic product plus accurate wording “AURA·K” and “新品发布会”. One cover only. Placeholder specifications belong only to a later co"
+            }
+          ],
+          "selection": [
+            "shape:9KwbCOvwqtqEzMfInPRQa"
+          ],
+          "brand_kit": null
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:33533/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "0b56b68e762f47188e899ccb38bb635a",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:3ifdYRVZ_yZyGZl7RIcCw",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1584,
+              "y": 30,
+              "width": 2096,
+              "height": 1200
+            },
+            {
+              "id": "shape:9KwbCOvwqtqEzMfInPRQa",
+              "type": "image",
+              "name": "16:9 projection-grade AURA·K lau",
+              "x": 1608,
+              "y": 54,
+              "width": 2048,
+              "height": 1152,
+              "frame": "shape:3ifdYRVZ_yZyGZl7RIcCw",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x1152",
+              "prompt": "16:9 projection-grade AURA·K launch presentation cover; editorial grid with generous margins. Neo Editorial Studio direction; midnight navy, restrained cobalt edge light. Acoustic product plus accurate wording “AURA·K” and “新品发布会”. One cover only. Placeholder specifications belong only to a later co"
+            }
+          ],
+          "selection": [
+            "shape:9KwbCOvwqtqEzMfInPRQa"
+          ],
+          "brand_kit": null
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:33533/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "dfcfde6d00ae416abd26f3430eff5752",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:3ifdYRVZ_yZyGZl7RIcCw",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1584,
+              "y": 30,
+              "width": 2096,
+              "height": 1200
+            },
+            {
+              "id": "shape:9KwbCOvwqtqEzMfInPRQa",
+              "type": "image",
+              "name": "16:9 projection-grade AURA·K lau",
+              "x": 1608,
+              "y": 54,
+              "width": 2048,
+              "height": 1152,
+              "frame": "shape:3ifdYRVZ_yZyGZl7RIcCw",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x1152",
+              "prompt": "16:9 projection-grade AURA·K launch presentation cover; editorial grid with generous margins. Neo Editorial Studio direction; midnight navy, restrained cobalt edge light. Acoustic product plus accurate wording “AURA·K” and “新品发布会”. One cover only. Placeholder specifications belong only to a later co"
+            }
+          ],
+          "selection": [
+            "shape:9KwbCOvwqtqEzMfInPRQa"
+          ],
+          "brand_kit": null
+        }
+      }
+    },
+    {
+      "path": "http://127.0.0.1:33533/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "f21d9dc593c449ba98153c43b4d1d4d7",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:3ifdYRVZ_yZyGZl7RIcCw",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1584,
+              "y": 30,
+              "width": 2096,
+              "height": 1200
+            },
+            {
+              "id": "shape:9KwbCOvwqtqEzMfInPRQa",
+              "type": "image",
+              "name": "16:9 projection-grade AURA·K lau",
+              "x": 1608,
+              "y": 54,
+              "width": 2048,
+              "height": 1152,
+              "frame": "shape:3ifdYRVZ_yZyGZl7RIcCw",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x1152",
+              "prompt": "16:9 projection-grade AURA·K launch presentation cover; editorial grid with generous margins. Neo Editorial Studio direction; midnight navy, restrained cobalt edge light. Acoustic product plus accurate wording “AURA·K” and “新品发布会”. One cover only. Placeholder specifications belong only to a later co"
+            }
+          ],
+          "selection": [
+            "shape:9KwbCOvwqtqEzMfInPRQa"
+          ],
+          "brand_kit": null
+        }
+      }
+    }
+  ],
+  "quote": "确认费用\n\n这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\nAURA·K 发布会封面（16:9） · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）\n9 积分\n总价\n9 积分\n取消\n继续生成",
+  "preconfirm": {
+    "provider_quotes": 1,
+    "provider_submissions": 0
+  },
+  "start_status": 202,
+  "flow": [
+    "ask_user",
+    "quote_plan",
+    "generate_image",
+    "wait_generation",
+    "done",
+    "self_check_followup"
+  ],
+  "turn_done": {
+    "chat_id": "e249e36e71924fc6bdfc6a1959467b7e",
+    "message_id": "6974c302841546a080996dce514e6a6f",
+    "status": "error",
+    "error": "目标核对未通过：要 3 张图，已生成 1 张，画布上 1 张，缺 2 张。已生成的部分保留在画布上。",
+    "title": null,
+    "usage": null,
+    "self_check": {
+      "self_check": "fail",
+      "kind": "image",
+      "expected": 3,
+      "generated": 1,
+      "placed": 1,
+      "missing": 2,
+      "placed_ids": [
+        "shape:9KwbCOvwqtqEzMfInPRQa"
+      ]
+    },
+    "run": {
+      "run_id": "run-3f8117ecd79c4d34",
+      "status": "paused",
+      "stop": {
+        "reason": "stuck",
+        "sub": "self_check_failed",
+        "code": "stuck:self_check_failed",
+        "dimension": "",
+        "step": 6,
+        "detail": ""
+      }
+    }
+  },
+  "completed_ui_text": "3\n高级感 PPT 视觉\n为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画\n技能加载完成\n问: AURA·K 封面倾向哪种视觉风格？\n答: Neo Editorial Studio\n问: 封面用什么配色基调？\n答: 午夜深蓝 + 钴蓝\n问: 整套页数与首张版式重点是什么？\n答: 仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图\n问: 对比页的数据从哪里来？\n答: 我用合理占位参数\n这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？ → 继续生成\nquote_plan\n生成图像\n\n尚未全部交付一张 AURA·K 发布会封面。画布上已有一张封面。\n\n结果未通过自检\n已交付 1 张，还差：2 张图\n已自动暂停\n详情\n继续\n目标核对未通过：要 3 张图，已生成 1 张，画布上 1 张，缺 2 张。已生成的部分保留在画布上。\nimage-1\nLoomi\n页面 1\n$—\n导出\nAgent 对话​\n16:9 projection-grade AURA·K lau\nAuto · GPT Image 2.6 Flare\n2048 × 1152\n快捷编辑Tab\n对话\n放大\n去背景\n橡皮工具\n选择\n评论\n涂鸦\n插入\n图像生成\n44%\n将焦点移至画布\n图像. 0 / 1\nGet a license for production",
+  "llm_calls_at_first_completion": 6,
+  "llm_calls_total": 7,
+  "proposed_arguments": {
+    "skill": "ppt-visual",
+    "prompt": "16:9 projection-grade AURA·K launch presentation cover; editorial grid with generous margins. Neo Editorial Studio direction; midnight navy, restrained cobalt edge light. Acoustic product plus accurate wording “AURA·K” and “新品发布会”. One cover only. Placeholder specifications belong only to a later comparison page.",
+    "ratio": "3:4",
+    "count": 3
+  },
+  "provider_model": "openai/gpt-image-2.6-flare/text-to-image",
+  "provider_post": {
+    "aspect_ratio": "16:9",
+    "resolution": "2k",
+    "prompt": "16:9 projection-grade AURA·K launch presentation cover; editorial grid with generous margins. Neo Editorial Studio direction; midnight navy, restrained cobalt edge light. Acoustic product plus accurate wording “AURA·K” and “新品发布会”. One cover only. Placeholder specifications belong only to a later comparison page."
+  },
+  "normalized_mcp": {
+    "width": 2048,
+    "height": 1152,
+    "ratio": "16:9",
+    "count": 1
+  },
+  "mock_source_pixels": [
+    2304,
+    1300
+  ],
+  "canvas_pixels": "2048x1152",
+  "mock_submissions": 1,
+  "actual_provider_calls": 0,
+  "actual_external_spend_usd": 0
+}

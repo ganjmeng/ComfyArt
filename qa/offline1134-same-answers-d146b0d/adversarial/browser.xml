@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="6.292" timestamp="2026-12-06T00:42:07.932783+00:00" hostname="798e1f4cea24"><testcase classname="tests.test_local_aura_exact_lovart_answers" name="test_aura_ppt_cover_replay" time="6.098" /></testsuite></testsuites>
