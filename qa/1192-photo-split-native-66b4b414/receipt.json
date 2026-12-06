@@ -1,0 +1,936 @@
+{
+  "frozen_case": {
+    "skill": "photo-split-poster",
+    "brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
+    "custom": "纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款",
+    "questions": [
+      {
+        "id": "layout",
+        "prompt": "分割方式与画幅怎么定（左实景 / 右抽象的方向也要一起定）：",
+        "labels": [
+          "竖版 3:4 · 左右对半",
+          "竖版 9:16 · 左右对半",
+          "横版 16:9 · 左右对半"
+        ],
+        "placeholder": "其它（含改回上下对半、不等分比例如 6:4）..."
+      },
+      {
+        "id": "abstraction",
+        "prompt": "右半的抽象程度做到哪一档：",
+        "labels": [
+          "纯几何色块拼贴",
+          "半抽象·可辨认天际线",
+          "弱抽象·照片几何化"
+        ],
+        "placeholder": "其它（说说你想要的抽象层级）..."
+      },
+      {
+        "id": "source",
+        "prompt": "左半那张「江岸黄昏实景」用什么来源：",
+        "labels": [
+          "我上传实拍图",
+          "由我生成实景照",
+          "用项目渲染效果图"
+        ],
+        "placeholder": "其它..."
+      }
+    ],
+    "archive_provenance": "Lovart #46 已付费存档图；两图是本地供应商固定响应，用于回放流程和画布字节。",
+    "historical_spend_credits": {
+      "source": 15,
+      "poster": 17,
+      "total": 32
+    },
+    "assets": {
+      "source": {
+        "filename": "mEIVzUYDWb9mNgem.png",
+        "ratio": "9:16",
+        "pixels": [
+          1152,
+          2048
+        ],
+        "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01"
+      },
+      "poster": {
+        "filename": "sDDpwye1JL3xmY8C.png",
+        "ratio": "3:4",
+        "pixels": [
+          1200,
+          1600
+        ],
+        "sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0"
+      }
+    }
+  },
+  "lovart_archive": {
+    "commit": "898ed4556a8e42519add0bbcc9f147b41de8dcb4",
+    "path": "911/lovart-ai/photo-split-poster",
+    "originals_git_tree": "d31307c873a9222e5a769ce10a7ecaf14061d767"
+  },
+  "native_branches": [
+    {
+      "pin": {
+        "head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
+        "tree": "71424060e32c01eff344491845cbe4b1cc7bebf2",
+        "dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178"
+      },
+      "case": "start",
+      "fixture_source": "Lovart #46 已付费存档图；两图是本地供应商固定响应，用于回放流程和画布字节。",
+      "brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
+      "external_charges_usd": 0,
+      "approvals": [
+        {
+          "role": "source",
+          "rows": 1,
+          "decision": "start",
+          "native_http": 202,
+          "quoted_total_fixture_credits": "1 积分"
+        },
+        {
+          "role": "poster",
+          "rows": 1,
+          "decision": "start",
+          "native_http": 202,
+          "quoted_total_fixture_credits": "1 积分"
+        }
+      ],
+      "intake": {
+        "native_http": 202,
+        "question_count": 3,
+        "initial_selection_counts": [
+          0,
+          0,
+          0
+        ],
+        "editable_fields": 3,
+        "answers": {
+          "layout": {
+            "selected": [
+              "A"
+            ],
+            "other_text": ""
+          },
+          "abstraction": {
+            "selected": [],
+            "other_text": "纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款"
+          },
+          "source": {
+            "selected": [
+              "B"
+            ],
+            "other_text": ""
+          }
+        }
+      },
+      "source_price_probes": [
+        {
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "ratio": "9:16",
+          "resolution": "2k",
+          "refs": 0
+        }
+      ],
+      "source_before_poster_approval": {
+        "role": "source",
+        "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+        "pixels": [
+          1152,
+          2048
+        ],
+        "bytes": 3137923
+      },
+      "poster_quote_uses_placed_source": true,
+      "poster_price_probes_before_approval": [
+        {
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "ratio": "3:4",
+          "resolution": "2k",
+          "refs": 1
+        }
+      ],
+      "canvas": [
+        {
+          "role": "source",
+          "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+          "pixels": [
+            1152,
+            2048
+          ],
+          "bytes": 3137923
+        },
+        {
+          "role": "poster",
+          "sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0",
+          "pixels": [
+            1200,
+            1600
+          ],
+          "bytes": 3107952
+        }
+      ],
+      "poster_source_upload": {
+        "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+        "bytes": 3137923
+      },
+      "submitted_models": [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        "openai/gpt-image-2.6-flare/edit"
+      ],
+      "rendered_canvas": {
+        "startup_mask_detached": true,
+        "decoded_canvas_assets": [
+          {
+            "decoded": [
+              576,
+              1024
+            ],
+            "bounds": [
+              472.78179931640625,
+              132.36749267578125,
+              380.27520751953125,
+              676.0447998046875
+            ]
+          },
+          {
+            "decoded": [
+              768,
+              1024
+            ],
+            "bounds": [
+              860.9793701171875,
+              132.36749267578125,
+              507.03369140625,
+              676.0447998046875
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "external_provider_requests": 0,
+      "native_http": [
+        [
+          "send",
+          200
+        ],
+        [
+          "answer",
+          202
+        ],
+        [
+          "answer",
+          202
+        ],
+        [
+          "run",
+          200
+        ],
+        [
+          "answer",
+          202
+        ],
+        [
+          "run",
+          200
+        ]
+      ],
+      "loopback_generation_posts": 2,
+      "loopback_uploads": 1,
+      "supplier_events": [
+        "quote",
+        "submit",
+        "result",
+        "quote",
+        "upload",
+        "submit",
+        "result"
+      ],
+      "loopback_supplier_outputs": {
+        "task1": {
+          "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+          "role": "source",
+          "pixels": [
+            1152,
+            2048
+          ]
+        },
+        "task2": {
+          "sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0",
+          "role": "poster",
+          "pixels": [
+            1200,
+            1600
+          ]
+        }
+      },
+      "canvas_delivery_errors": {},
+      "poster_history_http": [],
+      "tool_sequence": [
+        "skill",
+        "ask_user",
+        "update_plan",
+        "quote_plan",
+        "generate_image",
+        "wait_generation",
+        "update_plan",
+        "quote_plan",
+        "generate_image",
+        "wait_generation",
+        "update_plan"
+      ]
+    },
+    {
+      "pin": {
+        "head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
+        "tree": "71424060e32c01eff344491845cbe4b1cc7bebf2",
+        "dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178"
+      },
+      "case": "cancel",
+      "fixture_source": "Lovart #46 已付费存档图；两图是本地供应商固定响应，用于回放流程和画布字节。",
+      "brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
+      "external_charges_usd": 0,
+      "approvals": [
+        {
+          "role": "source",
+          "rows": 1,
+          "decision": "start",
+          "native_http": 202,
+          "quoted_total_fixture_credits": "1 积分"
+        },
+        {
+          "role": "poster",
+          "rows": 1,
+          "decision": "cancel",
+          "native_http": 202,
+          "quoted_total_fixture_credits": "1 积分"
+        }
+      ],
+      "intake": {
+        "native_http": 202,
+        "question_count": 3,
+        "initial_selection_counts": [
+          0,
+          0,
+          0
+        ],
+        "editable_fields": 3,
+        "answers": {
+          "layout": {
+            "selected": [
+              "A"
+            ],
+            "other_text": ""
+          },
+          "abstraction": {
+            "selected": [],
+            "other_text": "纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款"
+          },
+          "source": {
+            "selected": [
+              "B"
+            ],
+            "other_text": ""
+          }
+        }
+      },
+      "source_price_probes": [
+        {
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "ratio": "9:16",
+          "resolution": "2k",
+          "refs": 0
+        }
+      ],
+      "source_before_poster_approval": {
+        "role": "source",
+        "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+        "pixels": [
+          1152,
+          2048
+        ],
+        "bytes": 3137923
+      },
+      "poster_quote_uses_placed_source": true,
+      "poster_price_probes_before_approval": [
+        {
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "ratio": "3:4",
+          "resolution": "2k",
+          "refs": 1
+        }
+      ],
+      "canvas": [
+        {
+          "role": "source",
+          "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+          "pixels": [
+            1152,
+            2048
+          ],
+          "bytes": 3137923
+        }
+      ],
+      "rendered_canvas": {
+        "startup_mask_detached": true,
+        "decoded_canvas_assets": [
+          {
+            "decoded": [
+              1152,
+              2048
+            ],
+            "bounds": [
+              719.4843139648438,
+              113.21150207519531,
+              401.81768798828125,
+              714.3424682617188
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "external_provider_requests": 0,
+      "native_http": [
+        [
+          "send",
+          200
+        ],
+        [
+          "answer",
+          202
+        ],
+        [
+          "answer",
+          202
+        ],
+        [
+          "run",
+          200
+        ],
+        [
+          "answer",
+          202
+        ]
+      ],
+      "loopback_generation_posts": 1,
+      "loopback_uploads": 0,
+      "supplier_events": [
+        "quote",
+        "submit",
+        "result",
+        "quote"
+      ],
+      "loopback_supplier_outputs": {
+        "task1": {
+          "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+          "role": "source",
+          "pixels": [
+            1152,
+            2048
+          ]
+        }
+      },
+      "canvas_delivery_errors": {},
+      "poster_history_http": [],
+      "tool_sequence": [
+        "skill",
+        "ask_user",
+        "update_plan",
+        "quote_plan",
+        "generate_image",
+        "wait_generation",
+        "update_plan",
+        "quote_plan"
+      ]
+    },
+    {
+      "pin": {
+        "head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
+        "tree": "71424060e32c01eff344491845cbe4b1cc7bebf2",
+        "dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178"
+      },
+      "case": "recover",
+      "fixture_source": "Lovart #46 已付费存档图；两图是本地供应商固定响应，用于回放流程和画布字节。",
+      "brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
+      "external_charges_usd": 0,
+      "approvals": [
+        {
+          "role": "source",
+          "rows": 1,
+          "decision": "start",
+          "native_http": 202,
+          "quoted_total_fixture_credits": "1 积分"
+        },
+        {
+          "role": "poster",
+          "rows": 1,
+          "decision": "start",
+          "native_http": 202,
+          "quoted_total_fixture_credits": "1 积分"
+        }
+      ],
+      "intake": {
+        "native_http": 202,
+        "question_count": 3,
+        "initial_selection_counts": [
+          0,
+          0,
+          0
+        ],
+        "editable_fields": 3,
+        "answers": {
+          "layout": {
+            "selected": [
+              "A"
+            ],
+            "other_text": ""
+          },
+          "abstraction": {
+            "selected": [],
+            "other_text": "纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款"
+          },
+          "source": {
+            "selected": [
+              "B"
+            ],
+            "other_text": ""
+          }
+        }
+      },
+      "source_price_probes": [
+        {
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "ratio": "9:16",
+          "resolution": "2k",
+          "refs": 0
+        }
+      ],
+      "source_before_poster_approval": {
+        "role": "source",
+        "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+        "pixels": [
+          1152,
+          2048
+        ],
+        "bytes": 3137923
+      },
+      "poster_quote_uses_placed_source": true,
+      "poster_price_probes_before_approval": [
+        {
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "ratio": "3:4",
+          "resolution": "2k",
+          "refs": 1
+        }
+      ],
+      "recovery": {
+        "holder_persisted_pending": true,
+        "json_phase_omitted": true,
+        "same_task_recovered": true,
+        "chat_after_canvas_recovery": {
+          "opened_from_history": true,
+          "assistant_messages": 1,
+          "stored_assistant_status": "done",
+          "prior_pending_copy_visible": true
+        }
+      },
+      "canvas": [
+        {
+          "role": "source",
+          "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+          "pixels": [
+            1152,
+            2048
+          ],
+          "bytes": 3137923
+        },
+        {
+          "role": "poster",
+          "sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0",
+          "pixels": [
+            1200,
+            1600
+          ],
+          "bytes": 3107952
+        }
+      ],
+      "poster_source_upload": {
+        "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+        "bytes": 3137923
+      },
+      "submitted_models": [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        "openai/gpt-image-2.6-flare/edit"
+      ],
+      "rendered_canvas": {
+        "startup_mask_detached": true,
+        "decoded_canvas_assets": [
+          {
+            "decoded": [
+              576,
+              1024
+            ],
+            "bounds": [
+              472.78179931640625,
+              132.36749267578125,
+              380.27520751953125,
+              676.0447998046875
+            ]
+          },
+          {
+            "decoded": [
+              768,
+              1024
+            ],
+            "bounds": [
+              860.9793701171875,
+              132.36749267578125,
+              507.03369140625,
+              676.0447998046875
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "external_provider_requests": 0,
+      "native_http": [
+        [
+          "send",
+          200
+        ],
+        [
+          "answer",
+          202
+        ],
+        [
+          "answer",
+          202
+        ],
+        [
+          "run",
+          200
+        ],
+        [
+          "answer",
+          202
+        ],
+        [
+          "run",
+          200
+        ]
+      ],
+      "loopback_generation_posts": 2,
+      "loopback_uploads": 1,
+      "supplier_events": [
+        "quote",
+        "submit",
+        "result",
+        "quote",
+        "upload",
+        "submit",
+        "result"
+      ],
+      "loopback_supplier_outputs": {
+        "task1": {
+          "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+          "role": "source",
+          "pixels": [
+            1152,
+            2048
+          ]
+        },
+        "task2": {
+          "sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0",
+          "role": "poster",
+          "pixels": [
+            1200,
+            1600
+          ]
+        }
+      },
+      "canvas_delivery_errors": {
+        "poster": {
+          "status": "error",
+          "error": "结果待确认\n暂时无法确认处理结果，请勿重复提交",
+          "charged": false,
+          "refunded": false
+        }
+      },
+      "poster_history_http": [
+        400,
+        200
+      ],
+      "tool_sequence": [
+        "skill",
+        "ask_user",
+        "update_plan",
+        "quote_plan",
+        "generate_image",
+        "wait_generation",
+        "update_plan",
+        "quote_plan",
+        "generate_image",
+        "wait_generation"
+      ]
+    },
+    {
+      "pin": {
+        "head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
+        "tree": "71424060e32c01eff344491845cbe4b1cc7bebf2",
+        "dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178"
+      },
+      "case": "ratios",
+      "fixture_source": "Lovart #46 已付费存档图；两图是本地供应商固定响应，用于回放流程和画布字节。",
+      "brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。\n明确分割时可采用 7:5，但是这次选左右对半；海报用 3:4，先生成 9:16 的江岸源图",
+      "external_charges_usd": 0,
+      "approvals": [
+        {
+          "role": "source",
+          "rows": 1,
+          "decision": "start",
+          "native_http": 202,
+          "quoted_total_fixture_credits": "1 积分"
+        },
+        {
+          "role": "poster",
+          "rows": 1,
+          "decision": "start",
+          "native_http": 202,
+          "quoted_total_fixture_credits": "1 积分"
+        }
+      ],
+      "intake": {
+        "native_http": 202,
+        "question_count": 3,
+        "initial_selection_counts": [
+          0,
+          0,
+          0
+        ],
+        "editable_fields": 3,
+        "answers": {
+          "layout": {
+            "selected": [
+              "A"
+            ],
+            "other_text": ""
+          },
+          "abstraction": {
+            "selected": [],
+            "other_text": "纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款"
+          },
+          "source": {
+            "selected": [
+              "B"
+            ],
+            "other_text": ""
+          }
+        }
+      },
+      "source_price_probes": [
+        {
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "ratio": "9:16",
+          "resolution": "2k",
+          "refs": 0
+        }
+      ],
+      "source_before_poster_approval": {
+        "role": "source",
+        "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+        "pixels": [
+          1152,
+          2048
+        ],
+        "bytes": 3137923
+      },
+      "poster_quote_uses_placed_source": true,
+      "poster_price_probes_before_approval": [
+        {
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "ratio": "3:4",
+          "resolution": "2k",
+          "refs": 1
+        }
+      ],
+      "canvas": [
+        {
+          "role": "source",
+          "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+          "pixels": [
+            1152,
+            2048
+          ],
+          "bytes": 3137923
+        },
+        {
+          "role": "poster",
+          "sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0",
+          "pixels": [
+            1200,
+            1600
+          ],
+          "bytes": 3107952
+        }
+      ],
+      "poster_source_upload": {
+        "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+        "bytes": 3137923
+      },
+      "submitted_models": [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        "openai/gpt-image-2.6-flare/edit"
+      ],
+      "rendered_canvas": {
+        "startup_mask_detached": true,
+        "decoded_canvas_assets": [
+          {
+            "decoded": [
+              1152,
+              2048
+            ],
+            "bounds": [
+              472.78179931640625,
+              132.36749267578125,
+              380.27520751953125,
+              676.0447998046875
+            ]
+          },
+          {
+            "decoded": [
+              768,
+              1024
+            ],
+            "bounds": [
+              860.9793701171875,
+              132.36749267578125,
+              507.03369140625,
+              676.0447998046875
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "external_provider_requests": 0,
+      "native_http": [
+        [
+          "send",
+          200
+        ],
+        [
+          "answer",
+          202
+        ],
+        [
+          "answer",
+          202
+        ],
+        [
+          "run",
+          200
+        ],
+        [
+          "answer",
+          202
+        ],
+        [
+          "run",
+          200
+        ]
+      ],
+      "loopback_generation_posts": 2,
+      "loopback_uploads": 1,
+      "supplier_events": [
+        "quote",
+        "submit",
+        "result",
+        "quote",
+        "upload",
+        "submit",
+        "result"
+      ],
+      "loopback_supplier_outputs": {
+        "task1": {
+          "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+          "role": "source",
+          "pixels": [
+            1152,
+            2048
+          ]
+        },
+        "task2": {
+          "sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0",
+          "role": "poster",
+          "pixels": [
+            1200,
+            1600
+          ]
+        }
+      },
+      "canvas_delivery_errors": {},
+      "poster_history_http": [],
+      "tool_sequence": [
+        "skill",
+        "ask_user",
+        "update_plan",
+        "quote_plan",
+        "generate_image",
+        "wait_generation",
+        "update_plan",
+        "quote_plan",
+        "generate_image",
+        "wait_generation",
+        "update_plan"
+      ]
+    }
+  ],
+  "independent_ratios_baseline": {
+    "pin": {
+      "head": "794b7ec49710ddae1a7da047e3706583308a2342",
+      "tree": "cf8c408c10fecb6deb8b334b4670ea0982d0c276",
+      "dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178"
+    },
+    "same_brief_as_passing_ratio_variant": true,
+    "loopback_generation_posts": 1,
+    "poster_quote_seen": false,
+    "reference_uploads": 0,
+    "visible_refusal": "不支持你指定的比例 7:5，未提交",
+    "fixture_limitation": "The earlier mock planner reused an ID from the source when interpreting a failed poster tool response. Only the quote, provider POST and canvas checks substantiate the earlier result."
+  },
+  "original_byte_baseline": {
+    "pin": {
+      "head": "d826c1240465b7da66717c3b9a5267685c69c7d5",
+      "tree": "c112eaeb2db3091aa532d19148ec7d37421d3d01",
+      "dist": "f48d268b757749e4b0d29d89acc2a8c8be80f04d"
+    },
+    "poster_sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0",
+    "poster_dimensions": [
+      1200,
+      1600
+    ],
+    "approved_starts": [
+      {
+        "role": "source",
+        "rows": 1,
+        "decision": "start",
+        "native_http": 202,
+        "quoted_total_fixture_credits": "1 积分"
+      },
+      {
+        "role": "poster",
+        "rows": 1,
+        "decision": "start",
+        "native_http": 202,
+        "quoted_total_fixture_credits": "1 积分"
+      }
+    ],
+    "provider_posts": 2,
+    "poster_placed": false,
+    "wait_outcome": {
+      "status": "error",
+      "error": "这次生成没有完成，请稍后再试。",
+      "charged": false,
+      "refunded": false
+    },
+    "browser_error": "At shape(type = generator).meta: Expected json serializable value, got undefined",
+    "diagnosis": "Valid PNG raster bytes contained an SVG c2pa thumbnail in a caBX provenance chunk. Legacy SVG sniff evaluated the marker inside the binary PNG metadata. Uncertain rendering state also put an undefined field in Tldraw generator metadata."
+  }
+}

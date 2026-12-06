@@ -2018,6 +2018,177 @@
           }
         ]
       }
+    },
+    {
+      "skill": "photo-split-poster",
+      "issue": 1192,
+      "pr": 1193,
+      "head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
+      "dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178",
+      "brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
+      "left": "898ed4556a8e42519add0bbcc9f147b41de8dcb4/911/lovart-ai/photo-split-poster",
+      "leftScope": "One 9:16 generated riverside photograph and one 3:4 split poster, historically paid.",
+      "frozenAnswers": {
+        "layout": {
+          "selected": [
+            "A"
+          ],
+          "other_text": ""
+        },
+        "abstraction": {
+          "selected": [],
+          "other_text": "纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款"
+        },
+        "source": {
+          "selected": [
+            "B"
+          ],
+          "other_text": ""
+        }
+      },
+      "expected": {
+        "sourceAspect": "9:16",
+        "posterAspect": "3:4",
+        "layout": "Equal split with riverside dusk photography on the left and geometric collage on the right.",
+        "title": "北岸一号",
+        "confirmedQuoteCount": 2,
+        "posterReference": "The single chosen, placed photo used as a content reference."
+      },
+      "observed": "The left artwork has a clear split, warm off-white and terracotta color blocks, a legible title and additional unapproved copy. The right workflow replay uses the same two paid Lovart bytes as local responses, with zero external requests.",
+      "acceptance": [
+        "Compare the photographic dusk texture, division, composition hierarchy, color palette and typography. Use only the confirmed title.",
+        "Read the image aspect separately from the proportions of its internal division. Keep separate aspects for the source and deliverable.",
+        "Record the two original hashes, one task per approval, the exact source upload, and task-specific charges. Cancel the second quote without submitting its job.",
+        "Require current ComfyArt paid artwork, matching scope, design review and release approval for visual parity."
+      ],
+      "proof": "../1192-photo-split-native-66b4b414/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1192-photo-split-native-66b4b414/receipt.json",
+            "checks": {
+              "frozen_case.brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
+              "frozen_case.custom": "纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款",
+              "frozen_case.historical_spend_credits": {
+                "source": 15,
+                "poster": 17,
+                "total": 32
+              },
+              "original_byte_baseline.poster_placed": false,
+              "original_byte_baseline.poster_sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0",
+              "native_branches.0.poster_quote_uses_placed_source": true,
+              "native_branches.0.poster_source_upload.sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+              "native_branches.0.intake.initial_selection_counts": [
+                0,
+                0,
+                0
+              ],
+              "native_branches.0.intake.answers.abstraction.other_text": "纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款",
+              "native_branches.1.approvals.1.decision": "cancel",
+              "native_branches.2.poster_history_http": [
+                400,
+                200
+              ],
+              "native_branches.2.recovery.same_task_recovered": true,
+              "native_branches.2.recovery.json_phase_omitted": true,
+              "native_branches.2.recovery.chat_after_canvas_recovery.prior_pending_copy_visible": true,
+              "independent_ratios_baseline.poster_quote_seen": false,
+              "independent_ratios_baseline.loopback_generation_posts": 1,
+              "native_branches.3.source_price_probes.0.ratio": "9:16",
+              "native_branches.3.poster_price_probes_before_approval.0.ratio": "3:4",
+              "native_branches.0.pin.head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
+              "native_branches.0.pin.dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178",
+              "native_branches.0.passed": true,
+              "native_branches.0.loopback_generation_posts": 2,
+              "native_branches.0.loopback_uploads": 1,
+              "native_branches.0.external_provider_requests": 0,
+              "native_branches.0.external_charges_usd": 0,
+              "native_branches.0.approvals.0.native_http": 202,
+              "native_branches.0.approvals.1.native_http": 202,
+              "native_branches.0.canvas.0.sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+              "native_branches.0.canvas.0.pixels": [
+                1152,
+                2048
+              ],
+              "native_branches.0.canvas.1.sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0",
+              "native_branches.0.canvas.1.pixels": [
+                1200,
+                1600
+              ],
+              "native_branches.1.pin.head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
+              "native_branches.1.pin.dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178",
+              "native_branches.1.passed": true,
+              "native_branches.1.loopback_generation_posts": 1,
+              "native_branches.1.loopback_uploads": 0,
+              "native_branches.1.external_provider_requests": 0,
+              "native_branches.1.external_charges_usd": 0,
+              "native_branches.1.approvals.0.native_http": 202,
+              "native_branches.1.approvals.1.native_http": 202,
+              "native_branches.1.canvas.0.sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+              "native_branches.1.canvas.0.pixels": [
+                1152,
+                2048
+              ],
+              "native_branches.2.pin.head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
+              "native_branches.2.pin.dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178",
+              "native_branches.2.passed": true,
+              "native_branches.2.loopback_generation_posts": 2,
+              "native_branches.2.loopback_uploads": 1,
+              "native_branches.2.external_provider_requests": 0,
+              "native_branches.2.external_charges_usd": 0,
+              "native_branches.2.approvals.0.native_http": 202,
+              "native_branches.2.approvals.1.native_http": 202,
+              "native_branches.2.canvas.0.sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+              "native_branches.2.canvas.0.pixels": [
+                1152,
+                2048
+              ],
+              "native_branches.2.canvas.1.sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0",
+              "native_branches.2.canvas.1.pixels": [
+                1200,
+                1600
+              ],
+              "native_branches.3.pin.head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
+              "native_branches.3.pin.dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178",
+              "native_branches.3.passed": true,
+              "native_branches.3.loopback_generation_posts": 2,
+              "native_branches.3.loopback_uploads": 1,
+              "native_branches.3.external_provider_requests": 0,
+              "native_branches.3.external_charges_usd": 0,
+              "native_branches.3.approvals.0.native_http": 202,
+              "native_branches.3.approvals.1.native_http": 202,
+              "native_branches.3.canvas.0.sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+              "native_branches.3.canvas.0.pixels": [
+                1152,
+                2048
+              ],
+              "native_branches.3.canvas.1.sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0",
+              "native_branches.3.canvas.1.pixels": [
+                1200,
+                1600
+              ]
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/photo-split-poster/originals/mEIVzUYDWb9mNgem.png",
+            "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+            "pngPixels": [
+              1152,
+              2048
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/photo-split-poster/originals/sDDpwye1JL3xmY8C.png",
+            "sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0",
+            "pngPixels": [
+              1200,
+              1600
+            ]
+          }
+        ]
+      }
     }
   ]
 }
