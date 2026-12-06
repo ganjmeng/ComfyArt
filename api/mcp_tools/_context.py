@@ -11,3 +11,5 @@ APPROVED_IMAGE_MAX_USD: contextvars.ContextVar[float | None] = contextvars.Conte
     "comfyart_approved_image_max_usd", default=None)
 APPROVED_IMAGE_STOPPED: contextvars.ContextVar[Callable[[], bool] | None] = contextvars.ContextVar(
     "comfyart_approved_image_stopped", default=None)
+APPROVED_IMAGE_USAGE: contextvars.ContextVar[tuple[str, int] | None] = contextvars.ContextVar(
+    "comfyart_approved_image_usage", default=None)

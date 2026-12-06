@@ -27,6 +27,7 @@ class ImageSubmission:
     refusal: str = ""
     holder: str = ""
     task_id: str = ""
+    usage_admission: tuple[str, int] | None = None
 
     def active(self) -> bool:
         return (not self.future.done() and _open_pages().get(self.client) == self.project
@@ -140,7 +141,9 @@ def mandatory_browser_stop(text: str) -> str:
 
 async def submit_command(action: str, payload: dict, project: str,
                          timeout: float = DEFAULT_TIMEOUT_S, chat: str = "") -> dict:
-    from .mcp_tools._context import APPROVED_IMAGE_MAX_USD, APPROVED_IMAGE_MODEL, APPROVED_IMAGE_STOPPED
+    from .mcp_tools._context import (
+        APPROVED_IMAGE_MAX_USD, APPROVED_IMAGE_MODEL, APPROVED_IMAGE_STOPPED, APPROVED_IMAGE_USAGE,
+    )
 
     client, project = _target(project)
     command_id = uuid.uuid4().hex
@@ -149,7 +152,7 @@ async def submit_command(action: str, payload: dict, project: str,
     approval = None
     if action == "generate_image" and max_usd is not None:
         approval = ImageSubmission(client, project, APPROVED_IMAGE_MODEL.get(), max_usd, future,
-                                   APPROVED_IMAGE_STOPPED.get())
+                                   APPROVED_IMAGE_STOPPED.get(), usage_admission=APPROVED_IMAGE_USAGE.get())
         _image_submissions[command_id] = approval
     _pending[command_id] = future
     try:
