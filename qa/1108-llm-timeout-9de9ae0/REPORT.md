@@ -20,4 +20,4 @@ env -i PATH="$PATH" HOME="$test_state/home" TMPDIR="$test_state/tmp" \
   tests/agent_regression/test_agent_regression.py -k '15-timeout-retry'
 ```
 
-全量原版复跑绑定修复后源码及同一前端树。 [复跑](https://github.com/ganjmeng/ComfyArt/actions/runs/47702201240)
+修复后全量原版门禁退出 0。源码树 `5a8707b0e106c4297e6fa0ade7584202ca45d4c4`，前端树与 #1188 一致。UNIT 主组及浏览器组 6,857 通过、26 跳过，串行补项 44 通过，E2E 268/268，Node 462，类型检查和生产构建通过。 [复跑](https://github.com/ganjmeng/ComfyArt/actions/runs/47702201240) · [日志归档](https://github.com/ganjmeng/ComfyArt/actions/runs/47702201240/artifacts/16010407207)

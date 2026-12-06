@@ -15,3 +15,5 @@
 剩余失败为 `tests/agent_regression/test_agent_regression.py::test_agent_regression[15-timeout-retry-en]`。英文超时重试场景最终回复为空，失败发生在回复语言断言。产品真图仍待复核七分身裁切与配饰。 [工作流](https://github.com/ganjmeng/ComfyArt/actions/runs/47699709779) · [日志归档](https://github.com/ganjmeng/ComfyArt/actions/runs/47699709779/artifacts/16009132643)
 
 已用 450 毫秒慢回复探针在中英文复现同一空回复。测试夹具将短期限限定到故障请求后，探针中英 2/2、Agent 并行回归 57/57。 [复现与修复](../1108-llm-timeout-9de9ae0/REPORT.md) · [同产物原版复跑](https://github.com/ganjmeng/ComfyArt/actions/runs/47702201240)
+
+修复后同产物全量验证 `9de9ae0` 退出 0，UNIT 6,857/26 跳过、串行补项 44、E2E 268/268、Node 462。门禁绑定集成源码。正式 #1188 的实图和三签仍待确认。 [全量通过](https://github.com/ganjmeng/ComfyArt/actions/runs/47702201240)
