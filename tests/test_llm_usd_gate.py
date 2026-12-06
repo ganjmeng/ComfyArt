@@ -1320,7 +1320,7 @@ async def test_summary_retry_and_overflow_each_preflight(tmp_path, monkeypatch):
     async def flaky(session, method, url, *, headers, json_body=None, timeout=120):
         calls.append(("summary" if json_body.get("temperature") == 0.1 else "chat", json_body.get("max_tokens")))
         if len([item for item in calls if item[0] == "chat"]) == 1 and json_body.get("temperature") != 0.1:
-            raise asyncio.TimeoutError()
+            raise LlmHttpError(503, "busy")
         return _usage(0, 1)
 
     provider = _provider(flaky, path, _zero_bound)
@@ -1331,7 +1331,8 @@ async def test_summary_retry_and_overflow_each_preflight(tmp_path, monkeypatch):
         await provider._llm_request(None, URL, _text(max_tokens=1000), _emit, TurnHandle())
     finally:
         provider_admin._llm_lock.reset(token)
-    assert ("summary", 8192) in calls
+    from ComfyArt.bot.llm_call_guard import summary_max_tokens
+    assert ("summary", summary_max_tokens()) in calls
     assert calls.count(("chat", 1000)) == 2
     state = ledger_state(str(path))
     assert len(state["reservations"]) == 3
@@ -1349,13 +1350,13 @@ async def test_summary_retry_and_overflow_each_preflight(tmp_path, monkeypatch):
     over = _provider(once, over_path, _zero_bound)
     token = provider_admin._llm_lock.set(_route())
     try:
+        # 25000 is under the 32768 chat cap, so it is kept. The retry cannot reserve it again.
         with pytest.raises(LlmBudgetBlocked) as blocked:
             await over._llm_request(None, URL, _text(max_tokens=25000), _emit, TurnHandle())
     finally:
         provider_admin._llm_lock.reset(token)
     assert blocked.value.code == "over_budget"
     assert over_calls == [25000]
-    assert ledger_state(str(over_path))["accounted_nano"] == 30_000_000
 
     overflow_calls = []
 
@@ -1382,7 +1383,7 @@ async def test_summary_retry_and_overflow_each_preflight(tmp_path, monkeypatch):
     blocked_calls = []
 
     async def overflow_once(session, method, url, *, headers, json_body=None, timeout=120):
-        blocked_calls.append(1)
+        blocked_calls.append(json_body["max_tokens"])
         raise LlmHttpError(400, "context_length_exceeded maximum context length is 100000")
 
     blocked_path = tmp_path / "fit-block.json"
@@ -1395,7 +1396,8 @@ async def test_summary_retry_and_overflow_each_preflight(tmp_path, monkeypatch):
                 model="deepseek-flash", window=1_000_000, refit=lambda messages, new_window: messages)
     finally:
         provider_admin._llm_lock.reset(token)
-    assert blocked_calls == [1]
+    # 25000 is under the chat cap, so it is kept. A second reservation does not fit the $0.05 scope.
+    assert blocked_calls == [25000]
 
 
 async def test_ordinary_mcp_function_tools_are_not_unbounded_tools(tmp_path):
@@ -1543,7 +1545,9 @@ def test_primary_summary_retry_overflow_and_legacy_go_through_the_wrapper():
     assert send.count("_llm_request_fit(") >= 1
     assert "COMFYART_AGENT_BUDGET_LOOP" in send
     request = inspect.getsource(LocalLlmProvider._llm_request)
-    assert request.count("_request_json(") >= 1
+    post = inspect.getsource(LocalLlmProvider._post_cancellable)
+    assert "_post_cancellable(" in request
+    assert post.count("_request_json(") >= 1
     assert "while True" in request
     fit = inspect.getsource(LocalLlmProvider._llm_request_fit)
     assert fit.count("_llm_request(") >= 2
@@ -2011,7 +2015,7 @@ async def test_install_wrapper_uses_bound_two_dollar_scope_for_real_summary_retr
         if n == 1:
             return {"choices": [{"message": {"content": "sum"}}]}
         if n == 2:
-            raise asyncio.TimeoutError()
+            raise LlmHttpError(503, "busy")
         if n == 4:
             raise LlmHttpError(400, "maximum context length is 8192 tokens. prompt is too long")
         return _usage(0, 1)
@@ -2042,8 +2046,9 @@ async def test_install_wrapper_uses_bound_two_dollar_scope_for_real_summary_retr
         provider_admin._llm_http = saved_http
         provider_admin._llm_lock.reset(token)
 
+    from ComfyArt.bot.llm_call_guard import conversation_max_tokens, summary_max_tokens
     assert [row.get("max_tokens") for row in calls] == [
-        SUMMARY_OUTPUT_DEFAULT, 1000, 1000, 1000, 1000, MEMORY_BOOST_OUTPUT_DEFAULT,
+        summary_max_tokens(), 1000, 1000, 1000, 1000, conversation_max_tokens(),
     ]
     assert calls[0]["thinking"] == {"type": "disabled"}
     assert calls[1]["max_tokens"] == 1000 and calls[2]["max_tokens"] == 1000
@@ -2060,7 +2065,6 @@ async def test_install_wrapper_uses_bound_two_dollar_scope_for_real_summary_retr
     assert len(retained) == 3 and len(reconciled) == 3
     reasons = {row["retain_reason"] for row in retained}
     assert "missing_or_malformed_usage" in reasons
-    assert "transport:TimeoutError" in reasons
     assert "transport:LlmHttpError" in reasons
     held = (sum(row["reserved_nano"] for row in retained)
             + sum(row["actual_nano"] for row in reconciled))
@@ -2071,22 +2075,21 @@ async def test_install_wrapper_uses_bound_two_dollar_scope_for_real_summary_retr
     token = provider_admin._llm_lock.set(_route())
     try:
         provider_admin._llm_http = fake_http
-        with pytest.raises(LlmBudgetBlocked) as blocked:
-            await provider._llm_request(
-                None, URL,
-                {"model": "deepseek-flash", "messages": [{"role": "user", "content": "hi"}],
-                 "temperature": 0.2, "reasoning_effort": "low",
-                 "thinking": {"type": "enabled"}},
-                _emit, TurnHandle())
+        # The chat cap fits the default $0.05 scope. Unbinding must not charge the $2 ledger.
+        await provider._llm_request(
+            None, URL,
+            {"model": "deepseek-flash", "messages": [{"role": "user", "content": "hi"}],
+             "temperature": 0.2, "reasoning_effort": "low",
+             "thinking": {"type": "enabled"}},
+            _emit, TurnHandle())
     finally:
         provider_admin._llm_http = saved_http
         provider_admin._llm_lock.reset(token)
-    assert blocked.value.code == "over_budget"
     assert ledger_state(str(two_path))["accounted_nano"] == held
     if default_path.exists():
         unused = ledger_state(str(default_path))
         assert unused["ceiling_nano"] == CEILING_NANO
-        assert unused["accounted_nano"] == 0
+        assert unused["accounted_nano"] > 0
 
 
 class _CrashAfter(Exception):

@@ -4,7 +4,7 @@ from ..auto_models import UnregisteredModel, choose, dense_typography_choice, lo
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
-from ..mcp_commands import submit_command
+from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
 from ._context import BOT_CHAT_ID, PROJECT
 from .bot_tools import maybe_ask_run_approval
@@ -12,6 +12,8 @@ from .bot_tools import maybe_ask_run_approval
 log = logging.getLogger("comfyart")
 WAIT_MAX_S = 170
 SLOW_S = 90.0
+# #1148: a size lock cannot check ±1% when the catalog did not load. Keep the unlocked pick.
+_RATIO_UNVERIFIED_EN = "catalog unavailable, ratio not verified"
 
 _ID = {"type": "string", "description": "shape id exactly as get_canvas returns it, e.g. shape:abc"}
 _IDS = {"type": "array", "items": {"type": "string"}}
@@ -102,6 +104,19 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     return handler
 
 
+def _ratio_unverified(choice: dict) -> dict:
+    """Catalog load failed on a size-locked call. Keep the pick; say the ratio was not checked."""
+    reason = choice.get("reason") if isinstance(choice.get("reason"), dict) else {}
+    en = str(reason.get("en") or "")
+    zh = str(reason.get("zh") or "")
+    if _RATIO_UNVERIFIED_EN not in en:
+        en = f"{en} ({_RATIO_UNVERIFIED_EN})" if en else _RATIO_UNVERIFIED_EN
+    note_zh = "目录不可用，比例未核对"
+    if note_zh not in zh:
+        zh = f"{zh}（{note_zh}）" if zh else note_zh
+    return {**choice, "reason": {**reason, "zh": zh, "en": en}}
+
+
 def _unregistered_copy() -> str:
     """#712: the same zh/en copy as src/locales wsErr.unregisteredModel (the UI shows it for kind=unregisteredModel)."""
     import json as _json
@@ -177,6 +192,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         # unmocked. A failed or missing catalog is passed as None: select_model then
         # skips linkedin_decision instead of treating the catalog as {}.
         catalog = None
+        ratio_unverified = False
         if action == "generate_image" and args.get("skill") in EXACT_SKILLS:
             from .. import wavespeed
             try:
@@ -184,7 +200,21 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             except Exception as e:  # catalog down must not block Auto / pin
                 log.warning("WaveSpeed catalog unavailable; skipping exact-size routing: %s", e)
                 catalog = None
+                if args.get("size_lock"):
+                    ratio_unverified = True
+        elif action == "generate_image" and args.get("size_lock"):
+            # #1148: same load as the exact-size branch, so a cold cache is warmed
+            # before choose() and before resolve_model_choice reads cached_models().
+            from .. import wavespeed
+            try:
+                catalog = await wavespeed.catalog()
+            except Exception as e:  # catalog down must not block Auto / pin
+                log.warning("WaveSpeed catalog unavailable; skipping exact-size routing: %s", e)
+                catalog = None
+                ratio_unverified = True
         choice = select_model(action, args, catalog=catalog, cfg=load_config())
+        if ratio_unverified and isinstance(choice, dict) and not choice.get("block") and not choice.get("svg_error"):
+            choice = _ratio_unverified(choice)
         if choice and choice.get("block"):
             return choice["block"]
         if choice and choice.get("_exact_args") is not None:
@@ -267,6 +297,16 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             return replay
     try:
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
+    except BrowserReplyUncertain as exc:
+        if action != "generate_image":
+            raise
+        unresolved = {
+            "status": "unknown", "generation_succeeded": None, "kind": "timeout",
+            "possibly_billed": True, "fallback_blocked": True, "error": str(exc),
+        }
+        if multi_meta is not None:
+            return {**multi_angle.mark_unknown(multi_meta, type(exc).__name__), **unresolved}
+        return unresolved
     except Exception as exc:
         import asyncio
         import aiohttp
@@ -688,7 +728,7 @@ def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dic
         choice = dict(decision["choice"])
         choice["_exact_args"] = decision["args"]
         return relabel_agent_filled_choice(choice, args, text)
-    return relabel_agent_filled_choice(_auto_table_choice(action, args, cfg), args, text)
+    return relabel_agent_filled_choice(_auto_table_choice(action, args, cfg, schemas=catalog), args, text)
 
 
 def _auto_choice(action: str, args: dict, catalog: dict | None = None, cfg: dict | None = None) -> dict | None:
@@ -799,7 +839,7 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     return model, inputs
 
 
-def _auto_table_choice(action: str, args: dict, cfg: dict | None = None) -> dict | None:
+def _auto_table_choice(action: str, args: dict, cfg: dict | None = None, schemas=None) -> dict | None:
     """#133 Auto table only. Not a public entry — select_model runs pin and exact-size first."""
     feature = tool_feature(action)
     if not feature:
@@ -832,7 +872,10 @@ def _auto_table_choice(action: str, args: dict, cfg: dict | None = None) -> dict
             out["edit_model"] = default
         return out
     masked = action in (load_table()[feature].get("masked") or {}).get("tools", [])
-    return choose(feature, str(args.get("prompt") or ""), named, cfg, masked=masked)
+    # #1148: Output lock (size_lock + exact width/height, or a ratio) is part of the Auto pick.
+    return choose(feature, str(args.get("prompt") or ""), named, cfg, masked=masked,
+                  size_lock=bool(args.get("size_lock")), width=args.get("width"),
+                  height=args.get("height"), ratio=args.get("ratio"), schemas=schemas)
 
 
 def _tool(description: str, properties: dict, required: list[str] = (), **relay) -> dict:
