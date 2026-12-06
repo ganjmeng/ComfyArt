@@ -21,5 +21,13 @@
   ],
   "issue": 1099,
   "pull_request": 1100,
-  "real_provider_calls": 0
+  "real_provider_calls": 0,
+  "gate_report": "../../hosted1100-04ce5e3/REPORT.md",
+  "gate_comparator_source": "7ea74191c83c95d2d6fd4f2ff69687434d7d3ed8",
+  "gate_inherited_failures": 17,
+  "gate_new_failures": 0,
+  "isolated_next_stage": [
+    "../../selection-prereq-48cb924/REPORT.md",
+    "../../selection-prereq-91b230a/REPORT.md"
+  ]
 }
