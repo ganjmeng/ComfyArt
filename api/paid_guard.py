@@ -515,10 +515,11 @@ def after_call(chat_id: str, name: str, args: dict, payload: Any,
     guard = TURNS.get(chat_id)
     if guard is None:
         return
-    if ok:
-        guard.done.append(_step_label(name, args, guard.lang))
     if not ok:
         return
+    not_submitted = isinstance(payload, dict) and payload.get("submitted") is False
+    if not (name in PAID_TOOLS and not_submitted):
+        guard.done.append(_step_label(name, args, guard.lang))
     if name == "update_plan":
         item = active_plan_item(args)
         if item is not None:

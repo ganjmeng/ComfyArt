@@ -1568,14 +1568,14 @@ async def quote(model: str, inputs: dict) -> tuple[float | None, str]:
     return price, source
 
 
-async def quote_detail(model: str, inputs: dict) -> tuple[float | None, str, str]:
+async def quote_detail(model: str, inputs: dict, *, fresh: bool = False) -> tuple[float | None, str, str]:
     """#968: (amount, source, reason); `quote` returns the same contract without the reason.
 
     `reason` says why a price is not exact so the card can label it, e.g. `list_price` when the fallback
     used WaveSpeed's **undiscounted** published table (an upper bound, never the discount price) and
     `duration_fallback` when a per-second job was priced at the 60 s stand-in.
     """
-    answer = await _quote(model, inputs)
+    answer = await _quote(model, inputs, fresh=True) if fresh else await _quote(model, inputs)
     price, source = answer[0], answer[1]
     reason = str(getattr(answer, "reason", "") or "")
     if source == "quote" and duration_estimated(model, inputs):
@@ -1611,7 +1611,7 @@ def _official_price_amount(payload: object) -> float | None:
     return amount
 
 
-async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
+async def _quote(model: str, inputs: dict, *, fresh: bool = False) -> tuple[float | None, str]:
     """Price of one run via WaveSpeed's free POST /api/v3/model/price, cached 5 minutes, for the tier that will be
     submitted. #159: when the price API fails the catalog base_price is returned as source 'estimate' only if the
     submitted tier is the schema's default tier (the tier base_price is for), labelled 「估算价」/'Estimated'; otherwise
@@ -1644,7 +1644,7 @@ async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
             return _Quoted(float(stub), "estimate", "list_price")
         return _Quoted(None, "unpriced")
     hit = _quotes.get(ck)
-    if hit and time.time() - hit[1] < QUOTE_TTL:
+    if not fresh and hit and time.time() - hit[1] < QUOTE_TTL:
         return _Quoted(hit[0], "quote", "cache")
     # #968: cold starts can take longer than the old 10 s (paid acceptance 2026-11-13 hit 10.61 s). The
     # free price call is read-only and is never the submit, so one short retry cannot double-charge a job;
@@ -2028,7 +2028,22 @@ async def _prepare(session: aiohttp.ClientSession, model: str, inputs: dict) -> 
     return inputs
 
 
-async def submit(inputs: dict) -> str:
+def _approved_image_model_error() -> WaveSpeedError:
+    return WaveSpeedError("The approved image model changed or is unavailable.", 409,
+                          kind="approved_model_changed", charged=0.0)
+
+
+def _approved_image_cancelled() -> WaveSpeedError:
+    return WaveSpeedError("This image request stopped. Nothing was submitted.", 409,
+                          kind="approved_image_cancelled", charged=0.0)
+
+
+async def submit(inputs: dict, *, image_approval=None) -> str:
+    approved = inputs.get("approved_model")
+    usage_price = None
+    if approved and (inputs.get("feature") not in ("text_to_image", "image_edit")
+                     or inputs.get("paste") is not None or isinstance(inputs.get("scenes"), list)):
+        raise _approved_image_model_error()
     if inputs.get("feature") == "move_object":
         return await _submit_move(inputs)
     if inputs.get("paste") is not None:
@@ -2044,17 +2059,48 @@ async def submit(inputs: dict) -> str:
         raise WaveSpeedError(err["message"], 400, kind=err["kind"])
     inputs = routed
     feature = feature_of(str(inputs.get("feature") or ""))
-    if inputs.get("custom"):
-        model = custom_model(inputs.get("model"), await catalog())
-        model_choice = None
-    else:
-        model, model_choice = resolve_model_choice(feature, inputs)
+    try:
+        if inputs.get("custom"):
+            model = custom_model(inputs.get("model"), await catalog())
+            model_choice = None
+        else:
+            model, model_choice = resolve_model_choice(feature, inputs)
+    except WaveSpeedError:
+        if approved:
+            raise _approved_image_model_error() from None
+        raise
+    if approved and (feature not in ("text_to_image", "image_edit") or model != approved):
+        raise _approved_image_model_error()
     _check_limits()
-    meta = (await catalog()).get(model)
-    validate_user_ratio(_schema(meta), inputs, model)
-    if meta and needs_voice_sample(model, feature, _schema(meta), inputs):
+    try:
+        meta = (await catalog()).get(model)
+    except WaveSpeedError:
+        if approved:
+            raise _approved_image_model_error() from None
+        raise
+    schema = _schema(meta)
+    if approved:
+        properties = schema.get("properties") if isinstance(schema, dict) else None
+        if not isinstance(properties, dict) or not properties:
+            raise _approved_image_model_error()
+    if image_approval is not None:
+        if not image_approval.active():
+            raise _approved_image_cancelled()
+        price, source, reason = await quote_detail(model, inputs, fresh=True)
+        if not image_approval.active():
+            raise _approved_image_cancelled()
+        # SVG uses its existing server table price, not the ordinary live pricing path.
+        bounded = source == "quote" or (reason == "svg_stub" and svg_image.requests_svg(inputs))
+        if (not bounded or price is None or not math.isfinite(price)
+                or price < 0 or price > image_approval.max_usd + 1e-9):
+            raise WaveSpeedError("The approved image price changed or is unavailable. Nothing was submitted.", 409,
+                                 kind="approved_price_changed", charged=0.0)
+        if source == "quote":
+            usage_price = price
+    validate_user_ratio(schema, inputs, model)
+    if meta and needs_voice_sample(model, feature, schema, inputs):
         raise WaveSpeedError(VOICE_SAMPLE_MISSING, 400)
-    lora_payload(_schema(meta).get("properties") or {}, inputs)  # #202: bad URL / unsupported model fails before any quote
+    lora_payload(schema.get("properties") or {}, inputs)  # #202: bad URL / unsupported model fails before any quote
     if feature == "segment" or model == SAM3_MODEL:
         inputs = await seg_prompts(inputs)
     if not inputs.get("confirmed"):
@@ -2084,7 +2130,13 @@ async def submit(inputs: dict) -> str:
         inputs["prompt"] = final
         inputs.pop("ref_hints", None)
     async with aiohttp.ClientSession(headers=_headers()) as session:
-        payload = await build_payload(session, _schema(meta), await _prepare(session, model, inputs), model)
+        payload = await build_payload(session, schema, await _prepare(session, model, inputs), model)
+        if approved and not payload:
+            raise _approved_image_model_error()
+        if image_approval is not None:
+            from .mcp_commands import handoff_image_submission
+            if not handoff_image_submission(image_approval):
+                raise _approved_image_cancelled()
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:
@@ -2127,7 +2179,8 @@ async def submit(inputs: dict) -> str:
         if inputs.get("size_lock_mode") == RATIO_MODE and (is_sunburst(model) or tier_only):
             _jobs[task]["size_mode"] = RATIO_MODE
     log.info("WaveSpeed task %s submitted (%s)", task, model)
-    await _record_submit_usage(task, model, feature, inputs)  # #498 Usage ledger (submit quote)
+    admission = image_approval.usage_admission if image_approval is not None else None
+    await _record_submit_usage(task, model, feature, inputs, linked_admission=admission, verified_price=usage_price)
     return task
 
 
@@ -3026,31 +3079,39 @@ def _respond_error(e: WaveSpeedError) -> web.Response:
 
 
 
-async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict) -> None:
+async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict, *,
+                               linked_admission: tuple[str, int] | None = None,
+                               verified_price: float | None = None) -> None:
     """#498: persist submit-quote USD into agent_usage_events for the Usage modal.
 
-    Only records an exact WaveSpeed price quote (source == "quote", amount > 0).
-    Estimates, unpriced tiers, failures, and zeros are skipped — never invented.
+    Only records an exact WaveSpeed submit quote. A known zero replaces a linked admission estimate.
     Metering must never fail the run itself.
     """
     try:
-        price, source = await quote(model, inputs)
+        if linked_admission is not None and verified_price is not None:
+            price, source = verified_price, "quote"
+        else:
+            price, source = await quote(model, inputs)
         if feature == "structure_control" and price is not None:
             extra = await _steps_price(inputs)
             if extra is None:
                 return
             price = round(float(price) + float(extra), 6)
-        if source != "quote" or price is None or float(price) <= 0:
+        if source != "quote" or price is None:
+            return
+        amount = float(price)
+        if amount < 0 or (amount == 0 and linked_admission is None):
             return
         from .providers import ensure_run_store
         ensure_run_store().add_usage_event(
             run_id=f"ws:{task}",
             kind="paid_call",
             tool=str(feature or "wavespeed_run"),
-            amount_usd=float(price),
+            amount_usd=amount,
             reason=str(model),
             status="done",
             call_id=f"ws:{task}",
+            **({"linked_admission": linked_admission} if linked_admission is not None else {}),
         )
     except Exception:  # noqa: BLE001 — ledger is best-effort
         log.exception("#498: usage log failed for task %s", task)
@@ -3058,19 +3119,48 @@ async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict
 
 @routes.post("/comfyart/wavespeed/run")
 async def wavespeed_run(request: web.Request) -> web.Response:
-    inputs = (await json_body(request)).get("inputs")
+    body = await json_body(request)
+    inputs = body.get("inputs")
     if not isinstance(inputs, dict):
         return error("inputs must be an object", 400)
     from ._common import request_user
+    from .mcp_commands import claim_image_submission
     from .provider_admin import bind_confirm_user, reset_confirm_user
     user_token = bind_confirm_user(request_user(request))
+    command_id = body.get("image_command_id")
+    approval = None
     try:
-        task = await submit(inputs)
+        approval = claim_image_submission(command_id, body.get("image_holder_id"))
+        if command_id is not None and approval is None:
+            raise WaveSpeedError("The approved image command is no longer available.", 409,
+                                 kind="approved_submission_unavailable")
+        if approval is None:
+            if inputs.get("approved_model"):
+                raise _approved_image_model_error()
+            task = await submit(inputs)
+        else:
+            if approval.refusal:
+                raise _approved_image_cancelled()
+            if inputs.get("model") != approval.model:
+                raise _approved_image_model_error()
+            inputs = {**inputs, "approved_model": approval.model, "confirmed": True}
+            task = await submit(inputs, image_approval=approval)
+            approval.task_id = f"ws:{task}"
+            approval.phase = "accepted"
     except WaveSpeedError as e:
+        if (approval is not None and approval.phase == "checking"
+                and e.kind in ("approved_price_changed", "approved_model_changed", "approved_image_cancelled")):
+            approval.phase = "refused"
+            approval.refusal = e.kind
         return _respond_error(e)
     except aiohttp.ClientError as e:
         return _respond_error(WaveSpeedError(f"could not reach WaveSpeed: {e}", kind="network"))
     finally:
+        if approval is not None and approval.phase == "checking":
+            approval.phase = "refused"
+            approval.refusal = "approved_image_unsubmitted"
+        if approval is not None and approval.phase == "submitting":
+            approval.phase = "unknown"
         reset_confirm_user(user_token)
     return web.json_response({"prompt_id": f"ws:{task}"})
 
@@ -3307,9 +3397,22 @@ async def usage_list(request: web.Request) -> web.Response:
     from .providers import ensure_run_store
     include_unknown = request.query.get("include_unknown") == "1"
     rows = ensure_run_store().list_usage_events(owner_id=LOCAL_OWNER_ID)
+    by_id = {e["id"]: e for e in rows if e.get("id") is not None}
+    hidden = set()
+    for submit_quote in rows:
+        admission = by_id.get(submit_quote.get("linked_admission_id"))
+        if (admission is None or submit_quote.get("status") != "done" or submit_quote.get("kind") != "paid_call"
+                or any(admission.get(field) != submit_quote.get(field) for field in ("owner_id", "workspace_id"))):
+            continue
+        # Use the provider quote for an accepted task. Unknown receipts stay unknown;
+        # a local budget release by itself does not establish a supplier refund.
+        if admission.get("status") == "done":
+            hidden.add(admission["id"])
+        elif admission.get("status") == "unknown":
+            hidden.add(submit_quote["id"])
     items = []
     for e in rows:
-        if e.get("kind") != "paid_call":
+        if e.get("id") in hidden or e.get("kind") != "paid_call":
             continue
         amount = e.get("amount_usd")
         unknown = e.get("status") == "unknown"

@@ -15,7 +15,9 @@ from __future__ import annotations
 import asyncio
 import io
 import json
+import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from aiohttp import web
@@ -173,6 +175,80 @@ async def _boot(page, app_url: str):
     if await page.locator(".ca-modal").count():
         await page.locator(".ca-modal button").nth(-2).click()
     await page.wait_for_function("() => window.__comfyartE2E && window.__comfyartE2E.listed().includes('openai/gpt-image-2.5-flare/text-to-image')")
+
+
+async def test_approved_image_model_stays_fixed_in_the_built_browser(app_url, mock_ws, monkeypatch):
+    from server import PromptServer
+    from ComfyArt.api import mcp_commands
+    from ComfyArt.api.mcp_tools._context import APPROVED_IMAGE_MAX_USD, APPROVED_IMAGE_MODEL
+
+    async with pw.async_playwright() as p:
+        browser = await p.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 1280, "height": 800})
+            sockets = []
+            await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: sockets.append(socket))
+            page = await context.new_page()
+            origin = urlsplit(app_url).netloc
+
+            async def local_only(route):
+                if urlsplit(route.request.url).netloc == origin:
+                    await route.continue_()
+                else:
+                    await route.abort()
+
+            await page.route("**/*", local_only)
+            await _boot(page, app_url)
+            await page.evaluate("() => window.__comfyartE2E.setPrefs({ auto: true, enabled: [] })")
+            args = _auto_banner_args()
+            real_requests = []
+            page.on("request", lambda request: real_requests.append(request.post_data_json)
+                    if request.url.endswith("/comfyart/wavespeed/run") else None)
+
+            async def command(approved):
+                return await page.evaluate("async (args) => window.__comfyartE2E.command('generate_image', args)",
+                                           {**args, "approved_model": approved})
+
+            async def server_refusal(route):
+                failure = {"kind": "approved_model_changed", "message": "Mock final routing refusal", "charged_usd": 0}
+                await route.fulfill(status=409, json={"error": failure})
+
+            def assert_refused(result):
+                assert result["ok"]
+                refusal = result["result"]
+                assert refusal["kind"] == "approved_model_changed"
+                assert refusal["submitted"] is refusal["charged"] is False and "possibly_billed" not in refusal
+
+            assert_refused(await command("offline/other-approved-model"))
+            assert real_requests == [] and mock_ws["submits"] == []
+            route_pattern = "**/comfyart/wavespeed/run"
+            await page.route(route_pattern, server_refusal)
+            assert_refused(await command(QWEN))
+            await page.unroute(route_pattern, server_refusal)
+            assert_refused(await command(QWEN))  # a stale page has no active command authority
+            assert mock_ws["submits"] == []
+            project = await page.evaluate("() => new URL(location.href).searchParams.get('project')")
+            client = next(tab for tab, open_project in mcp_commands._pages.items() if open_project == project)
+            monkeypatch.setitem(PromptServer.instance.sockets, client, object())
+
+            def send(event, payload, sid):
+                assert sid == client
+                sockets[-1].send(json.dumps({"type": event, "data": payload}))
+
+            monkeypatch.setattr(PromptServer.instance, "send_sync", send)
+            model_token = APPROVED_IMAGE_MODEL.set(QWEN)
+            price_token = APPROVED_IMAGE_MAX_USD.set(0.10)
+            try:
+                success = await mcp_commands.submit_command("generate_image", {**args, "approved_model": QWEN}, project)
+            finally:
+                APPROVED_IMAGE_MAX_USD.reset(price_token)
+                APPROVED_IMAGE_MODEL.reset(model_token)
+            assert success["submitted"] and success["model"] == QWEN
+            assert [(r["inputs"]["model"], r["inputs"]["approved_model"]) for r in real_requests] == [(QWEN, QWEN)] * 3
+            assert [bool(r.get("image_command_id")) for r in real_requests] == [False, False, True]
+            assert [model for model, _payload in mock_ws["submits"]] == [QWEN]
+        finally:
+            await browser.close()
 
 
 async def test_auto_entry_respects_disabled_qwen_and_does_not_call_upstream(app_url, mock_ws):

@@ -979,6 +979,17 @@ def confirmed_quote_budget(run) -> tuple[str, int | None]:
     return getattr(run, "confirmed_image_quote", None) or ("", None)
 
 
+def record_image_approval(run, quote, confirmation_id: str) -> None:
+    """Replace the image authority with the rows a server-side Start confirmed."""
+    run.confirmed_image_quote = (confirmation_id, quote.image_units)
+    run.confirmed_image_rows = [
+        {"key": line.key, "raw_key": line.raw_key, "remaining": line.units,
+         "unit_price": None if line.unpriced else line.amount / line.units,
+         "routed_model": line.routed_model}
+        for line in quote.lines if line.units > 0 and line.key[0] == "generate_image"
+    ]
+
+
 def _charge_book(run, key: str) -> dict:
     book = getattr(run, "quote_submit_charge", None)
     if not isinstance(book, dict):
@@ -1183,7 +1194,9 @@ def note_submit_outcome(run, args: dict, text: str, *, model_args: dict | None =
     charge = _submit_charge(text)
     if charge is None:
         data = _payload_of(text) or {}
-        if _generation_submitted(data) or data.get("cancelled"):
+        if (_generation_submitted(data) or data.get("cancelled")
+                or (data.get("kind") in ("approved_model_changed", "approved_price_changed", "approved_image_unsubmitted")
+                    and data.get("submitted") is False and data.get("charged") is False)):
             row["frames"].pop(fingerprint, None)
         return None
     row["frames"][fingerprint] = charge
@@ -1992,6 +2005,45 @@ def _confirmed_final_plan(paid: list, quote) -> tuple[list[str], dict]:
     return ids, amounts
 
 
+def apply_plan_limits(run, chat_id: str, quote, confirmation_id: str, paid: list) -> None:
+    """Apply the same approved-plan limits to every dispatch entry point."""
+    # #909: no whole-group count in the user's message -> the plan the card
+    # showed sets the paid-guard cap (an explicit "做 3 张" still wins).
+    from ..api import paid_guard
+    paid_guard.allow_planned_cap(chat_id, quote.units)
+    final_ids, slot_amounts = _confirmed_final_plan(paid, quote)
+    # A confirmed plan raises the run's image budget to what the card authorized,
+    # on top of what this run already generated. Any skill, any number of stages.
+    # Only raises: a small card never lowers the default cap. A confirmed final
+    # plan (below) sets its own exact cap instead.
+    if run is not None and quote.units and not final_ids:
+        from .run_budget import DEFAULT_PLANNED_IMAGES
+        tracker = run.tracker
+        need = int(tracker.gen_calls or 0) + int(quote.units)
+        if need > int(tracker.planned_images or DEFAULT_PLANNED_IMAGES):
+            tracker.planned_images = need
+    if final_ids and confirmation_id and run is not None:
+        from ..api import multi_angle as _ma_plan
+        try:
+            selected = set(_ma_plan.selection(chat_id))
+        except ValueError:
+            selected = set()
+        # A panel the composition card did not answer is not authorized,
+        # even if this quote also listed it.
+        final_ids = [panel for panel in final_ids if panel in selected]
+        slot_amounts = {panel: slot_amounts.get(panel, 0.0) for panel in final_ids}
+    if final_ids and confirmation_id and run is not None:
+        # Before the plan is bound, gen_cap is still the global default.
+        run.tracker.note_counts("before_confirm")
+        from ..api import multi_angle as _ma_plan
+        bound = _ma_plan.register_confirmed_finals(
+            chat_id, confirmation_id, final_ids,
+            round(sum(slot_amounts.values()), 6), len(final_ids), slot_amounts)
+        run.tracker.apply_confirmed_plan(bound)
+        run.tracker.note_counts("after_confirm")
+        _ma_plan.persist_counts(chat_id, run.tracker.count_log)
+
+
 def _call_price_params(args: dict) -> dict:
     """#953: display-only fields must never reach the pricer.
 
@@ -2642,7 +2694,9 @@ class LocalLlmProvider(AgentProvider):
 
     async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None,
                            force_confirm: bool = False):
+        from ..api.mcp_tools.canvas import warm_image_quote_routes
         from .plan_quote import build_quote
+        await warm_image_quote_routes(steps)
         return await build_quote(steps, lang, threshold=self._threshold(),
                                  pricer=self._price_one, models_for=self._models_for, router=self._quote_route,
                                  active_skill=active_skill, force_confirm=force_confirm)
@@ -3182,11 +3236,7 @@ class LocalLlmProvider(AgentProvider):
                             image_units = quote.image_units
                             approved_images = bool(confirmation_id and image_units > 0)
                             if run is not None and approved_images:
-                                run.confirmed_image_quote = (confirmation_id, image_units)
-                                run.confirmed_image_rows = [
-                                    {"key": line.key, "raw_key": line.raw_key, "remaining": line.units}
-                                    for line in quote.lines if line.units > 0 and line.key[0] == "generate_image"
-                                ]
+                                record_image_approval(run, quote, confirmation_id)
                             retry_approved = retry_image_quote and approved_images
                             if retry_approved and failed_quote.get("single_image"):
                                 run.single_image_gens = 0
@@ -3206,42 +3256,7 @@ class LocalLlmProvider(AgentProvider):
                         break
 
         if quote is not None and decision == "start":
-            # #909: no whole-group count in the user's message -> the plan the card
-            # showed sets the paid-guard cap (an explicit "做 3 张" still wins).
-            from ..api import paid_guard
-            paid_guard.allow_planned_cap(turn.chat_id, quote.units)
-            final_ids, slot_amounts = _confirmed_final_plan(paid, quote)
-            # A confirmed plan raises the run's image budget to what the card authorized,
-            # on top of what this run already generated. Any skill, any number of stages.
-            # Only raises: a small card never lowers the default cap. A confirmed final
-            # plan (below) sets its own exact cap instead.
-            budget_run = loop.get("run")
-            if budget_run is not None and quote.units and not final_ids:
-                from .run_budget import DEFAULT_PLANNED_IMAGES
-                tracker = budget_run.tracker
-                need = int(tracker.gen_calls or 0) + int(quote.units)
-                if need > int(tracker.planned_images or DEFAULT_PLANNED_IMAGES):
-                    tracker.planned_images = need
-            if final_ids and confirmation_id and run is not None:
-                from ..api import multi_angle as _ma_plan
-                try:
-                    selected = set(_ma_plan.selection(turn.chat_id))
-                except ValueError:
-                    selected = set()
-                # A panel the composition card did not answer is not authorized,
-                # even if this quote also listed it.
-                final_ids = [panel for panel in final_ids if panel in selected]
-                slot_amounts = {panel: slot_amounts.get(panel, 0.0) for panel in final_ids}
-            if final_ids and confirmation_id and run is not None:
-                # Before the plan is bound, gen_cap is still the global default.
-                run.tracker.note_counts("before_confirm")
-                from ..api import multi_angle as _ma_plan
-                bound = _ma_plan.register_confirmed_finals(
-                    turn.chat_id, confirmation_id, final_ids,
-                    round(sum(slot_amounts.values()), 6), len(final_ids), slot_amounts)
-                run.tracker.apply_confirmed_plan(bound)
-                run.tracker.note_counts("after_confirm")
-                _ma_plan.persist_counts(turn.chat_id, run.tracker.count_log)
+            apply_plan_limits(run, turn.chat_id, quote, confirmation_id, paid)
 
         if run is not None and run.tracker.confirmed_generates and any(
                 it["name"] == "generate_image" and chunks[i] is None and not it.get("refuse")

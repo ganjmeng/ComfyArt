@@ -1206,13 +1206,20 @@ async def _execute_route(route: dict, inputs: dict, orig):
         return task
 
 
-async def dispatch_submit(inputs, orig):
+async def dispatch_submit(inputs, orig, *, image_approval=None):
     import asyncio
     from .tool_routing import logical_key
     if not isinstance(inputs, dict):
         return await orig(inputs)
     _reject_still_gif(inputs)
     decision = _snapshot(inputs)
+    if image_approval is not None:
+        if (_route_changed(inputs, decision) or
+                (not decision.get("passthrough") and decision.get("primary", {}).get("provider") != "wavespeed")):
+            from .wavespeed import _approved_image_model_error
+            raise _approved_image_model_error()
+        # ACP has reserved this exact WaveSpeed call and must not switch providers on failure.
+        return await orig(inputs, image_approval=image_approval)
     if _route_changed(inputs, decision):
         raise _stop("route_changed")
     if decision.get("passthrough"):
@@ -1564,8 +1571,10 @@ def install() -> None:
     _quote_orig = wavespeed.quote
     _poll_orig = wavespeed.poll
 
-    async def submit(inputs):
-        return await dispatch_submit(inputs, _image_orig)
+    async def submit(inputs, *, image_approval=None):
+        if image_approval is None:
+            return await dispatch_submit(inputs, _image_orig)
+        return await dispatch_submit(inputs, _image_orig, image_approval=image_approval)
 
     async def estimate(inputs):
         return await dispatch_estimate(inputs, _estimate_orig)
