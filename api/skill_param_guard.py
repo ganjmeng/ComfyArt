@@ -22,6 +22,7 @@ PORTRAIT = portrait.SKILL
 PACKAGING = packaging.SKILL
 
 KIND_MISSING = "missingSkillParams"
+KIND_PACKAGING_ANCHOR = "packagingAnchorRefused"
 
 _SKILL_START_RE = re.compile(r"Use the ComfyArt skill (['\"])(.+?)\1 for this task")
 
@@ -442,14 +443,32 @@ def refuse_result(missing: list[str], lang: str | None = None, *, task: str = ""
     }
 
 
-def preflight(args: dict, chat_id: str = "") -> dict | None:
-    """Refuse dict when required params are missing; None when the call may proceed."""
+_ANCHOR_ERRORS = {
+    "pending": {
+        "zh": "请先等待本轮的包装主图落到画布，再为延展图报价或生成。未提交，未扣费。",
+        "en": "Wait for this run's packaging anchor to land on the canvas before quoting or generating extensions. Nothing was submitted or charged.",
+    },
+    "mismatch": {
+        "zh": "请将本轮原始产品图依序放在 refs 前面，最后引用本轮已落图的包装主图。未提交，未扣费。",
+        "en": "Pass this run's original product references in order, followed by its placed packaging anchor. Nothing was submitted or charged.",
+    },
+}
+
+
+def preflight(args: dict, chat_id: str = "", *, lang: str | None = None) -> dict | None:
+    """Return a refusal when required params or the current anchor are missing."""
+    anchor_problem = packaging.extension_ref_problem(args, chat_id)
+    if anchor_problem:
+        lang = lang if lang in ("zh", "en") else _lang()
+        text = _ANCHOR_ERRORS[anchor_problem][lang]
+        return {"status": "failed", "generation_succeeded": False, "submitted": False, "charged": False,
+                "kind": KIND_PACKAGING_ANCHOR, "lang": lang, "error": text, "user_message": text, "note": text}
     ctx = context_from_chat(chat_id)
     missing = missing_params(args, ctx=ctx, chat_id=chat_id)
-    if not missing:
-        return None
-    task = "portrait" if (ctx.portrait() or "skill" in missing or "shot" in missing) else "packaging"
-    return refuse_result(missing, task=task)
+    if missing:
+        task = "portrait" if (ctx.portrait() or "skill" in missing or "shot" in missing) else "packaging"
+        return refuse_result(missing, lang=lang, task=task)
+    return None
 
 
 def _freeze_locks(locks: dict) -> dict:
@@ -471,7 +490,7 @@ def _restore_locks(locks: dict, frozen: dict) -> None:
         locks[key] = item
 
 
-def preview_locked_args(args: dict, position: int | None = None) -> dict:
+def preview_locked_args(args: dict, position: int | None = None, *, chat_id: str | None = None) -> dict:
     """The args lock_request would submit, without advancing the turn lock.
 
     #959 `position`: this step's 0-based place in a quoted multi-image plan, so the
@@ -489,18 +508,19 @@ def preview_locked_args(args: dict, position: int | None = None) -> dict:
     if packaging.applies(args):
         frozen = _freeze_locks(packaging._LOCKS)
         try:
-            args = packaging.lock_request(args, preview_position=position)
+            args = packaging.lock_request(args, preview_position=position, chat_id=chat_id)
         finally:
             _restore_locks(packaging._LOCKS, frozen)
     return args
 
 
-def prepare_for_quote(args: dict, chat_id: str = "", position: int | None = None) -> tuple[dict | None, dict | None]:
+def prepare_for_quote(args: dict, chat_id: str = "", position: int | None = None, *,
+                      lang: str | None = None) -> tuple[dict | None, dict | None]:
     """(validated args, None) or (None, refuse result). Loose refs must already be resolved.
 
     #959 `position`: the step's 0-based place in the quoted plan (see preview_locked_args).
     """
-    blocked = preflight(args, chat_id=chat_id)
+    blocked = preflight(args, chat_id=chat_id, lang=lang)
     if blocked is not None:
         return None, blocked
-    return preview_locked_args(args, position), None
+    return preview_locked_args(args, position, chat_id=chat_id or None), None

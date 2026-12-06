@@ -70,7 +70,7 @@ async def _run(monkeypatch, *, budget: bool, price: str, confirm: str, stage: st
         # still has to be confirmed before a submit.
         monkeypatch.setattr(rig.p, "_price_one", LocalLlmProvider._price_one.__get__(rig.p, LocalLlmProvider))
     elif price == "ask":
-        async def asking(steps, lang, *, active_skill=None):
+        async def asking(steps, lang, **options):
             return _Asking()
 
         monkeypatch.setattr(rig.p, "_quote_steps", asking)

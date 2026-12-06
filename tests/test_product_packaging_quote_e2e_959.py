@@ -204,13 +204,13 @@ def local_agent(monkeypatch):
     real_quote = provider._quote_steps
     real_route = LocalLlmProvider._quote_route
 
-    async def quote_capture(steps, lang, *, active_skill=None):
-        quote = await real_quote(steps, lang)
+    async def quote_capture(steps, lang, **options):
+        quote = await real_quote(steps, lang, **options)
         state["quote"] = quote
         return quote
 
-    def route_capture(tool, args, position=0):
-        routed = real_route(tool, args, position=position)
+    def route_capture(tool, args, position=0, *, chat_id=None, lang=None):
+        routed = real_route(tool, args, position=position, chat_id=chat_id, lang=lang)
         if routed is None:
             return None
         model, inputs = routed
@@ -224,13 +224,7 @@ def local_agent(monkeypatch):
 
     async def send_capture(turn, emit, handle):
         state["turn"] = turn
-        token = BOT_CHAT_ID.set(turn.chat_id)
-        guard_token = GUARD_CHAT_ID.set(turn.chat_id)
-        try:
-            res = await real_send(turn, emit, handle)
-        finally:
-            BOT_CHAT_ID.reset(token)
-            GUARD_CHAT_ID.reset(guard_token)
+        res = await real_send(turn, emit, handle)
         state["result"] = res
         return res
 

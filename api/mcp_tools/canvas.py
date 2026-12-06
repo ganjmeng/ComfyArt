@@ -757,7 +757,8 @@ def _auto_choice(action: str, args: dict, catalog: dict | None = None, cfg: dict
 
 
 def quote_route(action: str, args: dict, user_text: str | None = None, catalog: dict | None = None,
-                position: int | None = None) -> tuple[str, dict] | None:
+                position: int | None = None, *, chat_id: str | None = None,
+                lang: str | None = None) -> tuple[str, dict] | None:
     """#910: the model a paid call will actually run on and the inputs to price it with, so a quote card names and
     prices the routed model (not the dearest model of the feature). Same pick as the tool: an unregistered model
     falls back to Auto (#734), refs/base run on image_edit, a skill pin brings its resolution/ratio. The references
@@ -776,14 +777,18 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if action == "generate_image":
         # #956 / #957: same validation as the tool; quotes use validated actual params.
         from ..bot_turns import resolve_loose_refs
-        from ..skill_param_guard import prepare_for_quote
+        from ..skill_param_guard import KIND_PACKAGING_ANCHOR, preflight, prepare_for_quote
+        current_chat = (BOT_CHAT_ID.get() or "") if chat_id is None else chat_id
         try:
-            clean = resolve_loose_refs(clean, BOT_CHAT_ID.get() or "")
+            clean = resolve_loose_refs(clean, current_chat)
         except ValueError:
+            blocked = preflight(args, current_chat, lang=lang)
+            if blocked and blocked["kind"] == KIND_PACKAGING_ANCHOR:
+                return "", {"param_blocked": blocked, "plan_blocked": True}
             return None
-        validated, blocked = prepare_for_quote(clean, BOT_CHAT_ID.get() or "", position)
+        validated, blocked = prepare_for_quote(clean, current_chat, position, lang=lang)
         if blocked is not None:
-            return "", {"param_blocked": blocked}
+            return "", {"param_blocked": blocked, "plan_blocked": blocked["kind"] == KIND_PACKAGING_ANCHOR}
         clean = validated
         from .. import multi_angle
         clean, blocked_multi = multi_angle.prepare(clean)

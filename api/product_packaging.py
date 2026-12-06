@@ -301,9 +301,9 @@ def role_for(index: int) -> str:
     return ANCHOR_ROLE if index <= 0 else EXTENSION_ROLE
 
 
-def _turn_lock() -> dict:
+def _turn_lock(chat_id: str | None = None) -> dict:
     from . import paid_guard
-    chat = paid_guard.resolve_guard_chat_id()
+    chat = paid_guard.resolve_guard_chat_id() if chat_id is None else chat_id
     guard = paid_guard.TURNS.get(chat)
     for stale in [c for c, lk in _LOCKS.items() if paid_guard.TURNS.get(c) is not lk["guard"]]:
         del _LOCKS[stale]  # ended or replaced turns (this chat's previous turn included)
@@ -406,7 +406,7 @@ def _with_shows(prompt: str, shows: str) -> str:
     return "\n".join(lines + [f"{SHOWS_HEAD} {shows}."]).strip()
 
 
-def lock_request(args: dict, preview_position: int | None = None) -> dict:
+def lock_request(args: dict, preview_position: int | None = None, *, chat_id: str | None = None) -> dict:
     """One product-to-packaging generate_image call of this turn: ratio by its place in the set
     (anchor 3:4, then 4:3), count 1, and the first call's product photo kept first in refs
     (later calls add the anchor image to it). When this turn's card was answered, images 2-4 get a
@@ -418,7 +418,7 @@ def lock_request(args: dict, preview_position: int | None = None) -> dict:
     unchanged until the browser returns the accepted generation holder.
     """
     args = dict(args)
-    lock = _turn_lock()
+    lock = _turn_lock(chat_id)
     # A fallback_for retry re-submits the same image on another model: same place in the set.
     retry = bool(args.get("fallback_for")) and lock["n"] > 0
     if preview_position is None:
@@ -453,10 +453,11 @@ def lock_request(args: dict, preview_position: int | None = None) -> dict:
 
 # --- #963: bind the plan gate to the anchor image actually placed on this turn ---------------------
 
-def _live_lock() -> dict | None:
-    """This chat's packaging lock without creating/pruning one (preview/gate read only)."""
+def _live_lock(chat_id: str | None = None) -> dict | None:
+    """This chat's current packaging lock, without creating or pruning one."""
     from . import paid_guard
-    chat = paid_guard.resolve_guard_chat_id()
+
+    chat = paid_guard.resolve_guard_chat_id() if chat_id is None else chat_id
     lock = _LOCKS.get(chat)
     return lock if lock is not None and lock["guard"] is paid_guard.TURNS.get(chat) else None
 
@@ -537,6 +538,35 @@ def record_wait(result: object) -> str:
     return str(lock.get("anchor") or "")
 
 
-def anchor_for(chat_id: str) -> str:
-    """The placed anchor image shape id of this chat's live packaging turn ("" when none)."""
-    return str(((_LOCKS.get(chat_id) or {}).get("anchor")) or "")
+def extension_ref_problem(args: dict, chat_id: str = "") -> str:
+    """Validate dependent inputs against the active turn's accepted anchor."""
+    if not applies(args):
+        return ""
+    from .bot_turns import resolve_loose_refs
+
+    lock = _live_lock(chat_id or None)
+    if not lock or not lock["n"] or (args.get("fallback_for") and lock["n"] == 1):
+        return ""
+    anchor = str(lock["anchor"] or "")
+    if not anchor:
+        # A draft that has not submitted an anchor still uses the #963 planned slot.
+        return "pending" if lock["anchor_holder"] else ""
+    # Older callers may omit the original refs; lock_request restores them
+    # from the accepted anchor call. Supplied source refs must match in order.
+    expected = list(lock["refs"] or []) + [anchor]
+    allowed = (expected, [anchor])
+    refs = args.get("refs")
+    if args.get("base") or not isinstance(refs, list):
+        return "mismatch"
+    if refs in allowed:
+        return ""
+    try:
+        cleaned = resolve_loose_refs(dict(args), chat_id)
+    except ValueError:
+        return "mismatch"
+    return "" if cleaned.get("refs") in allowed else "mismatch"
+
+
+def anchor_for(chat_id: str | None = None) -> str:
+    """The placed anchor image shape id of this chat's live packaging turn."""
+    return str(((_live_lock(chat_id) or {}).get("anchor")) or "")

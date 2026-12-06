@@ -17,7 +17,7 @@ def setup(monkeypatch, run, n):
     the outer `assert seen` / kind checks still fails if the mock is unused or fed the wrong steps."""
     seen = []
 
-    async def q(steps, lang, *, active_skill=None):
+    async def q(steps, lang, **options):
         assert len(steps) == n, steps
         assert all(s.get("tool") == "generate_image" for s in steps), steps
         seen.append(steps)

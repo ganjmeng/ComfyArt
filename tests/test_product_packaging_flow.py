@@ -342,6 +342,10 @@ def relay(monkeypatch):
     APPROVALS.clear()
 
     async def submit(action, args, project, timeout, chat=""):
+        if action == "wait_generation":
+            return {"status": "done", "results": [
+                {"id": args["ids"][0], "status": "done", "placed": True, "shapes": ["shape:anchor"]},
+            ]}
         SENT.append((action, dict(args)))
         return {"ids": [f"shape:g{len(SENT)}"], "model": args.get("edit_model") or args.get("model")}
 
@@ -355,7 +359,12 @@ def relay(monkeypatch):
 
 def _run_turn(lang, calls):
     async def go():
-        return [await canvas.TOOLS["generate_image"]["handler"](dict(a)) for a in calls]
+        generate = canvas.TOOLS["generate_image"]["handler"]
+        first, *rest = calls
+        result = await generate(dict(first))
+        if rest and pk.applies(first):
+            await canvas.TOOLS["wait_generation"]["handler"]({"ids": result["ids"]})
+        return [result, *[await generate(dict(args)) for args in rest]]
     return _with_lang(lang, "", lambda: asyncio.run(go()))
 
 
@@ -403,14 +412,14 @@ def test_without_product_photo_anchor_is_text_to_image(relay):
 
 def test_model_size_args_are_replaced(relay):
     _run_turn("zh", [_call("anchor", ["shape:p"], width=1024, height=1024, ratio="1:1", resolution="4k", edit_resolution="1k"),
-                     _call("ext", ["shape:p"], ratio="3:4", width=1536, height=2048)])
+                     _call("ext", ["shape:p", "shape:anchor"], ratio="3:4", width=1536, height=2048)])
     a, b = SENT[0][1], SENT[1][1]
     assert (a["ratio"], a["edit_resolution"]) == ("3:4", "2k") and "resolution" not in a and "width" not in a
     assert (b["ratio"], b["edit_resolution"]) == ("4:3", "2k") and "width" not in b
 
 
 def test_a_new_turn_starts_a_new_set(relay):
-    _run_turn("zh", [_call("anchor", ["shape:p1"]), _call("ext", ["shape:p1"])])
+    _run_turn("zh", [_call("anchor", ["shape:p1"]), _call("ext", ["shape:p1", "shape:anchor"])])
     _run_turn("zh", [_call("anchor 2", ["shape:p2"])])
     assert [r["ratio"] for _, r in SENT] == ["3:4", "4:3", "3:4"]
     assert SENT[2][1]["refs"] == ["shape:p2"]

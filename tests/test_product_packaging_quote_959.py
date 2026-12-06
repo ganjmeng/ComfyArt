@@ -26,7 +26,7 @@ from ComfyArt.api.auto_models import skill_pin
 from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID, GUARD_CHAT_ID
 from ComfyArt.bot.local_llm import _PLAN_REFUSE, _PlanGate, LocalLlmProvider
-from ComfyArt.bot.plan_quote import build_quote
+from ComfyArt.bot.plan_quote import PlanQuoteRefused, build_quote, canon_key
 from tests.test_agent_budget_391 import Rig, calls, reply
 
 SKILL = pk.SKILL
@@ -265,7 +265,10 @@ def test_quote_plan_equals_the_actual_submit_for_all_four_images(relay):
     assert quote.total == round(sum(row[5] for row in EXPECTED), 4) == 0.29
     assert quote.total == round(sum(line.amount for line in quote.lines), 4)
 
-    _execute(chat["id"], _actual_calls())
+    actual = _actual_calls()
+    _execute(chat["id"], actual[:1])
+    _wait(chat["id"], [ANCHOR_HOLDER])
+    _execute(chat["id"], actual[1:])
     assert [action for action, _ in SENT] == ["generate_image"] * 4
 
     for i, (index, role, ratio, resolution, refs, price) in enumerate(EXPECTED):
@@ -316,7 +319,10 @@ def test_preview_does_not_consume_the_real_execution_sequence(relay):
             == [r["inputs"]["ratio"] for r in routed_second] == ["3:4", "4:3", "4:3", "4:3"])
     assert first.total == second.total == 0.29
 
-    _execute(chat["id"], _actual_calls())
+    actual = _actual_calls()
+    _execute(chat["id"], actual[:1])
+    _wait(chat["id"], [ANCHOR_HOLDER])
+    _execute(chat["id"], actual[1:])
     # The real submits are the 1st..4th call of the turn, in plan order (the preview did not move them).
     assert [sent["ratio"] for _, sent in SENT] == ["3:4", "4:3", "4:3", "4:3"]
     assert all("image_index" not in sent for _, sent in SENT)
@@ -334,6 +340,59 @@ def test_quote_still_refuses_missing_refs_without_a_price(relay):
     assert quote is not None and all(line.unpriced for line in quote.lines)
     assert all("param_blocked" in (r["inputs"] or {}) for r in routed if r["model"] == "")
     assert SENT == []
+
+
+def test_followup_quote_prices_and_pins_the_placed_anchor(monkeypatch, relay):
+    chat, answers = _chat()
+    chat_id = chat["id"]
+    _seed(chat_id, answers)
+    actual = _actual_calls()
+    _execute(chat_id, actual[:1])
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    price_calls = []
+
+    async def price(model, inputs):
+        price_calls.append((model, dict(inputs)))
+        return _mock_price(inputs)
+
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_threshold", lambda: 0.0)
+    steps = [{**step, "arguments": args} for step, args in zip(_steps()[1:], actual[1:])]
+    with pytest.raises(PlanQuoteRefused, match="先等待"):
+        asyncio.run(provider._quote_steps(steps, "zh", chat_id=chat_id))
+    assert price_calls == [] and len(SENT) == 1
+
+    _wait(chat_id, [ANCHOR_HOLDER])
+    # No provider-send ContextVar: quote preview starts from the trusted turn id.
+    quote = asyncio.run(provider._quote_steps(steps, "zh", chat_id=chat_id))
+    assert quote.ask and quote.units == 3 and quote.total == 0.24
+    assert [model for model, _inputs in price_calls] == [SUNBURST_EDIT] * 3
+    assert [(inputs["ratio"], inputs["resolution"], len(inputs["images"]))
+            for _model, inputs in price_calls] == [("4:3", "2k", 2)] * 3
+    gate = _PlanGate(chat_id)
+    gate.allow(quote, True)
+    for line, args in zip(quote.lines, actual[1:]):
+        assert json.loads(line.key[2])["refs"] == [PRODUCT, ANCHOR]
+        assert not gate.blocks("generate_image", args)
+
+    # A later wrong row declines the complete plan, including the valid first row.
+    price_calls.clear()
+    bad = {**actual[2], "refs": [PRODUCT, WRONG_ANCHOR]}
+    wrong = [steps[0], {**steps[1], "arguments": bad}, steps[2]]
+    with pytest.raises(PlanQuoteRefused, match="placed packaging anchor") as refused:
+        asyncio.run(provider._quote_steps(wrong, "en", chat_id=chat_id))
+    assert refused.value.result["kind"] == "packagingAnchorRefused"
+    assert not refused.value.result["submitted"] and not refused.value.result["charged"]
+    assert price_calls == []
+
+    wrong_key = canon_key("generate_image", bad)
+    stale_gate = _PlanGate(chat_id, {"keys": [wrong_key], "raw_keys": [wrong_key]})
+    assert stale_gate.blocks("generate_image", bad, bad)
+    _execute(chat_id, [bad])
+    assert len(SENT) == 1
+    _execute(chat_id, actual[1:])
+    assert [args["ratio"] for _action, args in SENT] == ["3:4", "4:3", "4:3", "4:3"]
+    assert [args["refs"] for _action, args in SENT[1:]] == [[PRODUCT, ANCHOR]] * 3
 
 
 # --- #963: the built-in agent's plan gate must accept the real anchor ---------------------
@@ -409,8 +468,9 @@ def test_plan_gate_binds_the_placed_anchor_and_stays_strict(relay):
                          plan=True, plan_position=1))
 
 
-def test_agent_loop_plan_gate_submits_all_four_with_the_real_anchor(monkeypatch):
-    """Full built-in agent path ($0): quote_plan → Start → four real generate_image submits.
+@pytest.mark.parametrize("staged", [False, True], ids=["legacy", "two_cards"])
+def test_agent_loop_plan_gate_submits_all_four_with_the_real_anchor(monkeypatch, staged):
+    """Full built-in agent path ($0): one or two quote cards, then four generation submits.
 
     Goes through LocalLlmProvider.send → agent_loop.run → _dispatch_tools → _PlanGate →
     the real MCP tool handler (lock_request / select_model / _pin_args) with submit mocked,
@@ -461,7 +521,11 @@ def test_agent_loop_plan_gate_submits_all_four_with_the_real_anchor(monkeypatch)
     async def no_models(feature):
         raise AssertionError(f"a pinned packaging quote must not price the dearest {feature}")
 
-    async def confirm_plan(spec, turn, handle, *, run=None, messages=None, retire_previous=False):
+    confirmations = []
+
+    async def confirm_plan(spec, turn, handle, *, run=None, messages=None):
+        confirmations.append(spec)
+        spec["confirmation_id"] = f"packaging-quote-{len(confirmations)}"
         return "start"
 
     monkeypatch.setattr(rig.p, "_price_call", price_call)
@@ -470,17 +534,17 @@ def test_agent_loop_plan_gate_submits_all_four_with_the_real_anchor(monkeypatch)
     monkeypatch.setattr(rig.p, "_threshold", lambda: 0.0)
     monkeypatch.setattr(rig.p, "_confirm_plan", confirm_plan)
 
-    captured: dict = {"quote": None, "routed": []}
+    captured: dict = {"quotes": [], "routed": []}
     real_quote = rig.p._quote_steps
     real_route = LocalLlmProvider._quote_route
 
-    async def quote_capture(steps, lang, *, active_skill=None):
-        quote = await real_quote(steps, lang)
-        captured["quote"] = quote
+    async def quote_capture(steps, lang, **options):
+        quote = await real_quote(steps, lang, **options)
+        captured["quotes"].append(quote)
         return quote
 
-    def route_capture(tool, args, position=0):
-        model, inputs = real_route(tool, args, position)
+    def route_capture(tool, args, position=0, *, chat_id=None, lang=None):
+        model, inputs = real_route(tool, args, position=position, chat_id=chat_id, lang=lang)
         captured["routed"].append({"position": position, "model": model, "inputs": copy.deepcopy(inputs)})
         return model, inputs
 
@@ -492,14 +556,21 @@ def test_agent_loop_plan_gate_submits_all_four_with_the_real_anchor(monkeypatch)
 
     def script(messages, n):
         if n == 0:
-            return calls(("quote_plan", {"steps": plan}))
+            return calls(("quote_plan", {"steps": plan[:1] if staged else plan}))
         if n == 1:
             return calls(("generate_image", copy.deepcopy(plan[0]["arguments"])))
         if n == 2:
             return calls(("wait_generation", {"ids": [_anchor_from(messages)]}))
-        if 3 <= n <= 5:
+        if n == 3 and staged:
+            state["anchor"] = _anchor_from(messages)
+            followup = copy.deepcopy(plan[1:])
+            for step in followup:
+                step["arguments"]["refs"] = [PRODUCT, state["anchor"]]
+            return calls(("quote_plan", {"steps": followup}))
+        offset = 1 if staged else 0
+        if 3 + offset <= n <= 5 + offset:
             state.setdefault("anchor", _anchor_from(messages))
-            args = copy.deepcopy(plan[n - 2]["arguments"])
+            args = copy.deepcopy(plan[n - 2 - offset]["arguments"])
             args["refs"] = [PRODUCT, state["anchor"]]
             return calls(("generate_image", args))
         return reply("好")
@@ -516,9 +587,15 @@ def test_agent_loop_plan_gate_submits_all_four_with_the_real_anchor(monkeypatch)
                     mcp_endpoint="http://x/mcp", model="m", goal_text=""),
         emit, TurnHandle()))
 
-    quote = captured["quote"]
-    assert quote is not None and quote.total == 0.29
-    assert [line.amount for line in quote.lines] == [0.05, 0.08, 0.08, 0.08]
+    quotes = captured["quotes"]
+    assert [quote.total for quote in quotes] == ([0.05, 0.24] if staged else [0.29])
+    assert len(confirmations) == len(quotes)
+    lines = [line for quote in quotes for line in quote.lines]
+    assert [line.amount for line in lines] == [0.05, 0.08, 0.08, 0.08]
+    if staged:
+        for line in lines[1:]:
+            assert json.loads(line.key[2])["refs"] == [PRODUCT, ANCHOR]
+            assert json.loads(line.raw_key[2])["refs"] == [PRODUCT, ANCHOR]
     # The gate let every step through and the real handler submitted it.
     assert len(sent) == 4
     assert len(captured["routed"]) == 4
@@ -533,7 +610,7 @@ def test_agent_loop_plan_gate_submits_all_four_with_the_real_anchor(monkeypatch)
         routed = captured["routed"][i]
         got = routed["inputs"]
         submitted = sent[i]
-        assert routed["position"] == i
+        assert routed["position"] == (max(0, i - 1) if staged else i)
         assert (got["image_index"], got["image_role"]) == (index, role)
         assert (got["ratio"], got["resolution"]) == (ratio, resolution) == (submitted["ratio"], submitted["edit_resolution"])
         assert len(got["images"]) == refs == len(submitted["refs"])
@@ -541,7 +618,7 @@ def test_agent_loop_plan_gate_submits_all_four_with_the_real_anchor(monkeypatch)
         assert submitted["count"] == 1
         assert submitted["refs"][0] == PRODUCT
         assert _mock_price({"ratio": submitted["ratio"], "resolution": submitted["edit_resolution"],
-                            "images": submitted["refs"]}) == price == quote.lines[i].amount
+                            "images": submitted["refs"]}) == price == lines[i].amount
     # The plan placeholder is never sent to a supplier; the placed anchor replaces it.
     assert all(a["refs"] == [PRODUCT] if i == 0 else a["refs"] == [PRODUCT, ANCHOR]
                for i, a in enumerate(sent))
