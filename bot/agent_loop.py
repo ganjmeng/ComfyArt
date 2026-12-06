@@ -1330,8 +1330,9 @@ def hard_quantity_refusal(ctx: RunContext | None, units: int = 1) -> str | None:
             # Legacy paid rows record dollars and holders, neither of which
             # proves the number of originally reserved units.
             return note
-        if row.get("status") in {"done", "void"}:
-            holders = list(dict.fromkeys(row.get("ids") or []))
+        if row.get("status") in ("done", "void"):
+            held = row.get("ids") or row.get("artifacts") or []
+            holders = [holder for holder in held if isinstance(holder, str) and holder]
             refunded = set(holders).intersection(row.get("voided") or [])
             reserved -= min(reserved, units_per_holder(reserved, holders) * len(refunded))
         remaining -= reserved
@@ -1357,6 +1358,17 @@ def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
     return f"s{ctx.budget.used.steps}:{call_id or _key_str(name, args)}"
 
 
+def _paid_replay(ctx: RunContext, key: str, lang: str) -> tuple[str, str, float] | None:
+    prev = ctx.paid.get(key) or {}
+    if prev.get("status") == "unknown":
+        return "reuse", prev["result"], 0.0
+    if prev.get("status") == "done":
+        return "reuse", f"{prev.get('result') or ''}\n{_PAID_DEDUPE_NOTE[lang]}", 0.0
+    if prev.get("status") == "pending":
+        return "skip", _PAID_PENDING_NOTE[lang], 0.0
+    return None
+
+
 async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
                     call_id: str = "", *,
                     on_admitted: Callable[[], str | None] | None = None,
@@ -1365,13 +1377,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
     'reuse' (idempotent resume: `text` is the stored result), 'skip' (nothing called, `text` explains)."""
     key = paid_key(ctx, name, args, call_id)
     lk = "zh" if ctx.lang == "zh" else "en"
-    prev = ctx.paid.get(key)
-    if prev and prev.get("status") == "unknown":
-        return "reuse", prev["result"], 0.0
-    if prev and prev.get("status") == "done":
-        return "reuse", f"{prev.get('result') or ''}\n{_PAID_DEDUPE_NOTE[lk]}", 0.0
-    if prev and prev.get("status") == "pending":
-        return "skip", _PAID_PENDING_NOTE[lk], 0.0
+    if replay := _paid_replay(ctx, key, lk):
+        return replay
     if should_stop is not None and should_stop():
         return "skip", _PAID_STOPPED_NOTE[lk], 0.0
     if ctx.pending_stop is not None:
@@ -1398,6 +1405,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
             return "skip", _PRICE_ERROR_NOTE[lk].format(err=type(e).__name__), 0.0
         if should_stop is not None and should_stop():
             return "skip", _PAID_STOPPED_NOTE[lk], 0.0
+        if replay := _paid_replay(ctx, key, lk):
+            return replay
     over_budget = not ctx.budget.can_afford(price)
     if over_budget:
         if confirm_policy(ctx.mode, "paid_confirm") == "skip":
@@ -1407,6 +1416,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         agreed = await emit_confirm(name, args, price, ctx.budget.credits_left()) if emit_confirm else False
         if should_stop is not None and should_stop():
             return "skip", _PAID_STOPPED_NOTE[lk], 0.0
+        if replay := _paid_replay(ctx, key, lk):
+            return replay
         if not agreed:
             ctx.pending_stop = Stop(StopReason.USER_STOP, "quote_declined", step=ctx.budget.used.steps)
             return "skip", _STOP_TEXT["user_stop:quote_declined"][lk], 0.0
@@ -1466,17 +1477,23 @@ def paid_void(ctx: RunContext, ids: list) -> None:
     ctx.checkpoint()
 
 
-def _scoped_billing_uncertain(text: str) -> bool:
-    from .local_llm import _payload_of, _submit_charge
+def _scoped_paid_outcome(text: str, failed: bool) -> tuple[bool, bool]:
+    from .local_llm import _generation_submitted, _payload_of, _submit_charge
 
     payload = _payload_of(text) or {}
-    if payload.get("charged") is True or _submit_charge(text) == "possibly_billed":
-        return True
+    uncertain = payload.get("status") == "unknown" or _submit_charge(text) == "possibly_billed"
+    if (payload.get("submitted") is False or payload.get("cancelled") is True
+            or payload.get("status") in ("cancelled", "declined")):
+        accepted = (_generation_submitted(payload) or payload.get("charged") is True
+                    or any(payload.get(key) for key in ("task_id", "prompt_id", "id")))
+        return True, uncertain or bool(accepted)
     # Generic paid tools can return the relay exception rather than the
     # structured generate_image uncertainty payload. Local transport errors
     # also occur after handing off the MCP request, so the unit stays reserved.
-    return (payload.get("status") == "unknown" or text.startswith("[error]")
-            or text.removeprefix("[tool error] ").startswith("BrowserReplyUncertain:"))
+    if failed:
+        uncertain = (uncertain or payload.get("charged") is True or text.startswith("[error]")
+                     or text.removeprefix("[tool error] ").startswith("BrowserReplyUncertain:"))
+    return failed, uncertain
 
 
 def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, failed: bool,
@@ -1487,8 +1504,8 @@ def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, f
     reservation = ctx.paid.get(key) or {}
     eid = reservation.get("event_id")
     quantity_units = reservation.get("quantity_units")
-    if quantity_units and failed and not billing_unknown:
-        billing_unknown = _scoped_billing_uncertain(text)
+    if quantity_units and not billing_unknown:
+        failed, billing_unknown = _scoped_paid_outcome(text, failed)
     status = "unknown" if billing_unknown else "failed" if failed else "done"
     if status == "failed":
         ctx.paid.pop(key, None)
