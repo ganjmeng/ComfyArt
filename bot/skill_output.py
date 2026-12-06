@@ -405,6 +405,7 @@ OUTPUTS: dict[str, dict] = {
         "agent_plan": True,
         "no_template_default": True,
         "no_placeholder_quote": True,
+        "mixed_frame_ratios": True,
         "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
         "always_confirm": True,
         "confirm_ttl_s": 600,
@@ -1064,6 +1065,12 @@ def _scope_agent_plan_ratio(sid: str, plan: dict | None) -> bool:
     return True
 
 
+def uses_mixed_frame_ratios(skill: object) -> bool:
+    """Whether the plan declares frame-specific ratios across its phases."""
+    row = OUTPUTS.get(resolve(skill)) or {}
+    return bool(row.get("agent_plan") and row.get("mixed_frame_ratios"))
+
+
 def _frame_ratio_pixels(sid: str) -> dict[str, tuple[int, int]]:
     """Pixels for a ratio the model passed. The row table wins; USER_RATIOS
     covers an agent_plan skill that was registered there before it grew a
@@ -1148,7 +1155,8 @@ def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, boo
     word next to the ratio (首屏, hero, 第N张, 第一张, 第N帧, first frame) wins over a
     scope word in another clause. A bare number is not enforced here;
     apply_generate enforces it only for one image this round on a USER_RATIOS
-    skill. A direction word is not a pick.
+    skill. A mixed-frame plan does not infer one ratio from several unscoped
+    values. A direction word is not a pick.
     """
     table = _agent_plan_pixels(sid)
     text = own_user_text(user_text)
@@ -1158,6 +1166,12 @@ def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, boo
         ratio, start, end = labeled[-1]
         from_label = True
     elif found:
+        if uses_mixed_frame_ratios(sid):
+            global_ratios = [item for item in found if _scope_modifies_ratio(text, item[1], item[2])]
+            if global_ratios:
+                found = global_ratios
+            if len({item[0] for item in found}) > 1:
+                return None, False, False
         ratio, start, end = found[0]
         from_label = False
     else:
@@ -1261,7 +1275,7 @@ def _round_is_single(sid: str, confirmed_images: int | None) -> bool:
 
 def apply_generate(args: dict | None, current_skill: str = "", user_text: str | None = None,
                    ref_image: bytes | None = None, current_preset: str = "",
-                   confirmed_images: int | None = None) -> dict:
+                   confirmed_images: int | None = None, *, goal_text: str | None = None) -> dict:
     """Fill the skill id and its declared pixels.
 
     #982: skills without a declared canvas (and without a registered pin) get the
@@ -1357,13 +1371,15 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         if args.get(RATIO_REFUSAL_994):
             return args
     scoped_plan = _scope_agent_plan_ratio(sid, plan)
+    mixed = uses_mixed_frame_ratios(sid)
+    ratio_text = goal_text if mixed and goal_text is not None else user_text
     keep_model_ratio = False
     picked = None
-    if scoped_plan and user_text is not None:
+    if scoped_plan and ratio_text is not None:
         # Direction words are not a pick. Without a scope word, a ratio the model
         # passed from this row's table is kept and only the pixels are filled.
         # A missing or out-of-table model ratio falls back to the named user ratio.
-        named, enforce, frame_only = agent_plan_named_ratio(sid, user_text)
+        named, enforce, frame_only = agent_plan_named_ratio(sid, ratio_text)
         asked = str(args.get("ratio") or "").strip()
         # Only a card label or a scope word replaces the model's ratio.
         # A number in the text does not, except one image this round for a
@@ -1371,7 +1387,6 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         # A frame-bound number stays on that frame. Locked brief and template
         # text are already gone from own_user_text, so they never become `named`.
         if (named and not enforce and not frame_only and sid in USER_RATIOS
-                and (OUTPUTS.get(sid) or {}).get("agent_plan")
                 and _round_is_single(sid, confirmed_images)):
             enforce = True
         if enforce and named:

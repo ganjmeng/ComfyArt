@@ -7,6 +7,13 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+from test_paid_gen_guard import _local, submits  # noqa: F401
+
+from ComfyArt.api import mcp, paid_guard, wavespeed
+from ComfyArt.api.bot_send import compose_provider_text
+from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate, _approved_image_row
+from ComfyArt.bot.plan_quote import canon_key
 from ComfyArt.bot.skill_output import (
     AGENT_PLAN_RATIO_PIXELS,
     OUTPUTS,
@@ -74,7 +81,9 @@ def test_creator_identity_instructions_two_stage_flow_without_hardcoding():
     assert "Do not jump ahead to generate all individual final assets" in instr
     # Turn 3: platform assets at appropriate ratios, board + upload shape ids in refs (content).
     assert "Turn 3" in instr and "ref_modes content" in instr
-    assert "chosen direction board shape id" in instr
+    assert "chosen direction board shape id returned by wait_generation" in instr
+    assert "Activate the direction-board item" in instr
+    assert "activate the individual-assets item with update_plan" in instr
     assert "user-uploaded photo or logo shape id" in instr
     assert "1:1" in instr and "3:4" in instr
     # Closure: plain text only, no extra ask_user card.
@@ -92,6 +101,7 @@ def test_creator_identity_agent_plan_contract_and_ratio_table():
     assert row.get("no_template_default") is True
     assert row.get("no_placeholder_quote") is True
     assert row.get("always_confirm") is True
+    assert row.get("mixed_frame_ratios") is True
     assert row.get("confirm_ttl_s") == 600
     assert row.get("ratio_pixels") is AGENT_PLAN_RATIO_PIXELS
     assert "provisional" not in row and "calls" not in row
@@ -157,3 +167,153 @@ def test_creator_identity_board_and_asset_calls_hit_the_table():
     # No ratio chosen yet: the row's placeholder canvas is never written into a quote.
     bare = apply_generate({"skill": SID, "prompt": "x"}, SID)
     assert "width" not in bare and "height" not in bare and "ratio" not in bare
+
+
+@pytest.mark.parametrize("confirmed_images", [None, 1, 3])
+def test_creator_identity_mixed_brief_keeps_each_frame_ratio(confirmed_images):
+    brief = "头像 1:1，横幅 16:9，封面 3:4。"
+    options = {"user_text": brief, "confirmed_images": confirmed_images}
+    for ratio, width, height in (("16:9", 2048, 1152), ("1:1", 2048, 2048), ("3:4", 1536, 2048)):
+        raw = {"skill": SID, "prompt": "asset", "ratio": ratio}
+        args = apply_generate(raw, SID, **options)
+        assert (args["ratio"], args["width"], args["height"]) == (ratio, width, height)
+    assert "ratio" not in apply_generate({"skill": SID, "prompt": "unsized"}, SID, **options)
+
+
+def test_creator_identity_global_ratio_comes_from_current_goal():
+    raw = {"skill": SID, "prompt": "asset", "ratio": "3:4"}
+    injected = compose_provider_text("", skill_name=SID, memory="以前的项目全部用 4:5。")
+    private = {"user_text": injected, "goal_text": ""}
+    assert apply_generate(raw, SID, **private)["ratio"] == "3:4"
+    current = "头像 1:1，所有图全部用 16:9。"
+    assert apply_generate(raw, SID, user_text=injected, goal_text=current)["ratio"] == "16:9"
+
+
+def test_creator_identity_saved_approval_requires_prepared_geometry():
+    from types import SimpleNamespace
+
+    tool = "generate_image"
+    raw = {"skill": SID, "prompt": "platform asset", "ratio": "3:4",
+           "refs": ["shape:selected"], "ref_modes": ["content"]}
+    approved = apply_generate(raw, SID, user_text="全部用 16:9。")
+    prepared_key = canon_key(tool, approved, plan=True)
+    raw_key = canon_key(tool, raw, plan=True)
+    gate = _PlanGate(scope={"keys": [prepared_key], "raw_keys": [raw_key]})
+    row = {"key": prepared_key, "raw_key": raw_key, "remaining": 1}
+    run = SimpleNamespace(confirmed_image_rows=[row])
+    renormalized = apply_generate(raw, SID, user_text="")
+    assert not gate.blocks(tool, approved, raw)
+    assert _approved_image_row(run, approved, raw, "", 1) == row
+    assert gate.blocks(tool, renormalized, raw)
+    assert _approved_image_row(run, renormalized, raw, "", 1) is None
+
+
+@pytest.mark.parametrize("case", ["one-final", "mixed-all", "same-item"], ids=str)
+async def test_creator_identity_quotes_and_submits_the_same_staged_frames(monkeypatch, submits, case):
+    brief = ("帮我为野白电台 YEBAI LAB 做一套创作者视觉识别系统，"
+             "覆盖 YouTube、小红书、播客。没有现成标志或头像照片。")
+    if case == "mixed-all":
+        brief += "头像 1:1，横幅 16:9，封面 3:4。"
+    phases = ["创作者方向板", "独立平台物料"]
+    prices = []
+    quoted = []
+    confirmations = []
+    selected = []
+    wait_ids = []
+    placements = {}
+    board_ref = ["shape:placed-2"]
+
+    def frame(args):
+        return args["ratio"], args["width"], args["height"], args.get("refs", []), args.get("ref_modes", [])
+
+    async def ask_direction(args):
+        assert len(submits) == 3
+        assert wait_ids == ["gen:1", "gen:2", "gen:3"]
+        assert [row[0] for row in confirmations] == [phases[0]]
+        choice = args["options"][1]
+        assert placements[wait_ids[1]] == board_ref[0]
+        selected.append(choice["id"])
+        return {"status": "answered", "selected": [choice["id"]]}
+
+    async def wait(args):
+        wait_ids.extend(args["ids"])
+        for gid in args["ids"]:
+            placements[gid] = f"shape:placed-{gid.split(':')[-1]}"
+        return {"status": "done", "results": [
+            {"id": gid, "status": "done", "shapes": [placements[gid]], "placed": True} for gid in args["ids"]
+        ]}
+
+    async def get_canvas(_args):
+        return {"shapes": [{"id": sid} for sid in placements.values()]}
+
+    route = LocalLlmProvider._quote_route
+
+    def quote_route(tool, args, position=0):
+        if args.get("refs"):
+            assert selected == ["darkroom"]
+        quoted.append(frame(args))
+        return route(tool, args, position)
+
+    async def price(_model, args):
+        prices.append((args["ratio"], args["width"], args["height"], len(args.get("images", []))))
+        return 0.03, "quote", ""
+
+    async def confirm(_provider, spec, turn, _handle, **_kwargs):
+        guard = paid_guard.TURNS[turn.chat_id]
+        confirmations.append((guard.plan_item, len(submits), len(spec["lines"])))
+        assert guard.cap == 4 and guard.user_count == 0
+        spec["confirmation_id"] = f"start-{len(confirmations)}"
+        return "start"
+
+    def activate(phase):
+        return "update_plan", {"steps": [
+            {"text": title, "status": "done" if index < phase else "active" if index == phase else "pending"}
+            for index, title in enumerate(phases)
+        ]}
+
+    def quote(rows):
+        return "quote_plan", {"steps": [
+            {"tool": "generate_image", "text": row["prompt"], "arguments": row} for row in rows
+        ]}
+
+    monkeypatch.setitem(mcp.TOOLS, "ask_user", {**mcp.TOOLS["ask_user"], "handler": ask_direction})
+    monkeypatch.setitem(mcp.TOOLS, "get_canvas", {**mcp.TOOLS["get_canvas"], "handler": get_canvas})
+    monkeypatch.setattr(LocalLlmProvider, "_quote_route", staticmethod(quote_route))
+    monkeypatch.setattr(wavespeed, "quote_detail", price)
+    monkeypatch.setattr(LocalLlmProvider, "_confirm_plan", confirm)
+    boards = [{"skill": SID, "prompt": name, "ratio": "16:9", "count": 1}
+              for name in ("Micro-line archive", "Darkroom fieldwork", "Field notes")]
+    finals = [{"skill": SID, "prompt": name, "ratio": ratio, "count": 1,
+               "refs": board_ref, "ref_modes": ["content"]}
+              for name, ratio in (("Avatar", "1:1"), ("Channel banner", "16:9"), ("Cover", "3:4"))]
+    if case == "one-final":
+        finals = finals[:1]
+    options = [{"id": name, "label": row["prompt"]}
+               for name, row in zip(("lines", "darkroom", "notes"), boards)]
+    steps = [activate(0), quote(boards)]
+    for index, row in enumerate(boards):
+        steps.extend([("generate_image", row), ("wait_generation", {"ids": [f"gen:{index + 1}"]})])
+    steps.append(("ask_user", {"prompt": "Which direction?", "options": options, "allow_other": True}))
+    if case != "same-item":
+        steps.append(activate(1))
+    steps.append(quote(finals))
+    for index, row in enumerate(finals):
+        steps.extend([("generate_image", row), ("wait_generation", {"ids": [f"gen:{index + 4}"]})])
+    error, _events, _ = await _local(monkeypatch, steps, typed=brief, goal_text=brief, wait_handler=wait,
+                                     user_text=compose_provider_text(brief, skill_name=SID))
+    expected = [("16:9", 2048, 1152, [], [])] * 3 + [
+        (ratio, width, height, board_ref, ["content"])
+        for ratio, width, height in (("1:1", 2048, 2048), ("16:9", 2048, 1152), ("3:4", 1536, 2048))
+    ][:len(finals)]
+    assert selected == ["darkroom"]
+    assert quoted == expected
+    assert prices == [(*geometry[:3], len(geometry[3])) for geometry in expected]
+    assert confirmations == [
+        (phases[0], 0, 3), (phases[0 if case == "same-item" else 1], 3, len(finals)),
+    ]
+    if case == "same-item":
+        assert [frame(args) for _, args in submits] == expected[:4]
+        assert "已生成 4 张仍未完成" in error
+    else:
+        assert [frame(args) for _, args in submits] == expected
+        assert not error

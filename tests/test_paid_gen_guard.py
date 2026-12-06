@@ -65,7 +65,7 @@ def _s8_gen(i: int, **extra) -> tuple[str, dict]:
     return ("generate_image", {"prompt": f"E-commerce shot {i}: the product from the reference image", **extra})
 
 
-async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None):
+async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None, *, goal_text="", wait_handler=None):
     """One Local LLM turn wired like bot_turns._run_turn: the guard is opened
     for the chat, every tool call goes through the real MCP dispatch."""
     chat_id = "c-local"
@@ -93,7 +93,8 @@ async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None):
         return ("[tool error] " + text if out["isError"] else text), []
 
     async def fake_wait(session, endpoint, args, model, handle):
-        return json.dumps({"status": "done"})
+        result = await wait_handler(args) if wait_handler is not None else {"status": "done"}
+        return json.dumps(result)
 
     monkeypatch.setattr(provider, "_request_json", fake_request)
     monkeypatch.setattr(provider, "_mcp_call_tool", fake_call)
@@ -118,7 +119,7 @@ async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None):
     try:
         result = await provider.send(TurnRequest(chat_id=chat_id, user_text=user_text, lang=lang,
                                                  mcp_endpoint="http://x/mcp", model="m1",
-                                                 project_id=project), emit, handle)
+                                                 project_id=project, goal_text=goal_text), emit, handle)
     finally:
         PromptServer.instance.sockets.pop(tab, None)
         mcp_commands._pages.pop(tab, None)
