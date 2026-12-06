@@ -9,8 +9,10 @@ import math
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
-from ..api.mcp_tools._context import (APPROVED_IMAGE_MAX_USD, APPROVED_IMAGE_MODEL,
-                                     APPROVED_IMAGE_STOPPED, APPROVED_LINKED_STILL)
+from ..api.mcp_tools._context import (
+    APPROVED_IMAGE_MAX_USD, APPROVED_IMAGE_MODEL, APPROVED_IMAGE_STOPPED, APPROVED_IMAGE_USAGE,
+    APPROVED_LINKED_STILL,
+)
 from . import agent_loop
 from .local_llm import (
     LocalLlmProvider,
@@ -316,15 +318,19 @@ class McpImageRun:
                 if self._stopped():
                     result = self._refuse()
                 else:
+                    paid_key = approved_row or agent_loop.paid_key(run, name, prepared, call_id)
+                    event_id = run.paid.get(paid_key, {}).get("event_id")
                     token = APPROVED_IMAGE_MODEL.set(approved_model)
                     price_token = APPROVED_IMAGE_MAX_USD.set(min(approved_unit_price, price / units))
                     stop_token = APPROVED_IMAGE_STOPPED.set(self._stopped)
                     linked_token = APPROVED_LINKED_STILL.set(execution is not None)
+                    usage_token = APPROVED_IMAGE_USAGE.set((run.run_id, event_id) if event_id is not None else None)
                     try:
                         result = await dispatch(prepared)
                     except Exception:
                         result = _uncertain(self.lang)
                     finally:
+                        APPROVED_IMAGE_USAGE.reset(usage_token)
                         APPROVED_LINKED_STILL.reset(linked_token)
                         APPROVED_IMAGE_STOPPED.reset(stop_token)
                         APPROVED_IMAGE_MAX_USD.reset(price_token)

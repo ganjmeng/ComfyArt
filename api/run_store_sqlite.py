@@ -2,15 +2,19 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from typing import Optional
 
-from sqlalchemy import Float, Index, Integer, String, Text, or_, select, update
+from sqlalchemy import Float, ForeignKey, Index, Integer, String, Text, or_, select, update
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..bot.run_budget import LOCAL_OWNER_ID, LOCAL_PROJECT_ID, LOCAL_WORKSPACE_ID
 from ..bot.run_store import RunStore
 from . import db
+
+log = logging.getLogger("comfyart.usage")
 
 
 class AgentRun(db.Base):
@@ -58,6 +62,14 @@ class AgentUsageEvent(db.Base):
     created_at:   Mapped[float] = mapped_column(Float)
 
 
+class AgentUsageLink(db.Base):
+    __tablename__ = "agent_usage_links"
+
+    admission_event_id: Mapped[int] = mapped_column(
+        ForeignKey("agent_usage_events.seq", ondelete="CASCADE"), primary_key=True, autoincrement=False)
+    provider_event_id:  Mapped[int] = mapped_column(ForeignKey("agent_usage_events.seq", ondelete="CASCADE"), unique=True)
+
+
 class AgentRunLog(db.Base):
     __tablename__ = "agent_run_logs"
     __table_args__ = (Index("ix_agent_run_logs_run", "run_id"), {"sqlite_autoincrement": True})
@@ -84,8 +96,9 @@ class SqliteRunStore(RunStore):
     def __init__(self, clock=time.time) -> None:
         self._clock = clock
         # create_all is idempotent; the engine may exist already (created before this module loaded)
-        db.Base.metadata.create_all(db._engine(), tables=[AgentRun.__table__, AgentUsageEvent.__table__,
-                                                           AgentRunLog.__table__])
+        db.Base.metadata.create_all(db._engine(), tables=[
+            AgentRun.__table__, AgentUsageEvent.__table__, AgentUsageLink.__table__, AgentRunLog.__table__,
+        ])
 
     def create_run(self, *, run_id, chat_id, message_id, mode, goal, owner_id=LOCAL_OWNER_ID,
                    workspace_id=LOCAL_WORKSPACE_ID, project_id=LOCAL_PROJECT_ID, state=None):
@@ -165,8 +178,30 @@ class SqliteRunStore(RunStore):
                                status=status, call_id=call_id,
                                artifact_ids=json.dumps(list(artifact_ids or [])), created_at=self._clock())
 
-    def add_usage_event(self, **kw):
+    def add_usage_event(self, *, linked_admission: tuple[str, int] | None = None, **kw):
         with db.session() as s, s.begin():
+            if (linked_admission is not None and kw["kind"] == "paid_call"
+                    and kw["run_id"].startswith("ws:") and kw["run_id"] == kw.get("call_id")):
+                run_id, event_id = linked_admission
+                admission = s.get(AgentUsageEvent, event_id)
+                if (admission is not None and admission.run_id == run_id
+                        and admission.kind == "paid_call" and admission.tool == "generate_image"):
+                    kw.update(owner_id=admission.owner_id, workspace_id=admission.workspace_id)
+                    try:
+                        with s.begin_nested():
+                            link = s.get(AgentUsageLink, event_id)
+                            if link is None:
+                                provider = self._usage_row(**kw)
+                                s.add(provider)
+                                s.flush()
+                                s.add(AgentUsageLink(admission_event_id=event_id, provider_event_id=provider.seq))
+                                return
+                            provider = s.get(AgentUsageEvent, link.provider_event_id)
+                            if (provider is not None and provider.run_id == kw["run_id"]
+                                    and provider.call_id == kw["call_id"]):
+                                return  # This provider task was already recorded for the exact admission.
+                    except SQLAlchemyError:
+                        log.warning("Could not associate provider quote with image admission", exc_info=True)
             s.add(self._usage_row(**kw))
 
     def save_checkpoint_with_usage(self, run_id, lease_owner, *, status, step, state, usage, status_detail=""):
@@ -192,7 +227,8 @@ class SqliteRunStore(RunStore):
             s.execute(update(AgentUsageEvent).where(AgentUsageEvent.seq == event_id).values(**values))
 
     def list_usage_events(self, *, run_id=None, owner_id=None):
-        q = select(AgentUsageEvent)
+        q = select(AgentUsageEvent, AgentUsageLink.admission_event_id).outerjoin(
+            AgentUsageLink, AgentUsageLink.provider_event_id == AgentUsageEvent.seq)
         if run_id:
             q = q.where(AgentUsageEvent.run_id == run_id)
         if owner_id:
@@ -202,8 +238,9 @@ class SqliteRunStore(RunStore):
                      "tool": e.tool, "amount_usd": None if e.status == "unknown" else e.amount_usd,
                      "tokens": e.tokens, "reason": e.reason,
                      "artifact_ids": json.loads(e.artifact_ids or "[]"), "created_at": e.created_at,
-                     "status": e.status, "call_id": e.call_id, "id": e.seq}
-                    for e in s.scalars(q.order_by(AgentUsageEvent.seq))]
+                     "status": e.status, "call_id": e.call_id, "id": e.seq,
+                     **({"linked_admission_id": admission_id} if admission_id is not None else {})}
+                    for e, admission_id in s.execute(q.order_by(AgentUsageEvent.seq))]
 
     def add_run_log(self, *, run_id, record, owner_id=LOCAL_OWNER_ID, workspace_id=LOCAL_WORKSPACE_ID,
                     project_id=LOCAL_PROJECT_ID):
