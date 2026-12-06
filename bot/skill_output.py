@@ -435,6 +435,7 @@ OUTPUTS: dict[str, dict] = {
         "confirm_ttl_s": 600,
         "refs": "product anchor or uploaded product photo shape id (ref_modes content)",
         "single_image_source_stage": 1,
+        "image_source_exempt_presets": ("hero", "specs"),
         "names": ("product-website", "产品网站设计师", "Product Website Designer"),
     },
     # #1101 (#911 #27): plaza default path. Two 0-cost ask_user cards, then one
@@ -449,6 +450,7 @@ OUTPUTS: dict[str, dict] = {
         "confirm_ttl_s": 600,
         "refs": "uploaded garment shape id (ref_modes content)",
         "uploaded_image_deliveries": 1,
+        "image_source_exempt_presets": ("full", "half", "detail"),
         "names": ("studio-model", "电商高端工作室模特着装摄影", "Studio Model Apparel Photography"),
     },
     # #979: five templates, five plans (collection entry).
@@ -1551,8 +1553,8 @@ class ImageSourcePolicy:
 
 def image_source_policy(skill: str, preset: str = "") -> ImageSourcePolicy | None:
     """Source and delivery requirements of an agent-planned default workflow."""
-    row = _agent_plan_row(resolve(skill) or "", {"preset": preset})
-    if row:
+    row = _agent_plan_row(resolve(skill) or "", None)
+    if row and preset not in row.get("image_source_exempt_presets", ()):
         if row.get("uploaded_image_deliveries") is not None:
             return ImageSourcePolicy(None, row["uploaded_image_deliveries"])
         if row.get("single_image_source_stage") is not None:

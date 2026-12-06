@@ -264,7 +264,7 @@ async def bot_send(request: web.Request) -> web.Response:
         chat, text=text, provider_text=provider_text,
         attachments=attachments, display_blocks=display_blocks,
         lang=lang if lang in ("zh", "en") else "",
-        run_mode=turn_run_mode, input_image_source=input_image_source)
+        run_mode=turn_run_mode, input_image_source=input_image_source, source_preset_id=preset_id)
     if assistant_msg is None:
         return web.json_response({"queued": True, "user_message": user_msg})
     return web.json_response({"user_message": user_msg, "assistant_message": assistant_msg})

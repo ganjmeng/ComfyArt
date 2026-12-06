@@ -1993,7 +1993,7 @@ def _run_image_source_policy(run, skill: str) -> ImageSourcePolicy | None:
         return ImageSourcePolicy(state["producer_stage"])
     if attached := getattr(run, "input_image_source", None):
         return ImageSourcePolicy(attached.get("producer_stage"), attached.get("delivery_count"))
-    return image_source_policy(skill, getattr(run, "current_preset", ""))
+    return image_source_policy(skill, getattr(run, "source_preset_id", ""))
 
 
 def _choice_role(run, stage: int | None, name: str, args: dict, *, policy: ImageSourcePolicy | None = None) -> str:
@@ -2553,7 +2553,7 @@ class LocalLlmProvider(AgentProvider):
             mode=turn.run_mode or "interactive",
             goal=turn.goal_text or turn.user_text, lang=lang,
             owner_id=turn.owner_id, workspace_id=turn.workspace_id,
-            project_id=turn.project_id or "local", window=window)
+            project_id=turn.project_id or "local", window=window, source_preset_id=turn.source_preset_id)
         ctx.pricer = self._price_call
         return ctx
 
@@ -2845,18 +2845,25 @@ class LocalLlmProvider(AgentProvider):
         return rows
 
     async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None,
-                           force_confirm: bool = False, input_source: tuple[str, str] | None = None):
+                           force_confirm: bool = False, input_source: tuple[str, str] | None = None,
+                           reference_chat: str = ""):
         from .plan_quote import build_quote
 
         def route(tool, args, position):
             # Route using the frozen file while the approved line keeps the attachment ID.
             if input_source and tool == "generate_image" and args.get("refs") == [input_source[0]]:
                 args = {**args, "refs": [input_source[1]]}
+            elif reference_chat and tool == "generate_image":
+                from ..api.bot_turns import resolve_loose_refs
+                try:
+                    args = resolve_loose_refs(dict(args), reference_chat)
+                except ValueError:
+                    return None
             return self._quote_route(tool, args, position)
 
         return await build_quote(steps, lang, threshold=self._threshold(),
                                  pricer=self._price_one, models_for=self._models_for,
-                                 router=route if input_source else self._quote_route,
+                                 router=route if input_source or reference_chat else self._quote_route,
                                  active_skill=active_skill, force_confirm=force_confirm)
 
     @staticmethod
@@ -3615,6 +3622,10 @@ class LocalLlmProvider(AgentProvider):
                 attached = getattr(run, "input_image_source", None) or {}
                 if choice_role == "consumer" and attached.get("ref_id", "").startswith("loose:"):
                     quote_options["input_source"] = (attached["ref_id"], attached["src"])
+                elif not source_policy and getattr(run, "source_preset_id", ""):
+                    from .skill_output import image_source_policy
+                    if image_source_policy(active_skill) is not None:
+                        quote_options["reference_chat"] = chat_id
                 quote = await self._quote_steps(steps, lang, **quote_options)
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
@@ -4145,7 +4156,7 @@ class LocalLlmProvider(AgentProvider):
             initial_preset = current_preset_from_messages(initial_messages)
             choice_required = project not in ("", "local") and generated_choice_stage(initial_skill, initial_preset) is not None
             budgeted = (policy.enabled or bool(turn.resume_run_id) or choice_required
-                        or image_source_policy(initial_skill, initial_preset) is not None)
+                        or image_source_policy(initial_skill, turn.source_preset_id) is not None)
             store = self._run_store() if budgeted else None
             if turn.resume_run_id and store is None:
                 return TurnResult(error=("无法读取原任务记录，续跑未开始。" if lang == "zh"

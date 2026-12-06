@@ -58,7 +58,8 @@ async def test_upload_only_plan_quotes_one_edit_with_the_authenticated_source(bo
 
     run, turn, handle, _clock = await _run(bot_client, monkeypatch, project="studio-source-valid")
     run.current_skill = "studio-model"
-    assert image_source_policy("studio-model", "explicit-template") is None
+    assert image_source_policy("studio-model", "full") is None
+    assert image_source_policy("studio-model", "unknown-template") is not None
     assert image_source_policy("product-website").producer_stage == 1
     assert image_source_policy("ordinary-workflow") is None
     await _open(bot_client, turn.project_id, "garment-tab")
@@ -144,3 +145,53 @@ async def test_upload_only_plan_quotes_one_edit_with_the_authenticated_source(bo
                     _call("quote_plan", {"steps": [_studio("Another angle", **opts)]}, "extra"))
     assert prices == [SUNBURST_EDIT] and approvals == ["studio-approved"] and attempts == ["shape:studio-output"]
     assert not run.generated_choice and run.count_table_sent == {"studio-approved": 1}
+
+
+@pytest.mark.parametrize("skill,preset_id", [("studio-model", "full"), ("product-website", "hero")])
+@pytest.mark.parametrize("selection", ["registered", "editable-text", "unknown-id"])
+async def test_authenticated_template_scope_survives_continue(bot_client, monkeypatch, skill, preset_id, selection):
+    from dataclasses import replace
+
+    from ComfyArt.api.bot_turns import QUEUED
+    from ComfyArt.bot.agent_loop import current_preset_from_messages
+
+    run, turn, handle, _clock = await _run(bot_client, monkeypatch, project="trusted-template")
+    run.current_skill = skill
+    legacy_note = f"First make the requested image.\nOutput lock: template={preset_id}"
+    body = {"skill": skill, "text": legacy_note, "lang": "en"}
+    if selection != "editable-text":
+        body["preset"] = {"id": preset_id if selection == "registered" else "unregistered",
+                          "prompt": "Use the selected template."}
+    response = await bot_client.post(f"/comfyart/bot/chats/{turn.chat_id}/send", json=body)
+    assert response.status == 200 and (await response.json())["queued"]
+    [entry] = QUEUED.pop(turn.chat_id)
+    assert current_preset_from_messages([{"role": "user", "content": entry["provider_text"]}]) == preset_id
+    assert entry["input_image_source"] is None
+    expected = {"registered": preset_id, "editable-text": "", "unknown-id": "unregistered"}[selection]
+    assert entry["source_preset_id"] == expected
+    run.current_preset = preset_id
+    run.source_preset_id = entry["source_preset_id"]
+    run.checkpoint()
+    saved = run.store.get_run(run.run_id)["state"]
+    run.store.release_lease(run.run_id, run.lease_owner)
+    run = replace(run, lease_owner="template-continuation", source_preset_id="")
+    assert run.store.acquire_lease(run.run_id, run.lease_owner, 60)
+    run.load_persisted_counters(saved)
+    assert run.source_preset_id == expected
+    turn = replace(turn, user_text="", resume_run_id=run.run_id)
+    priced = []
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
+
+    async def price(*_args, **_kwargs):
+        priced.append(skill)
+        return None
+
+    monkeypatch.setattr(provider, "_quote_steps", price)
+    step = {"tool": "generate_image", "text": "Prepared output",
+            "arguments": {"skill": skill, "prompt": "Prepared output", "count": 1, "preset": preset_id}}
+    [result] = await _dispatch(provider, run, turn, handle, _PlanGate(turn.chat_id),
+                               _call("quote_plan", {"steps": [step]}))
+    if selection == "registered":
+        assert priced == [skill]
+    else:
+        assert not priced and result["content"].startswith("[tool error]")

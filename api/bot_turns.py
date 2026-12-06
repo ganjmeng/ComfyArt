@@ -394,7 +394,8 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                     attachments: list[dict] | None = None,
                     lang: str = "", resume_run_id: str = "", lease_owner: str = "",
                     run_mode: str = "interactive", owner_id: str = LOCAL_OWNER_ID,
-                    workspace_id: str = LOCAL_WORKSPACE_ID, input_image_source: dict | None = None) -> None:
+                    workspace_id: str = LOCAL_WORKSPACE_ID, input_image_source: dict | None = None,
+                    source_preset_id: str = "") -> None:
     chat_id = chat["id"]
     provider = get_provider(chat["provider"])
     await asyncio.sleep(0.1)
@@ -459,6 +460,7 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                 workspace_id=workspace_id,
                 project_id=str(chat.get("project") or "local"),
                 input_image_source=input_image_source,
+                source_preset_id=source_preset_id,
             ),
             emit,
             state.handle,
@@ -538,7 +540,8 @@ def begin_turn(chat: dict, *, text: str, provider_text: str,
                attachments: list[dict], user_msg: dict, lang: str = "",
                resume_run_id: str = "", lease_owner: str = "",
                run_mode: str = "interactive", owner_id: str = LOCAL_OWNER_ID,
-               workspace_id: str = LOCAL_WORKSPACE_ID, input_image_source: dict | None = None) -> dict:
+               workspace_id: str = LOCAL_WORKSPACE_ID, input_image_source: dict | None = None,
+               source_preset_id: str = "") -> dict:
     assistant_msg = chat_store.create_message(
         chat_id=chat["id"], role="assistant", blocks=[], status="streaming",
         parent_id=user_msg["id"],
@@ -555,7 +558,7 @@ def begin_turn(chat: dict, *, text: str, provider_text: str,
         _run_turn(chat, text, state, provider_text=provider_text,
                   attachments=attachments, lang=lang, resume_run_id=resume_run_id,
                   lease_owner=lease_owner, run_mode=run_mode, owner_id=owner_id, workspace_id=workspace_id,
-                  input_image_source=input_image_source),
+                  input_image_source=input_image_source, source_preset_id=source_preset_id),
         name=f"comfyart-bot-{chat['id'][:8]}",
     )
     return assistant_msg
@@ -578,4 +581,5 @@ def _drain_queue(chat_id: str) -> None:
                attachments=item["attachments"],
                lang=item.get("lang", ""),
                user_msg=user_msg or item["user_msg"],
-               run_mode=item.get("run_mode") or "interactive", input_image_source=item.get("input_image_source"))
+               run_mode=item.get("run_mode") or "interactive", input_image_source=item.get("input_image_source"),
+               source_preset_id=item.get("source_preset_id") or "")

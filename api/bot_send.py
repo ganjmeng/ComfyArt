@@ -211,7 +211,7 @@ def compose_provider_text(text: str, *, skill_name: str = "", memory: str = "",
 def queue_or_begin(chat: dict, *, text: str, provider_text: str,
                    attachments: list[dict], display_blocks: list[dict],
                    lang: str = "", run_mode: str = "interactive",
-                   input_image_source: dict | None = None) -> tuple[dict, Optional[dict]]:
+                   input_image_source: dict | None = None, source_preset_id: str = "") -> tuple[dict, Optional[dict]]:
     if chat["id"] in ACTIVE_TURNS:
         user_msg = chat_store.create_message(chat_id=chat["id"], role="user", blocks=display_blocks, status="queued")
         QUEUED.setdefault(chat["id"], []).append({
@@ -220,6 +220,7 @@ def queue_or_begin(chat: dict, *, text: str, provider_text: str,
             "provider_text": provider_text,
             "attachments": attachments,
             "input_image_source": input_image_source,
+            "source_preset_id": source_preset_id,
             "lang": lang,
             "run_mode": run_mode,
         })
@@ -228,5 +229,5 @@ def queue_or_begin(chat: dict, *, text: str, provider_text: str,
     user_msg = chat_store.create_message(chat_id=chat["id"], role="user", blocks=display_blocks)
     assistant_msg = begin_turn(chat, text=text, provider_text=provider_text,
                                attachments=attachments, user_msg=user_msg, lang=lang,
-                               run_mode=run_mode, input_image_source=input_image_source)
+                               run_mode=run_mode, input_image_source=input_image_source, source_preset_id=source_preset_id)
     return user_msg, assistant_msg
