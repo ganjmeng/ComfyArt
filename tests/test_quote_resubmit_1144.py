@@ -15,7 +15,7 @@ import pytest
 from ComfyArt.api import bot_asks, chat_store, gen_ledger
 from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
-from ComfyArt.bot import agent_loop
+from ComfyArt.bot import agent_loop, shot_plan
 from ComfyArt.bot.local_llm import (
     LocalLlmProvider,
     _PLAN_REFUSE,
@@ -25,7 +25,7 @@ from ComfyArt.bot.local_llm import (
     _SUBMIT_FAIL_UNKNOWN,
 )
 from ComfyArt.bot.providers import TurnHandle, TurnRequest
-from ComfyArt.bot.skill_output import apply_generate
+from ComfyArt.bot.skill_output import apply_generate, single_image_skip
 
 PPT = "ppt-visual"
 SINGLE = "yingzao"
@@ -110,11 +110,14 @@ def _body(kind: str, n: int) -> str:
 
 async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str | BaseException] | None, submits: list,
                     *, quote_id: str = "", quote_count: int = 1, quote_steps: list[dict] | None = None,
-                    gate=None, handle=None, session=None):
+                    gate=None, handle=None, session=None, trace=None):
     """Dispatch against the supplied MCP session, or stub MCP results with ``outcomes``."""
     results: dict[str, str] = {}
+    messages, done = [], []
 
     async def emit(ev):
+        if trace is not None:
+            trace.events.append(ev)
         if getattr(ev, "t", "") == "tool_result" and getattr(ev, "name", "") == "generate_image":
             results[str(getattr(ev, "id", ""))] = str(getattr(ev, "text", "") or "")
         if ev.t == "notify":
@@ -165,10 +168,13 @@ async def _dispatch(provider, turn, run, calls: list[dict], outcomes: list[str |
         }})
     await provider._dispatch_tools(
         tool_calls, session=session, turn=turn, emit=emit, handle=handle or TurnHandle(),
-        messages=[], done=[], lang="zh", skill_cache={},
+        messages=messages, done=done, lang="zh", skill_cache={},
         loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
         gate=gate or _PlanGate(turn.chat_id), usage=None, llm_model="m",
     )
+    if trace is not None:
+        trace.messages = messages
+        trace.done = done
     return results
 
 
@@ -397,8 +403,147 @@ async def test_noninteractive_quote_result_does_not_create_an_approval():
     assert [row["prompt"] for row in submits] == ["frame A", "frame B"]
 
 
+@pytest.mark.parametrize("approval", ["prior-message", "same-message"])
+async def test_strict_quote_scope_refusal_is_not_counted_as_completed(monkeypatch, approval):
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn, run = _run(provider, "c-1160-strict-scope", PPT)
+    gate = _PlanGate(turn.chat_id)
+    submits = []
+    quote = {"quote_id": "quote-a", "quote_steps": [{
+        "tool": "generate_image", "arguments": {"skill": PPT, "prompt": "A", "count": 1},
+    }]}
+    monkeypatch.setitem(ACTIVE_TURNS, turn.chat_id, SimpleNamespace(blocks=[]))
+
+    async def price(model, inputs):
+        return 0.07
+
+    async def confirm(spec, *args, **kwargs):
+        spec["confirmation_id"] = "approved-a"
+        return "start"
+
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_threshold", lambda: 0)
+    monkeypatch.setattr(provider, "_quote_route", lambda *args: ("test/image-model", {}))
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+
+    if approval == "prior-message":
+        await _dispatch(provider, turn, run, [], [], submits, gate=gate, **quote)
+        assert gate.strict
+        quote = {}
+
+    trace = SimpleNamespace(events=[])
+    results = await _dispatch(provider, turn, run, [
+        {"id": "unapproved", "prompt": "B"}, {"id": "approved", "prompt": "A"},
+    ], ["ok"], submits, gate=gate, trace=trace, **quote)
+
+    refusal = results["unapproved"]
+    assert refusal == _PLAN_REFUSE["zh"]
+    assert [(ev.t, ev.is_error) for ev in trace.events if ev.id == "unapproved"] == [
+        ("tool_use", False), ("tool_result", True),
+    ]
+    assert {"role": "tool", "tool_call_id": "unapproved", "content": refusal} in trace.messages
+    assert '"submitted": true' in results["approved"]
+    assert [row["prompt"] for row in submits] == ["A"]
+    assert run.count_table_sent == {"approved-a": 1} and len(run.paid) == 1
+    assert trace.done == (["生成图像"] if approval == "prior-message" else ["生成图像", "确认费用"])
+
+
+@pytest.mark.parametrize(("case", "skill", "copy"), [
+    pytest.param("unsupported-ratio", "banner-design-director", "未提交", id="unsupported-ratio"),
+    pytest.param("pending-shot-plan", shot_plan.SKILL_ID, shot_plan.REFUSE, id="pending-shot-plan"),
+    pytest.param("failed-quote", PPT, "offline quote failure", id="failed-quote"),
+])
+async def test_pre_submit_error_does_not_add_a_completed_step(monkeypatch, case, skill, copy):
+    provider = _provider()
+    turn, run = _run(provider, "c-1160-pre-submit", skill)
+    submits = []
+    quote = {}
+    expected_ids = {"generate"}
+
+    if case == "unsupported-ratio":
+        turn.user_text = "Use 7:5"
+    elif case == "pending-shot-plan":
+        run.plan_gate_active = True
+    else:
+        async def failed_quote(steps, lang, **options):
+            raise RuntimeError("offline quote failure")
+
+        monkeypatch.setattr(provider, "_quote_steps", failed_quote)
+        monkeypatch.setitem(ACTIVE_TURNS, turn.chat_id, SimpleNamespace(blocks=[]))
+        quote = {"quote_id": "quote", "quote_steps": [{
+            "tool": "generate_image", "arguments": {"skill": skill, "prompt": "Frame", "count": 1},
+        }]}
+        expected_ids.add("quote")
+
+    trace = SimpleNamespace(events=[])
+    results = await _dispatch(provider, turn, run, [{"id": "generate", "prompt": "Frame"}],
+                              [], submits, trace=trace, **quote)
+
+    assert copy in results["generate"]
+    assert {ev.id for ev in trace.events if ev.t == "tool_use"} == expected_ids
+    errors = [ev for ev in trace.events if ev.t == "tool_result"]
+    assert {ev.id for ev in errors} == expected_ids and all(ev.is_error for ev in errors)
+    assert trace.messages == [{"role": "tool", "tool_call_id": ev.id, "content": ev.text} for ev in errors]
+    assert submits == [] and run.count_table_sent == {} and run.paid == {}
+    if case == "pending-shot-plan":
+        assert run.plan_gate_active and not run.shot_confirmed and run.shot_cursor == 0
+    assert trace.done == []
+
+
+@pytest.mark.parametrize(("choice", "stop_code"), [
+    ("cancel", "user_stop:quote_declined"),
+    ("unattended", "awaiting_confirm:not_approved"),
+])
+async def test_unapproved_quote_remains_visible_without_a_completed_step(monkeypatch, choice, stop_code):
+    from test_single_gen_confirm_418 import _one
+
+    provider = _provider()
+    turn, run = _run(provider, "c-1160-unapproved-quote", PPT)
+    submits = []
+    trace = SimpleNamespace(events=[])
+    monkeypatch.setitem(ACTIVE_TURNS, turn.chat_id, SimpleNamespace(blocks=[]))
+
+    async def quote_steps(steps, lang, **options):
+        return _one()
+
+    async def confirm(spec, *args, **kwargs):
+        return choice
+
+    monkeypatch.setattr(provider, "_quote_steps", quote_steps)
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+    await _dispatch(provider, turn, run, [{"id": "generate", "prompt": "Frame"}], [], submits,
+                    quote_id="quote", trace=trace)
+
+    [result] = [ev for ev in trace.events if ev.t == "tool_result"]
+    assert result.id == "quote" and result.detail == "cancelled" and not result.is_error
+    assert trace.messages == [{"role": "tool", "tool_call_id": "quote", "content": result.text}]
+    assert run.pending_stop.code == stop_code
+    assert submits == [] and run.count_table_sent == {} and run.paid == {}
+    assert trace.done == []
+
+
+async def test_single_image_skip_does_not_create_a_second_completed_step():
+    provider = _provider()
+    turn, run = _run(provider, "c-1160-skip-extra-image", SINGLE)
+    submits = []
+    trace = SimpleNamespace(events=[])
+    results = await _dispatch(provider, turn, run, [
+        {"id": "accepted", "prompt": "First frame"}, {"id": "skipped", "prompt": "Extra frame"},
+    ], ["ok"], submits, trace=trace)
+
+    [skip] = [ev for ev in trace.events if ev.t == "tool_result" and ev.id == "skipped"]
+    assert skip.text == results["skipped"] == single_image_skip("generate_image", SINGLE, "zh", 1)
+    assert not skip.is_error
+    assert {"role": "tool", "tool_call_id": "skipped", "content": skip.text} in trace.messages
+    assert '"submitted": true' in results["accepted"]
+    assert [row["prompt"] for row in submits] == ["First frame"] and len(run.paid) == 1
+    assert trace.done == ["生成图像"]
+
+
 @pytest.mark.parametrize("choice", ["start", "cancel"])
-async def test_distinct_stage_after_an_implicit_approval_needs_a_new_start(monkeypatch, choice):
+@pytest.mark.parametrize(("first_count", "next_count"), [(1, 1), (2, 1), (2, 2)])
+async def test_distinct_stage_after_an_implicit_approval_needs_a_new_start(
+        monkeypatch, choice, first_count, next_count):
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
     turn, run = _run(provider, "c-1147-implicit-stages", PPT)
     checked, submits = [], []
@@ -408,7 +553,7 @@ async def test_distinct_stage_after_an_implicit_approval_needs_a_new_start(monke
         return 0.09
 
     async def confirm(spec, *args, **kwargs):
-        checked.append(len(submits))
+        checked.append((len(submits), len(spec["lines"])))
         spec["confirmation_id"] = f"approval-{len(checked)}"
         return "start" if len(checked) == 1 else choice
 
@@ -416,22 +561,102 @@ async def test_distinct_stage_after_an_implicit_approval_needs_a_new_start(monke
     monkeypatch.setattr(provider, "_threshold", lambda: threshold)
     monkeypatch.setattr(provider, "_quote_route", lambda *args: ("test/image-model", {}))
     monkeypatch.setattr(provider, "_confirm_plan", confirm)
-    first = {"id": "first", "prompt": "First frame"}
+    initial = [{"id": f"first-{i}", "prompt": f"First frame {i}"} for i in range(first_count)]
+    next_stage = [{"id": f"next-{i}", "prompt": f"Different frame {i}"} for i in range(next_count)]
+    initial_prompts = [call["prompt"] for call in initial]
+    next_prompts = [call["prompt"] for call in next_stage]
     gate = _PlanGate(turn.chat_id)
 
-    await _dispatch(provider, turn, run, [first], ["ok"], submits, gate=gate)
+    await _dispatch(provider, turn, run, initial, ["ok"] * first_count, submits, gate=gate)
     threshold = 1.0  # Even a normally unconfirmed price needs its own Start here.
-    replay = await _dispatch(provider, turn, run, [{**first, "id": "duplicate"}], [], submits, gate=gate)
-    await _dispatch(provider, turn, run, [{"id": "next", "prompt": "Different frame"}], ["ok"], submits, gate=gate)
+    if first_count > 1:
+        scope = run.confirmed_plan_scope
+        assert scope["implicit_images"] is True
+        legacy = {key: value for key, value in scope.items() if key != "implicit_images"}
+        legacy_gate = _PlanGate(turn.chat_id, legacy)
+        refused = await _dispatch(provider, turn, run, next_stage, [], submits, gate=legacy_gate)
+        assert refused == {call["id"]: _PLAN_REFUSE["zh"] for call in next_stage}
+        gate = _PlanGate(turn.chat_id, scope)
 
-    assert replay["duplicate"] == _QUOTE_COUNT_USED["zh"]
-    assert checked == [0, 1]
+    duplicate = {**initial[0], "id": "duplicate"}
+    results = await _dispatch(provider, turn, run, [duplicate, *next_stage],
+                              ["ok"] * next_count, submits, gate=gate)
+
+    assert results["duplicate"] == _QUOTE_COUNT_USED["zh"]
+    assert checked == [(0, first_count), (first_count, next_count)]
     if choice == "start":
-        assert [call["prompt"] for call in submits] == ["First frame", "Different frame"]
-        assert run.count_table_sent == {"approval-1": 1, "approval-2": 1}
+        assert [call["prompt"] for call in submits] == initial_prompts + next_prompts
+        assert run.count_table_sent == {"approval-1": first_count, "approval-2": next_count}
     else:
-        assert [call["prompt"] for call in submits] == ["First frame"]
-        assert run.count_table_sent == {"approval-1": 1}
+        assert [call["prompt"] for call in submits] == initial_prompts
+        assert run.count_table_sent == {"approval-1": first_count}
+
+
+@pytest.mark.parametrize("restore", ["none", "current", "legacy"])
+async def test_implicit_quote_prior_stage_frames_are_not_quoted_again(monkeypatch, restore):
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn, run = _run(provider, "c-1160-implicit-stages", PPT)
+    gate = _PlanGate(turn.chat_id)
+    submits, confirmations = [], []
+    monkeypatch.setitem(ACTIVE_TURNS, turn.chat_id, SimpleNamespace(blocks=[]))
+
+    async def price(model, inputs):
+        return 0.09
+
+    async def confirm(spec, *args, **kwargs):
+        confirmations.append((len(submits), len(spec["lines"])))
+        spec["confirmation_id"] = f"approval-{len(confirmations)}"
+        return "start"
+
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_threshold", lambda: 0)
+    monkeypatch.setattr(provider, "_quote_route", lambda *args: ("test/image-model", {}))
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+
+    await _dispatch(provider, turn, run, [{"id": "a", "prompt": "Alpha"}, {"id": "b", "prompt": "Beta"}],
+                    ["ok", "ok"], submits, gate=gate)
+    await _dispatch(provider, turn, run, [{"id": "g", "prompt": "Gamma"}], ["ok"], submits, gate=gate)
+    if restore != "none":
+        saved = run.state()
+        if restore == "legacy":
+            for quote in saved["quote_submit_charge"].values():
+                quote.pop("implicit_frames", None)
+            for row in saved["confirmed_image_rows"]:
+                row.pop("implicit", None)
+        store = SqliteRunStore()
+        store.create_run(run_id=run.run_id, chat_id=turn.chat_id, message_id="", mode=run.mode, goal=run.goal,
+                         owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
+                         state=saved)
+        saved = store.get_run(run.run_id)["state"]
+        _, run = _run(provider, turn.chat_id, PPT)
+        run.paid = saved["paid"]
+        run.load_persisted_counters(saved)
+        gate = _PlanGate(turn.chat_id, run.confirmed_plan_scope)
+
+    renamed = {"id": "renamed-a", "prompt": "Alpha"}
+    delta = {"id": "d", "prompt": "Delta"}
+    results = await _dispatch(provider, turn, run, [renamed, delta], ["ok", "ok"], submits, gate=gate)
+    if restore == "legacy":
+        assert [row["prompt"] for row in submits] == ["Alpha", "Beta", "Gamma"]
+        assert confirmations == [(0, 2), (2, 1)]
+        assert results == {"renamed-a": _PLAN_REFUSE["zh"], "d": _PLAN_REFUSE["zh"]}
+    else:
+        assert [row["prompt"] for row in submits] == ["Alpha", "Beta", "Gamma", "Delta"]
+        assert confirmations == [(0, 2), (2, 1), (3, 1)]
+        assert results["renamed-a"] == _QUOTE_COUNT_USED["zh"]
+        assert run.count_table_sent == {"approval-1": 2, "approval-2": 1, "approval-3": 1}
+
+    # A later explicit Start can approve Alpha again, including when it is a separate tool message.
+    await _dispatch(provider, turn, run, [], [], submits, quote_id="explicit-alpha", gate=gate, quote_steps=[
+        {"tool": "generate_image", "arguments": {"skill": PPT, "prompt": "Alpha", "count": 1}},
+    ])
+    before_repeat = len(submits)
+    retry = await _dispatch(provider, turn, run, [{**renamed, "id": "explicit-repeat"}], ["ok"], submits, gate=gate)
+    assert confirmations[-1] == (before_repeat, 1)
+    assert len(submits) == before_repeat + 1 and submits[-1]["prompt"] == "Alpha"
+    assert '"submitted": true' in retry["explicit-repeat"]
 
 
 async def test_pricing_refusal_does_not_use_an_approved_image_unit():
@@ -577,6 +802,45 @@ async def test_legacy_remaining_total_does_not_authorize_a_new_call():
 
     assert result["new-id"] == _PLAN_REFUSE["zh"]
     assert run.count_table_sent == {"old-approval": 1} and not submits
+
+
+async def test_repeated_quote_refusals_stop_without_changing_unknown_billing(monkeypatch):
+    from test_agent_budget_391 import Rig, calls
+
+    def script(messages, step):
+        if step > 2:
+            pytest.fail("the agent kept requesting tools after two groups of three refusals")
+        frames = ["Original frame"] if step == 0 else [f"Blocked frame {step}-{i}" for i in range(3)]
+        result = calls(*(("generate_image", {"prompt": prompt}) for prompt in frames))
+        for call in result["choices"][0]["message"]["tool_calls"]:
+            call["id"] = f"round-{step}-{call['id']}"
+        return result
+
+    def mcp(name, args, index):
+        assert index == 1 and name == "generate_image"
+        return _body("disconnect", index)
+
+    rig = Rig(monkeypatch, script, mcp=mcp, prices={"generate_image": 0.04})
+    runs = []
+
+    async def confirm(spec, turn, handle, *, run, **kwargs):
+        runs.append(run)
+        spec["confirmation_id"] = "approval-unknown"
+        return "start"
+
+    monkeypatch.setattr(rig.p, "_threshold", lambda: 0)
+    monkeypatch.setattr(rig.p, "_quote_route", lambda *args: ("test/image-model", {}))
+    monkeypatch.setattr(rig.p, "_confirm_plan", confirm)
+
+    result, events = await rig.send("画一只猫", goal="")
+    assert result.run["stop"]["sub"] == "tool_error"
+    assert rig.n == 3 and len(rig.paid_mcp()) == 1
+    refusals = [e for e in events if e.t == "tool_result" and e.id.startswith(("round-1-", "round-2-"))]
+    assert len(refusals) == 6 and all(e.is_error and e.text == _SUBMIT_FAIL_UNKNOWN["zh"] for e in refusals)
+    [run] = runs
+    [attempt] = run.paid.values()
+    assert attempt["status"] == "unknown" and attempt["price"] is None
+    assert run.budget.used.credits == 0.0 and run.tracker.gen_calls == 0
 
 
 async def test_browser_relay_timeout_remains_pending_and_cannot_repeat(monkeypatch):
