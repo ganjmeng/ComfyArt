@@ -1,0 +1,130 @@
+{
+  "summary": {
+    "E2E.pure": {
+      "passed": 214
+    },
+    "E2E.serial": {
+      "passed": 1,
+      "deselected": 44
+    },
+    "UNIT.pure": {
+      "failed": 16,
+      "passed": 6409,
+      "skipped": 20
+    },
+    "UNIT.pw": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial": {
+      "passed": 44,
+      "deselected": 1
+    }
+  },
+  "exceptions": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_first_frame_binding_keeps_the_model_ratio[\\u7b2c\\u4e00\\u5e27\\u7528 3:2-studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_first_frame_binding_keeps_the_model_ratio[\\u9996\\u56fe 3:2-studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_first_frame_binding_keeps_the_model_ratio[\\u9996\\u5e27\\u7528 3:2-studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_first_frame_binding_keeps_the_model_ratio[text0-studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_scope_word_on_a_noun_keeps_the_frame_bound_ratio[Put all of the user's main products together, hero 16:9-studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_scope_word_on_a_noun_keeps_the_frame_bound_ratio[\\u5168\\u90e8\\u4ea7\\u54c1\\u90fd\\u8981\\u51fa\\u73b0\\uff0c\\u7b2c\\u4e00\\u5f20 16:9-studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_scope_word_on_a_noun_keeps_the_frame_bound_ratio[\\u628a\\u6240\\u6709\\u4ea7\\u54c1\\u653e\\u5728\\u4e00\\u8d77\\uff0c\\u9996\\u5c4f 16:9-studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_scope_word_on_a_noun_keeps_the_frame_bound_ratio[show all my products, hero 16:9-studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_studio_continue_keeps_approved_geometry[unknown-goal]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_u2_named_frame_keeps_each_frame_ratio[studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_u4_multi_round_keeps_the_model_ratio[studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_u4_ratio_only_in_brief_or_template_is_not_forced[[ComfyArt locked brief]\\n\\u8fd9\\u5957\\u9875\\u9762\\u91cc\\u6709\\u4e00\\u5c4f 16:9\\u3002\\n[/ComfyArt locked brief]-studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_u4_ratio_only_in_brief_or_template_is_not_forced[[ComfyArt selected template]\\nuse 16:9 for the hero\\n[/ComfyArt selected template]-studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_u5_out_of_table_ratio_does_not_rewrite_model_frames[16:9-studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_u5_out_of_table_ratio_does_not_rewrite_model_frames[1:1-studio-model]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_u5_out_of_table_ratio_does_not_rewrite_model_frames[4:5-studio-model]"
+    ]
+  ],
+  "gate_exit": 1,
+  "collected": {
+    "UNIT": "6604",
+    "E2E": "215"
+  },
+  "tsc_passed": true,
+  "build_passed": true,
+  "node_unit_count": 462
+}
