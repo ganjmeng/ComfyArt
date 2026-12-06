@@ -25,15 +25,16 @@ _VIDEO_ACTION = re.compile(
 )
 _GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
 _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
-# #1072: STEP 0 / material-gate replies ask the user to provide a reference image
+# #1072: STEP 0 / material-gate replies ask the user to provide source media
 # without quoting or generating. That is a $0 waiting turn, not a missed delivery.
 _INPUT_REQUEST = re.compile(
-    r"(?:请|麻烦)?(?:将|把)?(?:那?[张幅])?.{0,24}(?:截图|图片|参考图|原图|素材|附件).{0,20}(?:上传|发我|发给我|发过来|提供|拖进|拖到|放到画布|放到|附上)"
-    r"|(?:上传|发我|发给我|提供|拖进|拖到|附上|放到画布).{0,24}(?:截图|图片|参考图|原图|16:9|素材|附件)"
+    r"(?:请|麻烦)?(?:将|把)?(?:那?[张幅])?.{0,24}(?:截图|图片|参考图|原图|素材|附件|源视频|原(?:始)?视频|参考视频).{0,20}(?:上传|发我|发给我|发过来|提供|拖进|拖到|放到画布|放到|附上)"
+    r"|(?:上传|发我|发给我|提供|拖进|拖到|附上|放到画布).{0,24}(?:截图|图片|参考图|原图|16:9|素材|附件|源视频|原(?:始)?视频|参考视频)"
     r"|需要(?:你提供|一张|一幅).{0,40}(?:截图|图片|参考图|原图|16:9)"
     r"|ask the user to attach"
-    r"|(?:please\s+)?(?:upload|attach|provide|send|drop|drag(?:\s+in)?)\b.{0,60}\b(?:image|screenshot|photo|reference|frame)s?\b"
-    r"|\b(?:need|needed|require|required)\b.{0,40}\b(?:an?\s+)?(?:image|screenshot|photo|reference|frame)s?\b",
+    r"|(?:please\s+)?(?:upload|attach|provide|send|drop|drag(?:\s+in)?)\b.{0,60}\b(?:image|screenshot|photo|reference|frame|(?:source|original|input|reference)\s+video)s?\b"
+    r"|\b(?:need|needed|require|required)\b.{0,40}\b(?:an?\s+)?(?:image|screenshot|photo|reference|frame)s?\b"
+    r"|\b(?:need|require)\s+(?:(?:the|an?|your)\s+)?(?:source|original|input|reference)\s+video\b",
     re.I,
 )
 

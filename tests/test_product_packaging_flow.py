@@ -510,9 +510,9 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "f8cbd2c50b07dd8a31b8fac5968a02e310f28bcada1598a602bff8d47cd27092",  # #1123 premium-website on main@dcb59a87 ratio scope
+    "bot/skill_output.py": "a34bc89953c318d8e6ce5dd211413b4f8ba9ad0afd9a641edaf607e25bd91ff0",  # #1123 premium-website on main@dcb59a87 ratio scope
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
+    "bot/self_check.py": "8926bf13c1ab059f7055c5c20430e0351f173434520d736d400104a0d77c656c",  # #1097 source-video awaiting-input copy
 }
 
 
@@ -618,8 +618,8 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "b79418c08f6a8d1396180ccb4d97820907a0220a30e4d99c46f546aa9faa9ac3",  # merged main@1c37cf06 + #1127 logo-animation
-    "src/locales/en.json": "e8b2c64185c023a7475e1f2d44c5fb6b3de67b1e278c33476b0cb0ac10692bdc",  # merged main@1c37cf06 + #1127 logo-animation
+    "src/locales/zh.json": "6ba04c4fcd30485cc54b93ffcc8bc6f346b4469d2bbab771488af6fbb03fad68",  # #1097 anim-2d description on 9db9275
+    "src/locales/en.json": "7a75133462c2dc0127ff96bd383994c9c42c2fa0774fa9f455ca905c8c300e1d",  # #1097 anim-2d description on 9db9275
 }
 
 

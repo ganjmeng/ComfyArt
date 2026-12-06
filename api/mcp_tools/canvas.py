@@ -36,11 +36,36 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        from .. import reference_video
+        from ._context import MCP_EXTERNAL
+
+        supplied_video_plan = args.pop(reference_video.CONTRACT, None)
+        args.pop(reference_video.REFUSAL, None)
+        if action == "generate_video" and reference_video.missing_source(args):
+            return reference_video.source_needed()
+        chat_id = BOT_CHAT_ID.get() or ""
+        legacy_video = (MCP_EXTERNAL.get() or not chat_id) and supplied_video_plan is None and "generate_audio" not in args
+        native_video = action == "generate_video" and not legacy_video and (
+            reference_video.requested(args) or supplied_video_plan is not None
+        )
+        if native_video:
+            from .. import wavespeed
+            if MCP_EXTERNAL.get() or not chat_id or not isinstance(supplied_video_plan, dict):
+                return reference_video.ReferenceVideoRefused().result()
+            try:
+                args = reference_video.prepare(args, await wavespeed.catalog(), chat_id)
+                plan = args[reference_video.CONTRACT]
+                if supplied_video_plan != plan:
+                    raise reference_video.ReferenceVideoRefused()
+                args[reference_video.CONTRACT] = reference_video.sealed(plan, chat_id)
+            except (reference_video.ReferenceVideoRefused, wavespeed.WaveSpeedError):
+                return reference_video.ReferenceVideoRefused().result()
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
             from ..bot_turns import resolve_loose_refs
-            args = resolve_loose_refs(args, BOT_CHAT_ID.get() or "")
+            if not native_video:
+                args = resolve_loose_refs(args, BOT_CHAT_ID.get() or "")
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
         if action == "generate_image":
@@ -165,7 +190,12 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         # #707: do not retry a banner on a model that would snap 1584×396 to an aspect ratio.
         from ..skill_size import linkedin_fallback_block
         return linkedin_fallback_block(args, fallback_for)
-    if fallback_for:
+    if action == "generate_video" and "_reference_video" in args:
+        if fallback_for:
+            from ..reference_video import ReferenceVideoRefused
+            return ReferenceVideoRefused().result()
+        choice = None
+    elif fallback_for:
         # #236: switch once, to a different model from the #133 table. Never submit the failed model again.
         choice = _fallback_choice(action, args, fallback_for)
         if not choice or choice["model"] == fallback_for:
@@ -295,6 +325,9 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         replay = multi_angle.reserve(multi_meta)
         if replay is not None:
             return replay
+    native_plan = args.get("_reference_video") if action == "generate_video" else None
+    if native_plan:
+        return await _relay_reference_video(action, args, timeout, native_plan)
     try:
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
     except BrowserReplyUncertain as exc:
@@ -348,6 +381,30 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
     return result
+
+
+async def _relay_reference_video(action: str, args: dict, timeout: float, plan: dict) -> dict:
+    from .. import reference_video
+
+    try:
+        result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
+    except Exception:
+        result = None
+    finally:
+        handoff = reference_video.finish(plan)
+    if handoff is not None and not handoff.posting:
+        if isinstance(result, dict) and result.get("cancelled"):
+            return result
+        return reference_video.ReferenceVideoRefused().result()
+    if handoff is not None and handoff.task and isinstance(result, dict):
+        if (result.get("ids") == [handoff.holder] and result.get("task_id") == handoff.task
+                and not result.get("cancelled") and not result.get("error")
+                and result.get("submitted") is not False and result.get("charged") is not False
+                and result.get("status") not in ("failed", "error", "declined", "cancelled")):
+            return result
+    return {"status": "unknown", "generation_succeeded": None, "kind": "timeout",
+            "possibly_billed": True, "fallback_blocked": True,
+            "error": "The video submission and its billing are unconfirmed."}
 
 
 async def _wait_generation(args: dict) -> dict:
@@ -750,6 +807,22 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if not isinstance(args, dict):
         return None
     clean = dict(args)
+    if action == "generate_video":
+        from .. import reference_video
+        refusal = clean.pop(reference_video.REFUSAL, None)
+        if refusal == "missing_source" or reference_video.missing_source(clean):
+            return "", {"param_blocked": reference_video.source_needed()}
+        if reference_video.requested(clean):
+            if refusal:
+                return "", {"param_blocked": reference_video.ReferenceVideoRefused().result()}
+            try:
+                plan = clean.get(reference_video.CONTRACT)
+                if plan is None:
+                    prepared = reference_video.prepare(clean, catalog, BOT_CHAT_ID.get() or "")
+                    plan = prepared[reference_video.CONTRACT]
+            except reference_video.ReferenceVideoRefused as exc:
+                return "", {"param_blocked": exc.result()}
+            return plan["model"], {**reference_video.priced_fields(plan), reference_video.CONTRACT: plan}
     multi_meta = None
     quoted_plan = None
     quoted_snapshot = None
@@ -993,10 +1066,14 @@ SPECS: dict[str, dict] = {
         "makes the person in first_frame say that audio with matching lip movement; the video lasts as long "
         "as the audio. duration in seconds (5, 10 or 15); pass what the user asked for: it is rounded up to the "
         "model's next allowed length (capped at its longest) and a duration_note in the result must be told "
-        "to the user.",
+        "to the user. For native source video, use get_canvas for source dimensions and view_video "
+        "for duration, then pass the approved aspect ratio and duration explicitly. Ask before trimming "
+        "or changing the supported size tier, and use generate_audio=false when the user chooses silence.",
         {"prompt": {"type": "string"}, "model": {"type": "string"}, "ratio": {"type": "string"},
          "duration": {"type": "integer"}, "first_frame": {"type": "string"}, "last_frame": {"type": "string"},
          "reference_images": _IDS, "reference_videos": _IDS, "reference_audios": _IDS,
+         "resolution": {"type": "string", "description": "Requested video quality tier, if explicitly chosen."},
+         "generate_audio": {"type": "boolean", "description": "For native reference video, false requests silence and true requests generated audio. Omit when unspecified."},
          "motion_video": {"type": "string"}, "speech_audio": {"type": "string"}, **_PLACE},
         ["prompt"], approval="生成视频"),
     "edit_image": _tool(

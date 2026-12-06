@@ -22,4 +22,26 @@ export interface MediaRef { file: string; kind: RefKind }
 
 export const MAX_VIDEO_REF_KINDS: Record<RefKind, number> = { image: 9, video: 3, audio: 3 }
 
+export const NATIVE_VIDEO_REFERENCE_FIELDS = ['reference_images', 'reference_videos', 'reference_audios'] as const
+type NativeVideoReferenceField = (typeof NATIVE_VIDEO_REFERENCE_FIELDS)[number]
+type NativeVideoReferences = Record<NativeVideoReferenceField, string[]>
+
+/** The server-resolved quote parameters and typed reference identities for one command. */
+export interface NativeVideoApproval {
+  model: string
+  ratio: string
+  duration: number
+  resolution: string | null
+  generate_audio: boolean | null
+  references: NativeVideoReferences
+  sources?: Record<NativeVideoReferenceField, (string | null)[]>
+  seal: string
+}
+
+export interface NativeVideoRun {
+  approval: NativeVideoApproval
+  sources: NativeVideoReferences
+  media: NativeVideoReferences
+}
+
 export interface Scene { prompt: string; duration: number }

@@ -17,6 +17,7 @@ from ComfyArt.bot.skill_output import (
     AGENT_PLAN_RATIO_PIXELS,
     OUTPUTS,
     PRESET_PLAN_SKILLS,
+    SOURCE_VIDEO_SKILLS,
     TYPE_OUTPUTS_982,
     USER_RATIOS,
     agent_plan_user_ratio_ids,
@@ -51,26 +52,27 @@ SINGLE_IMAGE = ("style-transfer", "cover-design-director")
 
 
 def _generic_ids() -> list[str]:
-    return sorted(sid for sid in OUTPUTS if is_generic_agent_plan(sid))
+    return sorted(sid for sid in OUTPUTS if is_generic_agent_plan(sid) and sid not in SOURCE_VIDEO_SKILLS)
 
 
 def _u2_u6_ids() -> list[str]:
-    """agent_plan skills in USER_RATIOS, plus every other generic agent_plan row.
+    """Agent-planned image ratio skills, apart from source-video conversion.
 
     The USER_RATIOS half is not a written-down roster. animated-poster and
     crt-interface are already in USER_RATIOS; they enter this list when a
     branch also marks them agent_plan.
     """
-    return sorted(set(agent_plan_user_ratio_ids()) | set(_generic_ids()))
+    return sorted((set(agent_plan_user_ratio_ids()) | set(_generic_ids())) - SOURCE_VIDEO_SKILLS)
 
 
 GENERIC = _generic_ids()
 U2_U6 = _u2_u6_ids()
 
 
-def test_discovery_finds_every_generic_agent_plan_skill():
+def test_discovery_finds_every_generic_image_agent_plan_skill():
     assert GENERIC, "no generic agent_plan skills discovered"
     assert MUST_COVER <= set(GENERIC)
+    assert SOURCE_VIDEO_SKILLS.isdisjoint(GENERIC)
     for sid in GENERIC:
         row = OUTPUTS[sid]
         assert row.get("agent_plan") is True
