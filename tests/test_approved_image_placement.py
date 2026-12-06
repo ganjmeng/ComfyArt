@@ -19,6 +19,60 @@ from test_mcp import _open, _rpc
 from test_wavespeed import EDIT, T2I, ws  # noqa: F401
 
 
+@pytest.mark.parametrize("name", ["generate_image", "wait_generation"])
+@pytest.mark.parametrize("protected", [True, False], ids=["protected", "ordinary"])
+async def test_late_command_guard_accounting_stays_with_its_turn(bot_client, monkeypatch, name, protected):
+    project, holder = "p", "shape:late-job"
+    chat = chat_store.create_chat(user="default", project=project, provider="local-llm")["id"]
+    old_turn = bot_turns._TurnState(TurnHandle(), chat, "original-message")
+    monkeypatch.setitem(bot_turns.ACTIVE_TURNS, chat, old_turn)
+    submitted = {"ids": [holder], "submitted": True}
+
+    def begin_guard():
+        guard = paid_guard.begin_turn(chat, text="Draw one square", provider_text="", lang="en")
+        if name == "wait_generation":
+            paid_guard.after_call(chat, "generate_image", {"count": 1}, submitted, True)
+        return guard
+
+    begin_guard()
+    arguments = {"count": 1} if name == "generate_image" else {"ids": [holder]}
+    if protected and name == "generate_image":
+        arguments["_approved_image"] = mcp_commands.issue_image_admission(chat, project, T2I, 0.04, active=lambda: True)
+    if protected and name == "wait_generation":
+        arguments["_approved_receipt"] = True
+    result = submitted if name == "generate_image" else {"results": [{"id": holder, "status": "failed", "refunded": True}]}
+    entered, release = asyncio.Event(), asyncio.Event()
+
+    async def late_reply(_args):
+        entered.set()
+        await release.wait()
+        return result
+
+    monkeypatch.setitem(mcp.TOOLS, name, {**mcp.TOOLS[name], "handler": late_reply})
+    request = asyncio.create_task(bot_client.post(
+        f"/comfyart/mcp?bot_chat={chat}", json=_rpc("tools/call", {"name": name, "arguments": arguments}),
+        headers={mcp.INTERNAL_HEADER: mcp.INTERNAL_TOKEN}))
+    try:
+        await asyncio.wait_for(entered.wait(), 2)
+        old_turn.handle.stop_requested = True
+        bot_turns.ACTIVE_TURNS[chat] = bot_turns._TurnState(TurnHandle(), chat, "replacement-message")
+        guard = begin_guard()
+        original_done = guard.done.copy()
+        original_used = guard.used_units()
+        release.set()
+        response = await asyncio.wait_for(request, 2)
+        envelope = (await response.json())["result"]
+        assert not envelope["isError"] and json.loads(envelope["content"][0]["text"]) == result
+        assert (guard.done == original_done) is protected
+        assert guard.used_units() == (original_used if protected else 1 - original_used)
+        assert guard.voided == ({holder} if not protected and name == "wait_generation" else set())
+    finally:
+        if not request.done():
+            request.cancel()
+            await asyncio.gather(request, return_exceptions=True)
+        paid_guard.end_turn(chat)
+
+
 @pytest.mark.parametrize("lifecycle", ["current", "stopped", "replaced", "multiple-outputs"])
 async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_client, ws, monkeypatch, lifecycle):
     project, holder = "p", "shape:fixture-job"

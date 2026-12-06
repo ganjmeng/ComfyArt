@@ -149,13 +149,15 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
     refused = paid_guard.before_call(chat_id, name, arguments, external=external) if chat_id else None
     if refused:
         return {"content": [{"type": "text", "text": refused}], "isError": True}
+    turn_guard = paid_guard.TURNS.get(chat_id)
     try:
         token = APPROVED_IMAGE_ADMISSION.set(admission)
         try:
             payload = await _handler_inner(spec)(arguments)
         finally:
             APPROVED_IMAGE_ADMISSION.reset(token)
-        if chat_id:
+        # A protected reply can arrive after another turn takes over the chat.
+        if chat_id and (not (protected_image or protected_wait) or paid_guard.TURNS.get(chat_id) is turn_guard):
             paid_guard.after_call(chat_id, name, arguments, payload, True)
         content = _payload_to_content(payload)
         if external and chat_id:
