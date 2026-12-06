@@ -21,6 +21,12 @@ from .providers import QUOTE_ROUTE_REFUSED
 
 _log = logging.getLogger(__name__)
 
+# Only these WaveSpeed tasks can replace an agent's reservation in Usage.
+WAVESPEED_USAGE_FEATURES = {
+    "generate_image": frozenset(("text_to_image", "image_edit")),
+    "animate_image": frozenset(("image_to_video",)),
+}
+
 # ---------------------------------------------------------------------------
 # Stop reasons: one fixed enum for UI, logs and tests.
 # ---------------------------------------------------------------------------

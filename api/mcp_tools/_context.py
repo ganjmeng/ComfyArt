@@ -8,3 +8,6 @@ MCP_EXTERNAL: contextvars.ContextVar[bool] = contextvars.ContextVar("comfyart_mc
 APPROVED_IMAGE_MODEL: contextvars.ContextVar[str] = contextvars.ContextVar("comfyart_approved_image_model", default="")
 APPROVED_IMAGE_MAX_USD: contextvars.ContextVar[float | None] = contextvars.ContextVar(
     "comfyart_approved_image_max_usd", default=None)
+
+APPROVED_LOCAL_USAGE: contextvars.ContextVar[tuple[str, int] | None] = contextvars.ContextVar(
+    "comfyart_approved_local_usage", default=None)

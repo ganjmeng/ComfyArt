@@ -1,0 +1,116 @@
+"""Offline request and ledger tests for WaveSpeed jobs submitted by Local."""
+
+import asyncio
+from types import SimpleNamespace
+
+import pytest
+from server import PromptServer
+
+from ComfyArt.api import bot_turns, chat_store, mcp_commands, providers, wavespeed
+from ComfyArt.api.mcp_tools._context import APPROVED_LOCAL_USAGE
+from ComfyArt.api.run_store_sqlite import SqliteRunStore
+from ComfyArt.bot.providers import TurnHandle
+from test_wavespeed import T2I, ws  # noqa: F401
+
+
+@pytest.mark.parametrize("outcome", ["accepted", "confirm", "stopped", "lost-id"])
+async def test_local_command_pairs_exactly_one_provider_task(bot_client, ws, monkeypatch, outcome):
+    store = SqliteRunStore()
+    monkeypatch.setattr(providers, "ensure_run_store", lambda: store)
+    run_id, project, tab = "local-usage-fixture", "usage-project", "usage-tab"
+    store.add_usage_event(run_id=run_id, kind="paid_call", tool="generate_image",
+                          reason="agent reservation", amount_usd=0.20)
+    [admission] = store.list_usage_events()
+    chat = chat_store.create_chat(user="default", project=project, provider="local-llm")
+    state = SimpleNamespace(handle=TurnHandle())
+    monkeypatch.setitem(bot_turns.ACTIVE_TURNS, chat["id"], state)
+    monkeypatch.setitem(mcp_commands._pages, tab, project)
+    monkeypatch.setitem(PromptServer.instance.sockets, tab, object())
+    commands = asyncio.Queue()
+    monkeypatch.setattr(PromptServer.instance, "send_sync", lambda _, cmd, _tab: commands.put_nowait(cmd))
+    ws["prices"][T2I] = 0.12
+    ws["no_id"] = outcome == "lost-id"
+    monkeypatch.setattr(wavespeed, "needs_confirm", lambda _price: True)
+
+    relay = APPROVED_LOCAL_USAGE.set((run_id, admission["id"]))
+    try:
+        command = asyncio.create_task(mcp_commands.submit_command("generate_image", {}, project, chat=chat["id"]))
+    finally:
+        APPROVED_LOCAL_USAGE.reset(relay)
+    try:
+        envelope = await asyncio.wait_for(commands.get(), 3)
+        assert envelope["usage_linked"] is True and envelope["args"] == {}
+        body = {"usage_command_id": envelope["id"], "usage_holder_id": "shape:still",
+                "inputs": {"feature": "text_to_image", "model": T2I, "prompt": "Blue graphic",
+                           "confirmed": outcome != "confirm"}}
+        receipt = {"command_id": envelope["id"], "client_id": tab, "action": "generate_image",
+                   "project": project, "ok": True, "result": {"ids": ["shape:still"]}}
+
+        async def submit(payload=None, **kw):
+            return await bot_client.post("/comfyart/wavespeed/run", json=payload or body, **kw)
+
+        assert (await submit(headers={"comfy-user": "alice"})).status == 409
+        wrong_feature = {**body, "inputs": {**body["inputs"], "feature": "image_to_video"}}
+        assert (await submit(wrong_feature)).status == 409
+        assert (await bot_client.post("/comfyart/mcp_command_result",
+                                      json={**receipt, "client_id": "another-tab"})).status == 403
+        assert ws["submits"] == []
+
+        if outcome == "stopped":
+            prepare = wavespeed._prepare
+
+            async def stop_during_prepare(*args):
+                result = await prepare(*args)
+                # A replacement turn must invalidate the old command even if neither was manually stopped.
+                bot_turns.ACTIVE_TURNS[chat["id"]] = SimpleNamespace(handle=TurnHandle())
+                return result
+
+            monkeypatch.setattr(wavespeed, "_prepare", stop_during_prepare)
+            assert (await submit()).status == 409
+            assert ws["submits"] == []
+        elif outcome == "confirm":
+            ask = await submit()
+            assert ask.status == 409 and (await ask.json())["error"]["confirm_usd"] == 0.12
+            assert ws["submits"] == []
+            assert (await submit()).status == 409
+            body["inputs"]["confirmed"] = True
+            assert (await submit({**body, "usage_holder_id": "shape:other"})).status == 409
+            assert (await submit()).status == 200
+        else:
+            first, second = await asyncio.gather(submit(), submit())
+            expected_statuses = [409, 502] if outcome == "lost-id" else [200, 409]
+            assert sorted((first.status, second.status)) == expected_statuses
+
+        assert (await submit()).status == 409
+        assert (await bot_client.post("/comfyart/mcp_command_result", json=receipt)).status == 200
+        if outcome == "lost-id":
+            with pytest.raises(mcp_commands.BrowserReplyUncertain):
+                await command
+        else:
+            assert await command == receipt["result"]
+        assert len(ws["submits"]) == (0 if outcome == "stopped" else 1)
+        rows = store.list_usage_events()
+        if outcome in ("accepted", "confirm"):
+            assert len(rows) == 2
+            assert rows[1]["run_id"] == "ws:task1" and rows[1]["linked_admission_id"] == admission["id"]
+            assert rows[1]["amount_usd"] == 0.12
+        else:
+            assert rows == [admission]
+    finally:
+        if not command.done():
+            command.cancel()
+        await asyncio.gather(command, return_exceptions=True)
+
+
+def test_usage_link_respects_image_to_video_reservation_kind():
+    store = SqliteRunStore()
+    store.add_usage_event(run_id="animation", kind="paid_call", tool="animate_image", reason="video reservation")
+    [admission] = store.list_usage_events()
+    for feature in ("text_to_image", "image_to_video", "image_to_video"):
+        task = f"ws:{feature}"
+        store.add_usage_event(run_id=task, call_id=task, kind="paid_call", tool=feature, reason="quote",
+                              amount_usd=0.12, linked_admission=("animation", admission["id"]))
+    agent, unrelated, video = store.list_usage_events()
+    assert agent == admission
+    assert "linked_admission_id" not in unrelated
+    assert video["linked_admission_id"] == admission["id"]

@@ -8,6 +8,7 @@ directory). It is never logged, and the browser only ever sees whether it is set
 """
 
 import asyncio
+from contextvars import ContextVar
 import io
 import json
 import logging
@@ -28,10 +29,14 @@ from aiohttp import web
 
 from . import gen_ledger, gif_image, refprep, svg_image
 from ._common import app_path, error, json_body, routes
+from .mcp_commands import LocalUsageSubmission
 
 log = logging.getLogger("comfyart.wavespeed")
 
 DEFAULT_BASE = "https://api.wavespeed.ai"
+
+_LOCAL_USAGE_SUBMISSION: ContextVar[LocalUsageSubmission | None] = ContextVar(
+    "wavespeed_local_usage_submission", default=None)
 
 
 def _base() -> str:
@@ -2095,6 +2100,7 @@ def _approved_image_model_error() -> WaveSpeedError:
 
 
 async def submit(inputs: dict) -> str:
+    local_usage = _LOCAL_USAGE_SUBMISSION.get()
     approved = inputs.get("approved_model")
     approved_image_max_usd = inputs.get("approved_image_max_usd")
     if approved_image_max_usd is not None and (
@@ -2194,12 +2200,20 @@ async def submit(inputs: dict) -> str:
         payload = await build_payload(session, schema, await _prepare(session, model, inputs), model)
         if approved and not payload:
             raise _approved_image_model_error()
+        if local_usage is not None:
+            from .mcp_commands import handoff_local_usage_submission
+            if not handoff_local_usage_submission(local_usage, feature):
+                raise WaveSpeedError("This Local media command is no longer active.", 409,
+                                     kind="local_usage_unavailable", charged=0.0)
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:
             async with session.post(f"{_base()}/api/v3/{model}", json=payload) as res:
                 body = await _json(res)
                 if res.status >= 400:
+                    if local_usage is not None and res.status < 500:
+                        # The provider explicitly rejected the request. Routing can still use its safe fallback.
+                        local_usage.phase = "checking"
                     raise _status_error(res.status, body)
         except (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, OSError) as e:
             # #712: the request may have reached WaveSpeed (and been charged) but no request id came back
@@ -2207,6 +2221,8 @@ async def submit(inputs: dict) -> str:
     task = ((body or {}).get("data") or {}).get("id")
     if not task:
         raise await _no_task_id(model, feature, inputs, "WaveSpeed did not return a task id")
+    if local_usage is not None:
+        local_usage.phase = "accepted"
     quoted = await _quoted(model, inputs)
     # #712: persist the request id before the first poll, so a lost poll can be retried with the same id
     gen_ledger.record_submit(task, "wavespeed", model, feature, quoted)
@@ -2242,7 +2258,8 @@ async def submit(inputs: dict) -> str:
         if schema_is_tier_only(_schema(meta)) and _jobs[task].get("expect_pixels"):
             _jobs[task]["size_mode"] = RATIO_MODE
     log.info("WaveSpeed task %s submitted (%s)", task, model)
-    await _record_submit_usage(task, model, feature, inputs)  # #498 Usage ledger (submit quote)
+    admission = local_usage.admission if local_usage is not None else None
+    await _record_submit_usage(task, model, feature, inputs, linked_admission=admission)
     return task
 
 
@@ -3160,11 +3177,11 @@ def _respond_error(e: WaveSpeedError) -> web.Response:
 
 
 
-async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict) -> None:
+async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict, *,
+                               linked_admission: tuple[str, int] | None = None) -> None:
     """#498: persist submit-quote USD into agent_usage_events for the Usage modal.
 
-    Only records an exact WaveSpeed price quote (source == "quote", amount > 0).
-    Estimates, unpriced tiers, failures, and zeros are skipped — never invented.
+    Only records an exact WaveSpeed submit quote. A known zero replaces a linked admission estimate.
     Metering must never fail the run itself.
     """
     try:
@@ -3174,17 +3191,21 @@ async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict
             if extra is None:
                 return
             price = round(float(price) + float(extra), 6)
-        if source != "quote" or price is None or float(price) <= 0:
+        if source != "quote" or price is None:
+            return
+        amount = float(price)
+        if amount < 0 or (amount == 0 and linked_admission is None):
             return
         from .providers import ensure_run_store
         ensure_run_store().add_usage_event(
             run_id=f"ws:{task}",
             kind="paid_call",
             tool=str(feature or "wavespeed_run"),
-            amount_usd=float(price),
+            amount_usd=amount,
             reason=str(model),
             status="done",
             call_id=f"ws:{task}",
+            **({"linked_admission": linked_admission} if linked_admission is not None else {}),
         )
     except Exception:  # noqa: BLE001 — ledger is best-effort
         log.exception("#498: usage log failed for task %s", task)
@@ -3192,19 +3213,43 @@ async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict
 
 @routes.post("/comfyart/wavespeed/run")
 async def wavespeed_run(request: web.Request) -> web.Response:
-    inputs = (await json_body(request)).get("inputs")
+    body = await json_body(request)
+    inputs = body.get("inputs")
     if not isinstance(inputs, dict):
         return error("inputs must be an object", 400)
     from ._common import request_user
+    from .mcp_commands import claim_local_usage_submission
     from .provider_admin import bind_confirm_user, reset_confirm_user
-    user_token = bind_confirm_user(request_user(request))
+    user = request_user(request)
+    user_token = bind_confirm_user(user)
+    usage_command_id = body.get("usage_command_id")
+    local_usage = None
+    usage_token = None
     try:
+        if usage_command_id is not None:
+            local_usage = claim_local_usage_submission(usage_command_id, body.get("usage_holder_id"), user, inputs)
+            if local_usage is None:
+                raise WaveSpeedError("The Local media command is no longer available.", 409,
+                                     kind="local_usage_unavailable", charged=0.0)
+            usage_token = _LOCAL_USAGE_SUBMISSION.set(local_usage)
         task = await submit(inputs)
+        if local_usage is not None:
+            local_usage.phase = "accepted"
     except WaveSpeedError as e:
+        if (local_usage is not None and local_usage.phase == "checking"
+                and (e.confirm is not None or e.unpriced)):
+            local_usage.phase = "awaiting_confirmation"
         return _respond_error(e)
     except aiohttp.ClientError as e:
         return _respond_error(WaveSpeedError(f"could not reach WaveSpeed: {e}", kind="network"))
     finally:
+        if usage_token is not None:
+            _LOCAL_USAGE_SUBMISSION.reset(usage_token)
+        if local_usage is not None:
+            if local_usage.phase == "checking":
+                local_usage.phase = "refused"
+            elif local_usage.phase == "submitting":
+                local_usage.phase = "unknown"
         reset_confirm_user(user_token)
     return web.json_response({"prompt_id": f"ws:{task}"})
 
@@ -3441,9 +3486,22 @@ async def usage_list(request: web.Request) -> web.Response:
     from .providers import ensure_run_store
     include_unknown = request.query.get("include_unknown") == "1"
     rows = ensure_run_store().list_usage_events(owner_id=LOCAL_OWNER_ID)
+    by_id = {e["id"]: e for e in rows if e.get("id") is not None}
+    hidden = set()
+    for submit_quote in rows:
+        admission = by_id.get(submit_quote.get("linked_admission_id"))
+        if (admission is None or submit_quote.get("status") != "done" or submit_quote.get("kind") != "paid_call"
+                or any(admission.get(field) != submit_quote.get(field) for field in ("owner_id", "workspace_id"))):
+            continue
+        # Use the provider quote for an accepted task. Unknown receipts stay unknown;
+        # a local budget release by itself does not establish a supplier refund.
+        if admission.get("status") == "done":
+            hidden.add(admission["id"])
+        elif admission.get("status") == "unknown":
+            hidden.add(submit_quote["id"])
     items = []
     for e in rows:
-        if e.get("kind") != "paid_call":
+        if e.get("id") in hidden or e.get("kind") != "paid_call":
             continue
         amount = e.get("amount_usd")
         unknown = e.get("status") == "unknown"

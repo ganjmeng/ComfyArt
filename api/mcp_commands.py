@@ -1,10 +1,13 @@
 import asyncio
 import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from aiohttp import web
 from server import PromptServer
 
-from ._common import json_body, routes
+from ..bot.run_budget import WAVESPEED_USAGE_FEATURES
+from ._common import json_body, request_user, routes
 
 COMMAND_EVENT = "comfyart-mcp-command"
 DEFAULT_TIMEOUT_S = 20.0
@@ -12,6 +15,27 @@ DEFAULT_TIMEOUT_S = 20.0
 _pending: dict[str, asyncio.Future] = {}
 _receipt_origins: dict[str, tuple[str, str, str]] = {}
 _pages: dict[str, str] = {}
+
+
+@dataclass
+class LocalUsageSubmission:
+    client: str
+    project: str
+    action: str
+    user: str
+    future: asyncio.Future
+    admission: tuple[str, int]
+    stopped: Callable[[], bool]
+    phase: str = "ready"
+    holder: str = ""
+    feature: str = ""
+
+    def active(self) -> bool:
+        return (not self.future.done() and _open_pages().get(self.client) == self.project
+                and not self.stopped())
+
+
+_local_usage_submissions: dict[str, LocalUsageSubmission] = {}
 
 
 class BrowserReplyUncertain(ValueError):
@@ -50,6 +74,33 @@ def require_project_tab(project: str) -> str:
     return resolved
 
 
+def claim_local_usage_submission(command_id: object, holder: object, user: str,
+                                 inputs: dict) -> LocalUsageSubmission | None:
+    """Bind one WaveSpeed submission to the reservation on a live Local command."""
+    submission = _local_usage_submissions.get(command_id) if isinstance(command_id, str) else None
+    feature = inputs.get("feature")
+    if (submission is None or submission.user != user or not submission.active()
+            or not isinstance(feature, str) or feature not in WAVESPEED_USAGE_FEATURES[submission.action]
+            or not isinstance(holder, str) or not holder.startswith("shape:") or holder == "shape:"
+            or inputs.get("paste") is not None or isinstance(inputs.get("scenes"), list)):
+        return None
+    retry = (submission.phase == "awaiting_confirmation" and inputs.get("confirmed") is True
+             and (submission.holder, submission.feature) == (holder, feature))
+    if submission.phase != "ready" and not retry:
+        return None
+    submission.holder, submission.feature = holder, feature
+    submission.phase = "checking"
+    return submission
+
+
+def handoff_local_usage_submission(submission: LocalUsageSubmission, feature: str) -> bool:
+    if (submission.phase != "checking" or feature not in WAVESPEED_USAGE_FEATURES[submission.action]
+            or not submission.active()):
+        return False
+    submission.phase = "submitting"
+    return True
+
+
 def mandatory_browser_stop(text: str) -> str:
     """Return *text* when the live-tab prerequisite failed, else ``""``.
 
@@ -67,15 +118,34 @@ def mandatory_browser_stop(text: str) -> str:
 
 async def submit_command(action: str, payload: dict, project: str,
                          timeout: float = DEFAULT_TIMEOUT_S, chat: str = "") -> dict:
+    from .mcp_tools._context import APPROVED_LOCAL_USAGE
+
     client, project = _target(project)
     command_id = uuid.uuid4().hex
     future: asyncio.Future = asyncio.get_running_loop().create_future()
+    command = {"id": command_id, "action": action, "project": project, "chat": chat, "args": payload}
+    local_usage = APPROVED_LOCAL_USAGE.get()
+    if local_usage is not None and action in WAVESPEED_USAGE_FEATURES:
+        from . import chat_store
+        from .bot_turns import ACTIVE_TURNS
+
+        origin = chat_store.get_chat(chat)
+        state = ACTIVE_TURNS.get(chat)
+        if origin is None or origin["project"] != project or state is None or state.handle.stop_requested:
+            raise ValueError("The Local media command has no active turn in this project.")
+
+        def stopped() -> bool:
+            return ACTIVE_TURNS.get(chat) is not state or state.handle.stop_requested
+
+        _local_usage_submissions[command_id] = LocalUsageSubmission(
+            client, project, action, origin["user"], future, local_usage, stopped)
+        command["usage_linked"] = True
     _pending[command_id] = future
     if (payload.get("_approved_receipt") is True or payload.get("_approved_source") is not None
             or payload.get("approved_image_max_usd") is not None):
         _receipt_origins[command_id] = (client, project, action)
     try:
-        PromptServer.instance.send_sync(COMMAND_EVENT, {"id": command_id, "action": action, "project": project, "chat": chat, "args": payload}, client)
+        PromptServer.instance.send_sync(COMMAND_EVENT, command, client)
         try:
             return await asyncio.wait_for(future, timeout)
         except asyncio.TimeoutError as exc:
@@ -87,6 +157,7 @@ async def submit_command(action: str, payload: dict, project: str,
     finally:
         _pending.pop(command_id, None)
         _receipt_origins.pop(command_id, None)
+        _local_usage_submissions.pop(command_id, None)
 
 
 @routes.post("/comfyart/mcp_page")
@@ -111,6 +182,17 @@ async def post_command_result(request: web.Request) -> web.Response:
     if origin and ((body.get("client_id"), body.get("project"), body.get("action")) != origin
                    or _open_pages().get(origin[0]) != origin[1]):
         return web.json_response({"ok": False, "reason": "command page changed"}, status=403)
+    submission = _local_usage_submissions.get(command_id)
+    if submission is not None:
+        origin = (submission.client, submission.project, submission.action)
+        if ((body.get("client_id"), body.get("project"), body.get("action")) != origin
+                or request_user(request) != submission.user or _open_pages().get(origin[0]) != origin[1]):
+            return web.json_response({"ok": False, "reason": "command page changed"}, status=403)
+        if submission.phase in ("checking", "submitting"):
+            return web.json_response({"ok": False, "reason": "media submission in progress"}, status=409)
+        if submission.phase == "unknown":
+            future.set_exception(BrowserReplyUncertain("WaveSpeed may have received the Local media command."))
+            return web.json_response({"ok": True})
     if body.get("ok"):
         result = body.get("result")
         future.set_result(result if isinstance(result, dict) else {"result": result})
