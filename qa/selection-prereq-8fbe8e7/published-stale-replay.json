@@ -1,0 +1,27 @@
+{
+  "recorded_browser_self_check": {
+    "self_check": "fail",
+    "kind": "image",
+    "expected": 3,
+    "generated": 4,
+    "placed": 2,
+    "missing": 1,
+    "placed_ids": [
+      "shape:l1L1voaQ_WvsYFMjms-fk",
+      "shape:uy2BHZSoeyD_8kM9DNueE"
+    ]
+  },
+  "candidate_aggregation": {
+    "self_check": "fail",
+    "kind": "image",
+    "expected": 3,
+    "generated": 3,
+    "placed": 2,
+    "missing": 1,
+    "placed_ids": [
+      "shape:l1L1voaQ_WvsYFMjms-fk",
+      "shape:uy2BHZSoeyD_8kM9DNueE"
+    ]
+  },
+  "recorded_provider_posts": 3
+}

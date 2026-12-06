@@ -1,0 +1,64 @@
+{
+  "e3d": {
+    "pins": [
+      "e3d773994beb8dd7889cc2e057bb40c83b20ebf7",
+      "744158f0d6de2e7f5549f95b48964b12f419ee25",
+      "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+    ],
+    "self_check": {
+      "expected": 3,
+      "generated": 4,
+      "placed": 2,
+      "missing": 1
+    },
+    "stop": {
+      "reason": "stuck",
+      "sub": "self_check_failed",
+      "code": "stuck:self_check_failed",
+      "dimension": "",
+      "step": 14,
+      "detail": ""
+    },
+    "effects_after_refusal": {
+      "routes": 3,
+      "price_calls": 3,
+      "supplier_prices": 4,
+      "confirmation_cards": 1,
+      "uploads": 0,
+      "supplier_submits": 3,
+      "generation_commands": 3
+    },
+    "external_cost_usd": 0
+  },
+  "8fbe": {
+    "pins": [
+      "8fbe8e7a251e0337fbb165ef5e14750d580ad4b8",
+      "5a7592ea38edc2daf9cb9637f2ca90cbc9836497",
+      "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+    ],
+    "self_check": {
+      "expected": 3,
+      "generated": 3,
+      "placed": 2,
+      "missing": 1
+    },
+    "stop": {
+      "reason": "stuck",
+      "sub": "self_check_failed",
+      "code": "stuck:self_check_failed",
+      "dimension": "",
+      "step": 14,
+      "detail": ""
+    },
+    "effects_after_refusal": {
+      "routes": 3,
+      "price_calls": 3,
+      "supplier_prices": 4,
+      "confirmation_cards": 1,
+      "uploads": 0,
+      "supplier_submits": 3,
+      "generation_commands": 3
+    },
+    "external_cost_usd": 0
+  }
+}

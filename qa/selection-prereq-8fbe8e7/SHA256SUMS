@@ -1,0 +1,16 @@
+ac1378ef348dcbfdf9f5efd49c15148b5c35000904184defc6d3f0ba9f9c6be4  ./8fbe-after/04-choice-paused.png
+22a0e4248ad98d45f9edddf1d37bf6a902c99d6180f502b7d3c54eaddbb681bb  ./8fbe-after/04-selected-source-refusal.png
+2c79860f7f922decbcfa3780a5597fae295d9d028aa0cdb6723dbefd924345ba  ./8fbe-after/05-terminal-self-check.png
+efac939395fdb2fc83c9f790ce7a2cde30d8352c6ba7d37046c658e97d62affb  ./8fbe-after/browser.log
+2d1cad106f867bbcbde90fef3b8797fb3632877209bfc70c3b3a4c467302dc6c  ./8fbe-after/browser.xml
+04743f8c1049f2863014fd41521ffb2168b3efc9cd263c12ac58f8e1733a49fd  ./8fbe-after/evidence.json
+ce86b92dfd9015c6c6d0eedce63387e6dc2e32c123590cf7e1f7e1dcccb5b750  ./REPORT.md
+dd0e939f7884b8bef5cedb5cc4af61bd6e5e4f060d5dfcd8b423c6419d1ee533  ./SUMMARY.json
+03ef41024039fe9348af0157bd7989975352a73e54b16513d701f7bedee3029e  ./e3d-before/04-selected-source-refusal.png
+662c8cb9d683746d0273b1d990c03122934262dbf1382c120da66f8454f58731  ./e3d-before/evidence.json
+a0f68b1d17d59a13e375621ca21093e2163883b830af2e4e183d9041b95fb8ac  ./harness/case_fixture.py
+0ba8969e984a42629e0b0d2a0122a566946554aa9df3ec5ebe1a4ee05a039ef0  ./harness/loopback.c
+04ec7cf9285106c1d9d5c42c4dd3fc8411614f934856df800314920ada2df608  ./harness/playwright-replay.py
+e43c040bc0f699819108ca57a5817a7c1e0d24d4449f191f18225515a901e204  ./harness/replay.sh
+c4a829b19246ae8aac21b0309182bc0bd6206e998b6853b5bb5e725156a13a23  ./harness/test_creator_replay.py
+a51e8a0676c8b6bcbbcc6be66216244affbb5edc85b15f2306c33e2387183e35  ./reproduce.sh
