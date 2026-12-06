@@ -1,4 +1,4 @@
-name: '#1096 banner resume hosted gate'
+name: '#1096 same-dist baseline fixture compatibility gate'
 
 on:
   push:
@@ -15,12 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - source: 3a03eb76bf77f079939c1813f14947576d9a0689
-            tree: 6f16bfa2d29c838c8f91f07ca611cbc2cd8a162b
-            tag: hosted1096resumeexact
-          - source: 5771fc36ffd26e2c2a18d3ab6ccc317ed051c5e7
-            tree: e993fa5b28bda1e10ed4bf72e9de43b879e0e19d
-            tag: hosted1096resumecombo
+          - source: b87c29572113a7a0d59e5037ac99e10ddf436772
+            tree: 594712959ce7802cdb00f7c5c387e72256c17541
+            tag: hosted1096compatcombo
     env:
       GATE_SOURCE: ${{ matrix.source }}
       GATE_TREE: ${{ matrix.tree }}
