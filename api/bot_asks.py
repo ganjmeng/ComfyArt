@@ -7,6 +7,7 @@ from typing import Optional
 
 from ..bot import bot_asks as _kit
 from ..bot.run_budget import LOCAL_OWNER_ID, LOCAL_PROJECT_ID, LOCAL_WORKSPACE_ID
+from . import product_packaging
 from .ask_store import get_store, stamp_ownership
 
 # Kit base layer (bot/bot_asks.py) owns the shared constants and the single
@@ -922,7 +923,17 @@ def ask_user_recovery_text() -> str:
     return _ASK_USER_RECOVERY["zh" if card_lang() == "zh" else "en"]
 
 
-def validate_spec(args: dict) -> dict:
+_ACTIVE_INTAKES = {
+    product_packaging.SKILL: (product_packaging.normalize_intake, product_packaging.record_intake),
+}
+
+
+def confirmed_intake(skill: str, chat_id: str, spec: dict, answers: object) -> dict:
+    contract = _ACTIVE_INTAKES.get(skill)
+    return contract[1](spec, answers, chat_id=chat_id) if contract else {}
+
+
+def validate_spec(args: dict, *, skill: str = "") -> dict:
     """Accept legacy single-question OR questions[] multi form.
 
     #960: a rejected spec never renders a card and never records an answer; the
@@ -930,6 +941,9 @@ def validate_spec(args: dict) -> dict:
     fix the call and retry in the same turn.
     """
     try:
+        contract = _ACTIVE_INTAKES.get(skill)
+        if contract:
+            args = contract[0](args)
         return _validate_spec(args)
     except ValueError as e:
         message = str(e)
@@ -943,8 +957,7 @@ def _validate_spec(args: dict) -> dict:
     args = normalize_multi_angle_card(args)
     from .portrait_studio import normalize_card as normalize_portrait_studio_card
     args = normalize_portrait_studio_card(args)  # portrait-studio (reference run 7fc60c86)
-    from .product_packaging import normalize_card as normalize_product_packaging_card
-    args = normalize_product_packaging_card(args)  # product-to-packaging (reference run e304e2fa)
+    args = product_packaging.normalize_card(args)  # product-to-packaging (reference run e304e2fa)
     args = normalize_clothing_swap_card(args)
     args = normalize_studio_direction_card(args)
     args = normalize_youtube_banner_card(args)

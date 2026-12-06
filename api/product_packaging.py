@@ -282,6 +282,37 @@ SCOPE_ITEMS: dict[str, tuple[str, ...]] = {
 SCOPE_ORDER = ("A", "B", "C", "D")
 DEFAULT_SCOPE = "A"  # Q3 skipped / not answered: 核心三件
 SHOWS_HEAD = "This image shows:"
+IDENTITY_HEAD = "User-confirmed product identity:"
+
+# Stable intake keys name inputs, while the questions and options stay live.
+_INTAKE_FIELDS = {
+    "category": "product_identity", "product": "product_identity", "product_type": "product_identity",
+    PK_PRODUCT: "product_identity",
+    "color": "palette", "palette": "palette", PK_COLOR: "palette",
+    "scope": "deliverables", "deliverables": "deliverables",
+}
+_HERO = re.compile(r"主视觉|主图|\bhero\b|\bkey visual\b", re.IGNORECASE)
+_CORE_GROUP = re.compile(r"^(?:核心三件|core three)\s*[:：]", re.IGNORECASE)
+_CAPACITY = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(?:ml(?![a-z])|毫升)", re.IGNORECASE)
+
+
+def normalize_intake(args: dict) -> dict:
+    """Keep live questions and choices, while allowing precise free-text answers."""
+    questions = args.get("questions")
+    if not isinstance(questions, list):
+        return args
+    normalized = []
+    for q in questions:
+        field = _INTAKE_FIELDS.get(str(q.get("id") or "").strip()) if isinstance(q, dict) else None
+        if not field:
+            normalized.append(q)
+            continue
+        q = {**q, "allow_other": True, "preselect": False}
+        q.pop("defaults", None)
+        if field == "deliverables" and isinstance(q.get("options"), list) and q["options"]:
+            q["max_selections"] = len(q["options"])
+        normalized.append(q)
+    return {**args, "questions": normalized}
 
 
 def applies(args: dict) -> bool:
@@ -401,6 +432,72 @@ def record_card_answer(spec: dict, answers: object) -> list[str] | None:
     return image_plan(lock["scopes"], lock["items"])
 
 
+def record_intake(spec: dict, answers: object, *, chat_id: str) -> dict:
+    """Return confirmed live values and keep the selected delivery order for this turn."""
+    if not isinstance(answers, dict):
+        return {}
+    inputs = {}
+    for q in spec.get("questions") or []:
+        field = _INTAKE_FIELDS.get(q.get("id"))
+        answer = answers.get(q.get("id"))
+        if not field or not isinstance(answer, dict):
+            continue
+        picked = set(answer.get("selected") or [])
+        labels = [o["label"] for o in q.get("options") or [] if o["id"] in picked]
+        custom = str(answer.get("other_text") or "").strip()
+        if custom:
+            labels = labels + [custom] if field == "deliverables" else [custom]
+        if labels:
+            inputs[field] = labels
+    if not inputs:
+        return {}
+    lock = _turn_lock(chat_id)
+    if lock["n"] or lock["uncertain"]:
+        return {}
+    lock.setdefault("confirmed_intake", {}).update(inputs)
+    result = {"confirmed_inputs": {k: list(v) for k, v in lock["confirmed_intake"].items()}}
+    if "deliverables" in inputs:
+        extensions = [
+            item
+            for label in inputs["deliverables"] if not _HERO.search(label)
+            for item in (label_items(label) if _CORE_GROUP.search(label) else (label,))
+        ]
+        lock["extension_labels"] = extensions
+        result["image_plan"] = [ANCHOR_PLAN, *extensions]
+    return result
+
+
+def _prompt_label(args: dict) -> str:
+    return str(args.get("prompt") or "").strip().split("\n", 1)[0].strip()
+
+
+def extension_quote_problem(steps: list[dict], chat_id: str, *, active_skill: str | None) -> list[str]:
+    """Ordered confirmed rows for the first continuation quote, if it needs correction."""
+    lock = _live_lock(chat_id)
+    if not lock or lock["n"] != 1 or not lock["anchor"] or not lock.get("extension_labels"):
+        return []
+    rows = [s for s in steps if s["tool"] == "generate_image" and applies(s["arguments"])]
+    if not rows and active_skill != SKILL:
+        return []
+    expected = list(lock["extension_labels"])
+    actual = [(row["text"], _prompt_label(row["arguments"])) for row in rows]
+    return expected if actual != [(label, label) for label in expected] else []
+
+
+def unconfirmed_capacity(args: dict, chat_id: str) -> list[str]:
+    """A stated quantity needs to be in the user's brief or their confirmed product answer."""
+    if not applies(args):
+        return []
+    lock = _live_lock(chat_id)
+    if not lock or not lock.get("confirmed_intake"):
+        return []
+    confirmed = lock["confirmed_intake"].get("product_identity") or []
+    brief = getattr(lock["guard"], "goal_text", "")
+    allowed = set(_CAPACITY.findall(" ".join([brief, *confirmed])))
+    proposed = _CAPACITY.findall(str(args.get("prompt") or ""))
+    return list(dict.fromkeys(value for value in proposed if value not in allowed))
+
+
 def _with_shows(prompt: str, shows: str) -> str:
     lines = [ln for ln in str(prompt or "").split("\n") if not ln.startswith(SHOWS_HEAD)]
     return "\n".join(lines + [f"{SHOWS_HEAD} {shows}."]).strip()
@@ -448,6 +545,14 @@ def lock_request(args: dict, preview_position: int | None = None, *, chat_id: st
         shows = anchor if index == 0 else ext[index - 1]
         if shows:
             args["prompt"] = _with_shows(args.get("prompt") or "", shows)
+    label = _prompt_label(args)
+    if index > 0 and label in (lock.get("extension_labels") or []):
+        args["prompt"] = _with_shows(args["prompt"], label)
+    identity = (lock.get("confirmed_intake") or {}).get("product_identity") or []
+    if identity:
+        prompt = str(args.get("prompt") or "")
+        lines = [ln for ln in prompt.split("\n") if not ln.startswith(IDENTITY_HEAD)]
+        args["prompt"] = "\n".join([*lines, f"{IDENTITY_HEAD} {' / '.join(identity)}"]).strip()
     return args
 
 

@@ -83,7 +83,7 @@ async def ask_user(args: dict) -> dict:
         if (output_of(skill) or {}).get("ask_allow_other"):
             args = strip_ask_preselect(args, skill)
     try:
-        spec = bot_asks.validate_spec(args)
+        spec = bot_asks.validate_spec(args, skill=skill)
     except ValueError as e:
         # #960: keep the raw arguments and the reason for QA; nothing was rendered or recorded.
         log.warning("[ComfyArt/ask] ask_user rejected, no card rendered: args=%s error=%s",
@@ -121,6 +121,7 @@ async def ask_user(args: dict) -> dict:
     plan = product_packaging.record_card_answer(spec, answers)
     if plan is not None:
         result["image_plan"] = plan
+    result.update(bot_asks.confirmed_intake(skill, chat_id, spec, answers))
     return result
 
 

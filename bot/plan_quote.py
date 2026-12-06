@@ -716,6 +716,11 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
     prepared = normalize_steps(steps)
     if not prepared:
         return None
+    if chat_id:
+        from ..api.skill_param_guard import preflight_plan
+        blocked = preflight_plan(prepared, chat_id=chat_id, active_skill=active_skill, lang=lang)
+        if blocked:
+            raise PlanQuoteRefused(blocked)
     lines: list[Line] = []
     quoted_plan = None
     quoted_snapshot = None

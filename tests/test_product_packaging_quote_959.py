@@ -23,7 +23,7 @@ import pytest
 from ComfyArt.api import chat_store, mcp, paid_guard, portrait_studio as ps, product_packaging as pk
 from ComfyArt.api import skill_param_guard as guard
 from ComfyArt.api.auto_models import skill_pin
-from ComfyArt.api.mcp_tools import canvas
+from ComfyArt.api.mcp_tools import bot_tools, canvas
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID, GUARD_CHAT_ID
 from ComfyArt.bot.local_llm import _PLAN_REFUSE, _PlanGate, LocalLlmProvider
 from ComfyArt.bot.plan_quote import PlanQuoteRefused, build_quote, canon_key
@@ -393,6 +393,128 @@ def test_followup_quote_prices_and_pins_the_placed_anchor(monkeypatch, relay):
     _execute(chat_id, actual[1:])
     assert [args["ratio"] for _action, args in SENT] == ["3:4", "4:3", "4:3", "4:3"]
     assert [args["refs"] for _action, args in SENT[1:]] == [[PRODUCT, ANCHOR]] * 3
+
+
+def test_live_intake_keeps_frozen_identity_and_requires_the_confirmed_extension_group(monkeypatch, relay):
+    chat = chat_store.create_chat(user="default", project="p959", provider="local-llm")
+    chat_id = chat["id"]
+    goal = "用这张产品图做一套包装。"
+    chat_store.create_message(chat_id=chat_id, role="user", blocks=[
+        {"type": "skill", "name": SKILL},
+        {"type": "image", "url": PRODUCT, "shape": "loose:0", "name": "product.png"},
+        {"type": "text", "text": goal},
+    ])
+    paid_guard.begin_turn(chat_id, text=goal, provider_text="", lang="zh")
+    identity = "护肤精华 / Serum（30ml 滴管瓶）"
+    palette = "暖米白 + 琥珀棕"
+    hero = "主视觉：产品 + 外盒"
+    boards = ["外盒多角度 4:3", "瓶身标签展开图 4:3", "开箱内托 4:3"]
+    answers = {
+        "category": {"selected": [], "other_text": identity},
+        "palette": {"selected": ["A"]},
+        "scope": {"selected": ["D", "A", "C", "B"]},
+    }
+
+    def options(labels):
+        return [{"id": chr(65 + i), "label": label} for i, label in enumerate(labels)]
+
+    questions = [
+        {"id": "category", "prompt": "这是什么产品？",
+         "options": options(["面部精华油 / 品牌名「MOKA」", "香氛滴管瓶"]), "defaults": ["A"]},
+        {"id": "palette", "prompt": "想用哪种配色？", "options": options([palette, "深绿"])},
+        {"id": "scope", "prompt": "希望看哪些图？", "allow_other": False,
+         "options": options([hero, *boards, "货架陈列场景 16:9"])},
+    ]
+
+    async def answer(_chat_id, _state, spec):
+        assert [q["id"] for q in spec["questions"]] == ["category", "palette", "scope"]
+        assert all(q["allow_other"] and not q.get("defaults") for q in spec["questions"])
+        assert spec["questions"][2]["max_selections"] == 5
+        from ComfyArt.api import bot_asks
+        bot_asks.validate_answer(spec, [], "", answers)
+        return {"status": "answered", "answers": answers}
+
+    monkeypatch.setattr(bot_tools, "bot_turn_state", lambda: (chat_id, object()))
+    monkeypatch.setattr(bot_tools, "_await_ask", answer)
+    result = asyncio.run(bot_tools.ask_user({"questions": questions}))
+    assert result["confirmed_inputs"] == {
+        "product_identity": [identity], "palette": [palette], "deliverables": [hero, *boards],
+    }
+    assert result["image_plan"] == [pk.ANCHOR_PLAN, *boards]
+
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    price_calls = []
+
+    async def price(model, inputs):
+        price_calls.append((model, inputs))
+        return _mock_price(inputs)
+
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_threshold", lambda: 0.0)
+
+    def quote(steps):
+        return asyncio.run(provider._quote_steps(steps, "en", chat_id=chat_id, active_skill=SKILL))
+
+    anchor, *extensions = _steps()
+    anchor["arguments"]["prompt"] = "Amber bottle with a matching Serum label."
+    fabricated = {**anchor, "arguments": {**anchor["arguments"], "prompt": "Label the bottle 100ml."}}
+    with pytest.raises(PlanQuoteRefused, match="unconfirmed capacity") as fake:
+        quote([fabricated])
+    assert fake.value.result["kind"] == "confirmedIntakeRefused"
+    assert price_calls == []
+    _execute(chat_id, [fabricated["arguments"]])
+    assert SENT == []
+    assert quote([anchor]).units == 1
+    _execute(chat_id, [anchor["arguments"]])
+    assert SENT[0][1]["refs"] == [PRODUCT]
+    assert SENT[0][1]["ratio"] == "3:4"
+    assert f"{pk.IDENTITY_HEAD} {identity}" in SENT[0][1]["prompt"]
+    _wait(chat_id, [ANCHOR_HOLDER])
+    price_calls.clear()
+
+    for step, label in zip(extensions, boards):
+        step["text"] = label
+        step["arguments"]["refs"] = [PRODUCT, ANCHOR]
+        step["arguments"]["prompt"] = f"{label}\nUse the exact confirmed Serum 30 mL product."
+    for proposed in (extensions[:1], list(reversed(extensions)), extensions[:2] + extensions[:1]):
+        with pytest.raises(PlanQuoteRefused, match="Quote these confirmed extension boards") as short:
+            quote(proposed)
+        assert short.value.result["expected_rows"] == boards
+        assert price_calls == [] and len(SENT) == 1
+
+    confirmed_before_quote = copy.deepcopy(pk._LOCKS[chat_id]["confirmed_intake"])
+    followup = quote(extensions)
+    assert pk._LOCKS[chat_id]["confirmed_intake"] == confirmed_before_quote
+    assert pk._LOCKS[chat_id]["extension_labels"] == boards
+    assert followup.ask and followup.units == 3 and followup.total == 0.24
+    assert all(row.text.startswith(label) for row, label in zip(followup.lines, boards))
+    assert [(m, p["ratio"], p["resolution"], len(p["images"])) for m, p in price_calls] == [
+        (SUNBURST_EDIT, "4:3", "2k", 2),
+    ] * 3
+    assert [json.loads(row.key[2])["refs"] for row in followup.lines] == [[PRODUCT, ANCHOR]] * 3
+    # A reordered send still attaches each paid prompt to its own confirmed board.
+    _execute(chat_id, [s["arguments"] for s in reversed(extensions)])
+    assert len(SENT) == 4
+    for (_, sent), label in zip(SENT[1:], reversed(boards)):
+        assert sent["refs"] == [PRODUCT, ANCHOR]
+        assert f"{pk.SHOWS_HEAD} {label}." in sent["prompt"]
+        assert f"{pk.IDENTITY_HEAD} {identity}" in sent["prompt"]
+
+
+def test_live_combined_core_option_quotes_each_confirmed_board():
+    chat_id = paid_guard.noturn_key("packaging-combined-confirmed")
+    paid_guard.begin_turn(chat_id, text="", provider_text="", lang="zh")
+    q = {
+        "id": "scope", "prompt": "要交付哪些包装图？",
+        "options": [
+            {"id": "A", "label": "核心三件：外盒＋瓶标＋内托"},
+            {"id": "B", "label": "运输外箱"},
+        ],
+    }
+    spec = bot_tools.bot_asks.validate_spec({"questions": [q]}, skill=SKILL)
+    result = pk.record_intake(spec, {"scope": {"selected": ["A"]}}, chat_id=chat_id)
+    assert result["confirmed_inputs"]["deliverables"] == ["核心三件：外盒＋瓶标＋内托"]
+    assert result["image_plan"] == [pk.ANCHOR_PLAN, "外盒", "瓶标", "内托"]
 
 
 # --- #963: the built-in agent's plan gate must accept the real anchor ---------------------

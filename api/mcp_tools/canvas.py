@@ -783,18 +783,18 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if action == "generate_image":
         # #956 / #957: same validation as the tool; quotes use validated actual params.
         from ..bot_turns import resolve_loose_refs
-        from ..skill_param_guard import KIND_PACKAGING_ANCHOR, preflight, prepare_for_quote
+        from ..skill_param_guard import PLAN_BLOCKING_KINDS, preflight, prepare_for_quote
         current_chat = (BOT_CHAT_ID.get() or "") if chat_id is None else chat_id
         try:
             clean = resolve_loose_refs(clean, current_chat)
         except ValueError:
             blocked = preflight(args, current_chat, lang=lang)
-            if blocked and blocked["kind"] == KIND_PACKAGING_ANCHOR:
+            if blocked and blocked["kind"] in PLAN_BLOCKING_KINDS:
                 return "", {"param_blocked": blocked, "plan_blocked": True}
             return None
         validated, blocked = prepare_for_quote(clean, current_chat, position, lang=lang)
         if blocked is not None:
-            return "", {"param_blocked": blocked, "plan_blocked": blocked["kind"] == KIND_PACKAGING_ANCHOR}
+            return "", {"param_blocked": blocked, "plan_blocked": blocked["kind"] in PLAN_BLOCKING_KINDS}
         clean = validated
         from .. import multi_angle
         clean, blocked_multi = multi_angle.prepare(clean)

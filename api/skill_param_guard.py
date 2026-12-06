@@ -23,6 +23,8 @@ PACKAGING = packaging.SKILL
 
 KIND_MISSING = "missingSkillParams"
 KIND_PACKAGING_ANCHOR = "packagingAnchorRefused"
+KIND_CONFIRMED_INTAKE = "confirmedIntakeRefused"
+PLAN_BLOCKING_KINDS = frozenset({KIND_PACKAGING_ANCHOR, KIND_CONFIRMED_INTAKE})
 
 _SKILL_START_RE = re.compile(r"Use the ComfyArt skill (['\"])(.+?)\1 for this task")
 
@@ -475,7 +477,35 @@ def preflight(args: dict, chat_id: str = "", *, lang: str | None = None) -> dict
     if missing:
         task = "portrait" if (ctx.portrait() or "skill" in missing or "shot" in missing) else "packaging"
         return refuse_result(missing, lang=lang, task=task)
+    capacities = packaging.unconfirmed_capacity(args, chat_id)
+    if capacities:
+        lang = lang if lang in ("zh", "en") else _lang()
+        values = ", ".join(f"{value} mL" for value in capacities)
+        text = {
+            "zh": f"包装提示词加入了用户未确认的容量（{values}）。请删除该数字，保留用户确认的品名和规格。",
+            "en": f"The packaging prompt adds an unconfirmed capacity ({values}). "
+                  "Remove that number and use the user's confirmed product name and specification.",
+        }[lang]
+        return _confirmed_intake_refusal(text, lang)
     return None
+
+
+def _confirmed_intake_refusal(text: str, lang: str) -> dict:
+    return {"status": "failed", "generation_succeeded": False, "submitted": False, "charged": False,
+            "kind": KIND_CONFIRMED_INTAKE, "lang": lang, "error": text, "user_message": text, "note": text}
+
+
+def preflight_plan(steps: list[dict], *, chat_id: str, active_skill: str | None, lang: str) -> dict | None:
+    labels = packaging.extension_quote_problem(steps, chat_id, active_skill=active_skill)
+    if not labels:
+        return None
+    text = {
+        "zh": "请按顺序将以下已确认的延展图放在同一张报价卡上，每张图各一行。"
+              "请在每行标题和对应提示词的第一行使用同一个原始名称。",
+        "en": "Quote these confirmed extension boards together in this order. "
+              "Use each name verbatim as its row title and the first line of its image prompt.",
+    }[lang]
+    return {**_confirmed_intake_refusal(text, lang), "expected_rows": labels}
 
 
 def _freeze_locks(locks: dict) -> dict:

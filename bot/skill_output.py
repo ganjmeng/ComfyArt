@@ -587,6 +587,7 @@ OUTPUTS: dict[str, dict] = {
     "product-to-packaging": {
         "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
         "agent_plan": True,
+        "ask_allow_other": True,
         "no_template_default": True,
         "no_placeholder_quote": True,
         "always_confirm": True,
