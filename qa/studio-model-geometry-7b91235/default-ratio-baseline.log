@@ -1,0 +1,120 @@
+8 tests collected
+FFFF..FF                                                                 [100%]
+=================================== FAILURES ===================================
+__________ test_run_hint_is_agent_plan_without_placeholder_pollution ___________
+
+    def test_run_hint_is_agent_plan_without_placeholder_pollution():
+        hint = run_hint(SID, user_text="用这件衣服做电商详情页的棚拍上身图，不要加任何文字。")
+        assert "ratio=" not in hint
+        assert "width=1536" not in hint and "height=2048" not in hint
+>       assert "Default to 3:4" in hint
+E       assert 'Default to 3:4' in "Output lock: no template selected. Plan the images from the skill brief and the user's answers; the number of images ...:1, 16:9, 9:16, 3:4, 4:3, 4:5, 9:21, 2:3, 3:2. Quote each paid step with quote_plan before it runs and wait for Start."
+
+tests/test_studio_model_911.py:246: AssertionError
+__________ test_apply_generate_declared_default_and_direct_tool_ratio __________
+
+    def test_apply_generate_declared_default_and_direct_tool_ratio():
+        bare = apply_generate({"prompt": "on-body still"}, "studio-model")
+        assert bare["skill"] == "studio-model"
+        assert bare["prompt"] == "on-body still"
+>       assert (bare["width"], bare["height"], bare["ratio"], bare["count"], bare["size_lock"]) == (
+                ^^^^^^^^^^^^^
+            1536, 2048, "3:4", 1, True)
+E       KeyError: 'width'
+
+tests/test_studio_model_911.py:301: KeyError
+_ test_declared_chat_geometry_matches_quote_and_repeat_relay[\u8fd9\u4ef6\u670d\u88c5\u7528\u81ea\u7136\u5149\u6302\u62cd\uff0c\u7ad6\u7248\u3002-model_format0-expected0] _
+
+brief = '这件服装用自然光挂拍，竖版。', model_format = {'ratio': '16:9'}
+expected = ('3:4', 1536, 2048)
+
+    @pytest.mark.parametrize("brief,model_format,expected", [
+        ("这件服装用自然光挂拍，竖版。", {"ratio": "16:9"}, ("3:4", 1536, 2048)),
+        ("用这件衣服拍户外上身，保持原样。", {}, ("3:4", 1536, 2048)),
+        ("请用 1:1 拍这件衣服。", {"ratio": "16:9"}, ("1:1", 1024, 1024)),
+        ("请用 4:5 拍这件衣服。", {"ratio": "16:9"}, ("4:5", 1638, 2048)),
+        ("实际成品请用 1536×2048 像素。", {"ratio": "16:9"}, (None, 1536, 2048)),
+    ])
+    def test_declared_chat_geometry_matches_quote_and_repeat_relay(brief, model_format, expected):
+        from ComfyArt.api.mcp_tools.canvas import quote_route
+
+        supplied = {"skill": SID, "prompt": "apparel photo", "refs": ["shape:garment"], "count": 3, **model_format}
+        ready = apply_generate(supplied, SID, user_text=brief)
+        routed_model, price_input = quote_route("generate_image", ready)
+        assert routed_model.endswith("sunburst/edit")
+        for args in (ready, price_input, apply_generate(ready)):
+>           assert (args.get("ratio"), args["width"], args["height"]) == expected
+E           AssertionError: assert ('16:9', 2048, 1152) == ('3:4', 1536, 2048)
+E
+E             At index 0 diff: '16:9' != '3:4'
+E             Use -v to get more diff
+
+tests/test_studio_model_911.py:341: AssertionError
+_ test_declared_chat_geometry_matches_quote_and_repeat_relay[\u7528\u8fd9\u4ef6\u8863\u670d\u62cd\u6237\u5916\u4e0a\u8eab\uff0c\u4fdd\u6301\u539f\u6837\u3002-model_format1-expected1] _
+
+brief = '用这件衣服拍户外上身，保持原样。', model_format = {}, expected = ('3:4', 1536, 2048)
+
+    @pytest.mark.parametrize("brief,model_format,expected", [
+        ("这件服装用自然光挂拍，竖版。", {"ratio": "16:9"}, ("3:4", 1536, 2048)),
+        ("用这件衣服拍户外上身，保持原样。", {}, ("3:4", 1536, 2048)),
+        ("请用 1:1 拍这件衣服。", {"ratio": "16:9"}, ("1:1", 1024, 1024)),
+        ("请用 4:5 拍这件衣服。", {"ratio": "16:9"}, ("4:5", 1638, 2048)),
+        ("实际成品请用 1536×2048 像素。", {"ratio": "16:9"}, (None, 1536, 2048)),
+    ])
+    def test_declared_chat_geometry_matches_quote_and_repeat_relay(brief, model_format, expected):
+        from ComfyArt.api.mcp_tools.canvas import quote_route
+
+        supplied = {"skill": SID, "prompt": "apparel photo", "refs": ["shape:garment"], "count": 3, **model_format}
+        ready = apply_generate(supplied, SID, user_text=brief)
+        routed_model, price_input = quote_route("generate_image", ready)
+        assert routed_model.endswith("sunburst/edit")
+        for args in (ready, price_input, apply_generate(ready)):
+>           assert (args.get("ratio"), args["width"], args["height"]) == expected
+                                       ^^^^^^^^^^^^^
+E           KeyError: 'width'
+
+tests/test_studio_model_911.py:341: KeyError
+_ test_declared_chat_geometry_matches_quote_and_repeat_relay[\u5b9e\u9645\u6210\u54c1\u8bf7\u7528 1536\xd72048 \u50cf\u7d20\u3002-model_format4-expected4] _
+
+brief = '实际成品请用 1536×2048 像素。', model_format = {'ratio': '16:9'}
+expected = (None, 1536, 2048)
+
+    @pytest.mark.parametrize("brief,model_format,expected", [
+        ("这件服装用自然光挂拍，竖版。", {"ratio": "16:9"}, ("3:4", 1536, 2048)),
+        ("用这件衣服拍户外上身，保持原样。", {}, ("3:4", 1536, 2048)),
+        ("请用 1:1 拍这件衣服。", {"ratio": "16:9"}, ("1:1", 1024, 1024)),
+        ("请用 4:5 拍这件衣服。", {"ratio": "16:9"}, ("4:5", 1638, 2048)),
+        ("实际成品请用 1536×2048 像素。", {"ratio": "16:9"}, (None, 1536, 2048)),
+    ])
+    def test_declared_chat_geometry_matches_quote_and_repeat_relay(brief, model_format, expected):
+        from ComfyArt.api.mcp_tools.canvas import quote_route
+
+        supplied = {"skill": SID, "prompt": "apparel photo", "refs": ["shape:garment"], "count": 3, **model_format}
+        ready = apply_generate(supplied, SID, user_text=brief)
+        routed_model, price_input = quote_route("generate_image", ready)
+        assert routed_model.endswith("sunburst/edit")
+        for args in (ready, price_input, apply_generate(ready)):
+>           assert (args.get("ratio"), args["width"], args["height"]) == expected
+E           AssertionError: assert ('16:9', 2048, 1152) == (None, 1536, 2048)
+E
+E             At index 0 diff: '16:9' != None
+E             Use -v to get more diff
+
+tests/test_studio_model_911.py:341: AssertionError
+___ test_declared_default_preserves_explicit_direct_pixels_and_ratio_marker ____
+
+    def test_declared_default_preserves_explicit_direct_pixels_and_ratio_marker():
+        pixels = apply_generate({"skill": SID, "width": 1536, "height": 2048})
+>       assert (pixels.get("ratio"), pixels["width"], pixels["height"]) == (None, 1536, 2048)
+                                     ^^^^^^^^^^^^^^^
+E       KeyError: 'width'
+
+tests/test_studio_model_911.py:347: KeyError
+=========================== short test summary info ============================
+FAILED tests/test_studio_model_911.py::test_run_hint_is_agent_plan_without_placeholder_pollution
+FAILED tests/test_studio_model_911.py::test_apply_generate_declared_default_and_direct_tool_ratio
+FAILED tests/test_studio_model_911.py::test_declared_chat_geometry_matches_quote_and_repeat_relay[\u8fd9\u4ef6\u670d\u88c5\u7528\u81ea\u7136\u5149\u6302\u62cd\uff0c\u7ad6\u7248\u3002-model_format0-expected0]
+FAILED tests/test_studio_model_911.py::test_declared_chat_geometry_matches_quote_and_repeat_relay[\u7528\u8fd9\u4ef6\u8863\u670d\u62cd\u6237\u5916\u4e0a\u8eab\uff0c\u4fdd\u6301\u539f\u6837\u3002-model_format1-expected1]
+FAILED tests/test_studio_model_911.py::test_declared_chat_geometry_matches_quote_and_repeat_relay[\u5b9e\u9645\u6210\u54c1\u8bf7\u7528 1536\xd72048 \u50cf\u7d20\u3002-model_format4-expected4]
+FAILED tests/test_studio_model_911.py::test_declared_default_preserves_explicit_direct_pixels_and_ratio_marker
+6 failed, 2 passed, 12 deselected in 0.34s

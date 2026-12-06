@@ -1,0 +1,16 @@
+{
+  "issue": 1101,
+  "pull_request": 1107,
+  "source": "7b91235fb93a12ec2cac3e85dcfc9bc09347335b",
+  "tree": "5925e828a5f44880f292da74fdf184c0310c114e",
+  "dist": "5522485abbd6adf5c374bde6d3849072daa66659",
+  "previous_run": "31975d0-1101.json",
+  "report": "../../studio-model-geometry-7b91235/REPORT.md",
+  "source_protection_replay": "c1da734-1101.json",
+  "scenarios": ["outdoor-default", "hanging-default", "explicit-chat-ratio", "user-absolute-pixels", "continue-approved-square", "changed-continue-goal", "missing-continue-goal", "missing-continue-quote"],
+  "actual_http_continue_passes": 4,
+  "focused_passes": 353,
+  "independent_loopback_passes": 215,
+  "real_provider_calls": 0,
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47637715423"
+}
