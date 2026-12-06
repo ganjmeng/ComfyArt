@@ -1,0 +1,96 @@
+{
+  "case_id": "anim-2d-m21-silent-video-reference",
+  "status": "local-preflight-blocked-by-confirmed-route-defect",
+  "issue": 1097,
+  "pull_request": 1098,
+  "source": {
+    "head": "a233ce675972d37cef605df1c98c8e246166491d",
+    "tree": "2e773aa49f0930e1fd838360ad1ac9c2dc0d371b",
+    "dist": "4264ddcbe845a8ced443cac7be7216196e0a7036"
+  },
+  "input": {
+    "brief": "想把一段 5 秒的户外海边手冲咖啡实拍短视频转换成扁平 2D 赛璐璐卡通动画风格，保留镜头节奏与人物动作，整体暖阳清新日系手绘感，暂未上传原视频。",
+    "followup": "已上传 5 秒实拍源视频，请按以上选择开始转换。",
+    "answers": [
+      {
+        "option": "A",
+        "label": "沿用内置扁平 2D 赛璐璐风格"
+      },
+      {
+        "option": "B",
+        "label": "静音输出"
+      }
+    ],
+    "source_video": {
+      "sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+      "git_blob": "6e7bacf3615f6326241735e2477f1a8b2bef520b",
+      "bytes": 2868607,
+      "archive": "2b1bb4f87936cbb2668492bdd020043cc9467909",
+      "file": "qa/97-real-skills/M21.mp4",
+      "media": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 960,
+            "height": 960,
+            "avg_frame_rate": "24/1",
+            "duration": "5.041667"
+          },
+          {
+            "codec_name": "aac",
+            "codec_type": "audio",
+            "channels": 2,
+            "avg_frame_rate": "0/0",
+            "duration": "5.056000"
+          }
+        ],
+        "format": {
+          "duration": "5.056000",
+          "size": "2868607"
+        }
+      }
+    }
+  },
+  "frozen_lovart": {
+    "revision": "6303825f898bd028b581c18d3fcb0373381a148d",
+    "stop": "pending quote before Start"
+  },
+  "scenarios": [
+    {
+      "id": "missing",
+      "result": "pass",
+      "questions": 1,
+      "preselected": false,
+      "provider_posts": 0,
+      "quote_calls": 0
+    },
+    {
+      "id": "answer-only",
+      "result": "pass",
+      "self_check": "awaiting_input",
+      "provider_posts": 0,
+      "quote_calls": 0
+    },
+    {
+      "id": "quote",
+      "result": "pass for visible stop point only",
+      "quote_route": null,
+      "is_estimate": true,
+      "display_model": "MiniMax-H3",
+      "provider_posts": 0
+    },
+    {
+      "id": "mock-continue",
+      "result": "expected contract assertion failure",
+      "provider_posts": 1,
+      "provider_route": "Kling O3",
+      "source_uploads": 0,
+      "provider_received_reference_video": false,
+      "provider_received_explicit_mute": false
+    }
+  ],
+  "evidence": "../../preflight1098-a233-video/REPORT.md"
+}

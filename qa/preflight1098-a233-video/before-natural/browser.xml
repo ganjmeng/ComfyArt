@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="5.494" timestamp="2026-12-06T05:33:19.312450+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_anim2d_m21" time="4.921"><failure message="assert ({'chat_id': 'f307a359c9a5422a829dc3e733226e63', 'message_id': 'd3aa532934954425aecc7b8a76b63b65', 'status': 'error', 'error': &quot;{'role': 'user', 'content': '系统核对：目标要求 1 个视频，目前只有 0 个落到画布。请继续把缺的 1 个做完并放到画布上，不要只回复文字。'}&quot;, ...} and 'error' == 'done'&#10;  &#10;  - done&#10;  + error)">../../comfyart-1098-replay/test_anim2d_replay.py:257: in test_anim2d_m21
+    assert first and first["status"] == "done"
+E   assert ({'chat_id': 'f307a359c9a5422a829dc3e733226e63', 'message_id': 'd3aa532934954425aecc7b8a76b63b65', 'status': 'error', 'error': "{'role': 'user', 'content': '系统核对：目标要求 1 个视频，目前只有 0 个落到画布。请继续把缺的 1 个做完并放到画布上，不要只回复文字。'}", ...} and 'error' == 'done'
+E     
+E     - done
+E     + error)</failure></testcase></testsuite></testsuites>

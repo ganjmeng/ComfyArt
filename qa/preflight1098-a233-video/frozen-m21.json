@@ -1,0 +1,59 @@
+{
+  "lovart_archive": "6303825f898bd028b581c18d3fcb0373381a148d",
+  "lovart_dir": "911/anim-2d/lovart",
+  "lovart_stop": "pending quote before Start",
+  "video_source": {
+    "sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+    "git_blob": "6e7bacf3615f6326241735e2477f1a8b2bef520b",
+    "bytes": 2868607,
+    "archive": "2b1bb4f87936cbb2668492bdd020043cc9467909",
+    "file": "qa/97-real-skills/M21.mp4",
+    "media": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 960,
+          "height": 960,
+          "avg_frame_rate": "24/1",
+          "duration": "5.041667"
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "channels": 2,
+          "avg_frame_rate": "0/0",
+          "duration": "5.056000"
+        }
+      ],
+      "format": {
+        "duration": "5.056000",
+        "size": "2868607"
+      }
+    }
+  },
+  "lovart_images": [
+    {
+      "file": "04-turn1-result.png",
+      "screenshot_size": [
+        1920,
+        1072
+      ],
+      "sha256": "0136b8e0be8db6a2a19db47a97fd3e37bcabb90612199948fa8ba666c5e7aa28",
+      "git_blob": "8949660b8498752fc31bbc360033986616d507e9",
+      "bytes": 87185
+    },
+    {
+      "file": "06-turn2-quote.png",
+      "screenshot_size": [
+        1920,
+        1072
+      ],
+      "sha256": "9d63735e375d9a4ec8cfe4b765d133f417d7ced2069e47916da8413cd249e475",
+      "git_blob": "9b9dbe5bfc61e009261494908cc231244f0eb2d6",
+      "bytes": 178025
+    }
+  ]
+}

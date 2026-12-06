@@ -1,0 +1,14 @@
+1 tests collected
+F
+=================================== FAILURES ===================================
+_______________________________ test_anim2d_m21 ________________________________
+../../comfyart-1098-replay/natural-harness/test_anim2d_replay.py:350: in test_anim2d_m21
+    assert all(contract.values()), contract
+E   AssertionError: {'tool_has_actual_source_shape': True, 'browser_reference_video_lane': True, 'provider_receives_exact_original_bytes': False, 'quote_model_matches_submit': False, ...}
+E   assert False
+E    +  where False = all(dict_values([True, True, False, False, False, True, False, False]))
+E    +    where dict_values([True, True, False, False, False, True, False, False]) = <built-in method values of dict object at 0x7f4271b8cfc0>()
+E    +      where <built-in method values of dict object at 0x7f4271b8cfc0> = {'tool_has_actual_source_shape': True, 'browser_reference_video_lane': True, 'provider_receives_exact_original_bytes': False, 'quote_model_matches_submit': False, ...}.values
+=========================== short test summary info ============================
+FAILED ::test_anim2d_m21 - AssertionError: {'tool_has_actual_source_shape': T...
+1 failed in 9.76s

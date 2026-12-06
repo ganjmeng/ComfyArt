@@ -1,0 +1,1 @@
+16 JSON, log and XML files passed provider credential-format scan. Only loopback network was used.

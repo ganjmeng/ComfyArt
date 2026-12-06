@@ -1,0 +1,726 @@
+{
+  "mode": "mock-continue",
+  "baseline": {
+    "issue": "https://github.com/ganjmeng/ComfyArt/issues/1097",
+    "archive": "6303825f898bd028b581c18d3fcb0373381a148d",
+    "left_confirmed": false,
+    "source_basename": "M21.mp4",
+    "source_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+    "source_duration_format": 5.056,
+    "source_duration_video_track": 5.041667,
+    "source_pixels": [
+      960,
+      960
+    ]
+  },
+  "source_ffprobe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_type": "video",
+        "width": 960,
+        "height": 960,
+        "duration": "5.041667"
+      },
+      {
+        "codec_type": "audio",
+        "channels": 2,
+        "duration": "5.056000"
+      }
+    ],
+    "format": {
+      "duration": "5.056000"
+    }
+  },
+  "external_cost_usd": 0,
+  "fixture": "scripted LLM; local supplier returns a synthetic mute video",
+  "pins": [
+    "a233ce675972d37cef605df1c98c8e246166491d",
+    "2e773aa49f0930e1fd838360ad1ac9c2dc0d371b",
+    "4264ddcbe845a8ced443cac7be7216196e0a7036"
+  ],
+  "initial_send": {
+    "text": "想把一段 5 秒的户外海边手冲咖啡实拍短视频转换成扁平 2D 赛璐璐卡通动画风格，保留镜头节奏与人物动作，整体暖阳清新日系手绘感，暂未上传原视频。",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "skill": "2D动画转换器",
+    "memory": "",
+    "context": "空画布",
+    "lang": "zh"
+  },
+  "intake_answers": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "style": {
+        "selected": [
+          "A"
+        ]
+      },
+      "audio": {
+        "selected": [
+          "B"
+        ]
+      }
+    }
+  },
+  "source": {
+    "shape": "shape:dwcBhJ4ZCj2N41tt00dEy",
+    "pixels": [
+      960,
+      960
+    ],
+    "src": "/api/view?filename=M21.mp4&subfolder=comfyart&type=input",
+    "filename": "M21.mp4",
+    "sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb"
+  },
+  "source_send": {
+    "text": "已上传 5 秒实拍源视频，请按以上选择开始转换。",
+    "refs": [
+      {
+        "id": "shape:dwcBhJ4ZCj2N41tt00dEy",
+        "src": "/api/view?filename=M21.mp4&subfolder=comfyart&type=input",
+        "name": "M21.mp4",
+        "kind": "video"
+      }
+    ],
+    "docs": [],
+    "kits": [],
+    "memory": "",
+    "context": "Canvas snapshot: 1 nodes (1 video); selected: (none)\n- shape:dwcBhJ4ZCj2N41tt00dEy [video]",
+    "lang": "zh"
+  },
+  "price_pre_start": [],
+  "price_state_pre_start": "estimate",
+  "quote_native_duration_seconds": "5.056000",
+  "planned_duration_seconds": 5,
+  "review_fixture_start": {
+    "status": 202,
+    "payload": {
+      "selected": [
+        "start"
+      ],
+      "other_text": ""
+    }
+  },
+  "contract_checks": {
+    "tool_has_actual_source_shape": true,
+    "browser_reference_video_lane": true,
+    "provider_receives_exact_original_bytes": false,
+    "quote_model_matches_submit": false,
+    "quote_ratio_and_duration": false,
+    "submit_ratio_and_duration": true,
+    "browser_explicit_mute": false,
+    "provider_explicit_mute": false
+  },
+  "provider_input_sha256": [],
+  "provider_model": "kwaivgi/kling-video-o3-std/reference-to-video",
+  "verified": false,
+  "transport_observed": true,
+  "mock_delivered": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_type": "video",
+        "width": 960,
+        "height": 960,
+        "duration": "5.000000"
+      }
+    ],
+    "format": {
+      "duration": "5.000000"
+    }
+  },
+  "canvas": [
+    {
+      "shape": "shape:dwcBhJ4ZCj2N41tt00dEy",
+      "pixels": [
+        960,
+        960
+      ],
+      "src": "/api/view?filename=M21.mp4&subfolder=comfyart&type=input"
+    },
+    {
+      "shape": "shape:I1a_w94qR38Bm3BODf89S",
+      "pixels": [
+        960,
+        960
+      ],
+      "src": "/api/view?filename=ws_task1_0.mp4&subfolder=wavespeed&type=output"
+    }
+  ],
+  "browser_http": [
+    {
+      "path": "/api/comfyart/bot/chats/b4f3fcaa5d654446aed8807463bcf1ee/send",
+      "status": 200,
+      "body": {
+        "text": "想把一段 5 秒的户外海边手冲咖啡实拍短视频转换成扁平 2D 赛璐璐卡通动画风格，保留镜头节奏与人物动作，整体暖阳清新日系手绘感，暂未上传原视频。",
+        "refs": [],
+        "docs": [],
+        "kits": [],
+        "skill": "2D动画转换器",
+        "memory": "",
+        "context": "空画布",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/b4f3fcaa5d654446aed8807463bcf1ee/asks/e174b1c2e36345d6a060530163e0d584/answer",
+      "status": 202,
+      "body": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "style": {
+            "selected": [
+              "A"
+            ]
+          },
+          "audio": {
+            "selected": [
+              "B"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/b4f3fcaa5d654446aed8807463bcf1ee/send",
+      "status": 200,
+      "body": {
+        "text": "已上传 5 秒实拍源视频，请按以上选择开始转换。",
+        "refs": [
+          {
+            "id": "shape:dwcBhJ4ZCj2N41tt00dEy",
+            "src": "/api/view?filename=M21.mp4&subfolder=comfyart&type=input",
+            "name": "M21.mp4",
+            "kind": "video"
+          }
+        ],
+        "docs": [],
+        "kits": [],
+        "memory": "",
+        "context": "Canvas snapshot: 1 nodes (1 video); selected: (none)\n- shape:dwcBhJ4ZCj2N41tt00dEy [video]",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/b4f3fcaa5d654446aed8807463bcf1ee/asks/a32d23d35f984238803ec801f7c496e6/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "prompt": "<Video 1> 用作基底画面与动作来源。保留源视频镜头节奏、构图、人物动作与咖啡杯位置。只转绘为技能内置的扁平 2D 赛璐璐风格，粗黑描边、扁平哑光色块、极简阴影、几何色块背景。不迁移风格图中的无关人物、道具和水印。成片静音，不复用源声或生成音轨。",
+          "ratio": "1:1",
+          "duration": 5,
+          "resolution": "480p",
+          "feature": "reference_to_video",
+          "reference_images": [],
+          "reference_videos": [
+            "comfyart/M21.mp4 [input]"
+          ],
+          "reference_audios": [],
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "7f4e0ab7912044b988dfd75a8015acdb",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:r5Ox3AyYKXdQ2x_qA1Lpp"
+          ],
+          "model": "bytedance/seedance-2.0/text-to-video",
+          "duration": 5,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "866754e8a84e4618bbb2527c5c586835",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:r5Ox3AyYKXdQ2x_qA1Lpp",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task1_0.mp4&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:I1a_w94qR38Bm3BODf89S"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "mcp": [
+    {
+      "name": "ask_user",
+      "args": {
+        "questions": [
+          {
+            "id": "style",
+            "prompt": "源视频还没上传，请先把 5 秒海边手冲咖啡实拍视频发给我。另外，风格方向想怎么定？",
+            "options": [
+              {
+                "id": "A",
+                "label": "沿用技能内置风格锚点"
+              },
+              {
+                "id": "B",
+                "label": "锚点基础上叠日系暖阳手感"
+              },
+              {
+                "id": "C",
+                "label": "纯日系手绘插画风"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "audio",
+            "prompt": "成片的声音怎么处理？",
+            "options": [
+              {
+                "id": "A",
+                "label": "保留原视频环境音"
+              },
+              {
+                "id": "B",
+                "label": "静音输出"
+              },
+              {
+                "id": "C",
+                "label": "由模型自行生成音轨"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      },
+      "result": "{\"status\": \"answered\", \"selected\": [], \"other_text\": \"\", \"answers\": {\"style\": {\"selected\": [\"A\"]}, \"audio\": {\"selected\": [\"B\"]}}, \"note\": \"user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivered, restate their selection in the completion intro and invite adjustments. Only if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn\"}",
+      "posts": 0
+    },
+    {
+      "name": "generate_video",
+      "args": {
+        "skill": "anim-2d",
+        "prompt": "<Video 1> 用作基底画面与动作来源。保留源视频镜头节奏、构图、人物动作与咖啡杯位置。只转绘为技能内置的扁平 2D 赛璐璐风格，粗黑描边、扁平哑光色块、极简阴影、几何色块背景。不迁移风格图中的无关人物、道具和水印。成片静音，不复用源声或生成音轨。",
+        "ratio": "1:1",
+        "duration": 5,
+        "generate_audio": false,
+        "reference_videos": [
+          "shape:dwcBhJ4ZCj2N41tt00dEy"
+        ]
+      },
+      "result": "{\"ids\": [\"shape:r5Ox3AyYKXdQ2x_qA1Lpp\"], \"model\": \"bytedance/seedance-2.0/text-to-video\", \"duration\": 5, \"note\": \"call wait_generation with these ids\"}",
+      "posts": 1
+    },
+    {
+      "name": "wait_generation",
+      "args": {
+        "ids": [
+          "shape:r5Ox3AyYKXdQ2x_qA1Lpp"
+        ],
+        "timeout_s": 170
+      },
+      "result": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:r5Ox3AyYKXdQ2x_qA1Lpp\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task1_0.mp4&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:I1a_w94qR38Bm3BODf89S\"], \"job_id\": \"shape:r5Ox3AyYKXdQ2x_qA1Lpp\", \"prompt\": \"<Video 1> 用作基底画面与动作来源。保留源视频镜头节奏、构图、人物动作与咖啡杯位置。只转绘为技能内置的扁平 2D 赛璐璐风格，粗黑描边、扁平哑光色块、极简阴影、几何色块背景。不迁移风格图中的无关人物、道具和水印。成片静音，不复用源声或生成音轨。\", \"label\": \"源视频转绘 2D 赛璐璐 · 5 秒 · 静音\", \"shape_id\": \"shape:I1a_w94qR38Bm3BODf89S\"}]}",
+      "posts": 1
+    }
+  ],
+  "quote_routes": [
+    {
+      "tool": "generate_video",
+      "args": {
+        "skill": "anim-2d",
+        "prompt": "<Video 1> 用作基底画面与动作来源。保留源视频镜头节奏、构图、人物动作与咖啡杯位置。只转绘为技能内置的扁平 2D 赛璐璐风格，粗黑描边、扁平哑光色块、极简阴影、几何色块背景。不迁移风格图中的无关人物、道具和水印。成片静音，不复用源声或生成音轨。",
+        "ratio": "1:1",
+        "duration": 5,
+        "generate_audio": false,
+        "reference_videos": [
+          "shape:dwcBhJ4ZCj2N41tt00dEy"
+        ]
+      },
+      "route": null
+    }
+  ],
+  "provider": {
+    "status": "completed",
+    "submits": [
+      [
+        "kwaivgi/kling-video-o3-std/reference-to-video",
+        {
+          "aspect_ratio": "1:1",
+          "duration": 5,
+          "prompt": "<Video 1> 用作基底画面与动作来源。保留源视频镜头节奏、构图、人物动作与咖啡杯位置。只转绘为技能内置的扁平 2D 赛璐璐风格，粗黑描边、扁平哑光色块、极简阴影、几何色块背景。不迁移风格图中的无关人物、道具和水印。成片静音，不复用源声或生成音轨。"
+        }
+      ]
+    ],
+    "quotes": [
+      {
+        "model_id": "kwaivgi/kling-video-o3-std/reference-to-video",
+        "input": {
+          "duration": 5,
+          "aspect_ratio": "1:1"
+        }
+      }
+    ],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "wavespeed-ai/minimax-h3/text-to-video": 0.15,
+      "wavespeed-ai/minimax-h3/image-to-video": 0.15,
+      "wavespeed-ai/minimax-h3/reference-to-video": 0.15,
+      "kwaivgi/kling-video-o3-std/reference-to-video": 0.15,
+      "alibaba/wan-3.0/reference-to-video": 0.15,
+      "google/veo3.1-fast/reference-to-video": 0.15
+    },
+    "uploads": {},
+    "wire": [
+      {
+        "event": "submit",
+        "path": "/api/v3/kwaivgi/kling-video-o3-std/reference-to-video",
+        "body": {
+          "aspect_ratio": "1:1",
+          "duration": 5,
+          "prompt": "<Video 1> 用作基底画面与动作来源。保留源视频镜头节奏、构图、人物动作与咖啡杯位置。只转绘为技能内置的扁平 2D 赛璐璐风格，粗黑描边、扁平哑光色块、极简阴影、几何色块背景。不迁移风格图中的无关人物、道具和水印。成片静音，不复用源声或生成音轨。"
+        }
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "kwaivgi/kling-video-o3-std/reference-to-video",
+          "input": {
+            "duration": 5,
+            "aspect_ratio": "1:1"
+          }
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "url": "http://127.0.0.1:39547/cdn/mock-output.mp4"
+      }
+    ],
+    "fixture_video_sha256": "ce52424b5ce34c6d512901f9f76082744aceaef3780b7e1b25ee4022446c3adf"
+  },
+  "llm_fixture": [
+    {
+      "step": 0,
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "style",
+            "prompt": "源视频还没上传，请先把 5 秒海边手冲咖啡实拍视频发给我。另外，风格方向想怎么定？",
+            "options": [
+              {
+                "id": "A",
+                "label": "沿用技能内置风格锚点"
+              },
+              {
+                "id": "B",
+                "label": "锚点基础上叠日系暖阳手感"
+              },
+              {
+                "id": "C",
+                "label": "纯日系手绘插画风"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "audio",
+            "prompt": "成片的声音怎么处理？",
+            "options": [
+              {
+                "id": "A",
+                "label": "保留原视频环境音"
+              },
+              {
+                "id": "B",
+                "label": "静音输出"
+              },
+              {
+                "id": "C",
+                "label": "由模型自行生成音轨"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_video",
+            "text": "源视频转绘 2D 赛璐璐 · 5 秒 · 静音",
+            "arguments": {
+              "skill": "anim-2d",
+              "prompt": "<Video 1> 用作基底画面与动作来源。保留源视频镜头节奏、构图、人物动作与咖啡杯位置。只转绘为技能内置的扁平 2D 赛璐璐风格，粗黑描边、扁平哑光色块、极简阴影、几何色块背景。不迁移风格图中的无关人物、道具和水印。成片静音，不复用源声或生成音轨。",
+              "ratio": "1:1",
+              "duration": 5,
+              "generate_audio": false,
+              "reference_videos": [
+                "shape:dwcBhJ4ZCj2N41tt00dEy"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "tool": "generate_video",
+      "arguments": {
+        "skill": "anim-2d",
+        "prompt": "<Video 1> 用作基底画面与动作来源。保留源视频镜头节奏、构图、人物动作与咖啡杯位置。只转绘为技能内置的扁平 2D 赛璐璐风格，粗黑描边、扁平哑光色块、极简阴影、几何色块背景。不迁移风格图中的无关人物、道具和水印。成片静音，不复用源声或生成音轨。",
+        "ratio": "1:1",
+        "duration": 5,
+        "generate_audio": false,
+        "reference_videos": [
+          "shape:dwcBhJ4ZCj2N41tt00dEy"
+        ]
+      }
+    },
+    {
+      "step": 4,
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:r5Ox3AyYKXdQ2x_qA1Lpp"
+        ]
+      }
+    }
+  ],
+  "model_source": {
+    "number": "1",
+    "filename": "M21.mp4",
+    "shape": "shape:dwcBhJ4ZCj2N41tt00dEy",
+    "src": "/api/view?filename=M21.mp4&subfolder=comfyart&type=input"
+  },
+  "turn_done": [
+    {
+      "chat_id": "b4f3fcaa5d654446aed8807463bcf1ee",
+      "message_id": "38aa0d0329b94c48a9264179361e9126",
+      "status": "done",
+      "error": "",
+      "title": "想把一段 5 秒的户外海边手冲咖啡实拍短视频转换成扁平 2D 赛璐璐卡通动画风格，保留镜头节奏与",
+      "usage": null,
+      "self_check": {
+        "self_check": "skip",
+        "reason": "awaiting_input"
+      },
+      "run": {
+        "run_id": "run-f370205bb3e54133",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 2,
+          "detail": ""
+        }
+      }
+    },
+    {
+      "chat_id": "b4f3fcaa5d654446aed8807463bcf1ee",
+      "message_id": "0b34ad3600384b22bf77d609baa5993d",
+      "status": "done",
+      "error": "",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "skip"
+      },
+      "run": {
+        "run_id": "run-92106800744e48e0",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 4,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "confirmations": [
+    {
+      "spec": {
+        "prompt": "这次生成预计约 4 积分，达到了你设置的 10000 积分确认线。确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "源视频转绘 2D 赛璐璐 · 5 秒 · 静音 · MiniMax-H3",
+            "price": "约 4 积分",
+            "source": "estimate"
+          }
+        ],
+        "total_label": "总价",
+        "total": "约 4 积分",
+        "price_state": "estimate",
+        "created_at": 1796535513.5667021,
+        "expires_at": 1796536113.5667021
+      },
+      "posts_at_open": 0,
+      "result": "start",
+      "confirmation_id": "a32d23d35f984238803ec801f7c496e6"
+    }
+  ],
+  "raw_usage": [
+    {
+      "run_id": "run-f370205bb3e54133",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.078644,
+      "tokens": 7693,
+      "reason": "turn done (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796535511.5268078,
+      "status": "done",
+      "call_id": "",
+      "id": 1
+    },
+    {
+      "run_id": "run-92106800744e48e0",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_video",
+      "amount_usd": 0.0,
+      "tokens": 0,
+      "reason": "generate_video at step 2",
+      "artifact_ids": [
+        "shape:r5Ox3AyYKXdQ2x_qA1Lpp"
+      ],
+      "created_at": 1796535514.1276546,
+      "status": "done",
+      "call_id": "s1:anim2d-m21-3",
+      "id": 2
+    },
+    {
+      "run_id": "ws:task1",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "reference_to_video",
+      "amount_usd": 0.15,
+      "tokens": 0,
+      "reason": "kwaivgi/kling-video-o3-std/reference-to-video",
+      "artifact_ids": [],
+      "created_at": 1796535514.2340667,
+      "status": "done",
+      "call_id": "ws:task1",
+      "id": 3
+    },
+    {
+      "run_id": "run-92106800744e48e0",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.157288,
+      "tokens": 21539,
+      "reason": "turn done (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796535514.4303393,
+      "status": "done",
+      "call_id": "",
+      "id": 4
+    }
+  ],
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "ask_user",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_video",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "wait_generation",
+      "is_error": false,
+      "rpc_error": null
+    }
+  ]
+}

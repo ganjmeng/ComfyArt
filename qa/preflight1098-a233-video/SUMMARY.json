@@ -1,0 +1,110 @@
+{
+  "pins": [
+    "a233ce675972d37cef605df1c98c8e246166491d",
+    "2e773aa49f0930e1fd838360ad1ac9c2dc0d371b",
+    "4264ddcbe845a8ced443cac7be7216196e0a7036"
+  ],
+  "real_provider_calls": 0,
+  "external_cost_usd": 0,
+  "runs": {
+    "missing": {
+      "seconds": 7.883,
+      "test_failed": false,
+      "fixture_provider_submits": 0
+    },
+    "answer-only": {
+      "seconds": 6.905,
+      "test_failed": false,
+      "fixture_provider_submits": 0,
+      "self_check": {
+        "self_check": "skip",
+        "reason": "awaiting_input"
+      }
+    },
+    "quote": {
+      "seconds": 9.628,
+      "test_failed": false,
+      "fixture_provider_submits": 0,
+      "price_state": "estimate",
+      "provider_price_posts_at_quote": 0,
+      "image_or_video_posts_before_start": 0
+    },
+    "mock-continue": {
+      "seconds": 9.769,
+      "test_failed": true,
+      "fixture_provider_submits": 1,
+      "price_state": "estimate",
+      "provider_price_posts_at_quote": 0,
+      "image_or_video_posts_before_start": 0,
+      "provider_model": "kwaivgi/kling-video-o3-std/reference-to-video",
+      "kind": {
+        "tool_has_actual_source_shape": true,
+        "browser_reference_video_lane": true,
+        "provider_receives_exact_original_bytes": false,
+        "quote_model_matches_submit": false,
+        "quote_ratio_and_duration": false,
+        "submit_ratio_and_duration": true,
+        "browser_explicit_mute": false,
+        "provider_explicit_mute": false
+      },
+      "provider_body_keys": [
+        "aspect_ratio",
+        "duration",
+        "prompt"
+      ],
+      "provider_media_uploads": 0
+    },
+    "before-natural": {
+      "seconds": 5.494,
+      "test_failed": true,
+      "fixture_provider_submits": 0,
+      "self_check": {
+        "self_check": "fail",
+        "kind": "video",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 1,
+        "placed_ids": []
+      },
+      "pins": [
+        "5e4968fbc527d05f286dc66597e75c891e5c4f35",
+        "433563cebec1f1c00c30689954abb3b803d5c1cf",
+        "4264ddcbe845a8ced443cac7be7216196e0a7036"
+      ]
+    }
+  },
+  "input": {
+    "issue": "https://github.com/ganjmeng/ComfyArt/issues/1097",
+    "archive": "6303825f898bd028b581c18d3fcb0373381a148d",
+    "left_confirmed": false,
+    "source_basename": "M21.mp4",
+    "source_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+    "source_duration_format": 5.056,
+    "source_duration_video_track": 5.041667,
+    "source_pixels": [
+      960,
+      960
+    ],
+    "ffprobe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_type": "video",
+          "width": 960,
+          "height": 960,
+          "duration": "5.041667"
+        },
+        {
+          "codec_type": "audio",
+          "channels": 2,
+          "duration": "5.056000"
+        }
+      ],
+      "format": {
+        "duration": "5.056000"
+      }
+    }
+  }
+}

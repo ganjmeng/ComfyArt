@@ -1,0 +1,41 @@
+1 tests collected
+F
+=================================== FAILURES ===================================
+_______________________________ test_anim2d_m21 ________________________________
+../../comfyart-1098-replay/test_anim2d_replay.py:257: in test_anim2d_m21
+    assert first and first["status"] == "done"
+E   assert ({'chat_id': 'f307a359c9a5422a829dc3e733226e63', 'message_id': 'd3aa532934954425aecc7b8a76b63b65', 'status': 'error', 'error': "{'role': 'user', 'content': '系统核对：目标要求 1 个视频，目前只有 0 个落到画布。请继续把缺的 1 个做完并放到画布上，不要只回复文字。'}", ...} and 'error' == 'done'
+E     
+E     - done
+E     + error)
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.bot.local_llm:local_llm.py:3713 [ComfyArt/local-llm] turn failed
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1098-main-sync/ComfyArt/bot/local_llm.py", line 3601, in send
+    return await agent_loop.run(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1098-main-sync/ComfyArt/bot/agent_loop.py", line 1062, in run
+    data, fitted = await provider._llm_request_fit(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1098-main-sync/ComfyArt/bot/local_llm.py", line 2545, in _llm_request_fit
+    return await self._llm_request(session, url, body, emit, handle, attempts), window
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1098-main-sync/ComfyArt/bot/local_llm.py", line 2455, in _llm_request
+    data = await self._post_cancellable(session, url, body, handle)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1098-main-sync/ComfyArt/bot/local_llm.py", line 2421, in _post_cancellable
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1098-replay/test_anim2d_replay.py", line 128, in audit_request
+    return await fake_model_request(session, method, url, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1098-main-sync/ComfyArt/tests/test_a_class_fullapp_e2e_911.py", line 278, in fake_request
+    return (state["respond"] or (lambda *_: _reply("ok")))(state["messages"], n)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1098-replay/case_fixture.py", line 67, in respond
+    assert attached, messages[-1]
+           ^^^^^^^^
+AssertionError: {'role': 'user', 'content': '系统核对：目标要求 1 个视频，目前只有 0 个落到画布。请继续把缺的 1 个做完并放到画布上，不要只回复文字。'}
+=========================== short test summary info ============================
+FAILED ::test_anim2d_m21 - assert ({'chat_id': 'f307a359c9a5422a829dc3e733226...
+1 failed in 5.49s
