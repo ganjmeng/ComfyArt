@@ -154,6 +154,35 @@
               "playback.wraps.0.after.mediaTime": 0,
               "playback.wraps.1.after.mediaTime": 0
             }
+          },
+          {
+            "path": "../1138-admission-usage-comparison/COMPARISON.json",
+            "checks": {
+              "ee2e26e1.native_start_count": 1,
+              "ee2e26e1.device_provider_posts": {
+                "still": 1,
+                "motion": 1,
+                "upload": 1,
+                "external": 0
+              },
+              "ee2e26e1.usage_row_count": 4,
+              "ee2e26e1.usage_accounting_usd": "2.772",
+              "ee2e26e1.authoritative_event_links": [],
+              "e7f39279.native_start_count": 1,
+              "e7f39279.device_provider_posts": {
+                "still": 1,
+                "motion": 1,
+                "upload": 1,
+                "external": 0
+              },
+              "e7f39279.usage_row_count": 2,
+              "e7f39279.usage_accounting_usd": "1.386",
+              "e7f39279.authoritative_event_links.0.admission_event_id": 1,
+              "e7f39279.authoritative_event_links.0.provider_event_id": 2,
+              "e7f39279.authoritative_event_links.1.admission_event_id": 3,
+              "e7f39279.authoritative_event_links.1.provider_event_id": 4,
+              "0e1b490f.usage_row_count": 2
+            }
           }
         ],
         "files": [
@@ -170,7 +199,8 @@
             "sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8"
           }
         ]
-      }
+      },
+      "admissionComparison": "../1138-admission-usage-comparison/REPORT.md"
     },
     {
       "skill": "product-to-packaging",
@@ -209,7 +239,116 @@
         "Hero preserves the actual bottle and presents a distinct, usable design under a coherent palette, natural light and tactile material rendering.",
         "Carton, label and tray are distinguishable, use consistent legible typography, preserve brand/product wording, and show usable details for each component.",
         "Compare the full four-image right set against the four Lovart originals. Verify actual source bytes, each provider task, placements and cost."
-      ]
+      ],
+      "observed": "58d82ac9 produced and placed four paid originals in two confirmed quote groups. The label shows Serum and 30ml. The outer box in the hero does not show capacity; Lovart provides richer viewpoints, close-ups and a clearer empty tray. 4213e6cc replayed the four originals with matching hashes. Its unauthorized-carton test reports three placements and one missing role.",
+      "proof": "../1106-real-packaging-58d82ac9/REPORT.md",
+      "archiveReplay": "../1106-reused-real-assets-4213e6cc/REPORT.md",
+      "integrationGate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47699924053",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1106-real-packaging-58d82ac9/receipt.json",
+            "checks": {
+              "pin.head": "58d82ac9ff4aa67fffd3c20537b99a43960c605c",
+              "brief": "用这张产品图做一套包装。",
+              "input_sha256": "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5",
+              "semantic_answer.0.other": "护肤精华油 / Serum（30ml 滴管瓶）",
+              "semantic_answer.2.option_ids": [
+                "A",
+                "B",
+                "C"
+              ],
+              "starts.0.status": 202,
+              "starts.1.status": 202,
+              "uploads_sha256": [
+                "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5",
+                "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97"
+              ],
+              "self_check.expected": 4,
+              "self_check.generated": 4,
+              "self_check.placed": 4,
+              "self_check.missing": 0,
+              "outputs.anchor.pixels": [
+                1664,
+                2224
+              ],
+              "outputs.label.pixels": [
+                2224,
+                1664
+              ],
+              "quoted_and_charged.wavespeed_usd": 0.4545,
+              "quoted_and_charged.total_usd": 0.59168,
+              "outputs.anchor.sha256": "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97",
+              "outputs.outer-box.sha256": "3af45d5494284968057ceeb445687241283200d1f0b5d162819b9ac6bb67e0b9",
+              "outputs.label.sha256": "3476b76166ea19a11ffa9b257ff9a2c669811d28d29f6a26f9bfa3de7eeaeaf5",
+              "outputs.inner-tray.sha256": "8ce4bb7cc8d4c1c52c65b2c0697f45d4d619666f3679584709e9ee8f4f2f40af"
+            }
+          },
+          {
+            "path": "../1106-reused-real-assets-4213e6cc/complete/evidence.json",
+            "checks": {
+              "candidate.head": "4213e6cc77f8319733de75ae732fdc6886bfe58a",
+              "candidate.dist": "102cf29e943472a146125fcc3a3c654b358bda6e",
+              "starts.0.status": 202,
+              "starts.1.status": 202,
+              "acceptance.extension_quote_ratios": [
+                "4:3",
+                "4:3",
+                "4:3"
+              ],
+              "acceptance.placed_roles": [
+                "anchor",
+                "outer-box",
+                "label",
+                "inner-tray"
+              ],
+              "acceptance.failed_roles": [],
+              "external_request_attempts": [],
+              "terminal_check.placed": 4,
+              "terminal_check.missing": 0,
+              "generated_canvas_assets.0.sha256": "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97",
+              "generated_canvas_assets.1.sha256": "3af45d5494284968057ceeb445687241283200d1f0b5d162819b9ac6bb67e0b9",
+              "generated_canvas_assets.2.sha256": "3476b76166ea19a11ffa9b257ff9a2c669811d28d29f6a26f9bfa3de7eeaeaf5",
+              "generated_canvas_assets.3.sha256": "8ce4bb7cc8d4c1c52c65b2c0697f45d4d619666f3679584709e9ee8f4f2f40af"
+            }
+          },
+          {
+            "path": "../1106-reused-real-assets-4213e6cc/missing/evidence.json",
+            "checks": {
+              "acceptance.failed_roles": [
+                "outer-box"
+              ],
+              "acceptance.placed_roles": [
+                "anchor",
+                "label",
+                "inner-tray"
+              ],
+              "terminal_check.expected": 4,
+              "terminal_check.placed": 3,
+              "terminal_check.missing": 1,
+              "external_request_attempts": []
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../1106-real-packaging-58d82ac9/anchor-original.png",
+            "sha256": "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97"
+          },
+          {
+            "path": "../1106-real-packaging-58d82ac9/outer-box-original.png",
+            "sha256": "3af45d5494284968057ceeb445687241283200d1f0b5d162819b9ac6bb67e0b9"
+          },
+          {
+            "path": "../1106-real-packaging-58d82ac9/label-original.png",
+            "sha256": "3476b76166ea19a11ffa9b257ff9a2c669811d28d29f6a26f9bfa3de7eeaeaf5"
+          },
+          {
+            "path": "../1106-real-packaging-58d82ac9/inner-tray-original.png",
+            "sha256": "8ce4bb7cc8d4c1c52c65b2c0697f45d4d619666f3679584709e9ee8f4f2f40af"
+          }
+        ]
+      }
     },
     {
       "skill": "portrait-studio",

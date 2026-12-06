@@ -1,0 +1,258 @@
+{
+  "ee2e26e1": {
+    "pins": {
+      "head": "ee2e26e15d2fa593bb6a7c3ee9dbb6d267ee723f",
+      "tree": "dcbf19d4beefab727f3346b28567936fcfaa4b7d",
+      "dist": "3259d5a6b25cfadc54d7632549410a2459cc5aee"
+    },
+    "native_start_count": 1,
+    "device_provider_posts": {
+      "still": 1,
+      "motion": 1,
+      "upload": 1,
+      "external": 0
+    },
+    "usage_row_count": 4,
+    "usage_accounting_usd": "2.772",
+    "visible_rows": [
+      {
+        "detail": "bytedance/seedance-2.0/image-to-video",
+        "shown_amount": "-$1.30"
+      },
+      {
+        "detail": "animate_image at step 5",
+        "shown_amount": "-$1.30"
+      },
+      {
+        "detail": "openai/gpt-image-2.6-flare/text-to-image",
+        "shown_amount": "-$0.09"
+      },
+      {
+        "detail": "generate_image at step 3",
+        "shown_amount": "-$0.09"
+      }
+    ],
+    "logical_and_supplier_paid_events": [
+      {
+        "seq": 1,
+        "tool": "generate_image",
+        "status": "done",
+        "amount_usd": 0.09,
+        "call_id": "quote:<ask>:1"
+      },
+      {
+        "seq": 2,
+        "tool": "text_to_image",
+        "status": "done",
+        "amount_usd": 0.09,
+        "call_id": "ws:offline-still-1"
+      },
+      {
+        "seq": 3,
+        "tool": "animate_image",
+        "status": "done",
+        "amount_usd": 1.296,
+        "call_id": "quote:<ask>:2"
+      },
+      {
+        "seq": 4,
+        "tool": "image_to_video",
+        "status": "done",
+        "amount_usd": 1.296,
+        "call_id": "ws:offline-motion-1"
+      }
+    ],
+    "authoritative_event_links": [],
+    "terminal": {
+      "status": "done",
+      "detail": "done"
+    },
+    "artwork_sha256": {
+      "provider_original_png": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+      "delivered_png_and_video_upload": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+      "provider_original_mp4_and_canvas_video": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8"
+    },
+    "source_receipt_sha256": {
+      "native-package-evidence.json": "88194869c7dc892455ff3a83d48eb82187bbd0ab3af23c5f95eb47ade6c28391",
+      "whole-usage-receipt.json": "c3af6459768d9598a8f2c2232bdc7748c6b79945987a1caf83668dc6c4c64019"
+    }
+  },
+  "e7f39279": {
+    "pins": {
+      "head": "e7f39279f682151672bc3acb23c449efbbe9093f",
+      "tree": "c15b293551b4a34df6336743c9b4565ea6c63510",
+      "dist": "3259d5a6b25cfadc54d7632549410a2459cc5aee"
+    },
+    "native_start_count": 1,
+    "device_provider_posts": {
+      "still": 1,
+      "motion": 1,
+      "upload": 1,
+      "external": 0
+    },
+    "usage_row_count": 2,
+    "usage_accounting_usd": "1.386",
+    "visible_rows": [
+      {
+        "detail": "bytedance/seedance-2.0/image-to-video",
+        "shown_amount": "-$1.30"
+      },
+      {
+        "detail": "openai/gpt-image-2.6-flare/text-to-image",
+        "shown_amount": "-$0.09"
+      }
+    ],
+    "logical_and_supplier_paid_events": [
+      {
+        "seq": 1,
+        "tool": "generate_image",
+        "status": "done",
+        "amount_usd": 0.09,
+        "call_id": "quote:<ask>:1"
+      },
+      {
+        "seq": 2,
+        "tool": "text_to_image",
+        "status": "done",
+        "amount_usd": 0.09,
+        "call_id": "ws:offline-still-1"
+      },
+      {
+        "seq": 3,
+        "tool": "animate_image",
+        "status": "done",
+        "amount_usd": 1.296,
+        "call_id": "quote:<ask>:2"
+      },
+      {
+        "seq": 4,
+        "tool": "image_to_video",
+        "status": "done",
+        "amount_usd": 1.296,
+        "call_id": "ws:offline-motion-1"
+      }
+    ],
+    "authoritative_event_links": [
+      {
+        "admission_event_id": 1,
+        "provider_event_id": 2,
+        "admission_tool": "generate_image",
+        "provider_tool": "text_to_image",
+        "provider_task": "ws:offline-still-1",
+        "admission_amount": 0.09,
+        "provider_amount": 0.09
+      },
+      {
+        "admission_event_id": 3,
+        "provider_event_id": 4,
+        "admission_tool": "animate_image",
+        "provider_tool": "image_to_video",
+        "provider_task": "ws:offline-motion-1",
+        "admission_amount": 1.296,
+        "provider_amount": 1.296
+      }
+    ],
+    "terminal": {
+      "status": "done",
+      "detail": "done"
+    },
+    "artwork_sha256": {
+      "provider_original_png": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+      "delivered_png_and_video_upload": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+      "provider_original_mp4_and_canvas_video": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8"
+    },
+    "source_receipt_sha256": {
+      "native-package-evidence.json": "0ef548b825df1a2f1c88f91bdc36d108e850473f90ce31d9747ddf5ba5b9f24e",
+      "whole-usage-receipt.json": "f174786d3d9d79c3653da43d78713d0e550fe129b5c0d9e7bc4d9d845730ba9f"
+    }
+  },
+  "0e1b490f": {
+    "pins": {
+      "head": "0e1b490f20d53bd2013f84d0def14799849d2408",
+      "tree": "39303c298d5a91dcb807fa86959acc34ef883662",
+      "dist": "3259d5a6b25cfadc54d7632549410a2459cc5aee"
+    },
+    "native_start_count": 1,
+    "device_provider_posts": {
+      "still": 1,
+      "motion": 1,
+      "upload": 1,
+      "external": 0
+    },
+    "usage_row_count": 2,
+    "usage_accounting_usd": "1.386",
+    "visible_rows": [
+      {
+        "detail": "bytedance/seedance-2.0/image-to-video",
+        "shown_amount": "-$1.30"
+      },
+      {
+        "detail": "openai/gpt-image-2.6-flare/text-to-image",
+        "shown_amount": "-$0.09"
+      }
+    ],
+    "logical_and_supplier_paid_events": [
+      {
+        "seq": 1,
+        "tool": "generate_image",
+        "status": "done",
+        "amount_usd": 0.09,
+        "call_id": "quote:<ask>:1"
+      },
+      {
+        "seq": 2,
+        "tool": "text_to_image",
+        "status": "done",
+        "amount_usd": 0.09,
+        "call_id": "ws:offline-still-1"
+      },
+      {
+        "seq": 3,
+        "tool": "animate_image",
+        "status": "done",
+        "amount_usd": 1.296,
+        "call_id": "quote:<ask>:2"
+      },
+      {
+        "seq": 4,
+        "tool": "image_to_video",
+        "status": "done",
+        "amount_usd": 1.296,
+        "call_id": "ws:offline-motion-1"
+      }
+    ],
+    "authoritative_event_links": [
+      {
+        "admission_event_id": 1,
+        "provider_event_id": 2,
+        "admission_tool": "generate_image",
+        "provider_tool": "text_to_image",
+        "provider_task": "ws:offline-still-1",
+        "admission_amount": 0.09,
+        "provider_amount": 0.09
+      },
+      {
+        "admission_event_id": 3,
+        "provider_event_id": 4,
+        "admission_tool": "animate_image",
+        "provider_tool": "image_to_video",
+        "provider_task": "ws:offline-motion-1",
+        "admission_amount": 1.296,
+        "provider_amount": 1.296
+      }
+    ],
+    "terminal": {
+      "status": "done",
+      "detail": "done"
+    },
+    "artwork_sha256": {
+      "provider_original_png": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+      "delivered_png_and_video_upload": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+      "provider_original_mp4_and_canvas_video": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8"
+    },
+    "source_receipt_sha256": {
+      "native-package-evidence.json": "a87006cc9ae2de37ee0ca8771d59dd9fe81181b16c3f561988a8ed9eb9838265",
+      "whole-usage-receipt.json": "b80a1d0b023672606102a181fba13adb1a965816f0b50ddea0b1b1c210cddb96"
+    }
+  }
+}
