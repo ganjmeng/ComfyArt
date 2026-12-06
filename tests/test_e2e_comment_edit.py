@@ -8,8 +8,11 @@ No network, no key, $0. Skipped when Playwright + Chromium are not installed (CI
 from __future__ import annotations
 
 import asyncio
+import base64
+import hashlib
 import io
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -18,17 +21,16 @@ from aiohttp.test_utils import TestServer
 from PIL import Image, ImageDraw
 
 from ComfyArt.api import wavespeed
+from mock_wavespeed_images import requested_image, result_png
 from test_wavespeed import MODELS
-
-pw = pytest.importorskip("playwright.async_api")
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "wavespeed_catalog_subset.json").read_text())
 ZH = json.loads((ROOT / "src/locales/zh.json").read_text())
-EDIT = "openai/gpt-image-2.5-sunburst/edit"
+EDIT = wavespeed.masked_edit_model()
 SAM = "wavespeed-ai/sam3-image"
 REAL_CURATED = wavespeed.load_curated
-SHOTS = Path("/tmp/pr195-shots")
+SHOTS = Path(os.environ.get("CA_COMMENT_SHOTS", "/tmp/pr195-shots"))
 pytestmark = pytest.mark.skipif(not any((ROOT / "dist").glob("*")), reason="needs built dist/")
 
 
@@ -42,13 +44,17 @@ def _png(draw) -> bytes:
 
 SOURCE = _png(lambda d: (d.rectangle((0, 0, 512, 512), fill=(232, 222, 205)), d.rectangle((160, 160, 352, 352), fill=(80, 130, 200))))
 MASK = _png(lambda d: d.ellipse((150, 150, 362, 362), fill=(255, 255, 255)))  # SAM: white object on black
-RESULT = _png(lambda d: d.rectangle((0, 0, 512, 512), fill=(220, 30, 30)))
+# The known mask above centers the minimum 384 px crop at (65, 65) on the source.
+EXPECTED_CROP = (65, 65, 449, 449)
+# Fault fixtures may override the output bytes without changing the recorded request.
+RESULT: bytes | None = None
 
 
 @pytest.fixture
 async def mock_ws(monkeypatch, fresh_user_dir):
+    assert EDIT in FIXTURE, f"Missing catalog schema for the production masked edit model: {EDIT}"
     monkeypatch.delenv("WAVESPEED_API_KEY", raising=False)
-    state = {"status": "completed", "submits": [], "quotes": [], "price": {EDIT: 0.039, SAM: 0.005}}
+    state = {"status": "completed", "submits": [], "quotes": [], "uploads": {}, "price": {EDIT: 0.039, SAM: 0.005}}
     for c in (wavespeed._quotes, wavespeed._map_cache, wavespeed._seg_cats, wavespeed._seg_masks, wavespeed._jobs, wavespeed._submits):
         c.clear()
     app = web.Application(client_max_size=50 * 2**20)
@@ -63,41 +69,69 @@ async def mock_ws(monkeypatch, fresh_user_dir):
         return web.json_response({"code": 200, "data": {"model_id": b.get("model_id"), "price": p, "unit_price": p, "currency": "USD"}})
 
     async def submit(r):
-        state["submits"].append((r.match_info["model"], await r.json()))
-        return web.json_response({"code": 200, "data": {"id": f"task{len(state['submits'])}", "status": "created"}})
+        model, payload = r.match_info["model"], await r.json()
+        state["submits"].append((model, payload))
+        return web.json_response({"code": 200, "data": {
+            "id": f"task{len(state['submits'])}", "status": "created", "requested": requested_image(model, payload),
+        }})
+
+    def submission(task_id):
+        index = int(task_id[4:]) - 1
+        if not 0 <= index < len(state["submits"]):
+            raise web.HTTPNotFound()
+        return state["submits"][index]
 
     async def result(r):
         tid = r.match_info["id"]
-        model = state["submits"][int(tid[4:]) - 1][0]
+        model, payload = submission(tid)
         st = state["status"] if model == EDIT else "completed"
-        data = {"id": tid, "status": st, "outputs": [], "error": ""}
+        data = {"id": tid, "status": st, "outputs": [], "error": "", "requested": requested_image(model, payload)}
         if st == "completed":
-            data["outputs"] = [str(r.url.with_path("/cdn/mask.png" if model == SAM else "/cdn/out.png").with_query(None))]
+            path = "/cdn/mask.png" if model == SAM else f"/cdn/{tid}.png"
+            data["outputs"] = [str(r.url.with_path(path).with_query(None))]
         if st == "failed":
             data["error"] = "mock model error"
         return web.json_response({"code": 200, "data": data})
 
     async def upload(r):
         async for part in await r.multipart():
-            await part.read()
-        return web.json_response({"code": 200, "data": {"download_url": str(r.url.with_path("/cdn/up.png"))}})
+            if part.name != "file":
+                continue
+            name = part.filename or "upload"
+            data = bytes(await part.read())
+            suffix = Path(name).suffix
+            url = str(r.url.with_path(f"/cdn/upload-{len(state['uploads']) + 1}{suffix}").with_query(None))
+            state["uploads"][url] = {
+                "data": data,
+                "name": name,
+                "content_type": part.headers.get("Content-Type", "application/octet-stream"),
+            }
+            return web.json_response({"code": 200, "data": {"download_url": url}})
+        raise web.HTTPBadRequest(text="missing file upload")
 
     app.router.add_get("/api/v3/models", models)
     app.router.add_post("/api/v3/model/price", price)
     app.router.add_post("/api/v3/media/upload/binary", upload)
     app.router.add_get("/api/v3/predictions/{id}/result", result)
     app.router.add_post("/api/v3/{model:.+}", submit)
-    async def cdn(r):
-        # Resolve RESULT at request time so a test can return a contract-sized
-        # image (the #982 delivery-pixel assertion) without a second mock.
-        name = r.match_info["name"]
-        body = {"mask": MASK, "out": RESULT, "up": SOURCE}[name]
+    async def uploaded_image(r):
+        uploaded = state["uploads"].get(str(r.url.with_query(None)))
+        if uploaded is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=uploaded["data"], headers={"Content-Type": uploaded["content_type"]})
+
+    async def generated_image(r):
+        _, payload = submission(r.match_info["task"])
+        body = RESULT if RESULT is not None else result_png(payload)
         return web.Response(body=body, content_type="image/png")
 
-    app.router.add_get("/cdn/{name}.png", cdn)
+    app.router.add_get("/cdn/mask.png", _bytes(MASK))
+    app.router.add_get(r"/cdn/{upload:upload-[0-9]+.*}", uploaded_image)
+    app.router.add_get(r"/cdn/{task:task[0-9]+}.png", generated_image)
     server = TestServer(app)
     await server.start_server()
-    monkeypatch.setenv("WAVESPEED_BASE_URL", str(server.make_url("")))
+    state["url"] = server.make_url("")
+    monkeypatch.setenv("WAVESPEED_BASE_URL", str(state["url"]))
     monkeypatch.setenv("WAVESPEED_API_KEY", "mock-not-a-real-key")
     monkeypatch.setattr(wavespeed, "load_curated", REAL_CURATED)
     monkeypatch.setattr(wavespeed, "POLL_MIN", 0.0)
@@ -117,7 +151,6 @@ async def app_url(mock_ws, monkeypatch):
     """The ComfyArt routes as registered on the (stubbed) host server, plus the few host endpoints the UI reads."""
     import folder_paths
     from server import PromptServer
-    import os
     monkeypatch.setattr(folder_paths, "folder_names_and_paths", {}, raising=False)
     base = folder_paths.STATE["base"]
     for d in ("input", "output", "temp", "user/default"):
@@ -175,6 +208,7 @@ async def app_url(mock_ws, monkeypatch):
 
 @pytest.fixture
 async def page(app_url, tmp_path):
+    pw = pytest.importorskip("playwright.async_api")
     async with pw.async_playwright() as p:
         try:
             browser = await p.chromium.launch()
@@ -243,7 +277,7 @@ SAMPLE = """async () => {
   const c = document.createElement('canvas'); c.width = el.naturalWidth; c.height = el.naturalHeight
   const x = c.getContext('2d'); x.drawImage(el, 0, 0)
   const px = (u, v) => [...x.getImageData(Math.round(u * c.width), Math.round(v * c.height), 1, 1).data].slice(0, 3)
-  return [px(0.5, 0.5), px(0.03, 0.03)]
+  return [px(0.5, 0.5), px(0.03, 0.03), c.toDataURL('image/png')]
 }"""
 
 
@@ -255,7 +289,19 @@ async def _images(pg):
     return await pg.locator(".tl-image").count()
 
 
-async def test_click_to_edit_point_comment_runs_inpaint_and_pastes_back(page, mock_ws):
+def _assert_edit_uses_expected_crop(edit, uploads):
+    (ref,) = edit["images"]
+    with Image.open(io.BytesIO(SOURCE)) as original, Image.open(io.BytesIO(uploads[ref]["data"])) as actual:
+        expected = original.crop(EXPECTED_CROP)
+        assert actual.size == expected.size and actual.convert("RGB").tobytes() == expected.tobytes(), (
+            f"edit POST did not reference the selected crop pixels: got {actual.size}, expected {expected.size}"
+        )
+
+
+@pytest.mark.parametrize("wrong_crop_ref", [False, True], ids=["selected-crop", "original-ref-instead"])
+async def test_click_to_edit_point_comment_runs_inpaint_and_pastes_back(page, mock_ws, monkeypatch, wrong_crop_ref):
+    import folder_paths
+
     pg = page
     panel = await _point_comment(pg, mock_ws, "把蓝色方块改成红色")
     model, sam = mock_ws["submits"][0]
@@ -263,25 +309,78 @@ async def test_click_to_edit_point_comment_runs_inpaint_and_pastes_back(page, mo
     (pt,) = sam["point_prompts"]
     assert pt["label"] == 1 and abs(pt["x"] - 256) <= 8 and abs(pt["y"] - 256) <= 8, pt  # image px, not screen px
     assert ZH["commentPanel.markedObject"].split("{")[0] in await panel.inner_text()
-    SHOTS.mkdir(exist_ok=True)
-    await pg.screenshot(path=str(SHOTS / "e2e-01-click-select-zh.png"))
-    await panel.get_by_role("button", name=ZH["common.generate"]).click()
+    source_url = sam["image"]
+    uploads = mock_ws["uploads"]
+    assert uploads[source_url]["data"] == SOURCE
+    if wrong_crop_ref:
+        # Keep the real crop upload and substitute only the reference on the provider POST.
+        upload = wavespeed._upload
+
+        async def return_source_url(*args, **kwargs):
+            await upload(*args, **kwargs)
+            return source_url
+
+        monkeypatch.setattr(wavespeed, "_upload", return_source_url)
+
+    suffix = "-wrong-ref" if wrong_crop_ref else ""
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    await pg.screenshot(path=str(SHOTS / f"e2e-01-click-select-zh{suffix}.png"))
+    async with pg.expect_request(lambda req: req.method == "POST" and req.url.endswith("/comfyart/wavespeed/run")) as received:
+        await panel.get_by_role("button", name=ZH["common.generate"]).click()
+    region = (await received.value).post_data_json["inputs"]
+    assert region["paste"] == {"x": 65, "y": 65, "w": 384, "h": 384}
+    # This is the exact browser upload saved by the host fixture before local compositing.
+    mask_path = Path(folder_paths.get_input_directory()) / region["mask"].removesuffix(" [input]")
+    local_mask = mask_path.read_bytes()
+    with Image.open(io.BytesIO(local_mask)) as mask:
+        alpha = mask.getchannel("A")
+        assert mask.size == (384, 384) and alpha.getpixel((192, 192)) == 0 and alpha.getpixel((0, 0)) == 255
     await _until(lambda: _async(len(_edits(mock_ws)) == 1))
     edit = _edits(mock_ws)[0]
     assert "把蓝色方块改成红色" in edit["prompt"] and "unchanged" in edit["prompt"]
-    assert len(edit["images"]) == 1 and edit["images"][0].startswith("http")  # the crop around the mark is uploaded
-    # the quote the backend priced is the one submitted (no under-quote): sunburst edit with one image ref
+    (ref,) = edit["images"]
+    (crop_url,) = uploads.keys() - {source_url}
+    assert ref == (source_url if wrong_crop_ref else crop_url)
+    for url, item in uploads.items():
+        response = await pg.request.get(url)
+        assert response.ok and await response.body() == item["data"]
+    # The quoted and submitted crop share the same aspect and resolution tier.
     q = [x for x in mock_ws["quotes"] if x["model_id"] == EDIT][-1]["input"]
-    assert len(q["images"]) == 1 and q.get("resolution") == edit.get("resolution")
+    assert len(q["images"]) == 1
+    assert q["aspect_ratio"] == edit["aspect_ratio"] == "1:1"
+    assert q["resolution"] == edit["resolution"] == "1k"
+    assert "mask_image" not in edit  # The mask is applied locally during paste-back.
     # result is pasted back as a new image next to the source and a done notice is raised
     await _until(lambda: _two_images(pg), 20)
     await pg.wait_for_timeout(1200)
-    await pg.screenshot(path=str(SHOTS / "e2e-02-pasted-back-zh.png"))
+    await pg.screenshot(path=str(SHOTS / f"e2e-02-pasted-back-zh{suffix}.png"))
     assert ZH["actions.localEdit"].split("·")[-1].strip() in await pg.locator("body").inner_text()
     # pixels of the inserted result: the marked object took the model output, the rest of the source is kept
-    center, corner = await pg.evaluate(SAMPLE)
+    center, corner, png_url = await pg.evaluate(SAMPLE)
     assert center[0] > 180 and center[2] < 90, center   # red from the mock edit result inside the SAM mask
     assert abs(corner[0] - 232) < 12 and abs(corner[2] - 205) < 12, corner  # untouched background
+    pasted = base64.b64decode(png_url.split(",", 1)[1])
+    if wrong_crop_ref:
+        with pytest.raises(AssertionError, match="edit POST did not reference the selected crop pixels"):
+            _assert_edit_uses_expected_crop(edit, uploads)
+    else:
+        _assert_edit_uses_expected_crop(edit, uploads)
+
+    (SHOTS / f"e2e-02-canvas{suffix}.png").write_bytes(pasted)
+    (SHOTS / f"e2e-02-source{suffix}.png").write_bytes(uploads[source_url]["data"])
+    (SHOTS / f"e2e-02-crop{suffix}.png").write_bytes(uploads[crop_url]["data"])
+    (SHOTS / f"e2e-02-local-mask{suffix}.png").write_bytes(local_mask)
+    (SHOTS / f"e2e-02-wire{suffix}.json").write_text(json.dumps({
+        "provider_posts": mock_ws["submits"],
+        "priced_edit_input": q,
+        "region_request": region,
+        "provider_uploads": {url: {"name": item["name"], "sha256": hashlib.sha256(item["data"]).hexdigest()}
+                             for url, item in uploads.items()},
+        "local_mask_sha256": hashlib.sha256(local_mask).hexdigest(),
+        "pasted_canvas_sha256": hashlib.sha256(pasted).hexdigest(),
+        "expected_crop_bounds": EXPECTED_CROP,
+        "wire_crop_check": "rejected wrong reference" if wrong_crop_ref else "passed",
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 async def _two_images(pg):
@@ -296,8 +395,8 @@ async def test_enter_key_runs_comment_edit(page, mock_ws):
     await _until(lambda: _two_images(pg), 20)
     edit = _edits(mock_ws)[0]
     assert edit["prompt"].startswith("加一顶帽子")
-    # the inpaint mask is uploaded alongside the crop (sunburst edit gets image + mask refs, never the full canvas)
-    assert len(edit["images"]) == 1
+    # Send one crop reference to the provider. Paste-back keeps the mask local.
+    assert len(edit["images"]) == 1 and "mask_image" not in edit
 
 
 async def test_run_all_comments_from_list(page, mock_ws):
@@ -345,21 +444,34 @@ async def test_cost_dialog_decline_sends_nothing_accept_submits(page, mock_ws):
     assert _edits(mock_ws)[0]["prompt"].startswith("换成木头材质")
 
 
-@pytest.mark.parametrize("mode", ["failed", "timeout"])
-async def test_comment_edit_failure_and_timeout_are_reported(page, mock_ws, monkeypatch, mode):
+async def test_comment_edit_provider_failure_is_reported(page, mock_ws):
     pg = page
-    mock_ws["status"] = "failed" if mode == "failed" else "processing"
-    if mode == "timeout":
-        monkeypatch.setattr(wavespeed, "IMAGE_JOB_TIMEOUT", 2.0)
-    monkeypatch.setattr(wavespeed, "JOB_TIMEOUT", 2.0)
+    mock_ws["status"] = "failed"
     panel = await _point_comment(pg, mock_ws, "把背景变成夜晚")
     await panel.get_by_role("button", name=ZH["common.generate"]).click()
     await _until(lambda: _async(len(_edits(mock_ws)) == 1))
-    want = ZH["wsErr.failed"] if mode == "failed" else ZH["wsErr.timeout"].split("{0}")[0]
-    await _until(lambda: _body_has(pg, want), 25)
-    await pg.screenshot(path=str(SHOTS / f"e2e-05-{mode}-zh.png"))
+    await _until(lambda: _body_has(pg, ZH["wsErr.failed"]), 25)
+    await pg.screenshot(path=str(SHOTS / "e2e-05-failed-zh.png"))
     await pg.wait_for_timeout(500)
     assert await _images(pg) == 1  # nothing half-finished is left on the canvas
+
+
+async def test_comment_edit_delivers_late_result_from_the_original_task(page, mock_ws, monkeypatch):
+    pg = page
+    mock_ws["status"] = "processing"
+    monkeypatch.setattr(wavespeed, "IMAGE_JOB_TIMEOUT", 0.5)
+    panel = await _point_comment(pg, mock_ws, "把背景变成夜晚")
+    await panel.get_by_role("button", name=ZH["common.generate"]).click()
+    await _until(lambda: _async(len(_edits(mock_ws)) == 1))
+    task = f"task{len(mock_ws['submits'])}"
+    await _until(lambda: _async(wavespeed._jobs.get(task, {}).get("fallback_blocked")))
+    assert await _images(pg) == 1
+    assert not await _body_has(pg, ZH["wsErr.failed"])
+
+    mock_ws["status"] = "completed"
+    await pg.locator(".tl-image").nth(1).wait_for()
+    assert [model for model, _ in mock_ws["submits"]] == [SAM, EDIT]
+    assert wavespeed._jobs[task]["done"] is True
 
 
 async def _body_has(pg, s):

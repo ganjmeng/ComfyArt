@@ -89,7 +89,8 @@ def uncurated(monkeypatch):
 
 @pytest.fixture
 async def ws(monkeypatch, fresh_user_dir):
-    state = {"status": "completed", "submits": [], "polls": 0, "uploads": 0, "auth": set(), "submit_status": 200, "result_status": 200, "prices": {}, "quotes": []}
+    state = {"status": "completed", "submit_attempts": [], "submits": [], "polls": 0, "uploads": 0, "upload_bodies": {},
+             "auth": set(), "submit_status": 200, "result_status": 200, "prices": {}, "quotes": []}
     wavespeed._quotes.clear()
     wavespeed._map_cache.clear()
     wavespeed._seg_cats.clear()
@@ -112,9 +113,11 @@ async def ws(monkeypatch, fresh_user_dir):
 
     async def submit(request):
         state["auth"].add(request.headers.get("Authorization"))
+        attempt = (request.match_info["model"], await request.json())
+        state["submit_attempts"].append(attempt)
         if state["submit_status"] != 200:
             return web.json_response({"code": state.get("submit_code", state["submit_status"]), "message": state.get("submit_message", "nope")}, status=state["submit_status"])
-        state["submits"].append((request.match_info["model"], await request.json()))
+        state["submits"].append(attempt)
         if state.get("no_id"):  # #712: charged, but the reply lost its task id
             return web.json_response({"code": 200, "data": {"status": "created"}})
         tid = state["task_id"] if state.get("task_id") else f"task{len(state['submits'])}"  # #715: realistic long ids on demand
@@ -140,10 +143,13 @@ async def ws(monkeypatch, fresh_user_dir):
 
     async def upload(request):
         state["uploads"] += 1
+        url = f"https://cdn.test/up{state['uploads']}.png"
         reader = await request.multipart()
         async for part in reader:
-            await part.read()
-        return web.json_response({"code": 200, "data": {"download_url": f"https://cdn.test/up{state['uploads']}.png"}})
+            data = await part.read()
+            if part.name == "file":
+                state["upload_bodies"][url] = bytes(data)
+        return web.json_response({"code": 200, "data": {"download_url": url}})
 
     async def cdn(request):
         body = state.get("cdn", b"PNGDATA")
@@ -502,23 +508,21 @@ async def test_jobs_over_50_cents_need_confirmation(ws):
     job = {"feature": "split_layers", "model": "bytedance/seedream-v5.0-pro/layer-decomposition", "image": image}
     with pytest.raises(wavespeed.WaveSpeedError) as e:
         await wavespeed.submit(job)
-    assert e.value.status == 409 and e.value.confirm == 0.75 and not ws["submits"]
+    assert e.value.status == 409 and e.value.confirm == 0.75
+    assert ws["submit_attempts"] == []
     await wavespeed.submit({**job, "confirmed": True})
+    assert ws["submit_attempts"] == ws["submits"]
     assert ws["submits"][0][0] == "bytedance/seedream-v5.0-pro/layer-decomposition"
 
 
-async def test_confirmation_route_answers_409_with_price(ws):
-    import server
-    _input_png()
-    app = web.Application()
-    app.router.add_routes(server.PromptServer.instance.routes)
-    client = TestClient(TestServer(app))
-    await client.start_server()
-    try:
-        res = await client.post("/comfyart/wavespeed/run", json={"inputs": {"feature": "split_layers", "model": "bytedance/seedream-v5.0-pro/layer-decomposition", "image": "src.png [input]"}})
-        assert res.status == 409 and (await res.json())["error"]["confirm_usd"] == 0.75
-    finally:
-        await client.close()
+async def test_confirmation_route_answers_409_with_price(ws, bot_client):
+    model = "bytedance/seedream-v5.0-pro/layer-decomposition"
+    job = {"feature": "split_layers", "model": model, "image": _input_png()}
+    ws["prices"][model] = 0.75
+    res = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": job})
+    assert res.status == 409 and (await res.json())["error"]["confirm_usd"] == 0.75
+    assert ws["quotes"] == [{"model_id": model, "input": {}}]
+    assert ws["submit_attempts"] == [] and ws["uploads"] == 0
 
 
 def _input_file(name, data=b"x"):
@@ -556,14 +560,41 @@ async def test_image_to_video_with_last_frame(ws):
 
 
 async def test_reference_motion_lipsync(ws):
-    img, vid, aud = _input_png(), _input_file("m.mp4"), _input_file("s.wav")
+    import wave
+
+    import av
+    import numpy as np
+
+    image_bytes = _png(32, 32)
+    video = io.BytesIO()
+    with av.open(video, mode="w", format="mp4") as clip:
+        stream = clip.add_stream("mpeg4", rate=4)
+        stream.width, stream.height, stream.pix_fmt = 32, 32, "yuv420p"
+        pixels = np.zeros((32, 32, 3), dtype=np.uint8)
+        pixels[:, :, 1] = 190
+        clip.mux(stream.encode(av.VideoFrame.from_ndarray(pixels, format="rgb24")))
+        clip.mux(stream.encode())
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as recording:
+        recording.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+        recording.writeframes((b"\x00\x10" * 10 + b"\x00\xf0" * 10) * 100)
+    video_bytes, audio_bytes = video.getvalue(), audio.getvalue()
+    img = _input_file("src.png", image_bytes)
+    vid = _input_file("m.mp4", video_bytes)
+    aud = _input_file("s.wav", audio_bytes)
     await wavespeed.submit({"feature": "reference_to_video", "prompt": "p", "reference_images": [img], "reference_videos": [vid], "reference_audios": [aud]})
     await wavespeed.submit({"feature": "motion_control", "image": img, "video": vid})
     await wavespeed.submit({"feature": "lip_sync", "image": img, "audio": aud})
     (m1, p1), (m2, p2), (m3, p3) = ws["submits"]
-    assert m1 == "wavespeed-ai/minimax-h3/reference-to-video" and len(p1["reference_images"]) == len(p1["reference_videos"]) == len(p1["reference_audios"]) == 1
+    assert m1 == "wavespeed-ai/minimax-h3/reference-to-video"
     assert m2 == "wavespeed-ai/wan-2.2/animate" and set(p2) == {"image", "video"}
     assert m3 == "wavespeed-ai/infinitetalk-fast" and set(p3) == {"image", "audio"}
+    uploads = ws["upload_bodies"]
+    assert [uploads[url] for url in p1["reference_images"]] == [image_bytes]
+    assert [uploads[url] for url in p1["reference_videos"]] == [video_bytes], "reference_videos must use the selected video clip"
+    assert [uploads[url] for url in p1["reference_audios"]] == [audio_bytes], "reference_audios must use the selected recording"
+    assert (uploads[p2["image"]], uploads[p2["video"]]) == (image_bytes, video_bytes)
+    assert (uploads[p3["image"]], uploads[p3["audio"]]) == (image_bytes, audio_bytes)
 
 
 async def test_video_tools(ws):
@@ -607,14 +638,49 @@ async def test_expensive_music_reuses_confirmation(ws):
     assert ws["submits"][0][1] == {"prompt": "epic", "music_length_ms": 30000}
 
 
-async def test_3d_single_and_multiview(ws):
-    img = _input_png()
-    task = await wavespeed.submit({"feature": "image_to_3d", "image": img})
-    await wavespeed.submit({"feature": "image_to_3d", "model": "tripo3d/h3.1/multiview-to-3d", "images": [img, _input_png("b.png")]})
+MULTIVIEW_3D = "tripo3d/h3.1/multiview-to-3d"
+VIEW_NAMES = ("front", "left", "back", "right")
+
+
+def _assert_multiview_uploads(images, uploads, expected_views):
+    assert [uploads.get(url) for url in images] == expected_views, (
+        "3D POST must reference the front, left, back and right views in order"
+    )
+
+
+@pytest.mark.parametrize("duplicate_view", [False, True], ids=["distinct-views", "duplicate-back-view"])
+async def test_3d_single_and_multiview(ws, monkeypatch, duplicate_view):
+    # Each source has different pixels so that missing or substituted views cannot pass as correct.
+    expected_views = [_png(width, 8) for width in (8, 9, 10, 11)]
+    sources = [
+        _input_file(f"{view}.png", data) for view, data in zip(VIEW_NAMES, expected_views, strict=True)
+    ]
+    if duplicate_view:
+        build_payload = wavespeed.build_payload
+
+        async def duplicate_back(session, schema, inputs, model):
+            payload = await build_payload(session, schema, inputs, model)
+            if model == MULTIVIEW_3D:
+                # Keep all four uploads and positions, but reuse the front for the back.
+                payload["images"][2] = payload["images"][0]
+            return payload
+
+        monkeypatch.setattr(wavespeed, "build_payload", duplicate_back)
+
+    task = await wavespeed.submit({"feature": "image_to_3d", "image": sources[0]})
+    multiview_task = await wavespeed.submit({"feature": "image_to_3d", "model": MULTIVIEW_3D, "images": sources})
     (m1, p1), (m2, p2) = ws["submits"]
     assert m1 == "wavespeed-ai/trellis-2/image-to-3d" and set(p1) == {"image"}
-    assert m2 == "tripo3d/h3.1/multiview-to-3d" and len(p2["images"]) == 2
+    assert ws["upload_bodies"][p1["image"]] == expected_views[0]
+    assert m2 == MULTIVIEW_3D and set(p2) == {"images"} and len(p2["images"]) == 4
     assert (await wavespeed.poll(task))[f"ws:{task}"]["status"]["completed"] is True
+    assert (await wavespeed.poll(multiview_task))[f"ws:{multiview_task}"]["status"]["completed"] is True
+    if duplicate_view:
+        assert p2["images"][2] == p2["images"][0]
+        with pytest.raises(AssertionError, match="3D POST must reference"):
+            _assert_multiview_uploads(p2["images"], ws["upload_bodies"], expected_views)
+    else:
+        _assert_multiview_uploads(p2["images"], ws["upload_bodies"], expected_views)
 
 
 async def test_transcribe_route(ws, bot_client, fresh_user_dir):
@@ -1089,26 +1155,26 @@ async def test_failed_task_kind(ws, code, error, kind):
         assert "nothing was charged" in info["exception_message"] and wavespeed.TOP_UP_URL in info["exception_message"]
 
 
-@pytest.mark.parametrize("status,code,message,kind", [
-    (402, 402, "nope", "insufficientCredit"),
-    (400, 1407, "insufficient_credits", "insufficientCredit"),
-    (403, 403, "Insufficient balance", "insufficientCredit"),
-    (403, 403, "insufficient permissions", "failed"),
-    (400, 1401, "balance must be a number", "failed"),
-    (400, 1401, "credit field is invalid", "failed"),
-    (400, 1200, "The content contains sensitive information.", "moderation"),
-    (429, 429, "Too Many Requests", "rateLimit"),
-    (401, 401, "Unauthorized", "invalidKey"),
-    (500, 5000, "Internal Error xyz", "failed"),
+@pytest.mark.parametrize("status,code,message,route_status,kind", [
+    (402, 402, "nope", 402, "insufficientCredit"),
+    (400, 1407, "insufficient_credits", 402, "insufficientCredit"),
+    (403, 403, "Insufficient balance", 402, "insufficientCredit"),
+    (403, 403, "insufficient permissions", 403, "failed"),
+    (400, 1401, "balance must be a number", 400, "failed"),
+    (400, 1401, "credit field is invalid", 400, "failed"),
+    (400, 1200, "The content contains sensitive information.", 400, "moderation"),
+    (429, 429, "Too Many Requests", 429, "rateLimit"),
+    (401, 401, "Unauthorized", 401, "invalidKey"),
+    (500, 5000, "Internal Error xyz", 502, "failed"),
 ])
-async def test_submit_error_kind_reaches_route(ws, status, code, message, kind):
+async def test_submit_error_kind_reaches_route(ws, bot_client, status, code, message, route_status, kind):
     ws.update(submit_status=status, submit_code=code, submit_message=message)
-    with pytest.raises(wavespeed.WaveSpeedError) as e:
-        await wavespeed.submit({"feature": "text_to_image", "prompt": "x"})
-    assert e.value.kind == kind
-    body = json.loads(wavespeed._respond_error(e.value).body)
-    assert body["error"]["kind"] == kind
-    assert not ws["submits"]  # nothing was submitted, so nothing was charged
+    res = await bot_client.post("/comfyart/wavespeed/run", json={
+        "inputs": {"feature": "text_to_image", "prompt": "x"},
+    })
+    assert res.status == route_status and (await res.json())["error"]["kind"] == kind
+    assert ws["submit_attempts"] == [(T2I, {"prompt": "x"})]
+    assert ws["submits"] == []  # the mock returned no successful submit response
 
 
 def test_error_kind_1407_is_insufficient_credit():
@@ -1161,7 +1227,8 @@ async def test_170_video_insufficient_balance_on_submit(ws):
     assert not e.value.unpriced and e.value.confirm is None
     assert e.value.kind == "insufficientCredit" and e.value.status == 402 and RAW not in str(e.value)
     body = json.loads(wavespeed._respond_error(e.value).body)["error"]
-    assert body["kind"] == "insufficientCredit" and ws["submits"] == [] and not wavespeed._jobs
+    assert body["kind"] == "insufficientCredit" and not wavespeed._jobs
+    assert ws["submit_attempts"] == [("wavespeed-ai/minimax-h3/text-to-video", {"prompt": "waves", "duration": 5})]
     zh, en = _shown("insufficientCredit")
     assert "本次未扣费" in zh and "Nothing was charged" in en
 
@@ -1180,7 +1247,8 @@ async def test_170_3d_submit_server_error_is_readable(ws):
     with pytest.raises(wavespeed.WaveSpeedError) as e:
         await wavespeed.submit({"feature": "image_to_3d", "image": _input_png()})
     body = json.loads(wavespeed._respond_error(e.value).body)["error"]
-    assert body["kind"] == "failed" and e.value.status == 502 and ws["submits"] == []
+    assert body["kind"] == "failed" and e.value.status == 502
+    assert ws["submit_attempts"] == [("wavespeed-ai/trellis-2/image-to-3d", {"image": "https://cdn.test/up1.png"})]
     _shown("failed")
 
 

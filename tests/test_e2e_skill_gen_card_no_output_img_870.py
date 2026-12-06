@@ -3,7 +3,8 @@
 Across data-running, data-pending, a size-lock mismatch (image delivered + notice,
 no error card), and a failed stub: (1) no in-frame model row on a gen card,
 (2) SelectionLabel header contains Auto · <model> when a card is present, (3) with no
-output, no <img> with empty/missing src. Mock WaveSpeed, $0.
+output, no <img> with empty/missing src. The fixed result also checks that a
+correct-looking delivery notice cannot prove the submitted size. Mock WaveSpeed, $0.
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import os
 
 import pytest
 
+from ComfyArt.api import wavespeed
 from test_e2e_skill_canvas_707 import QWEN, _png, app_url, mock_ws  # noqa: F401
 
 pw = pytest.importorskip("playwright.async_api")
@@ -19,6 +21,7 @@ ROOT = __import__("pathlib").Path(__file__).resolve().parent.parent
 pytestmark = pytest.mark.skipif(not any((ROOT / "dist").glob("index.html")), reason="needs built dist/")
 
 W, H, WRONG = 1024, 1280, (2048, 682)
+DRIFTED_SIZE = "768*960"
 FLARE = "openai/gpt-image-2.6-flare/text-to-image"  # #871 09b poster_fb model
 
 
@@ -86,9 +89,25 @@ async def _assert_header_only(page, label: str, *, expect_error: bool):
     return info
 
 
+def _assert_submitted_size(payload):
+    assert payload["size"] == f"{W}*{H}", payload
+
+
 @pytest.mark.asyncio
-async def test_header_only_auto_label_running_pending_and_no_output(app_url, mock_ws):  # noqa: F811
+@pytest.mark.parametrize("drifted_submit", [False, True], ids=["size-locked", "wrong-provider-size"])
+async def test_header_only_auto_label_running_pending_and_no_output(app_url, mock_ws, monkeypatch, drifted_submit):  # noqa: F811
     mock_ws["png"] = _png(*WRONG, (20, 20, 20), "wrong")
+    if drifted_submit:
+        build_payload = wavespeed.build_payload
+
+        async def build_smaller_image(session, schema, inputs, model):
+            payload = await build_payload(session, schema, inputs, model)
+            if model == QWEN:
+                payload["size"] = DRIFTED_SIZE
+            return payload
+
+        monkeypatch.setattr(wavespeed, "build_payload", build_smaller_image)
+
     async with pw.async_playwright() as p:
         browser = await p.chromium.launch()
         page = await browser.new_page(viewport={"width": 1440, "height": 900})
@@ -161,6 +180,26 @@ async def test_header_only_auto_label_running_pending_and_no_output(app_url, moc
         toast = page.locator(".tlui-toast__container").filter(has_text=want)
         assert await toast.count() >= 1
         assert (await toast.first.get_attribute("data-severity")) == "info"
+        placed = await page.evaluate(
+            """async () => {
+              const ed = window.__caEditor
+              const [shape] = ed.getCurrentPageShapes().filter((s) => s.type === 'image')
+              const asset = ed.getAsset(shape.props.assetId)
+              const image = new Image()
+              image.src = asset.props.src
+              await image.decode()
+              return [image.naturalWidth, image.naturalHeight]
+            }"""
+        )
+        assert placed == list(WRONG), placed
+        ((model, payload),) = mock_ws["submits"][before:]
+        assert model == QWEN
+        if drifted_submit:
+            assert payload["size"] == DRIFTED_SIZE
+            with pytest.raises(AssertionError):
+                _assert_submitted_size(payload)
+        else:
+            _assert_submitted_size(payload)
 
         # --- failed (job stub + error, still no in-frame model) ---
         # defaultPlacer removes the generator after a successful delivery; open a new one for this stub.

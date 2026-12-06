@@ -4,7 +4,7 @@ real generate_image calls → canvas results.
 The real built app (dist/), the real ComfyArt routes, the real chat panel, the real
 LocalLlmProvider agent loop with a scripted LLM (no LLM call), the real plan gate for
 pose-fission (#710), the real MCP tool dispatch and the real generate_image handler.
-WaveSpeed is the local mock and nothing is submitted to it.
+All WaveSpeed requests go to the local HTTP mock.
 
 clothing-swap (green): the person and the garment are attached in the composer in that
 order (the skill dialog's one upload field cannot carry both refs). The scripted turn
@@ -373,7 +373,7 @@ async def _bind_open_project(pg):
 
 
 async def _open_skill(p, app_url, lang, sid, sockets, dialog_ref=None, dialog_text=None,
-                      preset_id=None, composer_name=None):  # noqa: F811
+                      preset_id=None, composer_name=None, *, plaza_direct=False):  # noqa: F811
     try:
         browser = await p.chromium.launch()
     except Exception as e:  # noqa: BLE001
@@ -392,22 +392,23 @@ async def _open_skill(p, app_url, lang, sid, sockets, dialog_ref=None, dialog_te
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
     dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
-    await dlg.wait_for(timeout=15000)
-    if preset_id is not None:
-        tile = dlg.locator(f'[data-testid="skill-run-preset"][data-preset="{preset_id}"]')
-        await tile.scroll_into_view_if_needed()
-        await tile.click()
-    # Default input: the dialog's one upload field when the skill needs one base photo.
-    if dialog_ref is not None:
-        await dlg.locator('input[type="file"]').first.set_input_files(str(dialog_ref))
-    if dialog_text is not None:
-        await dlg.locator('textarea').first.fill(dialog_text)
-    if dialog_ref is not None or dialog_text is not None:
-        await pg.wait_for_function(
-            "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
-            " return b && !b.disabled && !b.getAttribute('data-missing'); }"
-        )
-    await dlg.get_by_test_id("skill-run-go").click()
+    if not plaza_direct:
+        await dlg.wait_for(timeout=15000)
+        if preset_id is not None:
+            tile = dlg.locator(f'[data-testid="skill-run-preset"][data-preset="{preset_id}"]')
+            await tile.scroll_into_view_if_needed()
+            await tile.click()
+        # Default input: the dialog's one upload field when the skill needs one base photo.
+        if dialog_ref is not None:
+            await dlg.locator('input[type="file"]').first.set_input_files(str(dialog_ref))
+        if dialog_text is not None:
+            await dlg.locator('textarea, input[data-type="text"]').first.fill(dialog_text)
+        if dialog_ref is not None or dialog_text is not None:
+            await pg.wait_for_function(
+                "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
+                " return b && !b.disabled && !b.getAttribute('data-missing'); }"
+            )
+        await dlg.get_by_test_id("skill-run-go").click()
     await pg.locator(".ca-composer__input").wait_for(timeout=20000)
     label_key = {
         "clothing-swap": "skills.clothingSwap",
@@ -418,9 +419,12 @@ async def _open_skill(p, app_url, lang, sid, sockets, dialog_ref=None, dialog_te
         "banner-design-director": "skills.bannerDesign",
         "meta-ads-creative-director": "skills.metaAdsCreative",
         "mobile-app-visual-design": "skills.mobileAppVisualDesign",
+        "yingzao": "skills.yingzao",
     }.get(sid, "skills.poseFission")
     chip = pg.locator('.ca-composer [data-testid="composer-skill-chip"]')
     await chip.wait_for(timeout=15000)
+    if plaza_direct:
+        assert await dlg.count() == 0
     label = composer_name or LOC[lang][label_key]
     await chip.get_by_text(label).first.wait_for(timeout=15000)
     # The Agent provider list must have arrived before the composer can send (#294).
@@ -526,6 +530,15 @@ def _evidence(sid: str, name: str, data: dict) -> None:
     out = Path(SHOTS) / sid
     out.mkdir(parents=True, exist_ok=True)
     (out / name).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _clothing_provider_reference_roles(mock_ws, payload):
+    role_by_bytes = {PERSON.read_bytes(): "person", GARMENT.read_bytes(): "garment"}
+    return [role_by_bytes.get(mock_ws["uploads"][url]["data"], "unknown") for url in payload["images"]]
+
+
+def _assert_clothing_provider_reference_order(roles):
+    assert roles == ["person", "garment"], f"wrong provider reference order: {roles}"
 
 
 async def _wait(predicate, timeout=60.0, interval=0.05):
@@ -645,7 +658,8 @@ async def test_fullapp_clothing_swap_default_refs_card_one_sunburst_submit(
             model, body = mock_ws["submits"][0]
             assert model == SUNBURST_EDIT, model
             assert body.get("aspect_ratio") == "3:4" and body.get("resolution") == "2k", body
-            assert len(body.get("images") or []) == 2, body
+            provider_refs = _clothing_provider_reference_roles(mock_ws, body)
+            _assert_clothing_provider_reference_order(provider_refs)
             assert "width" not in body and "height" not in body, body
 
             # The canvas holds exactly one generated image shape (the two uploads are inputs).
@@ -669,6 +683,7 @@ async def test_fullapp_clothing_swap_default_refs_card_one_sunburst_submit(
                 "submits": [{"model": m, "aspect_ratio": b.get("aspect_ratio"),
                              "resolution": b.get("resolution"), "images": len(b.get("images") or [])}
                             for m, b in mock_ws["submits"]],
+                "provider_reference_order": provider_refs,
                 "canvas": {"generated_shapes": sorted(generated),
                            "image_shapes": len(shapes)},
             })
@@ -681,11 +696,24 @@ async def test_fullapp_clothing_swap_default_refs_card_one_sunburst_submit(
             await browser.close()
 
 
+@pytest.mark.parametrize("swap_wire_refs", [False, True], ids=["person-first", "reversed-wire-refs"])
 async def test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_first(
-        app_url, mock_ws, local_agent, ws_forward):  # noqa: F811
+        app_url, mock_ws, local_agent, ws_forward, monkeypatch, swap_wire_refs):  # noqa: F811
     """Upload the person in the skill dialog, add the garment in the composer: person must stay image 1."""
     _provider, state = local_agent
     state["respond"] = _clothing_script(state, "zh")
+    evidence_name = "mixed-ref-order-reversed" if swap_wire_refs else "mixed-ref-order"
+    if swap_wire_refs:
+        from ComfyArt.api import wavespeed
+        build_payload = wavespeed.build_payload
+
+        async def reverse_submitted_images(session, schema, inputs, model):
+            body = await build_payload(session, schema, inputs, model)
+            if model == SUNBURST_EDIT and len(body.get("images") or []) == 2:
+                body["images"].reverse()
+            return body
+
+        monkeypatch.setattr(wavespeed, "build_payload", reverse_submitted_images)
 
     async with pw.async_playwright() as p:
         browser, pg = await _open_skill(p, app_url, "zh", "clothing-swap", ws_forward, dialog_ref=PERSON)
@@ -701,13 +729,9 @@ async def test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_f
             await _send_default(pg)
             card = pg.locator('[data-testid="question-dock"] .ca-q')
             await card.wait_for(timeout=40000)
-            await _shot(pg, "clothing-swap", "mixed-ref-order", "zh")
+            await _shot(pg, "clothing-swap", evidence_name, "zh")
             bubble = [t.strip() for t in await pg.locator(
                 '.ca-chat__user [data-testid="user-ref-chip"]').all_inner_texts()]
-            _evidence("clothing-swap", "mixed-ref-order-zh.json", {
-                "composer_chips": chips, "sent_user_bubble": bubble,
-                "attached": [{"n": r["n"], "name": r["name"]} for r in _attached(state.get("messages") or [])],
-            })
             # Loose (dialog) refs are numbered image-1 first, so they must be sent first too:
             # the person stays image 1, the garment image 2 (the skill's dual-ref order).
             assert len(bubble) == 2 and bubble[0].endswith("person_911_3x4.jpg"), bubble
@@ -720,16 +744,29 @@ async def test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_f
             assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
             model, body = mock_ws["submits"][0]
             assert model == SUNBURST_EDIT, model
-            # The model got the refs in the same order the composer numbered them.
+            assert body["aspect_ratio"] == "3:4" and body["resolution"] == "2k", body
+            # Compare the composer order independently of the provider request.
             names = [row["name"] for row in state["attached"]]
             assert names[0].endswith("person_911_3x4.jpg") and names[1] == "garment_911.jpg", names
-            assert len(body.get("images") or []) == 2, body
+            provider_refs = _clothing_provider_reference_roles(mock_ws, body)
+            if swap_wire_refs:
+                assert provider_refs == ["garment", "person"]
+                with pytest.raises(AssertionError, match="wrong provider reference order"):
+                    _assert_clothing_provider_reference_order(provider_refs)
+            else:
+                _assert_clothing_provider_reference_order(provider_refs)
             await _wait(lambda: state.get("wait"), timeout=120.0)
             rows = (state.get("wait") or {}).get("results") or []
             assert len(rows) == 1 and rows[0].get("status") == "done" and rows[0].get("placed"), rows
             shapes = await _canvas_images(state["chat"])
             generated = set(rows[0].get("shapes") or [])
             assert len(generated) == 1 and generated <= {s["id"] for s in shapes}, (generated, shapes)
+            _evidence("clothing-swap", f"{evidence_name}-zh.json", {
+                "composer_chips": chips, "sent_user_bubble": bubble,
+                "attached": [{"n": r["n"], "name": r["name"]} for r in state["attached"]],
+                "provider_reference_order": provider_refs, "provider_posts": mock_ws["submits"],
+                "generated_image_count": len(generated),
+            })
         finally:
             _cancel_asks(state.get("chat") or "")
             await browser.close()
@@ -848,10 +885,15 @@ async def test_fullapp_pose_fission_plan_confirmed_four_bound_nano_pro_submits(
             assert base_refs, state["attached"]
             assert all(a["refs"] == base_refs for _n, a in gens), (base_refs, [a["refs"] for _n, a in gens])
 
-            for model, body in mock_ws["submits"]:
+            expected_photo = PERSON.read_bytes()
+            uploads = mock_ws["uploads"]
+            for index, (model, body) in enumerate(mock_ws["submits"], start=1):
                 assert model == NANO_PRO_EDIT, model
                 assert body.get("aspect_ratio") == "3:4" and body.get("resolution") == "2k", body
                 assert len(body.get("images") or []) == 1, body
+                (photo_url,) = body["images"]
+                photo_bytes = uploads.get(photo_url, {}).get("data")
+                assert photo_bytes == expected_photo, f"Pose Fission shot {index} POST did not use the selected portrait"
             prompts = [body.get("prompt") for _m, body in mock_ws["submits"]]
             assert len(set(prompts)) == 4, prompts
             # What reached the supplier is the same four prompts (sha256-equal, in order).
@@ -878,6 +920,7 @@ async def test_fullapp_pose_fission_plan_confirmed_four_bound_nano_pro_submits(
                      "prompt_head": a["prompt"][:120]} for _n, a in gens]},
                 "submits": [{"model": m, "aspect_ratio": b.get("aspect_ratio"),
                              "resolution": b.get("resolution"), "images": len(b.get("images") or []),
+                             "reference_sha256": hashlib.sha256(uploads[b["images"][0]]["data"]).hexdigest(),
                              "prompt_sha256": _sha(b.get("prompt"))}
                             for m, b in mock_ws["submits"]],
                 "canvas": {"generated_shapes": sorted(generated), "image_shapes": len(shapes)},

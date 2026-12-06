@@ -11,7 +11,8 @@ Each of the three reply parts shows exactly once in the chat; the en UI shows En
 Turn 2: the user names one image (「半身那张脸不像」 / "The half-body one doesn't look like me") ->
 portrait_studio_redo -> exactly ONE more model submit (Sunburst edit, the half-body shot), the new image
 is placed next to the original half-body image (right of it when that spot is free, else below it, never on top
-of another image); the original and the other two are untouched.
+of another image); the original and the other two are untouched. With a cold price cache, the single redo
+quote reaches the mock before its matching submit.
 
 dist/ must be a local build of this tree (`npx vite build`, not committed); a missing or stale dist/ or a
 missing Chromium is a hard failure, never a skip. PORTRAIT_E2E_SHOTS=/dir keeps the screenshots.
@@ -108,7 +109,7 @@ COLORS = [(60, 90, 140), (90, 130, 90), (140, 90, 70), (120, 70, 140), (70, 120,
 async def mock_ws(monkeypatch, fresh_user_dir):
     """Local WaveSpeed: Sunburst edit in the catalog; each submit returns its own labeled PNG."""
     monkeypatch.delenv("WAVESPEED_API_KEY", raising=False)
-    state = {"submits": [], "quotes": [], "uploads": 0}
+    state = {"submits": [], "traffic": [], "uploads": 0}
     for bucket in (wavespeed._quotes, wavespeed._map_cache, wavespeed._jobs, wavespeed._submits, wavespeed._uploaded):
         bucket.clear()
     have = {m.get("model_id") for m in MODELS}
@@ -120,7 +121,7 @@ async def mock_ws(monkeypatch, fresh_user_dir):
 
     async def price(r):
         body = await r.json()
-        state["quotes"].append(body)
+        state["traffic"].append(("quote", body.get("model_id"), body.get("input")))
         return web.json_response({"code": 200, "data": {"model_id": body.get("model_id"), "price": 0.02, "unit_price": 0.02, "currency": "USD"}})
 
     async def upload(r):
@@ -130,7 +131,9 @@ async def mock_ws(monkeypatch, fresh_user_dir):
         return web.json_response({"code": 200, "data": {"download_url": str(r.url.with_path(f"/cdn/up{state['uploads']}.png").with_query(None))}})
 
     async def submit(r):
-        state["submits"].append((r.match_info["model"], await r.json()))
+        model, body = r.match_info["model"], await r.json()
+        state["submits"].append((model, body))
+        state["traffic"].append(("submit", model, body))
         return web.json_response({"code": 200, "data": {"id": f"task{len(state['submits'])}", "status": "created"}})
 
     async def result(r):
@@ -246,6 +249,7 @@ async def test_skill_e2e_portrait_studio_note_then_redo_one(app_url, mock_ws, ag
 
     async with pw.async_playwright() as p:
         browser, ctx = await _page(p, app_url, lang)
+        await ctx.route(re.compile(r"^https?://(?!127\.0\.0\.1[:/])"), lambda route: route.abort())
         await ctx.route_web_socket(re.compile(r"/ws(\?|$)"), lambda ws: ws_forward.append(ws))
         pg = await ctx.new_page()
         await pg.add_init_script(f"localStorage.setItem('comfyart.lang','{lang}');localStorage.setItem('comfyart.theme','light');localStorage.setItem('comfyart.e2e','1')")
@@ -304,7 +308,6 @@ async def test_skill_e2e_portrait_studio_note_then_redo_one(app_url, mock_ws, ag
         assert len(placed) == 3, placed
         before = {i["id"]: i for i in await _images(pg)}
         assert set(placed) <= set(before) and "shape:psref" in before and len(before) == 4, before
-        quotes_before = len(mock_ws["quotes"])
         await pg.locator(".ca-chat__bot p", has_text=MARKERS[lang][0]).first.scroll_into_view_if_needed()
         await pg.locator(".ca-chat__bot p").first.scroll_into_view_if_needed()
         await _shot(pg, f"plan-{lang}")
@@ -335,14 +338,23 @@ async def test_skill_e2e_portrait_studio_note_then_redo_one(app_url, mock_ws, ag
         # --- turn 2: redo exactly the half-body image ------------------------------------------------
         agent.steps = redo_steps
         n_results = len(agent.results)
+        # The set warms the price cache for this same edit tier and reference count.
+        wavespeed._quotes.clear()
+        traffic_before = len(mock_ws["traffic"])
         await _send(pg, REDO_TEXT[lang])
         await _until(lambda: _count_images(pg, 5), 60)
         await pg.wait_for_timeout(1500)
         assert len(mock_ws["submits"]) == 4, mock_ws["submits"]  # exactly one more paid call
-        model, body = mock_ws["submits"][-1]
-        assert model == SB_EDIT and "Shot size: half body" in body["prompt"] and "85mm portrait lens at f/2.8" in body["prompt"]
+        redo_traffic = mock_ws["traffic"][traffic_before:]
+        assert [event for event, _, _ in redo_traffic] == ["quote", "submit"], redo_traffic
+        (_, quote_model, quoted), (_, submit_model, body) = redo_traffic
+        assert quote_model == submit_model == SB_EDIT
+        assert quoted["resolution"] == body["resolution"] == "2k"
+        assert quoted["aspect_ratio"] == body["aspect_ratio"] == "3:4"
+        assert quoted["images"] == ["ref-1"]
+        assert len(body["images"]) == 1 and body["images"] == submits[1][1]["images"]
+        assert "Shot size: half body" in body["prompt"] and "85mm portrait lens at f/2.8" in body["prompt"]
         assert "Shot size: face close-up" not in body["prompt"] and "Shot size: three-quarter" not in body["prompt"]
-        assert len(mock_ws["quotes"]) - quotes_before <= 1  # any price quote is for that one image only
         redo = next(payload for name, payload in agent.results[n_results:] if name == "portrait_studio_redo")
         assert redo["slot"] == 2 and redo["near"] == placed[1], redo
         after = {i["id"]: i for i in await _images(pg)}

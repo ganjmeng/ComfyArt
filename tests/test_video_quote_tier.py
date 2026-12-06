@@ -22,10 +22,10 @@ TABLE = {"480p": 0.108, "720p": 0.216, "1080p": 0.486, "4k": 1.9}
 
 @pytest.fixture
 def seed(ws, monkeypatch):
-    # like the live seedance-2.0 schema: resolution default 720p, duration default 5
+    # The mock's default tier is 720p, 5s, landscape. The wire tests also ask for a different duration and ratio.
     MODELS.append(_meta(SEED, {"prompt": {"type": "string"}, "image": {"type": "string"},
                                "duration": {"type": "integer", "enum": [5, 10, 15], "default": 5},
-                               "aspect_ratio": {"type": "string", "enum": ["16:9", "9:16", "1:1"]},
+                               "aspect_ratio": {"type": "string", "enum": ["16:9", "9:16", "1:1"], "default": "16:9"},
                                "resolution": {"type": "string", "enum": ENUM, "default": "720p"}}, ("prompt", "image"), price=0.24))
     yield ws
     MODELS[:] = [m for m in MODELS if m["model_id"] != SEED]
@@ -34,7 +34,7 @@ def seed(ws, monkeypatch):
 def per_tier(inputs):
     if inputs.get("resolution") not in TABLE:
         raise ValueError("invalid resolution")  # mock server answers 500, like the real 400
-    return round(TABLE[inputs["resolution"]] * inputs.get("duration", 5), 4)
+    return round(TABLE[inputs["resolution"]] * inputs["duration"], 4)
 
 
 JOB = {"feature": "image_to_video", "model": SEED, "prompt": "p", "image": "https://x/a.png", "duration": 5, "ratio": "16:9"}
@@ -50,17 +50,18 @@ def test_pick_never_matches_across_units(asked, tier, with_default):
 @pytest.mark.parametrize("res,tier", [("1K", "720p"), ("768p", "720p"), ("480p", "480p"), ("1080p", "1080p")])
 async def test_quote_tier_equals_submitted_tier(seed, monkeypatch, res, tier):
     seed["prices"][SEED] = per_tier
-    job = {**JOB, "resolution": res}
+    job = {**JOB, "resolution": res, "duration": 7, "ratio": "9:16"}
+    expected = {"resolution": tier, "duration": 10, "aspect_ratio": "9:16"}
     price, src = await wavespeed.quote(SEED, job)
-    assert src == "quote" and seed["quotes"][-1]["input"]["resolution"] == tier
-    assert price == pytest.approx(TABLE[tier] * 5)
+    quote = seed["quotes"][-1]
+    assert src == "quote" and quote["model_id"] == SEED
+    assert {key: value for key, value in quote["input"].items() if key in expected} == expected
+    assert price == pytest.approx(TABLE[tier] * 10)
     monkeypatch.setattr(wavespeed, "confirm_usd", lambda: 100.0)
     await wavespeed.submit(job)
-    sent = seed["submits"][-1][1]
-    assert sent["resolution"] == tier  # quote params == submit params
-    for k in ("resolution", "duration", "aspect_ratio"):
-        if k in seed["quotes"][-1]["input"]:
-            assert seed["quotes"][-1]["input"][k] == sent.get(k)
+    model, sent = seed["submits"][-1]
+    assert model == SEED
+    assert {key: value for key, value in sent.items() if key in expected} == expected
 
 
 def _loc(lang):
@@ -131,7 +132,10 @@ async def test_agent_and_canvas_defaults_quote_and_submit_the_model_default(seed
         job = {**JOB, **({"resolution": res} if res else {})}
         await wavespeed.submit(job)
         assert seed["quotes"][-1]["input"]["resolution"] == "720p"
-        assert seed["submits"][-1][1].get("resolution", "720p") == "720p"
+        sent = seed["submits"][-1][1]
+        # If no tier was requested, an omitted wire field uses the schema default verified below.
+        if res is not None or "resolution" in sent:
+            assert sent["resolution"] == "720p"
     # the catalog the UI reads (#95 caps) carries that default, so the chip shows 720p too
     meta = next(m for m in MODELS if m["model_id"] == SEED)
     assert wavespeed._caps(wavespeed._schema({**meta, "api_schema": meta["api_schema"]}))["defaults"]["resolution"] == "720p"

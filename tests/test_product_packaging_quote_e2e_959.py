@@ -9,7 +9,8 @@ Shows the four-line plan-quote card, clicks Start (the real answer route), then
 asserts the four submissions use the quote's per-image parameters (anchor 3:4 2k
 1 ref, extensions 4:3 2k 2 refs, Sunburst edit) and the real anchor replaces the
 quote placeholder. EVIDENCE_959_SHOTS=/dir keeps the zh/en screenshots for
-review-assets.
+review-assets. The alternate-route case changes one actual request URL without
+changing its body or mock result.
 
 dist/ must be a local build of this tree (`npx vite build`, not committed); a
 missing or stale dist/ or a missing Chromium is a hard failure, never a skip.
@@ -18,14 +19,17 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import hashlib
 import json
 import os
 import re
 from pathlib import Path
 
 import pytest
+from aiohttp import ClientSession
 
 from conftest import write_settings
+import test_e2e_comment_edit as wavespeed_fixture
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401  (real routes + local mock WaveSpeed)
 from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
 
@@ -37,6 +41,7 @@ LOC = {lg: json.loads((ROOT / f"src/locales/{lg}.json").read_text(encoding="utf-
 UPLOAD = Path(__file__).parent / "fixtures" / "ma_subject_691.png"
 USER_TEXT = {"zh": "用这张产品图做一套包装。", "en": "Make a packaging set from this product photo."}
 SUNBURST_EDIT = "openai/gpt-image-2.6-sunburst/edit"
+FLARE_EDIT = "openai/gpt-image-2.6-flare/edit"
 
 
 @pytest.fixture(autouse=True, scope="module")
@@ -339,11 +344,36 @@ async def _wait(predicate, timeout=60.0, interval=0.05):
     return predicate()
 
 
-@pytest.mark.parametrize("lang", ["zh", "en"])
-async def test_fullapp_quote_card_then_four_real_submits(app_url, mock_ws, local_agent, ws_forward, lang, monkeypatch):  # noqa: F811
+def _use_other_model_for_label_closeup(monkeypatch, mock_ws):
+    models = [model for model in wavespeed_fixture.MODELS if model["model_id"] != FLARE_EDIT]
+    monkeypatch.setattr(wavespeed_fixture, "MODELS", [*models, wavespeed_fixture.FIXTURE[FLARE_EDIT]])
+    original_url = str(mock_ws["url"].with_path(f"/api/v3/{SUNBURST_EDIT}"))
+    alternate_url = str(mock_ws["url"].with_path(f"/api/v3/{FLARE_EDIT}"))
+    post = ClientSession.post
+
+    def replace_submit_path(session, url, **kwargs):
+        if str(url) == original_url and kwargs["json"].get("prompt") == "the label close up":
+            url = alternate_url
+        return post(session, url, **kwargs)
+
+    monkeypatch.setattr(ClientSession, "post", replace_submit_path)
+
+
+def _assert_quote_matches_submissions(rows):
+    for row in rows:
+        assert row["quote"] == row["actual"], f"image {row['image']} provider request differs from quote: {row}"
+
+
+@pytest.mark.parametrize(("lang", "alternate_submit"), [("zh", False), ("en", False), ("en", True)],
+                         ids=["zh", "en", "en-alternate-model"])
+async def test_fullapp_quote_card_then_four_real_submits(
+        app_url, mock_ws, local_agent, ws_forward, lang, alternate_submit, monkeypatch):  # noqa: F811
     provider, state = local_agent
     from ComfyArt.api import bot_asks, chat_store
     real_ask = bot_asks.create_ask
+    evidence_case = f"{lang}-alternate-model" if alternate_submit else lang
+    if alternate_submit:
+        _use_other_model_for_label_closeup(monkeypatch, mock_ws)
 
     def spy(chat_id, message_id, spec):
         state["chat"] = chat_id
@@ -373,8 +403,8 @@ async def test_fullapp_quote_card_then_four_real_submits(app_url, mock_ws, local
             if SHOTS:
                 Path(SHOTS).mkdir(parents=True, exist_ok=True)
                 await pg.wait_for_timeout(400)
-                await pg.screenshot(path=str(Path(SHOTS) / f"quote-{lang}.png"))
-                await card.screenshot(path=str(Path(SHOTS) / f"quote-card-{lang}.png"))
+                await pg.screenshot(path=str(Path(SHOTS) / f"quote-{evidence_case}.png"))
+                await card.screenshot(path=str(Path(SHOTS) / f"quote-card-{evidence_case}.png"))
             await card.get_by_test_id("chat-inline-confirm-ok").click()
             await _wait(lambda: len(mock_ws["submits"]) >= 4, timeout=30.0)
             assert len(mock_ws["submits"]) == 4, mock_ws["submits"]
@@ -391,7 +421,7 @@ async def test_fullapp_quote_card_then_four_real_submits(app_url, mock_ws, local
                 ("3:4", 1), ("4:3", 2), ("4:3", 2), ("4:3", 2)], payloads
             assert all(p.get("resolution") == "2k" for p in payloads), payloads
             assert all("shape:planned-anchor-959" not in json.dumps(p) for p in payloads)
-            by_prompt = {p.get("prompt"): p for p in payloads}
+            by_prompt = {body["prompt"]: (model, body) for model, body in mock_ws["submits"]}
             assert len(by_prompt) == 4, payloads
             # The real chat shows four submitted generate_image results and no plan-gate refusal.
             await pg.wait_for_timeout(2500)
@@ -403,9 +433,17 @@ async def test_fullapp_quote_card_then_four_real_submits(app_url, mock_ws, local
             results = [b for b in blocks if b.get("type") == "tool_result" and b.get("name") == "generate_image"]
             assert len(results) == 4, results
             assert all("quote_plan" not in str(b.get("text")) and "ids" in str(b.get("text")) for b in results), results
+            generated_sizes = await pg.evaluate("""() => {
+                const ed = window.__caEditor
+                return ed.getCurrentPageShapes().filter(s => s.type === 'image')
+                    .map(s => ed.getAsset(s.props.assetId))
+                    .filter(asset => asset?.props.src?.includes('ws_task'))
+                    .map(asset => [asset.props.w, asset.props.h])
+            }""")
+            assert sorted(generated_sizes) == [[1536, 2048], *([[2048, 1536]] * 3)], generated_sizes
             table = []
-            for i, (routed, line) in enumerate(zip(state["routed"], quote.lines)):
-                payload = by_prompt[routed["inputs"]["prompt"]]
+            for routed, line in zip(state["routed"], quote.lines):
+                submitted_model, payload = by_prompt[routed["inputs"]["prompt"]]
                 table.append({
                     "image": routed["inputs"]["image_index"], "role": routed["inputs"]["image_role"],
                     "quote": {"ratio": routed["inputs"]["ratio"],
@@ -415,14 +453,31 @@ async def test_fullapp_quote_card_then_four_real_submits(app_url, mock_ws, local
                     "actual": {"ratio": payload.get("aspect_ratio"),
                                "resolution": payload.get("resolution"),
                                "refs": len(payload.get("images") or []),
-                               "model": SUNBURST_EDIT, "usd_mock": _mock_price(payload)},
+                               "model": submitted_model, "usd_mock": _mock_price(payload)},
                 })
-            assert all(row["quote"] == row["actual"] for row in table), table
             assert [row["image"] for row in table] == [1, 2, 3, 4]
+            if alternate_submit:
+                assert [row["actual"]["model"] for row in table] == [
+                    SUNBURST_EDIT, SUNBURST_EDIT, FLARE_EDIT, SUNBURST_EDIT]
+                assert [row["image"] for row in table if row["actual"] != row["quote"]] == [3]
+                third = table[2]
+                assert {**third["actual"], "model": SUNBURST_EDIT} == third["quote"]
+                with pytest.raises(AssertionError, match="image 3 provider request"):
+                    _assert_quote_matches_submissions(table)
+            else:
+                _assert_quote_matches_submissions(table)
             if SHOTS:
-                (Path(SHOTS) / f"quote-actual-{lang}.json").write_text(
-                    json.dumps({"lang": lang, "total_mock_usd": quote.total, "rows": table},
-                               ensure_ascii=False, indent=2))
+                output_hashes = {}
+                async with ClientSession() as session:
+                    for task, (_, body) in enumerate(mock_ws["submits"], start=1):
+                        async with session.get(mock_ws["url"].with_path(f"/cdn/task{task}.png")) as response:
+                            response.raise_for_status()
+                            output_hashes[body["prompt"]] = hashlib.sha256(await response.read()).hexdigest()
+                (Path(SHOTS) / f"quote-actual-{evidence_case}.json").write_text(json.dumps({
+                    "lang": lang, "total_mock_usd": quote.total, "rows": table,
+                    "incoming_provider_posts": mock_ws["submits"], "generated_image_sizes": generated_sizes,
+                    "provider_result_sha256_by_prompt": output_hashes,
+                }, ensure_ascii=False, indent=2))
                 from ComfyArt.api import mcp
                 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID, GUARD_CHAT_ID, PROJECT
                 chat_row = chat_store.get_chat(state["chat"]) or {}
@@ -438,7 +493,7 @@ async def test_fullapp_quote_card_then_four_real_submits(app_url, mock_ws, local
                 image = next((b for b in out.get("content") or [] if b.get("type") == "image"), None)
                 if image:
                     import base64
-                    (Path(SHOTS) / f"results-{lang}.png").write_bytes(base64.b64decode(image["data"]))
-                await pg.screenshot(path=str(Path(SHOTS) / f"app-results-{lang}.png"))
+                    (Path(SHOTS) / f"results-{evidence_case}.png").write_bytes(base64.b64decode(image["data"]))
+                await pg.screenshot(path=str(Path(SHOTS) / f"app-results-{evidence_case}.png"))
         finally:
             await browser.close()
