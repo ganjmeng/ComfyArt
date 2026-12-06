@@ -1,0 +1,33 @@
+_ test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.] _
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+bot_client = <aiohttp.test_utils.TestClient object at 0x7fdc1972c050>
+submits = [('generate_image', {'prompt': 'E-commerce shot 0: the product from the reference image', 'refs': ['shape:src']}), ('g...]}), ('generate_image', {'prompt': 'E-commerce shot 23: the product from the reference image', 'refs': ['shape:src']})]
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fdc199a1160>
+tmp_path = PosixPath('/tmp/pytest-of-runner/pytest-0/popen-gw1/test_s8_replay_claude_code_fif1')
+lang = 'en'
+stop = 'Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.'
+
+    @pytest.mark.parametrize("lang,stop", [("zh", ZH_STOP), ("en", EN_STOP)])
+    async def test_s8_replay_claude_code_fifth_paid_submit_is_zero(bot_client, submits, monkeypatch, tmp_path, lang, stop):
+        from server import PromptServer
+
+        from ComfyArt.bot import claude_code
+        script = tmp_path / "fake_claude.py"
+        script.write_text(S8_CLAUDE)
+        monkeypatch.setattr(claude_code, "resolve_claude_command", lambda: [sys.executable, str(script)])
+        monkeypatch.setattr(PromptServer.instance, "port", bot_client.server.port, raising=False)
+        chat = chat_store.create_chat(user="default", project="p", provider="claude-code")
+        resp = await bot_client.post(f"/comfyart/bot/chats/{chat['id']}/send",
+                                     json={"text": "用这张产品图做电商图（图片 id: shape:src）", "skill": "product-tvc-advertisement-generator", "lang": lang})
+        assert resp.status == 200, await resp.text()
+        data = await wait_bot_done(bot_client, chat["id"], timeout=20)
+>       assert len(_paid(submits)) == 4  # 5th (and every later) submit: 0
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 5 == 4
+E        +  where 5 = len([('generate_image', {'prompt': 'E-commerce shot 0: the product from the reference image', 'refs': ['shape:src']}), ('g...]}), ('generate_image', {'prompt': 'E-commerce shot 23: the product from the reference image', 'refs': ['shape:src']})])
+E        +    where [('generate_image', {'prompt': 'E-commerce shot 0: the product from the reference image', 'refs': ['shape:src']}), ('g...]}), ('generate_image', {'prompt': 'E-commerce shot 23: the product from the reference image', 'refs': ['shape:src']})] = _paid([('generate_image', {'prompt': 'E-commerce shot 0: the product from the reference image', 'refs': ['shape:src']}), ('g...]}), ('generate_image', {'prompt': 'E-commerce shot 23: the product from the reference image', 'refs': ['shape:src']})])
+
+tests/test_paid_gen_guard.py:184: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.api.paid_guard:paid_guard.py:489 [ComfyArt/paid-guard] chat 2e3ffdd11b164225a3b9529059f9010b: generate_image on plan item '' used 4 of 4, stopping

@@ -379,7 +379,8 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "replayHead": "f95a4c4fd4bf75ae34876e9dd658960480eb293c",
-      "validationGate": 47664083425
+      "validationGate": 47664083425,
+      "validationGateStatus": "baseline_17_plus_one_paid_guard_replay_to_investigate; same_dist_comparator_pass"
     },
     {
       "rank": 30,
@@ -388,13 +389,17 @@
       "pr": 1111,
       "lovart": "一张 3:4 锚点 + 三张 4:3 展开",
       "lovartArchive": "911/lovart-ai/product-to-packaging",
-      "exactHead": "f9e06b0890964430eb3a359bfce76c74d8113a70",
+      "exactHead": "925248698648fbb7e11c644bebe6a6d8c81fe98f",
       "proof": [
         "i1106#issuecomment-7459479165",
         "i911#issuecomment-6847216379"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
-      "replayHead": "1d6ca7686fe2dfec669c1269274a22887604aeec"
+      "replayHead": "925248698648fbb7e11c644bebe6a6d8c81fe98f",
+      "baselineReplayHead": "1d6ca7686fe2dfec669c1269274a22887604aeec",
+      "validationGate": 47665742310,
+      "replayStatus": "loopback_browser_four_outputs_placed",
+      "followupIssue": 1182
     },
     {
       "rank": 31,
