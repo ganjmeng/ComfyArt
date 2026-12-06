@@ -29,9 +29,8 @@ def _raster():
 
 
 @pytest.fixture(scope="module")
-def fixture_page():
-    public = ROOT / ".tmp-svg826-public"
-    public.mkdir(exist_ok=True)
+def fixture_page(tmp_path_factory):
+    public = tmp_path_factory.mktemp("svg826-public")
     raster = _raster()
     fix = ROOT / "tests" / "fixtures" / "svg826"
     path = raster.admit((fix / "path.svg").read_bytes())
@@ -45,13 +44,14 @@ def fixture_page():
     (public / "path.svg").write_bytes((fix / "path.svg").read_bytes())
     (public / "text_only.svg").write_bytes((fix / "text_only.svg").read_bytes())
     log = public / "vite.log"
-    proc = subprocess.Popen(
-        [str(ROOT / "node_modules" / ".bin" / "vite"), "--config", str(HERE / "vite.config.ts")],
-        cwd=ROOT,
-        stdout=log.open("w"),
-        stderr=subprocess.STDOUT,
-        env={**os.environ, "SVG826_PUBLIC": str(public)},
-    )
+    with log.open("w") as output:
+        proc = subprocess.Popen(
+            [str(ROOT / "node_modules" / ".bin" / "vite"), "--config", str(HERE / "vite.config.ts")],
+            cwd=ROOT,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            env={**os.environ, "SVG826_PUBLIC": str(public)},
+        )
     url = "http://127.0.0.1:8766"
     try:
         deadline = time.time() + 40
@@ -81,9 +81,9 @@ def fixture_page():
 def browser():
     with pw.sync_playwright() as p:
         try:
-            launched = p.chromium.launch(channel="chrome", args=["--no-sandbox"])
+            launched = p.chromium.launch()
         except Exception as exc:
-            pytest.fail(f"chrome did not launch: {exc}")
+            pytest.fail(f"Playwright Chromium did not launch: {exc}")
         yield launched
         launched.close()
 
