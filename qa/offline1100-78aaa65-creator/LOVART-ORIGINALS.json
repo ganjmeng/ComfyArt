@@ -1,0 +1,35 @@
+{
+  "archive": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+  "originals": [
+    {
+      "letter": "A",
+      "path": "originals/turn2-02.png",
+      "git_blob": "7151fc2f975ac060d36ed8862fd62a4cee115c00",
+      "sha256": "bbe834eec3d91d3d15c67dba1f6ff50353eec8ae507f3a9a4ba305d0b32aef13",
+      "pixels": [
+        2048,
+        1152
+      ]
+    },
+    {
+      "letter": "B",
+      "path": "originals/turn2-03.png",
+      "git_blob": "179b179e7005f1ad2e9cf2cabbd90f4fb1f4c9e4",
+      "sha256": "0b3c4e51f9d93905c2154a27ab7edf0dd0871745733a2d84fa1b42fa0ff32d1e",
+      "pixels": [
+        2048,
+        1152
+      ]
+    },
+    {
+      "letter": "C",
+      "path": "originals/turn2-01.png",
+      "git_blob": "d84898fd29bc2613419cef795af6e8b45cb2b1cb",
+      "sha256": "9936418e7e1335aaedc4e80d59275477478b3ea04193cae02a1311ef60d76696",
+      "pixels": [
+        2048,
+        1152
+      ]
+    }
+  ]
+}

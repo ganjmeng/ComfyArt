@@ -1,0 +1,16 @@
+{
+  "source": [
+    "93f1752eba0ffb91e49ab22fdbc535d03add2746",
+    "0c3b7d69216f3c7d0a918742877bfd2c6e2d12f5",
+    "e3b98d45348a7b7222b320075bc2f4287c257f87"
+  ],
+  "selected": "B",
+  "expected_shape": "shape:GWr6GwQQ-eywQfWnoNOnR",
+  "expected_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+  "quoted_shape": "shape:06CqcR7MXZpYk0U8eLqL8",
+  "reused_source_sha256": "4ac56577f223952636160071ffa99bb7e17be89d1295b11ec44cc6a23ecba99f",
+  "approvals": 2,
+  "provider_mock_posts": 4,
+  "real_provider_calls": 0,
+  "outcome": "prequote selection mismatch reproduced"
+}

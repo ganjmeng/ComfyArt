@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="10.443" timestamp="2026-12-06T06:48:51.301844+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_frozen_yebai_lab" time="9.790"><failure message="AssertionError: assert ['shape:06Cqc...ZpYk0U8eLqL8'] == ['shape:GWr6G...eywQfWnoNOnR']&#10;  &#10;  At index 0 diff: 'shape:06CqcR7MXZpYk0U8eLqL8' != 'shape:GWr6GwQQ-eywQfWnoNOnR'&#10;  Use -v to get more diff">../../comfyart-1100-root-evidence/prequote-changed-reference/test_creator_replay.py:359: in test_frozen_yebai_lab
+    assert (route['args'].get('refs') or []) == (command['args'].get('refs') or []) == refs
+E   AssertionError: assert ['shape:06Cqc...ZpYk0U8eLqL8'] == ['shape:GWr6G...eywQfWnoNOnR']
+E
+E     At index 0 diff: 'shape:06CqcR7MXZpYk0U8eLqL8' != 'shape:GWr6GwQQ-eywQfWnoNOnR'
+E     Use -v to get more diff</failure></testcase></testsuite></testsuites>

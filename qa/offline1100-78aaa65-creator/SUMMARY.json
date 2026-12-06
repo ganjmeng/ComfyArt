@@ -1,0 +1,836 @@
+{
+  "pins": [
+    "78aaa65fe58c47f4094409b9fd74682a6b6d1274",
+    "dbae1797df97fc89c6035a7d9e66b486c9af86f2",
+    "e3b98d45348a7b7222b320075bc2f4287c257f87"
+  ],
+  "real_provider_calls": 0,
+  "external_cost_usd": 0,
+  "runs": {
+    "cover-final-only": {
+      "seconds": 10.844,
+      "passed": true,
+      "pins": [
+        "78aaa65fe58c47f4094409b9fd74682a6b6d1274",
+        "dbae1797df97fc89c6035a7d9e66b486c9af86f2",
+        "e3b98d45348a7b7222b320075bc2f4287c257f87"
+      ],
+      "user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。请先做三张方向板。方向确定后，终稿只做一张封面。",
+      "requested_count": 3,
+      "quote_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "3:4"
+      ],
+      "starts": 2,
+      "websocket_commands": 4,
+      "submission_posts": 4,
+      "supplier_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "3:4"
+      ],
+      "price_posts": 2,
+      "upload_posts": 1,
+      "active_items": [
+        "创作者视觉识别方向板",
+        "按获选方向制作独立平台物料"
+      ],
+      "preapproval_posts": [
+        0,
+        3
+      ],
+      "terminal": [
+        [
+          "done",
+          "done"
+        ]
+      ],
+      "assets": [
+        {
+          "shape": "shape:-ujsDb17H-qjSRjWU3Qne",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "src": "/api/view?filename=ws_task4_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:ioi2u3_EpPAxNQamLh4K9",
+          "sha256": "a0be68c40da1aecc1973c342628c30cafea2ccdf33362fa8d6502e671f59a8db",
+          "file": "mock-artifact-4.png"
+        }
+      ],
+      "agreement": [
+        {
+          "n": 1,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 2,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 3,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 4,
+          "ratio": "3:4",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "refs": [
+            "shape:bSadySv775W7DW3uVLSek"
+          ]
+        }
+      ],
+      "approved_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f"
+    },
+    "cover": {
+      "seconds": 10.565,
+      "passed": true,
+      "pins": [
+        "78aaa65fe58c47f4094409b9fd74682a6b6d1274",
+        "dbae1797df97fc89c6035a7d9e66b486c9af86f2",
+        "e3b98d45348a7b7222b320075bc2f4287c257f87"
+      ],
+      "user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。再给频道做一张封面。",
+      "requested_count": 0,
+      "quote_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "3:4"
+      ],
+      "starts": 2,
+      "websocket_commands": 4,
+      "submission_posts": 4,
+      "supplier_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "3:4"
+      ],
+      "price_posts": 2,
+      "upload_posts": 1,
+      "active_items": [
+        "创作者视觉识别方向板",
+        "按获选方向制作独立平台物料"
+      ],
+      "preapproval_posts": [
+        0,
+        3
+      ],
+      "terminal": [
+        [
+          "done",
+          "done"
+        ]
+      ],
+      "assets": [
+        {
+          "shape": "shape:h7mKgWl6Vt3xQOxRL1WlV",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "src": "/api/view?filename=ws_task4_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:4oZUkpvPhk_OyJrCY-OoD",
+          "sha256": "a0be68c40da1aecc1973c342628c30cafea2ccdf33362fa8d6502e671f59a8db",
+          "file": "mock-artifact-4.png"
+        }
+      ],
+      "agreement": [
+        {
+          "n": 1,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 2,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 3,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 4,
+          "ratio": "3:4",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "refs": [
+            "shape:9r9SC0Od-pijakqkTEBeu"
+          ]
+        }
+      ],
+      "approved_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f"
+    },
+    "hard-global": {
+      "seconds": 7.681,
+      "passed": true,
+      "pins": [
+        "78aaa65fe58c47f4094409b9fd74682a6b6d1274",
+        "dbae1797df97fc89c6035a7d9e66b486c9af86f2",
+        "e3b98d45348a7b7222b320075bc2f4287c257f87"
+      ],
+      "user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。总共一张图。",
+      "requested_count": 1,
+      "quote_ratios": [
+        "16:9",
+        "3:4"
+      ],
+      "starts": 2,
+      "websocket_commands": 1,
+      "submission_posts": 1,
+      "supplier_ratios": [
+        "16:9"
+      ],
+      "price_posts": 2,
+      "upload_posts": 0,
+      "active_items": [
+        "创作者视觉识别方向板",
+        "按获选方向制作独立平台物料"
+      ],
+      "preapproval_posts": [
+        0,
+        1
+      ],
+      "terminal": [
+        [
+          "error",
+          "paused"
+        ]
+      ],
+      "terminal_reason": "已生成 1 张仍未完成，已停止，未继续扣费，请告诉我怎么调整。已完成：向你提问 ×2、计划 ×2、生成图像、等待生成结果。"
+    },
+    "duplicate-cover": {
+      "seconds": 10.261,
+      "passed": true,
+      "pins": [
+        "78aaa65fe58c47f4094409b9fd74682a6b6d1274",
+        "dbae1797df97fc89c6035a7d9e66b486c9af86f2",
+        "e3b98d45348a7b7222b320075bc2f4287c257f87"
+      ],
+      "user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。再给频道做一张封面。",
+      "requested_count": 0,
+      "quote_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "3:4"
+      ],
+      "starts": 2,
+      "websocket_commands": 4,
+      "submission_posts": 4,
+      "supplier_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "3:4"
+      ],
+      "price_posts": 2,
+      "upload_posts": 1,
+      "active_items": [
+        "创作者视觉识别方向板",
+        "按获选方向制作独立平台物料"
+      ],
+      "preapproval_posts": [
+        0,
+        3
+      ],
+      "terminal": [
+        [
+          "done",
+          "done"
+        ]
+      ],
+      "duplicate_receipt": {
+        "first": {
+          "step": 11,
+          "tool": "generate_image",
+          "arguments": {
+            "skill": "creator-identity",
+            "stage": 2,
+            "ratio": "3:4",
+            "count": 1,
+            "refs": [
+              "shape:n6AHl1UxDeWMCVSDhT9pY"
+            ],
+            "ref_modes": [
+              "content"
+            ],
+            "prompt": "根据选定的野白电台暗房田野方向板制作一张 3:4 独立内容封面，保留同一固定虚拟出镜人设及其配色。"
+          }
+        },
+        "duplicate": {
+          "step": 13,
+          "tool": "generate_image",
+          "arguments": {
+            "skill": "creator-identity",
+            "stage": 2,
+            "ratio": "3:4",
+            "count": 1,
+            "refs": [
+              "shape:n6AHl1UxDeWMCVSDhT9pY"
+            ],
+            "ref_modes": [
+              "content"
+            ],
+            "prompt": "根据选定的野白电台暗房田野方向板制作一张 3:4 独立内容封面，保留同一固定虚拟出镜人设及其配色。"
+          }
+        },
+        "result": "已达到本次确认的张数，这次 generate_image 没有提交，也没有扣费。要再生成必须由用户重新确认，不要自行调用 generate_image。"
+      },
+      "assets": [
+        {
+          "shape": "shape:yqMbWKNTa17JnK_Z5TXmL",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "src": "/api/view?filename=ws_task4_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:olWMOqXal9LGKV7GEZ19e",
+          "sha256": "a0be68c40da1aecc1973c342628c30cafea2ccdf33362fa8d6502e671f59a8db",
+          "file": "mock-artifact-4.png"
+        }
+      ],
+      "agreement": [
+        {
+          "n": 1,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 2,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 3,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 4,
+          "ratio": "3:4",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "refs": [
+            "shape:n6AHl1UxDeWMCVSDhT9pY"
+          ]
+        }
+      ],
+      "approved_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f"
+    },
+    "mixed": {
+      "seconds": 11.032,
+      "passed": true,
+      "pins": [
+        "78aaa65fe58c47f4094409b9fd74682a6b6d1274",
+        "dbae1797df97fc89c6035a7d9e66b486c9af86f2",
+        "e3b98d45348a7b7222b320075bc2f4287c257f87"
+      ],
+      "user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1，横幅 16:9，封面 3:4。",
+      "requested_count": 0,
+      "quote_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "1:1",
+        "16:9",
+        "3:4"
+      ],
+      "starts": 2,
+      "websocket_commands": 6,
+      "submission_posts": 6,
+      "supplier_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "1:1",
+        "16:9",
+        "3:4"
+      ],
+      "price_posts": 4,
+      "upload_posts": 1,
+      "active_items": [
+        "创作者视觉识别方向板",
+        "按获选方向制作独立平台物料"
+      ],
+      "preapproval_posts": [
+        0,
+        3
+      ],
+      "terminal": [
+        [
+          "done",
+          "done"
+        ]
+      ],
+      "assets": [
+        {
+          "shape": "shape:Bv70c2IKxJLsKyvtfayQ-",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "src": "/api/view?filename=ws_task4_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:n1pi17v4bBUo8tYthFIaL",
+          "sha256": "c28f1a91e25532c4057584b21f80a94e7ea645ec28771cc658258c36091c7171",
+          "file": "mock-artifact-4.png"
+        },
+        {
+          "shape": "shape:bd80kYFsrtA0JRCA3SZFC",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "src": "/api/view?filename=ws_task5_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:Y4UMPklVW8CXDt_8HaeBh",
+          "sha256": "9b4e16c9df9c05eab5933661f389f00f6e02b285a23583cc8d242502eb2ae875",
+          "file": "mock-artifact-5.png"
+        },
+        {
+          "shape": "shape:NafhoIZG10c75UfBKhwdv",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "src": "/api/view?filename=ws_task6_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:nyGDKPTj-jtC0-hg9hLSS",
+          "sha256": "ebb38895282ed86613182e1e564bab67bf17e6f0766c3904c0d806473eba81d5",
+          "file": "mock-artifact-6.png"
+        }
+      ],
+      "agreement": [
+        {
+          "n": 1,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 2,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 3,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 4,
+          "ratio": "1:1",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "refs": [
+            "shape:sCn0GkpkfReJXZMK1k7g4"
+          ]
+        },
+        {
+          "n": 5,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "refs": [
+            "shape:sCn0GkpkfReJXZMK1k7g4"
+          ]
+        },
+        {
+          "n": 6,
+          "ratio": "3:4",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "refs": [
+            "shape:sCn0GkpkfReJXZMK1k7g4"
+          ]
+        }
+      ],
+      "approved_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f"
+    },
+    "cover-implicit-count": {
+      "seconds": 10.557,
+      "passed": true,
+      "pins": [
+        "78aaa65fe58c47f4094409b9fd74682a6b6d1274",
+        "dbae1797df97fc89c6035a7d9e66b486c9af86f2",
+        "e3b98d45348a7b7222b320075bc2f4287c257f87"
+      ],
+      "user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。再给频道做封面。",
+      "requested_count": 0,
+      "quote_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "3:4"
+      ],
+      "starts": 2,
+      "websocket_commands": 4,
+      "submission_posts": 4,
+      "supplier_ratios": [
+        "16:9",
+        "16:9",
+        "16:9",
+        "3:4"
+      ],
+      "price_posts": 2,
+      "upload_posts": 1,
+      "active_items": [
+        "创作者视觉识别方向板",
+        "按获选方向制作独立平台物料"
+      ],
+      "preapproval_posts": [
+        0,
+        3
+      ],
+      "terminal": [
+        [
+          "done",
+          "done"
+        ]
+      ],
+      "assets": [
+        {
+          "shape": "shape:0kgIkDC_0kn0dFwgGSQiT",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "src": "/api/view?filename=ws_task4_0.png&subfolder=wavespeed&type=output",
+          "holder": "shape:7tP8NeTOaZXZ0BVIPo3ru",
+          "sha256": "a0be68c40da1aecc1973c342628c30cafea2ccdf33362fa8d6502e671f59a8db",
+          "file": "mock-artifact-4.png"
+        }
+      ],
+      "agreement": [
+        {
+          "n": 1,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 2,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 3,
+          "ratio": "16:9",
+          "pixels": [
+            2048,
+            1152
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "refs": []
+        },
+        {
+          "n": 4,
+          "ratio": "3:4",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "refs": [
+            "shape:Y-pNb20tJJQWV8wFNlNe0"
+          ]
+        }
+      ],
+      "approved_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f"
+    },
+    "hard-only": {
+      "seconds": 7.419,
+      "passed": true,
+      "pins": [
+        "78aaa65fe58c47f4094409b9fd74682a6b6d1274",
+        "dbae1797df97fc89c6035a7d9e66b486c9af86f2",
+        "e3b98d45348a7b7222b320075bc2f4287c257f87"
+      ],
+      "user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。整轮只做一张图。",
+      "requested_count": 1,
+      "quote_ratios": [
+        "16:9",
+        "16:9",
+        "16:9"
+      ],
+      "starts": 1,
+      "websocket_commands": 1,
+      "submission_posts": 1,
+      "supplier_ratios": [
+        "16:9"
+      ],
+      "price_posts": 1,
+      "upload_posts": 0,
+      "active_items": [
+        "创作者视觉识别方向板"
+      ],
+      "preapproval_posts": [
+        0
+      ],
+      "terminal": [
+        [
+          "error",
+          "paused"
+        ]
+      ],
+      "cap_receipt": {
+        "cap": 1,
+        "user_count": 1,
+        "active_item": "创作者视觉识别方向板",
+        "used": {
+          "创作者视觉识别方向板": 1
+        }
+      }
+    },
+    "hard-total": {
+      "seconds": 7.87,
+      "passed": true,
+      "pins": [
+        "78aaa65fe58c47f4094409b9fd74682a6b6d1274",
+        "dbae1797df97fc89c6035a7d9e66b486c9af86f2",
+        "e3b98d45348a7b7222b320075bc2f4287c257f87"
+      ],
+      "user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。总共一张图。",
+      "requested_count": 1,
+      "quote_ratios": [
+        "16:9",
+        "16:9",
+        "16:9"
+      ],
+      "starts": 1,
+      "websocket_commands": 1,
+      "submission_posts": 1,
+      "supplier_ratios": [
+        "16:9"
+      ],
+      "price_posts": 1,
+      "upload_posts": 0,
+      "active_items": [
+        "创作者视觉识别方向板"
+      ],
+      "preapproval_posts": [
+        0
+      ],
+      "terminal": [
+        [
+          "error",
+          "paused"
+        ]
+      ],
+      "cap_receipt": {
+        "cap": 1,
+        "user_count": 1,
+        "active_item": "创作者视觉识别方向板",
+        "used": {
+          "创作者视觉识别方向板": 1
+        }
+      }
+    }
+  },
+  "baseline": {
+    "before-literal": {
+      "seconds": 7.818,
+      "passed": false,
+      "pins": [
+        "93f1752eba0ffb91e49ab22fdbc535d03add2746",
+        "0c3b7d69216f3c7d0a918742877bfd2c6e2d12f5",
+        "e3b98d45348a7b7222b320075bc2f4287c257f87"
+      ],
+      "user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。再给频道做一张封面。",
+      "requested_count": 1,
+      "quote_ratios": [
+        "16:9",
+        "16:9",
+        "16:9"
+      ],
+      "starts": 1,
+      "websocket_commands": 1,
+      "submission_posts": 1,
+      "supplier_ratios": [
+        "16:9"
+      ],
+      "price_posts": 1,
+      "upload_posts": 0,
+      "active_items": [
+        "创作者视觉识别方向板"
+      ],
+      "preapproval_posts": [
+        0
+      ],
+      "terminal": [
+        [
+          "error",
+          "paused"
+        ]
+      ]
+    },
+    "before-global": {
+      "seconds": 9.017,
+      "passed": false,
+      "pins": [
+        "93f1752eba0ffb91e49ab22fdbc535d03add2746",
+        "0c3b7d69216f3c7d0a918742877bfd2c6e2d12f5",
+        "e3b98d45348a7b7222b320075bc2f4287c257f87"
+      ],
+      "user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。总共一张图。",
+      "requested_count": 1,
+      "quote_ratios": [
+        "16:9",
+        "3:4"
+      ],
+      "starts": 2,
+      "websocket_commands": 2,
+      "submission_posts": 2,
+      "supplier_ratios": [
+        "16:9",
+        "3:4"
+      ],
+      "price_posts": 2,
+      "upload_posts": 1,
+      "active_items": [
+        "创作者视觉识别方向板",
+        "按获选方向制作独立平台物料"
+      ],
+      "preapproval_posts": [
+        0,
+        1
+      ],
+      "terminal": [
+        [
+          "done",
+          "done"
+        ]
+      ]
+    },
+    "before-final-only": {
+      "seconds": 8.701,
+      "passed": false,
+      "pins": [
+        "6ed3d180d3be0fa6b5cf1b8d43d54e04398d7f94",
+        "4334a4203cbd347c3ba36ba00194b6c1a3f02275",
+        "e3b98d45348a7b7222b320075bc2f4287c257f87"
+      ],
+      "user_text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。请先做三张方向板。方向确定后，终稿只做一张封面。",
+      "requested_count": 1,
+      "quote_ratios": [
+        "16:9",
+        "16:9",
+        "16:9"
+      ],
+      "starts": 1,
+      "websocket_commands": 1,
+      "submission_posts": 1,
+      "supplier_ratios": [
+        "16:9"
+      ],
+      "price_posts": 1,
+      "upload_posts": 0,
+      "active_items": [
+        "创作者视觉识别方向板"
+      ],
+      "preapproval_posts": [
+        0
+      ],
+      "terminal": [
+        [
+          "error",
+          "paused"
+        ]
+      ]
+    }
+  }
+}

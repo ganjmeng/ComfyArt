@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="9.017" timestamp="2026-12-06T06:48:46.860020+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_frozen_yebai_lab" time="8.373"><failure message="AssertionError: assert ({'chat_id': '5669b7f29eb24dbb8955dcddc3cbfe2e', 'message_id': '43f74f977dc34a2b8ebda41b5929db6a', 'status': 'done', 'error': '', ...} and 'done' == 'error'&#10;  &#10;  - error&#10;  + done)">../../comfyart-1100-replay/scope-successor-harness/test_creator_replay.py:301: in test_frozen_yebai_lab
+    assert terminal and terminal['status'] == 'error' and terminal['run']['status'] == 'paused'
+E   AssertionError: assert ({'chat_id': '5669b7f29eb24dbb8955dcddc3cbfe2e', 'message_id': '43f74f977dc34a2b8ebda41b5929db6a', 'status': 'done', 'error': '', ...} and 'done' == 'error'
+E
+E     - error
+E     + done)</failure></testcase></testsuite></testsuites>
