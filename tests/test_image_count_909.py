@@ -173,6 +173,30 @@ def test_plan_cap_follows_the_plan_only_without_an_explicit_total():
         paid_guard.TURNS.clear()
 
 
+@pytest.mark.parametrize("text,count,overall", [
+    ("请先做三张方向板。方向确定后，终稿只做一张封面。", 3, False),
+    ("请先做三张方向板，另外只做一张封面。", 3, False),
+    ("终稿只做一张封面。", 1, False),
+    ("做一套视觉，另外只做一张主图。", 1, False),
+    ("First make three direction images. For the final, only make one cover image.", 3, False),
+    ("First make three direction images. For the final, make one cover image and nothing else.", 3, False),
+    ("只做一张图。", 1, True),
+    ("请帮我只做一张封面。", 1, True),
+    ("请先做三张方向板。总共只做一张图。", 1, True),
+    ("请先做三张方向板。整轮只做一张图。", 1, True),
+    ("Only make one cover image.", 1, True),
+    ("First make three direction images. Make one cover image in total.", 1, True),
+])
+def test_exclusivity_keeps_its_own_quantity_scope(text, count, overall):
+    chat = "count-exclusivity-scope"
+    try:
+        guard = paid_guard.begin_turn(chat, text=text, provider_text="")
+        assert guard.user_count == guard.cap == count
+        assert guard.limit_is_total is overall
+    finally:
+        paid_guard.end_turn(chat)
+
+
 # ---- end-to-end mock: quote card says 4 images, then 4 submits are allowed ----------------
 
 def _tc(i: int, name: str, args: dict) -> dict:

@@ -260,7 +260,7 @@ async def test_each_plan_item_gets_its_own_four(monkeypatch, submits):
     assert len(_paid(submits)) == 9 and not error
 
 
-@pytest.mark.parametrize("text", ["总共一张图。", "只做一张。", "Only make one image."])
+@pytest.mark.parametrize("text", ["总共一张图。", "只做一张。", "整轮只做一张。", "Only make one image."])
 async def test_explicit_total_survives_separate_starts_for_two_plan_items(monkeypatch, submits, text):
     confirmations = []
 

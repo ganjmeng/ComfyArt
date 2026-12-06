@@ -134,7 +134,7 @@ _COMPOSITION_RE = re.compile(
 # A number right after one of these is the entire group's total even when the
 # message also lists its parts ("一共 4 张：一张主图，再加两张场景图").
 _TOTAL_BEFORE_RE = re.compile(
-    r"(?:(?:一共|总共|共计|合计|总计|整组|整套|全套|一组|一套|加起来|共有|共)"
+    r"(?:(?:一共|总共|共计|合计|总计|整组|整套|整轮|全套|一组|一套|加起来|共有|共)"
     r"\s*(?:(?:只|仅)\s*)?(?:要|做|出|生成|画|拍|给我|来|是|有)?|"
     r"\b(?:a\s+total\s+of|total\s+of|in\s+total|a\s+set\s+of|a\s+series\s+of|"
     r"set\s+of|series\s+of|altogether|overall|total)\b)\s*$", re.I)
@@ -143,6 +143,9 @@ _TOTAL_AFTER_RE = re.compile(
 _ONLY_BEFORE_RE = re.compile(
     r"(?:只|仅|就)\s*(?:要|做|出|生成|画|拍|制作|设计)\s*$|"
     r"\b(?:only|just)\s+(?:(?:make|create|design|produce|give)\s+)?$", re.I)
+_ONLY_REQUEST_PREFIX_RE = re.compile(
+    r"\s*(?:(?:请\s*)?(?:帮我\s*)?(?:(?:做|制作|生成|设计)\s*)?|"
+    r"(?:please\s+)?(?:(?:make|create|design|produce)\s+)?)", re.I)
 _ONLY_AFTER_RE = re.compile(
     r"^[^，。！？；,;.!?\n]{0,16}(?:就(?:够|行|好)(?:了)?|即可|"
     r"[，,。.]?\s*(?:不要|不用|无需|别做)(?:其他|其它|别的))|"
@@ -187,20 +190,33 @@ def _count_value(raw: str) -> int:
     return _ZH_NUM.get(raw) or _EN_NUM.get(raw.lower(), 0)
 
 
-def _explicit_total(text: str) -> int:
-    limits = []
+def _qualified_limits(text: str) -> tuple[int, int]:
+    matches = []
     for pattern in (_COUNT_RE, _EN_ITEM_ADJ_RE, _EN_SCENE_COUNT_RE, _EN_ADJ_COUNT_RE):
         for match in pattern.finditer(text):
             before = text[max(0, match.start() - 32):match.start()]
-            after = text[match.end():match.end() + 48]
-            if _PART_OF_BEFORE_RE.search(before) or _ORDINAL_BEFORE_RE.search(before):
-                continue
-            if (_TOTAL_BEFORE_RE.search(before) or _TOTAL_AFTER_RE.search(after)
-                    or _ONLY_BEFORE_RE.search(before) or _ONLY_AFTER_RE.search(after)):
+            if not (_PART_OF_BEFORE_RE.search(before) or _ORDINAL_BEFORE_RE.search(before)):
                 n = _count_value(match[1])
                 if n:
-                    limits.append(n)
-    return min(limits, default=0)
+                    matches.append((match, before, n))
+
+    first = min((match.start() for match, _, _ in matches), default=-1)
+    limits = []
+    local = []
+    for match, before, n in matches:
+        after = text[match.end():match.end() + 48]
+        if _TOTAL_BEFORE_RE.search(before) or _TOTAL_AFTER_RE.search(after):
+            limits.append(n)
+            continue
+        only = _ONLY_BEFORE_RE.search(before)
+        if not only and not _ONLY_AFTER_RE.search(after):
+            continue
+        prefix_end = match.start() - len(before) + only.start() if only else match.start()
+        if prefix_end <= 32 and _ONLY_REQUEST_PREFIX_RE.fullmatch(text[:prefix_end]):
+            limits.append(n)
+        elif match.start() == first:
+            local.append(n)
+    return min(limits, default=0), min(local, default=0)
 
 
 def _counted_addition(text: str, prior_set: re.Match | None, match: re.Match) -> bool:
@@ -218,7 +234,7 @@ def _requested_count_scope(user_text: str) -> tuple[int, bool]:
     text = _SKILL_HINT_RE.sub("", user_text or "")
     # Quoted examples cannot establish a new whole-plan or additive scope.
     scope = _QUOTED_SCOPE_RE.sub(lambda match: " " * len(match[0]), text)
-    explicit = _explicit_total(scope)
+    explicit, local_limit = _qualified_limits(scope)
     if explicit:
         return explicit, True
     prior_set = _REQUESTED_SET_RE.match(scope)
@@ -262,7 +278,7 @@ def _requested_count_scope(user_text: str) -> tuple[int, bool]:
     if totals:
         return max(totals), False
     if _COMPOSITION_RE.search(text):
-        return 0, False  # "…，再加…" / "… plus …": parts of a set, no stated total
+        return local_limit, False  # Additions do not provide a shared total.
     if generics:
         total = max(generics)
         # "两张图，一张主图一张场景" states 2; parts that already exceed it do not.
@@ -273,7 +289,7 @@ def _requested_count_scope(user_text: str) -> tuple[int, bool]:
         return max(plain), False
     if len(items) >= 2 or (items and vague_item):
         return 0, False  # several parallel items, no whole-group total
-    return (items[0] if items else 0), False
+    return (items[0] if items else local_limit), False
 
 
 def requested_count(user_text: str) -> int:
