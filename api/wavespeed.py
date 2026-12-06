@@ -2042,10 +2042,20 @@ def _approved_image_cancelled() -> WaveSpeedError:
                           kind="approved_image_cancelled", charged=0.0)
 
 
+def _handoff_local_usage(feature: str) -> LocalUsageSubmission | None:
+    from .mcp_commands import handoff_local_usage_submission
+
+    submission = _LOCAL_USAGE_SUBMISSION.get()
+    if submission is not None and not handoff_local_usage_submission(submission, feature):
+        raise WaveSpeedError("This Local media command is no longer active.", 409,
+                             kind="local_usage_unavailable", charged=0.0)
+    return submission
+
+
 async def submit(inputs: dict, *, image_approval=None) -> str:
     local_usage = _LOCAL_USAGE_SUBMISSION.get()
     approved = inputs.get("approved_model")
-    usage_price = None
+    usage_quote = None
     if approved and (inputs.get("feature") not in ("text_to_image", "image_edit")
                      or inputs.get("paste") is not None or isinstance(inputs.get("scenes"), list)):
         raise _approved_image_model_error()
@@ -2101,7 +2111,7 @@ async def submit(inputs: dict, *, image_approval=None) -> str:
             raise WaveSpeedError("The approved image price changed or is unavailable. Nothing was submitted.", 409,
                                  kind="approved_price_changed", charged=0.0)
         if source == "quote":
-            usage_price = price
+            usage_quote = (price, source)
     validate_user_ratio(schema, inputs, model)
     if meta and needs_voice_sample(model, feature, schema, inputs):
         raise WaveSpeedError(VOICE_SAMPLE_MISSING, 400)
@@ -2142,11 +2152,7 @@ async def submit(inputs: dict, *, image_approval=None) -> str:
             from .mcp_commands import handoff_image_submission
             if not handoff_image_submission(image_approval):
                 raise _approved_image_cancelled()
-        if local_usage is not None:
-            from .mcp_commands import handoff_local_usage_submission
-            if not handoff_local_usage_submission(local_usage, feature):
-                raise WaveSpeedError("This Local media command is no longer active.", 409,
-                                     kind="local_usage_unavailable", charged=0.0)
+        _handoff_local_usage(feature)
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:
@@ -2165,7 +2171,16 @@ async def submit(inputs: dict, *, image_approval=None) -> str:
         raise await _no_task_id(model, feature, inputs, "WaveSpeed did not return a task id")
     if local_usage is not None:
         local_usage.phase = "accepted"
-    quoted = await _quoted(model, inputs)
+        # The configured route may now resolve to another supplier. Price the
+        # WaveSpeed task using its own model and billable inputs.
+        try:
+            price, source, _ = await quote_detail(model, inputs)
+        except Exception:  # noqa: BLE001 — metering cannot fail an accepted job
+            price, source = None, "unpriced"
+        usage_quote = (price, source)
+        quoted = None if price is None else round(float(price), 6)
+    else:
+        quoted = await _quoted(model, inputs)
     # #712: persist the request id before the first poll, so a lost poll can be retried with the same id
     gen_ledger.record_submit(task, "wavespeed", model, feature, quoted)
     _jobs[task] = {"model": model, "feature": feature, "started": time.time(), "next_poll": time.time() + POLL_MIN,
@@ -2197,7 +2212,7 @@ async def submit(inputs: dict, *, image_approval=None) -> str:
     admission = image_approval.usage_admission if image_approval is not None else None
     if local_usage is not None:
         admission = local_usage.admission
-    await _record_submit_usage(task, model, feature, inputs, linked_admission=admission, verified_price=usage_price)
+    await _record_submit_usage(task, model, feature, inputs, linked_admission=admission, submit_quote=usage_quote)
     return task
 
 
@@ -3098,15 +3113,15 @@ def _respond_error(e: WaveSpeedError) -> web.Response:
 
 async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict, *,
                                linked_admission: tuple[str, int] | None = None,
-                               verified_price: float | None = None) -> None:
+                               submit_quote: tuple[float | None, str] | None = None) -> None:
     """#498: persist submit-quote USD into agent_usage_events for the Usage modal.
 
     Only records an exact WaveSpeed submit quote. A known zero replaces a linked admission estimate.
     Metering must never fail the run itself.
     """
     try:
-        if linked_admission is not None and verified_price is not None:
-            price, source = verified_price, "quote"
+        if linked_admission is not None and submit_quote is not None:
+            price, source = submit_quote
         else:
             price, source = await quote(model, inputs)
         if feature == "structure_control" and price is not None:
