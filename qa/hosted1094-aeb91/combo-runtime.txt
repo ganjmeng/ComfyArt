@@ -1,0 +1,7 @@
+7a21a718dc9da2151a44a4002e9591c4a34b9f55 246f4bd25a66eb9a5e22086c61b4f7d82555b8e4 qa: add existing isolated baseline fix for #1094
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88 
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers
