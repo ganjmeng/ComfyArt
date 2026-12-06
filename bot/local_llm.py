@@ -3565,7 +3565,11 @@ class LocalLlmProvider(AgentProvider):
                                     run.confirmed_image_rows = _replace_choice_requote_rows(
                                         run.confirmed_image_rows, retry_rows, new_rows)
                                 elif choice_role == "consumer":
-                                    previous_rows = [row for row in run.confirmed_image_rows or [] if row.get("choice_role")]
+                                    # A new Start replaces unused consumer authority. Preserve the
+                                    # producer provenance and previously settled or unresolved rows.
+                                    previous_rows = [row for row in run.confirmed_image_rows or []
+                                                     if row.get("choice_role") == "producer"
+                                                     or (row.get("choice_role") == "consumer" and not row.get("remaining"))]
                                     run.confirmed_image_rows = [*previous_rows, *new_rows]
                                 else:
                                     run.confirmed_image_rows = new_rows
