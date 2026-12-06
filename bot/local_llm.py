@@ -1046,7 +1046,8 @@ def _quoted_frame_key(key) -> str:
 
 
 def _implicit_frame_keys(args: dict, model_args: dict | None, chat_id: str) -> set[str]:
-    return {_quoted_frame_key(key) for key in _quote_call_keys("generate_image", args, model_args, chat_id) if key}
+    keys, raw_keys = _quote_call_keys("generate_image", args, model_args, chat_id)
+    return {_quoted_frame_key(key) for key in keys | raw_keys}
 
 
 def _has_implicit_frame_history(run) -> bool:
@@ -3359,7 +3360,7 @@ class LocalLlmProvider(AgentProvider):
             if quote_refusal is not None and (name == QUOTE_TOOL or name in PAID_TOOLS):
                 chunks[i] = await self._emit_result(
                     it, json.dumps(quote_refusal, ensure_ascii=False), emit=emit, done=done, lang=lang, is_error=True,
-                    count_done=False)
+                    completed=False)
                 continue
             if name == QUOTE_TOOL:
                 if decision == "error":
