@@ -1,0 +1,34 @@
+{
+  "studio-model": {
+    "history": "dbed74e11b158917e7cf82b44bd4dbf6829af90d",
+    "operatorRecord": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-6806317089",
+    "task": "9ff4f680b53e4b97bbbc782aa37a6571",
+    "model": "openai/gpt-image-2.6-flare/edit",
+    "quotedUsd": 0.045,
+    "walletBeforeUsd": 29.907366,
+    "walletAfterUsd": 29.848866,
+    "walletDeltaUsd": 0.0585,
+    "submissionCount": 1,
+    "rawPixels": [
+      880,
+      1184
+    ],
+    "evidenceBasis": "operator-reported wallet delta and direct historical supplier submission"
+  },
+  "ai-model": {
+    "history": "743ed6f2e39ed603ea1792da01d385b6f08b1897",
+    "operatorRecord": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-6800268073",
+    "task": "9b48cb1867bc421faff5554031aaee75",
+    "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+    "quotedUsd": 0.045,
+    "walletBeforeUsd": 30.010866,
+    "walletAfterUsd": 29.965866,
+    "walletDeltaUsd": 0.045,
+    "submissionCount": 1,
+    "rawPixels": [
+      880,
+      1184
+    ],
+    "evidenceBasis": "operator-reported wallet delta and direct historical supplier submission"
+  }
+}

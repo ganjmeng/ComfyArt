@@ -1,0 +1,66 @@
+{
+  "head": "2b1138204ac621c5554cd6747c7df9ff99fdf961",
+  "dist": "cc997072f595120dbe375341670cf37f72f4a28a",
+  "brief": "为高端精品咖啡器具品牌「KuroBrew」设计一套官方网站核心页面视觉（主打手冲温控壶与磨豆机系列），整体极简暗调工业质感，面向注重生活美学的城市精品咖啡爱好者。",
+  "answers": {
+    "scope": {
+      "selected": [
+        "A"
+      ]
+    },
+    "direction": {
+      "selected": [
+        "B"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "B"
+      ]
+    }
+  },
+  "before_answers": {
+    "quotes": 0,
+    "paid_attempts": 0
+  },
+  "before_start": {
+    "paid_attempts": 0
+  },
+  "question_selected": [
+    0,
+    0,
+    0
+  ],
+  "start_status": 202,
+  "paid_submits": 1,
+  "supplier": {
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "input": {
+      "resolution": "2k",
+      "aspect_ratio": "3:2"
+    },
+    "pixels": [
+      2352,
+      1568
+    ],
+    "original_sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25",
+    "canvas_sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25",
+    "canvas_count": 1
+  },
+  "followup": {
+    "total_credits": "42 积分",
+    "rows_linked_to_anchor": 4,
+    "decline_status": 202,
+    "stop_code": "user_stop:quote_declined"
+  },
+  "cost": {
+    "media_usd": 0.09,
+    "planner_estimate_usd": 0.00575648,
+    "total_observed_usd": 0.09575648
+  },
+  "evidence_source_sha256": {
+    "evidence.json": "34e9620a0d5a7a2cf7f44a5708ab0af55a805242a9cc2af6393cc567d2d4a7f6",
+    "original-integrity.json": "99c099b6ff9dbe9c428343b84979afd9a28d5bb5827af16d3e0c81638b1013a8",
+    "upstream.jsonl": "873b4a7acfbc1c13225b6a385413af0efd8349a9b976b9fbda0f0474ebf09b1d"
+  }
+}

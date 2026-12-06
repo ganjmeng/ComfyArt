@@ -1,0 +1,82 @@
+{
+  "scenario": "#911 #41 crayon-sketch, frozen #1132 artwork replay",
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "historical_production_reference": {
+    "pr": 1132,
+    "head": "f612bcb6b9cecf5e8dd2f4f570f8cba5712ef84f",
+    "recorded_spend_usd": 0.1035
+  },
+  "frozen_brief": "把主体改成手绘潦草蜡笔画风，先和我确认构图比例、纸面底纹和笔触色彩再开始画",
+  "intake": {
+    "prompts": [
+      "这张蜡笔肖像用哪个构图比例？",
+      "纸面底纹想要哪种？",
+      "笔触与点缀色怎么定？"
+    ],
+    "initial_selected_count": [
+      0,
+      0,
+      0
+    ],
+    "editable": [
+      true,
+      true,
+      true
+    ],
+    "choices": [
+      "3:4 竖版",
+      "暖米白细纹纸",
+      "干黑蜡笔线 + 赭黄点缀"
+    ]
+  },
+  "approval": {
+    "quote_cards": 1,
+    "lines": 1,
+    "native_start_clicks": 1,
+    "http_status": 202,
+    "synthetic_quoted_credits": 11
+  },
+  "wire": {
+    "model": "openai/gpt-image-2.6-flare/edit",
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "local_price_posts": 1,
+    "local_provider_generation_posts": 1,
+    "local_reference_uploads": 1,
+    "reference_sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+    "external_provider_calls": 0,
+    "actual_new_spend_usd": 0
+  },
+  "native_output": {
+    "decoded_mime": "image/png",
+    "pixels": [
+      1664,
+      2224
+    ],
+    "artifact_sha256": "7a70828ca67ba8ba3dfb0a862041539be8495a47fb85403aef8ce6abc962586c",
+    "historical_provider_sha256": "7a70828ca67ba8ba3dfb0a862041539be8495a47fb85403aef8ce6abc962586c",
+    "byte_equal_to_historical_original": true,
+    "resized": false
+  },
+  "terminal": {
+    "run": "done",
+    "generated_placements": 1,
+    "auto_continue_requests": 0,
+    "self_check": {
+      "self_check": "pass",
+      "expected": 1,
+      "generated": 1,
+      "placed": 1,
+      "missing": 0
+    }
+  },
+  "verification": {
+    "native_browser": "Chromium",
+    "passed": 1,
+    "elapsed_seconds": 7.18
+  }
+}

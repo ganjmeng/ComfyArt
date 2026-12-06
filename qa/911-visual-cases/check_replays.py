@@ -9,11 +9,15 @@ from pathlib import Path
 CASE_DIR = Path(__file__).resolve().parent
 
 
-def evidence_file(name):
+def evidence_file(name, *, media=False):
     path = (CASE_DIR / name).resolve()
-    if not path.is_relative_to(CASE_DIR.parent):
-        raise ValueError(f"Evidence path escapes qa: {name}")
-    return path
+    qa_root = CASE_DIR.parent
+    if path.is_relative_to(qa_root):
+        return path
+    if media and path.is_relative_to(qa_root.parent / "911"):
+        return path
+    scope = "qa and 911" if media else "qa"
+    raise ValueError(f"Evidence path escapes {scope}: {name}")
 
 
 def check_evidence(evidence):
@@ -28,7 +32,7 @@ def check_evidence(evidence):
                 raise ValueError(f"{receipt['path']} {field}: expected {expected!r}, found {value!r}")
 
     for original in evidence["files"]:
-        file = evidence_file(original["path"])
+        file = evidence_file(original["path"], media=True)
         with file.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         if digest != original["sha256"]:

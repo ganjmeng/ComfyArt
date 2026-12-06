@@ -833,6 +833,445 @@
           }
         ]
       }
+    },
+    {
+      "skill": "crayon-sketch",
+      "issue": 1131,
+      "pr": 1132,
+      "head": "f612bcb6b9cecf5e8dd2f4f570f8cba5712ef84f",
+      "merged": "01ee342e1baf0ddd2ac67796fcade8e5c21d971d",
+      "brief": "把主体改成手绘潦草蜡笔画风，先和我确认构图比例、纸面底纹和笔触色彩再开始画",
+      "frozenAnswers": {
+        "left": [
+          "3:4 绘本页感",
+          "奶油米白细颗粒纸",
+          "黑线条 + 单一暖黄色块"
+        ],
+        "right": [
+          "3:4 竖版",
+          "暖米白细纹纸",
+          "干黑蜡笔线 + 赭黄点缀"
+        ]
+      },
+      "left": "33accc66cad082891f8dea85d9ba9d58adb6fb90/911/lovart-ai/crayon-sketch",
+      "leftScope": "One 1536×2048 still from the shared portrait reference, 17 Lovart credits.",
+      "originalUploadSha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+      "expected": {
+        "ratio": "3:4",
+        "imageCount": 1,
+        "approvedQuoteCount": 1
+      },
+      "observed": "Both retain the curls, fine metal glasses and dark neckline. The signed right still is larger in frame with denser black marks and two visibly separate accents in one ochre hue. The left has a lighter ground and more open paper. Right original pixels were 1664×2224 and accepted within the historical tolerance.",
+      "acceptance": [
+        "Retain the recognizable features of the shared portrait.",
+        "Render a flat picture-book treatment with dry strokes, warm textured paper and restrained ochre."
+      ],
+      "proof": "../pr1132-f612bcb6/VISUAL-BASELINE.md",
+      "visualComparison": "../pr1132-f612bcb6/08-lr-compare.png",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1132#issuecomment-7402446933",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1132#issuecomment-7402495150",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1132#issuecomment-7400779242",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../pr1132-f612bcb6/billing.json",
+            "checks": {
+              "tip": "f612bcb6b9cecf5e8dd2f4f570f8cba5712ef84f",
+              "generation_runs.failures": [],
+              "generation_runs.runs.dd721c67a4dd470a8588bc02830b2ec2.model": "openai/gpt-image-2.6-flare/edit",
+              "generation_runs.runs.dd721c67a4dd470a8588bc02830b2ec2.status": "completed",
+              "generation_runs.runs.dd721c67a4dd470a8588bc02830b2ec2.outputs": 1,
+              "live_balance.delta_usd": 0.1035,
+              "agent_usage_events.1.amount_usd": 0.1035,
+              "agent_usage_events.1.call_id": "ws:dd721c67a4dd470a8588bc02830b2ec2",
+              "agent_runs_slim.0.goal": "把主体改成手绘潦草蜡笔画风，先和我确认构图比例、纸面底纹和笔触色彩再开始画",
+              "agent_runs_slim.0.stop_reason": "done",
+              "raw_output.pixels": [
+                1664,
+                2224
+              ]
+            }
+          },
+          {
+            "path": "../pr1132-f612bcb6/turn1-card.json",
+            "checks": {
+              "preselected": [],
+              "otherInputs": 3,
+              "options.0.text": "A\n3:4 竖版\n接近原图的人像比例，适合绘本内页",
+              "options.5.text": "A\n暖米白细纹纸\n细腻颗粒、干净留白",
+              "options.10.text": "A\n干黑蜡笔线 + 赭黄点缀\n经典绘本感，暖色块"
+            }
+          },
+          {
+            "path": "../pr1132-f612bcb6/turn2-quote.json",
+            "checks": {
+              "kind": "quote",
+              "btnText": "继续生成",
+              "disabled": false
+            }
+          },
+          {
+            "path": "../1132-current-main-9db92755/EVIDENCE.json",
+            "checks": {
+              "pins.head": "9db927553255a86a232e4efd698da977db7cac9e",
+              "pins.dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+              "intake.initial_selected_count": [
+                0,
+                0,
+                0
+              ],
+              "intake.editable": [
+                true,
+                true,
+                true
+              ],
+              "intake.choices": [
+                "3:4 竖版",
+                "暖米白细纹纸",
+                "干黑蜡笔线 + 赭黄点缀"
+              ],
+              "approval.quote_cards": 1,
+              "approval.lines": 1,
+              "approval.native_start_clicks": 1,
+              "approval.http_status": 202,
+              "wire.local_provider_generation_posts": 1,
+              "wire.local_reference_uploads": 1,
+              "wire.reference_sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+              "wire.external_provider_calls": 0,
+              "wire.actual_new_spend_usd": 0,
+              "native_output.decoded_mime": "image/png",
+              "native_output.pixels": [
+                1664,
+                2224
+              ],
+              "native_output.artifact_sha256": "7a70828ca67ba8ba3dfb0a862041539be8495a47fb85403aef8ce6abc962586c",
+              "native_output.byte_equal_to_historical_original": true,
+              "native_output.resized": false,
+              "terminal.run": "done",
+              "terminal.generated_placements": 1,
+              "terminal.auto_continue_requests": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../pr1132-f612bcb6/ref2-target-face.png",
+            "sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64"
+          },
+          {
+            "path": "../pr1132-f612bcb6/left-turn2-01.png",
+            "sha256": "7d98931a244078039ce42905fbbb00d4132a114acbf73486cb639e4a9788233b"
+          },
+          {
+            "path": "../pr1132-f612bcb6/ws_dd721c67a4dd_0.png",
+            "sha256": "7a70828ca67ba8ba3dfb0a862041539be8495a47fb85403aef8ce6abc962586c"
+          }
+        ]
+      },
+      "archiveReplay": "../1132-current-main-9db92755/REPORT.md"
+    },
+    {
+      "skill": "premium-website",
+      "issue": 1123,
+      "pr": 1149,
+      "head": "74cbd378a97faa655e626afdac1e5283ae80e7d4",
+      "brief": "为高端精品咖啡器具品牌「KuroBrew」设计一套官方网站核心页面视觉（主打手冲温控壶与磨豆机系列），整体极简暗调工业质感，面向注重生活美学的城市精品咖啡爱好者。",
+      "frozenAnswers": [
+        "单页长滚动首页",
+        "直接给一个方向",
+        "中英双语"
+      ],
+      "left": "c8aefa7e625d1d9c3aa3f282eaf23828660f1c27/911/lovart-ai/premium-website",
+      "leftOriginal": "originals/turn2-01.png",
+      "leftOriginalSha256": "41e053415fdf246fec929fe772356f32b5ec029a0e14ce4234c18bfc9c5389a7",
+      "leftScope": "Five genuine product stills, including the 2016×1344 two-product anchor. The page stopped at Code ready.",
+      "observed": "The one paid right anchor reached the canvas byte-identically, with legible KuroBrew on both products. Its dial, all-metal handle and crank grinder differ from Lovart's numeric display, wood handle and transparent hopper. The second quote was cancelled. The live right-hand proof covers the anchor and its use in the unapproved quote. Four extension images in the repeatable replay are stubs.",
+      "expected": {
+        "anchor": {
+          "ratio": "3:2",
+          "images": 1
+        },
+        "extensionRatios": [
+          "4:5",
+          "1:1",
+          "16:9",
+          "9:16"
+        ],
+        "quoteGroups": [
+          1,
+          4
+        ]
+      },
+      "acceptance": [
+        "Compare the anchor at equal crop for legible wordmarks, eye-level framing, dark industrial material and clear product silhouettes.",
+        "Verify anchor identity through all four real extensions, then inspect a bilingual page before claiming website parity."
+      ],
+      "proof": "../live1149-anchored-2b113820/VISUAL-BASELINE.md",
+      "visualComparison": "../live1149-anchored-2b113820/anchor-comparison.jpg",
+      "archiveReplay": "../offline1149-74cbd378-stages/REPORT.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../live1149-anchored-2b113820/anchor-live-receipt.json",
+            "checks": {
+              "head": "2b1138204ac621c5554cd6747c7df9ff99fdf961",
+              "brief": "为高端精品咖啡器具品牌「KuroBrew」设计一套官方网站核心页面视觉（主打手冲温控壶与磨豆机系列），整体极简暗调工业质感，面向注重生活美学的城市精品咖啡爱好者。",
+              "answers": {
+                "scope": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "direction": {
+                  "selected": [
+                    "B"
+                  ]
+                },
+                "copy": {
+                  "selected": [
+                    "B"
+                  ]
+                }
+              },
+              "question_selected": [
+                0,
+                0,
+                0
+              ],
+              "before_answers.paid_attempts": 0,
+              "before_start.paid_attempts": 0,
+              "start_status": 202,
+              "paid_submits": 1,
+              "supplier.pixels": [
+                2352,
+                1568
+              ],
+              "supplier.original_sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25",
+              "supplier.canvas_sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25",
+              "supplier.canvas_count": 1,
+              "followup.rows_linked_to_anchor": 4,
+              "followup.decline_status": 202,
+              "followup.stop_code": "user_stop:quote_declined",
+              "cost.media_usd": 0.09,
+              "cost.total_observed_usd": 0.09575648
+            }
+          },
+          {
+            "path": "../offline1149-74cbd378-stages/verification.json",
+            "checks": {
+              "comfyart-1149-stage2-fixed-offline/no-plan-replay.revision": "74cbd378a97faa655e626afdac1e5283ae80e7d4",
+              "comfyart-1149-stage2-fixed-offline/no-plan-replay.confirmed_http": [
+                202,
+                202
+              ],
+              "comfyart-1149-stage2-fixed-offline/no-plan-replay.external_requests": 0,
+              "comfyart-1149-stage2-fixed-offline/no-plan-replay.mock_image_submits": 5,
+              "comfyart-1149-stage2-fixed-offline/no-plan-replay.one_uploaded_anchor_reused": true,
+              "comfyart-1149-stage2-fixed-offline/no-plan-replay.planning_tool_calls": 0,
+              "comfyart-1149-stage2-fixed-offline/no-plan-replay.terminal": [
+                "done"
+              ],
+              "comfyart-1149-stage2-fixed-offline/no-plan-replay.simulated_provider_uploads": 1,
+              "comfyart-1149-stage2-fixed-offline/no-plan-replay.mock_aspect_ratios": [
+                "3:2",
+                "4:5",
+                "1:1",
+                "16:9",
+                "9:16"
+              ],
+              "comfyart-1149-stage2-fixed-offline/no-plan-replay.asset_pixels": [
+                [
+                  2352,
+                  1568
+                ],
+                [
+                  1638,
+                  2048
+                ],
+                [
+                  2048,
+                  2048
+                ],
+                [
+                  2048,
+                  1152
+                ],
+                [
+                  1152,
+                  2048
+                ]
+              ]
+            }
+          },
+          {
+            "path": "../offline1149-74cbd378-stages/second-confirmation.json",
+            "checks": {
+              "before.cap": 4,
+              "after.effective_cap": 5
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../live1149-anchored-2b113820/anchor-original.png",
+            "sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25"
+          },
+          {
+            "path": "../../911/lovart-ai/premium-website/originals/turn2-01.png",
+            "sha256": "41e053415fdf246fec929fe772356f32b5ec029a0e14ce4234c18bfc9c5389a7"
+          }
+        ]
+      }
+    },
+    {
+      "skill": "studio-model",
+      "issue": 1101,
+      "pr": 1107,
+      "head": "dbed74e11b158917e7cf82b44bd4dbf6829af90d",
+      "brief": "用这件衣服做电商详情页的棚拍上身图，3:4竖版。不要加任何文字。",
+      "frozenAnswers": {
+        "left": [
+          "女模特",
+          "皇家蓝高饱和纯色",
+          "亚洲人",
+          "暖米色色纸背景 + 侧身站姿"
+        ],
+        "right": [
+          "女模特",
+          "宝蓝色纯色衣身与整体版型",
+          "亚洲人",
+          "浅米色背景 + 侧身三分之四角度半身，一手轻拉衣摆"
+        ]
+      },
+      "left": "87857c351484948b416bcd086e6eee0d84d38226/911/lovart-ai/studio-model",
+      "leftOriginal": "result-original.png",
+      "leftOriginalSha256": "9510e99f23b97a174abf53bc464950856e782f07ad4483f3c8ceb910319e5a3b",
+      "expected": {
+        "ratio": "3:4",
+        "imageCount": 1
+      },
+      "observed": "Lovart delivered one 1536×2048 garment photo for 17 credits. The historical right still passed Product for this side-facing direction, with a paler background and flatter light. The current native paid path and release sign-off are still pending.",
+      "acceptance": [
+        "Keep the royal-blue garment body, graphic, drop shoulder and oversized silhouette.",
+        "Frame the torso through the upper thighs in side-facing three-quarter view. Keep added typography out of the photograph."
+      ],
+      "proof": "../911-historical-portraits/REPORT.md#27-服装棚拍",
+      "visualComparison": "../../911/ours/studio-model/main-dbed74e1-optC-color/lr.png",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-6806336851",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../911-historical-portraits/operator-records.json",
+            "checks": {
+              "studio-model.history": "dbed74e11b158917e7cf82b44bd4dbf6829af90d",
+              "studio-model.operatorRecord": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-6806317089",
+              "studio-model.task": "9ff4f680b53e4b97bbbc782aa37a6571",
+              "studio-model.model": "openai/gpt-image-2.6-flare/edit",
+              "studio-model.quotedUsd": 0.045,
+              "studio-model.walletBeforeUsd": 29.907366,
+              "studio-model.walletAfterUsd": 29.848866,
+              "studio-model.walletDeltaUsd": 0.0585,
+              "studio-model.submissionCount": 1,
+              "studio-model.rawPixels": [
+                880,
+                1184
+              ],
+              "studio-model.evidenceBasis": "operator-reported wallet delta and direct historical supplier submission"
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/ours/studio-model/main-dbed74e1-optC-color/original.png",
+            "sha256": "e7fa57f2fc55d98ea362665ad019c7f995b60f96ba593868bd42659c2a130490"
+          },
+          {
+            "path": "../../911/ours/studio-model/main-dbed74e1-optC-color/prompt.txt",
+            "sha256": "a5234092067008da5a0a0e96e88cf23704b6a019a68f84cbd985f9a50d3a0700"
+          },
+          {
+            "path": "../../911/lovart-ai/studio-model/result-original.png",
+            "sha256": "9510e99f23b97a174abf53bc464950856e782f07ad4483f3c8ceb910319e5a3b"
+          },
+          {
+            "path": "../../911/lovart-ai/studio-model/input/garment-input.png",
+            "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165"
+          }
+        ]
+      },
+      "originalUploadSha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165"
+    },
+    {
+      "skill": "ai-model",
+      "issue": 1102,
+      "pr": 1104,
+      "head": "743ed6f2e39ed603ea1792da01d385b6f08b1897",
+      "brief": "帮我做一张电商详情页用的模特头肩底图，3:4竖版。不要编品牌名、价格和数字。",
+      "frozenAnswers": {
+        "left": [
+          "女 · 清冷东方 · 中国 · 象牙白",
+          "纯白",
+          "直接出 1 张 3:4 成品"
+        ],
+        "right": [
+          "女 · 清冷东方 · 中国 · 象牙白",
+          "纯白",
+          "一张图，保留文案空间"
+        ]
+      },
+      "left": "34417ff33b0e72312b7ca22f55dd282d85ff477f/911/lovart-ai/ai-model",
+      "leftOriginal": "result-original.png",
+      "leftOriginalSha256": "6b44aa215eb37f3bb6639f6ba2657723f74e278f73e707c69b370fab1c033836",
+      "expected": {
+        "ratio": "3:4",
+        "imageCount": 1
+      },
+      "observed": "Lovart delivered one 1536×2048 still for 15 credits. The historical right layout and still passed in their limited scope. Right wardrobe, hairstyle and visible torso differ. A separate Firefox card capture has no paid supplier hop, and the current default native paid path and release sign-off are pending.",
+      "acceptance": [
+        "Retain a clean white background, a left-biased shoulder portrait and usable copy space to its right and above.",
+        "Keep the image free of brand names, numbers, prices and text."
+      ],
+      "proof": "../911-historical-portraits/REPORT.md#28-电商模特底图",
+      "visualComparison": "../../911/ours/ai-model/tip-743ed6f2e/lr.png",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-6800311990",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../911-historical-portraits/operator-records.json",
+            "checks": {
+              "ai-model.history": "743ed6f2e39ed603ea1792da01d385b6f08b1897",
+              "ai-model.operatorRecord": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-6800268073",
+              "ai-model.task": "9b48cb1867bc421faff5554031aaee75",
+              "ai-model.model": "openai/gpt-image-2.6-sunburst/text-to-image",
+              "ai-model.quotedUsd": 0.045,
+              "ai-model.walletBeforeUsd": 30.010866,
+              "ai-model.walletAfterUsd": 29.965866,
+              "ai-model.walletDeltaUsd": 0.045,
+              "ai-model.submissionCount": 1,
+              "ai-model.rawPixels": [
+                880,
+                1184
+              ],
+              "ai-model.evidenceBasis": "operator-reported wallet delta and direct historical supplier submission"
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/ours/ai-model/tip-743ed6f2e/original.png",
+            "sha256": "dbf2b91fcb33ea4b9964d7a60e1d2303f620c07d119250b61d1c3643cf705af9"
+          },
+          {
+            "path": "../../911/ours/ai-model/tip-743ed6f2e/prompt.txt",
+            "sha256": "1697be31ecf94eeb3aa8b22cdcbdb0cd76cfdef72183cad8922311dfead3fa99"
+          },
+          {
+            "path": "../../911/lovart-ai/ai-model/result-original.png",
+            "sha256": "6b44aa215eb37f3bb6639f6ba2657723f74e278f73e707c69b370fab1c033836"
+          }
+        ]
+      },
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-6800389101"
     }
   ]
 }
