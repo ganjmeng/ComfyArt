@@ -1,0 +1,32 @@
+{
+  "summary": {
+    "E2E.pure": {
+      "passed": 214
+    },
+    "E2E.serial": {
+      "passed": 1,
+      "deselected": 44
+    },
+    "UNIT.pure": {
+      "passed": 6436,
+      "skipped": 20
+    },
+    "UNIT.pw": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial": {
+      "passed": 44,
+      "deselected": 1
+    }
+  },
+  "exceptions": [],
+  "gate_exit": 0,
+  "collected": {
+    "UNIT": "6615",
+    "E2E": "215"
+  },
+  "tsc_passed": true,
+  "build_passed": true,
+  "node_unit_count": 462
+}

@@ -1,0 +1,7 @@
+ed06ea6400201ac1f04ad6a486614a62caa16c89 c352e52aa47c500edc082c164a5a7e6858d56388 Verify approved and legacy video resolution wiring
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers
