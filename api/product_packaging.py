@@ -22,14 +22,15 @@ zh text is verbatim from the Lovart card (question-card-1-*.png at e304e2fa; whe
 differs from the screenshot, the screenshot wins). Lovart showed only zh; en is our translation
 for the en UI (same rule as every other ask card: `bot_asks.card_lang`).
 
-Per image: the server sets the ratio (image 1 of the turn 3:4, later images 4:3) and count 1, and
-keeps the turn's first product photo in refs. The pin (api/auto_models.json, Sunburst edit with
+Per image: the server sets the ratio (first accepted image 3:4, later images 4:3) and count 1, and
+keeps the accepted anchor's product photo in refs. The pin (api/auto_models.json, Sunburst edit with
 refs / text-to-image without) and its 2k fill (canvas._pin_args) are not touched here.
 #959: a multi-step pre-quote walks this same plan through `lock_request(preview_position=...)`:
 the quoted image 1..n gets the ratio/role/refs of the real submit, without advancing the turn.
 """
 from __future__ import annotations
 
+import asyncio
 import re
 
 SKILL = "product-to-packaging"
@@ -264,7 +265,7 @@ def normalize_card(args: dict, lang: str | None = None) -> dict:
 
 # --- one generate_image per image: image 1 anchor 3:4, images 2-4 4:3 -----------------------------
 
-# chat id -> {"guard": TurnGuard | None, "refs": list | None, "n": calls so far this turn,
+# chat id -> {"guard": TurnGuard | None, "refs": list | None, "n": accepted steps so far this turn,
 #             "scopes": Q3 scopes answered on this turn's card, or None when no card answer was seen}
 # Only live turns are kept: an entry whose turn ended (or was replaced by a newer turn) is dropped.
 _LOCKS: dict[str, dict] = {}
@@ -309,7 +310,8 @@ def _turn_lock() -> dict:
     lock = _LOCKS.get(chat)
     if lock is None:  # a new turn starts a new set
         lock = _LOCKS[chat] = {"guard": guard, "refs": None, "n": 0, "scopes": None, "items": None,
-                               "last_index": None, "anchor": "", "anchor_holder": ""}
+                               "relay": asyncio.Lock(), "submitted": [], "uncertain": False,
+                               "anchor": "", "anchor_holder": ""}
     return lock
 
 
@@ -412,8 +414,8 @@ def lock_request(args: dict, preview_position: int | None = None) -> dict:
 
     #959 `preview_position`: this step's 0-based place in a quoted plan. The plan is walked from
     the turn's real next place, so a quote shows image 1..n with the same ratio/role/refs a real
-    submit would get, without advancing the turn (the preview caller restores _LOCKS). None is a
-    real submit and advances the turn as before.
+    submit would get. Preparing either the preview or the real call leaves the image position
+    unchanged until the browser returns the accepted generation holder.
     """
     args = dict(args)
     lock = _turn_lock()
@@ -424,10 +426,7 @@ def lock_request(args: dict, preview_position: int | None = None) -> dict:
     else:
         # #959: virtual image number. A quoted step is never a fallback retry of the image before it.
         index = lock["n"] + max(0, int(preview_position))
-        retry = False
-    if lock["refs"] is None:
-        lock["refs"] = [str(r) for r in (args.get("refs") or [])]
-    refs = list(lock["refs"])
+    refs = list(lock["refs"] or [])
     for r in args.get("refs") or []:
         if str(r) not in refs:
             refs.append(str(r))
@@ -437,9 +436,6 @@ def lock_request(args: dict, preview_position: int | None = None) -> dict:
         args.pop("refs", None)
     for k in _SIZE_KEYS:
         args.pop(k, None)
-    if preview_position is None:
-        # #963: this call's image place, so the anchor submit can be told from the extensions.
-        lock["last_index"] = index
     args["ratio"] = ratio_for(index)
     args["count"] = 1
     # #959: the quoted plan names its image number/role so the preview can be compared with
@@ -452,8 +448,6 @@ def lock_request(args: dict, preview_position: int | None = None) -> dict:
         shows = anchor if index == 0 else ext[index - 1]
         if shows:
             args["prompt"] = _with_shows(args.get("prompt") or "", shows)
-    if not retry and preview_position is None:
-        lock["n"] += 1
     return args
 
 
@@ -462,27 +456,55 @@ def lock_request(args: dict, preview_position: int | None = None) -> dict:
 def _live_lock() -> dict | None:
     """This chat's packaging lock without creating/pruning one (preview/gate read only)."""
     from . import paid_guard
-    return _LOCKS.get(paid_guard.resolve_guard_chat_id())
+    chat = paid_guard.resolve_guard_chat_id()
+    lock = _LOCKS.get(chat)
+    return lock if lock is not None and lock["guard"] is paid_guard.TURNS.get(chat) else None
 
 
-def record_submitted(result: object) -> str:
-    """After a real packaging submit, remember the shape the anchor call returned.
+def relay_lock() -> asyncio.Lock:
+    return _turn_lock()["relay"]
 
-    Image 1 is the anchor; the page later replaces that holder with the placed image
-    shape, which `record_wait` swaps in. Only image 1 (the first place) records here,
-    so an extension submission can never become the anchor.
-    """
+
+def relay_refusal(relay: asyncio.Lock) -> dict | None:
     lock = _live_lock()
-    if lock is None:
-        return ""
-    if lock.get("last_index") != 0:
-        return str(lock.get("anchor") or "")
-    ids = result.get("ids") if isinstance(result, dict) else None
-    if ids:
-        # Only the holder is known here; `record_wait` sets the placed image shape that
-        # #963's gate binds to. Until then a 2-ref extension is not submittable.
-        lock["anchor_holder"] = str(ids[0])
-    return str(lock.get("anchor") or "")
+    if lock is None or lock["relay"] is not relay:
+        return {"status": "failed", "generation_succeeded": False, "submitted": False,
+                "error": "The packaging turn changed before submission."}
+    if lock["uncertain"]:
+        # A queued call cannot tell which packaging role a lost browser reply accepted.
+        return {"status": "failed", "generation_succeeded": False, "submitted": False,
+                "charged": False, "fallback_blocked": True,
+                "error": "A prior packaging image has no browser receipt. Check the canvas and task history before continuing."}
+    return None
+
+
+def record_submitted(result: dict, args: dict, relay: asyncio.Lock) -> None:
+    """Advance only once for an accepted holder on the same live turn."""
+    from ..bot.run_budget import generation_ids
+
+    lock = _live_lock()
+    if lock is None or lock["relay"] is not relay or not isinstance(result, dict):
+        return
+    if result.get("status") == "unknown" and result.get("possibly_billed"):
+        lock["uncertain"] = True
+        return
+    if (result.get("submitted") is False or result.get("cancelled") or result.get("error")
+            or result.get("status") in ("cancelled", "declined", "error", "failed", "unknown", "quoted")):
+        return
+    ids = generation_ids(result)
+    if len(ids) != 1 or ids[0] in lock["submitted"]:
+        return
+    holder = ids[0]
+    lock["submitted"].append(holder)
+    retry = bool(args.get("fallback_for")) and lock["n"] > 0
+    if (lock["n"] - int(retry)) == 0:
+        # #963: remember the holder now and bind the actual placed shape on wait_generation.
+        lock["anchor_holder"] = holder
+        lock["anchor"] = ""
+        if lock["refs"] is None:
+            lock["refs"] = list(args.get("refs") or [])
+    if not retry:
+        lock["n"] += 1
 
 
 def record_wait(result: object) -> str:
@@ -495,14 +517,16 @@ def record_wait(result: object) -> str:
     if lock is None:
         return ""
     holder = str(lock.get("anchor_holder") or "")
-    if not holder or not isinstance(result, dict):
+    if lock["anchor"] or not holder or not isinstance(result, dict):
         return str(lock.get("anchor") or "")
     for row in result.get("results") or []:
-        if not isinstance(row, dict) or str(row.get("id") or "") != holder:
+        if (not isinstance(row, dict) or row.get("id") != holder or row.get("status") != "done"
+                or row.get("placed") is not True or row.get("generation_succeeded") is False):
             continue
         shapes = row.get("shapes") or []
-        if isinstance(shapes, list) and shapes:
-            lock["anchor"] = str(shapes[0])
+        if isinstance(shapes, list) and len(shapes) == 1 and isinstance(shapes[0], str) and shapes[0].startswith("shape:"):
+            lock["anchor"] = shapes[0]
+            break
     return str(lock.get("anchor") or "")
 
 
