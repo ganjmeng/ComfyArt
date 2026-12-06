@@ -1,4 +1,4 @@
-name: '#43 PULSE-84 exact original hosted gate'
+name: '#43 PULSE-84 same-dist original hosted gate'
 
 on:
   push:
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  GATE_SOURCE: e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e
+  GATE_SOURCE: fadd861a76b2e9e4a4023e780c16c7a1c5a6529c
 
 jobs:
   gate:
@@ -48,7 +48,7 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright
         run: |
           test "$(git rev-parse HEAD)" = "$GATE_SOURCE"
-          test "$(git rev-parse HEAD^{tree})" = 06f3d62fba325edfee4063e0356fdf9a8fa3a97e
+          test "$(git rev-parse HEAD^{tree})" = e1672687efc6f71d42735279f5e97dfa5fdb30de
           test "$(git rev-parse HEAD:dist)" = 0d1975644a8b1aef41d647eecd92fda4b1ddef46
           mkdir -p "$RUNNER_TEMP/qa" "$RUNNER_TEMP/gate-home" "$RUNNER_TEMP/gate-evidence"
           git worktree add --detach "$RUNNER_TEMP/qa/ComfyArt" "$GATE_SOURCE"
