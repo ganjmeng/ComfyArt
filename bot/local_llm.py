@@ -2994,7 +2994,7 @@ class LocalLlmProvider(AgentProvider):
                     args.get("skill") or current_skill, call_preset):
                 accepted_single += 1
             replay = False
-            if run is not None and name == "generate_image":
+            if run is not None and name in PAID_TOOLS:
                 from .agent_loop import paid_key
                 previous = run.paid.get(paid_key(run, name, args, tc_id)) or {}
                 replay = previous.get("status") in ("done", "pending", "unknown")
@@ -3088,7 +3088,13 @@ class LocalLlmProvider(AgentProvider):
         # for the same steps is what looped (Start -> same card). Anything outside the plan still is.
         covered = (quote_item is None and bool(paid) and gate.strict
                    and not any(gate.blocks(it["name"], it["args"], it.get("model_args")) for it in paid))
-        if covered:
+        from .agent_loop import hard_quantity_refusal
+        quota_error = hard_quantity_refusal(run) if quote_item is not None or paid else None
+        if quota_error:
+            # An exhausted run cannot accept a new priced generation. The paid
+            # admission check still reserves the exact units for each call.
+            quote_error, decision = quota_error, "error"
+        elif covered:
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
             if quote_item is not None:
@@ -3287,7 +3293,8 @@ class LocalLlmProvider(AgentProvider):
             if name == QUOTE_TOOL:
                 if decision == "error":
                     chunks[i] = await self._emit_result(
-                        it, quote_error, emit=emit, done=done, lang=lang, is_error=True)
+                        it, quote_error, emit=emit, done=done, lang=lang, is_error=True,
+                        count_done=not quota_error)
                 elif decision == "cancel":
                     text = quote.cancel_text if quote else CANCEL_TEXT[lang_key]
                     chunks[i] = await self._emit_result(
@@ -3301,7 +3308,7 @@ class LocalLlmProvider(AgentProvider):
                 # result that a model fallback could resubmit.
                 chunks[i] = await self._emit_result(
                     it, quote_error or "[error] quote failed", emit=emit, done=done,
-                    lang=lang, is_error=True)
+                    lang=lang, is_error=True, count_done=not quota_error)
                 continue
             if name in PAID_TOOLS and decision == "cancel":
                 continue  # do not emit a paid row: the user stopped before anything ran
@@ -3518,8 +3525,10 @@ class LocalLlmProvider(AgentProvider):
             _log.warning("[ComfyArt/local-llm] no distinct #133 fallback for %s; not submitting it again", failed)
             return
         target = str(choice["model"])
-        from ..api.paid_guard import fallback_allowed
-        if not fallback_allowed(chat_id, tool, call_args):
+        from ..api.paid_guard import fallback_allowed, gen_units
+        from .agent_loop import hard_quantity_refusal
+        quota_blocked = tool in PAID_TOOLS and hard_quantity_refusal(run, gen_units(tool, call_args))
+        if quota_blocked or not fallback_allowed(chat_id, tool, call_args):
             _log.warning("[ComfyArt/local-llm] fallback to %s blocked by the cost rules", target)
             await self._speak(messages, emit, _cost_block_note(failed, target, lang))
             return
@@ -3581,6 +3590,12 @@ class LocalLlmProvider(AgentProvider):
         from .llm_usd_gate import bind_llm_project, reset_llm_project
         project_token = bind_llm_project(project or turn.chat_id or "local")
         try:
+            policy = self._run_policy()
+            budgeted = policy.enabled or bool(turn.resume_run_id)
+            store = self._run_store() if budgeted else None
+            if turn.resume_run_id and store is None:
+                return TurnResult(error=("无法读取原任务记录，续跑未开始。" if lang == "zh"
+                                         else "Couldn't load the original run. Nothing was resumed."))
             async with aiohttp.ClientSession() as session:
                 handle.process = session
                 model = turn.model
@@ -3611,13 +3626,12 @@ class LocalLlmProvider(AgentProvider):
                 done: list[str] = []
                 lang = (turn.lang if turn.lang in ("zh", "en")
                         else _reply_lang(turn.user_text))
-                policy = self._run_policy()
-                if policy.enabled:  # #391 budget loop; flag agent.budget_loop off = legacy loop below
+                if budgeted:  # A saved run must retain its durable budgets and paid approvals.
                     from . import agent_loop
                     return await agent_loop.run(
                         self, session=session, turn=turn, emit=emit, handle=handle, base=base,
                         model=model, tools=tools, messages=messages, window=window, lang=lang,
-                        policy=policy, store=self._run_store(), clock=self._run_clock)
+                        policy=policy, store=store, clock=self._run_clock)
                 # #400: legacy path is still reachable (settings agent-budget-loop / env
                 # COMFYART_AGENT_BUDGET_LOOP=0). Attach a RunContext so paid tools and paid
                 # fallbacks hit the same paid_gate as agent-loop (decline / unattended = 0 charge).

@@ -261,7 +261,7 @@ async def test_each_plan_item_gets_its_own_four(monkeypatch, submits):
 
 
 @pytest.mark.parametrize("text", ["总共一张图。", "只做一张。", "整轮只做一张。", "Only make one image."])
-async def test_explicit_total_survives_separate_starts_for_two_plan_items(monkeypatch, submits, text):
+async def test_explicit_total_blocks_second_quote_after_switching_plan_item(monkeypatch, submits, text):
     confirmations = []
 
     async def confirm(_provider, spec, turn, _handle, **_kwargs):
@@ -281,12 +281,15 @@ async def test_explicit_total_survives_separate_starts_for_two_plan_items(monkey
             ("quote_plan", {"steps": [{"tool": "generate_image", "text": title, "arguments": args}]}),
             ("generate_image", args),
         ]
-    error, events, _ = await _local(monkeypatch, steps, user_text=text, typed=text)
-    assert confirmations == [("first newly active item", 0, 1), ("second newly active item", 1, 1)]
+    error, events, _ = await _local(monkeypatch, steps, user_text=text, typed=text, goal_text=text)
+    assert confirmations == [("first newly active item", 0, 1)]
     assert [args["prompt"] for _, args in submits] == ["first newly active item"]
     assert error
-    assert [event.is_error for event in events if event.t == "tool_result" and event.name == "generate_image"] == [
+    assert [event.is_error for event in events if event.t == "tool_result" and event.name == "quote_plan"] == [
         False, True,
+    ]
+    assert [event.is_error for event in events if event.t == "tool_result" and event.name == "generate_image"] == [
+        False,
     ]
 
 
