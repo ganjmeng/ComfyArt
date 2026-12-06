@@ -403,8 +403,15 @@
       "followupIssue": 1182,
       "validationGateStatus": "formal_original_gate_17_inherited_zero_new; same_dist_legacy_comparator_exit_0",
       "comparatorGate": 47668221864,
-      "trueVisualOutcome": "historical partial 1/4 and missing source; complete current set unverified",
-      "historicalRealCompare": "911/qa/930-paid-6e802bb8/930-sbs-lovart-ai-vs-ours.png@513feeec79bc7c8504f016e5290a37940e817c08"
+      "trueVisualOutcome": "paid four-piece concept scope delivered and reviewed; parity gaps and official acceptance remain",
+      "historicalRealCompare": "911/qa/930-paid-6e802bb8/930-sbs-lovart-ai-vs-ours.png@513feeec79bc7c8504f016e5290a37940e817c08",
+      "realValidationHead": "f32b2fd3224ac11e59b786c7de3704e6c55ab09f",
+      "realValidationScope": "Four genuine provider and canvas files match the approved concept scope. Detail views and cross-image label application remain below the Lovart reference. Formal release and visual acceptance pending.",
+      "realOutputCount": 4,
+      "realMediaUsd": 0.4545,
+      "realTotalUsd": 0.589349,
+      "realAllInvestigationUsd": 0.774909,
+      "realEvidence": "https://github.com/ganjmeng/ComfyArt/blob/33eea9172883f187a1ae724c91e5b5a519a519da/qa/1106-real-packaging-f32b2fd/REPORT.md"
     },
     {
       "rank": 31,
@@ -627,7 +634,12 @@
         "same-revision independent release approvals"
       ],
       "trueMotionMediaUsd": 1.296,
-      "trueTotalObservedUsd": 1.3980591
+      "trueTotalObservedUsd": 1.3980591,
+      "nativeReplayHead": "0e1b490f20d53bd2013f84d0def14799849d2408",
+      "nativeReplayScope": "One native approval and two loopback submits with genuine archived files; complete Usage has two rows. Full original gate exit 0, 6786 unit passed, 218/218 E2E. No external replay spend.",
+      "nativeReplayEvidence": "https://github.com/ganjmeng/ComfyArt/blob/33eea9172883f187a1ae724c91e5b5a519a519da/qa/1138-native-usage-0e1b490f/REPORT.md",
+      "validationGate": 47679397464,
+      "mobileReplayEvidence": "https://github.com/ganjmeng/ComfyArt/blob/33eea9172883f187a1ae724c91e5b5a519a519da/qa/1138-mobile-original-playback/REPORT.md"
     },
     {
       "rank": 46,
