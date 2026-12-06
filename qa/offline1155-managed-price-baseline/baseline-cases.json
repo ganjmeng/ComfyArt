@@ -1,0 +1,44 @@
+[
+  {
+    "revision": "535620abb9af546267f4556a6a8b19aca8fc014c",
+    "scenario": "ordinary-price",
+    "approved_usd": 0.04,
+    "fresh_mock_price_usd": 0.27,
+    "same_model": true,
+    "actual_provider_http": 200,
+    "provider_result_kind": null,
+    "mock_provider_posts": 1,
+    "browser_surrogate_reported_status": "submitted",
+    "browser_surrogate_possibly_billed": false,
+    "actual_spend_usd": 0,
+    "usage_status": "done"
+  },
+  {
+    "revision": "87b7a1453f4241a3d2f38acedaef2cd7fab62682",
+    "scenario": "ordinary-price",
+    "approved_usd": 0.04,
+    "fresh_mock_price_usd": 0.27,
+    "same_model": true,
+    "actual_provider_http": 200,
+    "provider_result_kind": null,
+    "mock_provider_posts": 1,
+    "browser_surrogate_reported_status": "submitted",
+    "browser_surrogate_possibly_billed": false,
+    "actual_spend_usd": 0,
+    "usage_status": "done"
+  },
+  {
+    "revision": "87b7a1453f4241a3d2f38acedaef2cd7fab62682",
+    "scenario": "linked-price",
+    "approved_usd": 0.04,
+    "fresh_mock_price_usd": 0.27,
+    "same_model": true,
+    "actual_provider_http": 409,
+    "provider_result_kind": "approved_price_changed",
+    "mock_provider_posts": 0,
+    "browser_surrogate_reported_status": "unknown",
+    "browser_surrogate_possibly_billed": true,
+    "actual_spend_usd": 0,
+    "usage_status": "unknown"
+  }
+]
