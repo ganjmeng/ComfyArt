@@ -98,6 +98,8 @@ async def test_custom_plan_is_scoped_to_its_turn_and_user_card_beats_it(monkeypa
         turn.blocks.clear()
         turn.message_id = "new-send"
         assert portrait.shot_scope_refusal(_generate("closeup"), cid) is None
+        monkeypatch.delitem(ACTIVE_TURNS, cid)
+        assert portrait.shot_scope_refusal(_generate("closeup"), cid) is None
     finally:
         BOT_CHAT_ID.reset(token)
         portrait.PLANS.pop(cid, None)

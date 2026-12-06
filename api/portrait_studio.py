@@ -452,8 +452,8 @@ def _shot_scope(chat_id: str) -> tuple[str, ...] | None:
         return scope
     plan = PLANS.get(chat_id) or {}
     turn = ACTIVE_TURNS.get(chat_id)
-    # An old in-memory plan must not constrain a new active assistant message.
-    if turn is not None and plan.get("scope_message_id") != turn.message_id:
+    # A plan constrains only the active assistant message that created it.
+    if turn is None or plan.get("scope_message_id") != turn.message_id:
         return None
     return restore_shot_scope(plan.get("shot_scope"))
 
