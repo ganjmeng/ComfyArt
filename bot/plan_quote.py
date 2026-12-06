@@ -45,6 +45,10 @@ QUOTE_TOOL = "quote_plan"
 class QuoteRouteRefused(ValueError):
     """A linked quote was refused before pricing, with public copy."""
 
+    def __init__(self, message: str, *, terminal: bool = False):
+        super().__init__(message)
+        self.terminal = terminal
+
 
 _QUOTE_ROUTE_REFUSALS = {
     "animation_reference_capability": {
@@ -650,7 +654,7 @@ def _preflight_linked_routes(steps: list[dict], positions: list[int], source_row
             # Successful routes may carry caller arguments. Only an empty-model refusal can supply a reason.
             reason = blocked.get("reason") if not model and isinstance(blocked, dict) else None
             copy = _QUOTE_ROUTE_REFUSALS.get(str(reason), _QUOTE_ROUTE_REFUSALS["unknown"])
-            raise QuoteRouteRefused(copy[lang])
+            raise QuoteRouteRefused(copy[lang], terminal=reason == "animation_reference_capability")
         if not model or (row in source_rows and not _is_single_still({**step["arguments"], **payload})):
             raise QuoteRouteRefused(_QUOTE_ROUTE_REFUSALS["unknown"][lang])
         routes.append((model, payload))

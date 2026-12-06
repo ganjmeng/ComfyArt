@@ -11,7 +11,7 @@ from ComfyArt.api import bot_turns, wavespeed
 from ComfyArt.api.mcp_tools import bot_tools, canvas
 from ComfyArt.api.run_store_sqlite import SqliteRunStore
 from ComfyArt.bot.local_llm import LocalLlmProvider, _PLAN_REFUSE, _PlanGate, _payload_of
-from ComfyArt.bot.providers import TurnHandle, TurnRequest
+from ComfyArt.bot.providers import QUOTE_ROUTE_REFUSED, TurnHandle, TurnRequest
 from ComfyArt.bot.run_budget import RunBudget
 
 
@@ -64,8 +64,9 @@ async def test_dependent_quote_preflights_full_catalog_before_asking_or_pricing(
     calls = [{"id": "quote", "function": {"name": "quote_plan", "arguments": json.dumps({"steps": steps})}}]
     if refs:
         calls.append({"id": "still", "function": {"name": "generate_image", "arguments": json.dumps(still)}})
+    messages = []
     result = await provider._dispatch_tools(
-        calls, session=None, turn=turn, emit=emit, handle=TurnHandle(), messages=[], done=[],
+        calls, session=None, turn=turn, emit=emit, handle=TurnHandle(), messages=messages, done=[],
         lang=lang, skill_cache={}, loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
         gate=gate, usage=None, llm_model=turn.model)
 
@@ -73,9 +74,14 @@ async def test_dependent_quote_preflights_full_catalog_before_asking_or_pricing(
     if refs:
         reason = ("额外参考素材" if lang == "zh" else "the extra references")
         assert result.error and reason in result.error
-        assert any(event.t == "delta" and event.text == result.error for event in events)
-        assert all(event.is_error and event.text == result.error
-                   for event in events if event.t == "tool_result")
+        assert result.terminal_code == QUOTE_ROUTE_REFUSED
+        assert not any(event.t == "delta" for event in events)
+        quote_result, sibling_result = [event for event in events if event.t == "tool_result"]
+        assert quote_result.is_error and quote_result.text == result.error
+        assert sibling_result.is_error and json.loads(sibling_result.text) == {
+            "status": "blocked", "reason": QUOTE_ROUTE_REFUSED, "submitted": False, "charged": False,
+        }
+        assert [message["content"] for message in messages] == [quote_result.text, sibling_result.text]
         assert prices == cards == [] and not gate.strict
     else:
         assert result is None and gate.strict and len(cards) == 1
