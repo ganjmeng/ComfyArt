@@ -40,7 +40,7 @@ def _role(key: tuple) -> str:
 
 def _row(kind: str, role: str, label: str = "") -> dict:
     return {"kind": kind, "role": role, "label": label, "units": 0, "identities": [], "keys": [],
-            "holders": [], "finished": [], "generated": {}, "placed": [], "sources": []}
+            "holders": [], "finished": [], "failed": [], "generated": {}, "placed": [], "sources": []}
 
 
 def confirm(state: dict, confirmation_id: str, lines, *, retry: bool = False) -> None:
@@ -68,7 +68,8 @@ def confirm(state: dict, confirmation_id: str, lines, *, retry: bool = False) ->
             # or a finished output away from an already fulfilled row.
             outstanding = [key for key in latest if rows[key]["kind"] == kind and rows[key]["role"] == role
                            and len(rows[key]["placed"]) < rows[key]["units"]
-                           and not set(rows[key]["holders"]).difference(rows[key]["finished"])]
+                           and set(rows[key]["holders"]).issubset(
+                               set(rows[key].get("failed", [])) | rows[key]["generated"].keys())]
             same_label = [key for key in outstanding if rows[key]["label"] == label and label != line.key[0]]
             candidates = same_label or (outstanding if retry else [])
             if len(candidates) == 1:
@@ -142,8 +143,13 @@ def record_wait(state: dict, result: dict | None) -> None:
             continue
         if holder not in row["finished"]:
             row["finished"].append(holder)
-        if (receipt.get("error") or receipt.get("cancelled")
-                or receipt.get("generation_succeeded") is False or receipt.get("status") != "done"):
+        if (receipt.get("error") or receipt.get("cancelled") or receipt.get("generation_succeeded") is False
+                or receipt.get("status") in ("error", "failed", "cancelled", "declined")):
+            failed = row.setdefault("failed", [])
+            if holder not in failed:
+                failed.append(holder)
+            continue
+        if receipt.get("status") != "done":
             continue
         shapes = _shape_ids(receipt.get("shapes"))
         if row["role"] == "compose":
