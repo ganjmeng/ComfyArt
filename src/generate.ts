@@ -1,6 +1,6 @@
 import { createShapeId, type Editor, type TLShape, type TLShapeId } from 'tldraw'
 
-import { defaultTarget, refKind, uploadImage, validTarget, viewUrl, type PromptGraph, type RefKind } from './comfy'
+import { defaultTarget, refKind, uploadImage, validTarget, viewUrl, type PromptGraph, type RefKind, type UsageCommand } from './comfy'
 import { supportsLora, type LoraPick } from './loras'
 import { freeSpot, spawnHolder, startJob, type ErrorSink, type GenInfo } from './jobs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -381,12 +381,12 @@ function imageParams(shape: GeneratorShape, model: { qualities?: string[]; compl
   return Object.keys(params).length ? params : undefined
 }
 
-export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSink, approvedModel?: string, approvedImageMaxUsd?: number) {
+export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSink, approvedModel?: string, approvedImageMaxUsd?: number, usageCommand?: UsageCommand) {
   const kind = isVideo(shape.props.workflow) ? 'video' : 'image'
   const name = shape.props.prompt || scenesOf(shape)[0]?.prompt || ''
   const seed = seedOf(shape) ?? randomSeed()
   const built = generateGraph(shape).then((b) => { applySeed(b.graph, seed); applyLoras(b.graph, shape); applyModelChoice(b.graph, shape); return b })
-  return startJob(editor, shape.id, built, { name: name.slice(0, 32), kind, extra: { seed }, runOn: runOnOf(shape), approvedModel, approvedImageMaxUsd }, onError)
+  return startJob(editor, shape.id, built, { name: name.slice(0, 32), kind, extra: { seed }, runOn: runOnOf(shape), approvedModel, approvedImageMaxUsd, usageCommand }, onError)
 }
 
 export function genInfoOf(shape: TLShape): GenInfo | null {

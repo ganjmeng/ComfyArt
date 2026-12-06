@@ -46,6 +46,8 @@ export class WaveSpeedHistoryError extends Error {}
 
 export type PromptGraph = Record<string, { class_type: string; inputs: Record<string, unknown>; _meta?: { title?: string } }>
 
+export type UsageCommand = { id: string; action: 'generate_image' | 'animate_image' }
+
 export interface ImageRef { filename: string; subfolder: string; type: string; metadata?: { width?: number; height?: number }; svg_preview?: string; svg_state?: string; svg_message?: string }
 
 function comfyUser(): string | null {
@@ -215,7 +217,8 @@ export function askCost(price: number | null, segSplits?: number, segCapped?: bo
   }))
 }
 
-export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false, approvedModel?: string, approvedImageMaxUsd?: number): Promise<string> {
+export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false, approvedModel?: string,
+                                  approvedImageMaxUsd?: number, usageCommand?: UsageCommand & { holderId: string }): Promise<string> {
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
   const waveSpeedGraph = isWsGraph(prompt)
   if (approvedModel && !waveSpeedGraph) throw new ApprovedModelChanged()
@@ -239,7 +242,13 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
     if (inputs.feature === 'image_to_video' && typeof animation?.max_usd === 'number') confirmed = true
     // #235: the plan card already approved these agent steps, so the server must not 409
     if (confirmed) inputs.confirmed = true
-    let ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify({ inputs }) })
+    const linked = (usageCommand?.action === 'generate_image' && (inputs.feature === 'text_to_image' || inputs.feature === 'image_edit'))
+      || (usageCommand?.action === 'animate_image' && inputs.feature === 'image_to_video')
+    const usage = linked ? usageCommand : undefined
+    const post = (data: Record<string, unknown>) => api('/comfyart/wavespeed/run', {
+      ...init, body: JSON.stringify({ inputs: data, usage_command_id: usage?.id, usage_holder_id: usage?.holderId }),
+    })
+    let ws = await post(inputs)
     let wsBody = await ws.json().catch(() => null)
     const price = wsBody?.error?.confirm_usd
     const confirmToken = typeof wsBody?.error?.confirm_token === 'string' ? wsBody.error.confirm_token : ''
@@ -264,7 +273,7 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
         detail.openEnded || detail.unpriced || detail.estimate || detail.live || gif ? detail : undefined,
         async () => {
           const next = { ...inputs, confirmed: true, ...(confirmToken ? { confirm_token: confirmToken } : {}) }
-          ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify({ inputs: next }) })
+          ws = await post(next)
           wsBody = await ws.json().catch(() => null)
           if (wsBody?.error?.kind === 'approved_model_changed') return
           // Without a task id, do not claim the submission failed or permit a second request.

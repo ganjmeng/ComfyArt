@@ -1,7 +1,7 @@
 import type { Box, Editor, TLImageShape, TLVideoShape } from 'tldraw'
 
 import { loadImage } from './adjust'
-import { queuePrompt, uploadImage, viewUrl, waitForImages } from './comfy'
+import { queuePrompt, uploadImage, viewUrl, waitForImages, type UsageCommand } from './comfy'
 import type { CommentShape } from './shapes/CommentShape'
 import { resultsAtom, spawnHolder, startJob, type ErrorSink, type MediaKind } from './jobs'
 import { notify } from './notices'
@@ -34,7 +34,7 @@ function run(
   label: string,
   onError: ErrorSink,
   build: (src: Source) => Promise<Built>,
-  opts: { size?: [number, number]; kind?: MediaKind; placer?: string; runOn?: string; extra?: (src: Source) => Record<string, unknown> } = {},
+  opts: { size?: [number, number]; kind?: MediaKind; placer?: string; runOn?: string; extra?: (src: Source) => Record<string, unknown>; usageCommand?: UsageCommand } = {},
 ) {
   const src = source(editor, shape)
   if (!src) return
@@ -45,6 +45,7 @@ function run(
     placer: opts.placer,
     runOn: opts.runOn,
     extra: opts.extra?.(src),
+    usageCommand: opts.usageCommand,
   }, onError)
   return holder
 }
@@ -105,7 +106,7 @@ export interface AnimateOptions {
   referenceAudios?: string[]
 }
 
-export const animate = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSink, loop = true, options?: AnimateOptions) =>
+export const animate = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSink, loop = true, options?: AnimateOptions, usageCommand?: UsageCommand) =>
   run(e, s, t('common.animateImage'), err, (src) => {
     const base = {
       feature: 'image_to_video',
@@ -125,7 +126,7 @@ export const animate = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSi
       reference_audios: options.referenceAudios,
     }
     return cloud(wsBuilt({ ...base, ...managed }))
-  }, { kind: options ? 'video' : undefined })
+  }, { kind: options ? 'video' : undefined, usageCommand })
 
 /** #825: the toolbar still is a reference. Still-to-GIF is refused before estimate, confirm, and submit. */
 export const toGif = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSink, frames = 9, ms = 200) => {

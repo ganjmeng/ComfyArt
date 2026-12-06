@@ -6,7 +6,7 @@ import { generateAudio, imageTo3d, musicModels, viewsTo3d, voices } from './asse
 import { clampMusicSeconds, musicMissing } from './music'
 import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
-import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
+import { api, popAgentCommand, pushAgentCommand, type ImageRef, type UsageCommand } from './comfy'
 import { LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate, nearestRatio } from './generate'
@@ -121,7 +121,7 @@ function animationRef(editor: Editor, value: unknown, kind: 'image' | 'video' | 
   return /^\/(?:api\/)?view\?/.test(src) ? annotated(src) : src
 }
 
-function animateCommand(editor: Editor, args: Args, onError: ErrorSink) {
+function animateCommand(editor: Editor, args: Args, onError: ErrorSink, _chat: string, usageCommand?: UsageCommand) {
   const receipt = args._approved_source
   if (receipt) {
     const placed: PlacedOutput = { shapeId: receipt.shape_id, assetId: receipt.asset_id, kind: receipt.kind, src: receipt.src }
@@ -133,7 +133,7 @@ function animateCommand(editor: Editor, args: Args, onError: ErrorSink) {
   const first = imageOf(editor, args.id)
   const constraints = args._animation_constraints
   const prompt = String(args.prompt ?? '')
-  if (!constraints) return started(editor, actions.animate(editor, first, prompt, onError, args.loop !== false))
+  if (!constraints) return started(editor, actions.animate(editor, first, prompt, onError, args.loop !== false, undefined, usageCommand))
   const media = (values: unknown, kind: 'image' | 'video' | 'audio') =>
     Array.isArray(values) && values.length ? values.map(value => animationRef(editor, value, kind)) : undefined
   const options: actions.AnimateOptions = {
@@ -146,7 +146,7 @@ function animateCommand(editor: Editor, args: Args, onError: ErrorSink) {
     referenceVideos: media(args.reference_videos, 'video'),
     referenceAudios: media(args.reference_audios, 'audio'),
   }
-  return started(editor, actions.animate(editor, first, prompt, onError, args.loop !== false, options))
+  return started(editor, actions.animate(editor, first, prompt, onError, args.loop !== false, options, usageCommand))
 }
 
 function editOf(editor: Editor, args: Args): Edit {
@@ -188,7 +188,7 @@ function sizeLockCandidates(args: Args): string[] {
   return ids
 }
 
-async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
+async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string, usageCommand?: UsageCommand) {
   const approvedModel = !video && typeof args.approved_model === 'string' ? args.approved_model : undefined
   const models = agentModels(video)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
@@ -295,7 +295,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   })
   place(editor, id, args, chat)
   const approvedImageMaxUsd = typeof args.approved_image_max_usd === 'number' ? args.approved_image_max_usd : undefined
-  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, approvedModel, approvedImageMaxUsd)
+  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, approvedModel, approvedImageMaxUsd, usageCommand)
   const outcome = await awaitSubmit(id)
   if (outcome === 'declined') return { ...COST_DECLINED }
   if (outcome === 'model_changed') return { ...APPROVED_MODEL_CHANGED }
@@ -375,7 +375,7 @@ const HANDLERS: Record<string, Handler> = {
   ...LAYOUT_HANDLERS,
   // list_models is answered by the backend (api/mcp_tools/canvas.py _list_models: paged, under the 4000-char cap);
   // the MCP tool never reaches the page, so there is no frontend handler (#95).
-  generate_image: (editor, args, onError, chat) => startGenerator(editor, false, args, onError, chat),
+  generate_image: (editor, args, onError, chat, usageCommand) => startGenerator(editor, false, args, onError, chat, usageCommand),
   generate_video: (editor, args, onError, chat) => startGenerator(editor, true, args, onError, chat),
   edit_video: (editor, args, onError) => {
     const edit = editOf(editor, args)
@@ -490,12 +490,14 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
   } catch { /* storage unavailable */ }
   const stops = [
     onReconnect(() => void announce()),
-    onComfyEvent('comfyart-mcp-command', (msg: { id: string; action: string; project: string; chat?: string; args: Args }) => {
+    onComfyEvent('comfyart-mcp-command', (msg: { id: string; action: string; project: string; chat?: string; args: Args; usage_linked?: boolean }) => {
       if (msg.project !== project || isStale()) return
       const handler = HANDLERS[msg.action]
       const reply = (body: object) => api('/comfyart/mcp_command_result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command_id: msg.id, client_id: CLIENT_ID, project, action: msg.action, ...body }) })
         .catch((e) => onError(errorText(e)))
       if (!handler) return void reply({ ok: false, error: `unknown command ${msg.action}` })
+      const usageCommand: UsageCommand | undefined = msg.usage_linked === true &&
+        (msg.action === 'generate_image' || msg.action === 'animate_image') ? { id: msg.id, action: msg.action } : undefined
       editor.markHistoryStoppingPoint(`agent:${msg.action}`)
       Promise.resolve()
         .then(() => {
@@ -503,7 +505,7 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
           pushAgentCommand()
           // generate_image/video pick their model from list_models themselves; other tools pass it to the cloud job
           setPendingModel(msg.action === 'generate_image' || msg.action === 'generate_video' ? undefined : msg.args?.model)
-          try { return handler(editor, msg.args ?? {}, onError, msg.chat ?? '') } finally { setPendingModel(undefined) }
+          try { return handler(editor, msg.args ?? {}, onError, msg.chat ?? '', usageCommand) } finally { setPendingModel(undefined) }
         })
         .then((result) => reply({ ok: true, result }), (e) => reply({ ok: false, error: errorText(e) }))
         .finally(() => popAgentCommand())
