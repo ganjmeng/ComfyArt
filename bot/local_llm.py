@@ -3110,14 +3110,21 @@ class LocalLlmProvider(AgentProvider):
                 result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
             elif name == "wait_generation":
                 holders = _shape_ids(args.get("ids") or args.get("id"))
-                protected_wait = bool(getattr(run, "generated_choice", None)) and any(
-                    row.get("choice_holder") in holders for row in (run.confirmed_image_rows or []))
+                protected_wait = False
+                if holders and getattr(run, "generated_choice", None):
+                    from ..api.mcp_commands import accepted_image_receipt
+
+                    wait_user, _active = _choice_owner(run, turn, handle)
+                    protected_wait = (any(row.get("choice_holder") in holders for row in (run.confirmed_image_rows or []))
+                                      or bool(wait_user and any(accepted_image_receipt(
+                                          turn.chat_id, turn.project_id, holder, user=wait_user) for holder in holders)))
                 if protected_wait and turn.resume_run_id and not self._recover_choice_wait(run, turn, handle, holders):
                     result_text = f"[tool error] {_CHOICE_WAIT_UNAVAILABLE[lang]}"
                     tool_failed = True
                 else:
                     result_text = await self._wait_stage_done(
-                        session, turn.mcp_endpoint, {**args, "_approved_receipt": True} if protected_wait else args,
+                        session, turn.mcp_endpoint,
+                        {**args, "ids": holders, "_approved_receipt": True} if protected_wait else args,
                         llm_model, handle)
                     if protected_wait:
                         self._record_choice_placements(run, turn, handle, holders)
@@ -3149,14 +3156,13 @@ class LocalLlmProvider(AgentProvider):
                             session, turn.mcp_endpoint, name, {**args, "_approved_image": ticket})
                     finally:
                         discard_image_admission(turn.chat_id, ticket)
-                    if choice_role == "producer":
-                        ids = (_payload_of(result_text) or {}).get("ids") or []
-                        holder = ids[0] if len(ids) == 1 and isinstance(ids[0], str) else ""
-                        receipt = accepted_image_receipt(turn.chat_id, turn.project_id, holder, user=user) if holder else None
-                        if receipt and active():
-                            choice_receipt_key = paid_key(run, name, args, tc_id or "")
-                            choice_row.update(choice_holder=holder, choice_task=receipt.task_id,
-                                              choice_client=receipt.client, choice_paid_key=choice_receipt_key)
+                    ids = (_payload_of(result_text) or {}).get("ids") or []
+                    holder = ids[0] if len(ids) == 1 and isinstance(ids[0], str) else ""
+                    receipt = accepted_image_receipt(turn.chat_id, turn.project_id, holder, user=user) if holder else None
+                    if receipt and active():
+                        choice_receipt_key = paid_key(run, name, args, tc_id or "")
+                        choice_row.update(choice_holder=holder, choice_task=receipt.task_id,
+                                          choice_client=receipt.client, choice_paid_key=choice_receipt_key)
             else:
                 result_text, images = await self._mcp_call_tool(
                     session, turn.mcp_endpoint, name, args)
