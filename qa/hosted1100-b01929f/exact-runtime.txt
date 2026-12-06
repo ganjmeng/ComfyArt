@@ -1,0 +1,7 @@
+b01929f5f700dfbf4a9bd06e6fddd55fd734cebc 74d3484312f68a880e31d217e415792ef266e457 Settle and replay scoped quantity reservations safely
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers

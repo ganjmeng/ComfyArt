@@ -1,0 +1,25 @@
+{
+  "source": "04ce5e378c292b83d89046fe6e116a6cc8c29f0d",
+  "tree": "ab9210688e5b7936803983d5a1495543e4b16386",
+  "dist": "e3b98d45348a7b7222b320075bc2f4287c257f87",
+  "lovart_archive": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+  "previous_run": "b01929f-1099.json",
+  "report": "../../offline1100-04ce-continue/REPORT.md",
+  "replay": "../../offline1100-04ce-continue/reproduce.sh",
+  "open_selection_control": "../../preflight1100-source-04ce/REPORT.md",
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47624724964",
+  "previous_original_gate": "../../hosted1100-b01929f/REPORT.md",
+  "scenarios": [
+    "same-run-exhausted-continue",
+    "repeat-and-tampered-continue",
+    "same-chat-new-user-request",
+    "unknown-retains-unit",
+    "refund-releases-once",
+    "wrong-board-prequote",
+    "selected-board-control",
+    "legacy-context-and-quote-results"
+  ],
+  "issue": 1099,
+  "pull_request": 1100,
+  "real_provider_calls": 0
+}

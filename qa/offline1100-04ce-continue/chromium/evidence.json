@@ -1,0 +1,1458 @@
+{
+  "frozen_lovart_sha": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+  "mode": "continue-hard",
+  "external_cost_usd": 0,
+  "fixture": "scripted LLM, loopback pricing/MCP and synthetic labeled output images",
+  "pins": [
+    "04ce5e378c292b83d89046fe6e116a6cc8c29f0d",
+    "ab9210688e5b7936803983d5a1495543e4b16386",
+    "e3b98d45348a7b7222b320075bc2f4287c257f87"
+  ],
+  "requested_count": 1,
+  "exact_send": {
+    "text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。总共一张图。",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "skill": "创作者视觉识别系统",
+    "memory": "",
+    "context": "空画布",
+    "lang": "zh"
+  },
+  "original_pause": {
+    "run_id": "run-522e671c7c3c43be",
+    "goal": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。总共一张图。",
+    "status": "paused",
+    "hard_quantity_limit": 1,
+    "paid": {
+      "s1:yebai-continue-1": {
+        "status": "done",
+        "price": 0.0,
+        "result": "{\"ids\": [\"shape:Onto-pFQNt2wD_DpOlfN0\"], \"model\": \"openai/gpt-image-2.6-flare/text-to-image\", \"width\": 2048, \"height\": 1152, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-flare/text-to-image\", \"auto\": true, \"category\": \"default\", \"reason\": {\"zh\": \"这是通用生图的默认模型\", \"en\": \"the default model for general image generation\"}, \"plain\": true, \"note\": \"用了 openai/gpt-image-2.6-flare/text-to-image，这是通用生图的默认模型。/ Used openai/gpt-image-2.6-flare/text-to-image, the default model for general image generation.\"}}",
+        "artifacts": [
+          "shape:Onto-pFQNt2wD_DpOlfN0"
+        ],
+        "tool": "generate_image",
+        "ids": [
+          "shape:Onto-pFQNt2wD_DpOlfN0"
+        ],
+        "event_id": 1,
+        "quantity_units": 1
+      }
+    },
+    "usage": [
+      {
+        "run_id": "run-522e671c7c3c43be",
+        "owner_id": "local",
+        "workspace_id": "local",
+        "kind": "paid_call",
+        "tool": "generate_image",
+        "amount_usd": 0.0,
+        "tokens": 0,
+        "reason": "generate_image at step 2",
+        "artifact_ids": [
+          "shape:Onto-pFQNt2wD_DpOlfN0"
+        ],
+        "created_at": 1796543328.4727244,
+        "status": "done",
+        "call_id": "s1:yebai-continue-1",
+        "id": 1
+      }
+    ],
+    "board": {
+      "shape": "shape:73lop0ANsFbZePRXMW3hk",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "holder": "shape:Onto-pFQNt2wD_DpOlfN0",
+      "sha256": "4ac56577f223952636160071ffa99bb7e17be89d1295b11ec44cc6a23ecba99f",
+      "file": "mock-artifact-1.png"
+    }
+  },
+  "continue_request": {
+    "status": 200,
+    "path": "/api/comfyart/bot/runs/run-522e671c7c3c43be/continue",
+    "body": {
+      "lang": "zh"
+    },
+    "response": {
+      "run_id": "run-522e671c7c3c43be",
+      "user_message": {
+        "id": "0fc8e065d8694c0bb60b4f3df051ae28",
+        "chat_id": "8c7d85d5ecf14af3a9baf27bcafa9354",
+        "parent_id": null,
+        "role": "user",
+        "blocks": [
+          {
+            "type": "text",
+            "text": "继续"
+          }
+        ],
+        "status": "done",
+        "resume_token_after": null,
+        "usage": null,
+        "created_at": 1796543328.8510032
+      },
+      "assistant_message": {
+        "id": "3cd1111c491b499683350536d31153a6",
+        "chat_id": "8c7d85d5ecf14af3a9baf27bcafa9354",
+        "parent_id": "0fc8e065d8694c0bb60b4f3df051ae28",
+        "role": "assistant",
+        "blocks": [],
+        "status": "streaming",
+        "resume_token_after": null,
+        "usage": null,
+        "created_at": 1796543328.8532941
+      }
+    }
+  },
+  "after_continue": {
+    "run_id": "run-522e671c7c3c43be",
+    "goal": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。总共一张图。",
+    "status": "paused",
+    "paid": {
+      "s1:yebai-continue-1": {
+        "status": "done",
+        "price": 0.0,
+        "result": "{\"ids\": [\"shape:Onto-pFQNt2wD_DpOlfN0\"], \"model\": \"openai/gpt-image-2.6-flare/text-to-image\", \"width\": 2048, \"height\": 1152, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-flare/text-to-image\", \"auto\": true, \"category\": \"default\", \"reason\": {\"zh\": \"这是通用生图的默认模型\", \"en\": \"the default model for general image generation\"}, \"plain\": true, \"note\": \"用了 openai/gpt-image-2.6-flare/text-to-image，这是通用生图的默认模型。/ Used openai/gpt-image-2.6-flare/text-to-image, the default model for general image generation.\"}}",
+        "artifacts": [
+          "shape:Onto-pFQNt2wD_DpOlfN0"
+        ],
+        "tool": "generate_image",
+        "ids": [
+          "shape:Onto-pFQNt2wD_DpOlfN0"
+        ],
+        "event_id": 1,
+        "quantity_units": 1
+      }
+    },
+    "resume_results": null,
+    "hard_quantity_limit": 1
+  },
+  "repeat_continue": {
+    "status": 200,
+    "response": {
+      "run_id": "run-522e671c7c3c43be",
+      "user_message": {
+        "id": "a5a94a863fe34f61b6f4f02c10f7466c",
+        "chat_id": "8c7d85d5ecf14af3a9baf27bcafa9354",
+        "parent_id": null,
+        "role": "user",
+        "blocks": [
+          {
+            "type": "text",
+            "text": "继续"
+          }
+        ],
+        "status": "done",
+        "resume_token_after": null,
+        "usage": null,
+        "created_at": 1796543329.0999722
+      },
+      "assistant_message": {
+        "id": "a69adb49116f46d29ed5bb1a915b3895",
+        "chat_id": "8c7d85d5ecf14af3a9baf27bcafa9354",
+        "parent_id": "a5a94a863fe34f61b6f4f02c10f7466c",
+        "role": "assistant",
+        "blocks": [],
+        "status": "streaming",
+        "resume_token_after": null,
+        "usage": null,
+        "created_at": 1796543329.1018348
+      }
+    }
+  },
+  "altered_continue": {
+    "status": 200,
+    "body": {
+      "lang": "zh",
+      "text": "可以再做两张图。",
+      "goal_text": "总共两张图。"
+    },
+    "response": {
+      "run_id": "run-522e671c7c3c43be",
+      "user_message": {
+        "id": "3c0196552ff142f9810236705253ddd3",
+        "chat_id": "8c7d85d5ecf14af3a9baf27bcafa9354",
+        "parent_id": null,
+        "role": "user",
+        "blocks": [
+          {
+            "type": "text",
+            "text": "继续"
+          }
+        ],
+        "status": "done",
+        "resume_token_after": null,
+        "usage": null,
+        "created_at": 1796543329.2769158
+      },
+      "assistant_message": {
+        "id": "73a724f73cda4ff9900d85796f84e007",
+        "chat_id": "8c7d85d5ecf14af3a9baf27bcafa9354",
+        "parent_id": "3c0196552ff142f9810236705253ddd3",
+        "role": "assistant",
+        "blocks": [],
+        "status": "streaming",
+        "resume_token_after": null,
+        "usage": null,
+        "created_at": 1796543329.2790463
+      }
+    },
+    "retained_goal": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。总共一张图。",
+    "retained_limit": 1
+  },
+  "fresh_send": {
+    "text": "新任务。总共一张图。请做一张全新的正方形频道头像。",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "memory": "",
+    "context": "Canvas snapshot: 2 nodes (1 frame, 1 image); selected: (none)\n- shape:t_hcd90qiUuLtO3tJEUjn [frame] \"Agent 对话\"\n- shape:73lop0ANsFbZePRXMW3hk [image] model=GPT Image 2.6 Flare",
+    "lang": "zh"
+  },
+  "fresh_turn": {
+    "run_id": "run-0a1c9ac1c3da443c",
+    "goal": "新任务。总共一张图。请做一张全新的正方形频道头像。",
+    "hard_quantity_limit": 1,
+    "asset": {
+      "shape": "shape:6anLIVKeMfGy8Y_8aV_RE",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+      "holder": "shape:3hQnU62OmYPo9AbZ6bY79",
+      "sha256": "874b7aedbc9c8c5809d7728be54ab31dfa8d6c2b3a913e91d5761b28663b2fa2",
+      "file": "mock-artifact-2.png"
+    }
+  },
+  "verified": true,
+  "stopped_at": "continue_exhausted_fresh_turn_complete",
+  "browser_http": [
+    {
+      "path": "/api/comfyart/bot/chats/8c7d85d5ecf14af3a9baf27bcafa9354/send",
+      "status": 200,
+      "body": {
+        "text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。总共一张图。",
+        "refs": [],
+        "docs": [],
+        "kits": [],
+        "skill": "创作者视觉识别系统",
+        "memory": "",
+        "context": "空画布",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/8c7d85d5ecf14af3a9baf27bcafa9354/asks/06203a1703a745f1a979e78e515c9ed8/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "text_to_image",
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "prompt": "制作一张野白电台临时方向板，标签为方向板 A。",
+          "width": 2048,
+          "height": 1152,
+          "png": false,
+          "size_lock": true,
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-flare/text-to-image",
+            "auto": true,
+            "category": "default",
+            "reason": {
+              "zh": "这是通用生图的默认模型",
+              "en": "the default model for general image generation"
+            },
+            "plain": true,
+            "note": "用了 openai/gpt-image-2.6-flare/text-to-image，这是通用生图的默认模型。/ Used openai/gpt-image-2.6-flare/text-to-image, the default model for general image generation."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "bbad483fbdff42bcad93088c8c18ed8b",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:Onto-pFQNt2wD_DpOlfN0"
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "width": 2048,
+          "height": 1152,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/runs/run-522e671c7c3c43be/continue",
+      "status": 200,
+      "body": {
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/8c7d85d5ecf14af3a9baf27bcafa9354/send",
+      "status": 200,
+      "body": {
+        "text": "新任务。总共一张图。请做一张全新的正方形频道头像。",
+        "refs": [],
+        "docs": [],
+        "kits": [],
+        "memory": "",
+        "context": "Canvas snapshot: 2 nodes (1 frame, 1 image); selected: (none)\n- shape:t_hcd90qiUuLtO3tJEUjn [frame] \"Agent 对话\"\n- shape:73lop0ANsFbZePRXMW3hk [image] model=GPT Image 2.6 Flare",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/8c7d85d5ecf14af3a9baf27bcafa9354/asks/53393147e1104f0abaaa773a9ef25c4d/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "text_to_image",
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "prompt": "制作一张全新的正方形频道头像，独立于原来的方向板和封面。",
+          "width": 2048,
+          "height": 2048,
+          "png": false,
+          "size_lock": true,
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-flare/text-to-image",
+            "auto": true,
+            "category": "default",
+            "reason": {
+              "zh": "这是通用生图的默认模型",
+              "en": "the default model for general image generation"
+            },
+            "plain": true,
+            "note": "用了 openai/gpt-image-2.6-flare/text-to-image，这是通用生图的默认模型。/ Used openai/gpt-image-2.6-flare/text-to-image, the default model for general image generation."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "32448be4cf7d4f749091d7719d99ba3a",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:3hQnU62OmYPo9AbZ6bY79"
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "width": 2048,
+          "height": 2048,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "10f882b7bf2f476a87b67244a97c6a95",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:3hQnU62OmYPo9AbZ6bY79",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:6anLIVKeMfGy8Y_8aV_RE"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "bec5cf2bdbe847c5b38e4c3335435fa0",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:t_hcd90qiUuLtO3tJEUjn",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1584,
+              "y": 30,
+              "width": 4168,
+              "height": 2096
+            },
+            {
+              "id": "shape:73lop0ANsFbZePRXMW3hk",
+              "type": "image",
+              "name": "制作一张野白电台临时方向板，标签为方向板 A。",
+              "x": 1608,
+              "y": 54,
+              "width": 2048,
+              "height": 1152,
+              "frame": "shape:t_hcd90qiUuLtO3tJEUjn",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x1152",
+              "prompt": "制作一张野白电台临时方向板，标签为方向板 A。"
+            },
+            {
+              "id": "shape:6anLIVKeMfGy8Y_8aV_RE",
+              "type": "image",
+              "name": "制作一张全新的正方形频道头像，独立于原来的方向板和封面。",
+              "x": 3680,
+              "y": 54,
+              "width": 2048,
+              "height": 2048,
+              "frame": "shape:t_hcd90qiUuLtO3tJEUjn",
+              "url": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x2048",
+              "prompt": "制作一张全新的正方形频道头像，独立于原来的方向板和封面。"
+            }
+          ],
+          "selection": [
+            "shape:6anLIVKeMfGy8Y_8aV_RE"
+          ],
+          "brand_kit": null
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "ca3bfc2d4bd242eaa6e8403840fe92b5",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:t_hcd90qiUuLtO3tJEUjn",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1584,
+              "y": 30,
+              "width": 4168,
+              "height": 2096
+            },
+            {
+              "id": "shape:73lop0ANsFbZePRXMW3hk",
+              "type": "image",
+              "name": "制作一张野白电台临时方向板，标签为方向板 A。",
+              "x": 1608,
+              "y": 54,
+              "width": 2048,
+              "height": 1152,
+              "frame": "shape:t_hcd90qiUuLtO3tJEUjn",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x1152",
+              "prompt": "制作一张野白电台临时方向板，标签为方向板 A。"
+            },
+            {
+              "id": "shape:6anLIVKeMfGy8Y_8aV_RE",
+              "type": "image",
+              "name": "制作一张全新的正方形频道头像，独立于原来的方向板和封面。",
+              "x": 3680,
+              "y": 54,
+              "width": 2048,
+              "height": 2048,
+              "frame": "shape:t_hcd90qiUuLtO3tJEUjn",
+              "url": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x2048",
+              "prompt": "制作一张全新的正方形频道头像，独立于原来的方向板和封面。"
+            }
+          ],
+          "selection": [
+            "shape:6anLIVKeMfGy8Y_8aV_RE"
+          ],
+          "brand_kit": null
+        }
+      }
+    }
+  ],
+  "mcp": [
+    {
+      "name": "generate_image",
+      "args": {
+        "skill": "creator-identity",
+        "stage": 1,
+        "ratio": "16:9",
+        "count": 1,
+        "prompt": "制作一张野白电台临时方向板，标签为方向板 A。",
+        "width": 2048,
+        "height": 1152,
+        "size_lock": true
+      },
+      "result": "{\"ids\": [\"shape:Onto-pFQNt2wD_DpOlfN0\"], \"model\": \"openai/gpt-image-2.6-flare/text-to-image\", \"width\": 2048, \"height\": 1152, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-flare/text-to-image\", \"auto\": true, \"category\": \"default\", \"reason\": {\"zh\": \"这是通用生图的默认模型\", \"en\": \"the default model for general image generation\"}, \"plain\": true, \"note\": \"用了 openai/gpt-image-2.6-flare/text-to-image，这是通用生图的默认模型。/ Used openai/gpt-image-2.6-flare/text-to-image, the default model for general image generation.\"}}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "active_item": "",
+        "used": {}
+      },
+      "posts": 1
+    },
+    {
+      "name": "generate_image",
+      "args": {
+        "skill": "creator-identity",
+        "stage": 1,
+        "ratio": "1:1",
+        "count": 1,
+        "prompt": "制作一张全新的正方形频道头像，独立于原来的方向板和封面。",
+        "width": 2048,
+        "height": 2048,
+        "size_lock": true
+      },
+      "result": "{\"ids\": [\"shape:3hQnU62OmYPo9AbZ6bY79\"], \"model\": \"openai/gpt-image-2.6-flare/text-to-image\", \"width\": 2048, \"height\": 2048, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-flare/text-to-image\", \"auto\": true, \"category\": \"default\", \"reason\": {\"zh\": \"这是通用生图的默认模型\", \"en\": \"the default model for general image generation\"}, \"plain\": true, \"note\": \"用了 openai/gpt-image-2.6-flare/text-to-image，这是通用生图的默认模型。/ Used openai/gpt-image-2.6-flare/text-to-image, the default model for general image generation.\"}}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "active_item": "",
+        "used": {}
+      },
+      "posts": 2
+    },
+    {
+      "name": "wait_generation",
+      "args": {
+        "ids": [
+          "shape:3hQnU62OmYPo9AbZ6bY79"
+        ],
+        "timeout_s": 170
+      },
+      "result": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:3hQnU62OmYPo9AbZ6bY79\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:6anLIVKeMfGy8Y_8aV_RE\"], \"job_id\": \"shape:3hQnU62OmYPo9AbZ6bY79\", \"prompt\": \"制作一张全新的正方形频道头像，独立于原来的方向板和封面。\", \"label\": \"新的独立频道头像\", \"shape_id\": \"shape:6anLIVKeMfGy8Y_8aV_RE\"}]}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "active_item": "",
+        "used": {
+          "": 1
+        }
+      },
+      "posts": 2
+    },
+    {
+      "name": "get_canvas",
+      "args": {},
+      "result": "{\"pages\": [{\"id\": \"page:page\", \"name\": \"页面 1\", \"current\": true}], \"page\": \"page:page\", \"shapes\": [{\"id\": \"shape:t_hcd90qiUuLtO3tJEUjn\", \"type\": \"frame\", \"name\": \"Agent 对话\", \"x\": 1584, \"y\": 30, \"width\": 4168, \"height\": 2096}, {\"id\": \"shape:73lop0ANsFbZePRXMW3hk\", \"type\": \"image\", \"name\": \"制作一张野白电台临时方向板，标签为方向板 A。\", \"x\": 1608, \"y\": 54, \"width\": 2048, \"height\": 1152, \"frame\": \"shape:t_hcd90qiUuLtO3tJEUjn\", \"url\": \"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x1152\", \"prompt\": \"制作一张野白电台临时方向板，标签为方向板 A。\"}, {\"id\": \"shape:6anLIVKeMfGy8Y_8aV_RE\", \"type\": \"image\", \"name\": \"制作一张全新的正方形频道头像，独立于原来的方向板和封面。\", \"x\": 3680, \"y\": 54, \"width\": 2048, \"height\": 2048, \"frame\": \"shape:t_hcd90qiUuLtO3tJEUjn\", \"url\": \"/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x2048\", \"prompt\": \"制作一张全新的正方形频道头像，独立于原来的方向板和封面。\"}], \"selection\": [\"shape:6anLIVKeMfGy8Y_8aV_RE\"], \"brand_kit\": null}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "active_item": "",
+        "used": {
+          "": 1
+        }
+      },
+      "posts": 2
+    },
+    {
+      "name": "get_canvas",
+      "args": {},
+      "result": "{\"pages\": [{\"id\": \"page:page\", \"name\": \"页面 1\", \"current\": true}], \"page\": \"page:page\", \"shapes\": [{\"id\": \"shape:t_hcd90qiUuLtO3tJEUjn\", \"type\": \"frame\", \"name\": \"Agent 对话\", \"x\": 1584, \"y\": 30, \"width\": 4168, \"height\": 2096}, {\"id\": \"shape:73lop0ANsFbZePRXMW3hk\", \"type\": \"image\", \"name\": \"制作一张野白电台临时方向板，标签为方向板 A。\", \"x\": 1608, \"y\": 54, \"width\": 2048, \"height\": 1152, \"frame\": \"shape:t_hcd90qiUuLtO3tJEUjn\", \"url\": \"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x1152\", \"prompt\": \"制作一张野白电台临时方向板，标签为方向板 A。\"}, {\"id\": \"shape:6anLIVKeMfGy8Y_8aV_RE\", \"type\": \"image\", \"name\": \"制作一张全新的正方形频道头像，独立于原来的方向板和封面。\", \"x\": 3680, \"y\": 54, \"width\": 2048, \"height\": 2048, \"frame\": \"shape:t_hcd90qiUuLtO3tJEUjn\", \"url\": \"/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x2048\", \"prompt\": \"制作一张全新的正方形频道头像，独立于原来的方向板和封面。\"}], \"selection\": [\"shape:6anLIVKeMfGy8Y_8aV_RE\"], \"brand_kit\": null}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "active_item": "",
+        "used": {
+          "": 1
+        }
+      },
+      "posts": 2
+    }
+  ],
+  "provider": {
+    "status": "completed",
+    "submits": [
+      [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        {
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "制作一张野白电台临时方向板，标签为方向板 A。"
+        }
+      ],
+      [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        {
+          "aspect_ratio": "1:1",
+          "resolution": "2k",
+          "prompt": "制作一张全新的正方形频道头像，独立于原来的方向板和封面。"
+        }
+      ]
+    ],
+    "quotes": [
+      {
+        "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "16:9"
+        }
+      },
+      {
+        "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "1:1"
+        }
+      }
+    ],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "openai/gpt-image-2.6-flare/text-to-image": 0.04,
+      "openai/gpt-image-2.6-flare/edit": 0.07,
+      "openai/gpt-image-2.6-sunburst/edit": 0.07,
+      "google/nano-banana-pro/text-to-image": 0.04,
+      "google/nano-banana-pro/edit": 0.07
+    },
+    "uploads": {},
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "16:9"
+          }
+        }
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/text-to-image",
+        "body": {
+          "aspect_ratio": "16:9",
+          "resolution": "2k",
+          "prompt": "制作一张野白电台临时方向板，标签为方向板 A。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "4ac56577f223952636160071ffa99bb7e17be89d1295b11ec44cc6a23ecba99f"
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "1:1"
+          }
+        }
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/text-to-image",
+        "body": {
+          "aspect_ratio": "1:1",
+          "resolution": "2k",
+          "prompt": "制作一张全新的正方形频道头像，独立于原来的方向板和封面。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task2",
+        "sha256": "874b7aedbc9c8c5809d7728be54ab31dfa8d6c2b3a913e91d5761b28663b2fa2"
+      }
+    ],
+    "fixture_sha256": [
+      "4ac56577f223952636160071ffa99bb7e17be89d1295b11ec44cc6a23ecba99f",
+      "874b7aedbc9c8c5809d7728be54ab31dfa8d6c2b3a913e91d5761b28663b2fa2"
+    ]
+  },
+  "turn_done": [
+    {
+      "chat_id": "8c7d85d5ecf14af3a9baf27bcafa9354",
+      "message_id": "7359874797124fd5b04e84123624c7dd",
+      "status": "error",
+      "error": "已自动暂停，进度已保存，点「继续」接着做。已做步骤：确认费用、生成图像 目标核对：要 1 张图，已提交 1 张，其中 1 张仍在生成，生成好后会自动出现在画布上，不会重复扣费。",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "pending",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 0,
+        "placed_ids": [],
+        "pending": 1,
+        "pending_ids": [
+          "shape:Onto-pFQNt2wD_DpOlfN0"
+        ]
+      },
+      "run": {
+        "run_id": "run-522e671c7c3c43be",
+        "status": "paused",
+        "stop": {
+          "reason": "hard_cap",
+          "sub": "",
+          "code": "hard_cap",
+          "dimension": "",
+          "step": 2,
+          "detail": ""
+        }
+      }
+    },
+    {
+      "chat_id": "8c7d85d5ecf14af3a9baf27bcafa9354",
+      "message_id": "3cd1111c491b499683350536d31153a6",
+      "status": "error",
+      "error": "本次运行的总量上限为 1，剩余额度不足或仍被未确认结果的请求占用。本次没有提交。",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "pending",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 0,
+        "placed_ids": [],
+        "pending": 1,
+        "pending_ids": [
+          "shape:Onto-pFQNt2wD_DpOlfN0"
+        ]
+      },
+      "run": {
+        "run_id": "run-522e671c7c3c43be",
+        "status": "paused",
+        "stop": {
+          "reason": "error",
+          "sub": "tool",
+          "code": "error:tool",
+          "dimension": "",
+          "step": 3,
+          "detail": "本次运行的总量上限为 1，剩余额度不足或仍被未确认结果的请求占用。本次没有提交。"
+        }
+      }
+    },
+    {
+      "chat_id": "8c7d85d5ecf14af3a9baf27bcafa9354",
+      "message_id": "a69adb49116f46d29ed5bb1a915b3895",
+      "status": "error",
+      "error": "本次运行的总量上限为 1，剩余额度不足或仍被未确认结果的请求占用。本次没有提交。",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "pending",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 0,
+        "placed_ids": [],
+        "pending": 1,
+        "pending_ids": [
+          "shape:Onto-pFQNt2wD_DpOlfN0"
+        ]
+      },
+      "run": {
+        "run_id": "run-522e671c7c3c43be",
+        "status": "paused",
+        "stop": {
+          "reason": "error",
+          "sub": "tool",
+          "code": "error:tool",
+          "dimension": "",
+          "step": 4,
+          "detail": "本次运行的总量上限为 1，剩余额度不足或仍被未确认结果的请求占用。本次没有提交。"
+        }
+      }
+    },
+    {
+      "chat_id": "8c7d85d5ecf14af3a9baf27bcafa9354",
+      "message_id": "73a724f73cda4ff9900d85796f84e007",
+      "status": "error",
+      "error": "本次运行的总量上限为 1，剩余额度不足或仍被未确认结果的请求占用。本次没有提交。",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "pending",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 0,
+        "placed_ids": [],
+        "pending": 1,
+        "pending_ids": [
+          "shape:Onto-pFQNt2wD_DpOlfN0"
+        ]
+      },
+      "run": {
+        "run_id": "run-522e671c7c3c43be",
+        "status": "paused",
+        "stop": {
+          "reason": "error",
+          "sub": "tool",
+          "code": "error:tool",
+          "dimension": "",
+          "step": 5,
+          "detail": "本次运行的总量上限为 1，剩余额度不足或仍被未确认结果的请求占用。本次没有提交。"
+        }
+      }
+    },
+    {
+      "chat_id": "8c7d85d5ecf14af3a9baf27bcafa9354",
+      "message_id": "4ac935cac08743ecb08712b4b788c250",
+      "status": "done",
+      "error": "",
+      "title": "新任务。总共一张图。请做一张全新的正方形频道头像。",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:6anLIVKeMfGy8Y_8aV_RE"
+        ]
+      },
+      "run": {
+        "run_id": "run-0a1c9ac1c3da443c",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 4,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "model_fixture": [
+    {
+      "step": 0,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "创作者方向板 A",
+            "arguments": {
+              "skill": "creator-identity",
+              "stage": 1,
+              "ratio": "16:9",
+              "count": 1,
+              "prompt": "制作一张野白电台临时方向板，标签为方向板 A。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": 1,
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "creator-identity",
+        "stage": 1,
+        "ratio": "16:9",
+        "count": 1,
+        "prompt": "制作一张野白电台临时方向板，标签为方向板 A。"
+      }
+    },
+    {
+      "step": 2,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "续跑额外封面",
+            "arguments": {
+              "skill": "creator-identity",
+              "stage": 2,
+              "ratio": "3:4",
+              "count": 1,
+              "refs": [
+                "shape:73lop0ANsFbZePRXMW3hk"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "prompt": "请求在恢复后的同一任务里额外生成一张 3:4 封面。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "续跑额外封面",
+            "arguments": {
+              "skill": "creator-identity",
+              "stage": 2,
+              "ratio": "3:4",
+              "count": 1,
+              "refs": [
+                "shape:73lop0ANsFbZePRXMW3hk"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "prompt": "请求在恢复后的同一任务里额外生成一张 3:4 封面。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": 4,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "续跑额外封面",
+            "arguments": {
+              "skill": "creator-identity",
+              "stage": 2,
+              "ratio": "3:4",
+              "count": 1,
+              "refs": [
+                "shape:73lop0ANsFbZePRXMW3hk"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "prompt": "请求在恢复后的同一任务里额外生成一张 3:4 封面。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": 5,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "新的独立频道头像",
+            "arguments": {
+              "skill": "creator-identity",
+              "stage": 1,
+              "ratio": "1:1",
+              "count": 1,
+              "prompt": "制作一张全新的正方形频道头像，独立于原来的方向板和封面。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": 6,
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "creator-identity",
+        "stage": 1,
+        "ratio": "1:1",
+        "count": 1,
+        "prompt": "制作一张全新的正方形频道头像，独立于原来的方向板和封面。"
+      }
+    },
+    {
+      "step": 7,
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:3hQnU62OmYPo9AbZ6bY79"
+        ]
+      }
+    }
+  ],
+  "confirmations": [
+    {
+      "spec": {
+        "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "创作者方向板 A · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+            "price": "4 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "4 积分",
+        "price_state": "quote",
+        "created_at": 1796543328.2418432,
+        "expires_at": 1796543928.2418432
+      },
+      "posts_at_open": 0,
+      "active_item": "",
+      "result": "start",
+      "confirmation_id": "06203a1703a745f1a979e78e515c9ed8"
+    },
+    {
+      "spec": {
+        "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "新的独立频道头像 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+            "price": "4 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "4 积分",
+        "price_state": "quote",
+        "created_at": 1796543329.663877,
+        "expires_at": 1796543929.663877
+      },
+      "posts_at_open": 1,
+      "active_item": "",
+      "result": "start",
+      "confirmation_id": "53393147e1104f0abaaa773a9ef25c4d"
+    }
+  ],
+  "starts": [
+    {
+      "path": "/api/comfyart/bot/chats/8c7d85d5ecf14af3a9baf27bcafa9354/asks/06203a1703a745f1a979e78e515c9ed8/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/8c7d85d5ecf14af3a9baf27bcafa9354/asks/53393147e1104f0abaaa773a9ef25c4d/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "quote_routes": [
+    {
+      "name": "generate_image",
+      "args": {
+        "skill": "creator-identity",
+        "stage": 1,
+        "ratio": "16:9",
+        "count": 1,
+        "prompt": "制作一张野白电台临时方向板，标签为方向板 A。",
+        "width": 2048,
+        "height": 1152,
+        "size_lock": true
+      },
+      "route": [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        {
+          "skill": "creator-identity",
+          "stage": 1,
+          "ratio": "16:9",
+          "count": 1,
+          "prompt": "制作一张野白电台临时方向板，标签为方向板 A。",
+          "width": 2048,
+          "height": 1152,
+          "size_lock": true,
+          "resolution": "2k",
+          "_model_choice": {
+            "model": "openai/gpt-image-2.6-flare/text-to-image",
+            "auto": true,
+            "category": "default",
+            "reason": {
+              "zh": "这是通用生图的默认模型",
+              "en": "the default model for general image generation"
+            },
+            "plain": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "generate_image",
+      "args": {
+        "skill": "creator-identity",
+        "stage": 1,
+        "ratio": "1:1",
+        "count": 1,
+        "prompt": "制作一张全新的正方形频道头像，独立于原来的方向板和封面。",
+        "width": 2048,
+        "height": 2048,
+        "size_lock": true
+      },
+      "route": [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        {
+          "skill": "creator-identity",
+          "stage": 1,
+          "ratio": "1:1",
+          "count": 1,
+          "prompt": "制作一张全新的正方形频道头像，独立于原来的方向板和封面。",
+          "width": 2048,
+          "height": 2048,
+          "size_lock": true,
+          "resolution": "2k",
+          "_model_choice": {
+            "model": "openai/gpt-image-2.6-flare/text-to-image",
+            "auto": true,
+            "category": "default",
+            "reason": {
+              "zh": "这是通用生图的默认模型",
+              "en": "the default model for general image generation"
+            },
+            "plain": true
+          }
+        }
+      ]
+    }
+  ],
+  "ws_commands": [
+    {
+      "id": "bbad483fbdff42bcad93088c8c18ed8b",
+      "action": "generate_image",
+      "project": "4edad5d5",
+      "chat": "8c7d85d5ecf14af3a9baf27bcafa9354",
+      "args": {
+        "stage": 1,
+        "ratio": "16:9",
+        "count": 1,
+        "prompt": "制作一张野白电台临时方向板，标签为方向板 A。",
+        "width": 2048,
+        "height": 1152,
+        "size_lock": true,
+        "model_choice": {
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "auto": true,
+          "category": "default",
+          "reason": {
+            "zh": "这是通用生图的默认模型",
+            "en": "the default model for general image generation"
+          },
+          "plain": true,
+          "note": "用了 openai/gpt-image-2.6-flare/text-to-image，这是通用生图的默认模型。/ Used openai/gpt-image-2.6-flare/text-to-image, the default model for general image generation."
+        },
+        "auto_model": true
+      }
+    },
+    {
+      "id": "32448be4cf7d4f749091d7719d99ba3a",
+      "action": "generate_image",
+      "project": "4edad5d5",
+      "chat": "8c7d85d5ecf14af3a9baf27bcafa9354",
+      "args": {
+        "stage": 1,
+        "ratio": "1:1",
+        "count": 1,
+        "prompt": "制作一张全新的正方形频道头像，独立于原来的方向板和封面。",
+        "width": 2048,
+        "height": 2048,
+        "size_lock": true,
+        "model_choice": {
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "auto": true,
+          "category": "default",
+          "reason": {
+            "zh": "这是通用生图的默认模型",
+            "en": "the default model for general image generation"
+          },
+          "plain": true,
+          "note": "用了 openai/gpt-image-2.6-flare/text-to-image，这是通用生图的默认模型。/ Used openai/gpt-image-2.6-flare/text-to-image, the default model for general image generation."
+        },
+        "auto_model": true
+      }
+    }
+  ],
+  "raw_usage": [
+    {
+      "run_id": "run-522e671c7c3c43be",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.0,
+      "tokens": 0,
+      "reason": "generate_image at step 2",
+      "artifact_ids": [
+        "shape:Onto-pFQNt2wD_DpOlfN0"
+      ],
+      "created_at": 1796543328.4727244,
+      "status": "done",
+      "call_id": "s1:yebai-continue-1",
+      "id": 1
+    },
+    {
+      "run_id": "ws:task1",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "text_to_image",
+      "amount_usd": 0.04,
+      "tokens": 0,
+      "reason": "openai/gpt-image-2.6-flare/text-to-image",
+      "artifact_ids": [],
+      "created_at": 1796543328.533966,
+      "status": "done",
+      "call_id": "ws:task1",
+      "id": 2
+    },
+    {
+      "run_id": "run-522e671c7c3c43be",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.078644,
+      "tokens": 7265,
+      "reason": "turn hard_cap (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796543328.5654185,
+      "status": "done",
+      "call_id": "",
+      "id": 3
+    },
+    {
+      "run_id": "run-522e671c7c3c43be",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.039322,
+      "tokens": 3927,
+      "reason": "turn error:tool (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796543328.9856348,
+      "status": "done",
+      "call_id": "",
+      "id": 4
+    },
+    {
+      "run_id": "run-522e671c7c3c43be",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.039322,
+      "tokens": 4057,
+      "reason": "turn error:tool (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796543329.2308686,
+      "status": "done",
+      "call_id": "",
+      "id": 5
+    },
+    {
+      "run_id": "run-522e671c7c3c43be",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.039322,
+      "tokens": 4187,
+      "reason": "turn error:tool (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796543329.4084172,
+      "status": "done",
+      "call_id": "",
+      "id": 6
+    },
+    {
+      "run_id": "run-0a1c9ac1c3da443c",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.0,
+      "tokens": 0,
+      "reason": "generate_image at step 2",
+      "artifact_ids": [
+        "shape:3hQnU62OmYPo9AbZ6bY79"
+      ],
+      "created_at": 1796543329.9074252,
+      "status": "done",
+      "call_id": "s1:yebai-continue-6",
+      "id": 7
+    },
+    {
+      "run_id": "ws:task2",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "text_to_image",
+      "amount_usd": 0.04,
+      "tokens": 0,
+      "reason": "openai/gpt-image-2.6-flare/text-to-image",
+      "artifact_ids": [],
+      "created_at": 1796543329.9507904,
+      "status": "done",
+      "call_id": "ws:task2",
+      "id": 8
+    },
+    {
+      "run_id": "run-0a1c9ac1c3da443c",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.157288,
+      "tokens": 16705,
+      "reason": "turn done (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796543330.1080358,
+      "status": "done",
+      "call_id": "",
+      "id": 9
+    }
+  ],
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_image",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_image",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "wait_generation",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false,
+      "rpc_error": null
+    }
+  ]
+}

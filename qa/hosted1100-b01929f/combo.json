@@ -1,0 +1,130 @@
+{
+  "summary": {
+    "E2E.pure": {
+      "passed": 264
+    },
+    "E2E.serial": {
+      "passed": 1,
+      "deselected": 44
+    },
+    "UNIT.pure": {
+      "failed": 16,
+      "passed": 6464,
+      "skipped": 20
+    },
+    "UNIT.pw": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial": {
+      "passed": 44,
+      "deselected": 1
+    }
+  },
+  "exceptions": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_confirm_timeout_does_not_generate[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_confirm_timeout_does_not_generate[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_expired_confirm_submits_nothing_and_says_so[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_expired_confirm_submits_nothing_and_says_so[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_explicit_total_blocks_second_quote_after_switching_plan_item[Only make one image.]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_explicit_total_blocks_second_quote_after_switching_plan_item[\\u53ea\\u505a\\u4e00\\u5f20\\u3002]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_explicit_total_blocks_second_quote_after_switching_plan_item[\\u603b\\u5171\\u4e00\\u5f20\\u56fe\\u3002]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_explicit_total_blocks_second_quote_after_switching_plan_item[\\u6574\\u8f6e\\u53ea\\u505a\\u4e00\\u5f20\\u3002]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_paid_gate_fails_closed_when_pricing_raises"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_pre_submit_error_does_not_add_a_completed_step[failed-quote]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_quote_build_exception_does_not_generate[agent_loop-final]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_quote_build_exception_does_not_generate[agent_loop-first]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_quote_build_exception_does_not_generate[local_llm-final]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_quote_build_exception_does_not_generate[local_llm-first]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_requote_is_bounded_and_ends_without_a_charge[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_requote_is_bounded_and_ends_without_a_charge[local_llm]"
+    ]
+  ],
+  "gate_exit": 1,
+  "collected": {
+    "UNIT": "6659",
+    "E2E": "265"
+  },
+  "tsc_passed": true,
+  "build_passed": true,
+  "node_unit_count": 462
+}

@@ -1,0 +1,33 @@
+{
+  "EXACT_SOURCE": "04ce5e378c292b83d89046fe6e116a6cc8c29f0d",
+  "EXACT_TREE": "ab9210688e5b7936803983d5a1495543e4b16386",
+  "COMPARE_SOURCE": "7ea74191c83c95d2d6fd4f2ff69687434d7d3ed8",
+  "COMPARE_TREE": "3394814cfd3709a5621bf705f770e73c75a63972",
+  "DIST_TREE": "e3b98d45348a7b7222b320075bc2f4287c257f87",
+  "comparator_paths": [
+    "bot/local_llm.py",
+    "tests/fixtures/skill_media/README.md",
+    "tests/fixtures/skill_media/frame-transition.mp4",
+    "tests/fixtures/skill_media/frame-transition.webp",
+    "tests/fixtures/skill_media/poster-motion.mp4",
+    "tests/fixtures/skill_media/poster-motion.webp",
+    "tests/fixtures/skill_media/style-transfer.webp",
+    "tests/js/svg826/main.tsx",
+    "tests/js/svg826/vite.config.ts",
+    "tests/skill_media_fixture.py",
+    "tests/test_994_refusal_display.py",
+    "tests/test_bot_local_llm.py",
+    "tests/test_brand_identity_1019.py",
+    "tests/test_e2e_regression_644.py",
+    "tests/test_e2e_skill_cards_494.py",
+    "tests/test_e2e_skill_modal_541.py",
+    "tests/test_e2e_skillrun_748.py",
+    "tests/test_memory_once_423.py",
+    "tests/test_quote_resubmit_1144.py",
+    "tests/test_requote_and_void_1027.py",
+    "tests/test_skill_e2e_940_geometry.py",
+    "tests/test_skill_gate_precheck.py",
+    "tests/test_svg826_canvas_tip.py"
+  ],
+  "wrapper": "693ecfc4064aeef0861e1c9ba234da0cf1bddaf8"
+}
