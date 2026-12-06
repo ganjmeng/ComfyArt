@@ -288,6 +288,11 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         args = {**args, "model_choice": {**choice, "note": note(choice) if choice.get("model") else (choice.get("fallback_reason") or {}).get("en", "")}}
         if choice.get("auto") and not (multi_meta is not None and multi_meta["stage_spec"]["exact_pixels"]):
             args["auto_model"] = True
+    # Approval and catalog lookup can outlive the turn that admitted this call.
+    from .. import paid_guard
+    closed = paid_guard.mcp_turn_refusal(action)
+    if closed:
+        raise paid_guard.PaidRefused(closed)
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:
