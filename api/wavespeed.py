@@ -2038,7 +2038,7 @@ def _approved_image_cancelled() -> WaveSpeedError:
                           kind="approved_image_cancelled", charged=0.0)
 
 
-async def submit(inputs: dict, *, image_approval=None) -> str:
+async def submit(inputs: dict, *, image_approval=None, local_usage=None) -> str:
     approved = inputs.get("approved_model")
     usage_price = None
     if approved and (inputs.get("feature") not in ("text_to_image", "image_edit")
@@ -2137,6 +2137,11 @@ async def submit(inputs: dict, *, image_approval=None) -> str:
             from .mcp_commands import handoff_image_submission
             if not handoff_image_submission(image_approval):
                 raise _approved_image_cancelled()
+        if local_usage is not None:
+            from .mcp_commands import handoff_local_usage_submission
+            if not handoff_local_usage_submission(local_usage, feature):
+                raise WaveSpeedError("This Local media command is no longer active.", 409,
+                                     kind="local_usage_unavailable", charged=0.0)
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:
@@ -2150,6 +2155,8 @@ async def submit(inputs: dict, *, image_approval=None) -> str:
     task = ((body or {}).get("data") or {}).get("id")
     if not task:
         raise await _no_task_id(model, feature, inputs, "WaveSpeed did not return a task id")
+    if local_usage is not None:
+        local_usage.phase = "accepted"
     quoted = await _quoted(model, inputs)
     # #712: persist the request id before the first poll, so a lost poll can be retried with the same id
     gen_ledger.record_submit(task, "wavespeed", model, feature, quoted)
@@ -2180,6 +2187,8 @@ async def submit(inputs: dict, *, image_approval=None) -> str:
             _jobs[task]["size_mode"] = RATIO_MODE
     log.info("WaveSpeed task %s submitted (%s)", task, model)
     admission = image_approval.usage_admission if image_approval is not None else None
+    if local_usage is not None:
+        admission = local_usage.admission
     await _record_submit_usage(task, model, feature, inputs, linked_admission=admission, verified_price=usage_price)
     return task
 
@@ -3124,12 +3133,21 @@ async def wavespeed_run(request: web.Request) -> web.Response:
     if not isinstance(inputs, dict):
         return error("inputs must be an object", 400)
     from ._common import request_user
-    from .mcp_commands import claim_image_submission
+    from .mcp_commands import claim_image_submission, claim_local_usage_submission
     from .provider_admin import bind_confirm_user, reset_confirm_user
-    user_token = bind_confirm_user(request_user(request))
+    user = request_user(request)
+    user_token = bind_confirm_user(user)
     command_id = body.get("image_command_id")
+    usage_command_id = body.get("usage_command_id")
     approval = None
+    local_usage = None
     try:
+        if usage_command_id is not None:
+            if command_id is None and not inputs.get("approved_model"):
+                local_usage = claim_local_usage_submission(usage_command_id, body.get("usage_holder_id"), user, inputs)
+            if local_usage is None:
+                raise WaveSpeedError("The Local media command is no longer available.", 409,
+                                     kind="local_usage_unavailable", charged=0.0)
         approval = claim_image_submission(command_id, body.get("image_holder_id"))
         if command_id is not None and approval is None:
             raise WaveSpeedError("The approved image command is no longer available.", 409,
@@ -3137,7 +3155,7 @@ async def wavespeed_run(request: web.Request) -> web.Response:
         if approval is None:
             if inputs.get("approved_model"):
                 raise _approved_image_model_error()
-            task = await submit(inputs)
+            task = await submit(inputs, local_usage=local_usage) if local_usage is not None else await submit(inputs)
         else:
             if approval.refusal:
                 raise _approved_image_cancelled()
@@ -3148,6 +3166,11 @@ async def wavespeed_run(request: web.Request) -> web.Response:
             approval.task_id = f"ws:{task}"
             approval.phase = "accepted"
     except WaveSpeedError as e:
+        if local_usage is not None:
+            if local_usage.phase == "checking" and (e.confirm is not None or e.unpriced):
+                local_usage.phase = "awaiting_confirmation"
+            elif local_usage.phase == "submitting" and e.kind != "noTaskId":
+                local_usage.phase = "refused"
         if (approval is not None and approval.phase == "checking"
                 and e.kind in ("approved_price_changed", "approved_model_changed", "approved_image_cancelled")):
             approval.phase = "refused"
@@ -3156,6 +3179,11 @@ async def wavespeed_run(request: web.Request) -> web.Response:
     except aiohttp.ClientError as e:
         return _respond_error(WaveSpeedError(f"could not reach WaveSpeed: {e}", kind="network"))
     finally:
+        if local_usage is not None:
+            if local_usage.phase == "checking":
+                local_usage.phase = "refused"
+            elif local_usage.phase == "submitting":
+                local_usage.phase = "unknown"
         if approval is not None and approval.phase == "checking":
             approval.phase = "refused"
             approval.refusal = "approved_image_unsubmitted"

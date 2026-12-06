@@ -10,7 +10,7 @@ from sqlalchemy import Float, ForeignKey, Index, Integer, String, Text, or_, sel
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Mapped, mapped_column
 
-from ..bot.run_budget import LOCAL_OWNER_ID, LOCAL_PROJECT_ID, LOCAL_WORKSPACE_ID
+from ..bot.run_budget import (LOCAL_OWNER_ID, LOCAL_PROJECT_ID, LOCAL_WORKSPACE_ID, WAVESPEED_USAGE_FEATURES)
 from ..bot.run_store import RunStore
 from . import db
 
@@ -185,7 +185,8 @@ class SqliteRunStore(RunStore):
                 run_id, event_id = linked_admission
                 admission = s.get(AgentUsageEvent, event_id)
                 if (admission is not None and admission.run_id == run_id
-                        and admission.kind == "paid_call" and admission.tool == "generate_image"):
+                        and admission.kind == "paid_call"
+                        and kw["tool"] in WAVESPEED_USAGE_FEATURES.get(admission.tool, ())):
                     kw.update(owner_id=admission.owner_id, workspace_id=admission.workspace_id)
                     try:
                         with s.begin_nested():
@@ -201,7 +202,7 @@ class SqliteRunStore(RunStore):
                                     and provider.call_id == kw["call_id"]):
                                 return  # This provider task was already recorded for the exact admission.
                     except SQLAlchemyError:
-                        log.warning("Could not associate provider quote with image admission", exc_info=True)
+                        log.warning("Could not associate provider quote with agent admission", exc_info=True)
             s.add(self._usage_row(**kw))
 
     def save_checkpoint_with_usage(self, run_id, lease_owner, *, status, step, state, usage, status_detail=""):
