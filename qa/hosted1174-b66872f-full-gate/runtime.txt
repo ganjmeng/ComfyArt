@@ -1,0 +1,7 @@
+b66872f1a3df7ec26e9bc4cae02cb76432ecfe65 0cbc05f1fb4e596b3c9404c2e0aeedb724b456c6 Reject late paid MCP requests after a chat turn ends
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88 
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers

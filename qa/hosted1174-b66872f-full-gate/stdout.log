@@ -1,0 +1,23 @@
+hosted1138 TSC_OK
+hosted1138 UNIT: collected=6796 collect_exit=0
+hosted1138 UNIT node-unit: 462 tests (node v24.22.3)
+hosted1138 UNIT: duration=469s
+hosted1138 UNIT: 2 failed, 6611 passed, 20 skipped in 364.48s (0:06:04)
+hosted1138 UNIT: 109 passed, 6 skipped in 74.42s (0:01:14)
+hosted1138 UNIT: 48 passed, 1 deselected in 24.06s
+hosted1138 UNIT: exit=1
+hosted1138 GATE_FAIL: UNIT pytest exit 1
+158:>       payload = json.loads(reply.removeprefix("[tool error] "))
+249:>       payload = json.loads(reply.removeprefix("[tool error] "))
+GATE_FAIL: error lines found in /tmp/gate_hosted1138_bcWX/UNIT.log
+hosted1138 GATE_FAIL: UNIT has error lines
+hosted1138 BUILD_OK(local, not committed)
+hosted1138 E2E: collected=218 collect_exit=0
+hosted1138 E2E: duration=361s
+hosted1138 E2E: 217 passed in 353.56s (0:05:53)
+hosted1138 E2E: 1 passed, 48 deselected in 4.31s
+hosted1138 E2E: exit=0
+ M docs/qa/707-local-canvas/before-after-placed.png
+ M docs/qa/707-local-canvas/game-art-placed.png
+hosted1138 FAILURE_LOGS: /tmp/gate_hosted1138_bcWX.failure.tar.gz (tracebacks in /tmp/gate_hosted1138_bcWX)
+hosted1138 GATE_EXIT=1

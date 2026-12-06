@@ -1,0 +1,301 @@
+bringing up nodes...
+6633 tests collected
+bringing up nodes...
+
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+........................................................................ [ 17%]
+........................................................................ [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 36%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+........................................................................ [ 42%]
+........................................................................ [ 43%]
+......................................................................F. [ 44%]
+F....................................................................... [ 45%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 52%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+.......................................................s................ [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........ss.............................................................. [ 61%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+.......................................ss............................... [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+...........................sssssssssssssss.............................. [ 99%]
+.........                                                                [100%]
+=================================== FAILURES ===================================
+_ test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay[False] __
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+bot_client = <aiohttp.test_utils.TestClient object at 0x7f5c73183020>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f5c7312a7e0>
+tab_closes = False
+
+    @pytest.mark.parametrize("tab_closes", [False, True])
+    async def test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay(bot_client, monkeypatch, tab_closes):
+        from conftest import SENT
+        from server import PromptServer
+    
+        from ComfyArt.api import mcp_commands
+        from ComfyArt.api.mcp_tools import canvas
+        from ComfyArt.api.run_store_sqlite import SqliteRunStore
+    
+        chat = chat_store.create_chat(user="default", project="relay-project", provider="local-llm")["id"]
+        client = "relay-page"
+        sockets = PromptServer.instance.sockets
+        sockets[client] = object()
+        await bot_client.post("/comfyart/mcp_page", json={"client_id": client, "project": "relay-project"})
+        transport_results = []
+    
+        async def no_reply(action, payload, project, timeout, **kwargs):
+            if tab_closes:
+                asyncio.get_running_loop().call_soon(sockets.pop, client, None)
+            return await mcp_commands.submit_command(action, payload, project, timeout=0.05, **kwargs)
+    
+        monkeypatch.setattr(canvas, "submit_command", no_reply)
+        provider = _provider()
+        real_mcp = provider._mcp_call_tool
+    
+        async def capture(*args, **kwargs):
+            response = await real_mcp(*args, **kwargs)
+            transport_results.append(response[0])
+            return response
+    
+        monkeypatch.setattr(provider, "_mcp_call_tool", capture)
+        turn, run = _run(provider, chat, PPT, ("confirmed-test", 1))
+        turn.mcp_endpoint = str(bot_client.make_url(f"/comfyart/mcp?bot_chat={chat}"))
+        store = run.store = SqliteRunStore()
+        store.create_run(run_id=run.run_id, chat_id=chat, message_id="", mode=run.mode, goal=run.goal,
+                         owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
+                         state=run.state())
+        assert store.acquire_lease(run.run_id, run.lease_owner, float(run.policy["lease_s"]))
+    
+        async def price(name, args):
+            return 0.04
+    
+        run.pricer = price
+        original = {"id": "first-image", "prompt": "One plain sample"}
+        try:
+            result = await _dispatch(provider, turn, run, [original], None, [], session=bot_client.session)
+            retry = await _dispatch(provider, turn, run, [{**original, "id": "second-id"}], None, [],
+                                    session=bot_client.session)
+        finally:
+            sockets.pop(client, None)
+    
+        [reply] = transport_results
+>       payload = json.loads(reply.removeprefix("[tool error] "))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_quote_resubmit_1144.py:916: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/json/decoder.py:338: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7f5c98beb8f0>
+s = 'No active generation turn. Nothing was submitted.', idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/json/decoder.py:356: JSONDecodeError
+__ test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay[True] __
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+bot_client = <aiohttp.test_utils.TestClient object at 0x7f5c732041a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f5c7566e9c0>
+tab_closes = True
+
+    @pytest.mark.parametrize("tab_closes", [False, True])
+    async def test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay(bot_client, monkeypatch, tab_closes):
+        from conftest import SENT
+        from server import PromptServer
+    
+        from ComfyArt.api import mcp_commands
+        from ComfyArt.api.mcp_tools import canvas
+        from ComfyArt.api.run_store_sqlite import SqliteRunStore
+    
+        chat = chat_store.create_chat(user="default", project="relay-project", provider="local-llm")["id"]
+        client = "relay-page"
+        sockets = PromptServer.instance.sockets
+        sockets[client] = object()
+        await bot_client.post("/comfyart/mcp_page", json={"client_id": client, "project": "relay-project"})
+        transport_results = []
+    
+        async def no_reply(action, payload, project, timeout, **kwargs):
+            if tab_closes:
+                asyncio.get_running_loop().call_soon(sockets.pop, client, None)
+            return await mcp_commands.submit_command(action, payload, project, timeout=0.05, **kwargs)
+    
+        monkeypatch.setattr(canvas, "submit_command", no_reply)
+        provider = _provider()
+        real_mcp = provider._mcp_call_tool
+    
+        async def capture(*args, **kwargs):
+            response = await real_mcp(*args, **kwargs)
+            transport_results.append(response[0])
+            return response
+    
+        monkeypatch.setattr(provider, "_mcp_call_tool", capture)
+        turn, run = _run(provider, chat, PPT, ("confirmed-test", 1))
+        turn.mcp_endpoint = str(bot_client.make_url(f"/comfyart/mcp?bot_chat={chat}"))
+        store = run.store = SqliteRunStore()
+        store.create_run(run_id=run.run_id, chat_id=chat, message_id="", mode=run.mode, goal=run.goal,
+                         owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
+                         state=run.state())
+        assert store.acquire_lease(run.run_id, run.lease_owner, float(run.policy["lease_s"]))
+    
+        async def price(name, args):
+            return 0.04
+    
+        run.pricer = price
+        original = {"id": "first-image", "prompt": "One plain sample"}
+        try:
+            result = await _dispatch(provider, turn, run, [original], None, [], session=bot_client.session)
+            retry = await _dispatch(provider, turn, run, [{**original, "id": "second-id"}], None, [],
+                                    session=bot_client.session)
+        finally:
+            sockets.pop(client, None)
+    
+        [reply] = transport_results
+>       payload = json.loads(reply.removeprefix("[tool error] "))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_quote_resubmit_1144.py:916: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/json/decoder.py:338: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7f5c98beb8f0>
+s = 'No active generation turn. Nothing was submitted.', idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/json/decoder.py:356: JSONDecodeError
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_multi_angle_cell_crop_1003.py:52: real 5cf1 preview archive not on this box
+SKIPPED [1] tests/test_bot_providers.py:184: claude CLI not found (resolve_claude_command() is None); _build_argv needs the binary — install Claude Code or skip on this host
+SKIPPED [1] tests/test_bot_providers.py:201: claude CLI not found (resolve_claude_command() is None); _build_argv needs the binary — install Claude Code or skip on this host
+SKIPPED [2] tests/test_hold_751.py:114: needs the masked raw inputs
+SKIPPED [1] tests/test_design_573_78_shots.py:28: set DESIGN_573_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_576_78_shots.py:28: set DESIGN_576_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_581_78_shots.py:28: set DESIGN_581_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_583_78_shots.py:28: set DESIGN_583_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_590_78_shots.py:31: set DESIGN_590_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_595_78_shots.py:31: set DESIGN_595_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_601_78_shots.py:28: set DESIGN_601_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_607_78_shots.py:31: set DESIGN_607_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_608_78_shots.py:31: set DESIGN_608_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_622_78_shots.py:28: set DESIGN_622_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_623_78_shots.py:28: set DESIGN_623_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_635_78_shots.py:28: set DESIGN_635_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_636_78_shots.py:28: set DESIGN_636_78_SHOOT=1 to re-shoot
+SKIPPED [1] tests/test_design_637_78_shots.py:21: set DESIGN_637_78_SHOOT=1
+SKIPPED [1] tests/test_design_638_78_shots.py:31: set DESIGN_638_78_SHOOT=1 to re-shoot
+2 failed, 6611 passed, 20 skipped in 364.48s (0:06:04)
