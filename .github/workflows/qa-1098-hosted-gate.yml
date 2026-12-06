@@ -15,11 +15,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - source: a5696f0f0870a2a6b4aed5c1586041a386c4e0ea
-            tree: 88025143ad34c063ec053f9bc10973fa4fbbba9c
+          - source: ed06ea6400201ac1f04ad6a486614a62caa16c89
+            tree: c352e52aa47c500edc082c164a5a7e6858d56388
             tag: hosted1098exact
-          - source: 2a4a3dd59769f01f55b495e3d790eeae5b021167
-            tree: e5bae76d7c8571cc469a0f439427f2fa36524107
+          - source: 2395616f3e66ce81e82d808f8187517cd30bc8a8
+            tree: 733fbca1713bfcbf22fbef53d384637708d0e8a2
             tag: hosted1098combo
     env:
       GATE_SOURCE: ${{ matrix.source }}
