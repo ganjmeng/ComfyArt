@@ -8,6 +8,7 @@ let socket: WebSocket | null = null
 let opened = false
 
 export const CLIENT_ID = uuid()
+const CONNECTED = 'comfyart:connected'
 const RECONNECTED = 'comfyart:reconnected'
 
 function connect() {
@@ -16,6 +17,7 @@ function connect() {
   url.searchParams.set('clientId', CLIENT_ID)
   socket = new WebSocket(url)
   socket.onopen = () => {
+    for (const h of handlers.get(CONNECTED) ?? []) h(null)
     if (opened) for (const h of handlers.get(RECONNECTED) ?? []) h(null)
     opened = true
   }
@@ -39,3 +41,9 @@ export function onComfyEvent(type: string, handler: Handler): () => void {
 }
 
 export const onReconnect = (handler: () => void) => onComfyEvent(RECONNECTED, handler)
+
+export function onConnected(handler: () => void) {
+  const stop = onComfyEvent(CONNECTED, handler)
+  if (socket?.readyState === WebSocket.OPEN) handler()
+  return stop
+}
