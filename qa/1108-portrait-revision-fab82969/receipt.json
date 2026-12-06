@@ -1,0 +1,119 @@
+{
+  "source": "fab829691b9bf165dc97597f92d5f9ccadf28679",
+  "fixture": "Native Chromium, real Local agent and canvas routes, scripted planner, loopback WaveSpeed",
+  "external_provider_requests": 0,
+  "supplier_submission_count_assertions": {
+    "initial_each": 3,
+    "approved_redo": 1,
+    "conflict": 0,
+    "cancel": 0
+  },
+  "approved_redo_wire_fields": {
+    "model": "openai/gpt-image-2.6-sunburst/edit",
+    "aspect_ratio": "3:4",
+    "resolution": "2k"
+  },
+  "mock_submit_uses_original_bytes": true,
+  "cases": {
+    "zh_text": {
+      "attached_reference_count": 0,
+      "selected_result_context": false,
+      "uploaded_original_sha256": "47b1ac173876628f50eae333343e622938d6915d1c7aaabf0f1bb0afde42aaf0",
+      "plan_quotes": [
+        {
+          "rows": 1,
+          "status": "answered",
+          "decision": [
+            "start"
+          ],
+          "price_state": "quote"
+        }
+      ],
+      "terminal_code": "done",
+      "tool_outcome": {
+        "slot": 2,
+        "shot": "half",
+        "submitted": true
+      },
+      "original_half_body_page_bounds": {
+        "x": 2951.5,
+        "y": 53.5,
+        "width": 1024,
+        "height": 1365.3333333333333
+      },
+      "new_half_body_page_bounds": {
+        "x": 4039.5,
+        "y": 53.5,
+        "width": 1024,
+        "height": 1365.3333333333333
+      },
+      "placement_gap_px": 64.0,
+      "placed_self_check": "pass"
+    },
+    "en_auto_selected": {
+      "attached_reference_count": 1,
+      "selected_result_context": true,
+      "uploaded_original_sha256": "47b1ac173876628f50eae333343e622938d6915d1c7aaabf0f1bb0afde42aaf0",
+      "plan_quotes": [
+        {
+          "rows": 1,
+          "status": "answered",
+          "decision": [
+            "start"
+          ],
+          "price_state": "quote"
+        }
+      ],
+      "terminal_code": "done",
+      "tool_outcome": {
+        "slot": 2,
+        "shot": "half",
+        "submitted": true
+      },
+      "original_half_body_page_bounds": {
+        "x": 2951.5,
+        "y": 53.5,
+        "width": 1024,
+        "height": 1365.3333333333333
+      },
+      "new_half_body_page_bounds": {
+        "x": 4039.5,
+        "y": 53.5,
+        "width": 1024,
+        "height": 1365.3333333333333
+      },
+      "placement_gap_px": 64.0,
+      "placed_self_check": "pass"
+    },
+    "en_conflicting_upload": {
+      "attached_reference_count": 1,
+      "selected_result_context": false,
+      "uploaded_original_sha256": "47b1ac173876628f50eae333343e622938d6915d1c7aaabf0f1bb0afde42aaf0",
+      "plan_quotes": [],
+      "terminal_code": "done",
+      "tool_outcome": {
+        "submitted": false,
+        "kind": "approved_source_changed",
+        "charged": false
+      },
+      "conflicting_original_sha256": "79984c5f8a4824ebe9c08372da7a55d82823369f01be1c56336c25b45302a2db"
+    },
+    "zh_cancel": {
+      "attached_reference_count": 0,
+      "selected_result_context": false,
+      "uploaded_original_sha256": "47b1ac173876628f50eae333343e622938d6915d1c7aaabf0f1bb0afde42aaf0",
+      "plan_quotes": [
+        {
+          "rows": 1,
+          "status": "answered",
+          "decision": [
+            "cancel"
+          ],
+          "price_state": "quote"
+        }
+      ],
+      "terminal_code": "user_stop:quote_declined",
+      "tool_outcome": {}
+    }
+  }
+}

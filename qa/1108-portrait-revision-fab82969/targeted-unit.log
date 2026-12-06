@@ -1,0 +1,32 @@
+607 tests collected
+........................................................................ [ 11%]
+........................................................................ [ 23%]
+........................................................................ [ 35%]
+........................................................................ [ 47%]
+........................................................................ [ 59%]
+........................................................................ [ 71%]
+........................................................................ [ 83%]
+........................................................................ [ 94%]
+....F..........................                                          [100%]
+=================================== FAILURES ===================================
+_____________ TestLoopGuard.test_identical_call_three_times_stops ______________
+tests/test_bot_local_llm.py:302: in test_identical_call_three_times_stops
+    assert [c[0] for c in mcp] == ["skill", "generate_image",
+E   AssertionError: assert ['skill', 'generate_image'] == ['skill', 'ge...nerate_image']
+E     
+E     Right contains one more item: 'generate_image'
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.bot.local_llm:local_llm.py:3558 [ComfyArt/local-llm] loop guard: generate_image repeat=3 cached_skill_reads=0, stopping
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_bot_local_llm.py::TestLoopGuard::test_identical_call_three_times_stops
+1 failed, 606 passed, 1 warning in 17.04s
