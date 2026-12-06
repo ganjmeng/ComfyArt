@@ -1,0 +1,27 @@
+{
+  "brief": "请按选定的方向板设计官网横幅，终稿用 21:9。",
+  "initial_tool": "quote_plan",
+  "approval": "start",
+  "resumed_generate_proposal": {
+    "skill": "banner-design-director",
+    "stage": 2,
+    "ratio": "16:9",
+    "refs": [
+      "shape:chosen-board"
+    ],
+    "ref_modes": [
+      "content"
+    ],
+    "count": 1,
+    "prompt": "Hero layout from the chosen board"
+  },
+  "changed_refs": [
+    "shape:unapproved-board"
+  ],
+  "legacy": "clear only the persisted AgentRun.goal before Continue",
+  "expected_supplier_model_fixture": "alibaba/qwen-image-3.0/edit",
+  "expected_approved_pixels": [
+    2048,
+    878
+  ]
+}

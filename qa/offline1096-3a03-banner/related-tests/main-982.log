@@ -1,0 +1,76 @@
+6 tests collected
+FFF.FF
+=================================== FAILURES ===================================
+________________ test_fullapp_logo_default_is_four_1254_squares ________________
+tests/test_e2e_fullapp_982.py:162: in test_fullapp_logo_default_is_four_1254_squares
+    state["respond"] = _still_script(state, LOGO, "brushed metal 3D logo material study",
+E   TypeError: _still_script() got an unexpected keyword argument 'extra'
+___________ test_fullapp_character_expression_template_is_2048x1152 ____________
+tests/test_e2e_fullapp_982.py:202: in test_fullapp_character_expression_template_is_2048x1152
+    browser, pg = await _open_skill(p, app_url, "en", CHARACTER, ws_forward,  # noqa: F811
+tests/test_a_class_fullapp_e2e_911.py:395: in _open_skill
+    await dlg.wait_for(timeout=15000)
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/async_api/_generated.py:20507: in wait_for
+    await self._impl_obj.wait_for(timeout=to_milliseconds(timeout), state=state)
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_locator.py:748: in wait_for
+    await self._frame.wait_for_selector(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.
+E   Call log:
+E     - waiting for locator("[data-testid=\"skill-run-dialog\"][data-skill=\"character-sheet-design\"]") to be visible
+_______________ test_fullapp_poster_default_is_provider_2k_3to4 ________________
+tests/test_e2e_fullapp_982.py:240: in test_fullapp_poster_default_is_provider_2k_3to4
+    browser, pg = await _open_skill(p, app_url, "en", POSTER, ws_forward,  # noqa: F811
+tests/test_a_class_fullapp_e2e_911.py:404: in _open_skill
+    await dlg.locator('textarea').first.fill(dialog_text)
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/async_api/_generated.py:18248: in fill
+    await self._impl_obj.fill(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_locator.py:219: in fill
+    return await self._frame.fill(self._selector, strict=True, **params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_frame.py:636: in fill
+    await self._fill(**locals_to_params(locals()))
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_frame.py:648: in _fill
+    await self._channel.send("fill", self._timeout, locals_to_params(locals()))
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.fill: Timeout 30000ms exceeded.
+E   Call log:
+E     - waiting for locator("[data-testid=\"skill-run-dialog\"][data-skill=\"yingzao\"]").locator("textarea").first
+_______________ test_fullapp_meta_ads_pack_submits_three_ratios ________________
+tests/test_e2e_fullapp_982.py:303: in test_fullapp_meta_ads_pack_submits_three_ratios
+    browser, pg = await _open_skill(p, app_url, "en", META, ws_forward,  # noqa: F811
+tests/test_a_class_fullapp_e2e_911.py:395: in _open_skill
+    await dlg.wait_for(timeout=15000)
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/async_api/_generated.py:20507: in wait_for
+    await self._impl_obj.wait_for(timeout=to_milliseconds(timeout), state=state)
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_locator.py:748: in wait_for
+    await self._frame.wait_for_selector(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.
+E   Call log:
+E     - waiting for locator("[data-testid=\"skill-run-dialog\"][data-skill=\"meta-ads-creative-director\"]") to be visible
+________________ test_fullapp_mobile_default_is_9to21_880x2048 _________________
+tests/test_e2e_fullapp_982.py:329: in test_fullapp_mobile_default_is_9to21_880x2048
+    state["respond"] = _still_script(state, MOBILE, "a phone home screen mockup", extra={"ratio": "9:21"})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _still_script() got an unexpected keyword argument 'extra'
+=========================== short test summary info ============================
+FAILED tests/test_e2e_fullapp_982.py::test_fullapp_logo_default_is_four_1254_squares
+FAILED tests/test_e2e_fullapp_982.py::test_fullapp_character_expression_template_is_2048x1152
+FAILED tests/test_e2e_fullapp_982.py::test_fullapp_poster_default_is_provider_2k_3to4
+FAILED tests/test_e2e_fullapp_982.py::test_fullapp_meta_ads_pack_submits_three_ratios
+FAILED tests/test_e2e_fullapp_982.py::test_fullapp_mobile_default_is_9to21_880x2048
+5 failed, 1 passed in 79.74s (0:01:19)

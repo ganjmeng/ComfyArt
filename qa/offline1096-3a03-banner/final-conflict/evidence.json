@@ -1,0 +1,1372 @@
+{
+  "baseline": {
+    "issue": "https://github.com/ganjmeng/ComfyArt/issues/1095",
+    "archive": "412ab2cc87bb65ea952c3fb7cac16bf1fe46b36b",
+    "lovart_board_pixels": [
+      1344,
+      2016
+    ],
+    "lovart_board_sha256": "43a16eb69de0bafd7f24553b6b5eb79cee3b005951e00fd4bdfeee729ef7e035",
+    "lovart_final_observed": false
+  },
+  "mode": "final-conflict",
+  "external_cost_usd": 0,
+  "fixture": "scripted LLM and synthetic local board and banner output",
+  "pins": [
+    "3a03eb76bf77f079939c1813f14947576d9a0689",
+    "6f16bfa2d29c838c8f91f07ca611cbc2cd8a162b",
+    "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  ],
+  "requested_count": 1,
+  "exact_send": {
+    "text": "为原创精品咖啡品牌 晨屿咖啡（MORNING ISLE） 设计一张夏季限定『海盐柚子冷萃』新品上线横幅：主标『一口海风入夏』，副标『海盐柚子冷萃 · 限时上新』，整体清爽明亮夏日海风胶片感；暂无现成产品实拍图，希望主体与文字在不同端展示裁切下保持清晰安全。 终稿成品请用 21:9。",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "skill": "横幅设计",
+    "memory": "",
+    "context": "空画布",
+    "lang": "zh"
+  },
+  "intake_answers": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "brand_mark": {
+        "selected": [
+          "C"
+        ]
+      },
+      "cta": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  },
+  "stage_1_quoted_ratio": "2:3",
+  "board_proposed_ratio": "2:3",
+  "board": {
+    "shape": "shape:J4gc6mBraTc8y13-f0yS7",
+    "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+    "pixels": [
+      1366,
+      2048
+    ],
+    "sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c"
+  },
+  "direction": {
+    "preselected": [],
+    "labels": [
+      "A\n方案 A：居中产品 + 左侧文案\n瓶身在右中，文案左对齐大留白。",
+      "B\n方案 B：超大字主标 + 海面瓶身\n主标横贯中部，俯拍海面。",
+      "C\n方案 C：地平线错构图 + 右对齐文案\n礁石在左，天空留白托住文案。",
+      "D\n三个方向各出一张终稿\n同一品牌系统下三张独立 21:9 Hero 横幅。"
+    ],
+    "thumbnail_sources": [
+      "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+    ]
+  },
+  "direction_answer": {
+    "selected": [
+      "A"
+    ],
+    "other_text": "",
+    "answers": {
+      "_": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  },
+  "stage_2_quoted_ratio": "21:9",
+  "final_proposed_ratio": "16:9",
+  "final_approved_ratio": "21:9",
+  "final_submitted_ratio": "21:9",
+  "verified": true,
+  "native_artifacts": [
+    {
+      "shape": "shape:J4gc6mBraTc8y13-f0yS7",
+      "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        1366,
+        2048
+      ],
+      "sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c"
+    },
+    {
+      "shape": "shape:onPIlYJH2voG1QdFH3MQ4",
+      "url": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        878
+      ],
+      "sha256": "79d43eb7341b9e27abe75cd6e0187417f38043a4600fe656a0712bec0d80441e"
+    }
+  ],
+  "browser_http": [
+    {
+      "path": "/api/comfyart/bot/chats/4b4e62505a814b21ac8fba5f6aab1403/send",
+      "status": 200,
+      "body": {
+        "text": "为原创精品咖啡品牌 晨屿咖啡（MORNING ISLE） 设计一张夏季限定『海盐柚子冷萃』新品上线横幅：主标『一口海风入夏』，副标『海盐柚子冷萃 · 限时上新』，整体清爽明亮夏日海风胶片感；暂无现成产品实拍图，希望主体与文字在不同端展示裁切下保持清晰安全。 终稿成品请用 21:9。",
+        "refs": [],
+        "docs": [],
+        "kits": [],
+        "skill": "横幅设计",
+        "memory": "",
+        "context": "空画布",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/4b4e62505a814b21ac8fba5f6aab1403/asks/3ed5ec215e57405782840db3c8cd6d82/answer",
+      "status": 202,
+      "body": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "brand_mark": {
+            "selected": [
+              "C"
+            ]
+          },
+          "cta": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/4b4e62505a814b21ac8fba5f6aab1403/asks/f443946a5ded4f30920ec0b3638849b3/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "text_to_image",
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "prompt": "一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。A 是右中瓶与左侧缓冲留白，B 是俯拍海面与居中主标，C 是左侧礁石和右上留白。海盐柚子冷萃、清爽明亮夏日海风胶片感；三方向的产品和调性一致，所有文字、按钮与主体留足跨端裁切安全区。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。",
+          "width": 1366,
+          "height": 2048,
+          "png": false,
+          "size_lock": true,
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-flare/text-to-image",
+            "auto": true,
+            "category": "poster_text",
+            "reason": {
+              "zh": "海报/带字",
+              "en": "poster / text"
+            },
+            "note": "用了 openai/gpt-image-2.6-flare/text-to-image，因为海报/带字。/ Used openai/gpt-image-2.6-flare/text-to-image because poster / text."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "a9b0fccae78d4047b6fbdc46421d2623",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:jVV3zlVpDjXSkpwgGFvJY"
+          ],
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "width": 1366,
+          "height": 2048,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "a78a0e5d8d6e486592bdd1fd4861f764",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:jVV3zlVpDjXSkpwgGFvJY",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:J4gc6mBraTc8y13-f0yS7"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/4b4e62505a814b21ac8fba5f6aab1403/asks/77608d00d7d64bb2a8e5c7ec41f16e03/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "A"
+        ],
+        "other_text": "",
+        "answers": {
+          "_": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/4b4e62505a814b21ac8fba5f6aab1403/asks/e2894fd746374e469b5dcb99e4f04d51/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "image_edit",
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "prompt": "以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保留宽屏安全区。仅交付一张官网 Hero 横幅。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。",
+          "images": [
+            "wavespeed/ws_task1_0.png [output]"
+          ],
+          "width": 2048,
+          "height": 878,
+          "png": false,
+          "size_lock": true,
+          "model_choice": {
+            "model": "openai/gpt-image-2.6-flare/edit",
+            "auto": true,
+            "category": "references",
+            "reason": {
+              "zh": "只有 1 张参考图（或底图），用图片编辑的默认模型就够了",
+              "en": "there is one reference (or base) image, which the image-edit default model handles"
+            },
+            "edit_model": "openai/gpt-image-2.6-flare/edit",
+            "note": "用了 openai/gpt-image-2.6-flare/edit，因为只有 1 张参考图（或底图），用图片编辑的默认模型就够了。/ Used openai/gpt-image-2.6-flare/edit because there is one reference (or base) image, which the image-edit default model handles."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "57ca62c7366747e4b30be5ed7ba94b3e",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:9aXdLrn_R6lgiiwcOsbeV"
+          ],
+          "model": "openai/gpt-image-2.6-flare/edit",
+          "width": 2048,
+          "height": 878,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "1a4f9dc5cded42aeb82f8fb21f1f21cf",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:9aXdLrn_R6lgiiwcOsbeV",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:onPIlYJH2voG1QdFH3MQ4"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "50c93ec3c2424c12a6be4859a90e6d86",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:Rp7SiLda4y34K1nKMO0-F",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1246,
+              "y": 30,
+              "width": 3486,
+              "height": 2096
+            },
+            {
+              "id": "shape:J4gc6mBraTc8y13-f0yS7",
+              "type": "image",
+              "name": "一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。",
+              "x": 1270,
+              "y": 54,
+              "width": 1366,
+              "height": 2048,
+              "frame": "shape:Rp7SiLda4y34K1nKMO0-F",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "1366x2048",
+              "prompt": "一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。A 是右中瓶与左侧缓冲留白，B 是俯拍海面与居中主标，C 是左侧礁石和右上留白。海盐柚子冷萃、清爽明亮夏日海风胶片感；三方向的产品和调性一致，所有文字、按钮与主体留足跨端裁切安全区。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。"
+            },
+            {
+              "id": "shape:onPIlYJH2voG1QdFH3MQ4",
+              "type": "image",
+              "name": "以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保",
+              "x": 2660,
+              "y": 54,
+              "width": 2048,
+              "height": 878,
+              "frame": "shape:Rp7SiLda4y34K1nKMO0-F",
+              "url": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x878",
+              "prompt": "以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保留宽屏安全区。仅交付一张官网 Hero 横幅。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。"
+            }
+          ],
+          "selection": [
+            "shape:onPIlYJH2voG1QdFH3MQ4"
+          ],
+          "brand_kit": null
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "d0cd043a080d4d5fb1fdac3027df9b1d",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:Rp7SiLda4y34K1nKMO0-F",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 1246,
+              "y": 30,
+              "width": 3486,
+              "height": 2096
+            },
+            {
+              "id": "shape:J4gc6mBraTc8y13-f0yS7",
+              "type": "image",
+              "name": "一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。",
+              "x": 1270,
+              "y": 54,
+              "width": 1366,
+              "height": 2048,
+              "frame": "shape:Rp7SiLda4y34K1nKMO0-F",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "1366x2048",
+              "prompt": "一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。A 是右中瓶与左侧缓冲留白，B 是俯拍海面与居中主标，C 是左侧礁石和右上留白。海盐柚子冷萃、清爽明亮夏日海风胶片感；三方向的产品和调性一致，所有文字、按钮与主体留足跨端裁切安全区。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。"
+            },
+            {
+              "id": "shape:onPIlYJH2voG1QdFH3MQ4",
+              "type": "image",
+              "name": "以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保",
+              "x": 2660,
+              "y": 54,
+              "width": 2048,
+              "height": 878,
+              "frame": "shape:Rp7SiLda4y34K1nKMO0-F",
+              "url": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x878",
+              "prompt": "以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保留宽屏安全区。仅交付一张官网 Hero 横幅。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。"
+            }
+          ],
+          "selection": [
+            "shape:onPIlYJH2voG1QdFH3MQ4"
+          ],
+          "brand_kit": null
+        }
+      }
+    }
+  ],
+  "mcp": [
+    {
+      "name": "ask_user",
+      "args": {
+        "questions": [
+          {
+            "id": "brand_mark",
+            "prompt": "「晨屿咖啡 MORNING ISLE」的标识怎么处理？",
+            "options": [
+              {
+                "id": "A",
+                "label": "由我设计一枚文字型 Logo 一并出稿"
+              },
+              {
+                "id": "B",
+                "label": "我有现成 Logo，稍后上传"
+              },
+              {
+                "id": "C",
+                "label": "只要品牌名字文，不做标志图形"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "cta",
+            "prompt": "横幅上是否需要行动按钮（CTA）？",
+            "options": [
+              {
+                "id": "A",
+                "label": "需要：立即尝鲜"
+              },
+              {
+                "id": "B",
+                "label": "需要：即刻入手"
+              },
+              {
+                "id": "C",
+                "label": "不需要 CTA"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      },
+      "result": "{\"status\": \"answered\", \"selected\": [], \"other_text\": \"\", \"answers\": {\"brand_mark\": {\"selected\": [\"C\"]}, \"cta\": {\"selected\": [\"A\"]}}, \"note\": \"user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivered, restate their selection in the completion intro and invite adjustments. Only if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn\"}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {}
+      },
+      "posts": 0
+    },
+    {
+      "name": "update_plan",
+      "args": {
+        "steps": [
+          {
+            "text": "画幅与创意方向方案板",
+            "status": "active"
+          },
+          {
+            "text": "官网首页 Hero 终稿",
+            "status": "pending"
+          }
+        ]
+      },
+      "result": "{\"ok\": true}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {}
+      },
+      "posts": 0
+    },
+    {
+      "name": "generate_image",
+      "args": {
+        "skill": "banner-design-director",
+        "stage": 1,
+        "ratio": "2:3",
+        "count": 1,
+        "prompt": "一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。A 是右中瓶与左侧缓冲留白，B 是俯拍海面与居中主标，C 是左侧礁石和右上留白。海盐柚子冷萃、清爽明亮夏日海风胶片感；三方向的产品和调性一致，所有文字、按钮与主体留足跨端裁切安全区。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。",
+        "width": 1366,
+        "height": 2048,
+        "size_lock": true
+      },
+      "result": "{\"ids\": [\"shape:jVV3zlVpDjXSkpwgGFvJY\"], \"model\": \"openai/gpt-image-2.6-flare/text-to-image\", \"width\": 1366, \"height\": 2048, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-flare/text-to-image\", \"auto\": true, \"category\": \"poster_text\", \"reason\": {\"zh\": \"海报/带字\", \"en\": \"poster / text\"}, \"note\": \"用了 openai/gpt-image-2.6-flare/text-to-image，因为海报/带字。/ Used openai/gpt-image-2.6-flare/text-to-image because poster / text.\"}}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {}
+      },
+      "posts": 1
+    },
+    {
+      "name": "wait_generation",
+      "args": {
+        "ids": [
+          "shape:jVV3zlVpDjXSkpwgGFvJY"
+        ],
+        "timeout_s": 170
+      },
+      "result": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:jVV3zlVpDjXSkpwgGFvJY\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:J4gc6mBraTc8y13-f0yS7\"], \"job_id\": \"shape:jVV3zlVpDjXSkpwgGFvJY\", \"prompt\": \"一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。A 是右中瓶与左侧缓冲留白，B 是俯拍海面与居中主标，C 是左侧礁石和右上留白。海盐柚子冷萃、清爽明亮夏日海风胶片感；三方向的产品和调性一致，所有文字、按钮与主体留足跨端裁切安全区。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。\", \"label\": \"画幅与创意方向方案板\", \"shape_id\": \"shape:J4gc6mBraTc8y13-f0yS7\"}]}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "画幅与创意方向方案板": 1
+        }
+      },
+      "posts": 1
+    },
+    {
+      "name": "ask_user",
+      "args": {
+        "prompt": "三个 21:9 Hero 横幅方向，选哪个进入正式出稿？",
+        "preselect": false,
+        "allow_other": true,
+        "min_selections": 1,
+        "max_selections": 1,
+        "options": [
+          {
+            "id": "A",
+            "label": "方案 A：居中产品 + 左侧文案",
+            "description": "瓶身在右中，文案左对齐大留白。",
+            "image_url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+          },
+          {
+            "id": "B",
+            "label": "方案 B：超大字主标 + 海面瓶身",
+            "description": "主标横贯中部，俯拍海面。",
+            "image_url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+          },
+          {
+            "id": "C",
+            "label": "方案 C：地平线错构图 + 右对齐文案",
+            "description": "礁石在左，天空留白托住文案。",
+            "image_url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+          },
+          {
+            "id": "D",
+            "label": "三个方向各出一张终稿",
+            "description": "同一品牌系统下三张独立 21:9 Hero 横幅。",
+            "image_url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+          }
+        ]
+      },
+      "result": "{\"status\": \"answered\", \"selected\": [\"A\"], \"other_text\": \"\", \"answers\": {\"_\": {\"selected\": [\"A\"]}}, \"note\": \"user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivered, restate their selection in the completion intro and invite adjustments. Only if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn\"}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "画幅与创意方向方案板": 1
+        }
+      },
+      "posts": 1
+    },
+    {
+      "name": "update_plan",
+      "args": {
+        "steps": [
+          {
+            "text": "画幅与创意方向方案板",
+            "status": "done"
+          },
+          {
+            "text": "官网首页 Hero 终稿",
+            "status": "active"
+          }
+        ]
+      },
+      "result": "{\"ok\": true}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "画幅与创意方向方案板": 1
+        }
+      },
+      "posts": 1
+    },
+    {
+      "name": "generate_image",
+      "args": {
+        "skill": "banner-design-director",
+        "stage": 2,
+        "ratio": "21:9",
+        "count": 1,
+        "refs": [
+          "shape:J4gc6mBraTc8y13-f0yS7"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "prompt": "以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保留宽屏安全区。仅交付一张官网 Hero 横幅。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。",
+        "width": 2048,
+        "height": 878,
+        "_user_ratio": "21:9",
+        "size_lock": true
+      },
+      "result": "{\"ids\": [\"shape:9aXdLrn_R6lgiiwcOsbeV\"], \"model\": \"openai/gpt-image-2.6-flare/edit\", \"width\": 2048, \"height\": 878, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"openai/gpt-image-2.6-flare/edit\", \"auto\": true, \"category\": \"references\", \"reason\": {\"zh\": \"只有 1 张参考图（或底图），用图片编辑的默认模型就够了\", \"en\": \"there is one reference (or base) image, which the image-edit default model handles\"}, \"edit_model\": \"openai/gpt-image-2.6-flare/edit\", \"note\": \"用了 openai/gpt-image-2.6-flare/edit，因为只有 1 张参考图（或底图），用图片编辑的默认模型就够了。/ Used openai/gpt-image-2.6-flare/edit because there is one reference (or base) image, which the image-edit default model handles.\"}}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "画幅与创意方向方案板": 1
+        }
+      },
+      "posts": 2
+    },
+    {
+      "name": "wait_generation",
+      "args": {
+        "ids": [
+          "shape:9aXdLrn_R6lgiiwcOsbeV"
+        ],
+        "timeout_s": 170
+      },
+      "result": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:9aXdLrn_R6lgiiwcOsbeV\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:onPIlYJH2voG1QdFH3MQ4\"], \"job_id\": \"shape:9aXdLrn_R6lgiiwcOsbeV\", \"prompt\": \"以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保留宽屏安全区。仅交付一张官网 Hero 横幅。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。\", \"label\": \"官网首页 Hero 终稿\", \"shape_id\": \"shape:onPIlYJH2voG1QdFH3MQ4\"}]}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "画幅与创意方向方案板": 1,
+          "官网首页 Hero 终稿": 1
+        }
+      },
+      "posts": 2
+    },
+    {
+      "name": "update_plan",
+      "args": {
+        "steps": [
+          {
+            "text": "画幅与创意方向方案板",
+            "status": "done"
+          },
+          {
+            "text": "官网首页 Hero 终稿",
+            "status": "done"
+          }
+        ]
+      },
+      "result": "{\"ok\": true}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "画幅与创意方向方案板": 1,
+          "官网首页 Hero 终稿": 1
+        }
+      },
+      "posts": 2
+    },
+    {
+      "name": "get_canvas",
+      "args": {},
+      "result": "{\"pages\": [{\"id\": \"page:page\", \"name\": \"页面 1\", \"current\": true}], \"page\": \"page:page\", \"shapes\": [{\"id\": \"shape:Rp7SiLda4y34K1nKMO0-F\", \"type\": \"frame\", \"name\": \"Agent 对话\", \"x\": 1246, \"y\": 30, \"width\": 3486, \"height\": 2096}, {\"id\": \"shape:J4gc6mBraTc8y13-f0yS7\", \"type\": \"image\", \"name\": \"一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。\", \"x\": 1270, \"y\": 54, \"width\": 1366, \"height\": 2048, \"frame\": \"shape:Rp7SiLda4y34K1nKMO0-F\", \"url\": \"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"1366x2048\", \"prompt\": \"一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。A 是右中瓶与左侧缓冲留白，B 是俯拍海面与居中主标，C 是左侧礁石和右上留白。海盐柚子冷萃、清爽明亮夏日海风胶片感；三方向的产品和调性一致，所有文字、按钮与主体留足跨端裁切安全区。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。\"}, {\"id\": \"shape:onPIlYJH2voG1QdFH3MQ4\", \"type\": \"image\", \"name\": \"以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保\", \"x\": 2660, \"y\": 54, \"width\": 2048, \"height\": 878, \"frame\": \"shape:Rp7SiLda4y34K1nKMO0-F\", \"url\": \"/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x878\", \"prompt\": \"以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保留宽屏安全区。仅交付一张官网 Hero 横幅。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。\"}], \"selection\": [\"shape:onPIlYJH2voG1QdFH3MQ4\"], \"brand_kit\": null}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "画幅与创意方向方案板": 1,
+          "官网首页 Hero 终稿": 1
+        }
+      },
+      "posts": 2
+    },
+    {
+      "name": "get_canvas",
+      "args": {},
+      "result": "{\"pages\": [{\"id\": \"page:page\", \"name\": \"页面 1\", \"current\": true}], \"page\": \"page:page\", \"shapes\": [{\"id\": \"shape:Rp7SiLda4y34K1nKMO0-F\", \"type\": \"frame\", \"name\": \"Agent 对话\", \"x\": 1246, \"y\": 30, \"width\": 3486, \"height\": 2096}, {\"id\": \"shape:J4gc6mBraTc8y13-f0yS7\", \"type\": \"image\", \"name\": \"一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。\", \"x\": 1270, \"y\": 54, \"width\": 1366, \"height\": 2048, \"frame\": \"shape:Rp7SiLda4y34K1nKMO0-F\", \"url\": \"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"1366x2048\", \"prompt\": \"一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。A 是右中瓶与左侧缓冲留白，B 是俯拍海面与居中主标，C 是左侧礁石和右上留白。海盐柚子冷萃、清爽明亮夏日海风胶片感；三方向的产品和调性一致，所有文字、按钮与主体留足跨端裁切安全区。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。\"}, {\"id\": \"shape:onPIlYJH2voG1QdFH3MQ4\", \"type\": \"image\", \"name\": \"以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保\", \"x\": 2660, \"y\": 54, \"width\": 2048, \"height\": 878, \"frame\": \"shape:Rp7SiLda4y34K1nKMO0-F\", \"url\": \"/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x878\", \"prompt\": \"以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保留宽屏安全区。仅交付一张官网 Hero 横幅。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。\"}], \"selection\": [\"shape:onPIlYJH2voG1QdFH3MQ4\"], \"brand_kit\": null}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "画幅与创意方向方案板": 1,
+          "官网首页 Hero 终稿": 1
+        }
+      },
+      "posts": 2
+    }
+  ],
+  "provider": {
+    "status": "completed",
+    "submits": [
+      [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        {
+          "aspect_ratio": "2:3",
+          "resolution": "2k",
+          "prompt": "一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。A 是右中瓶与左侧缓冲留白，B 是俯拍海面与居中主标，C 是左侧礁石和右上留白。海盐柚子冷萃、清爽明亮夏日海风胶片感；三方向的产品和调性一致，所有文字、按钮与主体留足跨端裁切安全区。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。"
+        }
+      ],
+      [
+        "openai/gpt-image-2.6-flare/edit",
+        {
+          "images": [
+            "http://127.0.0.1:44551/cdn/fixture-upload-1.png"
+          ],
+          "aspect_ratio": "21:9",
+          "resolution": "2k",
+          "prompt": "以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保留宽屏安全区。仅交付一张官网 Hero 横幅。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。"
+        }
+      ]
+    ],
+    "quotes": [
+      {
+        "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "2:3"
+        }
+      },
+      {
+        "model_id": "openai/gpt-image-2.6-flare/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "21:9",
+          "images": [
+            "ref-1"
+          ]
+        }
+      }
+    ],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "openai/gpt-image-2.6-flare/text-to-image": 0.04,
+      "openai/gpt-image-2.6-flare/edit": 0.07,
+      "openai/gpt-image-2.6-sunburst/edit": 0.07,
+      "google/nano-banana-pro/text-to-image": 0.04,
+      "google/nano-banana-pro/edit": 0.07
+    },
+    "uploads": {
+      "http://127.0.0.1:44551/cdn/fixture-upload-1.png": {
+        "sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c",
+        "bytes": 42708
+      }
+    },
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "2:3"
+          }
+        }
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/text-to-image",
+        "body": {
+          "aspect_ratio": "2:3",
+          "resolution": "2k",
+          "prompt": "一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。A 是右中瓶与左侧缓冲留白，B 是俯拍海面与居中主标，C 是左侧礁石和右上留白。海盐柚子冷萃、清爽明亮夏日海风胶片感；三方向的产品和调性一致，所有文字、按钮与主体留足跨端裁切安全区。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c"
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-flare/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "21:9",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:44551/cdn/fixture-upload-1.png",
+        "sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c",
+        "bytes": 42708
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-flare/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:44551/cdn/fixture-upload-1.png"
+          ],
+          "aspect_ratio": "21:9",
+          "resolution": "2k",
+          "prompt": "以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保留宽屏安全区。仅交付一张官网 Hero 横幅。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task2",
+        "sha256": "79d43eb7341b9e27abe75cd6e0187417f38043a4600fe656a0712bec0d80441e"
+      }
+    ],
+    "fixture_sha256": [
+      "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c",
+      "79d43eb7341b9e27abe75cd6e0187417f38043a4600fe656a0712bec0d80441e"
+    ]
+  },
+  "turn_done": [
+    {
+      "chat_id": "4b4e62505a814b21ac8fba5f6aab1403",
+      "message_id": "4c3f5cc826b548b183a71810bb3819c4",
+      "status": "done",
+      "error": "",
+      "title": "为原创精品咖啡品牌 晨屿咖啡（MORNING ISLE） 设计一张夏季限定『海盐柚子冷萃』新品上",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 2,
+        "placed": 2,
+        "missing": 0,
+        "placed_ids": [
+          "shape:J4gc6mBraTc8y13-f0yS7",
+          "shape:onPIlYJH2voG1QdFH3MQ4"
+        ]
+      },
+      "run": {
+        "run_id": "run-b271261c90c740a2",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 12,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "model_fixture": [
+    {
+      "step": 0,
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "brand_mark",
+            "prompt": "「晨屿咖啡 MORNING ISLE」的标识怎么处理？",
+            "options": [
+              {
+                "id": "A",
+                "label": "由我设计一枚文字型 Logo 一并出稿"
+              },
+              {
+                "id": "B",
+                "label": "我有现成 Logo，稍后上传"
+              },
+              {
+                "id": "C",
+                "label": "只要品牌名字文，不做标志图形"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "cta",
+            "prompt": "横幅上是否需要行动按钮（CTA）？",
+            "options": [
+              {
+                "id": "A",
+                "label": "需要：立即尝鲜"
+              },
+              {
+                "id": "B",
+                "label": "需要：即刻入手"
+              },
+              {
+                "id": "C",
+                "label": "不需要 CTA"
+              }
+            ],
+            "min_selections": 1,
+            "max_selections": 1,
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      }
+    },
+    {
+      "step": 1,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "画幅与创意方向方案板",
+            "status": "active"
+          },
+          {
+            "text": "官网首页 Hero 终稿",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "画幅与创意方向方案板",
+            "arguments": {
+              "skill": "banner-design-director",
+              "stage": 1,
+              "ratio": "2:3",
+              "count": 1,
+              "prompt": "一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。A 是右中瓶与左侧缓冲留白，B 是俯拍海面与居中主标，C 是左侧礁石和右上留白。海盐柚子冷萃、清爽明亮夏日海风胶片感；三方向的产品和调性一致，所有文字、按钮与主体留足跨端裁切安全区。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "banner-design-director",
+        "stage": 1,
+        "ratio": "2:3",
+        "count": 1,
+        "prompt": "一张纵向三方向概念板，各方向都是独立的 21:9 官网横幅构图。A 是右中瓶与左侧缓冲留白，B 是俯拍海面与居中主标，C 是左侧礁石和右上留白。海盐柚子冷萃、清爽明亮夏日海风胶片感；三方向的产品和调性一致，所有文字、按钮与主体留足跨端裁切安全区。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。"
+      }
+    },
+    {
+      "step": 4,
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:jVV3zlVpDjXSkpwgGFvJY"
+        ]
+      }
+    },
+    {
+      "step": 5,
+      "tool": "ask_user",
+      "arguments": {
+        "prompt": "三个 21:9 Hero 横幅方向，选哪个进入正式出稿？",
+        "preselect": false,
+        "allow_other": true,
+        "min_selections": 1,
+        "max_selections": 1,
+        "options": [
+          {
+            "id": "A",
+            "label": "方案 A：居中产品 + 左侧文案",
+            "description": "瓶身在右中，文案左对齐大留白。",
+            "image_url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+          },
+          {
+            "id": "B",
+            "label": "方案 B：超大字主标 + 海面瓶身",
+            "description": "主标横贯中部，俯拍海面。",
+            "image_url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+          },
+          {
+            "id": "C",
+            "label": "方案 C：地平线错构图 + 右对齐文案",
+            "description": "礁石在左，天空留白托住文案。",
+            "image_url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+          },
+          {
+            "id": "D",
+            "label": "三个方向各出一张终稿",
+            "description": "同一品牌系统下三张独立 21:9 Hero 横幅。",
+            "image_url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+          }
+        ]
+      }
+    },
+    {
+      "step": 6,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "画幅与创意方向方案板",
+            "status": "done"
+          },
+          {
+            "text": "官网首页 Hero 终稿",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    {
+      "step": 7,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "官网首页 Hero 终稿",
+            "arguments": {
+              "skill": "banner-design-director",
+              "stage": 2,
+              "ratio": "16:9",
+              "count": 1,
+              "refs": [
+                "shape:J4gc6mBraTc8y13-f0yS7"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "prompt": "以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保留宽屏安全区。仅交付一张官网 Hero 横幅。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": 8,
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "banner-design-director",
+        "stage": 2,
+        "ratio": "16:9",
+        "count": 1,
+        "refs": [
+          "shape:J4gc6mBraTc8y13-f0yS7"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "prompt": "以方案板 A 为终稿参考，右中放瓶，左侧同层级文案与 CTA，保留宽屏安全区。仅交付一张官网 Hero 横幅。仅用原字文「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」。"
+      }
+    },
+    {
+      "step": 9,
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:9aXdLrn_R6lgiiwcOsbeV"
+        ]
+      }
+    },
+    {
+      "step": 10,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "画幅与创意方向方案板",
+            "status": "done"
+          },
+          {
+            "text": "官网首页 Hero 终稿",
+            "status": "done"
+          }
+        ]
+      }
+    }
+  ],
+  "confirmations": [
+    {
+      "spec": {
+        "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "画幅与创意方向方案板 · Auto · GPT Image 2.6 Flare（海报/带字）",
+            "price": "4 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "4 积分",
+        "price_state": "quote",
+        "created_at": 1796534472.6087074,
+        "expires_at": 1796535072.6087074
+      },
+      "posts_at_open": 0,
+      "result": "start",
+      "confirmation_id": "f443946a5ded4f30920ec0b3638849b3"
+    },
+    {
+      "spec": {
+        "prompt": "这次生成 7 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "官网首页 Hero 终稿 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+            "price": "7 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "7 积分",
+        "price_state": "quote",
+        "created_at": 1796534474.7610416,
+        "expires_at": 1796535074.7610416
+      },
+      "posts_at_open": 1,
+      "result": "start",
+      "confirmation_id": "e2894fd746374e469b5dcb99e4f04d51"
+    }
+  ],
+  "starts": [
+    {
+      "path": "/api/comfyart/bot/chats/4b4e62505a814b21ac8fba5f6aab1403/asks/f443946a5ded4f30920ec0b3638849b3/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/4b4e62505a814b21ac8fba5f6aab1403/asks/e2894fd746374e469b5dcb99e4f04d51/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "raw_usage": [
+    {
+      "run_id": "run-b271261c90c740a2",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.0,
+      "tokens": 0,
+      "reason": "generate_image at step 4",
+      "artifact_ids": [
+        "shape:jVV3zlVpDjXSkpwgGFvJY"
+      ],
+      "created_at": 1796534472.8918374,
+      "status": "done",
+      "call_id": "s3:morning-isle-3",
+      "id": 1
+    },
+    {
+      "run_id": "ws:task1",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "text_to_image",
+      "amount_usd": 0.04,
+      "tokens": 0,
+      "reason": "openai/gpt-image-2.6-flare/text-to-image",
+      "artifact_ids": [],
+      "created_at": 1796534472.9724448,
+      "status": "done",
+      "call_id": "ws:task1",
+      "id": 2
+    },
+    {
+      "run_id": "run-b271261c90c740a2",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.0,
+      "tokens": 0,
+      "reason": "generate_image at step 9",
+      "artifact_ids": [
+        "shape:9aXdLrn_R6lgiiwcOsbeV"
+      ],
+      "created_at": 1796534475.063208,
+      "status": "done",
+      "call_id": "s8:morning-isle-8",
+      "id": 3
+    },
+    {
+      "run_id": "ws:task2",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "image_edit",
+      "amount_usd": 0.07,
+      "tokens": 0,
+      "reason": "openai/gpt-image-2.6-flare/edit",
+      "artifact_ids": [],
+      "created_at": 1796534475.113593,
+      "status": "done",
+      "call_id": "ws:task2",
+      "id": 4
+    },
+    {
+      "run_id": "run-b271261c90c740a2",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.471864,
+      "tokens": 60868,
+      "reason": "turn done (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796534475.3782403,
+      "status": "done",
+      "call_id": "",
+      "id": 5
+    }
+  ],
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "ask_user",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_image",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "wait_generation",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "ask_user",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_image",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "wait_generation",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false,
+      "rpc_error": null
+    }
+  ]
+}

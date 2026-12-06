@@ -1,0 +1,36 @@
+{
+  "evidence_revision": "412ab2cc87bb65ea952c3fb7cac16bf1fe46b36b",
+  "evidence_directory": "911/banner-design-director/lovart",
+  "files": [
+    {
+      "file": "04-turn1-result.png",
+      "format": "PNG",
+      "dimensions": [
+        1920,
+        1072
+      ],
+      "sha256": "a82bbe430868ea3e8fe549e1e276b95a1094636b73e73e5d7ef4da7403527251",
+      "git_blob": "8420bd0dee2c506026d7b474b3a880df5f362208"
+    },
+    {
+      "file": "07-turn2-canvas-overview.png",
+      "format": "PNG",
+      "dimensions": [
+        1920,
+        1072
+      ],
+      "sha256": "7a7b129d9625ce4b0992ce6d65473ffe38cd3fb9b11ec24b8f6d4d10bfdf8f56",
+      "git_blob": "c69ad5f244db02a5e806e7a8f74f4d5affdfd2b1"
+    },
+    {
+      "file": "originals/turn2-01.png",
+      "format": "PNG",
+      "dimensions": [
+        1344,
+        2016
+      ],
+      "sha256": "43a16eb69de0bafd7f24553b6b5eb79cee3b005951e00fd4bdfeee729ef7e035",
+      "git_blob": "7d3f0d202cc9acb3cb6a258485a6ff37172fd83d"
+    }
+  ]
+}

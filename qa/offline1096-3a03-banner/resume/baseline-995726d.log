@@ -1,0 +1,242 @@
+AUDIT {"scenario": "same-refs", "approved_row": {"key": ["generate_image", "", "{\"_user_ratio\": \"21:9\", \"count\": 1, \"height\": 878, \"prompt\": \"Hero layout from the chosen board\", \"ratio\": \"21:9\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:chosen-board\"], \"size_lock\": true, \"skill\": \"banner-design-director\", \"stage\": 2, \"width\": 2048}"], "raw_key": ["generate_image", "", "{\"count\": 1, \"prompt\": \"Hero layout from the chosen board\", \"ratio\": \"16:9\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:chosen-board\"], \"skill\": \"banner-design-director\", \"stage\": 2}"], "remaining": 1}, "task": "run-cc23723ffa244d60", "dispatch": [{"skill": "banner-design-director", "stage": 2, "ratio": "16:9", "refs": ["shape:chosen-board"], "ref_modes": ["content"], "count": 1, "prompt": "Hero layout from the chosen board", "width": 2048, "height": 1152, "size_lock": true}], "supplier_posts": [["alibaba/qwen-image-3.0/edit", {"images": ["https://fixture.invalid/chosen-board.png"], "size": "2048*1152", "prompt": "Hero layout from the chosen board"}]], "paid_usage": [{"run_id": "run-cc23723ffa244d60", "owner_id": "local", "workspace_id": "local", "kind": "paid_call", "tool": "generate_image", "amount_usd": 0.07, "tokens": 0, "reason": "generate_image at step 2", "artifact_ids": ["shape:final"], "created_at": 1796534518.1360877, "status": "done", "call_id": "s1:new-model-call-after-continue", "id": 2}], "asks_after_continue": []}
+FAUDIT {"scenario": "changed-refs", "approved_row": {"key": ["generate_image", "", "{\"_user_ratio\": \"21:9\", \"count\": 1, \"height\": 878, \"prompt\": \"Hero layout from the chosen board\", \"ratio\": \"21:9\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:chosen-board\"], \"size_lock\": true, \"skill\": \"banner-design-director\", \"stage\": 2, \"width\": 2048}"], "raw_key": ["generate_image", "", "{\"count\": 1, \"prompt\": \"Hero layout from the chosen board\", \"ratio\": \"16:9\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:chosen-board\"], \"skill\": \"banner-design-director\", \"stage\": 2}"], "remaining": 1}, "task": "run-f1d97648143d4365", "dispatch": [], "supplier_posts": [], "paid_usage": [], "asks_after_continue": []}
+.AUDIT {"scenario": "legacy-blank-goal", "approved_row": {"key": ["generate_image", "", "{\"_user_ratio\": \"21:9\", \"count\": 1, \"height\": 878, \"prompt\": \"Hero layout from the chosen board\", \"ratio\": \"21:9\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:chosen-board\"], \"size_lock\": true, \"skill\": \"banner-design-director\", \"stage\": 2, \"width\": 2048}"], "raw_key": ["generate_image", "", "{\"count\": 1, \"prompt\": \"Hero layout from the chosen board\", \"ratio\": \"16:9\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:chosen-board\"], \"skill\": \"banner-design-director\", \"stage\": 2}"], "remaining": 1}, "task": "run-cf6e772ff23245a1", "dispatch": [{"skill": "banner-design-director", "stage": 2, "ratio": "16:9", "refs": ["shape:chosen-board"], "ref_modes": ["content"], "count": 1, "prompt": "Hero layout from the chosen board", "width": 2048, "height": 1152, "size_lock": true}], "supplier_posts": [["alibaba/qwen-image-3.0/edit", {"images": ["https://fixture.invalid/chosen-board.png"], "size": "2048*1152", "prompt": "Hero layout from the chosen board"}]], "paid_usage": [{"run_id": "run-cf6e772ff23245a1", "owner_id": "local", "workspace_id": "local", "kind": "paid_call", "tool": "generate_image", "amount_usd": 0.07, "tokens": 0, "reason": "generate_image at step 2", "artifact_ids": ["shape:final"], "created_at": 1796534519.4862406, "status": "done", "call_id": "s1:new-model-call-after-continue", "id": 2}], "asks_after_continue": []}
+F
+=================================== FAILURES ===================================
+__________ test_real_continue_uses_saved_banner_authority[same-refs] ___________
+
+bot_client = <aiohttp.test_utils.TestClient object at 0x7f2bb70ad9a0>
+ws = {'status': 'completed', 'submits': [('alibaba/qwen-image-3.0/edit', {'images': ['https://fixture.invalid/chosen-board.png'], 'size': '2048*1152', 'prompt': 'Hero layout from the chosen board'})], 'polls': 0, 'uploads': 0, ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2bb70add60>
+scenario = 'same-refs'
+
+    @pytest.mark.parametrize("scenario", ["same-refs", "changed-refs", "legacy-blank-goal"])
+    async def test_real_continue_uses_saved_banner_authority(bot_client, ws, monkeypatch, scenario):
+        write_settings(**{"enable-mcp": True, "enable-bot": True, "bot-model-local-llm": "scripted-fixture"})
+        store = SqliteRunStore()
+        monkeypatch.setattr(providers, "ensure_run_store", lambda: store)
+        ws["prices"][EDIT] = 0.07
+        fixture = supplier._meta(EDIT, {"prompt": {"type": "string"}, "images": {"type": "array", "maxItems": 3},
+                                        "size": {"type": "string"}}, ("prompt", "images"))
+        monkeypatch.setattr(supplier, "MODELS", [
+            fixture if row["model_id"] == EDIT else row for row in supplier.MODELS
+        ])
+        phase = {"resume": False, "resumed_calls": 0}
+        dispatch, requests = [], []
+    
+        def script(messages, index):
+            if not phase["resume"]:
+                assert index == 0, (index, messages[-2:])
+                return model_call("quote_plan", {"steps": [
+                    {"tool": "generate_image", "text": "Print-ready hero", "arguments": APPROVED}
+                ]}, "before-pause-quote")
+            phase["resumed_calls"] += 1
+            if phase["resumed_calls"] == 1:
+                args = dict(APPROVED)
+                if scenario == "changed-refs":
+                    args["refs"] = ["shape:unapproved-board"]
+                return model_call("generate_image", args, "new-model-call-after-continue")
+            if phase["resumed_calls"] == 2 and dispatch:
+                return model_call("wait_generation", {"ids": ["shape:final"]}, "wait-after-continue")
+            return reply("已检查交付记录。")
+    
+        rig = Rig(monkeypatch, script, store=store, prices={"generate_image": 0.07})
+        monkeypatch.setitem(_REGISTRY, "local-llm", rig.p)
+        monkeypatch.setattr(rig.p, "_run_policy", lambda: resolve_policy(
+            user={"hard_cap_steps": 12 if phase["resume"] else 1}, env={}))
+        monkeypatch.setattr(rig.p, "_quote_route", lambda _name, args, position=0: (EDIT, args))
+    
+        async def price(model, args):
+            requests.append({"price_model": model, "args": dict(args)})
+            return 0.07, "quote", "test-fixture"
+    
+        monkeypatch.setattr(rig.p, "_price_one", price)
+    
+        async def mock_browser(_session, _endpoint, name, args):
+            if name == "get_canvas":
+                return json.dumps({"images": [{"id": "shape:chosen-board"}]}), []
+            if name == "wait_generation":
+                return json.dumps({"results": [{"id": "shape:final", "status": "done", "placed": True,
+                                                  "shapes": ["shape:final"], "generation_succeeded": True}]}), []
+            assert name == "generate_image"
+            dispatch.append(dict(args))
+            # Standard image edit POST with the selected board mapped to the browser's upload URL.
+            refs = [f"https://fixture.invalid/{ref.replace('shape:', '')}.png" for ref in args["refs"]]
+            response = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": {
+                "feature": "image_edit", "model": EDIT, "prompt": args["prompt"], "images": refs,
+                "width": args["width"], "height": args["height"], "ratio": args["ratio"], "confirmed": True,
+            }})
+            assert response.status == 200, await response.text()
+            return json.dumps({"ids": ["shape:final"], "submitted": True}), []
+    
+        monkeypatch.setattr(rig.p, "_mcp_call_tool", mock_browser)
+        response = await bot_client.post("/comfyart/bot/chats", json={"provider": "local-llm", "project": "local"})
+        assert response.status == 200, await response.text()
+        chat_id = (await response.json())["chat"]["id"]
+        response = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/send", json={"text": GOAL, "lang": "zh"})
+        assert response.status == 200, await response.text()
+        for _ in range(200):
+            asks = [ask for ask in bot_asks.PENDING.values() if ask.chat_id == chat_id]
+            if asks:
+                break
+            await asyncio.sleep(0.01)
+        [ask] = asks
+        ack = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/asks/{ask.id}/answer", json={"selected": ["start"]})
+        assert ack.status == 202, await ack.text()
+        await wait_bot_done(bot_client, chat_id)
+        [paused] = store.list_runs(chat_id=chat_id)
+        saved = paused["state"]
+        assert paused["status"] == "paused" and paused["goal"] == GOAL, paused
+        assert saved["confirmed_image_quote"][0] == ask.id
+        [approved_row] = saved["confirmed_image_rows"]
+        assert json.loads(approved_row["key"][2])["ratio"] == "21:9"
+        assert json.loads(approved_row["raw_key"][2])["ratio"] == "16:9"
+        assert saved["confirmed_plan_scope"]["keys"]
+        assert not ws["submits"] and not dispatch
+        assert not saved.get("paid"), saved.get("paid")
+        if scenario == "legacy-blank-goal":
+            with db.session() as session, session.begin():
+                session.execute(update(AgentRun).where(AgentRun.id == paused["id"]).values(goal=""))
+        phase["resume"] = True
+        response = await bot_client.post(f"/comfyart/bot/runs/{paused['id']}/continue", json={"lang": "zh"})
+        assert response.status == 200 and (await response.json())["run_id"] == paused["id"]
+        history = (await wait_bot_done(bot_client, chat_id))["messages"]
+        [resumed] = store.list_runs(chat_id=chat_id)
+        record = {"scenario": scenario, "approved_row": approved_row, "task": resumed["id"],
+                  "dispatch": dispatch, "supplier_posts": ws["submits"],
+                  "paid_usage": [e for e in store.list_usage_events(run_id=resumed["id"]) if e["kind"] == "paid_call"],
+                  "asks_after_continue": [row for row in history[-1]["blocks"] if row["type"] == "ask_user"]}
+        print("AUDIT", json.dumps(record, ensure_ascii=False), flush=True)
+        if scenario == "same-refs":
+            [sent] = dispatch
+>           assert (sent["ratio"], sent["width"], sent["height"], sent["refs"]) == (
+                "21:9", 2048, 878, ["shape:chosen-board"])
+E           AssertionError: assert ('16:9', 2048...hosen-board']) == ('21:9', 2048...hosen-board'])
+E             
+E             At index 0 diff: '16:9' != '21:9'
+E             Use -v to get more diff
+
+tests/test_banner_resume_audit_1096.py:128: AssertionError
+______ test_real_continue_uses_saved_banner_authority[legacy-blank-goal] _______
+
+bot_client = <aiohttp.test_utils.TestClient object at 0x7f2ba86e72c0>
+ws = {'status': 'completed', 'submits': [('alibaba/qwen-image-3.0/edit', {'images': ['https://fixture.invalid/chosen-board.png'], 'size': '2048*1152', 'prompt': 'Hero layout from the chosen board'})], 'polls': 0, 'uploads': 0, ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2ba86e69f0>
+scenario = 'legacy-blank-goal'
+
+    @pytest.mark.parametrize("scenario", ["same-refs", "changed-refs", "legacy-blank-goal"])
+    async def test_real_continue_uses_saved_banner_authority(bot_client, ws, monkeypatch, scenario):
+        write_settings(**{"enable-mcp": True, "enable-bot": True, "bot-model-local-llm": "scripted-fixture"})
+        store = SqliteRunStore()
+        monkeypatch.setattr(providers, "ensure_run_store", lambda: store)
+        ws["prices"][EDIT] = 0.07
+        fixture = supplier._meta(EDIT, {"prompt": {"type": "string"}, "images": {"type": "array", "maxItems": 3},
+                                        "size": {"type": "string"}}, ("prompt", "images"))
+        monkeypatch.setattr(supplier, "MODELS", [
+            fixture if row["model_id"] == EDIT else row for row in supplier.MODELS
+        ])
+        phase = {"resume": False, "resumed_calls": 0}
+        dispatch, requests = [], []
+    
+        def script(messages, index):
+            if not phase["resume"]:
+                assert index == 0, (index, messages[-2:])
+                return model_call("quote_plan", {"steps": [
+                    {"tool": "generate_image", "text": "Print-ready hero", "arguments": APPROVED}
+                ]}, "before-pause-quote")
+            phase["resumed_calls"] += 1
+            if phase["resumed_calls"] == 1:
+                args = dict(APPROVED)
+                if scenario == "changed-refs":
+                    args["refs"] = ["shape:unapproved-board"]
+                return model_call("generate_image", args, "new-model-call-after-continue")
+            if phase["resumed_calls"] == 2 and dispatch:
+                return model_call("wait_generation", {"ids": ["shape:final"]}, "wait-after-continue")
+            return reply("已检查交付记录。")
+    
+        rig = Rig(monkeypatch, script, store=store, prices={"generate_image": 0.07})
+        monkeypatch.setitem(_REGISTRY, "local-llm", rig.p)
+        monkeypatch.setattr(rig.p, "_run_policy", lambda: resolve_policy(
+            user={"hard_cap_steps": 12 if phase["resume"] else 1}, env={}))
+        monkeypatch.setattr(rig.p, "_quote_route", lambda _name, args, position=0: (EDIT, args))
+    
+        async def price(model, args):
+            requests.append({"price_model": model, "args": dict(args)})
+            return 0.07, "quote", "test-fixture"
+    
+        monkeypatch.setattr(rig.p, "_price_one", price)
+    
+        async def mock_browser(_session, _endpoint, name, args):
+            if name == "get_canvas":
+                return json.dumps({"images": [{"id": "shape:chosen-board"}]}), []
+            if name == "wait_generation":
+                return json.dumps({"results": [{"id": "shape:final", "status": "done", "placed": True,
+                                                  "shapes": ["shape:final"], "generation_succeeded": True}]}), []
+            assert name == "generate_image"
+            dispatch.append(dict(args))
+            # Standard image edit POST with the selected board mapped to the browser's upload URL.
+            refs = [f"https://fixture.invalid/{ref.replace('shape:', '')}.png" for ref in args["refs"]]
+            response = await bot_client.post("/comfyart/wavespeed/run", json={"inputs": {
+                "feature": "image_edit", "model": EDIT, "prompt": args["prompt"], "images": refs,
+                "width": args["width"], "height": args["height"], "ratio": args["ratio"], "confirmed": True,
+            }})
+            assert response.status == 200, await response.text()
+            return json.dumps({"ids": ["shape:final"], "submitted": True}), []
+    
+        monkeypatch.setattr(rig.p, "_mcp_call_tool", mock_browser)
+        response = await bot_client.post("/comfyart/bot/chats", json={"provider": "local-llm", "project": "local"})
+        assert response.status == 200, await response.text()
+        chat_id = (await response.json())["chat"]["id"]
+        response = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/send", json={"text": GOAL, "lang": "zh"})
+        assert response.status == 200, await response.text()
+        for _ in range(200):
+            asks = [ask for ask in bot_asks.PENDING.values() if ask.chat_id == chat_id]
+            if asks:
+                break
+            await asyncio.sleep(0.01)
+        [ask] = asks
+        ack = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/asks/{ask.id}/answer", json={"selected": ["start"]})
+        assert ack.status == 202, await ack.text()
+        await wait_bot_done(bot_client, chat_id)
+        [paused] = store.list_runs(chat_id=chat_id)
+        saved = paused["state"]
+        assert paused["status"] == "paused" and paused["goal"] == GOAL, paused
+        assert saved["confirmed_image_quote"][0] == ask.id
+        [approved_row] = saved["confirmed_image_rows"]
+        assert json.loads(approved_row["key"][2])["ratio"] == "21:9"
+        assert json.loads(approved_row["raw_key"][2])["ratio"] == "16:9"
+        assert saved["confirmed_plan_scope"]["keys"]
+        assert not ws["submits"] and not dispatch
+        assert not saved.get("paid"), saved.get("paid")
+        if scenario == "legacy-blank-goal":
+            with db.session() as session, session.begin():
+                session.execute(update(AgentRun).where(AgentRun.id == paused["id"]).values(goal=""))
+        phase["resume"] = True
+        response = await bot_client.post(f"/comfyart/bot/runs/{paused['id']}/continue", json={"lang": "zh"})
+        assert response.status == 200 and (await response.json())["run_id"] == paused["id"]
+        history = (await wait_bot_done(bot_client, chat_id))["messages"]
+        [resumed] = store.list_runs(chat_id=chat_id)
+        record = {"scenario": scenario, "approved_row": approved_row, "task": resumed["id"],
+                  "dispatch": dispatch, "supplier_posts": ws["submits"],
+                  "paid_usage": [e for e in store.list_usage_events(run_id=resumed["id"]) if e["kind"] == "paid_call"],
+                  "asks_after_continue": [row for row in history[-1]["blocks"] if row["type"] == "ask_user"]}
+        print("AUDIT", json.dumps(record, ensure_ascii=False), flush=True)
+        if scenario == "same-refs":
+            [sent] = dispatch
+            assert (sent["ratio"], sent["width"], sent["height"], sent["refs"]) == (
+                "21:9", 2048, 878, ["shape:chosen-board"])
+            [(model, wire)] = ws["submits"]
+            assert model == EDIT and wire["size"] == "2048*878"
+            assert wire["images"] == ["https://fixture.invalid/chosen-board.png"]
+        else:
+>           assert dispatch == [] and ws["submits"] == [] and not record["paid_usage"]
+E           AssertionError: assert ([{'skill': 'b...board'], ...}] == []
+E             
+E             Left contains one more item: {'skill': 'banner-design-director', 'stage': 2, 'ratio': '16:9', 'refs': ['shape:chosen-board'], ...}
+E             Use -v to get more diff)
+
+tests/test_banner_resume_audit_1096.py:134: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_banner_resume_audit_1096.py::test_real_continue_uses_saved_banner_authority[same-refs]
+FAILED tests/test_banner_resume_audit_1096.py::test_real_continue_uses_saved_banner_authority[legacy-blank-goal]
+2 failed, 1 passed in 2.85s

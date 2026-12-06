@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="6" time="79.745" timestamp="2026-12-06T05:17:24.296036+00:00" hostname="798e1f4cea24"><testcase classname="tests.test_e2e_fullapp_982" name="test_fullapp_logo_default_is_four_1254_squares" time="0.220"><failure message="TypeError: _still_script() got an unexpected keyword argument 'extra'">tests/test_e2e_fullapp_982.py:162: in test_fullapp_logo_default_is_four_1254_squares
+    state["respond"] = _still_script(state, LOGO, "brushed metal 3D logo material study",
+E   TypeError: _still_script() got an unexpected keyword argument 'extra'</failure></testcase><testcase classname="tests.test_e2e_fullapp_982" name="test_fullapp_character_expression_template_is_2048x1152" time="18.358"><failure message="playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;[data-testid=\&quot;skill-run-dialog\&quot;][data-skill=\&quot;character-sheet-design\&quot;]&quot;) to be visible">tests/test_e2e_fullapp_982.py:202: in test_fullapp_character_expression_template_is_2048x1152
+    browser, pg = await _open_skill(p, app_url, "en", CHARACTER, ws_forward,  # noqa: F811
+tests/test_a_class_fullapp_e2e_911.py:395: in _open_skill
+    await dlg.wait_for(timeout=15000)
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/async_api/_generated.py:20507: in wait_for
+    await self._impl_obj.wait_for(timeout=to_milliseconds(timeout), state=state)
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_locator.py:748: in wait_for
+    await self._frame.wait_for_selector(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.
+E   Call log:
+E     - waiting for locator("[data-testid=\"skill-run-dialog\"][data-skill=\"character-sheet-design\"]") to be visible</failure></testcase><testcase classname="tests.test_e2e_fullapp_982" name="test_fullapp_poster_default_is_provider_2k_3to4" time="34.210"><failure message="playwright._impl._errors.TimeoutError: Locator.fill: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;[data-testid=\&quot;skill-run-dialog\&quot;][data-skill=\&quot;yingzao\&quot;]&quot;).locator(&quot;textarea&quot;).first">tests/test_e2e_fullapp_982.py:240: in test_fullapp_poster_default_is_provider_2k_3to4
+    browser, pg = await _open_skill(p, app_url, "en", POSTER, ws_forward,  # noqa: F811
+tests/test_a_class_fullapp_e2e_911.py:404: in _open_skill
+    await dlg.locator('textarea').first.fill(dialog_text)
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/async_api/_generated.py:18248: in fill
+    await self._impl_obj.fill(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_locator.py:219: in fill
+    return await self._frame.fill(self._selector, strict=True, **params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_frame.py:636: in fill
+    await self._fill(**locals_to_params(locals()))
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_frame.py:648: in _fill
+    await self._channel.send("fill", self._timeout, locals_to_params(locals()))
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.fill: Timeout 30000ms exceeded.
+E   Call log:
+E     - waiting for locator("[data-testid=\"skill-run-dialog\"][data-skill=\"yingzao\"]").locator("textarea").first</failure></testcase><testcase classname="tests.test_e2e_fullapp_982" name="test_fullapp_banner_default_is_16to9_2048x1152" time="6.841" /><testcase classname="tests.test_e2e_fullapp_982" name="test_fullapp_meta_ads_pack_submits_three_ratios" time="18.844"><failure message="playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;[data-testid=\&quot;skill-run-dialog\&quot;][data-skill=\&quot;meta-ads-creative-director\&quot;]&quot;) to be visible">tests/test_e2e_fullapp_982.py:303: in test_fullapp_meta_ads_pack_submits_three_ratios
+    browser, pg = await _open_skill(p, app_url, "en", META, ws_forward,  # noqa: F811
+tests/test_a_class_fullapp_e2e_911.py:395: in _open_skill
+    await dlg.wait_for(timeout=15000)
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/async_api/_generated.py:20507: in wait_for
+    await self._impl_obj.wait_for(timeout=to_milliseconds(timeout), state=state)
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_locator.py:748: in wait_for
+    await self._frame.wait_for_selector(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+../../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.
+E   Call log:
+E     - waiting for locator("[data-testid=\"skill-run-dialog\"][data-skill=\"meta-ads-creative-director\"]") to be visible</failure></testcase><testcase classname="tests.test_e2e_fullapp_982" name="test_fullapp_mobile_default_is_9to21_880x2048" time="0.009"><failure message="TypeError: _still_script() got an unexpected keyword argument 'extra'">tests/test_e2e_fullapp_982.py:329: in test_fullapp_mobile_default_is_9to21_880x2048
+    state["respond"] = _still_script(state, MOBILE, "a phone home screen mockup", extra={"ratio": "9:21"})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _still_script() got an unexpected keyword argument 'extra'</failure></testcase></testsuite></testsuites>

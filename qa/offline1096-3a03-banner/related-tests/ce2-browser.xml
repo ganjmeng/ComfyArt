@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="18" time="245.314" timestamp="2026-12-06T05:12:12.347285+00:00" hostname="798e1f4cea24"><testcase classname="tests.test_e2e_skill_dialog_494" name="test_dialog_from_data_and_handoff[zh]" time="7.732" /><testcase classname="tests.test_e2e_skill_dialog_494" name="test_dialog_from_data_and_handoff[en]" time="6.580" /><testcase classname="tests.test_e2e_skill_dialog_494" name="test_title_and_hover_try_open_same_dialog" time="3.345" /><testcase classname="tests.test_e2e_skill_dialog_494" name="test_other_skill_has_other_fields" time="3.098" /><testcase classname="tests.test_e2e_skill_dialog_494" name="test_detail_opens_edit_form" time="2.776" /><testcase classname="tests.test_e2e_skill_dialog_494" name="test_builtin_has_no_detail_editor_687" time="18.950" /><testcase classname="tests.test_e2e_skill_dialog_494" name="test_personal_groups_and_old_skill_starts_directly" time="2.543" /><testcase classname="tests.test_e2e_skill_fields_687" name="test_skill_dialog_fields_match_lovart_687[zh-light]" time="59.067" /><testcase classname="tests.test_e2e_skill_fields_687" name="test_skill_dialog_fields_match_lovart_687[en-dark]" time="63.848" /><testcase classname="tests.test_e2e_skill_fields_687" name="test_motion_featured_is_poster_stills_806" time="2.701" /><testcase classname="tests.test_e2e_skill_fields_687" name="test_old_draft_and_link_keys_open_empty_687" time="6.885" /><testcase classname="tests.test_e2e_skill_fields_687" name="test_motion_validates_only_after_start_click_687" time="4.765" /><testcase classname="tests.test_e2e_fullapp_982" name="test_fullapp_logo_default_is_four_1254_squares" time="0.125"><failure message="TypeError: _still_script() got an unexpected keyword argument 'extra'">tests/test_e2e_fullapp_982.py:162: in test_fullapp_logo_default_is_four_1254_squares
+    state["respond"] = _still_script(state, LOGO, "brushed metal 3D logo material study",
+E   TypeError: _still_script() got an unexpected keyword argument 'extra'</failure></testcase><testcase classname="tests.test_e2e_fullapp_982" name="test_fullapp_character_expression_template_is_2048x1152" time="18.267"><failure message="playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;[data-testid=\&quot;skill-run-dialog\&quot;][data-skill=\&quot;character-sheet-design\&quot;]&quot;) to be visible">tests/test_e2e_fullapp_982.py:202: in test_fullapp_character_expression_template_is_2048x1152
+    browser, pg = await _open_skill(p, app_url, "en", CHARACTER, ws_forward,  # noqa: F811
+tests/test_a_class_fullapp_e2e_911.py:395: in _open_skill
+    await dlg.wait_for(timeout=15000)
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/async_api/_generated.py:20507: in wait_for
+    await self._impl_obj.wait_for(timeout=to_milliseconds(timeout), state=state)
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_locator.py:748: in wait_for
+    await self._frame.wait_for_selector(
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.
+E   Call log:
+E     - waiting for locator("[data-testid=\"skill-run-dialog\"][data-skill=\"character-sheet-design\"]") to be visible</failure></testcase><testcase classname="tests.test_e2e_fullapp_982" name="test_fullapp_poster_default_is_provider_2k_3to4" time="19.320"><failure message="playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;.ca-composer [data-testid=\&quot;composer-skill-chip\&quot;]&quot;).get_by_text(&quot;Same-Scene Pose Fission&quot;).first to be visible">tests/test_e2e_fullapp_982.py:240: in test_fullapp_poster_default_is_provider_2k_3to4
+    browser, pg = await _open_skill(p, app_url, "en", POSTER, ws_forward,  # noqa: F811
+tests/test_a_class_fullapp_e2e_911.py:425: in _open_skill
+    await chip.get_by_text(label).first.wait_for(timeout=15000)
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/async_api/_generated.py:20507: in wait_for
+    await self._impl_obj.wait_for(timeout=to_milliseconds(timeout), state=state)
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_locator.py:748: in wait_for
+    await self._frame.wait_for_selector(
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.
+E   Call log:
+E     - waiting for locator(".ca-composer [data-testid=\"composer-skill-chip\"]").get_by_text("Same-Scene Pose Fission").first to be visible</failure></testcase><testcase classname="tests.test_e2e_fullapp_982" name="test_fullapp_product_site_default_is_16to9_2048x1152" time="5.931" /><testcase classname="tests.test_e2e_fullapp_982" name="test_fullapp_meta_ads_pack_submits_three_ratios" time="17.762"><failure message="playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;[data-testid=\&quot;skill-run-dialog\&quot;][data-skill=\&quot;meta-ads-creative-director\&quot;]&quot;) to be visible">tests/test_e2e_fullapp_982.py:304: in test_fullapp_meta_ads_pack_submits_three_ratios
+    browser, pg = await _open_skill(p, app_url, "en", META, ws_forward,  # noqa: F811
+tests/test_a_class_fullapp_e2e_911.py:395: in _open_skill
+    await dlg.wait_for(timeout=15000)
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/async_api/_generated.py:20507: in wait_for
+    await self._impl_obj.wait_for(timeout=to_milliseconds(timeout), state=state)
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_locator.py:748: in wait_for
+    await self._frame.wait_for_selector(
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+../../comfyart-1138-usage-comparison/chromium-fe87574/python-extras/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.
+E   Call log:
+E     - waiting for locator("[data-testid=\"skill-run-dialog\"][data-skill=\"meta-ads-creative-director\"]") to be visible</failure></testcase><testcase classname="tests.test_e2e_fullapp_982" name="test_fullapp_mobile_default_is_9to21_880x2048" time="0.007"><failure message="TypeError: _still_script() got an unexpected keyword argument 'extra'">tests/test_e2e_fullapp_982.py:330: in test_fullapp_mobile_default_is_9to21_880x2048
+    state["respond"] = _still_script(state, MOBILE, "a phone home screen mockup", extra={"ratio": "9:21"})
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _still_script() got an unexpected keyword argument 'extra'</failure></testcase></testsuite></testsuites>

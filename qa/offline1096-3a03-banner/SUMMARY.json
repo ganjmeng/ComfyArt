@@ -1,0 +1,195 @@
+{
+  "upstream_spend_usd": 0,
+  "fixture": "scripted LLM and loopback media",
+  "runs": {
+    "frozen": {
+      "seconds": 8.257,
+      "intake": {
+        "placement": {
+          "selected": [
+            "A"
+          ]
+        },
+        "brand_mark": {
+          "selected": [
+            "C"
+          ]
+        },
+        "cta": {
+          "selected": [
+            "A"
+          ]
+        }
+      },
+      "requested_count": 1,
+      "provider_posts": 1,
+      "starts": [
+        202
+      ],
+      "board_quoted_ratio": "2:3",
+      "artifacts": [
+        {
+          "shape": "shape:rszy0wx3dI9UvTMrbJ-lc",
+          "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+          "pixels": [
+            1366,
+            2048
+          ],
+          "sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c"
+        }
+      ],
+      "stopped_at": "direction",
+      "direction_preselected": []
+    },
+    "final": {
+      "seconds": 8.976,
+      "intake": {
+        "placement": {
+          "selected": [
+            "A"
+          ]
+        },
+        "brand_mark": {
+          "selected": [
+            "C"
+          ]
+        },
+        "cta": {
+          "selected": [
+            "A"
+          ]
+        }
+      },
+      "requested_count": 1,
+      "provider_posts": 2,
+      "starts": [
+        202,
+        202
+      ],
+      "board_quoted_ratio": "2:3",
+      "artifacts": [
+        {
+          "shape": "shape:brBRnsFbJkqYKb5QyaB-e",
+          "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+          "pixels": [
+            1366,
+            2048
+          ],
+          "sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c"
+        },
+        {
+          "shape": "shape:WuiBdKdFuijrAnrvKFash",
+          "url": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+          "pixels": [
+            2048,
+            878
+          ],
+          "sha256": "79d43eb7341b9e27abe75cd6e0187417f38043a4600fe656a0712bec0d80441e"
+        }
+      ],
+      "stopped_at": null,
+      "direction_preselected": [],
+      "final_quoted_ratio": "21:9",
+      "selected_direction": [
+        "A"
+      ],
+      "model_proposed_ratio": "21:9",
+      "provider_final_ratio": "21:9"
+    },
+    "final-conflict": {
+      "seconds": 9.303,
+      "intake": {
+        "brand_mark": {
+          "selected": [
+            "C"
+          ]
+        },
+        "cta": {
+          "selected": [
+            "A"
+          ]
+        }
+      },
+      "requested_count": 1,
+      "provider_posts": 2,
+      "starts": [
+        202,
+        202
+      ],
+      "board_quoted_ratio": "2:3",
+      "artifacts": [
+        {
+          "shape": "shape:J4gc6mBraTc8y13-f0yS7",
+          "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+          "pixels": [
+            1366,
+            2048
+          ],
+          "sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c"
+        },
+        {
+          "shape": "shape:onPIlYJH2voG1QdFH3MQ4",
+          "url": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+          "pixels": [
+            2048,
+            878
+          ],
+          "sha256": "79d43eb7341b9e27abe75cd6e0187417f38043a4600fe656a0712bec0d80441e"
+        }
+      ],
+      "stopped_at": null,
+      "direction_preselected": [],
+      "final_quoted_ratio": "21:9",
+      "selected_direction": [
+        "A"
+      ],
+      "model_proposed_ratio": "16:9",
+      "provider_final_ratio": "21:9"
+    },
+    "same-item": {
+      "seconds": 9.477,
+      "intake": {
+        "placement": {
+          "selected": [
+            "A"
+          ]
+        },
+        "brand_mark": {
+          "selected": [
+            "C"
+          ]
+        },
+        "cta": {
+          "selected": [
+            "A"
+          ]
+        }
+      },
+      "requested_count": 1,
+      "provider_posts": 1,
+      "starts": [
+        202,
+        202
+      ],
+      "board_quoted_ratio": "2:3",
+      "artifacts": [
+        {
+          "shape": "shape:dHt_OxX-n-e4yLqJt_hPp",
+          "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+          "pixels": [
+            1366,
+            2048
+          ],
+          "sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c"
+        }
+      ],
+      "stopped_at": "same_item_cap",
+      "direction_preselected": []
+    }
+  },
+  "pins": [
+    "3a03eb76bf77f079939c1813f14947576d9a0689",
+    "6f16bfa2d29c838c8f91f07ca611cbc2cd8a162b",
+    "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "ref": "995726dbb08f4e4098e74fb37163d0066eb8dbb9",
+  "scope": "Real local chat, quote-answer, Continue and WaveSpeed HTTP routes with a scripted model, canvas substitute and loopback supplier",
+  "scenarios": [
+    {
+      "scenario": "same-refs",
+      "approved_row": {
+        "key": [
+          "generate_image",
+          "",
+          "{\"_user_ratio\": \"21:9\", \"count\": 1, \"height\": 878, \"prompt\": \"Hero layout from the chosen board\", \"ratio\": \"21:9\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:chosen-board\"], \"size_lock\": true, \"skill\": \"banner-design-director\", \"stage\": 2, \"width\": 2048}"
+        ],
+        "raw_key": [
+          "generate_image",
+          "",
+          "{\"count\": 1, \"prompt\": \"Hero layout from the chosen board\", \"ratio\": \"16:9\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:chosen-board\"], \"skill\": \"banner-design-director\", \"stage\": 2}"
+        ],
+        "remaining": 1
+      },
+      "task": "run-cc23723ffa244d60",
+      "dispatch": [
+        {
+          "skill": "banner-design-director",
+          "stage": 2,
+          "ratio": "16:9",
+          "refs": [
+            "shape:chosen-board"
+          ],
+          "ref_modes": [
+            "content"
+          ],
+          "count": 1,
+          "prompt": "Hero layout from the chosen board",
+          "width": 2048,
+          "height": 1152,
+          "size_lock": true
+        }
+      ],
+      "supplier_posts": [
+        [
+          "alibaba/qwen-image-3.0/edit",
+          {
+            "images": [
+              "https://fixture.invalid/chosen-board.png"
+            ],
+            "size": "2048*1152",
+            "prompt": "Hero layout from the chosen board"
+          }
+        ]
+      ],
+      "paid_usage": [
+        {
+          "run_id": "run-cc23723ffa244d60",
+          "owner_id": "local",
+          "workspace_id": "local",
+          "kind": "paid_call",
+          "tool": "generate_image",
+          "amount_usd": 0.07,
+          "tokens": 0,
+          "reason": "generate_image at step 2",
+          "artifact_ids": [
+            "shape:final"
+          ],
+          "created_at": 1796534518.1360877,
+          "status": "done",
+          "call_id": "s1:new-model-call-after-continue",
+          "id": 2
+        }
+      ],
+      "asks_after_continue": []
+    },
+    {
+      "scenario": "changed-refs",
+      "approved_row": {
+        "key": [
+          "generate_image",
+          "",
+          "{\"_user_ratio\": \"21:9\", \"count\": 1, \"height\": 878, \"prompt\": \"Hero layout from the chosen board\", \"ratio\": \"21:9\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:chosen-board\"], \"size_lock\": true, \"skill\": \"banner-design-director\", \"stage\": 2, \"width\": 2048}"
+        ],
+        "raw_key": [
+          "generate_image",
+          "",
+          "{\"count\": 1, \"prompt\": \"Hero layout from the chosen board\", \"ratio\": \"16:9\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:chosen-board\"], \"skill\": \"banner-design-director\", \"stage\": 2}"
+        ],
+        "remaining": 1
+      },
+      "task": "run-f1d97648143d4365",
+      "dispatch": [],
+      "supplier_posts": [],
+      "paid_usage": [],
+      "asks_after_continue": []
+    },
+    {
+      "scenario": "legacy-blank-goal",
+      "approved_row": {
+        "key": [
+          "generate_image",
+          "",
+          "{\"_user_ratio\": \"21:9\", \"count\": 1, \"height\": 878, \"prompt\": \"Hero layout from the chosen board\", \"ratio\": \"21:9\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:chosen-board\"], \"size_lock\": true, \"skill\": \"banner-design-director\", \"stage\": 2, \"width\": 2048}"
+        ],
+        "raw_key": [
+          "generate_image",
+          "",
+          "{\"count\": 1, \"prompt\": \"Hero layout from the chosen board\", \"ratio\": \"16:9\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:chosen-board\"], \"skill\": \"banner-design-director\", \"stage\": 2}"
+        ],
+        "remaining": 1
+      },
+      "task": "run-cf6e772ff23245a1",
+      "dispatch": [
+        {
+          "skill": "banner-design-director",
+          "stage": 2,
+          "ratio": "16:9",
+          "refs": [
+            "shape:chosen-board"
+          ],
+          "ref_modes": [
+            "content"
+          ],
+          "count": 1,
+          "prompt": "Hero layout from the chosen board",
+          "width": 2048,
+          "height": 1152,
+          "size_lock": true
+        }
+      ],
+      "supplier_posts": [
+        [
+          "alibaba/qwen-image-3.0/edit",
+          {
+            "images": [
+              "https://fixture.invalid/chosen-board.png"
+            ],
+            "size": "2048*1152",
+            "prompt": "Hero layout from the chosen board"
+          }
+        ]
+      ],
+      "paid_usage": [
+        {
+          "run_id": "run-cf6e772ff23245a1",
+          "owner_id": "local",
+          "workspace_id": "local",
+          "kind": "paid_call",
+          "tool": "generate_image",
+          "amount_usd": 0.07,
+          "tokens": 0,
+          "reason": "generate_image at step 2",
+          "artifact_ids": [
+            "shape:final"
+          ],
+          "created_at": 1796534519.4862406,
+          "status": "done",
+          "call_id": "s1:new-model-call-after-continue",
+          "id": 2
+        }
+      ],
+      "asks_after_continue": []
+    }
+  ]
+}

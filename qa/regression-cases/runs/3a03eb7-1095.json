@@ -1,0 +1,128 @@
+{
+  "case_id": "banner-design-morning-isle-stage-and-resume",
+  "issue": 1095,
+  "pull_request": 1096,
+  "source": {
+    "head": "3a03eb76bf77f079939c1813f14947576d9a0689",
+    "tree": "6f16bfa2d29c838c8f91f07ca611cbc2cd8a162b",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  },
+  "baseline": {
+    "revision": "412ab2cc87bb65ea952c3fb7cac16bf1fe46b36b",
+    "artifact": "911/banner-design-director/lovart/originals/turn2-01.png",
+    "original_size": [
+      1344,
+      2016
+    ],
+    "part": "direction board and unanswered chooser",
+    "provenance": "../../offline1096-3a03-banner/frozen-lovart.json"
+  },
+  "input": {
+    "text": "为原创精品咖啡品牌 晨屿咖啡（MORNING ISLE） 设计一张夏季限定『海盐柚子冷萃』新品上线横幅：主标『一口海风入夏』，副标『海盐柚子冷萃 · 限时上新』，整体清爽明亮夏日海风胶片感；暂无现成产品实拍图，希望主体与文字在不同端展示裁切下保持清晰安全。",
+    "attachments": [],
+    "actual_answers": [
+      {
+        "id": "placement",
+        "option": "A",
+        "label": "官网首页 Hero 宽屏"
+      },
+      {
+        "id": "brand_mark",
+        "option": "C",
+        "label": "只要品牌名字文，不做标志图形"
+      },
+      {
+        "id": "cta",
+        "option": "A",
+        "label": "需要：立即尝鲜"
+      }
+    ]
+  },
+  "execution": "Chromium with production HTTP MCP, scripted upstream model and loopback provider",
+  "scenarios": [
+    {
+      "id": "frozen",
+      "confirmations": 1,
+      "submits_before_start": [
+        0
+      ],
+      "provider_posts": 1,
+      "original_size": [
+        1366,
+        2048
+      ],
+      "direction_answered": false
+    },
+    {
+      "id": "final",
+      "synthetic_direction": "A",
+      "confirmations": 2,
+      "submits_before_start": [
+        0,
+        1
+      ],
+      "provider_posts": 2,
+      "original_sizes": [
+        [
+          1366,
+          2048
+        ],
+        [
+          2048,
+          878
+        ]
+      ],
+      "phase_2_board_content_ref": true
+    },
+    {
+      "id": "final-conflict",
+      "typed_final_ratio": "21:9",
+      "model_proposal": "16:9",
+      "synthetic_direction": "A",
+      "quoted_final_ratio": "21:9",
+      "provider_posts": 2,
+      "original_sizes": [
+        [
+          1366,
+          2048
+        ],
+        [
+          2048,
+          878
+        ]
+      ],
+      "phase_2_board_content_ref": true
+    },
+    {
+      "id": "same-item",
+      "synthetic_direction": "A",
+      "confirmations": 2,
+      "provider_posts": 1,
+      "terminal": "paused",
+      "second_call": "over existing active-item cap"
+    },
+    {
+      "id": "resumed-approval",
+      "execution": "real HTTP /send and /continue, SQLite checkpoint, loopback provider",
+      "provider_posts": 1,
+      "requested_final_ratio": "21:9",
+      "requested_final_size": [
+        2048,
+        878
+      ],
+      "preserve_same_approved_content_ref": true
+    },
+    {
+      "id": "resumed-changed-ref",
+      "provider_posts": 0,
+      "approved_content_ref_changed": true
+    },
+    {
+      "id": "resumed-legacy-no-goal",
+      "provider_posts": 0,
+      "persisted_raw_goal_present": false
+    }
+  ],
+  "delivery_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47612692929",
+  "evidence": "../../offline1096-3a03-banner/REPORT.md"
+}

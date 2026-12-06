@@ -1,0 +1,1 @@
+13 JSON, log and XML files scanned for provider credential formats. Actual HTTP uses loopback only.
