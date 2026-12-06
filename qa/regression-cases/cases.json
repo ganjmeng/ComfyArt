@@ -389,6 +389,42 @@
             "采用 Lovart 历史原文 E 自填和六秒答项"
           ],
           "evidence": "../offline1138-82b-combined-218d965/REPORT.md"
+        },
+        {
+          "mode": "mock",
+          "revision": "5c1552afaaed910171957c255cc7322f53a6867d",
+          "dist_tree": "b71839828cf2ca18b1b480c53ac42d7f19a06246",
+          "media_submissions": 2,
+          "still_pixels": [
+            1536,
+            2048
+          ],
+          "video_duration_seconds": 4,
+          "spend_usd": 0,
+          "checks": [
+            "单次整包确认，实际画布 video 解码为 3:4 静音循环",
+            "首尾帧使用同一已落画布的首帧 PNG，主产物计数 1",
+            "沿用 #1138 的四秒固定答项"
+          ],
+          "evidence": "../hosted1138-approval-gates/REPORT.md"
+        },
+        {
+          "mode": "mock",
+          "revision": "5c1552afaaed910171957c255cc7322f53a6867d",
+          "dist_tree": "b71839828cf2ca18b1b480c53ac42d7f19a06246",
+          "media_submissions": 2,
+          "still_pixels": [
+            1536,
+            2048
+          ],
+          "video_duration_seconds": 6,
+          "spend_usd": 0,
+          "checks": [
+            "单次整包确认，实际画布 video 解码为 3:4 静音循环",
+            "首尾帧使用同一已落画布的首帧 PNG，主产物计数 1",
+            "采用 Lovart 历史原文 E 自填和六秒答项"
+          ],
+          "evidence": "../hosted1138-approval-gates/REPORT.md"
         }
       ]
     },

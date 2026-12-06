@@ -32,3 +32,5 @@
 同一提交的后端定向 328 项通过，含错误页面、项目、动作和普通 ACP 模型显示的 15 项。TypeScript 通过，两次干净 Vite 构建的 148 个 dist 文件与 Git 逐字节一致。独立探针复现旧版迟到回执误计入新轮次，候选将结果留在原轮次。另验证 $0 批准只认领一次、项目更换阻止交接、错误 holder 保留原等待，以及正确的关联动画动作被接受。 [构建与 328 项](INTEGRATION.md) · [跨轮次探针](late-private-image.txt) · [命令来源探针](protected-command-origins.txt)
 
 完整门禁分开跑。第一份检出这个精简组合的精确提交。第二份检出 `f49eb071802525cae718bf2beb5c39a518a5282f`，保留同一产品源码和 dist，仅增加 #1162 和 #1164 的 16 条测试/夹具路径。两份原作业运行仓库标准门禁，门禁进程只允许回环。 [精简提交](https://github.com/ganjmeng/ComfyArt/actions/runs/47599914990/job/145925510775) · [加入完整离线测试基线](https://github.com/ganjmeng/ComfyArt/actions/runs/47600352665/job/145926890178)
+
+精简组合发现主干继承失败和一条仍假设技能未注册的旧比例测试。修订只迁移原 #1174 的兼容夹具，保留产品源码和构建。两条完整门禁的实际对照、修订候选的 7 项同提交 Chromium 与第三次托管门禁见共享报告。 [门禁对照](../hosted1138-approval-gates/REPORT.md)

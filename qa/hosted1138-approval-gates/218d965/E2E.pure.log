@@ -1,0 +1,646 @@
+bringing up nodes...
+215 tests collected
+bringing up nodes...
+
+..........................................FF...........................F [ 33%]
+..F..FF...........................F....F....FF....................F..... [ 66%]
+.....................................................F.................  [100%]
+=================================== FAILURES ===================================
+______________ test_thumbnail_upgrade_skill_regression[zh-light] _______________
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:45609/comfyart/'
+fake_agent = <conftest.FakeProvider object at 0x7fd8cfd672c0>, lang = 'zh'
+theme = 'light'
+
+    @pytest.mark.parametrize("lang,theme", [("zh", "light"), ("en", "dark")])
+    async def test_thumbnail_upgrade_skill_regression(app_url, fake_agent, lang, theme):  # noqa: F811
+        """#644 scope: upgrade regression for `thumbnail` ONLY (not poster/brand)."""
+        async with pw.async_playwright() as p:
+            browser, pg = await _page(p, lang, theme)
+            errors: list[str] = []
+            pg.on("pageerror", lambda e: errors.append(str(e)))
+            await pg.goto(app_url)
+            await pg.get_by_test_id("rail-skills").click()
+            await pg.get_by_test_id("skills-wall").wait_for()
+            await pg.get_by_test_id("skills-chip-social").click()
+            card = pg.locator('[data-testid="skills-wall"] [data-testid="skills-wall-card"][data-skill="cover-design-director"]')
+            await card.wait_for()
+            src = await card.locator("img, video").first.get_attribute("src") or ""
+>           assert "643/wash/thumbnail/" in src, src                    # live cover from the #643 wash pin
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: https://raw.githubusercontent.com/ganjmeng/ComfyArt/1bbb3f208f18b26ef95c8d9f16efeea111c43ac7/494/wash/videos/thumbnail.mp4
+E           assert '643/wash/thumbnail/' in 'https://raw.githubusercontent.com/ganjmeng/ComfyArt/1bbb3f208f18b26ef95c8d9f16efeea111c43ac7/494/wash/videos/thumbnail.mp4'
+
+tests/test_e2e_regression_644.py:232: AssertionError
+_______________ test_thumbnail_upgrade_skill_regression[en-dark] _______________
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:44173/comfyart/'
+fake_agent = <conftest.FakeProvider object at 0x7fd8cfd9cda0>, lang = 'en'
+theme = 'dark'
+
+    @pytest.mark.parametrize("lang,theme", [("zh", "light"), ("en", "dark")])
+    async def test_thumbnail_upgrade_skill_regression(app_url, fake_agent, lang, theme):  # noqa: F811
+        """#644 scope: upgrade regression for `thumbnail` ONLY (not poster/brand)."""
+        async with pw.async_playwright() as p:
+            browser, pg = await _page(p, lang, theme)
+            errors: list[str] = []
+            pg.on("pageerror", lambda e: errors.append(str(e)))
+            await pg.goto(app_url)
+            await pg.get_by_test_id("rail-skills").click()
+            await pg.get_by_test_id("skills-wall").wait_for()
+            await pg.get_by_test_id("skills-chip-social").click()
+            card = pg.locator('[data-testid="skills-wall"] [data-testid="skills-wall-card"][data-skill="cover-design-director"]')
+            await card.wait_for()
+            src = await card.locator("img, video").first.get_attribute("src") or ""
+>           assert "643/wash/thumbnail/" in src, src                    # live cover from the #643 wash pin
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: https://raw.githubusercontent.com/ganjmeng/ComfyArt/1bbb3f208f18b26ef95c8d9f16efeea111c43ac7/494/wash/videos/thumbnail.mp4
+E           assert '643/wash/thumbnail/' in 'https://raw.githubusercontent.com/ganjmeng/ComfyArt/1bbb3f208f18b26ef95c8d9f16efeea111c43ac7/494/wash/videos/thumbnail.mp4'
+
+tests/test_e2e_regression_644.py:232: AssertionError
+_____________ test_skillrun_748[motion-poster-generator-zh-light] ______________
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:42681/comfyart/', sid = 'motion-poster-generator'
+lang = 'zh', theme = 'light'
+
+    @pytest.mark.parametrize("lang,theme", [("zh", "light"), ("en", "light"), ("zh", "dark"), ("en", "dark")])
+    @pytest.mark.parametrize("sid", ["packaging-design-director", "motion-poster-generator"])
+    async def test_skillrun_748(app_url, sid, lang, theme):  # noqa: F811
+        async with pw.async_playwright() as p:
+            browser, pg, dlg = await _open(p, app_url, sid, lang, theme)
+            if sid == "packaging-design-director":
+                # Real entries (plaza Try and home 精选) never open the template dialog, so there is
+                # no 当前模板 / tile / Start wiring to click. Do not fiber-open it. Motion is unchanged.
+                assert dlg is None
+                assert await pg.get_by_test_id("skill-run-dialog").count() == 0
+                assert await pg.evaluate("localStorage.getItem('comfyart.skillTemplateUsage')") in (None, "{}")
+                if SHOTS:
+                    await pg.screenshot(path=_shot(f"748-{sid}-{lang}-{theme}.png"))
+                await browser.close()
+                return
+            go = dlg.get_by_test_id("skill-run-go")
+            assert await go.get_attribute("aria-disabled") == "true", sid  # template-class: required empty → disabled look
+            tiles = dlg.get_by_test_id("skill-run-preset")
+            n = await tiles.count()
+            if n >= 2:
+                MEDIA = "els => els.map(t => [...t.querySelectorAll('.ca-skillrun__presetimg > img, .ca-skillrun__presetimg > video, .ca-skillrun__presetimg > [data-pending-wash]')].map(e => e.getAttribute('src') || 'pending'))"
+                before = await tiles.evaluate_all(MEDIA)
+                name0 = await dlg.get_by_test_id("skill-run-current-name").inner_text()
+                await tiles.nth(1).hover()
+                await pg.wait_for_timeout(400)
+                assert await dlg.get_by_test_id("skill-run-current-name").inner_text() == name0  # hover never changes 当前模板
+                if SHOTS:
+                    await pg.screenshot(path=_shot(f"748-{sid}-{lang}-{theme}-hover.png"))
+                await tiles.nth(1).click()
+                want = await tiles.nth(1).locator(".ca-skillrun__presetname").inner_text()
+                assert await tiles.evaluate_all(MEDIA) == before, sid  # #751 HOLD: each card keeps its OWN cover; selection never reassigns media
+                assert await dlg.get_by_test_id("skill-run-current-name").inner_text() == want  # click drives name
+                cur = dlg.get_by_test_id("skill-run-current-thumb")
+                if not await tiles.nth(1).locator(".ca-skillrun__presetimg > img").count():  # #751 HOLD: unwashed slot → unified placeholder, no fake image
+                    assert await cur.locator("img").count() == 0 and await cur.locator("[data-pending-wash]").count() == 1
+                else:
+                    thumb = await cur.locator("img").get_attribute("src")
+                    tile_img = await tiles.nth(1).locator(".ca-skillrun__presetimg > img").get_attribute("src")
+                    assert thumb == tile_img
+                if sid == "motion-poster-generator":  # #748 raw: per-template form — 首尾帧动画 adds its own start_frame upload
+                    assert await dlg.locator("#skill-run-start_frame").count() == 1
+                    await tiles.nth(0).click()
+                    assert await dlg.locator("#skill-run-start_frame").count() == 0
+                    await tiles.nth(1).click()
+                assert await dlg.get_by_test_id("skill-run-current-usage").count() == 0  # usedCount 0 ⇒ usage line hidden
+                assert await dlg.get_by_test_id("skill-run-meta").get_attribute("data-used") == "0"  # follows the selected template
+                await pg.mouse.move(5, 5)
+            # video media plays (preset hover video or example stage video)
+            vids = dlg.locator("video")
+            if await vids.count():
+                v = vids.first
+                await v.evaluate("v => { v.muted = true; return v.play().catch(() => {}) }")
+                await pg.wait_for_timeout(1500)
+                t = await v.evaluate("v => v.currentTime")
+>               assert t > 0, (sid, "video did not play")
+E               AssertionError: ('motion-poster-generator', 'video did not play')
+E               assert 0 > 0
+
+tests/test_e2e_skillrun_748.py:100: AssertionError
+_____________ test_skillrun_748[motion-poster-generator-en-light] ______________
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:38763/comfyart/', sid = 'motion-poster-generator'
+lang = 'en', theme = 'light'
+
+    @pytest.mark.parametrize("lang,theme", [("zh", "light"), ("en", "light"), ("zh", "dark"), ("en", "dark")])
+    @pytest.mark.parametrize("sid", ["packaging-design-director", "motion-poster-generator"])
+    async def test_skillrun_748(app_url, sid, lang, theme):  # noqa: F811
+        async with pw.async_playwright() as p:
+            browser, pg, dlg = await _open(p, app_url, sid, lang, theme)
+            if sid == "packaging-design-director":
+                # Real entries (plaza Try and home 精选) never open the template dialog, so there is
+                # no 当前模板 / tile / Start wiring to click. Do not fiber-open it. Motion is unchanged.
+                assert dlg is None
+                assert await pg.get_by_test_id("skill-run-dialog").count() == 0
+                assert await pg.evaluate("localStorage.getItem('comfyart.skillTemplateUsage')") in (None, "{}")
+                if SHOTS:
+                    await pg.screenshot(path=_shot(f"748-{sid}-{lang}-{theme}.png"))
+                await browser.close()
+                return
+            go = dlg.get_by_test_id("skill-run-go")
+            assert await go.get_attribute("aria-disabled") == "true", sid  # template-class: required empty → disabled look
+            tiles = dlg.get_by_test_id("skill-run-preset")
+            n = await tiles.count()
+            if n >= 2:
+                MEDIA = "els => els.map(t => [...t.querySelectorAll('.ca-skillrun__presetimg > img, .ca-skillrun__presetimg > video, .ca-skillrun__presetimg > [data-pending-wash]')].map(e => e.getAttribute('src') || 'pending'))"
+                before = await tiles.evaluate_all(MEDIA)
+                name0 = await dlg.get_by_test_id("skill-run-current-name").inner_text()
+                await tiles.nth(1).hover()
+                await pg.wait_for_timeout(400)
+                assert await dlg.get_by_test_id("skill-run-current-name").inner_text() == name0  # hover never changes 当前模板
+                if SHOTS:
+                    await pg.screenshot(path=_shot(f"748-{sid}-{lang}-{theme}-hover.png"))
+                await tiles.nth(1).click()
+                want = await tiles.nth(1).locator(".ca-skillrun__presetname").inner_text()
+                assert await tiles.evaluate_all(MEDIA) == before, sid  # #751 HOLD: each card keeps its OWN cover; selection never reassigns media
+                assert await dlg.get_by_test_id("skill-run-current-name").inner_text() == want  # click drives name
+                cur = dlg.get_by_test_id("skill-run-current-thumb")
+                if not await tiles.nth(1).locator(".ca-skillrun__presetimg > img").count():  # #751 HOLD: unwashed slot → unified placeholder, no fake image
+                    assert await cur.locator("img").count() == 0 and await cur.locator("[data-pending-wash]").count() == 1
+                else:
+                    thumb = await cur.locator("img").get_attribute("src")
+                    tile_img = await tiles.nth(1).locator(".ca-skillrun__presetimg > img").get_attribute("src")
+                    assert thumb == tile_img
+                if sid == "motion-poster-generator":  # #748 raw: per-template form — 首尾帧动画 adds its own start_frame upload
+                    assert await dlg.locator("#skill-run-start_frame").count() == 1
+                    await tiles.nth(0).click()
+                    assert await dlg.locator("#skill-run-start_frame").count() == 0
+                    await tiles.nth(1).click()
+                assert await dlg.get_by_test_id("skill-run-current-usage").count() == 0  # usedCount 0 ⇒ usage line hidden
+                assert await dlg.get_by_test_id("skill-run-meta").get_attribute("data-used") == "0"  # follows the selected template
+                await pg.mouse.move(5, 5)
+            # video media plays (preset hover video or example stage video)
+            vids = dlg.locator("video")
+            if await vids.count():
+                v = vids.first
+                await v.evaluate("v => { v.muted = true; return v.play().catch(() => {}) }")
+                await pg.wait_for_timeout(1500)
+                t = await v.evaluate("v => v.currentTime")
+>               assert t > 0, (sid, "video did not play")
+E               AssertionError: ('motion-poster-generator', 'video did not play')
+E               assert 0 > 0
+
+tests/test_e2e_skillrun_748.py:100: AssertionError
+______________ test_skillrun_748[motion-poster-generator-zh-dark] ______________
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:34393/comfyart/', sid = 'motion-poster-generator'
+lang = 'zh', theme = 'dark'
+
+    @pytest.mark.parametrize("lang,theme", [("zh", "light"), ("en", "light"), ("zh", "dark"), ("en", "dark")])
+    @pytest.mark.parametrize("sid", ["packaging-design-director", "motion-poster-generator"])
+    async def test_skillrun_748(app_url, sid, lang, theme):  # noqa: F811
+        async with pw.async_playwright() as p:
+            browser, pg, dlg = await _open(p, app_url, sid, lang, theme)
+            if sid == "packaging-design-director":
+                # Real entries (plaza Try and home 精选) never open the template dialog, so there is
+                # no 当前模板 / tile / Start wiring to click. Do not fiber-open it. Motion is unchanged.
+                assert dlg is None
+                assert await pg.get_by_test_id("skill-run-dialog").count() == 0
+                assert await pg.evaluate("localStorage.getItem('comfyart.skillTemplateUsage')") in (None, "{}")
+                if SHOTS:
+                    await pg.screenshot(path=_shot(f"748-{sid}-{lang}-{theme}.png"))
+                await browser.close()
+                return
+            go = dlg.get_by_test_id("skill-run-go")
+            assert await go.get_attribute("aria-disabled") == "true", sid  # template-class: required empty → disabled look
+            tiles = dlg.get_by_test_id("skill-run-preset")
+            n = await tiles.count()
+            if n >= 2:
+                MEDIA = "els => els.map(t => [...t.querySelectorAll('.ca-skillrun__presetimg > img, .ca-skillrun__presetimg > video, .ca-skillrun__presetimg > [data-pending-wash]')].map(e => e.getAttribute('src') || 'pending'))"
+                before = await tiles.evaluate_all(MEDIA)
+                name0 = await dlg.get_by_test_id("skill-run-current-name").inner_text()
+                await tiles.nth(1).hover()
+                await pg.wait_for_timeout(400)
+                assert await dlg.get_by_test_id("skill-run-current-name").inner_text() == name0  # hover never changes 当前模板
+                if SHOTS:
+                    await pg.screenshot(path=_shot(f"748-{sid}-{lang}-{theme}-hover.png"))
+                await tiles.nth(1).click()
+                want = await tiles.nth(1).locator(".ca-skillrun__presetname").inner_text()
+                assert await tiles.evaluate_all(MEDIA) == before, sid  # #751 HOLD: each card keeps its OWN cover; selection never reassigns media
+                assert await dlg.get_by_test_id("skill-run-current-name").inner_text() == want  # click drives name
+                cur = dlg.get_by_test_id("skill-run-current-thumb")
+                if not await tiles.nth(1).locator(".ca-skillrun__presetimg > img").count():  # #751 HOLD: unwashed slot → unified placeholder, no fake image
+                    assert await cur.locator("img").count() == 0 and await cur.locator("[data-pending-wash]").count() == 1
+                else:
+                    thumb = await cur.locator("img").get_attribute("src")
+                    tile_img = await tiles.nth(1).locator(".ca-skillrun__presetimg > img").get_attribute("src")
+                    assert thumb == tile_img
+                if sid == "motion-poster-generator":  # #748 raw: per-template form — 首尾帧动画 adds its own start_frame upload
+                    assert await dlg.locator("#skill-run-start_frame").count() == 1
+                    await tiles.nth(0).click()
+                    assert await dlg.locator("#skill-run-start_frame").count() == 0
+                    await tiles.nth(1).click()
+                assert await dlg.get_by_test_id("skill-run-current-usage").count() == 0  # usedCount 0 ⇒ usage line hidden
+                assert await dlg.get_by_test_id("skill-run-meta").get_attribute("data-used") == "0"  # follows the selected template
+                await pg.mouse.move(5, 5)
+            # video media plays (preset hover video or example stage video)
+            vids = dlg.locator("video")
+            if await vids.count():
+                v = vids.first
+                await v.evaluate("v => { v.muted = true; return v.play().catch(() => {}) }")
+                await pg.wait_for_timeout(1500)
+                t = await v.evaluate("v => v.currentTime")
+>               assert t > 0, (sid, "video did not play")
+E               AssertionError: ('motion-poster-generator', 'video did not play')
+E               assert 0 > 0
+
+tests/test_e2e_skillrun_748.py:100: AssertionError
+______________ test_skillrun_748[motion-poster-generator-en-dark] ______________
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:44765/comfyart/', sid = 'motion-poster-generator'
+lang = 'en', theme = 'dark'
+
+    @pytest.mark.parametrize("lang,theme", [("zh", "light"), ("en", "light"), ("zh", "dark"), ("en", "dark")])
+    @pytest.mark.parametrize("sid", ["packaging-design-director", "motion-poster-generator"])
+    async def test_skillrun_748(app_url, sid, lang, theme):  # noqa: F811
+        async with pw.async_playwright() as p:
+            browser, pg, dlg = await _open(p, app_url, sid, lang, theme)
+            if sid == "packaging-design-director":
+                # Real entries (plaza Try and home 精选) never open the template dialog, so there is
+                # no 当前模板 / tile / Start wiring to click. Do not fiber-open it. Motion is unchanged.
+                assert dlg is None
+                assert await pg.get_by_test_id("skill-run-dialog").count() == 0
+                assert await pg.evaluate("localStorage.getItem('comfyart.skillTemplateUsage')") in (None, "{}")
+                if SHOTS:
+                    await pg.screenshot(path=_shot(f"748-{sid}-{lang}-{theme}.png"))
+                await browser.close()
+                return
+            go = dlg.get_by_test_id("skill-run-go")
+            assert await go.get_attribute("aria-disabled") == "true", sid  # template-class: required empty → disabled look
+            tiles = dlg.get_by_test_id("skill-run-preset")
+            n = await tiles.count()
+            if n >= 2:
+                MEDIA = "els => els.map(t => [...t.querySelectorAll('.ca-skillrun__presetimg > img, .ca-skillrun__presetimg > video, .ca-skillrun__presetimg > [data-pending-wash]')].map(e => e.getAttribute('src') || 'pending'))"
+                before = await tiles.evaluate_all(MEDIA)
+                name0 = await dlg.get_by_test_id("skill-run-current-name").inner_text()
+                await tiles.nth(1).hover()
+                await pg.wait_for_timeout(400)
+                assert await dlg.get_by_test_id("skill-run-current-name").inner_text() == name0  # hover never changes 当前模板
+                if SHOTS:
+                    await pg.screenshot(path=_shot(f"748-{sid}-{lang}-{theme}-hover.png"))
+                await tiles.nth(1).click()
+                want = await tiles.nth(1).locator(".ca-skillrun__presetname").inner_text()
+                assert await tiles.evaluate_all(MEDIA) == before, sid  # #751 HOLD: each card keeps its OWN cover; selection never reassigns media
+                assert await dlg.get_by_test_id("skill-run-current-name").inner_text() == want  # click drives name
+                cur = dlg.get_by_test_id("skill-run-current-thumb")
+                if not await tiles.nth(1).locator(".ca-skillrun__presetimg > img").count():  # #751 HOLD: unwashed slot → unified placeholder, no fake image
+                    assert await cur.locator("img").count() == 0 and await cur.locator("[data-pending-wash]").count() == 1
+                else:
+                    thumb = await cur.locator("img").get_attribute("src")
+                    tile_img = await tiles.nth(1).locator(".ca-skillrun__presetimg > img").get_attribute("src")
+                    assert thumb == tile_img
+                if sid == "motion-poster-generator":  # #748 raw: per-template form — 首尾帧动画 adds its own start_frame upload
+                    assert await dlg.locator("#skill-run-start_frame").count() == 1
+                    await tiles.nth(0).click()
+                    assert await dlg.locator("#skill-run-start_frame").count() == 0
+                    await tiles.nth(1).click()
+                assert await dlg.get_by_test_id("skill-run-current-usage").count() == 0  # usedCount 0 ⇒ usage line hidden
+                assert await dlg.get_by_test_id("skill-run-meta").get_attribute("data-used") == "0"  # follows the selected template
+                await pg.mouse.move(5, 5)
+            # video media plays (preset hover video or example stage video)
+            vids = dlg.locator("video")
+            if await vids.count():
+                v = vids.first
+                await v.evaluate("v => { v.muted = true; return v.play().catch(() => {}) }")
+                await pg.wait_for_timeout(1500)
+                t = await v.evaluate("v => v.currentTime")
+>               assert t > 0, (sid, "video did not play")
+E               AssertionError: ('motion-poster-generator', 'video did not play')
+E               assert 0 > 0
+
+tests/test_e2e_skillrun_748.py:100: AssertionError
+_____________________ test_cards_chips_bookmark[zh-light] ______________________
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:35465/comfyart/', lang = 'zh', theme = 'light'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("lang", ["zh", "en"])
+    async def test_cards_chips_bookmark(app_url, lang, theme):  # noqa: F811
+        async with pw.async_playwright() as p:
+            browser, pg = await _open(p, app_url, lang, theme)
+            cards = pg.get_by_test_id("skills-wall-card")
+            assert await cards.count() == len(MAIN_ORDER_45)  # #742 C-group +5; #673 hides deferred; #591 + #634 + #640 Phase3-S1
+            await pg.locator('[data-skill="style-transfer"]').scroll_into_view_if_needed()  # custom-workflow card removed (no Lovart card)
+            await _shot(pg, f"list-{lang}-{theme}")
+            chips = await pg.get_by_test_id("skills-chips").locator("button").all_inner_texts()
+            zh_chips, en_chips = ['为你推荐', '电商', '品牌', '社交媒体', '网站', '广告创意'], ['For you', 'E-commerce', 'Branding', 'Social Media', 'Website', 'Ads & Creative']
+            assert chips == (zh_chips if lang == "zh" else en_chips)
+            assert await pg.get_by_test_id("skills-chip-website").count() == 1  # #591 mobile-ui/web-product
+            await pg.get_by_test_id("skills-chip-ecommerce").click()
+            assert sorted(await cards.evaluate_all("cs => cs.map(c => c.dataset.skill)")) == sorted(["ai-model", "clothing-swap", "commerce-strategist", "lifestyle-scene", "live-promo-decor", "universal-multi-angle-grid", "packaging-design-director", "person-swap", "pose-fission", "product-tvc-advertisement-generator", "product-to-packaging", "promo-ecommerce", "studio-model", "taobao-product"])  # #634 + #640 Phase3 ecommerce builtins
+            await _shot(pg, f"chip-ecommerce-{lang}-{theme}")
+            await pg.get_by_test_id("skills-chip-forYou").click()
+            assert await pg.locator('[data-skill="custom-workflow"]').count() == 0  # removed: no Lovart card
+            cw = pg.locator('[data-skill="style-transfer"]')  # covered builtin without video; placeholder only for cover-less user skills.
+>           assert await cw.get_by_test_id("skills-card-placeholder").count() == 0
+E           assert 1 == 0
+
+tests/test_e2e_skill_cards_494.py:81: AssertionError
+______________________ test_cards_chips_bookmark[zh-dark] ______________________
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:44057/comfyart/', lang = 'zh', theme = 'dark'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("lang", ["zh", "en"])
+    async def test_cards_chips_bookmark(app_url, lang, theme):  # noqa: F811
+        async with pw.async_playwright() as p:
+            browser, pg = await _open(p, app_url, lang, theme)
+            cards = pg.get_by_test_id("skills-wall-card")
+            assert await cards.count() == len(MAIN_ORDER_45)  # #742 C-group +5; #673 hides deferred; #591 + #634 + #640 Phase3-S1
+            await pg.locator('[data-skill="style-transfer"]').scroll_into_view_if_needed()  # custom-workflow card removed (no Lovart card)
+            await _shot(pg, f"list-{lang}-{theme}")
+            chips = await pg.get_by_test_id("skills-chips").locator("button").all_inner_texts()
+            zh_chips, en_chips = ['为你推荐', '电商', '品牌', '社交媒体', '网站', '广告创意'], ['For you', 'E-commerce', 'Branding', 'Social Media', 'Website', 'Ads & Creative']
+            assert chips == (zh_chips if lang == "zh" else en_chips)
+            assert await pg.get_by_test_id("skills-chip-website").count() == 1  # #591 mobile-ui/web-product
+            await pg.get_by_test_id("skills-chip-ecommerce").click()
+            assert sorted(await cards.evaluate_all("cs => cs.map(c => c.dataset.skill)")) == sorted(["ai-model", "clothing-swap", "commerce-strategist", "lifestyle-scene", "live-promo-decor", "universal-multi-angle-grid", "packaging-design-director", "person-swap", "pose-fission", "product-tvc-advertisement-generator", "product-to-packaging", "promo-ecommerce", "studio-model", "taobao-product"])  # #634 + #640 Phase3 ecommerce builtins
+            await _shot(pg, f"chip-ecommerce-{lang}-{theme}")
+            await pg.get_by_test_id("skills-chip-forYou").click()
+            assert await pg.locator('[data-skill="custom-workflow"]').count() == 0  # removed: no Lovart card
+            cw = pg.locator('[data-skill="style-transfer"]')  # covered builtin without video; placeholder only for cover-less user skills.
+            assert await cw.get_by_test_id("skills-card-placeholder").count() == 0
+>           assert "637/wash/style-transfer/cover.webp" in (await cw.get_by_test_id("skills-card-cover").get_attribute("src") or "")
+                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_e2e_skill_cards_494.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/async_api/_generated.py:19310: in get_attribute
+    await self._impl_obj.get_attribute(
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_locator.py:465: in get_attribute
+    return await self._frame.get_attribute(
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_frame.py:757: in get_attribute
+    return await self._channel.send(
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7fd8cfd07260>
+cb = <function Channel.send.<locals>.<lambda> at 0x7fd8cecf7060>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Locator.get_attribute: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator("[data-skill=\"style-transfer\"]").get_by_test_id("skills-card-cover")
+
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+_____________________ test_cards_chips_bookmark[en-light] ______________________
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:45495/comfyart/', lang = 'en', theme = 'light'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("lang", ["zh", "en"])
+    async def test_cards_chips_bookmark(app_url, lang, theme):  # noqa: F811
+        async with pw.async_playwright() as p:
+            browser, pg = await _open(p, app_url, lang, theme)
+            cards = pg.get_by_test_id("skills-wall-card")
+            assert await cards.count() == len(MAIN_ORDER_45)  # #742 C-group +5; #673 hides deferred; #591 + #634 + #640 Phase3-S1
+            await pg.locator('[data-skill="style-transfer"]').scroll_into_view_if_needed()  # custom-workflow card removed (no Lovart card)
+            await _shot(pg, f"list-{lang}-{theme}")
+            chips = await pg.get_by_test_id("skills-chips").locator("button").all_inner_texts()
+            zh_chips, en_chips = ['为你推荐', '电商', '品牌', '社交媒体', '网站', '广告创意'], ['For you', 'E-commerce', 'Branding', 'Social Media', 'Website', 'Ads & Creative']
+            assert chips == (zh_chips if lang == "zh" else en_chips)
+            assert await pg.get_by_test_id("skills-chip-website").count() == 1  # #591 mobile-ui/web-product
+            await pg.get_by_test_id("skills-chip-ecommerce").click()
+            assert sorted(await cards.evaluate_all("cs => cs.map(c => c.dataset.skill)")) == sorted(["ai-model", "clothing-swap", "commerce-strategist", "lifestyle-scene", "live-promo-decor", "universal-multi-angle-grid", "packaging-design-director", "person-swap", "pose-fission", "product-tvc-advertisement-generator", "product-to-packaging", "promo-ecommerce", "studio-model", "taobao-product"])  # #634 + #640 Phase3 ecommerce builtins
+            await _shot(pg, f"chip-ecommerce-{lang}-{theme}")
+            await pg.get_by_test_id("skills-chip-forYou").click()
+            assert await pg.locator('[data-skill="custom-workflow"]').count() == 0  # removed: no Lovart card
+            cw = pg.locator('[data-skill="style-transfer"]')  # covered builtin without video; placeholder only for cover-less user skills.
+            assert await cw.get_by_test_id("skills-card-placeholder").count() == 0
+>           assert "637/wash/style-transfer/cover.webp" in (await cw.get_by_test_id("skills-card-cover").get_attribute("src") or "")
+                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_e2e_skill_cards_494.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/async_api/_generated.py:19310: in get_attribute
+    await self._impl_obj.get_attribute(
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_locator.py:465: in get_attribute
+    return await self._frame.get_attribute(
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_frame.py:757: in get_attribute
+    return await self._channel.send(
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7fd8cc8b6f60>
+cb = <function Channel.send.<locals>.<lambda> at 0x7fd8cf687ec0>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Locator.get_attribute: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator("[data-skill=\"style-transfer\"]").get_by_test_id("skills-card-cover")
+
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+______________________ test_cards_chips_bookmark[en-dark] ______________________
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:34613/comfyart/', lang = 'en', theme = 'dark'
+
+    @pytest.mark.parametrize("theme", ["light", "dark"])
+    @pytest.mark.parametrize("lang", ["zh", "en"])
+    async def test_cards_chips_bookmark(app_url, lang, theme):  # noqa: F811
+        async with pw.async_playwright() as p:
+            browser, pg = await _open(p, app_url, lang, theme)
+            cards = pg.get_by_test_id("skills-wall-card")
+            assert await cards.count() == len(MAIN_ORDER_45)  # #742 C-group +5; #673 hides deferred; #591 + #634 + #640 Phase3-S1
+            await pg.locator('[data-skill="style-transfer"]').scroll_into_view_if_needed()  # custom-workflow card removed (no Lovart card)
+            await _shot(pg, f"list-{lang}-{theme}")
+            chips = await pg.get_by_test_id("skills-chips").locator("button").all_inner_texts()
+            zh_chips, en_chips = ['为你推荐', '电商', '品牌', '社交媒体', '网站', '广告创意'], ['For you', 'E-commerce', 'Branding', 'Social Media', 'Website', 'Ads & Creative']
+            assert chips == (zh_chips if lang == "zh" else en_chips)
+            assert await pg.get_by_test_id("skills-chip-website").count() == 1  # #591 mobile-ui/web-product
+            await pg.get_by_test_id("skills-chip-ecommerce").click()
+            assert sorted(await cards.evaluate_all("cs => cs.map(c => c.dataset.skill)")) == sorted(["ai-model", "clothing-swap", "commerce-strategist", "lifestyle-scene", "live-promo-decor", "universal-multi-angle-grid", "packaging-design-director", "person-swap", "pose-fission", "product-tvc-advertisement-generator", "product-to-packaging", "promo-ecommerce", "studio-model", "taobao-product"])  # #634 + #640 Phase3 ecommerce builtins
+            await _shot(pg, f"chip-ecommerce-{lang}-{theme}")
+            await pg.get_by_test_id("skills-chip-forYou").click()
+            assert await pg.locator('[data-skill="custom-workflow"]').count() == 0  # removed: no Lovart card
+            cw = pg.locator('[data-skill="style-transfer"]')  # covered builtin without video; placeholder only for cover-less user skills.
+>           assert await cw.get_by_test_id("skills-card-placeholder").count() == 0
+E           assert 1 == 0
+
+tests/test_e2e_skill_cards_494.py:81: AssertionError
+_______________ test_example_stage_contain_no_crop[yingzao-True] _______________
+[gw1] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:37123/comfyart/', skill = 'yingzao', portrait = True
+
+    @pytest.mark.parametrize("skill,portrait", [("yingzao", True)])  # #1137: interior-architectural-visualization moved to plazaComposerDefault; #1062/#1069: poster & rednote too; photo-split-poster has 1 example (object-fit:cover)  # #569: character examples removed; #748: cover-design-director raw = 1 video (no still stage)
+    async def test_example_stage_contain_no_crop(app_url, skill, portrait):  # noqa: F811
+        """Lovart stage: whole image visible (contain), centered, on #f4f4f4 - portrait must not overflow/crop."""
+        async with pw.async_playwright() as p:
+            browser, pg = await _open(p, app_url, "zh", "light")
+            await _modal(pg, skill)
+            if skill in ("cover-design-director", "banner-design-director"):  # #575 lead example is the wash mp4 → select the first still
+                await pg.locator('[data-testid="skill-run-example-thumb"][data-media="image"]').first.click()
+>           await pg.wait_for_function("() => { const i = document.querySelector('[data-testid=skill-run-example-stage] img');"
+                                       " return i && i.complete && i.naturalWidth > 0 }", timeout=60000)
+
+tests/test_e2e_skill_modal_541.py:108: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/async_api/_generated.py:12687: in wait_for_function
+    await self._impl_obj.wait_for_function(
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_page.py:1151: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_frame.py:940: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7fd8cf4f89b0>
+cb = <function Channel.send.<locals>.<lambda> at 0x7fd8cf4f6de0>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 60000ms exceeded.
+
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+___________ test_fullapp_940_cross_question_ink_and_native_thumb[en] ___________
+[gw0] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:35065/comfyart/'
+mock_ws = {'status': 'completed', 'submits': [], 'quotes': [], 'price': {'openai/gpt-image-2.5-sunburst/edit': 0.039, 'wavespeed-ai/sam3-image': 0.005}}
+agent = <test_skill_e2e_934_youtube_banner_card2.ScriptedAgent object at 0x7f3b6f7d5760>
+ws_forward = [<playwright._impl._network.WebSocketRoute object at 0x7f3b6f3e06b0>, <playwright._impl._network.WebSocketRoute object at 0x7f3b6f1ba360>, <playwright._impl._network.WebSocketRoute object at 0x7f3b6cb12a20>]
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f3b6de42060>
+lang = 'en'
+
+    @pytest.mark.parametrize('lang', ['zh', 'en'])
+    async def test_fullapp_940_cross_question_ink_and_native_thumb(
+        app_url, mock_ws, agent, ws_forward, monkeypatch, lang,
+    ):
+        async def steps(a, turn, emit):
+            a.asked = await _call(a, emit, 'ask_user', CARD1[lang], 1)
+        agent.steps = steps
+        out = Path(os.environ['CA940_GEOMETRY']) if os.environ.get('CA940_GEOMETRY') else None
+        if out:
+            out.mkdir(parents=True, exist_ok=True)
+        records = []
+        async with async_playwright() as p:
+            launch = p.chromium.launch
+            async def visible_launch(**kw):
+                return await launch(ignore_default_args=['--hide-scrollbars'],
+                    args=['--disable-features=OverlayScrollbar,OverlayScrollbars'], **kw)
+            monkeypatch.setattr(p.chromium, 'launch', visible_launch)
+            browser, pg = await _open_youtube(p, app_url, lang, ws_forward)
+            try:
+                await pg.set_viewport_size({'width': 1280, 'height': 900})
+                card = await wait_dock(pg)
+                await pg.wait_for_timeout(300)
+                assert await card.locator('.ca-q__block').count() == 3
+                assert await pg.evaluate('devicePixelRatio') == 1
+                body = card.locator('.ca-q__body')
+                async def capture(name, pair):
+                    # Align both anchors visibly in this SAME snapshot, preserving
+                    # the recorded numeric scrollTop rather than mixing frames.
+                    offset = await card.evaluate("""(el,i) => {
+                        const body=el.querySelector('.ca-q__body');
+                        const b=el.querySelectorAll('.ca-q__block')[i];
+                        const d=b.querySelector('.ca-q__opt:last-child');
+                        return Math.max(0,body.scrollTop+d.getBoundingClientRect().top-body.getBoundingClientRect().top-70);
+                    }""", pair)
+                    await body.evaluate('(el,v)=>{el.scrollTop=v;el.dispatchEvent(new Event("scroll"))}', offset)
+                    await pg.wait_for_timeout(120)
+                    m = await card.evaluate(MEASURE)
+                    png = await pg.screenshot()
+                    r = raster_metrics(png, m, pair)
+                    b, n = m['blocks'][pair], m['blocks'][pair + 1]
+                    assert b['lastOption']['top'] >= m['body']['top']
+                    assert n['prompt']['bottom'] <= m['body']['bottom']
+                    if out:
+                        (out / f'{lang}-{name}.png').write_bytes(png)
+                    record = {'name': name, 'pair': pair, 'geometry': m, 'raster': r}
+                    records.append(record)
+                    return m, r
+                for state in ('unselected', 'selected'):
+                    if state == 'selected':
+                        for b in await card.locator('.ca-q__block').all():
+                            await b.locator('button.ca-q__opt').first.click()
+                        assert await card.locator('button.ca-q__opt[data-on]').count() == 3
+                    for pair in (0, 1):
+                        m, r = await capture(f'{state}-q{pair+1}-q{pair+2}', pair)
+>                       assert_unclipped(m)
+
+tests/test_skill_e2e_940_geometry.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+m = {'head': {'x': 29, 'y': 296, 'left': 29, 'top': 296, ...}, 'foot': {'x': 29, 'y': 674, 'left': 29, 'top': 674, ...}, '...: {'borderTopWidth': '1px', 'borderRightWidth': '1px', 'borderBottomWidth': '1px', 'borderLeftWidth': '1px', ...}, ...}
+
+    def assert_unclipped(m):
+        for b in m['blocks']:
+            assert b['options'][0]['rect']['top'] - b['prompt']['bottom'] == 16
+            assert b['lastOption']['bottom'] == b['outer']['bottom']
+            for desc in b['descriptions']:
+                host = next(o['rect'] for o in b['options']
+                            if o['rect']['top'] <= desc['rect']['top'] < o['rect']['bottom'])
+                assert desc['rect']['bottom'] <= host['bottom'] - 8
+                for line in desc['ranges']:
+                    assert line['left'] >= desc['rect']['left'] - 1
+>                   assert line['right'] <= desc['rect']['right'] + 1
+E                   assert 348.84375 <= (347 + 1)
+
+tests/test_skill_e2e_940_geometry.py:87: AssertionError
+12 failed, 203 passed in 376.75s (0:06:16)

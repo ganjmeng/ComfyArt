@@ -1,0 +1,36 @@
+hosted1138 TSC_OK
+hosted1138 UNIT: collected=6718 collect_exit=0
+hosted1138 UNIT node-unit: 462 tests (node v24.22.3)
+hosted1138 UNIT: duration=350s
+hosted1138 UNIT: 1 failed, 6538 passed, 20 skipped in 277.55s (0:04:37)
+hosted1138 UNIT: 109 passed, 6 skipped in 47.05s
+hosted1138 UNIT:         assert page.locator("[data-testid=svg-preview-failed]").count() == 0
+hosted1138 UNIT:         page.goto(f"{fixture_page}/?state=failed")
+hosted1138 UNIT:         placeholder = page.locator("[data-testid=svg-preview-failed]")
+hosted1138 UNIT:         failed_face = art / "02-fail-face.png"
+hosted1138 UNIT:         placeholder.screenshot(path=str(failed_face))
+hosted1138 UNIT:         blank = Image.open(failed_face).convert("RGB")
+hosted1138 UNIT:         _shot(page, art, "02-preview-failed-download.png")
+hosted1138 UNIT:         assert page.locator("[data-testid=svg-preview-failed]").count() == 0
+hosted1138 UNIT: 1 failed, 43 passed, 1 deselected in 19.61s
+hosted1138 UNIT: exit=1
+hosted1138 GATE_FAIL: UNIT pytest exit 1
+hosted1138 BUILD_OK(local, not committed)
+hosted1138 E2E: collected=216 collect_exit=0
+hosted1138 E2E: duration=383s
+hosted1138 E2E: 12 failed, 203 passed in 376.75s (0:06:16)
+hosted1138 E2E: 1 passed, 44 deselected in 3.91s
+hosted1138 E2E: exit=1
+hosted1138 GATE_FAIL: E2E pytest exit 1
+409:        except Exception as error:
+410:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+474:        except Exception as error:
+475:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+556:        except Exception as error:
+557:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+GATE_FAIL: error lines found in /tmp/gate_hosted1138_i9qK/E2E.log
+hosted1138 GATE_FAIL: E2E has error lines
+ M .tmp-svg826-public/vite.log
+ M docs/qa/707-local-canvas/before-after-placed.png
+hosted1138 FAILURE_LOGS: /tmp/gate_hosted1138_i9qK.failure.tar.gz (tracebacks in /tmp/gate_hosted1138_i9qK)
+hosted1138 GATE_EXIT=1

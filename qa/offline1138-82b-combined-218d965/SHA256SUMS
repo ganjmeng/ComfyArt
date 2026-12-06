@@ -1,6 +1,6 @@
 8f8cf9769187e16f961eef160819a73f85c218ffb81b410acf922a493d42b55b  ./INTEGRATION.md
-45a538e85360c110de099ad67db62c62752ff9e24516ff5b514edde28336e10f  ./REPLAY-CONTRACT.md
-6a6957eb205bd54c3f9ab08a134c147b34b3c9f5847aa13796e0de1374db3fed  ./REPORT.md
+8a56ee79b0bc3f81d692cd64c4ba5cede240fb83188d0864df4344f4906edb4a  ./REPLAY-CONTRACT.md
+6ec3406356c3fb3a0b5526f522f540ec8739723e2aba9a262629d794c86aa66e  ./REPORT.md
 9d25f63924c15136908cb641ba8065ea068fc6d297d25ead5887ccb91719621c  ./SANITIZATION.txt
 dfe78cbd3eca7944fe396d81e855859445cfa6357133a317683f81e695d56d90  ./SUMMARY.json
 23b8c79cffc3f7904e39da116be0d88b9073bd949d59a7f62878a495df20d877  ./backend.log
@@ -26,6 +26,7 @@ a1353eafc6b2bafbe3a891afd1e50e57418c986b3bf3c68713073758fac8b2f1  ./managed/mana
 b25e19d88bcd8a0cf12940157cffbcd71efb795589b2bc00e8ca62dd4693b21b  ./managed/managed-stop-during-reprice.png
 d985f75b28f3ae12bd8e409cffd45a0af0bd5c6fd8f4a402ed833dc73aa24a2d  ./mock-silent-3-4.mp4
 8d95bb704eaa0bb9fb8d2ac490d7a9e5efe3c81a1f5477df7a9e90659ae0e237  ./mock-silent-6s-3-4.mp4
+04ec7cf9285106c1d9d5c42c4dd3fc8411614f934856df800314920ada2df608  ./playwright-replay.py
 1835ebec316ba3dcebd12938c2fb223a72d9f7239805407b5ea4a13c5c8e6463  ./poster-4s/01-question-composition.png
 e0e6bc1556ca61c82739fee5b8be4cc3cc90fe920e4ded82578770a5447c1f0d  ./poster-4s/02-question-motion.png
 aea11611260ec71ad4ed26ebe4a9d40030ed4239cec42bfbbc48f166fab08b38  ./poster-4s/03-question-ratio.png
@@ -53,6 +54,9 @@ e0e6bc1556ca61c82739fee5b8be4cc3cc90fe920e4ded82578770a5447c1f0d  ./reference/re
 593bc13f80618d7f82117ae03dc74d25568599f8b69452c4af6297d690c72b5d  ./reference/reference-adjusted-request.png
 ae8c528fbf43a7318fabe3cc68d2cae90270f08831896dcbf57fccdeaff90f20  ./reference/reference-refusal.png
 dab90b569532a3601ce4e95e8fa24f96ae9cabb7abddae98c03fb1c58113296c  ./reference/reference-wire.json
+f3a0f73c272be4561f43c6c11db722b645c2c8bdbe1fbf388f88cdc1a28b637e  ./replay-verification/4s.xml
+5a497bcf3a7b1626284713b849d69b8b5616e099572cb23659f9ae2c02a582c0  ./replay-verification/6s.xml
+c33b0ed26f911b8be4f6a2349a6a17a65ff14f3c950a058b6c436dc9dc52477d  ./replay.sh
 d333a3c00d87a3b6453acdc46feb966bd95b6fa12f3504c4bfb577dd4f20c948  ./test_exact_issue_brief.py
 69a8ba79c9cc58531b29256d06fe1550b221bbced58a9d7c4a101ff7873f7ce3  ./test_managed_browser_receipts.py
 071793466382df264bacd3b17b28fd4aefc61171cbc1b6fd5a3678328aaa8249  ./test_reference_refusal.py

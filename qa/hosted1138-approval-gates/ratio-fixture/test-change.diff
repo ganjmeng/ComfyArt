@@ -1,0 +1,19 @@
+diff --git a/tests/test_agent_plan_ratio_scope.py b/tests/test_agent_plan_ratio_scope.py
+index 1c2eef13..dd4209cf 100644
+--- a/tests/test_agent_plan_ratio_scope.py
++++ b/tests/test_agent_plan_ratio_scope.py
+@@ -588,10 +588,10 @@ def _as_agent_plan(sid: str) -> dict:
+ @pytest.mark.parametrize("sid", ["animated-poster", "crt-interface"])
+ def test_u2_u6_cover_skills_once_registered_as_agent_plan(sid, monkeypatch):
+     assert sid in USER_RATIOS
+-    assert not OUTPUTS[sid].get("agent_plan")
+-    outputs = dict(OUTPUTS)
+-    outputs[sid] = _as_agent_plan(sid)
+-    monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
++    if not OUTPUTS[sid].get("agent_plan"):
++        outputs = dict(OUTPUTS)
++        outputs[sid] = _as_agent_plan(sid)
++        monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
+     assert sid in agent_plan_user_ratio_ids()
+ 
+     text = KUROBREW_BRIEF + " 首屏 16:9"

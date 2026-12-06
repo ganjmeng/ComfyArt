@@ -1,0 +1,20 @@
+2 tests collected
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+____ test_u2_u6_cover_skills_once_registered_as_agent_plan[animated-poster] ____
+
+sid = 'animated-poster'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fbceb428da0>
+
+    @pytest.mark.parametrize("sid", ["animated-poster", "crt-interface"])
+    def test_u2_u6_cover_skills_once_registered_as_agent_plan(sid, monkeypatch):
+        assert sid in USER_RATIOS
+>       assert not OUTPUTS[sid].get("agent_plan")
+E       AssertionError: assert not True
+E        +  where True = <built-in method get of dict object at 0x7fbcf5833c80>('agent_plan')
+E        +    where <built-in method get of dict object at 0x7fbcf5833c80> = {'width': 1536, 'height': 2048, 'ratio': '3:4', 'images': 1, ...}.get
+
+tests/test_agent_plan_ratio_scope.py:591: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_agent_plan_ratio_scope.py::test_u2_u6_cover_skills_once_registered_as_agent_plan[animated-poster]
+1 failed, 1 passed, 685 deselected in 0.27s

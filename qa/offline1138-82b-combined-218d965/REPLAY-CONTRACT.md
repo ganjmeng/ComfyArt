@@ -11,3 +11,18 @@
 | #1156 Stop 与不确定回执 | 在浏览器的实际提交 handler 已进入免费刷新报价，但模拟供应商还未收到生成时，通过真正 `/bot/chats/.../stop` 停止。需要捕获明确未提交、零供应商 POST。独立丢失实际浏览器成功回执的场景先让 loopback 供应商接受任务，再不投递浏览器回执，账本保持 `unknown` 金额空，同参数重调不发出第二个请求，已过期的同回执不能第二次处理。 |
 
 [`launch-browser.sh`](launch-browser.sh) 在指定的既有 checkout 验证 HEAD、源码树和 `dist` 树后运行。所有网络由 loopback guard 限制，Chromium 按本机 host 过滤 HTTP，脚本从干净环境运行。真实费用 US$0。若要复跑同 Lovart 时长，使用 `POSTER_SECONDS=6`，可以设置 `POSTER_ARTIFACTS` 指向独立目录。不得将 mock 静帧、4/6 秒占位视频或试测报价视为实际成片或可比账单。
+
+## 在其他 Linux 工作区重放
+
+准备 Python 3.12 环境并按候选的 `requirements.txt`、`requirements-test.txt` 安装，再安装 `playwright==1.62.0`。准备可执行的系统 Chromium、`cc`、FFmpeg 与中日韩字体。将归档目录放在代码检出之外。脚本检查 Git HEAD、整树与 dist，编译本机回环限制，从干净环境启动测试，并保存到新目录。
+
+```bash
+POSTER_PYTHON=/path/to/venv/bin/python POSTER_CHROMIUM=/path/to/chromium \
+  /path/to/archive/replay.sh /path/to/ComfyArt 4
+POSTER_PYTHON=/path/to/venv/bin/python POSTER_CHROMIUM=/path/to/chromium \
+  /path/to/archive/replay.sh /path/to/ComfyArt 6
+```
+
+`4` 跑固定四秒路径、确定性拒绝和四项普通图片回执，`6` 仅跑 Lovart 同答项路径。可用 `POSTER_ARTIFACTS` 指向新的结果目录。环境必须允许绑定回环端口。 `replay.sh` 独立验证为 6/6 与 1/1，两个 JUnit 在 `replay-verification/`。
+
+脚本也识别含同一产品构建与比例夹具的 `5c1552afaaed910171957c255cc7322f53a6867d`。这个修订的两种模式也已复验。 [精确修订报告](../hosted1138-approval-gates/REPORT.md)
