@@ -15,6 +15,9 @@ from pathlib import Path
 import pytest
 
 from conftest import write_settings
+from skill_media_fixture import (
+    THUMBNAIL_FILE, THUMBNAIL_URL, assert_skill_image, capture_skill_media, route_skill_media,
+)
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401  (fixtures)
 from test_skills_hide_673 import HIDDEN, MAIN_ORDER_40
 
@@ -220,6 +223,7 @@ async def test_thumbnail_upgrade_skill_regression(app_url, fake_agent, lang, the
     """#644 scope: upgrade regression for `thumbnail` ONLY (not poster/brand)."""
     async with pw.async_playwright() as p:
         browser, pg = await _page(p, lang, theme)
+        await route_skill_media(pg, {THUMBNAIL_URL: THUMBNAIL_FILE})
         errors: list[str] = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
         await pg.goto(app_url)
@@ -228,8 +232,8 @@ async def test_thumbnail_upgrade_skill_regression(app_url, fake_agent, lang, the
         await pg.get_by_test_id("skills-chip-social").click()
         card = pg.locator('[data-testid="skills-wall"] [data-testid="skills-wall-card"][data-skill="cover-design-director"]')
         await card.wait_for()
-        src = await card.locator("img, video").first.get_attribute("src") or ""
-        assert "643/wash/thumbnail/" in src, src                    # live cover from the #643 wash pin
+        await assert_skill_image(card.get_by_test_id("skills-card-cover"), THUMBNAIL_URL, (1600, 898))
+        await capture_skill_media(card, f"644-thumbnail-{lang}-{theme}")
         await card.hover()
         await card.get_by_test_id("skills-card-try").click()
         # #1064 plazaComposerDefault: Try goes to composer chip + brief, not SkillRunDialog.
