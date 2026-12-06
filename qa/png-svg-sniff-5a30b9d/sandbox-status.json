@@ -1,0 +1,12 @@
+{
+  "status": "rejected",
+  "reason": "isolation_unavailable",
+  "runtime": {
+    "mode": "subprocess",
+    "rendered": false,
+    "ok": false,
+    "network_isolated": false,
+    "network_probe": "map",
+    "filesystem_isolated": false
+  }
+}

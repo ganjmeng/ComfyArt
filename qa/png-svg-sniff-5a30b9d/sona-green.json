@@ -1,0 +1,19 @@
+{
+  "format": "PNG",
+  "pixels": [
+    2048,
+    1536
+  ],
+  "mode": "RGB",
+  "bytes": 3923424,
+  "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+  "svg_marker_offset": 305,
+  "svg_detected": false,
+  "selected_extension": ".png",
+  "receipt": {
+    "filename": "ws_sona-fixture_0.png",
+    "subfolder": "wavespeed",
+    "type": "output"
+  },
+  "same_bytes": true
+}

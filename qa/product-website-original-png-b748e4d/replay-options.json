@@ -1,0 +1,28 @@
+{
+  "checkout": "b748e4d3e424ac75a530f01e14544a7621f516d4",
+  "source_tree": "65cbd7f01ed89038fa598999e746576b8997c321",
+  "dist_tree": "324948986ab12e802d1f7003ad06117c492c1cd0",
+  "mode": "anchored",
+  "reference": {
+    "archive": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+    "path": "911/product-website/lovart/originals/turn2-01.png",
+    "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/c16b4c56898fff161ef2c2657dd96c46656fdac5/911/product-website/lovart/originals/turn2-01.png",
+    "git_blob": "1fcc485edb5db9bd979d5faca413dbf0e4ae0bd8",
+    "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+    "bytes": 3923424,
+    "pixels": [
+      2048,
+      1536
+    ],
+    "preprocessing": "none; exact PNG bytes retained by the app download and uploaded as section reference"
+  },
+  "harness_review_assets_sha": "b2fdad66daaf15b98129efbffe0c8768cb3d66b5",
+  "harness_path": "qa/product-website-94dcc27/replay",
+  "pin_overrides": {
+    "HEAD": "b748e4d3e424ac75a530f01e14544a7621f516d4",
+    "TREE": "65cbd7f01ed89038fa598999e746576b8997c321"
+  },
+  "use_prepare_reference": false,
+  "brief_and_answers": "https://github.com/ganjmeng/ComfyArt/blob/b2fdad66daaf15b98129efbffe0c8768cb3d66b5/qa/product-website-94dcc27/frozen-brief.json",
+  "baseline_regression": "https://github.com/ganjmeng/ComfyArt/blob/b2fdad66daaf15b98129efbffe0c8768cb3d66b5/qa/product-website-94dcc27/cases/archived-png/requests.json"
+}

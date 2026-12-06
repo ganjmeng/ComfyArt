@@ -1,0 +1,14 @@
+{
+  "format": "PNG",
+  "pixels": [
+    2048,
+    1536
+  ],
+  "mode": "RGB",
+  "bytes": 3923424,
+  "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+  "svg_marker_offset": 305,
+  "svg_detected": true,
+  "selected_extension": ".svg",
+  "download_error_kind": "svgRejected"
+}

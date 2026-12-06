@@ -1,0 +1,15 @@
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+___________ test_png_with_svg_text_metadata_keeps_its_original_bytes ___________
+tests/test_svg_826.py:521: in test_png_with_svg_text_metadata_keeps_its_original_bytes
+    saved = await wavespeed._download(Download(), "raster", 0, "https://cdn.example/output.png")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/wavespeed.py:2573: in _download
+    verdict = svg_image.isolated_admit(data)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_svg_826.py:518: in unexpected_svg
+    pytest.fail("A valid PNG was sent through SVG admission because of text metadata")
+E   Failed: A valid PNG was sent through SVG admission because of text metadata
+=========================== short test summary info ============================
+FAILED tests/test_svg_826.py::test_png_with_svg_text_metadata_keeps_its_original_bytes
+1 failed, 1 passed, 42 deselected in 0.45s

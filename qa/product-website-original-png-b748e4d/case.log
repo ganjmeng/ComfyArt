@@ -1,0 +1,7 @@
+Original SONA PNG anchored Chromium replay
+Revision b748e4d3e424ac75a530f01e14544a7621f516d4
+1 passed, 1 warning in 9.26s
+Price probes 2; Start HTTP 202 twice; mock submits 1 text-to-image + 3 image edits
+Original anchor upload 3,923,424 bytes, sha256 5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2
+Delivered 2048x1536 + three 2048x1152 images; terminal done
+Live supplier submissions and spend 0

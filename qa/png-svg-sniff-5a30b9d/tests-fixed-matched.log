@@ -1,0 +1,35 @@
+............F..........................F..F.                             [100%]
+=================================== FAILURES ===================================
+________ test_isolated_path_preview_requires_real_net_and_file_sandbox _________
+tests/test_svg_826.py:209: in test_isolated_path_preview_requires_real_net_and_file_sandbox
+    assert verdict.runtime.get("rendered") is True
+E   AssertionError: assert False is True
+E    +  where False = <built-in method get of dict object at 0x7f2c9dfa5880>('rendered')
+E    +    where <built-in method get of dict object at 0x7f2c9dfa5880> = {'mode': 'subprocess', 'rendered': False, 'ok': False, 'network_isolated': False, ...}.get
+E    +      where {'mode': 'subprocess', 'rendered': False, 'ok': False, 'network_isolated': False, ...} = <ComfyArt.api.svg_raster.Verdict object at 0x7f2cac9657c0>.runtime
+______________ test_download_saves_svg_and_png_and_rejects_script ______________
+tests/test_svg_826.py:478: in test_download_saves_svg_and_png_and_rejects_script
+    saved = asyncio.run(wavespeed._download(Session(_load("normal.svg")), "task-normal", 0, "https://cdn.example/out"))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+api/wavespeed.py:2575: in _download
+    raise WaveSpeedError(verdict.message, 400, kind=verdict.kind or "svgRejected")
+E   ComfyArt.api.wavespeed.WaveSpeedError: 这个 SVG 不安全（含脚本、外部资源、本地文件、实体，或超出大小、像素或时长限制），已拒绝，不会提供下载。 / This SVG is unsafe (script, external resource, local file, entity, or over the size, pixel, or time limit). It was rejected and is not available to download.
+__________ test_thumb_rejects_script_and_download_keeps_safe_failure ___________
+tests/test_svg_826.py:543: in test_thumb_rejects_script_and_download_keeps_safe_failure
+    assert ok.status == 200 and ok.headers["Content-Type"] == "image/png" and png.startswith(PNG)
+E   AssertionError: assert (404 == 200)
+E    +  where 404 = <ClientResponse(http://127.0.0.1:34543/comfyart/thumb?url=/api/view?filename%3Dtext.svg%26type%3Doutput) [404 Not Foun...set=utf-8', 'Content-Length': '312', 'Date': 'Sun, 06 Dec 2026 09:19:13 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')>\n.status
+=========================== short test summary info ============================
+FAILED tests/test_svg_826.py::test_isolated_path_preview_requires_real_net_and_file_sandbox
+FAILED tests/test_svg_826.py::test_download_saves_svg_and_png_and_rejects_script
+FAILED tests/test_svg_826.py::test_thumb_rejects_script_and_download_keeps_safe_failure
+3 failed, 41 passed in 1.05s
