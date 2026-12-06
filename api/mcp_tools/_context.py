@@ -13,3 +13,5 @@ APPROVED_IMAGE_STOPPED: contextvars.ContextVar[Callable[[], bool] | None] = cont
     "comfyart_approved_image_stopped", default=None)
 APPROVED_LINKED_STILL: contextvars.ContextVar[bool] = contextvars.ContextVar(
     "comfyart_approved_linked_still", default=False)
+APPROVED_IMAGE_USAGE: contextvars.ContextVar[tuple[str, int] | None] = contextvars.ContextVar(
+    "comfyart_approved_image_usage", default=None)

@@ -66,7 +66,8 @@ class RunStore(ABC):
     def add_usage_event(self, *, run_id: str, kind: str, reason: str, tool: str = "",
                         amount_usd: float = 0.0, tokens: int = 0, artifact_ids: Optional[list] = None,
                         status: str = "done", call_id: str = "",
-                        owner_id: str = LOCAL_OWNER_ID, workspace_id: str = LOCAL_WORKSPACE_ID) -> None:
+                        owner_id: str = LOCAL_OWNER_ID, workspace_id: str = LOCAL_WORKSPACE_ID,
+                        linked_admission: tuple[str, int] | None = None) -> None:
         """Unified metering record: who (owner/workspace/run), how much, why."""
 
     @abstractmethod

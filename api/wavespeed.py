@@ -2101,6 +2101,7 @@ def _approved_image_cancelled() -> WaveSpeedError:
 
 async def submit(inputs: dict, *, image_approval=None) -> str:
     approved = inputs.get("approved_model")
+    usage_price = None
     if approved and (inputs.get("feature") not in ("text_to_image", "image_edit")
                      or inputs.get("paste") is not None or isinstance(inputs.get("scenes"), list)):
         raise _approved_image_model_error()
@@ -2164,6 +2165,8 @@ async def submit(inputs: dict, *, image_approval=None) -> str:
                 or price < 0 or price > image_approval.max_usd + 1e-9):
             raise WaveSpeedError("The approved image price changed or is unavailable. Nothing was submitted.", 409,
                                  kind="approved_price_changed", charged=0.0)
+        if source == "quote":
+            usage_price = price
     validate_user_ratio(schema, inputs, model)
     if meta and needs_voice_sample(model, feature, schema, inputs):
         raise WaveSpeedError(VOICE_SAMPLE_MISSING, 400)
@@ -2246,7 +2249,8 @@ async def submit(inputs: dict, *, image_approval=None) -> str:
         if inputs.get("size_lock_mode") == RATIO_MODE and (is_sunburst(model) or tier_only):
             _jobs[task]["size_mode"] = RATIO_MODE
     log.info("WaveSpeed task %s submitted (%s)", task, model)
-    await _record_submit_usage(task, model, feature, inputs)  # #498 Usage ledger (submit quote)
+    admission = image_approval.usage_admission if image_approval is not None else None
+    await _record_submit_usage(task, model, feature, inputs, linked_admission=admission, verified_price=usage_price)
     return task
 
 
@@ -3145,31 +3149,39 @@ def _respond_error(e: WaveSpeedError) -> web.Response:
 
 
 
-async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict) -> None:
+async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict, *,
+                               linked_admission: tuple[str, int] | None = None,
+                               verified_price: float | None = None) -> None:
     """#498: persist submit-quote USD into agent_usage_events for the Usage modal.
 
-    Only records an exact WaveSpeed price quote (source == "quote", amount > 0).
-    Estimates, unpriced tiers, failures, and zeros are skipped — never invented.
+    Only records an exact WaveSpeed submit quote. A known zero replaces a linked admission estimate.
     Metering must never fail the run itself.
     """
     try:
-        price, source = await quote(model, inputs)
+        if linked_admission is not None and verified_price is not None:
+            price, source = verified_price, "quote"
+        else:
+            price, source = await quote(model, inputs)
         if feature == "structure_control" and price is not None:
             extra = await _steps_price(inputs)
             if extra is None:
                 return
             price = round(float(price) + float(extra), 6)
-        if source != "quote" or price is None or float(price) <= 0:
+        if source != "quote" or price is None:
+            return
+        amount = float(price)
+        if amount < 0 or (amount == 0 and linked_admission is None):
             return
         from .providers import ensure_run_store
         ensure_run_store().add_usage_event(
             run_id=f"ws:{task}",
             kind="paid_call",
             tool=str(feature or "wavespeed_run"),
-            amount_usd=float(price),
+            amount_usd=amount,
             reason=str(model),
             status="done",
             call_id=f"ws:{task}",
+            **({"linked_admission": linked_admission} if linked_admission is not None else {}),
         )
     except Exception:  # noqa: BLE001 — ledger is best-effort
         log.exception("#498: usage log failed for task %s", task)
@@ -3455,9 +3467,22 @@ async def usage_list(request: web.Request) -> web.Response:
     from .providers import ensure_run_store
     include_unknown = request.query.get("include_unknown") == "1"
     rows = ensure_run_store().list_usage_events(owner_id=LOCAL_OWNER_ID)
+    by_id = {e["id"]: e for e in rows if e.get("id") is not None}
+    hidden = set()
+    for submit_quote in rows:
+        admission = by_id.get(submit_quote.get("linked_admission_id"))
+        if (admission is None or submit_quote.get("status") != "done" or submit_quote.get("kind") != "paid_call"
+                or any(admission.get(field) != submit_quote.get(field) for field in ("owner_id", "workspace_id"))):
+            continue
+        # Use the provider quote for an accepted task. Unknown receipts stay unknown;
+        # a local budget release by itself does not establish a supplier refund.
+        if admission.get("status") == "done":
+            hidden.add(admission["id"])
+        elif admission.get("status") == "unknown":
+            hidden.add(submit_quote["id"])
     items = []
     for e in rows:
-        if e.get("kind") != "paid_call":
+        if e.get("id") in hidden or e.get("kind") != "paid_call":
             continue
         amount = e.get("amount_usd")
         unknown = e.get("status") == "unknown"
