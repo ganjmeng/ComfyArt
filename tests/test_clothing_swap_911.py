@@ -32,8 +32,8 @@ CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
 OTHER_SKILL_ENTRIES_SHA256 = "2ad60841e1fad345056a950d214a5c50677beea4d4cc12d3a7ac195621f84541"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-# merged main@01ee342e exclusions
-UNCHANGED_SKILL_ENTRIES_SHA256 = "0" * 64
+# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, #1081 commerce-strategist, #1084 lifestyle-scene, #1086 promo-ecommerce, #1127 logo-animation, #1129 restaurant-website, #1137 interior-architectural-visualization, #1131 crayon-sketch, and #1123 premium-website are excluded below.
+UNCHANGED_SKILL_ENTRIES_SHA256 = "e91785c0b5bd15d986acc35f2dd2c10d23ac82050d7d14a6267f1cd5fe64415a"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -126,7 +126,9 @@ def test_rule6_and_708_detached_from_clothing_swap_only():
     # Other skill entries stay byte-identical to the branch base.
     # before-after is rewritten by #905/#908 (Rule 2 wording + typography/camera);
     # locked in tests/test_before_after_905.py and tests/test_ref_orientation_905.py.
-    assert _entries_sha256(SKILLS, [sid for sid in OTHER_SKILL_IDS if sid != "before-after"]) == OTHER_SKILL_ENTRIES_SHA256
+    # creator-identity is covered by the staged contract in test_creator_identity_911.py.
+    unchanged = [sid for sid in OTHER_SKILL_IDS if sid not in {"before-after", "creator-identity"}]
+    assert _entries_sha256(SKILLS, unchanged) == OTHER_SKILL_ENTRIES_SHA256
 
 
 def test_card_skeleton_is_one_live_upper_body_question():
@@ -629,7 +631,24 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
     # Every other skill entry (studio-model, ai-model, and the rest) is locked by one digest.
     ids = _all_skill_ids(SKILLS)
     assert ids == ALL_SKILL_IDS
-    excluded = {"clothing-swap", "youtube-channel-banner", "portrait-studio", "before-after", "product-to-packaging", "logo-material-explorer", "character-sheet-design", "brand-identity-director", "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler", "restaurant-website", "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "promo-ecommerce", "logo-animation", "crayon-sketch", "creator-identity", "cover-design-director", "interior-architectural-visualization"}
+    excluded = {"clothing-swap", "youtube-channel-banner", "portrait-studio", "before-after",
+                "product-to-packaging",
+                # #982: the two output contracts deliberately add a Delivery line.
+                "logo-material-explorer", "character-sheet-design",
+                # #1019: brand skill prompt is tuned separately.
+                "brand-identity-director",
+                # #1047: packaging plaza default is composer chip+brief; instructions tuned separately, like brand.
+                # Other locked entries are byte-identical to main 81eae891; this digest is that set without packaging.
+                "packaging-design-director",
+                # #1060: product TVC prompt & plaza default tuned separately.
+                "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler",
+                "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler",
+                # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, #1081 commerce-strategist, #1084 lifestyle-scene, #1086 promo-ecommerce, #1127 logo-animation: plaza + instructions tuned separately.
+                "restaurant-website", "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "promo-ecommerce", "logo-animation", "interior-architectural-visualization", "crayon-sketch", "cover-design-director",
+                # #1123: premium-website plaza prompt and output contract are tuned on this branch.
+                "premium-website",
+                # #1099: creator-identity uses a staged agent plan.
+                "creator-identity"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
 

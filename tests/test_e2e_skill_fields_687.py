@@ -49,7 +49,7 @@ async def _check(pg, sid, lang):
         await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
         return None
-    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "logo-animation", "cover-design-director", "creator-identity", "PR", "interior-architectural-visualization"):
+    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "logo-animation", "cover-design-director", "creator-identity", "interior-architectural-visualization"):
         # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1073 / #1075 / #1078 / #1080 / #1081 / #1084 / #1086 / #1127 / #1099 plaza default is composer chip + brief (no SkillRunDialog).
         from tests.packaging_plaza_e2e import back_to_skills_wall
         chip = pg.get_by_test_id("composer-skill-chip")
@@ -64,6 +64,7 @@ async def _check(pg, sid, lang):
             "rednote-cover-maker": ("小红书封面制作器", "RedNote Cover Maker"),
             "poster-differentiated-compiler": ("海报设计", "Poster Design"),
             "creator-identity": ("创作者视觉识别系统", "Creator Visual Identity System"),
+            "interior-architectural-visualization": ("室内与建筑可视化", "Interior & Architectural Visualization"),
             "marketing-campaign-generator": ("营销活动生成器", "Marketing Campaign Generator"),
             "style-transfer": ('自适应风格迁移导演', 'Adaptive Style Transfer Director'),
             "web-product-visual-design": ('Web 产品视觉设计', 'Web Product Visual Design'),
@@ -123,7 +124,7 @@ async def test_skill_dialog_fields_match_lovart_687(app_url, lang, theme):  # no
         await pg.goto(app_url)
         await pg.get_by_test_id("rail-skills").click()
         await pg.get_by_test_id("skills-wall").wait_for()
-        for sid in [*CHANGED, "product-tvc-advertisement-generator", "cover-design-director", "universal-multi-angle-grid", "logo-animation"]:
+        for sid in [*CHANGED, "product-tvc-advertisement-generator", "cover-design-director", "universal-multi-angle-grid", "logo-animation", "creator-identity"]:
             dlg = await _check(pg, sid, lang)
             if dlg is None:
                 continue  # packaging: real clicks already restored the skills wall; no dialog to close
