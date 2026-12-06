@@ -52,7 +52,7 @@ def test_logo_abstract_run_hint_and_apply_generate():
         "logo-abstract",
     )
     assert with_refs["refs"] == ["shape:source"]
-    assert with_refs.get("ref_modes") == ["content"] or "refs" in with_refs
+    assert with_refs["ref_modes"] == ["content"]
 
 
 def test_logo_abstract_ts_contract_plaza_align_skip_and_craft():
