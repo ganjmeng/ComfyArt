@@ -41,12 +41,13 @@ async def test_real_normalizer_and_relay_display_seams_keep_machine_packet(lang)
     packet=ratio_refusal_994('7:5');before=json.dumps(packet,sort_keys=True)
     raw=json.dumps(packet,ensure_ascii=False);expected=ratio_refusal_display(raw,lang)
     assert explain_unsubmitted('generate_image',raw,lang)==(expected,'')
-    events=[]
+    events, done = [], []
     async def emit(event):events.append(event)
     args={RATIO_REFUSAL_994:packet}
     result=await LocalLlmProvider(base_url=lambda:'http://127.0.0.1:1')._emit_result(
         {'name':'generate_image','args':args,'id':'refusal994','cached':False},raw,
-        emit=emit,done=[],lang=lang,is_error=True,count_done=False)
+        emit=emit,done=done,lang=lang,is_error=True)
     assert result[0]['content']==expected and events[-1].text==expected and events[-1].is_error
     assert events[0].input[RATIO_REFUSAL_994]['submitted'] is False
     assert json.dumps(packet,sort_keys=True)==before
+    assert done == []
