@@ -1,0 +1,142 @@
+"""Current answer authority is shared by banner quote and browser relay."""
+import json
+
+import pytest
+
+from ComfyArt.api import banner_compose, wavespeed
+from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState
+from ComfyArt.api.mcp_tools import canvas
+from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
+from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
+from ComfyArt.bot.providers import TurnHandle, TurnRequest
+from test_youtube_banner_flow import FIXTURE, SUNBURST_EDIT, SUNBURST_T2I, _card1_block, _card2_block, _seed_chat
+
+
+SKILL = banner_compose.SKILL
+
+
+def _stage_args(stage, **fields):
+    return {"skill": SKILL, "banner_stage": stage, "prompt": 'Bright fixture "unwanted model text"',
+            "channel_name": "Loomi Studio", "ratio": "1:1", "width": 1024, "height": 1024, **fields}
+
+
+def _live(monkeypatch, *blocks, history=()):
+    chat = _seed_chat(*history)
+    state = _TurnState(TurnHandle(), chat, "message")
+    state.blocks.extend(blocks)
+    monkeypatch.setitem(ACTIVE_TURNS, chat, state)
+    return state
+
+
+@pytest.mark.parametrize("stage,mode,delivery,allowed", [
+    ("base", "pending", "A", False), ("direct", "pending", "A", False),
+    ("direct", "A", "A", False), ("base", "B", "A", False), ("board", "A", "A", False),
+    ("base", "A", "A", True), ("direct", "B", "A", True),
+    ("base", "none", "B", True), ("direct", "none", "C", True),
+    ("base", "none", "C", False), ("direct", "unmapped", "A", True),
+    ("direct", "skipped-second", "A", True),
+    ("base", "none", "skipped", True), ("base", "none", "partial", True),
+    ("base", "historical", "A", True),
+])
+async def test_banner_quote_and_relay_use_current_card_decisions(monkeypatch, stage, mode, delivery, allowed):
+    first = _card1_block(delivery=None if delivery in {"skipped", "partial"} else delivery)
+    if delivery == "partial":
+        first["questions"] = [q for q in first["questions"] if q["id"] != "yt_delivery"]
+        first["answers"].pop("yt_delivery")
+    blocks = [first]
+    if mode == "pending":
+        blocks.append(_card2_block(status="pending"))
+    elif mode == "unmapped":
+        blocks.append(_card2_block(other_text="Describe the composition differently"))
+    elif mode == "skipped-second":
+        blocks.append(_card2_block(direction=None))
+    elif mode in {"A", "B"}:
+        blocks.append(_card2_block(text_mode=mode))
+    state = _live(monkeypatch, history=blocks) if mode == "historical" else _live(monkeypatch, *blocks)
+    captured = []
+
+    async def approval(_label):
+        captured.append("approval")
+
+    async def submit(action, args, *_args, **_kwargs):
+        captured.append((action, dict(args)))
+        return {"ids": ["shape:generated"]}
+
+    async def catalog():
+        return FIXTURE
+
+    monkeypatch.setattr(canvas, "maybe_ask_run_approval", approval)
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    monkeypatch.setattr(wavespeed, "catalog", catalog)
+    # This legacy base field was priced as a reference even though stage_args removes it.
+    flags = {"refs": ["shape:direction-board"], "ref_modes": ["content"]} if mode in {"A", "B"} else {}
+    args = _stage_args(stage, base="shape:ignored-legacy-base", **flags)
+    model, quoted = canvas.quote_route("generate_image", args, catalog=FIXTURE, banner_chat_id=state.chat_id)
+    token = BOT_CHAT_ID.set(state.chat_id)
+    try:
+        payload = await canvas.TOOLS["generate_image"]["handler"](args)
+    finally:
+        BOT_CHAT_ID.reset(token)
+    if not allowed:
+        assert model == "" and quoted["param_blocked"]["kind"] == "bannerStageRefused"
+        assert payload["submitted"] is False and payload["charged"] is False and captured == []
+        return
+    assert model == (SUNBURST_EDIT if flags else SUNBURST_T2I)
+    assert quoted["ratio"] == "16:9" and quoted["resolution"] == "2k"
+    assert len(quoted.get("images") or []) == bool(flags)
+    assert captured[0] == "approval"
+    [(action, relay)] = captured[1:]
+    assert action == "generate_image" and relay["ratio"] == "16:9" and relay["edit_resolution"] == "2k"
+    assert (relay.get("edit_model") or relay.get("model")) == model
+    assert relay.get("refs") == flags.get("refs")
+    if stage == "base":
+        assert "unwanted model text" not in relay["prompt"] and relay["prompt"].endswith(banner_compose.BASE_CLAUSE)
+
+
+@pytest.mark.parametrize("scenario,kind", [
+    ("pending", "bannerStageRefused"), ("wrong-stage", "bannerStageRefused"),
+    ("invalid", "bannerStageRefused"), ("too-long", "bannerTextShorten"),
+])
+async def test_local_banner_quote_refusal_prices_nothing_and_never_says_start(monkeypatch, scenario, kind):
+    state = _live(monkeypatch, _card1_block(delivery="B" if scenario == "too-long" else "A"),
+                  _card2_block(text_mode="A", status="answered" if scenario == "wrong-stage" else "pending"))
+    args = _stage_args({"pending": "base", "wrong-stage": "direct", "invalid": "poster", "too-long": "base"}[scenario])
+    if scenario == "too-long":
+        args["tagline"] = "x" * (banner_compose.MAX_FIELD_CHARS + 1)
+
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn = TurnRequest(chat_id=state.chat_id, user_text="", lang="en", model="fixture")
+    run = provider._paid_run_context(turn, window=32768, lang="en", policy=provider._run_policy())
+    run.current_skill = SKILL
+
+    async def forbidden(*args, **kwargs):
+        pytest.fail("A blocked banner must neither price nor confirm nor send a paid tool")
+
+    monkeypatch.setattr(provider, "_price_one", forbidden)
+    monkeypatch.setattr(provider, "_models_for", forbidden)
+    monkeypatch.setattr(provider, "_confirm_plan", forbidden)
+    monkeypatch.setattr(provider, "_mcp_call_tool", forbidden)
+    events = []
+
+    async def emit(event):
+        events.append(event)
+
+    def call(name, arguments):
+        return {"id": name, "function": {"name": name, "arguments": json.dumps(arguments)}}
+
+    # Even a valid unrelated line before the refused row must not be priced.
+    steps = [{"tool": "generate_image", "arguments": {"skill": "style-transfer", "prompt": "Unrelated fixture"}},
+             {"tool": "generate_image", "arguments": args}]
+    # No MCP ContextVar is set on this server-side Local quote entry point.
+    assert not BOT_CHAT_ID.get()
+    await provider._dispatch_tools(
+        [call("quote_plan", {"steps": steps}), call("generate_image", args)], session=None,
+        turn=turn, emit=emit, handle=state.handle, messages=[], done=[], lang="en", skill_cache={},
+        loop={"run": run, "repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}},
+        gate=_PlanGate(state.chat_id), usage=None, llm_model="fixture",
+    )
+    results = [json.loads(event.text) for event in events if event.t == "tool_result"]
+    assert len(results) == 2 and all(result["kind"] == kind and result["submitted"] is False for result in results)
+    if kind == "bannerTextShorten":
+        assert results[0]["ask"]["questions"][0]["id"] == "yt_shorten_copy"
+    assert run.paid == {} and run.confirmed_image_quote is None

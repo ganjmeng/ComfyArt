@@ -805,7 +805,7 @@ def shorten_copy_result(lang: str | None = None) -> dict:
     }
 
 
-def preflight_base_text(args: dict) -> dict | None:
+def preflight_base_text(args: dict, *, stage: str | None = None, lang: str | None = None) -> dict | None:
     """Dry-run the 2560×1440 layout for a youtube-channel-banner base generate, before any model call.
 
     Returns a shorten-copy card when the chosen copy will not fit at the line-3 floor.
@@ -813,10 +813,11 @@ def preflight_base_text(args: dict) -> dict | None:
     """
     if str(args.get("skill") or "") != SKILL:
         return None
-    try:
-        stage = resolve_banner_stage(args)
-    except ValueError:
-        return None
+    if stage is None:
+        try:
+            stage = resolve_banner_stage(args)
+        except ValueError:
+            return None
     if stage != "base":
         return None
     channel = str(args.get("channel_name") or "")
@@ -824,11 +825,11 @@ def preflight_base_text(args: dict) -> dict | None:
     schedule = str(args.get("schedule") or "")
     for value in (channel, tagline, schedule):
         if len(value) > MAX_FIELD_CHARS:
-            return shorten_copy_result()
+            return shorten_copy_result(lang)
     try:
         layout(channel, tagline, schedule)
     except LayoutError:
-        return shorten_copy_result()
+        return shorten_copy_result(lang)
     return None
 
 
@@ -924,14 +925,14 @@ def _latest_answered_card2(chat_id: str) -> dict | None:
     return found
 
 
-def _latest_answered_card_positions(chat_id: str) -> tuple[int | None, int | None, dict | None, dict | None]:
+def _latest_answered_card_positions(chat_id: str, *, blocks: list | None = None) -> tuple[int | None, int | None, dict | None, dict | None]:
     """Indices of the latest answered card 1 and card 2 in `_ask_blocks` order, plus both blocks."""
     card1_i: int | None = None
     card2_i: int | None = None
     card1_block: dict | None = None
     card2_block: dict | None = None
-    for i, block in enumerate(_ask_blocks(chat_id)):
-        if block.get("status") != "answered":
+    for i, block in enumerate(_ask_blocks(chat_id) if blocks is None else blocks):
+        if not isinstance(block, dict) or block.get("type") != "ask" or block.get("status") != "answered":
             continue
         if _is_card1_block(block):
             card1_i = i
@@ -1072,7 +1073,7 @@ def stage_from_card1(block: dict) -> str | None:
     return _map_delivery(answer.get("selected"), answer.get("other_text"), options)
 
 
-def infer_omitted_stage() -> str:
+def infer_omitted_stage(chat_id: str | None = None) -> str:
     """When banner_stage is omitted: card-order, then yt_delivery or yt_text_mode.
 
     Reads this chat's ask blocks (chat_store messages and the live ACTIVE_TURNS
@@ -1086,7 +1087,7 @@ def infer_omitted_stage() -> str:
     second banner in the same chat starts with a new card 1, so that card
     decides. No chat, or no answered card 1, still defaults to board.
     """
-    chat_id = _banner_chat_id()
+    chat_id = _banner_chat_id() if chat_id is None else chat_id
     if not chat_id:
         return "board"
     card1_i, card2_i, card1_block, card2_block = _latest_answered_card_positions(chat_id)
@@ -1103,7 +1104,7 @@ def infer_omitted_stage() -> str:
     raise ValueError(_MISSING_DELIVERY_ERROR)
 
 
-def resolve_banner_stage(args: dict) -> str | None:
+def resolve_banner_stage(args: dict, *, chat_id: str | None = None) -> str | None:
     """Effective banner_stage for this generate_image call, or None for other skills."""
     if str(args.get("skill") or "") != SKILL:
         return None
@@ -1112,10 +1113,10 @@ def resolve_banner_stage(args: dict) -> str | None:
         if stage not in STAGES:
             raise ValueError(f"banner_stage must be one of {', '.join(STAGES)}")
         return stage
-    return infer_omitted_stage()
+    return infer_omitted_stage() if chat_id is None else infer_omitted_stage(chat_id)
 
 
-def stage_args(args: dict) -> dict:
+def stage_args(args: dict, *, stage: str | None = None) -> dict:
     """generate_image args for one youtube-channel-banner model step.
 
     Forces one 16:9 image at 2k (2048×1152, the review-assets d7672d03 size) and appends the
@@ -1133,7 +1134,8 @@ def stage_args(args: dict) -> dict:
     unchanged.
     """
     args = dict(args)
-    stage = resolve_banner_stage(args)
+    if stage is None:
+        stage = resolve_banner_stage(args)
     args.pop("banner_stage", None)
     if stage is None:
         return args
@@ -1153,3 +1155,62 @@ def stage_args(args: dict) -> dict:
               "channel_name", "tagline", "schedule"):
         args.pop(k, None)
     return args
+
+
+class BannerPreparationRefused(ValueError):
+    """A banner stage needs input or cannot run at the current decision."""
+
+    def __init__(self, result: dict):
+        self.result = result
+        super().__init__(str(result.get("error") or result.get("prompt") or "Banner stage refused"))
+
+
+def _current_stage_conflict(chat_id: str, stage: str, *, lang: str) -> str:
+    from .bot_asks import YT_DELIVERY
+    from .bot_turns import ACTIVE_TURNS
+
+    state = ACTIVE_TURNS.get(chat_id)
+    if state is None:
+        return ""
+    card1_i, card2_i, card1, card2 = _latest_answered_card_positions(chat_id, blocks=state.blocks)
+    if card2_i is not None and (card1_i is None or card2_i > card1_i):
+        expected = stage_from_card2(card2)
+    elif card1:
+        if not any(q.get("id") == YT_DELIVERY["id"] for q in _block_questions(card1)):
+            return ""
+        answer = _question_answer(card1, YT_DELIVERY)
+        if not (answer.get("selected") or str(answer.get("other_text") or "").strip()):
+            return ""
+        expected = stage_from_card1(card1)
+        if expected == "board" and stage != "board":
+            return ("请先完成方向板，并等待用户确认方向与上字方式。" if lang == "zh" else
+                    "Finish the direction board and wait for the user to choose a direction and text method.")
+    else:
+        return ""
+    if expected is None or stage == expected:
+        return ""
+    return ("请使用用户已确认的交付方式和上字方式。" if lang == "zh" else
+            "Use the delivery and text method the user confirmed.")
+
+
+def prepare_generate(args: dict, *, chat_id: str | None = None, lang: str | None = None) -> dict:
+    """Resolve and validate the same banner request before quote or relay."""
+    if str(args.get("skill") or "") != SKILL:
+        return args
+    lang = lang or shorten_copy_lang()
+    current_chat = _banner_chat_id() if chat_id is None else chat_id
+    try:
+        stage = resolve_banner_stage(args, chat_id=chat_id)
+        if str(args.get("banner_stage") or "").strip():
+            conflict = _current_stage_conflict(current_chat, stage, lang=lang)
+            if conflict:
+                raise ValueError(conflict)
+    except ValueError as exc:
+        raise BannerPreparationRefused({
+            "status": "failed", "submitted": False, "charged": False, "generation_succeeded": False,
+            "kind": "bannerStageRefused", "error": str(exc),
+        }) from None
+    blocked = preflight_base_text(args, stage=stage, lang=lang)
+    if blocked is not None:
+        raise BannerPreparationRefused(blocked)
+    return stage_args(args, stage=stage)

@@ -44,16 +44,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
         if action == "generate_image":
-            # youtube-channel-banner: dry-run 精确排版 copy before any paid base call; then
-            # one 16:9 2k image per step + the stage's fixed clause (no-text base etc.).
-            from ..banner_compose import preflight_base_text, stage_args
-            blocked = preflight_base_text(args)
-            if blocked is not None:
-                return blocked
+            from ..banner_compose import BannerPreparationRefused, prepare_generate
             try:
-                args = stage_args(args)
-            except ValueError as e:
-                return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
+                args = prepare_generate(args)
+            except BannerPreparationRefused as exc:
+                return exc.result
             # #825: still→GIF is refused before approval, quote, confirm, and submit.
             blocked_gif = still_block(ensure_gif_args(dict(args)))
             if blocked_gif is not None:
@@ -574,9 +569,8 @@ _RATIO_ONLY_2K_SKILLS = frozenset({
 
 # #959: the quote must run the same _pin_args post-processing as the submit for these
 # skills, because their per-image plan supplies the ratio the ratio-only 2k fill needs.
-# Scope is product-to-packaging in this card; other pinned skills keep their previous
-# quote inputs (portrait-studio already matched: its pin names resolution itself).
-_QUOTE_PIN_POSTPROCESS_SKILLS = frozenset({"product-to-packaging"})
+# Other pinned skills keep their existing quote inputs.
+_QUOTE_PIN_POSTPROCESS_SKILLS = frozenset({"product-to-packaging", "youtube-channel-banner"})
 
 
 def _pin_args(args: dict, choice: dict) -> dict:
@@ -737,7 +731,8 @@ def _auto_choice(action: str, args: dict, catalog: dict | None = None, cfg: dict
 
 
 def quote_route(action: str, args: dict, user_text: str | None = None, catalog: dict | None = None,
-                position: int | None = None) -> tuple[str, dict] | None:
+                position: int | None = None, *, banner_chat_id: str | None = None,
+                banner_lang: str | None = None) -> tuple[str, dict] | None:
     """#910: the model a paid call will actually run on and the inputs to price it with, so a quote card names and
     prices the routed model (not the dearest model of the feature). Same pick as the tool: an unregistered model
     falls back to Auto (#734), refs/base run on image_edit, a skill pin brings its resolution/ratio. The references
@@ -755,12 +750,17 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     quoted_snapshot = None
     if action == "generate_image":
         # #956 / #957: same validation as the tool; quotes use validated actual params.
+        from ..banner_compose import BannerPreparationRefused, prepare_generate
         from ..bot_turns import resolve_loose_refs
         from ..skill_param_guard import prepare_for_quote
         try:
-            clean = resolve_loose_refs(clean, BOT_CHAT_ID.get() or "")
+            clean = resolve_loose_refs(clean, banner_chat_id if banner_chat_id is not None else BOT_CHAT_ID.get() or "")
         except ValueError:
             return None
+        try:
+            clean = prepare_generate(clean, chat_id=banner_chat_id, lang=banner_lang)
+        except BannerPreparationRefused as exc:
+            return "", {"param_blocked": exc.result}
         validated, blocked = prepare_for_quote(clean, BOT_CHAT_ID.get() or "", position)
         if blocked is not None:
             return "", {"param_blocked": blocked}
@@ -792,9 +792,7 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         return None
     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
             and str(clean.get("skill") or "") in _QUOTE_PIN_POSTPROCESS_SKILLS):
-        # #959: the submit runs _pin_args after the image lock; the quote prices the same args.
-        # product-to-packaging's lock sets ratio 3:4/4:3 and the pin then fills the 2k tier;
-        # skipping this priced every image at the 1k default.
+        # Quote the same ratio and tier that the relay gets after stage/size preparation.
         clean = _pin_args(clean, choice)
     model = str(choice.get("edit_model") or choice.get("model") or "")
     if not model:
