@@ -3085,13 +3085,13 @@ class LocalLlmProvider(AgentProvider):
             return "producer", "" if user and active() else _CHOICE_SOURCE_CHANGED[lang]
         if roles == {"consumer"}:
             if policy and policy.producer_stage is None and policy.delivery_count is None:
-                from ..api.portrait_studio import duplicate_shot_quote_refusal
+                from ..api.portrait_studio import portrait_quote_refusal
                 from ..api.skill_param_guard import preflight
 
                 for _name, args in calls:
                     if (blocked := preflight(args, turn.chat_id)) is not None:
                         return "consumer", blocked["error"]
-                if problem := duplicate_shot_quote_refusal([args for _name, args in calls], turn.chat_id, lang):
+                if problem := portrait_quote_refusal([args for _name, args in calls], turn.chat_id, lang):
                     return "consumer", problem
             rows = getattr(run, "confirmed_image_rows", None) or []
             old = {tuple(row["key"]) for row in rows

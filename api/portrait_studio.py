@@ -314,6 +314,17 @@ _DUPLICATE_SHOT = {
     "zh": "同一次报价中每个已确认景别只列一次（{shot}）。尚未报价或扣费。",
     "en": "List each confirmed shot size once in the quote ({shot}). Nothing was priced or charged.",
 }
+_SHARED_PORTRAIT_PROMPT = {
+    "zh": "请为同组每张图的 prompt 原样复用同一段人物、服装、场景和布光描述。各张的景别与姿势由 shot 决定。请修改后重新调用 quote_plan。",
+    "en": "Reuse one identical prompt for the person, outfit, backdrop and lighting in every portrait row. "
+          "Use shot for each image's framing and posing. Fix the rows and call quote_plan again.",
+}
+_EXPLICIT_CROP = _re.compile(
+    r"\b(?:close[ -]?up|headshots?|head[ -]and[ -]shoulders|waist[ -]up|"
+    r"(?:half|full)[ -]body|three[ -]quarter[ -]body|mid[ -]calf)\b"
+    r"|特写|头肩|半身|七分身|全身|腰部以上|小腿中部",
+    _re.IGNORECASE,
+)
 FOCAL = "85mm"
 RATIO = "3:4"
 LIGHT = {
@@ -473,23 +484,27 @@ def _shot_key(value: object) -> str:
     return str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
 
 
-def duplicate_shot_quote_refusal(rows: list[dict], chat_id: str, lang: str) -> str:
-    """A known portrait scope uses one quote row per distinct shot size."""
+def portrait_quote_refusal(rows: list[dict], chat_id: str, lang: str) -> str:
+    """Use a shared brief and one quote row per confirmed shot."""
     from .skill_param_guard import canonical_skill
 
     scope = _shot_scope(chat_id)
     if not scope:
         return ""
-    seen: set[str] = set()
+    prompts: dict[str, str] = {}
     for args in rows:
         if canonical_skill(args.get("skill")) != SKILL:
             continue
         shot = _shot_key(args.get("shot"))
         if shot not in scope:
             continue
-        if shot in seen:
+        if shot in prompts:
             return _DUPLICATE_SHOT[lang].format(shot=_short(lang, shot))
-        seen.add(shot)
+        prompts[shot] = " ".join(str(args.get("prompt") or "").split())
+    if len(prompts) > 1:
+        shared = set(prompts.values())
+        if len(shared) != 1 or _EXPLICIT_CROP.search(next(iter(shared))):
+            return _SHARED_PORTRAIT_PROMPT[lang]
     return ""
 
 
