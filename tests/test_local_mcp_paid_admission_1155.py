@@ -207,3 +207,23 @@ async def test_confirmed_fallback_carries_only_its_own_paid_admission(
     [event] = store.list_usage_events(run_id=run.run_id)
     assert event["status"] == "done" and event["call_id"].endswith("fb-failed-image-0")
     assert calls == [({**args, "fallback_for": "failed-image"}, (run.run_id, event["id"]))]
+
+
+async def test_local_animation_keeps_billing_unknown_after_browser_reply_is_lost(
+        bot_client, local_run, provider, monkeypatch):
+    from ComfyArt.api.mcp_commands import BrowserReplyUncertain
+
+    _turn, _handle, run, store = local_run
+    attempts = []
+
+    async def browser_timeout(action, args, project, timeout, **kw):
+        attempts.append(action)
+        raise BrowserReplyUncertain("The browser did not confirm the media task.")
+
+    monkeypatch.setattr(canvas, "submit_command", browser_timeout)
+    args = {"id": "shape:source", "prompt": "The approved still moves"}
+    [message] = await emit_paid(provider, bot_client, local_run, "animate_image", args, "lost-browser")
+    assert json.loads(message["content"].removeprefix("[tool error] "))["possibly_billed"] is True
+    [event] = store.list_usage_events(run_id=run.run_id)
+    assert event["status"] == "unknown" and event["amount_usd"] is None
+    assert run.pending_stop is not None and attempts == ["animate_image"]

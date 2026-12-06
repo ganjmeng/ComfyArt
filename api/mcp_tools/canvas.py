@@ -6,7 +6,7 @@ from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, re
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
-from ._context import APPROVED_IMAGE_MODEL, BOT_CHAT_ID, PROJECT
+from ._context import APPROVED_IMAGE_MODEL, APPROVED_LOCAL_USAGE, BOT_CHAT_ID, PROJECT
 from .bot_tools import maybe_ask_run_approval
 
 log = logging.getLogger("comfyart")
@@ -357,7 +357,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     try:
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
     except BrowserReplyUncertain as exc:
-        if action != "generate_image":
+        if action != "generate_image" and not (action == "animate_image" and APPROVED_LOCAL_USAGE.get()):
             raise
         unresolved = {
             "status": "unknown", "generation_succeeded": None, "kind": "timeout",
