@@ -6,7 +6,7 @@ import { generateAudio, imageTo3d, musicModels, viewsTo3d, voices } from './asse
 import { clampMusicSeconds, musicMissing } from './music'
 import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
-import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
+import { api, popAgentCommand, pushAgentCommand, type ImageRef, type UsageCommand } from './comfy'
 import { LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate, nearestRatio } from './generate'
@@ -155,7 +155,7 @@ function sizeLockCandidates(args: Args): string[] {
   return ids
 }
 
-async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string, commandId?: string) {
+async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string, commandId?: string, usageCommand?: UsageCommand) {
   const approvedModel = !video && typeof args.approved_model === 'string' ? args.approved_model : undefined
   const models = agentModels(video)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
@@ -261,7 +261,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     meta: exact ? { ...meta, pixelSize: [exact.w, exact.h] } : meta,
   })
   place(editor, id, args, chat)
-  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, approvedModel, approvedModel ? commandId : undefined)
+  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, approvedModel, approvedModel ? commandId : undefined, usageCommand)
   const outcome = await awaitSubmit(id)
   if (outcome === 'declined') return { ...COST_DECLINED }
   if (outcome === 'model_changed') return { ...APPROVED_MODEL_CHANGED }
@@ -337,14 +337,15 @@ const HANDLERS: Record<string, Handler> = {
   ...LAYOUT_HANDLERS,
   // list_models is answered by the backend (api/mcp_tools/canvas.py _list_models: paged, under the 4000-char cap);
   // the MCP tool never reaches the page, so there is no frontend handler (#95).
-  generate_image: (editor, args, onError, chat, commandId) => startGenerator(editor, false, args, onError, chat, commandId),
+  generate_image: (editor, args, onError, chat, commandId, usageCommand) => startGenerator(editor, false, args, onError, chat, commandId, usageCommand),
   generate_video: (editor, args, onError, chat) => startGenerator(editor, true, args, onError, chat),
   edit_video: (editor, args, onError) => {
     const edit = editOf(editor, args)
     return started(editor, actions.editVideo(editor, videoOf(editor, args.clips[0].id), edit, onError))
   },
   edit_image: (editor, args, onError) => started(editor, actions.quickEdit(editor, imageOf(editor, args.id), String(args.prompt), onError)),
-  animate_image: (editor, args, onError) => started(editor, actions.animate(editor, imageOf(editor, args.id), String(args.prompt), onError, args.loop !== false)),
+  animate_image: (editor, args, onError, _chat, _commandId, usageCommand) =>
+    started(editor, actions.animate(editor, imageOf(editor, args.id), String(args.prompt), onError, args.loop !== false, usageCommand)),
   upscale_image: (editor, args, onError) => {
     const factor = args.factor === 4 ? 4 : 2
     const shape = imageOf(editor, args.id)
@@ -452,12 +453,14 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
   } catch { /* storage unavailable */ }
   const stops = [
     onReconnect(() => void announce()),
-    onComfyEvent('comfyart-mcp-command', (msg: { id: string; action: string; project: string; chat?: string; args: Args }) => {
+    onComfyEvent('comfyart-mcp-command', (msg: { id: string; action: string; project: string; chat?: string; args: Args; usage_linked?: boolean }) => {
       if (msg.project !== project || isStale()) return
       const handler = HANDLERS[msg.action]
-      const reply = (body: object) => api('/comfyart/mcp_command_result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command_id: msg.id, ...body }) })
+      const reply = (body: object) => api('/comfyart/mcp_command_result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command_id: msg.id, client_id: CLIENT_ID, project, action: msg.action, ...body }) })
         .catch((e) => onError(errorText(e)))
       if (!handler) return void reply({ ok: false, error: `unknown command ${msg.action}` })
+      const usageCommand: UsageCommand | undefined = msg.usage_linked === true &&
+        (msg.action === 'generate_image' || msg.action === 'animate_image') ? { id: msg.id, action: msg.action } : undefined
       editor.markHistoryStoppingPoint(`agent:${msg.action}`)
       Promise.resolve()
         .then(() => {
@@ -465,7 +468,7 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
           pushAgentCommand()
           // generate_image/video pick their model from list_models themselves; other tools pass it to the cloud job
           setPendingModel(msg.action === 'generate_image' || msg.action === 'generate_video' ? undefined : msg.args?.model)
-          try { return handler(editor, msg.args ?? {}, onError, msg.chat ?? '', msg.id) } finally { setPendingModel(undefined) }
+          try { return handler(editor, msg.args ?? {}, onError, msg.chat ?? '', msg.id, usageCommand) } finally { setPendingModel(undefined) }
         })
         .then((result) => reply({ ok: true, result }), (e) => reply({ ok: false, error: errorText(e) }))
         .finally(() => popAgentCommand())

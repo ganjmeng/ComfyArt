@@ -50,6 +50,8 @@ export class UncertainResultError extends Error {
 
 export type PromptGraph = Record<string, { class_type: string; inputs: Record<string, unknown>; _meta?: { title?: string } }>
 
+export type UsageCommand = { id: string; action: 'generate_image' | 'animate_image' }
+
 export interface ImageRef { filename: string; subfolder: string; type: string; metadata?: { width?: number; height?: number }; svg_preview?: string; svg_state?: string; svg_message?: string }
 
 function comfyUser(): string | null {
@@ -219,7 +221,9 @@ export function askCost(price: number | null, segSplits?: number, segCapped?: bo
   }))
 }
 
-export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false, approvedModel?: string, imageCommand?: { id: string; holderId: string }): Promise<string> {
+export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false, approvedModel?: string,
+                                  imageCommand?: { id: string; holderId: string },
+                                  usageCommand?: UsageCommand & { holderId: string }): Promise<string> {
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
   const waveSpeedGraph = isWsGraph(prompt)
   if (approvedModel && !waveSpeedGraph) throw new ApprovedModelChanged()
@@ -235,9 +239,13 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
     if (approvedModel) inputs.approved_model = approvedModel
     // #235: the plan card already approved these agent steps, so the server must not 409
     if (confirmed) inputs.confirmed = true
+    const linked = (usageCommand?.action === 'generate_image' && (inputs.feature === 'text_to_image' || inputs.feature === 'image_edit'))
+      || (usageCommand?.action === 'animate_image' && inputs.feature === 'image_to_video')
+    const usage = linked ? usageCommand : undefined
     const post = (data: Record<string, unknown>) => api('/comfyart/wavespeed/run', {
       ...init, body: JSON.stringify({
         inputs: data, image_command_id: imageCommand?.id, image_holder_id: imageCommand?.holderId,
+        usage_command_id: usage?.id, usage_holder_id: usage?.holderId,
       }),
     })
     let ws = await post(inputs)
