@@ -183,6 +183,7 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
                refs="the chosen uploaded or delivered source photo, on the poster quote and generation",
                images_max=2),
         "agent_plan": True,
+        "separate_source_ratio": True,
         "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
         "ask_allow_other": True,
         "always_confirm": True,
@@ -886,13 +887,49 @@ USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
 _EXPLICIT_RATIO_994 = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)(?![\d.])")
+_LAYOUT_RATIO_BEFORE = re.compile(
+    r"(?:分割比例|分栏比例|分区比例|\b(?:split|column|panel) ratio)\s*(?:为|是|按|用|[:：=]|is|of|at)?\s*$",
+    re.I,
+)
+_LAYOUT_RATIO_AFTER = re.compile(
+    r"^\s*(?:(?:的)?(?:左右|上下)?(?:分割|分栏|分区|切分)|(?:split|column|panel)\s+ratio\b|split\b(?![-\s]*poster))",
+    re.I,
+)
+_SOURCE_PHOTO = r"(?:源图|源照|源照片|素材图|source\s+(?:photo|image|still))"
+_SOURCE_RATIO_BEFORE = re.compile(
+    rf"{_SOURCE_PHOTO}\s*(?:的?画幅|的?比例|aspect\s+ratio)?\s*(?:按|用|为|是|[:：=]|is|at)?\s*$",
+    re.I,
+)
+_SOURCE_RATIO_AFTER = re.compile(
+    rf"^\s*(?:的\s*[^，。；,.;\n]{{0,12}}|for\s+(?:the\s+)?|a\s+)?{_SOURCE_PHOTO}(?![A-Za-z])",
+    re.I,
+)
+
+
+def _image_aspect_text(user_text: object, source_stage: bool | None = None) -> str:
+    """Keep canvas aspect mentions, optionally scoped to a source or its deliverable."""
+    text = own_user_text(user_text)
+
+    def keep_ratio(match: re.Match) -> str:
+        start, end = match.span()
+        left, right = _clause_bounds(text, start, end)
+        before, after = text[left:start], text[end:right]
+        if _LAYOUT_RATIO_BEFORE.search(before) or _LAYOUT_RATIO_AFTER.match(after):
+            return " " * len(match.group())
+        if source_stage is not None:
+            source_ratio = bool(_SOURCE_RATIO_BEFORE.search(before) or _SOURCE_RATIO_AFTER.match(after))
+            if source_ratio != source_stage:
+                return " " * len(match.group())
+        return match.group()
+
+    return _EXPLICIT_RATIO_994.sub(keep_ratio, text)
 
 
 def requested_ratio_994(user_text: object) -> str | None:
     """Read the user's text, never our injected template/default lock. Do not
     skip an unsupported/decimal ratio and silently choose a later default."""
     from fractions import Fraction
-    text = own_user_text(user_text)
+    text = _image_aspect_text(user_text)
     for match in _EXPLICIT_RATIO_994.finditer(text):
         if re.search(r"(?:\bnot|不要|不是|别用)\s*$", text[:match.start()], re.I):
             continue
@@ -1152,7 +1189,7 @@ def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, boo
     skill. A direction word is not a pick.
     """
     table = _agent_plan_pixels(sid)
-    text = own_user_text(user_text)
+    text = _image_aspect_text(user_text)
     found = _ratios_in_text(text, table)
     labeled = [item for item in found if _ratio_is_label(text, item[1], item[2])]
     if labeled:
@@ -1348,8 +1385,13 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     # #994: the authoritative user turn can clear a stale relay marker. A
     # relay without that turn retains the validated marker/refusal, not args.ratio.
     args.pop(STRICT_RATIO_994, None)
+    ratio_text = user_text
+    if user_text is not None and row.get("separate_source_ratio"):
+        # This contract uses no image reference for source creation and the
+        # chosen source as a required content reference for the deliverable.
+        ratio_text = _image_aspect_text(user_text, source_stage=not args.get("refs"))
     if sid in TYPE_OUTPUTS_982 and sid in USER_RATIOS:
-        requested = (requested_ratio_994(user_text) if user_text is not None
+        requested = (requested_ratio_994(ratio_text) if user_text is not None
                      else str(args.get(USER_RATIO_KEY) or "") or None)
         if user_text is not None:
             args.pop(RATIO_REFUSAL_994, None)
@@ -1364,7 +1406,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         # Direction words are not a pick. Without a scope word, a ratio the model
         # passed from this row's table is kept and only the pixels are filled.
         # A missing or out-of-table model ratio falls back to the named user ratio.
-        named, enforce, frame_only = agent_plan_named_ratio(sid, user_text)
+        named, enforce, frame_only = agent_plan_named_ratio(sid, ratio_text)
         asked = str(args.get("ratio") or "").strip()
         # Only a card label or a scope word replaces the model's ratio.
         # A number in the text does not, except one image this round for a
@@ -1765,6 +1807,8 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
             "No final before the composition answer. No fixed output count; no repeated paid calls on resume."
         )
     row = OUTPUTS[sid]
+    if row.get("separate_source_ratio"):
+        user_text = _image_aspect_text(user_text, source_stage=False)
     requested = requested_ratio_994(user_text) if sid in TYPE_OUTPUTS_982 and sid in USER_RATIOS else None
     if requested and requested not in USER_RATIOS[sid]:
         return "Output lock: " + ratio_refusal_994(requested)["error"] + " Do not generate or silently use a default."

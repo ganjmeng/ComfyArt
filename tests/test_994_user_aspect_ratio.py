@@ -93,6 +93,31 @@ def test_typed_agent_plan_refuses_an_unsupported_ratio_before_pricing():
     assert quote_route('generate_image', args) == ('', {'param_blocked': refusal})
 
 
+@pytest.mark.parametrize('division', ['7:5', '3:2'])
+def test_separate_source_and_poster_aspects_ignore_the_composition_split(division):
+    sid = 'photo-split-poster'
+    refs = ['shape:source']
+    text = f'左实景右抽象按 {division} 分割，整张海报竖版 3:4。先生成 9:16 的江岸源图。'
+    source = apply_generate({'skill': sid, 'ratio': '3:4'}, user_text=text, confirmed_images=1)
+    poster = apply_generate({'skill': sid, 'refs': refs, 'ratio': division}, user_text=text, confirmed_images=1)
+    assert source[STRICT_RATIO_994] == source['ratio'] == '9:16'
+    assert poster[STRICT_RATIO_994] == poster['ratio'] == '3:4'
+    assert poster['refs'] == refs
+    assert apply_generate(source) == source and apply_generate(poster) == poster
+    assert 'ratio 3:4' in run_hint(sid, text)
+
+
+def test_final_aspect_does_not_replace_a_source_default_or_block_another_stage():
+    sid = 'photo-split-poster'
+    text = 'Make the poster 3:4. Generate a 7:5 source photo first.'
+    source_args = {'skill': sid, 'ratio': '9:16'}
+    source = apply_generate(source_args, user_text=text, confirmed_images=1)
+    poster = apply_generate({'skill': sid, 'refs': ['shape:source']}, user_text=text, confirmed_images=1)
+    assert source[RATIO_REFUSAL_994]['kind'] == 'userRatioUnsupported'
+    assert poster['ratio'] == '3:4' and RATIO_REFUSAL_994 not in poster
+    assert apply_generate(source_args, user_text='Make the poster 3:4.', confirmed_images=1)['ratio'] == '9:16'
+
+
 def test_typed_explicit_ratio_beats_reference_but_default_still_follows_it():
     import io
     from PIL import Image
