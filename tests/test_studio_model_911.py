@@ -17,6 +17,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 from ComfyArt.bot.skill_output import (
     AGENT_PLAN_RATIO_PIXELS,
     OUTPUTS,
@@ -241,6 +243,7 @@ def test_run_hint_is_agent_plan_without_placeholder_pollution():
     hint = run_hint(SID, user_text="用这件衣服做电商详情页的棚拍上身图，不要加任何文字。")
     assert "ratio=" not in hint
     assert "width=1536" not in hint and "height=2048" not in hint
+    assert "Default to 3:4" in hint
 
     hint_34 = run_hint(SID, user_text="用这件衣服做电商详情页的棚拍上身图，3:4竖版。不要加任何文字。")
     assert "ratio=3:4" in hint_34
@@ -291,13 +294,12 @@ def test_two_step_zero_hardcoding_instruction_and_studio_lighting():
     assert "id \"studio_direction\"" not in instr
 
 
-def test_apply_generate_fills_skill_and_named_ratio_not_placeholder():
-    # No named ratio: agent_plan + no_placeholder_quote must not invent pixels.
+def test_apply_generate_declared_default_and_direct_tool_ratio():
     bare = apply_generate({"prompt": "on-body still"}, "studio-model")
     assert bare["skill"] == "studio-model"
     assert bare["prompt"] == "on-body still"
-    assert "width" not in bare and "height" not in bare
-    assert "size_lock" not in bare
+    assert (bare["width"], bare["height"], bare["ratio"], bare["count"], bare["size_lock"]) == (
+        1536, 2048, "3:4", 1, True)
 
     filled = apply_generate({"prompt": "on-body still", "ratio": "3:4"}, "studio-model")
     assert filled["skill"] == "studio-model"
@@ -319,6 +321,33 @@ def test_apply_generate_fills_skill_and_named_ratio_not_placeholder():
     # Unrelated sessions stay untouched.
     cat = apply_generate({"prompt": "cat", "ratio": "1:1"})
     assert cat == {"prompt": "cat", "ratio": "1:1"}
+
+
+@pytest.mark.parametrize("brief,model_format,expected", [
+    ("这件服装用自然光挂拍，竖版。", {"ratio": "16:9"}, ("3:4", 1536, 2048)),
+    ("用这件衣服拍户外上身，保持原样。", {}, ("3:4", 1536, 2048)),
+    ("请用 1:1 拍这件衣服。", {"ratio": "16:9"}, ("1:1", 1024, 1024)),
+    ("请用 4:5 拍这件衣服。", {"ratio": "16:9"}, ("4:5", 1638, 2048)),
+    ("实际成品请用 1536×2048 像素。", {"ratio": "16:9"}, (None, 1536, 2048)),
+])
+def test_declared_chat_geometry_matches_quote_and_repeat_relay(brief, model_format, expected):
+    from ComfyArt.api.mcp_tools.canvas import quote_route
+
+    supplied = {"skill": SID, "prompt": "apparel photo", "refs": ["shape:garment"], "count": 3, **model_format}
+    ready = apply_generate(supplied, SID, user_text=brief)
+    routed_model, price_input = quote_route("generate_image", ready)
+    assert routed_model.endswith("sunburst/edit")
+    for args in (ready, price_input, apply_generate(ready)):
+        assert (args.get("ratio"), args["width"], args["height"]) == expected
+        assert args["count"] == 1
+
+
+def test_declared_default_preserves_explicit_direct_pixels_and_ratio_marker():
+    pixels = apply_generate({"skill": SID, "width": 1536, "height": 2048})
+    assert (pixels.get("ratio"), pixels["width"], pixels["height"]) == (None, 1536, 2048)
+
+    approved = apply_generate({"skill": SID, "ratio": "16:9", "_user_ratio": "4:5"})
+    assert (approved["ratio"], approved["width"], approved["height"]) == ("4:5", 1638, 2048)
 
 
 def test_studio_model_routes_sunburst_edit_or_t2i_3x4():

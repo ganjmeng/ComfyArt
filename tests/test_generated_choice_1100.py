@@ -23,13 +23,13 @@ from ComfyArt.bot.providers import TurnHandle, TurnRequest
 from ComfyArt.bot.run_budget import resolve_policy
 
 
-async def _run(client, monkeypatch, project="local"):
+async def _run(client, monkeypatch, project="local", *, goal=""):
     write_settings(**{"enable-bot": True})
     response = await client.post("/comfyart/bot/chats", json={"provider": "local-llm", "project": project})
     assert response.status == 200
     chat_id = (await response.json())["chat"]["id"]
     message = chat_store.create_message(chat_id=chat_id, role="assistant", blocks=[])
-    turn = TurnRequest(chat_id, "", lang="en", project_id=project)
+    turn = TurnRequest(chat_id, "", lang="en", project_id=project, goal_text=goal)
     handle = TurnHandle()
     state = _TurnState(handle, chat_id, message["id"])
     monkeypatch.setitem(ACTIVE_TURNS, chat_id, state)
@@ -40,7 +40,7 @@ async def _run(client, monkeypatch, project="local"):
     run.store = SqliteRunStore(clock=clock)
     run.chat_id = chat_id
     run.store.create_run(run_id=run.run_id, chat_id=chat_id, message_id=message["id"],
-                         mode=run.mode, goal="", state=run.state(), project_id=project)
+                         mode=run.mode, goal=goal, state=run.state(), project_id=project)
     assert run.store.acquire_lease(run.run_id, run.lease_owner, 60)
     return run, turn, handle, clock
 

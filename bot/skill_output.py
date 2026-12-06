@@ -445,6 +445,7 @@ OUTPUTS: dict[str, dict] = {
         "agent_plan": True,
         "no_template_default": True,
         "no_placeholder_quote": True,
+        "enforce_default_ratio": True,
         "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
         "always_confirm": True,
         "confirm_ttl_s": 600,
@@ -1394,13 +1395,26 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     scoped_plan = _scope_agent_plan_ratio(sid, plan)
     mixed = uses_mixed_frame_ratios(sid)
     ratio_text = goal_text if mixed and goal_text is not None else user_text
+    default_ratio = row.get("ratio") if scoped_plan and row.get("enforce_default_ratio") else None
+    user_pixels = None
+    if default_ratio:
+        if user_text is not None:
+            from ..api.skill_size import explicit_user_pixels
+            user_pixels = explicit_user_pixels(user_text)
+        elif not args.get("ratio") and not (args.get("width") and args.get("height")):
+            args["ratio"] = default_ratio
     keep_model_ratio = False
     picked = None
-    if scoped_plan and ratio_text is not None:
+    if scoped_plan and ratio_text is not None and not user_pixels:
         # Direction words are not a pick. Without a scope word, a ratio the model
         # passed from this row's table is kept and only the pixels are filled.
         # A missing or out-of-table model ratio falls back to the named user ratio.
         named, enforce, frame_only = agent_plan_named_ratio(sid, ratio_text)
+        if default_ratio:
+            if named:
+                enforce = True
+            else:
+                args["ratio"] = default_ratio
         asked = str(args.get("ratio") or "").strip()
         # Only a card label or a scope word replaces the model's ratio.
         # A number in the text does not, except one image this round for a
@@ -1416,10 +1430,10 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             keep_model_ratio = True
         elif named:
             picked = named
-    elif scoped_plan:
+    elif scoped_plan and ratio_text is None:
         marker = str(args.get(USER_RATIO_KEY) or "")
         picked = marker if marker in _agent_plan_pixels(sid) else None
-    elif sid in USER_RATIOS:
+    elif not scoped_plan and sid in USER_RATIOS:
         # #905: user_text is given only where the user's own message is known (the chat loop); it sets
         # or clears the marker. Without it (the relay), only a marker matching the table is kept.
         if user_text is not None:
@@ -1462,7 +1476,10 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         args[REF_RATIO_KEY] = picked
     else:
         picked = None
-    if not picked:
+    if user_pixels:
+        args["width"], args["height"] = user_pixels
+        args.pop("ratio", None)
+    elif not picked:
         # #982: a call's own canvas; #979: a preset plan's stage size; otherwise the
         # row's flat default.
         agent = _agent_plan_row(sid, plan)
@@ -1488,7 +1505,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             except (TypeError, ValueError):
                 aw = ah = 0
             ar = str(args.get("ratio") or "").strip()
-            if aw == pw and ah == ph and ar in ("", pr):
+            if not default_ratio and aw == pw and ah == ph and ar in ("", pr):
                 args.pop("width", None)
                 args.pop("height", None)
                 if ar == pr:
@@ -1747,6 +1764,8 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, frame_only: boo
         )
     elif picked:
         override = f" The user named ratio {picked}, so use ratio={picked} on every image."
+    elif row.get("enforce_default_ratio"):
+        override = f" Default to {row['ratio']} unless the user specifies a ratio or pixel size."
     return (
         "Output lock: no template selected. Plan the images from the skill brief and the user's answers; "
         "the number of images and each image's ratio follow that plan. "

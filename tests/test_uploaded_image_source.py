@@ -56,7 +56,8 @@ async def test_upload_only_plan_quotes_one_edit_with_the_authenticated_source(bo
     from ComfyArt.api.bot_turns import ACTIVE_TURNS, QUEUED
     from ComfyArt.bot.skill_output import image_source_policy
 
-    run, turn, handle, _clock = await _run(bot_client, monkeypatch, project="studio-source-valid")
+    goal = "Use my garment for one studio look in 1:1 format."
+    run, turn, handle, _clock = await _run(bot_client, monkeypatch, project="studio-source-valid", goal=goal)
     run.current_skill = "studio-model"
     assert image_source_policy("studio-model", "full") is None
     assert image_source_policy("studio-model", "unknown-template") is not None
@@ -72,7 +73,7 @@ async def test_upload_only_plan_quotes_one_edit_with_the_authenticated_source(bo
     is_shape = attachment_id.startswith("shape:")
     asset_id = "asset:garment" if is_shape else ""
     response = await bot_client.post(f"/comfyart/bot/chats/{turn.chat_id}/send", json={
-        "skill": "studio-model", "text": "Use my garment for one studio look", "lang": "en",
+        "skill": "studio-model", "text": goal, "lang": "en",
         "refs": [{"src": locator, "kind": "image", "id": attachment_id, "asset_id": asset_id}],
     })
     assert response.status == 200 and (await response.json())["queued"]
@@ -82,13 +83,6 @@ async def test_upload_only_plan_quotes_one_edit_with_the_authenticated_source(bo
     assert source["producer_stage"] is None and source["delivery_count"] == 1
     run.input_image_source = source
     run.checkpoint()
-    saved = run.store.get_run(run.run_id)["state"]
-    run.store.release_lease(run.run_id, run.lease_owner)
-    run = replace(run, lease_owner="studio-source-continue", input_image_source=None)
-    assert run.store.acquire_lease(run.run_id, run.lease_owner, 60)
-    run.load_persisted_counters(saved)
-    assert run.input_image_source == source
-    turn = replace(turn, user_text="", attachments=[], resume_run_id=run.run_id)
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
     run.pricer = None
     prices, approvals, attempts = [], [], []
@@ -100,6 +94,7 @@ async def test_upload_only_plan_quotes_one_edit_with_the_authenticated_source(bo
 
     async def price(model, args):
         assert model == SUNBURST_EDIT and args["images"] == ["ref-1"]
+        assert args["ratio"] == "1:1"
         prices.append(model)
         return 0.04, "quote", ""
 
@@ -111,6 +106,7 @@ async def test_upload_only_plan_quotes_one_edit_with_the_authenticated_source(bo
 
     async def submit(_session, _url, name, args):
         assert name == "generate_image" and args["count"] == 1
+        assert (args["ratio"], args["width"], args["height"]) == ("1:1", 1024, 1024)
         admission = mcp_commands.take_image_admission(turn.chat_id, turn.project_id, args["_approved_image"])
         assert admission and admission.active() and admission.model == SUNBURST_EDIT and admission.max_usd == 0.04
         assert not admission.reference_free and args["refs"] == [attachment_id] and args["ref_modes"] == ["content"]
@@ -128,7 +124,7 @@ async def test_upload_only_plan_quotes_one_edit_with_the_authenticated_source(bo
     monkeypatch.setattr(provider, "_confirm_plan", start)
     monkeypatch.setattr(provider, "_mcp_call_tool", submit)
     gate = _PlanGate(turn.chat_id)
-    opts = {"refs": [attachment_id], "ref_modes": ["content"], "ratio": "3:4"}
+    opts = {"refs": [attachment_id], "ref_modes": ["content"], "ratio": "16:9"}
     step = _studio(count=2, **opts)  # Existing geometry preparation clamps each row to one image.
     refused = [
         [_studio(refs=["shape:wrong"], ref_modes=["content"])],
@@ -140,6 +136,16 @@ async def test_upload_only_plan_quotes_one_edit_with_the_authenticated_source(bo
         assert len(messages) == 1 and messages[0]["content"].startswith("[tool error]")
     assert not prices and not approvals and not attempts
     await _dispatch(provider, run, turn, handle, gate, _call("quote_plan", {"steps": [step]}, "quote"))
+    saved = run.store.get_run(run.run_id)
+    assert saved["goal"] == goal and saved["state"]["confirmed_image_quote"] == ["studio-approved", 1]
+    run.store.release_lease(run.run_id, run.lease_owner)
+    run = replace(run, lease_owner="studio-source-continue", input_image_source=None, goal=saved["goal"])
+    assert run.store.acquire_lease(run.run_id, run.lease_owner, 60)
+    run.load_persisted_counters(saved["state"])
+    assert run.input_image_source == source
+    turn = replace(turn, user_text="", goal_text="", attachments=[], resume_run_id=run.run_id,
+                   lease_owner=run.lease_owner)
+    gate = _PlanGate(turn.chat_id, run.confirmed_plan_scope)
     await _dispatch(provider, run, turn, handle, gate, _call("generate_image", step["arguments"], "generate"))
     await _dispatch(provider, run, turn, handle, gate,
                     _call("quote_plan", {"steps": [_studio("Another angle", **opts)]}, "extra"))
@@ -155,9 +161,9 @@ async def test_authenticated_template_scope_survives_continue(bot_client, monkey
     from ComfyArt.api.bot_turns import QUEUED
     from ComfyArt.bot.agent_loop import current_preset_from_messages
 
-    run, turn, handle, _clock = await _run(bot_client, monkeypatch, project="trusted-template")
-    run.current_skill = skill
     legacy_note = f"First make the requested image.\nOutput lock: template={preset_id}"
+    run, turn, handle, _clock = await _run(bot_client, monkeypatch, project="trusted-template", goal=legacy_note)
+    run.current_skill = skill
     body = {"skill": skill, "text": legacy_note, "lang": "en"}
     if selection != "editable-text":
         body["preset"] = {"id": preset_id if selection == "registered" else "unregistered",
@@ -178,7 +184,7 @@ async def test_authenticated_template_scope_survives_continue(bot_client, monkey
     assert run.store.acquire_lease(run.run_id, run.lease_owner, 60)
     run.load_persisted_counters(saved)
     assert run.source_preset_id == expected
-    turn = replace(turn, user_text="", resume_run_id=run.run_id)
+    turn = replace(turn, user_text="", goal_text="", resume_run_id=run.run_id, lease_owner=run.lease_owner)
     priced = []
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
 
