@@ -95,7 +95,7 @@ PLACEHOLDER = re.compile(r"\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}")
 def test_every_builtin_preset_is_delivered_and_every_variable_is_defined():
     r = report("en")
     rows = r["allPresets"]
-    assert len(rows) >= 93  # main floor 95; crayon-sketch presets 2->0 (delta 2)
+    assert len(rows) >= 90  # main floor 95; before-after -3 (#1091) + crayon-sketch -2 (#1131)
     assert r["unresolved"] == []  # every {{x}} belongs to that template's own text inputs
     seen: set[str] = set()
     for row in rows:
@@ -108,39 +108,46 @@ def test_every_builtin_preset_is_delivered_and_every_variable_is_defined():
 
 
 def test_template_ratio_never_overrides_this_turns_user_ratio():
-    """#980 HOLD: the template block lives in the provider turn but must not be read as user intent."""
+    """#980 HOLD: the template block lives in the provider turn but must not be read as user intent.
+
+    #1091 uses the shared agent-plan table. When the model omits a ratio, the
+    user's 4:5 is the fallback, and an explicit square anchor can keep its own ratio.
+    """
     from ComfyArt.api.bot_send import compose_provider_text
     from ComfyArt.bot.skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START, apply_generate, user_ratio
     provider = compose_provider_text("做成 4:5 的前后对比图", skill_name="before-after",
                                      preset_prompt="Generate 3 direction boards at 16:9, then 1 system board at 16:9.")
-    # the agent still sees the template (delivery kept), it is just not user intent
     assert TEMPLATE_BLOCK_START in provider and TEMPLATE_BLOCK_END in provider
     assert "16:9" in provider and "4:5" in provider
-    assert user_ratio("before-after", provider) == "4:5"
-    args = apply_generate({"prompt": "before after"}, "before-after", user_text=provider)
-    assert (args["width"], args["height"], args["ratio"]) == (1024, 1280, "4:5")
+    assert user_ratio("before-after", provider) is None
+    bare = apply_generate({"prompt": "before after"}, "before-after", user_text=provider)
+    assert (bare["width"], bare["height"], bare["ratio"]) == (1638, 2048, "4:5")
+    args = apply_generate({"prompt": "anchor", "ratio": "1:1"}, "before-after", user_text=provider)
+    assert (args["width"], args["height"], args["ratio"]) == (2048, 2048, "1:1")
     assert args["count"] == 1 and args["size_lock"] is True
 
 
-def test_template_without_ratio_keeps_the_users_ratio():
+def test_template_without_ratio_does_not_invent_a_user_ratio():
     from ComfyArt.api.bot_send import compose_provider_text
     from ComfyArt.bot.skill_output import apply_generate, user_ratio
     provider = compose_provider_text("做成 4:5 的前后对比图", skill_name="before-after",
                                      preset_prompt="Generate a clean comparison board.")
-    assert user_ratio("before-after", provider) == "4:5"
-    args = apply_generate({"prompt": "before after"}, "before-after", user_text=provider)
-    assert (args["width"], args["height"], args["ratio"]) == (1024, 1280, "4:5")
+    assert user_ratio("before-after", provider) is None
+    args = apply_generate({"prompt": "before after", "ratio": "4:5"}, "before-after", user_text=provider)
+    assert (args["width"], args["height"], args["ratio"]) == (1638, 2048, "4:5")
 
 
-def test_template_ratio_is_only_a_fallback_when_the_user_wrote_none():
+def test_template_ratio_is_not_user_intent_and_does_not_fill_a_placeholder():
     from ComfyArt.api.bot_send import compose_provider_text
     from ComfyArt.bot.skill_output import apply_generate, user_ratio
     provider = compose_provider_text("做一张前后对比图", skill_name="before-after",
                                      preset_prompt="Generate 3 boards at 4:5, then a system board.")
-    # the template is not user intent: fall back to the existing declared default, not the template's 4:5
+    # the template is not user intent; #1091 no_placeholder_quote leaves size unset until the call names a ratio
     assert user_ratio("before-after", provider) is None
     args = apply_generate({"prompt": "before after"}, "before-after", user_text=provider)
-    assert (args["width"], args["height"], args["ratio"]) == (1920, 1080, "16:9")
+    assert "width" not in args and "height" not in args
+    named = apply_generate({"prompt": "before after", "ratio": "16:9"}, "before-after", user_text=provider)
+    assert (named["width"], named["height"], named["ratio"]) == (2048, 1152, "16:9")
 
 
 def test_template_counts_and_language_are_not_user_intent():
@@ -161,35 +168,38 @@ def _png(w: int, h: int) -> bytes:
     return buf.getvalue()
 
 
-@needs_node
-@pytest.mark.parametrize(("ratio", "size"), [("4:5", (1024, 1280)), ("1:1", (1024, 1024)), ("9:16", (1080, 1920))])
-def test_before_after_three_templates_never_override_the_user_ratio(ratio, size):
-    """QA 9-group matrix: 3 real templates x 3 user ratios; every combination must follow the user's ratio."""
-    from ComfyArt.api.bot_send import compose_provider_text
-    from ComfyArt.bot.skill_output import apply_generate, user_ratio
-    templates = report("en")["beforeAfterTemplates"]
-    assert len(templates) == 3
-    for tpl in templates:
-        assert "16:9" in tpl["prompt"]  # the polluted template really carries 16:9
-        provider = compose_provider_text(f"做成 {ratio} 的前后对比图", skill_name="before-after",
-                                         preset_prompt=tpl["prompt"])
-        assert provider.count("16:9") >= 1 and ratio in provider
-        assert user_ratio("before-after", provider) == ratio
-        args = apply_generate({"prompt": "before after"}, "before-after", user_text=provider)
-        assert (args["width"], args["height"], args["ratio"]) == (*size, ratio)
+# #1091: before-after dropped catalog templates (report()["beforeAfterTemplates"] == []).
+# A synthetic 16:9 template block still must not be read as user intent.
+_BEFORE_AFTER_16X9_TEMPLATE = "Generate 3 direction boards at 16:9, then 1 system board at 16:9."
 
 
-@needs_node
-def test_before_after_reference_without_user_ratio_follows_the_card_not_the_template():
+@pytest.mark.parametrize(("ratio", "size"), [("4:5", (1638, 2048)), ("1:1", (2048, 2048)), ("9:16", (1152, 2048))])
+def test_before_after_three_templates_never_override_a_named_table_ratio(ratio, size):
+    """Named table ratios win; a leftover 16:9 template block is not user intent."""
     from ComfyArt.api.bot_send import compose_provider_text
     from ComfyArt.bot.skill_output import apply_generate, user_ratio
-    template = report("en")["beforeAfterTemplates"][0]["prompt"]
-    provider = compose_provider_text("做一张前后对比图", skill_name="before-after", preset_prompt=template)
+    provider = compose_provider_text(f"做成 {ratio} 的前后对比图", skill_name="before-after",
+                                     preset_prompt=_BEFORE_AFTER_16X9_TEMPLATE)
+    assert provider.count("16:9") >= 1 and ratio in provider
+    assert user_ratio("before-after", provider) is None
+    args = apply_generate({"prompt": "before after", "ratio": ratio}, "before-after", user_text=provider)
+    assert (args["width"], args["height"], args["ratio"]) == (*size, ratio)
+
+
+def test_before_after_reference_without_named_ratio_does_not_follow_the_template():
+    from ComfyArt.api.bot_send import compose_provider_text
+    from ComfyArt.bot.skill_output import apply_generate, user_ratio
+    provider = compose_provider_text("做一张前后对比图", skill_name="before-after",
+                                     preset_prompt=_BEFORE_AFTER_16X9_TEMPLATE)
     assert user_ratio("before-after", provider) is None
     args = apply_generate({"prompt": "before after", "refs": ["/api/view?filename=ref.png&type=input"]},
                           "before-after", user_text=provider, ref_image=_png(1024, 1280))
-    # reference card is portrait -> 4:5; the template's 16:9 must not override it
-    assert (args["width"], args["height"], args["ratio"]) == (1024, 1280, "4:5")
+    # #1091: no USER_RATIOS / REF_CARD_RATIO remap; template 16:9 must not fill a placeholder
+    assert "width" not in args and "height" not in args
+    named = apply_generate({"prompt": "before after", "ratio": "4:5",
+                            "refs": ["/api/view?filename=ref.png&type=input"]},
+                           "before-after", user_text=provider, ref_image=_png(1024, 1280))
+    assert (named["width"], named["height"], named["ratio"]) == (1638, 2048, "4:5")
 
 
 @needs_node

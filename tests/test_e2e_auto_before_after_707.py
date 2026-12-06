@@ -1,11 +1,9 @@
 """#707 before-after local auto entry. Not a provider, LLM, or visual pass.
 
-Same chain as linkedin-banner: a local LLM fixture calls generate_image with the
-skill and a prompt only. The real MCP tool picks the size-compatible model. The
-open page applies model prefs. The local mock is not called when that model is
-disabled. A matching LOCAL FIXTURE is placed at 1920×1080.
-
-pose-fission and game-art are not in this slice.
+#1091: before-after is agent-planned. A local LLM fixture calls generate_image
+with the skill, a prompt, and a table ratio. The server fills 2K pixels from
+AGENT_PLAN_RATIO_PIXELS. The skill is no longer on the exact-size Qwen path.
+A matching LOCAL FIXTURE is placed at 2048×1152.
 """
 from __future__ import annotations
 
@@ -22,13 +20,14 @@ from test_e2e_skill_canvas_707 import QWEN, app_url, mock_ws  # noqa: F401
 pw = pytest.importorskip("playwright.async_api")
 
 FLARE = "openai/gpt-image-2.5-flare/text-to-image"
-W, H = 1920, 1080
+W, H = 2048, 1152
 LOCAL_LLM_FIXTURE = {
     "label": "LOCAL LLM FIXTURE, not a live model",
     "tool": "generate_image",
     "arguments": {
-        "prompt": "One before/after comparison card. Labels in quotes: Before and After.",
+        "prompt": "One before/after comparison still. Labels follow the user language.",
         "skill": "before-after",
+        "ratio": "16:9",
     },
 }
 
@@ -50,7 +49,7 @@ async def test_before_after_auto_entry_respects_prefs(app_url, mock_ws, monkeypa
     from ComfyArt.api import mcp_commands
     from server import PromptServer
 
-    assert set(LOCAL_LLM_FIXTURE["arguments"]) == {"prompt", "skill"}
+    assert set(LOCAL_LLM_FIXTURE["arguments"]) == {"prompt", "skill", "ratio"}
     write_settings(**{"enable-mcp": True})
     sockets: list = []
     original = PromptServer.instance.send_sync
@@ -108,29 +107,14 @@ async def test_before_after_auto_entry_respects_prefs(app_url, mock_ws, monkeypa
                 [auto, enabled],
             )
 
-        await prefs(False, listed)
-        disabled = await call()
-        text = disabled["result"]["content"][0]["text"]
-        assert disabled["result"]["isError"] is True
-        assert "没有可用的尺寸兼容模型" in text and "没有提交" in text
-        assert mock_ws["submits"] == []
-        sent = _commands()[-1]["args"]
-        assert sent["model"] == QWEN and sent["width"] == W and sent["height"] == H
-        assert FLARE not in sent.get("size_candidates", [])
-        assert "model" not in LOCAL_LLM_FIXTURE["arguments"]
-
-        await prefs(False, [FLARE])
-        none = await call()
-        assert none["result"]["isError"] is True
-        assert "没有可用的尺寸兼容模型" in none["result"]["content"][0]["text"]
-        assert mock_ws["submits"] == []
-
-        await prefs(True, [])
+        # #1091: not an exact-size skill, so Auto-off no longer demands a hidden Qwen size model.
+        await prefs(True, listed)
         allowed = await call()
         assert mock_ws["submits"], allowed
-        model, payload = mock_ws["submits"][-1]
-        assert model == QWEN and payload.get("size") == f"{W}*{H}" and "size_lock" not in payload
-        assert len(mock_ws["submits"]) == 1 and all(m != FLARE for m, _ in mock_ws["submits"])
+        _model, payload = mock_ws["submits"][-1]
+        sent = _commands()[-1]["args"]
+        assert sent["width"] == W and sent["height"] == H and sent.get("ratio") == "16:9"
+        assert "model" not in LOCAL_LLM_FIXTURE["arguments"]
         await page.locator(".tl-image img, img.tl-image").first.wait_for(timeout=25000)
         natural = await page.evaluate(
             """async () => {

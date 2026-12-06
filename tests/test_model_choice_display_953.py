@@ -29,17 +29,18 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = json.loads((ROOT / "tests/fixtures/wavespeed_catalog_subset.json").read_text(encoding="utf-8"))
 QWEN = VERIFIED["text_to_image"]
 QWEN_EDIT = VERIFIED["image_edit"]
-USER_TEXT_NO_MODEL = "帮我做个前后对比，暗疮和肉色不均"
-USER_TEXT_NAMED = "请用 Qwen Image 2.0 做前后对比"
+USER_TEXT_NO_MODEL = "帮我做一张游戏界面图"
+USER_TEXT_NAMED = "请用 Qwen Image 2.0 做一张游戏界面图"
 
 
-def _before_after(*, model: str | None = None, refs: bool = True) -> dict:
+def _exact_skill(*, model: str | None = None, refs: bool = True) -> dict:
+    # #1091: before-after left EXACT_SKILLS. game-art remains the exact-size fixture.
     args = {
-        "prompt": "beauty before after comparison card",
-        "skill": "before-after",
+        "prompt": "mobile game UI home screen",
+        "skill": "game-art",
         "width": 1024,
-        "height": 1280,
-        "ratio": "4:5",
+        "height": 1824,
+        "ratio": "9:16",
     }
     if refs:
         args["refs"] = ["shape:ref"]
@@ -64,7 +65,7 @@ def _pill_and_quote(choice: dict, lang: str = "zh") -> tuple[str | None, str | N
 
 def test_agent_filled_model_keeps_model_but_not_user_named_copy():
     """Agent passed a model id; the user did not name one. Model stays; copy is skill/Auto."""
-    args = _before_after(model=QWEN_EDIT)
+    args = _exact_skill(model=QWEN_EDIT)
     choice = _choice(args, USER_TEXT_NO_MODEL)
     assert choice and not choice.get("block"), choice
     assert choice["model"] == QWEN_EDIT  # selection unchanged
@@ -73,11 +74,11 @@ def test_agent_filled_model_keeps_model_but_not_user_named_copy():
     assert not is_user_named_reason(choice.get("reason"))
     assert "你指定了这个模型" not in (choice["reason"].get("zh") or "")
     assert "you named this model" not in (choice["reason"].get("en") or "")
-    assert "before-after" in (choice["reason"].get("zh") or "")
+    assert "game-art" in (choice["reason"].get("zh") or "")
     label, tip, copy = _pill_and_quote(choice, "zh")
     assert label and label.startswith("Auto ·")
     assert tip and "你指定了这个模型" not in tip
-    assert "before-after" in tip or "before-after" in copy
+    assert "game-art" in tip or "game-art" in copy
     assert "你指定了这个模型" not in copy
     en_copy = quote_model_copy(choice, QWEN_EDIT, "en")
     assert "you named this model" not in en_copy
@@ -99,27 +100,27 @@ def test_auto_path_uses_auto_copy():
     assert "you named this model" not in (en_tip or "")
 
 
-def test_skill_fixed_before_after_uses_skill_size_copy():
-    """before-after Auto path is skill_size; task history and quote card use that reason."""
-    args = _before_after(model=None)
+def test_skill_fixed_game_art_uses_skill_size_copy():
+    """game-art Auto path is skill_size; task history and quote card use that reason."""
+    args = _exact_skill(model=None)
     choice = _choice(args, USER_TEXT_NO_MODEL)
     assert choice and not choice.get("block"), choice
     assert choice["auto"] is True
     assert choice["category"] == "skill_size"
-    assert choice.get("skill") == "before-after"
+    assert choice.get("skill") == "game-art"
     assert not is_user_named_reason(choice.get("reason"))
-    assert "before-after" in choice["reason"]["zh"] and "1024" in choice["reason"]["zh"]
+    assert "game-art" in choice["reason"]["zh"] and "1024" in choice["reason"]["zh"]
     label, tip, copy = _pill_and_quote(choice, "zh")
     assert label and label.startswith("Auto ·")
-    assert tip and "before-after" in tip and "你指定了这个模型" not in tip
-    assert "before-after" in copy and "你指定了这个模型" not in copy
+    assert tip and "game-art" in tip and "你指定了这个模型" not in tip
+    assert "game-art" in copy and "你指定了这个模型" not in copy
     # #825: skill tooltip has no 自动选择 prefix
     assert not tip.startswith("自动选择")
 
 
 def test_user_named_model_keeps_user_reason_and_wins():
     """The user named the model in their message: keep「你指定了这个模型」and that model."""
-    args = _before_after(model=QWEN_EDIT)
+    args = _exact_skill(model=QWEN_EDIT)
     choice = _choice(args, USER_TEXT_NAMED)
     assert choice and not choice.get("block"), choice
     assert choice["model"] == QWEN_EDIT
@@ -158,24 +159,24 @@ async def test_quote_card_copy_for_the_four_cases():
             return model, {"_model_choice": payload}
 
         return await build_quote(
-            [{"text": "前后对比", "tool": "generate_image", "model": "", "arguments": args}],
+            [{"text": "游戏界面", "tool": "generate_image", "model": "", "arguments": args}],
             lang, threshold=0.0, pricer=pricer, models_for=no_models, router=router,
         )
 
-    agent = await quote_for(_before_after(model=QWEN_EDIT), "zh", USER_TEXT_NO_MODEL)
+    agent = await quote_for(_exact_skill(model=QWEN_EDIT), "zh", USER_TEXT_NO_MODEL)
     assert agent and "你指定了这个模型" not in agent.lines[0].text
     assert "Auto ·" in agent.lines[0].text
-    assert "before-after" in agent.lines[0].text
+    assert "game-art" in agent.lines[0].text
 
     auto = await quote_for({"prompt": "a cup of coffee on a table"}, "zh", "来一张咖啡")
     assert auto and "你指定了这个模型" not in auto.lines[0].text
     assert "Auto ·" in auto.lines[0].text
 
-    skill = await quote_for(_before_after(model=None), "zh", USER_TEXT_NO_MODEL)
+    skill = await quote_for(_exact_skill(model=None), "zh", USER_TEXT_NO_MODEL)
     assert skill and "你指定了这个模型" not in skill.lines[0].text
-    assert "Auto ·" in skill.lines[0].text and "before-after" in skill.lines[0].text
+    assert "Auto ·" in skill.lines[0].text and "game-art" in skill.lines[0].text
 
-    named = await quote_for(_before_after(model=QWEN_EDIT), "zh", USER_TEXT_NAMED)
+    named = await quote_for(_exact_skill(model=QWEN_EDIT), "zh", USER_TEXT_NAMED)
     assert named and "你指定了这个模型" not in named.lines[0].text
     assert "Auto ·" not in named.lines[0].text
 
@@ -186,10 +187,10 @@ def test_resolve_model_choice_keeps_incoming_skill_size_reason():
         "model": QWEN_EDIT,
         "auto": True,
         "category": "skill_size",
-        "skill": "before-after",
+        "skill": "game-art",
         "reason": {
-            "zh": "before-after 需要 1024×1280，" + QWEN_EDIT + " 的 size 字段能按这个宽高提交",
-            "en": "before-after needs 1024×1280, and this model accepts that exact size",
+            "zh": "game-art 需要 1024×1824，" + QWEN_EDIT + " 的 size 字段能按这个宽高提交",
+            "en": "game-art needs 1024×1824, and this model accepts that exact size",
         },
     }
     model, choice = wavespeed.resolve_model_choice(
@@ -207,7 +208,7 @@ def test_resolve_model_choice_auto_model_flag_is_not_user_named():
     model, choice = wavespeed.resolve_model_choice(
         "image_edit",
         {"model": QWEN_EDIT, "feature": "image_edit", "auto_model": True, "size_lock": True,
-         "skill": "before-after"},
+         "skill": "game-art"},
     )
     assert model == QWEN_EDIT
     assert choice and choice["auto"] is True
@@ -249,11 +250,11 @@ def test_frontend_does_not_invent_user_named_reason_for_a_skill_input():
 
 
 def test_mutation_dropping_relabel_would_mark_agent_fill_as_user_named(monkeypatch):
-    """Must-red: if relabel_agent_filled_choice is a no-op, agent-filled before-after
+    """Must-red: if relabel_agent_filled_choice is a no-op, agent-filled game-art
     is once again recorded as「你指定了这个模型」."""
     monkeypatch.setattr(auto_models, "relabel_agent_filled_choice", lambda choice, *a, **k: choice)
     monkeypatch.setattr(canvas, "relabel_agent_filled_choice", lambda choice, *a, **k: choice)
-    choice = _choice(_before_after(model=QWEN_EDIT), USER_TEXT_NO_MODEL)
+    choice = _choice(_exact_skill(model=QWEN_EDIT), USER_TEXT_NO_MODEL)
     assert is_user_named_reason((choice or {}).get("reason")), choice
     # The four-case test above would fail under this monkeypatch (reason is user-named).
     assert (choice or {}).get("auto") is False
@@ -345,7 +346,7 @@ def test_generic_endpoint_word_is_not_a_user_named_model():
     assert auto_models.user_named_this_model(QWEN_EDIT, "请用 Qwen Image 2.0 做图")
 
 
-def test_quote_route_uses_cached_catalog_for_before_after(monkeypatch):
+def test_quote_route_uses_cached_catalog_for_exact_skill(monkeypatch):
     """Real quote_route (no test-only router) must see the catalog and not invent 'you named'."""
     prev_models = wavespeed._catalog.get("models")
     prev_at = wavespeed._catalog.get("at")
@@ -354,7 +355,7 @@ def test_quote_route_uses_cached_catalog_for_before_after(monkeypatch):
     wavespeed._catalog.pop("stale", None)
     monkeypatch.setattr(canvas, "_current_user_text", lambda: USER_TEXT_NO_MODEL)
     try:
-        routed = canvas.quote_route("generate_image", _before_after(model=QWEN_EDIT))
+        routed = canvas.quote_route("generate_image", _exact_skill(model=QWEN_EDIT))
         assert routed, "quote_route returned None"
         model, payload = routed
         choice = payload.get("_model_choice") or {}
@@ -365,7 +366,7 @@ def test_quote_route_uses_cached_catalog_for_before_after(monkeypatch):
         copy = quote_model_copy(choice, model, "en")
         assert "you named" not in copy.lower()
         assert "Auto ·" in copy
-        assert "before-after" in copy or "1024" in copy
+        assert "game-art" in copy or "1024" in copy
     finally:
         wavespeed._catalog["models"] = prev_models if prev_models is not None else {}
         wavespeed._catalog["at"] = prev_at if prev_at is not None else 0.0
