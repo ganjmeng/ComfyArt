@@ -10,12 +10,12 @@ import pytest
 from conftest import SENT, wait_bot_done
 from server import PromptServer
 
-from ComfyArt.api import bot_turns, mcp_commands, providers, wavespeed
+from ComfyArt.api import bot_turns, chat_store, mcp_commands, providers, wavespeed
 from ComfyArt.api.bot_turns import ACTIVE_TURNS, MCP_TURN_HEADER
 from ComfyArt.api.run_store_sqlite import SqliteRunStore
 from ComfyArt.bot import _acp_provider, deepseek_harness, hermes
 from ComfyArt.bot.guide import HOST
-from ComfyArt.bot.providers import TurnResult, _REGISTRY
+from ComfyArt.bot.providers import BotEvent, TurnResult, _REGISTRY
 
 
 _FAKE_ACP = r'''
@@ -332,3 +332,84 @@ async def test_managed_turn_diagnostics_remove_the_current_header(bot_client, ac
     if error_source == "raise":
         assert "ValueError: Mock transport diagnostic ([redacted])" in caplog.text
         assert f"RuntimeError: {expected}" in caplog.text
+
+
+async def test_managed_acp_events_do_not_publish_the_turn_header(bot_client, acp_runtime, monkeypatch):
+    marker = "offline-test-stream-boundary-marker"
+    monkeypatch.setattr(bot_turns, "secrets", SimpleNamespace(token_urlsafe=lambda _: marker))
+    monkeypatch.setattr(providers, "ensure_run_store", lambda: SqliteRunStore())
+    provider, _ = acp_runtime("event-boundary")
+    raw_input = {"nested": [{"diagnostic": marker, "ordinary": [True, 3]}]}
+    resume = "ordinary-acp-session"
+    live_resume = []
+    flushed_before_match = []
+
+    async def emit_from_decoder(turn, emit, _handle):
+        assert turn.mcp_headers[MCP_TURN_HEADER] == marker
+        await emit(BotEvent(t="session", id=resume))
+        await emit(BotEvent(t="session", id=marker))
+        live_resume.append(chat_store.get_chat(turn.chat_id)["resume_token"])
+        names = {}
+        updates = [
+            {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": f"Before {marker[:14]}"}},
+            {"sessionUpdate": "agent_thought_chunk", "content": {"type": "text", "text": f"Thought {marker}."}},
+            {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": f"{marker[14:]} after."}},
+            {"sessionUpdate": "tool_call", "toolCallId": "fixture-call", "title": "read fixture", "rawInput": raw_input},
+            {"sessionUpdate": "tool_call_update", "toolCallId": "fixture-call", "status": "failed",
+             "content": [{"type": "text", "text": f"Output {marker}."}]},
+            {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": " Ordinary o"}},
+            {"sessionUpdate": "tool_call", "toolCallId": "ordinary-call", "title": "ordinary tool"},
+            {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "f"}},
+            {"sessionUpdate": "agent_thought_chunk", "content": {"type": "text", "text": "Ordinary thought."}},
+            {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "kay."}},
+        ]
+        for update in updates:
+            if isinstance(provider, _acp_provider.AcpProvider):
+                await provider._on_update(update, emit, names, prompting=True)
+            else:
+                await provider._on_update(update, emit, names)
+        assert raw_input["nested"][0]["diagnostic"] == marker
+        await emit(BotEvent(t="delta", text=f" Overflow {marker[:14]}"))
+        for i in range(18):
+            await emit(BotEvent(t="notify", text=f"Notice {i}."))
+        flushed_before_match.append(any(event["block"]["text"] == "Notice 0."
+                                        for event in _chat_events(turn.chat_id, "turn_notify")))
+        await emit(BotEvent(t="delta", text=f"{marker[14:]} masked."))
+        await emit(BotEvent(t="delta", text=f" Large {marker[:14]}"))
+        await emit(BotEvent(t="notify", text="Large notice.", input={"fixture": "x" * 66_000}))
+        flushed_before_match.append(any(event["block"]["text"] == "Large notice."
+                                        for event in _chat_events(turn.chat_id, "turn_notify")))
+        await emit(BotEvent(t="delta", text=f"{marker[14:]} masked."))
+        return TurnResult(resume_token=resume, error="Ordinary final error.")
+
+    monkeypatch.setattr(provider, "send", emit_from_decoder)
+    created = await bot_client.post("/comfyart/bot/chats", json={"project": "mock-acp-project", "provider": provider.id})
+    assert created.status == 200, await created.text()
+    chat_id = (await created.json())["chat"]["id"]
+    started = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/send", json={"text": "Hello", "lang": "en"})
+    assert started.status == 200, await started.text()
+
+    message = (await wait_bot_done(bot_client, chat_id))["messages"][-1]
+    live = [event for channel, event in SENT if channel == "comfyart-bot" and event.get("chat_id") == chat_id]
+    public_json = json.dumps([message, live])
+    assert marker not in public_json and marker[14:] not in public_json
+    assert "".join(event["text"] for event in live if event["event"] == "turn_delta") == (
+        "Before [redacted] after. Ordinary ofkay. Overflow [redacted] masked. Large [redacted] masked.")
+    ordinary_start = next(index for index, event in enumerate(live) if event.get("text", "").startswith(" Ordinary"))
+    assert [(event["event"], event.get("text", event.get("id"))) for event in live[ordinary_start:ordinary_start + 5]] == [
+        ("turn_delta", " Ordinary o"), ("turn_tool_use", "ordinary-call"), ("turn_delta", "f"),
+        ("turn_thinking", "Ordinary thought."), ("turn_delta", "kay."),
+    ]
+    [ordinary_index] = [index for index, block in enumerate(message["blocks"]) if block.get("text") == " Ordinary o"]
+    ordinary = message["blocks"][ordinary_index:ordinary_index + 5]
+    assert [block["type"] for block in ordinary] == ["text", "tool_use", "text", "thinking", "text"]
+    assert ordinary[1]["id"] == "ordinary-call" and ordinary[2]["text"] == "f"
+    assert ordinary[3]["text"] == "Ordinary thought." and ordinary[4]["text"].startswith("kay.")
+    assert _chat_events(chat_id, "turn_thinking")[0]["text"] == "Thought [redacted]."
+    tool_use = next(event for event in _chat_events(chat_id, "turn_tool_use") if event["id"] == "fixture-call")
+    [tool_result] = _chat_events(chat_id, "turn_tool_result")
+    assert tool_use["id"] == tool_result["id"] == "fixture-call"
+    assert tool_use["input"] == {"nested": [{"diagnostic": "[redacted]", "ordinary": [True, 3]}]}
+    assert tool_result["text"] == "Output [redacted]." and tool_result["status"] == "error"
+    assert live_resume == [resume] and message["resume_token_after"] == resume
+    assert flushed_before_match == [True, True]
