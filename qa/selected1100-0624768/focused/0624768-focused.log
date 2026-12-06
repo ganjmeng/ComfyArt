@@ -1,0 +1,31 @@
+381 tests collected
+........................................................................ [ 18%]
+.................................................................F...... [ 37%]
+........................................................................ [ 56%]
+........................................................................ [ 75%]
+........................................................................ [ 94%]
+.....................                                                    [100%]
+=================================== FAILURES ===================================
+_____________ TestLoopGuard.test_identical_call_three_times_stops ______________
+
+self = <test_bot_local_llm.TestLoopGuard object at 0x7f34cde47200>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f34cc7c7dd0>
+
+    async def test_identical_call_three_times_stops(self, monkeypatch):
+        gen = ("generate_image", {"prompt": "cat"})
+        result, events, llm, mcp = await self._run(
+            monkeypatch, [("skill", {"action": "list"}), gen, gen, gen, gen])
+        assert len(llm) == 4  # no further LLM spend after the stop
+>       assert [c[0] for c in mcp] == ["skill", "generate_image",
+                                       "generate_image"]
+E       AssertionError: assert ['skill', 'generate_image'] == ['skill', 'ge...nerate_image']
+E
+E         Right contains one more item: 'generate_image'
+E         Use -v to get more diff
+
+tests/test_bot_local_llm.py:302: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.bot.local_llm:local_llm.py:3321 [ComfyArt/local-llm] loop guard: generate_image repeat=3 cached_skill_reads=0, stopping
+=========================== short test summary info ============================
+FAILED tests/test_bot_local_llm.py::TestLoopGuard::test_identical_call_three_times_stops
+1 failed, 380 passed in 79.43s (0:01:19)

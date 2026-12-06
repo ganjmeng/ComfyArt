@@ -1,0 +1,52 @@
+1 tests collected
+F
+=================================== FAILURES ===================================
+_________________________ test_yebai_generated_choice __________________________
+../../successor-harness/test_creator_replay.py:382: in test_yebai_generated_choice
+    assert all(label in actual for label, actual in zip(LABELS, actual_labels, strict=True)), actual_labels
+E   AssertionError: ['A
+E     方向A · 路线档案', 'B
+E     仅备用 · 倒影识别方案', 'C
+E     方向B · 暗房田野']
+E   assert False
+E    +  where False = all(<generator object test_yebai_generated_choice.<locals>.<genexpr> at 0x7f3503a976b0>)
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.bot.local_llm:local_llm.py:4010 [ComfyArt/local-llm] turn failed
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1100-board-qa/pinned/ComfyArt/bot/local_llm.py", line 3898, in send
+    return await agent_loop.run(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/pinned/ComfyArt/bot/agent_loop.py", line 1105, in run
+    data, fitted = await provider._llm_request_fit(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/pinned/ComfyArt/bot/local_llm.py", line 2636, in _llm_request_fit
+    return await self._llm_request(session, url, body, emit, handle, attempts), window
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/pinned/ComfyArt/bot/local_llm.py", line 2546, in _llm_request
+    data = await self._post_cancellable(session, url, body, handle)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/pinned/ComfyArt/bot/local_llm.py", line 2512, in _post_cancellable
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/successor-harness/test_creator_replay.py", line 157, in audit_request
+    response = await model_request(session, method, url, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/pinned/ComfyArt/tests/test_a_class_fullapp_e2e_911.py", line 278, in fake_request
+    return (state["respond"] or (lambda *_: _reply("ok")))(state["messages"], n)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/successor-harness/case_fixture.py", line 152, in respond
+    assert state['selected_result']['selected'] == ['B']
+           ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'selected'
+=============================== warnings summary ===============================
+../../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_yebai_generated_choice - AssertionError: ['A
+1 failed, 1 warning in 8.26s

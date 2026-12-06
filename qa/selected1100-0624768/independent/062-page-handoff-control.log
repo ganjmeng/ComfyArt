@@ -1,0 +1,5 @@
+peer other project : only original authorized handoff remains active
+peer other owner : only original authorized handoff remains active
+original moved project : original handoff rejected
+original switched owner : original handoff rejected
+physical close : old command rejected, a new verification may select valid owner peer
