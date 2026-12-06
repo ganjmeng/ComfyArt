@@ -592,6 +592,15 @@ def test_wider_portrait_pose_varies_with_the_crop():
     assert "knees and shoes stay outside" in ps.SHOT_LINE["half"]
 
 
+def test_kept_outfit_retains_accessories_inside_the_requested_crop():
+    assert "upper calves remain clearly visible below both knees" in ps.SHOT_LINE["three_quarter"]
+    kept = ps.make_plan({"refs": ["shape:person"], "locked": ["face"], "outfit": "A"}, lang="en")
+    changed = ps.make_plan({"refs": ["shape:person"], "locked": ["face"], "outfit": "B"}, lang="en")
+    assert "jewelry, belt and bag with its strap" in ps.plan_lines(kept, "half")
+    assert "requested crop" in ps.plan_lines(kept, "closeup")
+    assert "with its strap" not in ps.plan_lines(changed, "half")
+
+
 def test_other_skills_prompts_are_not_rewritten(relay):
     # Explicit banner_stage: this test locks that portrait-studio does not
     # rewrite other skills' prompts, not the #948 omitted-stage default.

@@ -210,7 +210,8 @@ SHOT_LINE = {
                 "inside the frame and the lower edge through the upper chest. Hands and waist stay outside the frame."),
     "half": ("Shot size: half body. Include the whole head and waist, with the lower edge across the upper thighs. "
              "The knees and shoes stay outside the image."),
-    "three_quarter": ("Shot size: three-quarter body. Include the whole head and both knees, with the lower edge "
+    "three_quarter": ("Shot size: three-quarter body. Include the whole head and both knees. Put the waist near "
+                      "mid-frame so the upper calves remain clearly visible below both knees, with the lower edge "
                       "through mid-calf. Ankles and shoes stay outside the image."),
     "full": ("Shot size: full body. Include the whole body from the top of the hair to the soles, with a small "
              "margin of floor below both shoes."),
@@ -344,8 +345,13 @@ ECHO = {
     "en": {PS_OUTFIT: {"A": "keep the original casual look", "B": "switch to business formal", "C": "simple smart casual"},
            PS_SCENE: {"A": "solid-color studio backdrop", "B": "modern office space", "C": "keep the architectural space from the reference"}},
 }
-PROMPT_OUTFIT = {"A": "Outfit: exactly the same outfit as in the reference photo.",
-                 "B": "Outfit: business formal wear.", "C": "Outfit: simple smart casual wear."}
+PROMPT_OUTFIT = {
+    "A": ("Outfit: keep the original outfit and visible accessories from the reference photo. "
+          "Preserve the actual jewelry, belt and bag with its strap when those parts of the body fall within "
+          "the requested crop. Keep their original design and position."),
+    "B": "Outfit: business formal wear.",
+    "C": "Outfit: simple smart casual wear.",
+}
 PROMPT_SCENE = {"A": "Background: seamless solid-color studio backdrop.", "B": "Background: modern office space.",
                 "C": "Background: the architectural space from the reference photo."}
 NUM_ZH = {1: "一", 2: "两", 3: "三", 4: "四"}
