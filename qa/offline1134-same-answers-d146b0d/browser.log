@@ -1,0 +1,15 @@
+1 tests collected
+ACTUAL BROWSER CHOICES {'selected': [], 'other_text': '', 'answers': {'style': {'selected': [], 'other_text': 'Neo Editorial Studio'}, 'palette': {'selected': ['1']}, 'pages': {'selected': [], 'other_text': '仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图'}, 'data': {'selected': ['0']}}}
+PRE-CONFIRM {'provider_quotes': 1, 'provider_submissions': 0}
+FINAL {'aspect_ratio': '16:9', 'resolution': '2k', 'prompt': '16:9 projection-grade AURA·K launch presentation cover; editorial grid with generous margins. Neo Editorial Studio direction; midnight navy, restrained cobalt edge light. Acoustic product plus accurate wording “AURA·K” and “新品发布会”. One cover only. Placeholder specifications belong only to a later comparison page.'} 2048x1152
+.
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 1 warning in 6.68s
