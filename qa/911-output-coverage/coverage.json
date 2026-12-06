@@ -400,7 +400,9 @@
       "baselineReplayHead": "1d6ca7686fe2dfec669c1269274a22887604aeec",
       "validationGate": 47666570573,
       "replayStatus": "loopback_browser_four_outputs_placed",
-      "followupIssue": 1182
+      "followupIssue": 1182,
+      "validationGateStatus": "formal_original_gate_17_inherited_zero_new; same_dist_legacy_comparator_exit_0",
+      "comparatorGate": 47668221864
     },
     {
       "rank": 31,
