@@ -2871,8 +2871,10 @@ NO_TASK_ID = "WaveSpeed did not return a request id, so the result cannot be fet
 async def _no_task_id(model: str, feature: str, inputs: dict, reason: str) -> "WaveSpeedError":
     """#712: submit sent but no request id: recorded as a failure with the quoted cost, shown to the user."""
     cost = await _quoted(model, inputs)
-    gen_ledger.record_failure(None, "wavespeed", model, reason, kind="noTaskId", cost_usd=cost, feature=feature)
-    msg = f"{NO_TASK_ID} ({reason})" + (f"; may have been charged about (quoted price) ${cost:g}" if cost is not None else "")
+    gen_ledger.record_failure(None, "wavespeed", model, reason, kind="noTaskId", cost_usd=cost,
+                              feature=feature, possibly_billed=True)
+    charge = f"may have been charged about (quoted price) ${cost:g}" if cost is not None else "may have been charged"
+    msg = f"{NO_TASK_ID} ({reason}); {charge}"
     return WaveSpeedError(msg, 502, kind="noTaskId", charged=cost)
 
 
@@ -3290,8 +3292,8 @@ def _reason(e: WaveSpeedError) -> str:
 async def usage_list(request: web.Request) -> web.Response:
     """#498: local submit-quote ledger for the Usage modal (10/page, time desc).
 
-    Rows are agent_usage_events paid_call + done + amount_usd > 0 only.
-    Failed / cancelled / zero / missing amounts are never returned.
+    The default keeps the existing positive, completed paid-call export.
+    Clients can opt into unknown billing rows with include_unknown=1.
     """
     try:
         page = max(1, int(request.query.get("page") or 1))
@@ -3303,21 +3305,30 @@ async def usage_list(request: web.Request) -> web.Response:
         page_size = 10
     from ..bot.run_budget import LOCAL_OWNER_ID
     from .providers import ensure_run_store
+    include_unknown = request.query.get("include_unknown") == "1"
     rows = ensure_run_store().list_usage_events(owner_id=LOCAL_OWNER_ID)
     items = []
     for e in rows:
-        if e.get("kind") != "paid_call" or e.get("status") != "done":
+        if e.get("kind") != "paid_call":
             continue
         amount = e.get("amount_usd")
-        if not isinstance(amount, (int, float)) or isinstance(amount, bool) or float(amount) <= 0:
+        unknown = e.get("status") == "unknown"
+        if unknown:
+            if not include_unknown:
+                continue
+        elif (e.get("status") != "done" or not isinstance(amount, (int, float))
+              or isinstance(amount, bool) or float(amount) <= 0):
             continue
-        items.append({
+        item = {
             "id": e.get("id"),
             "detail": (e.get("reason") or e.get("tool") or "").strip() or (e.get("tool") or ""),
             "tool": e.get("tool") or "",
-            "amount_usd": float(amount),
+            "amount_usd": None if unknown else float(amount),
             "created_at": e.get("created_at") or 0,
-        })
+        }
+        if unknown:
+            item["status"] = "unknown"
+        items.append(item)
     items.sort(key=lambda r: r["created_at"], reverse=True)
     total = len(items)
     start = (page - 1) * page_size
