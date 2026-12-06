@@ -493,8 +493,7 @@ def test_apply_generate_does_not_fill_skill_outside_ai_model_sessions(monkeypatc
 
     The fill is not a generic skill_pin() hook. clothing-swap is in OUTPUTS
     (#911) and gets the declared 3:4 canvas, like pose-fission. #1101 moved
-    studio-model into OUTPUTS as an agent_plan + no_placeholder_quote row, so
-    a call with no named ratio still fills skill= without inventing pixels.
+    studio-model into OUTPUTS as an agent_plan row with a declared default ratio.
     """
     from ComfyArt.api import auto_models
     from ComfyArt.bot.skill_output import apply_generate
@@ -515,11 +514,11 @@ def test_apply_generate_does_not_fill_skill_outside_ai_model_sessions(monkeypatc
     assert (swap["width"], swap["height"], swap["ratio"]) == (1536, 2048, "3:4")
     assert swap["size_lock"] is True
 
-    # #1101: studio-model is in OUTPUTS; no named ratio => no placeholder pixels.
+    # #1101: studio-model uses its declared 3:4 default even without a named ratio.
     studio = apply_generate({"prompt": "x"}, "studio-model")
     assert studio["skill"] == "studio-model"
-    assert "width" not in studio and "height" not in studio
-    assert "size_lock" not in studio
+    assert (studio["width"], studio["height"], studio["ratio"]) == (1536, 2048, "3:4")
+    assert studio["size_lock"] is True
 
     # Pre-existing OUTPUTS path: skill + size_lock, not the ai-model pin fill.
     pf = apply_generate({"prompt": "x"}, "pose-fission")
