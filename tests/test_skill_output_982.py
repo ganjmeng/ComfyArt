@@ -77,14 +77,13 @@ SQUARE_1024 = {
 # #996: still 1:1 1024, but 4 images (main / carousel / lifestyle / detail).
 TAOBAO = {"taobao-product"}
 WIDE_16_9 = {
-    "banner-design-director", "ppt-visual", "product-website",
+    "ppt-visual", "product-website",
 }
-# The non-provisional wide skill is one image; the website/PPT
-# skills that remain provisional multi-page sets are covered by CALLS.
+# The remaining typed wide skills are provisional multi-page sets covered by CALLS.
 # #1129: restaurant-website left this table for a single 16:9 agent_plan hero.
 # #1137: interior-architectural-visualization left this table for a single 16:9 agent_plan hero.
 # #1123: premium-website left this table for a plaza agent_plan path.
-WIDE_16_9_SINGLE = {"banner-design-director"}
+WIDE_16_9_SINGLE = set()  # #1095 banner moved to agent_plan
 PORTRAIT_3_4 = {"yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
 PACKS = set()
@@ -161,10 +160,10 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert len(ids) == 49
     assert len(declared) == 43  # #911 multi-angle is interactive, not a static delivery row
     assert [sid for sid in ids if sid not in declared and sid != "universal-multi-angle-grid"] == PINNED_MISSING
-    assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
+    assert TYPED == set(declared) - {
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "premium-website", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "premium-website", "banner-design-director", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video", "logo-animation"}

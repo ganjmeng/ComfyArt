@@ -65,7 +65,7 @@ def _s8_gen(i: int, **extra) -> tuple[str, dict]:
     return ("generate_image", {"prompt": f"E-commerce shot {i}: the product from the reference image", **extra})
 
 
-async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None):
+async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None, *, goal_text="", placed=None):
     """One Local LLM turn wired like bot_turns._run_turn: the guard is opened
     for the chat, every tool call goes through the real MCP dispatch."""
     chat_id = "c-local"
@@ -83,6 +83,8 @@ async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None):
         return {"result": {"tools": [{"name": n} for n in ("skill", "generate_image", "update_plan", "wait_generation", "edit_image")]}}
 
     async def fake_call(session, endpoint, name, arguments):
+        if name == "get_canvas" and placed is not None:
+            return json.dumps({"shapes": [{"id": f"gen:{n + 1}"} for n in range(len(placed))]}), []
         token = BOT_CHAT_ID.set(chat_id)
         try:
             out = await mcp._tools_call({"name": name, "arguments": arguments})
@@ -93,6 +95,12 @@ async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None):
         return ("[tool error] " + text if out["isError"] else text), []
 
     async def fake_wait(session, endpoint, args, model, handle):
+        if placed is not None:
+            finished = {f"gen:{n + 1}" for n in range(len(placed))}
+            return json.dumps({"results": [
+                {"id": sid, "status": "done", "shapes": [sid]}
+                for sid in args.get("ids", []) if sid in finished
+            ]})
         return json.dumps({"status": "done"})
 
     monkeypatch.setattr(provider, "_request_json", fake_request)
@@ -117,6 +125,7 @@ async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None):
     mcp_commands._pages[tab] = project
     try:
         result = await provider.send(TurnRequest(chat_id=chat_id, user_text=user_text, lang=lang,
+                                                 goal_text=goal_text,
                                                  mcp_endpoint="http://x/mcp", model="m1",
                                                  project_id=project), emit, handle)
     finally:

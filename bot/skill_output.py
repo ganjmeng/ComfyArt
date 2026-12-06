@@ -141,7 +141,7 @@ def _call(width: int, height: int, ratio: str, label: str) -> dict:
 AGENT_PLAN_RATIO_PIXELS: dict[str, tuple[int, int]] = {
     "1:1": (2048, 2048), "16:9": (2048, 1152), "9:16": (1152, 2048),
     "3:4": (1536, 2048), "4:3": (2048, 1536), "4:5": (1638, 2048), "9:21": (880, 2048),
-    "2:3": (1366, 2048), "3:2": (2048, 1366),
+    "2:3": (1366, 2048), "3:2": (2048, 1366), "21:9": (2048, 878),
 }
 
 TYPE_OUTPUTS_982: dict[str, dict] = {
@@ -160,9 +160,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("taobao-product", "淘宝商品视觉", "Taobao Product Visuals"),
         refs="product image (main image is 1:1)"),
     # --- wide 16:9 (provider 2K: 2048x1152) ---
-    "banner-design-director": _out(2048, 1152, "16:9", 1,
-        ("banner-design-director", "横幅设计", "Banner Design"),
-        refs="uploaded refs; pass every one"),
     # PROVISIONAL 982: page counts pending visual review.
     "ppt-visual": _out(2048, 1152, "16:9", 3,
         ("ppt-visual", "高级感 PPT 视觉", "Premium PPT Visual"),
@@ -444,6 +441,21 @@ OUTPUTS: dict[str, dict] = {
         "media": "video",
         "names": ("product-tvc-advertisement-generator", "产品广告片", "Product TVC Advertisement",
                   "Product Commercial", "电商产品图", "E-commerce Product Images"),
+    },
+    # #1095 (#911 #23): agent-planned banner workflow. Turn 1 alignment card (0 paid calls) ->
+    # one multi-direction board + direction card -> final banner(s) at the confirmed placement ratio.
+    # Default stays the wide 16:9 canvas; 21:9 and the portrait/landscape board ratios come from the table.
+    "banner-design-director": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "user_ratio_stage": 2,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "Stage 1 direction board and any user-uploaded assets",
+        "names": ("banner-design-director", "横幅设计", "Banner Design"),
     },
     # #1073 (#911 #13): agent-planned platform-native marketing campaign workflow
     # (Turn 1 0-cost intake -> Turn 2 product truth anchor + review -> Turn 3 differentiated direction boards + pick -> Turn 4 production).
@@ -1057,6 +1069,15 @@ def _scope_agent_plan_ratio(sid: str, plan: dict | None) -> bool:
     return True
 
 
+def uses_staged_user_ratio(args: dict) -> bool:
+    """Whether the image arguments identify a declared user-ratio stage."""
+    stage = args.get("stage")
+    if type(stage) is not int:
+        return False
+    row = OUTPUTS.get(resolve(args.get("skill"))) or {}
+    return bool(row.get("agent_plan") and stage == row.get("user_ratio_stage"))
+
+
 def _frame_ratio_pixels(sid: str) -> dict[str, tuple[int, int]]:
     """Pixels for a ratio the model passed. The row table wins; USER_RATIOS
     covers an agent_plan skill that was registered there before it grew a
@@ -1254,7 +1275,7 @@ def _round_is_single(sid: str, confirmed_images: int | None) -> bool:
 
 def apply_generate(args: dict | None, current_skill: str = "", user_text: str | None = None,
                    ref_image: bytes | None = None, current_preset: str = "",
-                   confirmed_images: int | None = None) -> dict:
+                   confirmed_images: int | None = None, *, goal_text: str | None = None) -> dict:
     """Fill the skill id and its declared pixels.
 
     #982: skills without a declared canvas (and without a registered pin) get the
@@ -1267,6 +1288,8 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     loop); it sets or clears the USER_RATIO_KEY marker. Without it (the relay),
     only a marker matching the table is kept. A before-after reference with no
     user ratio follows the card inside it.
+    Staged ratio policies use goal_text when available, since the provider turn
+    can include memory and other generated context.
     #911: a FOLLOW_REF_SIZES skill takes image 1's ratio (ref_image bytes, or the
     marker a previous pass set); unreadable -> the declared fallback row.
     """
@@ -1350,23 +1373,25 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         if args.get(RATIO_REFUSAL_994):
             return args
     scoped_plan = _scope_agent_plan_ratio(sid, plan)
+    ratio_stage = row.get("user_ratio_stage")
+    ratio_text = goal_text if ratio_stage is not None and goal_text is not None else user_text
     keep_model_ratio = False
     picked = None
-    if scoped_plan and user_text is not None:
+    if scoped_plan and ratio_text is not None:
         # Direction words are not a pick. Without a scope word, a ratio the model
         # passed from this row's table is kept and only the pixels are filled.
         # A missing or out-of-table model ratio falls back to the named user ratio.
-        named, enforce, frame_only = agent_plan_named_ratio(sid, user_text)
+        named, enforce, frame_only = agent_plan_named_ratio(sid, ratio_text)
         asked = str(args.get("ratio") or "").strip()
-        # Only a card label or a scope word replaces the model's ratio.
-        # A number in the text does not, except one image this round for a
-        # USER_RATIOS agent_plan skill: then the user's own ratio is enforced.
-        # A frame-bound number stays on that frame. Locked brief and template
-        # text are already gone from own_user_text, so they never become `named`.
-        if (named and not enforce and not frame_only and sid in USER_RATIOS
-                and (OUTPUTS.get(sid) or {}).get("agent_plan")
-                and _round_is_single(sid, confirmed_images)):
-            enforce = True
+        # An unscoped user ratio can be authoritative for one declared stage
+        # or for the legacy USER_RATIOS single-image round. Stage scope does
+        # not depend on the quote's aggregate image count.
+        if named and not enforce and not frame_only:
+            if uses_staged_user_ratio(args):
+                ratios = _ratios_in_text(own_user_text(ratio_text), _agent_plan_pixels(sid))
+                enforce = {ratio for ratio, _, _ in ratios} == {named}
+            elif sid in USER_RATIOS and _round_is_single(sid, confirmed_images):
+                enforce = True
         if enforce and named:
             picked = named
         elif asked in _frame_ratio_pixels(sid):
