@@ -1371,7 +1371,8 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         if user_text is not None:
             from ..api.skill_size import explicit_user_pixels
             user_pixels = explicit_user_pixels(user_text)
-        elif not args.get("ratio") and not (args.get("width") and args.get("height")):
+        elif (not args.get("ratio") and not (args.get("width") and args.get("height"))
+              and _round_is_single(sid, confirmed_images)):
             args["ratio"] = default_ratio
     keep_model_ratio = False
     picked = None
@@ -1380,11 +1381,10 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         # passed from this row's table is kept and only the pixels are filled.
         # A missing or out-of-table model ratio falls back to the named user ratio.
         named, enforce, frame_only = agent_plan_named_ratio(sid, user_text)
-        if default_ratio:
-            if named:
-                enforce = True
-            else:
-                args["ratio"] = default_ratio
+        if (default_ratio and not named and _round_is_single(sid, confirmed_images)
+                and not _EXPLICIT_RATIO_994.search(own_user_text(user_text))):
+            # An explicit but unsupported number still leaves sizing to the existing plan.
+            args["ratio"] = default_ratio
         asked = str(args.get("ratio") or "").strip()
         # Only a card label or a scope word replaces the model's ratio.
         # A number in the text does not, except one image this round for a
@@ -1713,7 +1713,7 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, frame_only: boo
     elif picked:
         override = f" The user named ratio {picked}, so use ratio={picked} on every image."
     elif row.get("enforce_default_ratio"):
-        override = f" Default to {row['ratio']} unless the user specifies a ratio or pixel size."
+        override = f" Default to {row['ratio']} for a single image unless the user specifies a ratio or pixel size."
     return (
         "Output lock: no template selected. Plan the images from the skill brief and the user's answers; "
         "the number of images and each image's ratio follow that plan. "

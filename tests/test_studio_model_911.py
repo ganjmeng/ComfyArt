@@ -350,6 +350,13 @@ def test_declared_default_preserves_explicit_direct_pixels_and_ratio_marker():
     assert (approved["ratio"], approved["width"], approved["height"]) == ("4:5", 1638, 2048)
 
 
+def test_declared_default_preserves_model_format_in_an_approved_batch():
+    turn_text = "这件服装用自然光挂拍，竖版。"
+    out = apply_generate({"skill": SID, "ratio": "16:9"}, SID, user_text=turn_text, confirmed_images=3)
+    assert (out["ratio"], out["width"], out["height"]) == ("16:9", 2048, 1152)
+    assert apply_generate(out) == out
+
+
 def test_studio_model_routes_sunburst_edit_or_t2i_3x4():
     """Rewritten lock (Angela 07:27): studio-model is pinned to Sunburst.
 
