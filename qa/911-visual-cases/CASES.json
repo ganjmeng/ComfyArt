@@ -157,55 +157,59 @@
       "observed": "The historical A/A/A artwork retained the shape and positioned the feature text away from the product. The battery-life text was thin at thumbnail size. Its audience and anchor model differ from the frozen release replay. External fees were zero in the replay; historical media cost was USD 0.1855.",
       "proof": "../1089-two-archive-replay-d98f10c/README.md",
       "visualReview": "../1089-two-archive-replay-d98f10c/VISUAL-REVIEW.md",
-      "replay": {
-        "receipt": "../1089-two-archive-replay-d98f10c/receipt.json",
-        "checks": {
-          "revision.commit": "d98f10c0e048f7ee17833ebfdccff72ab182a441",
-          "revision.dist": "a79837f97bd94487a14e86078a8b657502aa991e",
-          "current_intake.brief": "请为原创家居品牌 雾栖（WUQI） 的云朵无线感应小夜灯（奶白色亲肤磨砂硅胶灯罩 + 浅胡桃木实木底座，115×90×78mm，底部 Type-C 充电口）制作淘宝商品主视觉：核心卖点为「轻拍三档调光 · 2700K 护眼柔光 · 满电续航 30 天」，用于淘宝/天猫商品 1:1 主图展示，要求产品主体居中醒目、卖点标签克制清晰、有真实温暖居家质感。暂无现成产品图。",
-          "current_intake.answers": {
-            "scope": [
-              "A"
-            ],
-            "audience": [
-              "A"
-            ]
-          },
-          "current_intake.preselected": [
-            0,
-            0
-          ],
-          "approvals.0.http_status": 202,
-          "approvals.1.http_status": 202,
-          "source_chain.provider_generation_posts": 2,
-          "source_chain.provider_wire_events": [
-            "quote",
-            "submit",
-            "result",
-            "quote",
-            "upload",
-            "submit",
-            "result"
-          ],
-          "source_chain.reference_mode": "content",
-          "source_chain.anchor_before_hero_start.sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971",
-          "source_chain.multipart_uploads.0.sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971",
-          "source_chain.second_quote_and_submit_reference_same_placed_anchor": true,
-          "archived_assets_on_canvas.anchor.pixels": [
-            2048,
-            2048
-          ],
-          "archived_assets_on_canvas.anchor.sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971",
-          "archived_assets_on_canvas.hero.pixels": [
-            2048,
-            2048
-          ],
-          "archived_assets_on_canvas.hero.sha256": "b3a5c62daf6171ccc748a6b90d946fee294ff0af3eec814bcd011d1edd6ad9a4",
-          "donor_provenance.historical_provider_charges_usd.total": 0.1855,
-          "accounting_after_hero_start.customer_usage_total_usd": 0.189,
-          "accounting_after_hero_start.external_charges_usd": 0,
-          "external_provider_requests": 0
-        },
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1089-two-archive-replay-d98f10c/receipt.json",
+            "checks": {
+              "revision.commit": "d98f10c0e048f7ee17833ebfdccff72ab182a441",
+              "revision.dist": "a79837f97bd94487a14e86078a8b657502aa991e",
+              "current_intake.brief": "请为原创家居品牌 雾栖（WUQI） 的云朵无线感应小夜灯（奶白色亲肤磨砂硅胶灯罩 + 浅胡桃木实木底座，115×90×78mm，底部 Type-C 充电口）制作淘宝商品主视觉：核心卖点为「轻拍三档调光 · 2700K 护眼柔光 · 满电续航 30 天」，用于淘宝/天猫商品 1:1 主图展示，要求产品主体居中醒目、卖点标签克制清晰、有真实温暖居家质感。暂无现成产品图。",
+              "current_intake.answers": {
+                "scope": [
+                  "A"
+                ],
+                "audience": [
+                  "A"
+                ]
+              },
+              "current_intake.preselected": [
+                0,
+                0
+              ],
+              "approvals.0.http_status": 202,
+              "approvals.1.http_status": 202,
+              "source_chain.provider_generation_posts": 2,
+              "source_chain.provider_wire_events": [
+                "quote",
+                "submit",
+                "result",
+                "quote",
+                "upload",
+                "submit",
+                "result"
+              ],
+              "source_chain.reference_mode": "content",
+              "source_chain.anchor_before_hero_start.sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971",
+              "source_chain.multipart_uploads.0.sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971",
+              "source_chain.second_quote_and_submit_reference_same_placed_anchor": true,
+              "archived_assets_on_canvas.anchor.pixels": [
+                2048,
+                2048
+              ],
+              "archived_assets_on_canvas.anchor.sha256": "8dcfb67da98eb6eaf08454c7bf75c777ede54c3f1eeb5571f8d0c9b1ec3b8971",
+              "archived_assets_on_canvas.hero.pixels": [
+                2048,
+                2048
+              ],
+              "archived_assets_on_canvas.hero.sha256": "b3a5c62daf6171ccc748a6b90d946fee294ff0af3eec814bcd011d1edd6ad9a4",
+              "donor_provenance.historical_provider_charges_usd.total": 0.1855,
+              "accounting_after_hero_start.customer_usage_total_usd": 0.189,
+              "accounting_after_hero_start.external_charges_usd": 0,
+              "external_provider_requests": 0
+            }
+          }
+        ],
         "files": [
           {
             "path": "../pr1090-dbc4f731/ws_c96deea05f3d_0.jpeg",
@@ -267,62 +271,66 @@
       ],
       "observed": "Internal review accepted the cover at 480×270. Low-luminance projection was not tested. The paid media charge was USD 0.09, with total including planning estimated at USD 0.097524168. The integrated release replay delivered the same historic PNG with no new external provider requests.",
       "proof": "../1134-integrated-archive-7c8742d5/REPORT.md",
-      "replay": {
-        "receipt": "../1134-integrated-archive-7c8742d5/release-replay/evidence.json",
-        "checks": {
-          "head": "7c8742d50831c3a5e8e276fdf314fe6c2ad1cf65",
-          "dist": "fae6fa0916eb446d2f0a700996c68e1d59e00cae",
-          "brief": "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画",
-          "original_answers": {
-            "style": {
-              "selected": [],
-              "other_text": "Neo Editorial Studio"
-            },
-            "palette": {
-              "selected": [
-                "A"
-              ]
-            },
-            "pages": {
-              "selected": [],
-              "other_text": "仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图"
-            },
-            "layout": {
-              "selected": [],
-              "other_text": "左侧标题与短副题，右侧声学硬件产品，采用 Neo Editorial Studio 的网格与留白。"
-            },
-            "specs": {
-              "selected": [],
-              "other_text": "我用合理占位参数"
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1134-integrated-archive-7c8742d5/release-replay/evidence.json",
+            "checks": {
+              "head": "7c8742d50831c3a5e8e276fdf314fe6c2ad1cf65",
+              "dist": "fae6fa0916eb446d2f0a700996c68e1d59e00cae",
+              "brief": "为原创声学硬件品牌「AURA·K」的新品发布会准备一套 16:9 高级感 PPT 视觉，包含封面页、章节过渡页和核心参数对比页，请先和我确认视觉风格、配色基调、页数范围与版式重点再开始画",
+              "original_answers": {
+                "style": {
+                  "selected": [],
+                  "other_text": "Neo Editorial Studio"
+                },
+                "palette": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "pages": {
+                  "selected": [],
+                  "other_text": "仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图"
+                },
+                "layout": {
+                  "selected": [],
+                  "other_text": "左侧标题与短副题，右侧声学硬件产品，采用 Neo Editorial Studio 的网格与留白。"
+                },
+                "specs": {
+                  "selected": [],
+                  "other_text": "我用合理占位参数"
+                }
+              },
+              "supplement": "请按刚才已提交的风格、配色、页数、版式和参数选项，为那一张封面重新取价，请先展示报价等我确认。只做一张 16:9、2K 的正式 PPT 发布会封面。左侧主标题为「AURA·K」，副标题仅「新品发布会」，右侧是声学硬件产品。保持 Neo Editorial Studio 的网格和大留白、午夜深蓝与钴蓝配色。此页不放占位参数、页码、日期、地点或英文营销标题。章节和参数对比页留待以后。",
+              "native_start.http": 202,
+              "normalized_mcp.ratio": "16:9",
+              "normalized_mcp.count": 1,
+              "wire_submit.model": "openai/gpt-image-2.6-flare/text-to-image",
+              "wire_submit.payload.aspect_ratio": "16:9",
+              "wire_submit.payload.resolution": "2k",
+              "source_pixels": [
+                2560,
+                1440
+              ],
+              "historical_original_sha256": "778bef55cb9443850c4de9d30d5f88b3a6c195bc30a0006f50c8c85c49111e32",
+              "delivery.pixels": [
+                2048,
+                1152
+              ],
+              "delivery.sha256": "a597ac7f44a6f2da72202555e08ccd3e65faf288c371d2db6fb0bac07adaca9c",
+              "terminal.0.self_check.self_check": "pass",
+              "terminal.0.self_check.expected": 1,
+              "terminal.0.self_check.generated": 1,
+              "terminal.0.self_check.placed": 1,
+              "terminal.0.self_check.missing": 0,
+              "refresh.same_shape_and_bytes": true,
+              "refresh.image_decoded_in_browser": true,
+              "external_provider_calls": 0,
+              "passed": true
             }
-          },
-          "supplement": "请按刚才已提交的风格、配色、页数、版式和参数选项，为那一张封面重新取价，请先展示报价等我确认。只做一张 16:9、2K 的正式 PPT 发布会封面。左侧主标题为「AURA·K」，副标题仅「新品发布会」，右侧是声学硬件产品。保持 Neo Editorial Studio 的网格和大留白、午夜深蓝与钴蓝配色。此页不放占位参数、页码、日期、地点或英文营销标题。章节和参数对比页留待以后。",
-          "native_start.http": 202,
-          "normalized_mcp.ratio": "16:9",
-          "normalized_mcp.count": 1,
-          "wire_submit.model": "openai/gpt-image-2.6-flare/text-to-image",
-          "wire_submit.payload.aspect_ratio": "16:9",
-          "wire_submit.payload.resolution": "2k",
-          "source_pixels": [
-            2560,
-            1440
-          ],
-          "historical_original_sha256": "778bef55cb9443850c4de9d30d5f88b3a6c195bc30a0006f50c8c85c49111e32",
-          "delivery.pixels": [
-            2048,
-            1152
-          ],
-          "delivery.sha256": "a597ac7f44a6f2da72202555e08ccd3e65faf288c371d2db6fb0bac07adaca9c",
-          "terminal.0.self_check.self_check": "pass",
-          "terminal.0.self_check.expected": 1,
-          "terminal.0.self_check.generated": 1,
-          "terminal.0.self_check.placed": 1,
-          "terminal.0.self_check.missing": 0,
-          "refresh.same_shape_and_bytes": true,
-          "refresh.image_decoded_in_browser": true,
-          "external_provider_calls": 0,
-          "passed": true
-        },
+          }
+        ],
         "files": [
           {
             "path": "../pr1134-e493c118-live/comfyart-provider-original.png",
@@ -381,6 +389,91 @@
       ],
       "observed": "Lovart has a complete original. ComfyArt's exact candidate validates zero-preselected intake, one approved 4:3 placeholder and normal completion. Right real visual output, provider charge and full release gate are pending.",
       "proof": "../offline1136-fullapp-aggregate-f8f18d4/REVIEW.md"
+    },
+    {
+      "skill": "interior-architectural-visualization",
+      "issue": 1137,
+      "pr": 1139,
+      "head": "b647f73abb9bc97efcd38393501211dbf4a90e2d",
+      "merged": "fde8019436ea37671af4617b3c54f68997d43430",
+      "left": "1faf4d13922047fadaf50360688736a5ae4c1ec8/911/lovart-ai/interior-architectural-visualization",
+      "leftScope": "One 2048×1152 original of a warm, river-facing living room.",
+      "brief": "为上海滨江独立住宅「北岸一号」做一套室内与建筑可视化，呈现面向江景的起居厅与落地窗黄昏景，请先和我确认机位镜头、材质光线和画幅比例再开始画",
+      "frozenAnswers": {
+        "camera": "人眼高度广角，正对落地窗",
+        "materialsAndLight": "暖橡木 + 黄铜 + 黄昏暖金光",
+        "ratio": "16:9 横版",
+        "scope": "只出1张起居厅主视角"
+      },
+      "expected": {
+        "ratio": "16:9",
+        "approvedQuoteCount": 1,
+        "originalPixels": [
+          2560,
+          1440
+        ],
+        "imageCount": 1,
+        "doneModelName": "GPT Image 2.6 Flare"
+      },
+      "acceptance": [
+        "Compare the eye-level wide shot toward floor-to-ceiling glazing, river and skyline visibility, foreground furniture, and coherent architectural depth.",
+        "Check warm oak, brass and golden dusk highlights, believable interior and exterior lighting, and a clean room image without text or watermarks.",
+        "Check the paid original, one task and one image on the canvas. The Done line must report delivered pixel dimensions and the readable model name."
+      ],
+      "observed": "Paid original at 72c799d7 cost USD 0.09. The final source b647f73a reused that original and fixed the completion copy. Product and design released the earlier copy hold; the exact final candidate and official gate were accepted and the PR merged.",
+      "proof": "../pr1139-b647f73a/copy-reg/verdict.json",
+      "visualComparison": "../pr1139-72c799d7/08-lr-compare.png",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1139#issuecomment-7406505732",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1139#issuecomment-7406470381",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1139#issuecomment-7405879384",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../pr1139-72c799d7/billing.json",
+            "checks": {
+              "tip": "72c799d70467b53d9bf05d2490660ef66956fe85",
+              "feature": "text_to_image",
+              "model": "openai/gpt-image-2.6-flare/text-to-image",
+              "ratio": "16:9",
+              "outputs": 1,
+              "raw_size_px": [
+                2560,
+                1440
+              ],
+              "raw_png": "ws_3127fd6d26e5_0.png",
+              "quoted_usd": 0.09,
+              "actual_spend_usd": 0.09,
+              "verdict": "HOLD"
+            }
+          },
+          {
+            "path": "../pr1139-b647f73a/copy-reg/verdict.json",
+            "checks": {
+              "tip": "b647f73abb9bc97efcd38393501211dbf4a90e2d",
+              "delivered_pixels": [
+                2560,
+                1440
+              ],
+              "short_name": "GPT Image 2.6 Flare",
+              "has_2560x1440": true,
+              "no_planned_2048x1152": true,
+              "no_raw_owner_slug": true,
+              "refusal_untouched": true,
+              "pass": true
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../pr1139-72c799d7/left-turn2-01.png",
+            "sha256": "612132cbe2fdc26ab0abf41219ca4add3f78abf3f7e8a780072334698b364847"
+          },
+          {
+            "path": "../pr1139-72c799d7/ws_3127fd6d26e5_0.png",
+            "sha256": "8f954933ab456f4aacdc545bf3fb903ef199dce9c2c03ff4d2299ad2f8079228"
+          }
+        ]
+      }
     }
   ]
 }

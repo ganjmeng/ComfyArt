@@ -1,4 +1,4 @@
-"""Verify frozen browser receipts and original media in the evidence archive."""
+"""Verify frozen receipts and original media in the evidence archive."""
 
 import argparse
 import hashlib
@@ -16,17 +16,18 @@ def evidence_file(name):
     return path
 
 
-def check_replay(case):
-    replay = case["replay"]
-    receipt = json.loads(evidence_file(replay["receipt"]).read_text(encoding="utf-8"))
-    for field, expected in replay["checks"].items():
-        value = receipt
-        for part in field.split("."):
-            value = value[int(part)] if isinstance(value, list) else value[part]
-        if json.dumps(value, sort_keys=True) != json.dumps(expected, sort_keys=True):
-            raise ValueError(f"{field}: expected {expected!r}, found {value!r}")
+def check_evidence(evidence):
+    for receipt in evidence["receipts"]:
+        path = evidence_file(receipt["path"])
+        record = json.loads(path.read_text(encoding="utf-8"))
+        for field, expected in receipt["checks"].items():
+            value = record
+            for part in field.split("."):
+                value = value[int(part)] if isinstance(value, list) else value[part]
+            if json.dumps(value, sort_keys=True) != json.dumps(expected, sort_keys=True):
+                raise ValueError(f"{receipt['path']} {field}: expected {expected!r}, found {value!r}")
 
-    for original in replay["files"]:
+    for original in evidence["files"]:
         file = evidence_file(original["path"])
         with file.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
@@ -36,20 +37,20 @@ def check_replay(case):
 
 def main():
     manifest = json.loads((CASE_DIR / "CASES.json").read_text(encoding="utf-8"))
-    replays = {case["skill"]: case for case in manifest["cases"] if "replay" in case}
+    evidence = {case["skill"]: case["evidence"] for case in manifest["cases"] if "evidence" in case}
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("skills", nargs="*", metavar="skill", help="default: all archived replays")
-    names = parser.parse_args().skills or list(replays)
-    unknown = set(names) - replays.keys()
+    parser.add_argument("skills", nargs="*", metavar="skill", help="default: all supported evidence")
+    names = parser.parse_args().skills or list(evidence)
+    unknown = set(names) - evidence.keys()
     if unknown:
-        parser.error(f"no archived replay for {', '.join(sorted(unknown))}")
+        parser.error(f"no verifiable evidence for {', '.join(sorted(unknown))}")
     if not names:
-        parser.error("no archived replays in CASES.json")
+        parser.error("no verifiable evidence in CASES.json")
 
     failed = False
     for name in names:
         try:
-            check_replay(replays[name])
+            check_evidence(evidence[name])
         except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
             print(f"FAIL {name}: {error}")
             failed = True
