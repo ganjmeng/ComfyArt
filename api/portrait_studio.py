@@ -903,3 +903,39 @@ def followup_args(plan: dict, slot: int, kind: str, color: str | None = None) ->
         out["ratio"] = FOLLOWUP_LANDSCAPE_RATIO
         out["_ratio_override"] = FOLLOWUP_LANDSCAPE_RATIO
     return out
+
+
+REVISION_TOOLS = frozenset({"portrait_studio_redo", "portrait_studio_followup"})
+
+
+def revision_request(plan: dict, tool: str, args: dict) -> tuple[dict, dict]:
+    """Turn a named portrait revision into one ordinary image request."""
+    lang = plan["lang"]
+    if tool == "portrait_studio_followup":
+        kind, color = resolve_followup(args.get("kind"), args.get("color"))
+        slot = (resolve_slot(plan, args.get("slot"), args.get("shot"))
+                if args.get("slot") not in (None, "") or args.get("shot") not in (None, "") else 1)
+        request = followup_args(plan, slot, kind, color)
+        text = FOLLOWUP_TEXT[lang][kind if kind == "landscape" else color]
+        detail = {"kind": kind, "color": color}
+        note = ("Exactly one image is being generated. Post user_message, call wait_generation with these ids, "
+                "and do not delete or replace the original set. Do not call portrait_studio_done again.")
+    else:
+        slot = resolve_slot(plan, args.get("slot"), args.get("shot"))
+        request = redo_args(plan, slot, str(args.get("fix") or ""))
+        text = REDO_TEXT[lang]
+        detail = {}
+        note = ("Exactly one image is being redone. Post user_message, call wait_generation with these ids, and "
+                "do not regenerate or delete any other image. Do not call portrait_studio_done again.")
+    shot = plan["shots"][slot - 1]
+    label = SHOTS[shot][lang]
+    return (request, {**detail, "slot": slot, "shot": shot, "near": request.get("near"),
+             "user_message": text.format(i=slot, shot=label if lang == "zh" else label.lower()), "note": note})
+
+
+def record_revision(plan: dict, detail: dict, ids: list[str]) -> None:
+    entry = {"slot": detail["slot"], "near": detail["near"], "ids": ids}
+    if "kind" in detail:
+        plan.setdefault("followups", []).append({**entry, "kind": detail["kind"], "color": detail["color"]})
+    else:
+        plan["redos"].append(entry)

@@ -72,38 +72,14 @@ async def portrait_studio_done(args: dict) -> dict:
 
 
 async def portrait_studio_redo(args: dict) -> dict:
-    plan = ps.PLANS.get(_chat())
-    if not plan:
-        lang = ps.card_lang()
-        msg = ps.NO_REDO[lang]
-        return {
-            "status": "failed", "submitted": False, "charged": False, "generation_succeeded": False,
-            "lang": lang, "user_message": msg, "error": msg, "kind": "portraitStudioNoSet",
-            "note": "Post user_message verbatim, once. Do not call generate_image or wait_generation.",
-        }
-    try:
-        slot = ps.resolve_slot(plan, args.get("slot"), args.get("shot"))
-    except ps.PlanError as e:
-        return _failed(str(e))
-    from .canvas import TOOLS
-    gen = ps.redo_args(plan, slot, str(args.get("fix") or ""))
-    result = await TOOLS["generate_image"]["handler"](gen)
-    if isinstance(result, dict) and result.get("submitted") is False:
-        return result
-    if isinstance(result, dict) and result.get("ids"):
-        plan["redos"].append({"slot": slot, "near": plan["images"].get(slot), "ids": result.get("ids")})
-    lang = plan["lang"]
-    shot = ps.SHOTS[plan["shots"][slot - 1]][lang]
-    out = dict(result) if isinstance(result, dict) else {"result": result}
-    out.update(slot=slot, shot=plan["shots"][slot - 1], near=plan["images"].get(slot),
-               user_message=ps.REDO_TEXT[lang].format(i=slot, shot=shot if lang == "zh" else shot.lower()),
-               note=("Exactly one image is being redone. Post user_message, call wait_generation with these ids, and "
-                     "do not regenerate or delete any other image. Do not call portrait_studio_done again."))
-    return out
-
+    return await _revision("portrait_studio_redo", args)
 
 
 async def portrait_studio_followup(args: dict) -> dict:
+    return await _revision("portrait_studio_followup", args)
+
+
+async def _revision(tool: str, args: dict) -> dict:
     plan = ps.PLANS.get(_chat())
     if not plan:
         lang = ps.card_lang()
@@ -114,33 +90,17 @@ async def portrait_studio_followup(args: dict) -> dict:
             "note": "Post user_message verbatim, once. Do not call generate_image or wait_generation.",
         }
     try:
-        kind, color = ps.resolve_followup(args.get("kind"), args.get("color"))
-        if args.get("slot") not in (None, "") or args.get("shot") not in (None, ""):
-            slot = ps.resolve_slot(plan, args.get("slot"), args.get("shot"))
-        else:
-            slot = 1
+        gen, detail = ps.revision_request(plan, tool, args)
     except ps.PlanError as e:
         return _failed(str(e))
     from .canvas import TOOLS
-    gen = ps.followup_args(plan, slot, kind, color)
+
     result = await TOOLS["generate_image"]["handler"](gen)
     if isinstance(result, dict) and result.get("submitted") is False:
         return result
     if isinstance(result, dict) and result.get("ids"):
-        plan.setdefault("followups", []).append(
-            {"slot": slot, "kind": kind, "color": color, "near": plan["images"].get(slot), "ids": result.get("ids")}
-        )
-    lang = plan["lang"]
-    shot = ps.SHOTS[plan["shots"][slot - 1]][lang]
-    key = "landscape" if kind == "landscape" else color
-    out = dict(result) if isinstance(result, dict) else {"result": result}
-    out.update(slot=slot, shot=plan["shots"][slot - 1], kind=kind, color=color,
-               near=plan["images"].get(slot),
-               user_message=ps.FOLLOWUP_TEXT[lang][key].format(i=slot, shot=shot if lang == "zh" else shot.lower()),
-               note=("Exactly one image is being generated. Post user_message, call wait_generation with these ids, "
-                     "and do not delete or replace the original set. Do not call portrait_studio_done again."))
-    return out
-
+        ps.record_revision(plan, detail, result["ids"])
+    return {**(result if isinstance(result, dict) else {"result": result}), **detail}
 
 
 _STR = {"type": "string"}

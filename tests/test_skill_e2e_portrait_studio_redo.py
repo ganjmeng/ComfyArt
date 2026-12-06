@@ -2,16 +2,17 @@
 
 The real built app in headless Chromium, real ComfyArt routes, real MCP tool dispatch, real chat panel,
 real page command handlers (generate_image / wait_generation place real images on the canvas). The agent
-is a scripted in-process provider (no LLM). WaveSpeed is a local mock (GPT Image 2.6 Sunburst edit in its
+uses the real Local agent with scripted model responses. WaveSpeed is a local mock (GPT Image 2.6 Sunburst edit in its
 catalog) that returns local PNG fixtures, so nothing is paid.
 
 Turn 1: portrait_studio_plan -> its reply (locked / changed, lighting, optics, pose, 「现在开始生成」) ->
 one generate_image per slot (3) -> wait_generation -> portrait_studio_done -> table + parameters + closing.
 Each of the three reply parts shows exactly once in the chat; the en UI shows English only.
 Turn 2: the user names one image (「半身那张脸不像」 / "The half-body one doesn't look like me") ->
-portrait_studio_redo -> exactly ONE more model submit (Sunburst edit, the half-body shot), the new image
-is placed next to the original half-body image (right of it when that spot is free, else below it, never on top
-of another image); the original and the other two are untouched.
+portrait_studio_redo -> one-line native Start quote -> one Sunburst edit of the original uploaded photo.
+The new half-body image lands next to the first half-body image. Text alone and a naturally selected
+portrait both allow the redo. Cancel leaves the set unchanged, and an explicitly uploaded different
+source stops before pricing or generation.
 
 dist/ must be a local build of this tree (`npx vite build`, not committed); a missing or stale dist/ or a
 missing Chromium is a hard failure, never a skip. PORTRAIT_E2E_SHOTS=/dir keeps the screenshots.
@@ -19,11 +20,13 @@ missing Chromium is a hard failure, never a skip. PORTRAIT_E2E_SHOTS=/dir keeps 
 from __future__ import annotations
 
 import asyncio
+from hashlib import sha256
 import io
 import json
 import os
 import re
 from pathlib import Path
+from urllib.parse import urljoin
 
 import pytest
 from aiohttp import web
@@ -31,8 +34,12 @@ from aiohttp.test_utils import TestServer
 from PIL import Image, ImageDraw
 
 from ComfyArt.api import wavespeed
+from ComfyArt.api.providers import ensure_run_store
 from test_e2e_comment_edit import app_url  # noqa: F401  (real routes; uses this module's mock_ws)
-from test_skill_e2e_portrait_studio import ScriptedAgent, _send, agent, ws_forward  # noqa: F401
+from test_a_class_fullapp_e2e_911 import (
+    _all_ids, _attached, _bind_open_project, _calls, _last_tool_json, _reply, _wait, local_agent,
+)
+from test_skill_e2e_portrait_studio import _send, ws_forward  # noqa: F401
 from test_wavespeed import MODELS
 
 pw = pytest.importorskip("playwright.async_api")
@@ -41,7 +48,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SHOTS = os.environ.get("PORTRAIT_E2E_SHOTS")
 FIXTURE = json.loads((ROOT / "tests/fixtures/wavespeed_catalog_subset.json").read_text(encoding="utf-8"))
 SB_EDIT = "openai/gpt-image-2.6-sunburst/edit"
-GAP = 40  # src/botCommands.ts place(): near_fit -> right of the original when free, else below; GAP apart
+GAP = 40  # src/jobs.ts
+FRAME_PADDING = 24  # the original portraits sit in a chat frame; final output clears that frame too
 CJK = re.compile(r"[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]")
 USER_TEXT = {"zh": "帮我用这张照片做一组专业形象照。", "en": "Make a professional portrait set from my photo."}
 REDO_TEXT = {"zh": "半身那张脸不像，重做一下", "en": "The half-body one doesn't look like me, redo it"}
@@ -74,23 +82,6 @@ def no_paid_keys(monkeypatch):
         monkeypatch.delenv(key, raising=False)
 
 
-async def _call(agent, emit, name, args, n):
-    """One tool call through the real MCP dispatch, emitted like a provider does (tool_result carries the name,
-    so the turn's goal self-check counts wait_generation)."""
-    from ComfyArt.api import mcp
-    from ComfyArt.bot.providers import BotEvent
-    await emit(BotEvent(t="tool_use", name=f"mcp__comfyart__{name}", input=args, id=f"t{n}"))
-    out = await mcp._tools_call({"name": name, "arguments": args})
-    text = out["content"][0]["text"]
-    await emit(BotEvent(t="tool_result", name=f"mcp__comfyart__{name}", id=f"t{n}", text=text, is_error=bool(out.get("isError"))))
-    try:
-        payload = json.loads(text)
-    except ValueError:
-        payload = {"raw": text}
-    agent.results.append((name, payload))
-    return payload
-
-
 def _png(w, h, rgb, label):
     img = Image.new("RGB", (w, h), rgb)
     d = ImageDraw.Draw(img)
@@ -108,7 +99,7 @@ COLORS = [(60, 90, 140), (90, 130, 90), (140, 90, 70), (120, 70, 140), (70, 120,
 async def mock_ws(monkeypatch, fresh_user_dir):
     """Local WaveSpeed: Sunburst edit in the catalog; each submit returns its own labeled PNG."""
     monkeypatch.delenv("WAVESPEED_API_KEY", raising=False)
-    state = {"submits": [], "quotes": [], "uploads": 0}
+    state = {"submits": [], "quotes": [], "uploads": {}}
     for bucket in (wavespeed._quotes, wavespeed._map_cache, wavespeed._jobs, wavespeed._submits, wavespeed._uploaded):
         bucket.clear()
     have = {m.get("model_id") for m in MODELS}
@@ -124,10 +115,14 @@ async def mock_ws(monkeypatch, fresh_user_dir):
         return web.json_response({"code": 200, "data": {"model_id": body.get("model_id"), "price": 0.02, "unit_price": 0.02, "currency": "USD"}})
 
     async def upload(r):
-        state["uploads"] += 1
-        async for part in await r.multipart():
-            await part.read()
-        return web.json_response({"code": 200, "data": {"download_url": str(r.url.with_path(f"/cdn/up{state['uploads']}.png").with_query(None))}})
+        multipart = await r.multipart()
+        part = await multipart.next()
+        assert part.name == "file"
+        checksum = sha256(await part.read()).hexdigest()
+        assert await multipart.next() is None
+        url = str(r.url.with_path(f"/cdn/up{len(state['uploads']) + 1}.png").with_query(None))
+        state["uploads"][url] = checksum
+        return web.json_response({"code": 200, "data": {"download_url": url}})
 
     async def submit(r):
         state["submits"].append((r.match_info["model"], await r.json()))
@@ -161,14 +156,6 @@ async def mock_ws(monkeypatch, fresh_user_dir):
     wavespeed._catalog.update({"at": 0.0, "models": {}})
     yield state
     await server.close()
-
-
-def _reference() -> str:
-    import folder_paths
-    base = folder_paths.STATE["base"] / "input"
-    base.mkdir(parents=True, exist_ok=True)
-    (base / "ps-ref.png").write_bytes(_png(768, 1024, (200, 180, 160), "reference person"))
-    return "/api/view?filename=ps-ref.png&type=input"
 
 
 async def _page(p, app_url, lang):  # noqa: F811
@@ -216,77 +203,111 @@ async def _shot(pg, name, fit=True):
         await pg.screenshot(path=str(Path(SHOTS) / f"{name}.png"))
 
 
-@pytest.mark.parametrize("lang", ["zh", "en"])
-async def test_skill_e2e_portrait_studio_note_then_redo_one(app_url, mock_ws, agent, ws_forward, monkeypatch, lang):  # noqa: F811
-    ref = _reference()
+async def _answer_quote(pg, quote, rows, answer="start"):
+    assert await quote.locator(".ca-keys__row:not(.ca-plan__head)").count() == rows
+    button = "chat-inline-confirm-ok" if answer == "start" else "chat-inline-confirm-cancel"
+    async with pg.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/answer")) as answered:
+        await quote.get_by_test_id(button).click()
+    response = await answered.value
+    assert response.status == 202 and response.request.post_data_json["selected"] == [answer]
+    await quote.wait_for(state="hidden", timeout=15000)
+
+
+@pytest.mark.parametrize(("lang", "case"), [
+    ("zh", "text"), ("en", "auto_selected"), ("en", "conflicting_upload"), ("zh", "cancel"),
+])
+async def test_skill_e2e_portrait_studio_note_then_redo_one(
+    app_url, mock_ws, local_agent, ws_forward, monkeypatch, lang, case,  # noqa: F811
+):
+    provider, model = local_agent
+    # The shared fixture scripts the model; verified upload admission still needs the real run lease.
+    monkeypatch.setattr(provider, "_run_store", ensure_run_store)
+    reference = _png(768, 1024, (200, 180, 160), "reference person")
+    reference_hash = sha256(reference).hexdigest()
+    prompt = "A professional portrait preserving the reference outfit against a solid studio background."
     placed: list[str] = []
+    observed = {}
 
-    async def set_steps(a, turn, emit):
-        from ComfyArt.bot.providers import BotEvent
-        plan = await _call(a, emit, "portrait_studio_plan", {**PLAN_ARGS[lang], "refs": [ref],
-                                                             "prompt": "young woman with black shoulder-length wavy hair"}, 1)
-        await emit(BotEvent(t="delta", text=plan.get("user_message") or f"NO PLAN {plan}"))
-        ids = []
-        for s in plan.get("slots") or []:
-            g = await _call(a, emit, "generate_image", {"prompt": "young woman with black shoulder-length wavy hair",
-                                                        "skill": "portrait-studio", "refs": [ref], "count": 1,
-                                                        "shot": s["shot"]}, 10 + s["slot"])
-            ids += g.get("ids") or []
-        w = await _call(a, emit, "wait_generation", {"ids": ids, "timeout_s": 60}, 20)
-        for r in w.get("results") or []:
-            placed.extend(r.get("shapes") or [])
-        done = await _call(a, emit, "portrait_studio_done", {"images": list(placed)}, 21)
-        await emit(BotEvent(t="delta", text=done.get("user_message") or f"NO DONE {done}"))
+    def request(n, tool, args, text=""):
+        response = _calls((tool, args))
+        msg = response["choices"][0]["message"]
+        msg["tool_calls"][0]["id"] = f"portrait-{lang}-{n}"
+        msg["content"] = text
+        return response
 
-    async def redo_steps(a, turn, emit):
-        from ComfyArt.bot.providers import BotEvent
-        r = await _call(a, emit, "portrait_studio_redo", {"shot": REDO_SHOT[lang], "fix": "match the reference face shape"}, 30)
-        await emit(BotEvent(t="delta", text=r.get("user_message") or f"NO REDO {r}"))
-        await _call(a, emit, "wait_generation", {"ids": r.get("ids") or [], "timeout_s": 60}, 31)
+    def initial(messages, step):
+        if step == 0:
+            [ref] = set(a["id"] for a in _attached(messages))
+            assert ref == observed["reference_id"]
+            return request(step, "portrait_studio_plan", {**PLAN_ARGS[lang], "refs": [ref], "prompt": prompt})
+        if step == 1:
+            plan = _last_tool_json(messages, "slots")
+            shots = [s["shot"] for s in plan["slots"]]
+            assert shots == ["closeup", "half", "three_quarter"]
+            observed["steps"] = [{"text": shot, "tool": "generate_image", "arguments": {
+                "prompt": prompt, "skill": "portrait-studio", "refs": [observed["reference_id"]],
+                "ref_modes": ["content"], "count": 1, "shot": shot,
+            }} for shot in shots]
+            return request(step, "quote_plan", {"steps": observed["steps"]}, plan["user_message"])
+        if 2 <= step <= 4:
+            return request(step, "generate_image", observed["steps"][step - 2]["arguments"])
+        if step == 5:
+            ids = _all_ids(messages)
+            assert len(ids) == 3, messages[-1]
+            return request(step, "wait_generation", {"ids": ids, "timeout_s": 60})
+        if step == 6:
+            results = _last_tool_json(messages, "results")["results"]
+            assert all(r.get("placed") for r in results), results
+            placed.extend(shape for r in results for shape in r["shapes"])
+            assert len(placed) == 3
+            return request(step, "portrait_studio_done", {"images": list(placed)})
+        summary = _last_tool_json(messages, "user_message")
+        assert summary and summary.get("status") == "done", summary
+        return _reply(summary["user_message"])
+
+    def redo_one(messages, step):
+        if step == 0:
+            return request("redo", "portrait_studio_redo", {"shot": REDO_SHOT[lang], "fix": "match the reference face shape"})
+        if step == 1:
+            redo = json.loads(messages[-1]["content"])
+            observed["redo"] = redo
+            if not redo.get("ids"):
+                return _reply(redo.get("error", ""))
+            return request("redo-wait", "wait_generation", {"ids": redo["ids"], "timeout_s": 60}, redo["user_message"])
+        return _reply("")
 
     async with pw.async_playwright() as p:
         browser, ctx = await _page(p, app_url, lang)
+        await ctx.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
         await ctx.route_web_socket(re.compile(r"/ws(\?|$)"), lambda ws: ws_forward.append(ws))
         pg = await ctx.new_page()
-        await pg.add_init_script(f"localStorage.setItem('comfyart.lang','{lang}');localStorage.setItem('comfyart.theme','light');localStorage.setItem('comfyart.e2e','1')")
+        await pg.add_init_script(f"localStorage.setItem('comfyart.lang','{lang}');localStorage.setItem('comfyart.theme','light')")
         await pg.goto(app_url + f"?project=ppr{lang}&new=1&skill=portrait-studio&mode=agent")
-        await pg.locator(".ca-composer__input").wait_for(timeout=20000)
-        for _ in range(3):
-            if await pg.locator(".ca-modal").count():
-                await pg.keyboard.press("Escape")
-                await pg.wait_for_timeout(300)
-        await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
-        await pg.evaluate(
-            """(src) => {
-              const ed = window.__caEditor
-              ed.createAssets([{ id: 'asset:psref', typeName: 'asset', type: 'image', meta: {},
-                props: { name: 'reference.png', src, w: 768, h: 1024, mimeType: 'image/png', isAnimated: false } }])
-              ed.createShape({ id: 'shape:psref', type: 'image', x: -900, y: 0, props: { assetId: 'asset:psref', w: 384, h: 512 } })
-              ed.selectNone()
-            }""", ref)
+        await pg.get_by_test_id("composer-skill-chip").wait_for(timeout=15000)
+        await pg.locator('.ca-composer__mode[data-agent="local-llm"]').wait_for(timeout=15000)
+        await _bind_open_project(pg)
+        await pg.locator('.ca-composer__foot input[type="file"]').set_input_files({
+            "name": "ps-ref.png", "mimeType": "image/png", "buffer": reference,
+        })
+        await pg.locator(".ca-composer").get_by_test_id("user-ref-chip").wait_for(timeout=15000)
+        [original] = await _images(pg)
+        observed["reference_id"] = original["id"]
+        original_response = await pg.request.get(urljoin(app_url, original["src"]))
+        assert original_response.ok and await original_response.body() == reference
 
-        await pg.wait_for_function("() => window.__comfyartE2E && window.__comfyartE2E.listed().length > 0")
-        await pg.evaluate("() => window.__comfyartE2E.setPrefs({ auto: true, enabled: [] })")
-        from ComfyArt.api.mcp_tools import canvas
-        page_calls: list[str] = []
-
-        async def to_page(action, args, project, timeout, chat=""):
-            """The command bus hop: the server's command runs in this page's real handler (HANDLERS)."""
-            page_calls.append(action)
-            out = await pg.evaluate("async ([a, args]) => window.__comfyartE2E.command(a, args)", [action, args])
-            if not out["ok"]:
-                raise RuntimeError(out["error"])
-            return out["result"]
-        monkeypatch.setattr(canvas, "submit_command", to_page)
-
-        # --- turn 1: the set ------------------------------------------------------------------------
-        agent.steps = set_steps
-        await _send(pg, USER_TEXT[lang])
+        model["respond"] = initial
+        async with pg.expect_response(lambda response: response.request.method == "POST" and response.url.endswith("/send")) as sent:
+            await _send(pg, USER_TEXT[lang])
+        first_send = await sent.value
+        assert first_send.ok and [r["id"] for r in first_send.request.post_data_json["refs"]] == [original["id"]]
+        quote = pg.get_by_test_id("chat-inline-planquote")
+        await quote.wait_for(timeout=15000)
+        assert not mock_ws["submits"] and not mock_ws["uploads"]
+        await _answer_quote(pg, quote, rows=3)
         try:
-            await _until(lambda: _has(pg, MARKERS[lang][2]), 90)
+            await _until(lambda: _has(pg, MARKERS[lang][2]), 20)
         except AssertionError:
-            raise AssertionError(json.dumps({"results": agent.results, "chat": await _bot_text(pg),
-                                             "submits": len(mock_ws["submits"])}, ensure_ascii=False, default=str)[:6000]) from None
+            raise AssertionError({"chat": await _bot_text(pg), "submits": len(mock_ws["submits"]), "model_calls": model["n"]}) from None
         await pg.wait_for_timeout(1500)  # turn end: self-check runs, nothing else may be appended
         text = await _bot_text(pg)
         for m in MARKERS[lang]:
@@ -299,19 +320,23 @@ async def test_skill_e2e_portrait_studio_note_then_redo_one(app_url, mock_ws, ag
         assert "85mm" in text and "f/2.8" in text and "3:4" in text
         submits = list(mock_ws["submits"])
         assert len(submits) == 3, submits
-        for (model, body), shot in zip(submits, SHOT_PROMPTS):
-            assert model == SB_EDIT and shot in body["prompt"], (model, body.get("prompt"))
+        for (provider_model, body), shot in zip(submits, SHOT_PROMPTS, strict=True):
+            assert provider_model == SB_EDIT and shot in body["prompt"], (provider_model, body.get("prompt"))
+            assert [mock_ws["uploads"][url] for url in body["images"]] == [reference_hash]
         assert len(placed) == 3, placed
         before = {i["id"]: i for i in await _images(pg)}
-        assert set(placed) <= set(before) and "shape:psref" in before and len(before) == 4, before
+        assert set(placed) <= set(before) and original["id"] in before and len(before) == 4, before
         quotes_before = len(mock_ws["quotes"])
+        uploads_before = mock_ws["uploads"].copy()
         await pg.locator(".ca-chat__bot p", has_text=MARKERS[lang][0]).first.scroll_into_view_if_needed()
         await pg.locator(".ca-chat__bot p").first.scroll_into_view_if_needed()
-        await _shot(pg, f"plan-{lang}")
+        if case in {"text", "auto_selected"}:
+            await _shot(pg, f"plan-{lang}")
         tables = pg.locator(".ca-chat__bot table")
         assert await tables.count() == 1
         await tables.first.scroll_into_view_if_needed()
-        await _shot(pg, f"note-{lang}")
+        if case in {"text", "auto_selected"}:
+            await _shot(pg, f"note-{lang}")
         close = "也可以顺手换背景色（米白 / 深灰）或补一版横版构图" if lang == "zh" else "I can also swap the background color (ivory / dark gray) or add a landscape version"
         assert close in text
         await pg.evaluate(
@@ -330,31 +355,90 @@ async def test_skill_e2e_portrait_studio_note_then_redo_one(app_url, mock_ws, ag
             }""",
             close,
         )
-        await _shot(pg, f"close-{lang}")
+        if case in {"text", "auto_selected"}:
+            await _shot(pg, f"close-{lang}")
 
-        # --- turn 2: redo exactly the half-body image ------------------------------------------------
-        agent.steps = redo_steps
-        n_results = len(agent.results)
-        await _send(pg, REDO_TEXT[lang])
-        await _until(lambda: _count_images(pg, 5), 60)
+        # The third placement is selected by the normal canvas command when the set finishes.
+        chips = pg.locator(".ca-composer").get_by_test_id("user-ref-chip")
+        await chips.wait_for(timeout=5000)
+        selected = await pg.evaluate("() => window.__caEditor.getSelectedShapeIds()")
+        assert selected == [placed[2]], selected
+        redo_refs = selected
+        if case != "auto_selected":
+            await pg.evaluate("() => window.__caEditor.selectNone()")
+            await chips.wait_for(state="hidden", timeout=5000)
+            redo_refs = []
+        if case == "conflicting_upload":
+            foreign = _png(768, 1024, (170, 70, 50), "different source")
+            await pg.locator('.ca-composer__foot input[type="file"]').set_input_files({
+                "name": "different-source.png", "mimeType": "image/png", "buffer": foreign,
+            })
+            await chips.wait_for(timeout=15000)
+            [foreign_image] = [i for i in await _images(pg) if i["id"] not in before]
+            response = await pg.request.get(urljoin(app_url, foreign_image["src"]))
+            assert response.ok and await response.body() == foreign
+            redo_refs = [foreign_image["id"]]
+
+        model["respond"] = redo_one
+        model["n"] = 0
+        model["result"] = None
+        async with pg.expect_response(lambda response: response.request.method == "POST" and response.url.endswith("/send")) as sent:
+            await _send(pg, REDO_TEXT[lang])
+        redo_send = await sent.value
+        assert redo_send.ok and [r["id"] for r in redo_send.request.post_data_json["refs"]] == redo_refs
+        if case == "conflicting_upload":
+            assert await _wait(lambda: "redo" in observed, timeout=15), await _bot_text(pg)
+            redo = observed["redo"]
+            assert redo.get("kind") == "approved_source_changed" and not redo.get("ids"), redo
+            assert redo["submitted"] is redo["generation_succeeded"] is redo["charged"] is False, redo
+            assert await quote.count() == 0
+            assert len(mock_ws["quotes"]) == quotes_before and mock_ws["uploads"] == uploads_before
+            assert mock_ws["submits"] == submits
+            assert {i["id"] for i in await _images(pg)} == {*before, *redo_refs}
+            await _shot(pg, f"redo-conflicting-{lang}")
+            await browser.close()
+            return
+
+        await quote.wait_for(timeout=15000)
+        assert mock_ws["submits"] == submits and mock_ws["uploads"] == uploads_before
+        assert {i["id"] for i in await _images(pg)} == set(before)
+        if case == "cancel":
+            await _answer_quote(pg, quote, rows=1, answer="cancel")
+            assert await _wait(lambda: model["result"] is not None, timeout=15), await _bot_text(pg)
+            assert mock_ws["submits"] == submits and mock_ws["uploads"] == uploads_before
+            assert await quote.count() == 0
+            assert {i["id"]: i for i in await _images(pg)} == before
+            await _shot(pg, f"redo-cancel-{lang}")
+            await browser.close()
+            return
+        await _shot(pg, f"redo-quote-{lang}", fit=False)
+        assert "redo" not in observed and mock_ws["submits"] == submits and mock_ws["uploads"] == uploads_before
+        await _answer_quote(pg, quote, rows=1)
+        assert await _wait(lambda: "redo" in observed, timeout=15), await _bot_text(pg)
+        redo = observed["redo"]
+        assert redo.get("slot") == 2 and redo.get("near") == placed[1] and len(redo.get("ids") or []) == 1, redo
+        await _until(lambda: _count_images(pg, 5), 20)
         await pg.wait_for_timeout(1500)
-        assert len(mock_ws["submits"]) == 4, mock_ws["submits"]  # exactly one more paid call
-        model, body = mock_ws["submits"][-1]
-        assert model == SB_EDIT and "Shot size: half body" in body["prompt"] and "85mm portrait lens at f/2.8" in body["prompt"]
+        assert len(mock_ws["submits"]) == 4 and mock_ws["submits"][:3] == submits, mock_ws["submits"]
+        provider_model, body = mock_ws["submits"][-1]
+        assert [mock_ws["uploads"][url] for url in body["images"]] == [reference_hash]
+        assert provider_model == SB_EDIT and "Shot size: half body" in body["prompt"] and "85mm portrait lens at f/2.8" in body["prompt"]
+        assert body["aspect_ratio"] == "3:4" and body["resolution"].lower() == "2k", body
         assert "Shot size: face close-up" not in body["prompt"] and "Shot size: three-quarter" not in body["prompt"]
         assert len(mock_ws["quotes"]) - quotes_before <= 1  # any price quote is for that one image only
-        redo = next(payload for name, payload in agent.results[n_results:] if name == "portrait_studio_redo")
-        assert redo["slot"] == 2 and redo["near"] == placed[1], redo
         after = {i["id"]: i for i in await _images(pg)}
         for sid, img in before.items():  # originals untouched: same ids, same files, same place
             assert sid in after and after[sid]["src"] == img["src"], sid
             assert after[sid]["x"] == pytest.approx(img["x"], abs=0.5) and after[sid]["y"] == pytest.approx(img["y"], abs=0.5), sid
         new = [after[s] for s in after if s not in before]
         assert len(new) == 1, new
-        orig = before[placed[1]]
-        right = new[0]["x"] == pytest.approx(orig["maxX"] + GAP) and new[0]["y"] == pytest.approx(orig["y"])
-        below = new[0]["x"] == pytest.approx(orig["x"]) and new[0]["y"] == pytest.approx(orig["maxY"] + GAP)
-        assert right or below, (new[0], orig)  # next to the original half-body image (right when free, else below)
+        orig, revised = before[placed[1]], new[0]
+        horizontal_gap = max(revised["x"] - orig["maxX"], orig["x"] - revised["maxX"])
+        vertical_gap = max(revised["y"] - orig["maxY"], orig["y"] - revised["maxY"])
+        aligned_gaps = [gap for gap, delta in (
+            (horizontal_gap, revised["y"] - orig["y"]), (vertical_gap, revised["x"] - orig["x"]),
+        ) if abs(delta) <= 0.5]
+        assert any(GAP - 0.5 <= gap <= GAP + FRAME_PADDING + 0.5 for gap in aligned_gaps), (revised, orig)
         for sid, img in before.items():
             assert not _overlap(new[0], img), (sid, new[0], img)
         text = await _bot_text(pg)

@@ -2067,6 +2067,31 @@ def _choice_owner(run, turn, handle):
     return user, active
 
 
+def _portrait_revision(run, turn, handle, tool, args, lang):
+    """Reuse the completed set's authenticated source in a new Local turn."""
+    from ..api import portrait_studio as portrait
+    from .generated_choice import restore_input_source
+
+    plan = portrait.PLANS.get(turn.chat_id)
+    if not plan:
+        return None, {}, portrait.NO_REDO[lang]
+    try:
+        prepared, detail = portrait.revision_request(plan, tool, args)
+    except portrait.PlanError as exc:
+        return None, {}, str(exc)
+    source = restore_input_source(plan.get("approved_source"))
+    user, active = _choice_owner(run, turn, handle)
+    if (not active() or not user or not detail["near"] or not source or source.get("uploaded") is not True
+            or (source.get("chat"), source.get("project"), source.get("user")) != (turn.chat_id, turn.project_id, user)
+            or prepared["refs"] != [source.get("ref_id")]):
+        return None, {}, _CHOICE_SOURCE_CHANGED[lang]
+    supplied = run.input_image_source
+    if supplied and supplied != source and supplied.get("shape_id") not in plan["images"].values():
+        return None, {}, _CHOICE_SOURCE_CHANGED[lang]
+    run.input_image_source = dict(source)
+    return {**prepared, "ref_modes": ["content"]}, detail, ""
+
+
 def _enforces_default_image_ratio(args: dict, current_skill: str) -> bool:
     from .skill_output import output_of
     row = output_of(args.get("skill") or current_skill) or {}
@@ -3172,6 +3197,7 @@ class LocalLlmProvider(AgentProvider):
         from .agent_loop import LeaseLost, paid_key
 
         name, args, tc_id = item["name"], item["args"], item["id"]
+        display_name = item.get("display_name", name)
         skill_key, cached = item["skill_key"], item["cached"]
         view_key = _view_canvas_key(name, args)
         view_unchanged = bool(view_key) and viewed_canvas is not None and view_key in viewed_canvas
@@ -3182,8 +3208,13 @@ class LocalLlmProvider(AgentProvider):
         placement = None
         if choice_role and not item.get("replay"):
             problem = ""
+            if item.get("revision"):
+                from ..api import portrait_studio as portrait
+
+                if portrait.PLANS.get(turn.chat_id) is not item["portrait_plan"]:
+                    problem = _CHOICE_SOURCE_CHANGED[lang]
             if choice_role == "consumer":
-                problem = _choice_source_refusal(run, args, lang, policy=source_policy)
+                problem = problem or _choice_source_refusal(run, args, lang, policy=source_policy)
                 if (not problem and source_policy and source_policy.producer_stage is None
                         and source_policy.delivery_count is None):
                     from ..api.skill_param_guard import preflight
@@ -3231,15 +3262,15 @@ class LocalLlmProvider(AgentProvider):
                     explained = explain_unsubmitted(name, "", lang)
                     if explained:
                         shown, notice = explained
-                await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
+                await emit(BotEvent(t="tool_use", name=display_name, input=args, id=tc_id))
                 await emit(BotEvent(
-                    t="tool_result", name=name, text=shown, id=tc_id,
+                    t="tool_result", name=display_name, text=shown, id=tc_id,
                     is_error=bool(notice) or shown.startswith(("[error]", "[tool error]")),
                     detail="" if notice else ("cancelled" if action == "skip" else "")))
                 if notice:
                     await emit(BotEvent(t="notify", text=notice))
                 return [{"role": "tool", "tool_call_id": tc_id or name, "content": shown}]
-        await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
+        await emit(BotEvent(t="tool_use", name=display_name, input=args, id=tc_id))
         tool_failed = False
         protected_dispatch = False
         choice_receipt_key = ""
@@ -3327,11 +3358,23 @@ class LocalLlmProvider(AgentProvider):
         scope_status = {"ask_user": "answered", "portrait_studio_plan": "planned"}.get(name)
         if (run is not None and not tool_failed and scope_status
                 and (_payload_of(result_text) or {}).get("status") == scope_status):
-            from ..api.portrait_studio import live_shot_scope
+            from ..api import portrait_studio as portrait
 
-            scope = live_shot_scope(turn.chat_id, handle)
+            scope = portrait.live_shot_scope(turn.chat_id, handle)
             if scope is not None:
                 run.portrait_shot_scope = scope
+            if name == "portrait_studio_plan":
+                from .generated_choice import restore_input_source
+                from ..api.bot_turns import ACTIVE_TURNS
+
+                source = restore_input_source(getattr(run, "input_image_source", None))
+                plan = portrait.PLANS.get(turn.chat_id)
+                user, active = _choice_owner(run, turn, handle)
+                if (plan and source and source.get("uploaded") is True and active()
+                        and (source["chat"], source["project"], source["user"]) == (turn.chat_id, turn.project_id, user)
+                        and plan.get("scope_message_id") == ACTIVE_TURNS[turn.chat_id].message_id
+                        and plan["refs"] == [source.get("ref_id")]):
+                    plan["approved_source"] = dict(source)
         frame_args, model_args = item.get("quote_args", args), item.get("model_args")
         payload = (_payload_of(result_text) or {}) if choice_row is not None else {}
         known_zero = (choice_row is not None and _choice_known_zero(payload) and _release_choice_attempt(
@@ -3341,6 +3384,13 @@ class LocalLlmProvider(AgentProvider):
                          if name == "generate_image" and not known_zero else None)
         if choice_row is not None and not known_zero and _generation_submitted(payload):
             choice_row["choice_status"] = "accepted"
+        if choice_receipt_key and item.get("revision"):
+            from ..api import portrait_studio as portrait
+
+            plan = portrait.PLANS.get(turn.chat_id)
+            if plan is item.get("portrait_plan"):
+                portrait.record_revision(plan, item["revision"], payload["ids"])
+            result_text = json.dumps({**payload, **item["revision"]}, ensure_ascii=False)
         accounting_text = result_text if known_zero else None
         # #706: quote-only / model refusal / empty generate_image — say why, do not look like a submit.
         user_notice = ""
@@ -3359,7 +3409,7 @@ class LocalLlmProvider(AgentProvider):
             elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
                 viewed_canvas.clear()
         if not cached:
-            done.append(_step_label(name, args, lang))
+            done.append(_step_label(display_name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)
         model_failed = bool(model_call_failed(name, args, result_text))
         rejected = result_text.lstrip().startswith(("[tool error]", "[error]"))
@@ -3376,7 +3426,7 @@ class LocalLlmProvider(AgentProvider):
         # #421: model/payload failures (not only transport) must be is_error so the UI
         # shows a failed step instead of the success/done generation row.
         await emit(BotEvent(
-            t="tool_result", name=name, text=result_text, id=tc_id,
+            t="tool_result", name=display_name, text=result_text, id=tc_id,
             is_error=tool_failed or model_failed or rejected,
             detail="cancelled" if _CANCEL_RE.search(result_text) else ""))
         if user_notice:
@@ -3392,17 +3442,18 @@ class LocalLlmProvider(AgentProvider):
     async def _emit_result(self, item: dict, text: str, *, emit, done: list, lang: str,
                            is_error: bool = False, detail: str = "", count_done: bool = True) -> list[dict]:
         name, args, tc_id = item["name"], item["args"], item["id"]
+        display_name = item.get("display_name", name)
         # #994: args retain the machine refusal packet; chat and the next LLM
         # reply receive only the current-language own explanation.
         if _tool_base(name) == "generate_image":
             ratio_copy = ratio_refusal_display(text, lang)
             if ratio_copy is not None:
                 text = ratio_copy
-        await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
+        await emit(BotEvent(t="tool_use", name=display_name, input=args, id=tc_id))
         if count_done and not item["cached"]:
-            done.append(_step_label(name, args, lang))
+            done.append(_step_label(display_name, args, lang))
         await emit(BotEvent(
-            t="tool_result", name=name, text=text, id=tc_id, is_error=is_error, detail=detail))
+            t="tool_result", name=display_name, text=text, id=tc_id, is_error=is_error, detail=detail))
         return [{"role": "tool", "tool_call_id": tc_id or name, "content": text}]
 
     async def _dispatch_tools(self, tool_calls, *, session, turn, emit, handle,
@@ -3414,6 +3465,9 @@ class LocalLlmProvider(AgentProvider):
         accepted_single = 0  # #707: a second generate in the same step is still the extra call
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
+        from ..api import portrait_studio as portrait
+
+        active_skill = _resolve_active_skill(run_for_plan, messages, chat_id)
         has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
         for tool_call in tool_calls:
@@ -3431,9 +3485,19 @@ class LocalLlmProvider(AgentProvider):
                 args = {}
             for key in ("_approved_image", "_approved_receipt", "_approved_source"):
                 args.pop(key, None)
-            model_args = dict(args)  # what the model sent, before the skill fills sizes and models
             unverified_resume_size = False
             run = run_for_plan
+            display_name = name
+            revision = {}
+            revision_error = ""
+            if name in portrait.REVISION_TOOLS and getattr(run, "requires_verified_image", False):
+                if active_skill != portrait.SKILL or len(tool_calls) != 1:
+                    revision_error = _CHOICE_EXPLICIT_QUOTE[lang]
+                else:
+                    prepared, revision, revision_error = _portrait_revision(run, turn, handle, name, args, lang)
+                    if prepared is not None:
+                        name, args = "generate_image", prepared
+            model_args = dict(args)  # before the skill fills sizes and models
             current_skill = getattr(run, "current_skill", "") if run is not None else ""
             if run is not None:  # #705: empty skill read in a skill run -> the run's skill
                 from .agent_loop import autofill_skill_read
@@ -3470,7 +3534,8 @@ class LocalLlmProvider(AgentProvider):
             if _tool_base(name) == "ask_user" and current_skill:
                 from .skill_output import strip_ask_preselect
                 args = strip_ask_preselect(args, current_skill)
-            fn["arguments"] = json.dumps(args, ensure_ascii=False)
+            if not revision:
+                fn["arguments"] = json.dumps(args, ensure_ascii=False)
             key = _call_key(name, args)
             loop["repeat"] = loop["repeat"] + 1 if key == loop["last_key"] else 1
             loop["last_key"] = key
@@ -3494,7 +3559,11 @@ class LocalLlmProvider(AgentProvider):
                              name, loop["repeat"], loop["cache_hits"])
                 tripped = True
                 break
-            reject = ""
+            reject = f"[tool error] {revision_error}" if revision_error else ""
+            if revision_error == _CHOICE_SOURCE_CHANGED[lang]:
+                from ..api.mcp_tools.canvas import approved_image_refusal
+
+                reject = json.dumps(approved_image_refusal("approved_source_changed", lang), ensure_ascii=False)
             if not _known_tool(name):
                 from .run_budget import unknown_tool_message
                 reject = "[tool error] " + unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang)
@@ -3517,6 +3586,8 @@ class LocalLlmProvider(AgentProvider):
                 replay = previous.get("status") in ("done", "pending", "unknown")
             parsed.append({"name": name, "args": args, "model_args": model_args, "id": tc_id,
                            "skill_key": skill_key, "cached": cached, "reject": reject, "replay": replay,
+                           "display_name": display_name, "revision": revision,
+                           "portrait_plan": portrait.PLANS.get(chat_id) if revision else None,
                            "unverified_resume_size": unverified_resume_size,
                            **({"skip": skip} if skip else {})})
 
@@ -3539,7 +3610,6 @@ class LocalLlmProvider(AgentProvider):
         ran: list[int] = []
 
         viewed_canvas = loop.setdefault("viewed_canvas", set())
-        active_skill = _resolve_active_skill(run_for_plan, messages, chat_id)
         source_policy = _run_image_source_policy(run_for_plan, active_skill)
         choice_stage = source_policy.producer_stage if source_policy else _choice_stage(run_for_plan, active_skill, turn.project_id)
 
@@ -3556,7 +3626,8 @@ class LocalLlmProvider(AgentProvider):
             if it.get("reject"):
                 chunks[i] = await self._emit_result(
                     it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)
-                await emit(BotEvent(t="notify", text=it["reject"].removeprefix("[tool error] ").strip()))
+                notice = (_payload_of(it["reject"]) or {}).get("error") or it["reject"].removeprefix("[tool error] ").strip()
+                await emit(BotEvent(t="notify", text=notice))
                 continue
             if it["replay"]:
                 await run_mcp(i)
@@ -3573,7 +3644,10 @@ class LocalLlmProvider(AgentProvider):
             if source_policy and quote_item is None and role:
                 row = _approved_image_row(run_for_plan, it["args"], it.get("model_args"), chat_id,
                                           units_of(it["name"], it["args"])) if role != "unsupported" else None
-                if not gate.strict or not row or row.get("choice_role") != role:
+                first_revision = it["revision"] and not run_for_plan.confirmed_image_rows and not gate.strict
+                if first_revision:
+                    it["needs_image_confirmation"] = True
+                elif not gate.strict or not row or row.get("choice_role") != role:
                     problem = (_choice_source_refusal(run_for_plan, it["args"], lang, policy=source_policy)
                                if role == "consumer" else "")
                     chunks[i] = await self._emit_result(it, f"[tool error] {problem or _CHOICE_EXPLICIT_QUOTE[lang]}",
