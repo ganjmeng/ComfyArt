@@ -510,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "262e2c3bb84f41ffa3fbf4b003951a9c1fd1d535536427d0ed50c83826234ce7",  # Shared agent-plan source contract.
+    "bot/skill_output.py": "8bf2abe0af6c16ec72753da8cda05cbc082729c01bc3756d6fa4194d9fc93ae5",  # Shared agent-plan source contract.
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "7bc7acb660788e2745d2af74fc450be08980ed15910974ed875249767d6c9cea",  # Shared check excludes an approved prerequisite.
 }
