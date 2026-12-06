@@ -1,0 +1,17 @@
+{
+  "closeup": {
+    "archive_file": "result-03.png",
+    "archive_sha256": "1dbb47277fb23d7d4b5293e41321521f288d6ce4074fb0fee7d90d33a3dc6511",
+    "required": ["head_and_shoulders_dominate", "no_waist_or_legs_visible"]
+  },
+  "half": {
+    "archive_file": "result-01.png",
+    "archive_sha256": "902e65f2868dd0057b15be8e3af8887974c4089cc5159dc6269bf108ab5dffe9",
+    "required": ["torso_and_waist_visible", "lower_edge_at_upper_thigh", "no_knees_or_shoes_visible"]
+  },
+  "three_quarter": {
+    "archive_file": "result-02.png",
+    "archive_sha256": "c2e6d2f54e74c1b96fca23c4f1cad8e394411627d3fee410f43fbb22d583df23",
+    "required": ["both_knees_inside_frame", "lower_edge_near_mid_calf", "no_shoes_visible"]
+  }
+}

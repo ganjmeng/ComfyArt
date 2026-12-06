@@ -1,0 +1,124 @@
+{
+  "pin": {
+    "head": "074b5a04990f72095aebe5c3282f05f05961da5d",
+    "tree": "43caf0fdec60564d8c3299eabdba2ca6b13214fc",
+    "dist": "508713e5b89c756c2f0f7c47bae4db78352d610e"
+  },
+  "native_start": {
+    "ask_id": "5b1183baf9af4bebae165cc8ac44eeb9",
+    "status": 202,
+    "body": {
+      "selected": [
+        "start"
+      ],
+      "other_text": ""
+    }
+  },
+  "supplier_quote_usd": 0.3105,
+  "actual_supplier_price_calls": 4,
+  "supplier_upload_receipts": [
+    {
+      "kind": "multipart_reference",
+      "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "bytes": 1795055,
+      "http": 200
+    },
+    {
+      "kind": "multipart_reference",
+      "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "bytes": 1795055,
+      "http": 200
+    },
+    {
+      "kind": "multipart_reference",
+      "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "bytes": 1795055,
+      "http": 200
+    }
+  ],
+  "supplier_generation_posts": 0,
+  "accepted_supplier_tasks": [],
+  "supplier_acceptance_uncertain": false,
+  "native_local_paid_call_states": [
+    {
+      "tool": "generate_image",
+      "quoted_usd": 0.0,
+      "status": "unknown"
+    },
+    {
+      "tool": "generate_image",
+      "quoted_usd": 0.0,
+      "status": "unknown"
+    },
+    {
+      "tool": "generate_image",
+      "quoted_usd": 0.0,
+      "status": "unknown"
+    }
+  ],
+  "native_local_run": {
+    "status": "paused",
+    "reason": "tool_error",
+    "artifact_ids": 0
+  },
+  "quotes_and_pending_wire": [
+    {
+      "role": "closeup",
+      "native_local_http": 500,
+      "added_plan_line_names": [
+        "Background",
+        "Format",
+        "Lens",
+        "Light",
+        "Outfit"
+      ],
+      "quote_prompt_sha256": "22fd7548d5dec61981cda8e40e210550eeb53dfc9a1fdbf663661784f1aaaea3",
+      "dispatch_prompt_sha256": "da41f5a95b7b087b1f6a3dd2735b188220d261005641db42b34cde1583cf9815"
+    },
+    {
+      "role": "half",
+      "native_local_http": 500,
+      "added_plan_line_names": [
+        "Background",
+        "Format",
+        "Lens",
+        "Light",
+        "Outfit"
+      ],
+      "quote_prompt_sha256": "649d8099828e2cfd861f1a8b68a15f9ed09d9e13d8d108830dafe27ddcd67ee7",
+      "dispatch_prompt_sha256": "6b27ab561e2f9dc49ccd4b534ef0a5d083b85093f05fb7bffe7115efbc248138"
+    },
+    {
+      "role": "three_quarter",
+      "native_local_http": 500,
+      "added_plan_line_names": [
+        "Background",
+        "Format",
+        "Lens",
+        "Light",
+        "Outfit"
+      ],
+      "quote_prompt_sha256": "20c750b26c8852cf12c9ae66a8d775bbc74bd5b06ee6187d05990d3da2cc113e",
+      "dispatch_prompt_sha256": "de49bc3fcfbece8476a6baa125e41fcf671b0388a04b6b7fe65d4d724edfbd64"
+    }
+  ],
+  "wavespeed_wallet_delta_usd": 0.0,
+  "official_deepseek_meter": [
+    {
+      "pin": "9c527ad97112caf66b01b331ac760517156b293f",
+      "calls": 5,
+      "token_meter_usd": 0.007231908
+    },
+    {
+      "pin": "074b5a04990f72095aebe5c3282f05f05961da5d",
+      "calls": 11,
+      "token_meter_usd": 0.008188212
+    }
+  ],
+  "combined_deepseek_estimate_usd": 0.01542012,
+  "evidence_sha256": {
+    "browser": "e2a1ba890413a154a0cac6d49a9a2330bc4335148b3b38c3c15f63561bb6a335",
+    "supplier_wire": "f452966d0ece9e2d39bf59ac911cee162fccc8b77ed57c8292e1401d07a0ff0f"
+  },
+  "scope": "Previous quote was declined. This approved quote reached only the local pre-POST fence. Preserve the paused local state without Continue. No supplier images were placed."
+}

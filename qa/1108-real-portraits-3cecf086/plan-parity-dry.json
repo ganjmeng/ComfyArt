@@ -1,0 +1,84 @@
+{
+  "pin": {
+    "head": "3cecf08612bbed2d7a8e3ef7e04a49a651e4886f",
+    "tree": "f46bdf90693d7475ab570be53b145ab208cdaab0",
+    "dist": "508713e5b89c756c2f0f7c47bae4db78352d610e"
+  },
+  "plan": {
+    "status": "planned",
+    "slots": [
+      {
+        "slot": 1,
+        "shot": "closeup"
+      },
+      {
+        "slot": 2,
+        "shot": "half"
+      },
+      {
+        "slot": 3,
+        "shot": "three_quarter"
+      }
+    ],
+    "submitted": false,
+    "charged": false
+  },
+  "native_start": {
+    "ask_id": "691916397b0d4fd4bbc0eee51186a49b",
+    "status": 202,
+    "body": {
+      "selected": [
+        "start"
+      ],
+      "other_text": ""
+    }
+  },
+  "confirmed_rows": [
+    {
+      "role": "closeup",
+      "quote_and_final_supplier_prompt_sha256": "9e4568f017bf335ee79576d65675236a0ec324a1f2ba84c423b141d890d6c6a6",
+      "plan_sections": [
+        "Background",
+        "Format",
+        "Lens",
+        "Light",
+        "Outfit"
+      ],
+      "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "provider_task": "task1",
+      "served_asset_sha256": "77dadc2ebe2deb0221d4f7b4b0ba5c2d72d0813c93ab78d8e1e670d3577838f9"
+    },
+    {
+      "role": "half",
+      "quote_and_final_supplier_prompt_sha256": "7e70f3e609d958916dfd6ca87145b29f3b1ea40201ca9ad1bd3c3d0ae7e554f1",
+      "plan_sections": [
+        "Background",
+        "Format",
+        "Lens",
+        "Light",
+        "Outfit"
+      ],
+      "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "provider_task": "task2",
+      "served_asset_sha256": "37310f5f1ca39a7800680e3fe8ae40580a7bf866927a2ad65ddc57f933a802c3"
+    },
+    {
+      "role": "three_quarter",
+      "quote_and_final_supplier_prompt_sha256": "dedf7c02648d041c96c6d3e82c5334a3011e65ac0340c4690fe1d652766b7961",
+      "plan_sections": [
+        "Background",
+        "Format",
+        "Lens",
+        "Light",
+        "Outfit"
+      ],
+      "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "provider_task": "task3",
+      "served_asset_sha256": "3cb883b0e8d542c94db882e5031415f66ffbda98faac97ad33d15b9596cfcdbc"
+    }
+  ],
+  "loopback_generation_posts": 3,
+  "wallet_delta_usd": 0,
+  "external_spend_usd": 0,
+  "visual_scope": "Local synthetic image fixtures; no real ComfyArt portrait visual sign-off."
+}

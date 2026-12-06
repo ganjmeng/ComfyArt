@@ -1,0 +1,171 @@
+{
+  "pin": {
+    "head": "3cecf08612bbed2d7a8e3ef7e04a49a651e4886f",
+    "tree": "f46bdf90693d7475ab570be53b145ab208cdaab0",
+    "dist": "508713e5b89c756c2f0f7c47bae4db78352d610e"
+  },
+  "brief": "帮我用这张照片做一组专业形象照。",
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "input_pixels": [
+    1776,
+    2368
+  ],
+  "answer": {
+    "ps_shots": {
+      "selected": [
+        "A"
+      ]
+    },
+    "ps_outfit": {
+      "selected": [
+        "A"
+      ]
+    },
+    "ps_scene": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "start": {
+    "ask_id": "1d2da2a074cd454c8c65551139ba4aae",
+    "status": 202,
+    "body": {
+      "selected": [
+        "start"
+      ],
+      "other_text": ""
+    }
+  },
+  "uploads": [
+    {
+      "ordinal": 1,
+      "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4"
+    },
+    {
+      "ordinal": 2,
+      "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4"
+    },
+    {
+      "ordinal": 3,
+      "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4"
+    }
+  ],
+  "tasks": {
+    "closeup": "75acd14ddb2e48c9896b9d91d2e51dbb",
+    "half": "34ee1005e96a4c02bbfe70950d0943d3",
+    "three_quarter": "3a3457adae9044d1a2bc0a3906a5acab"
+  },
+  "originals": {
+    "closeup": {
+      "sha256": "35708124944163adf7f1297a9fa10c61be2dc26d1f33901f7b9b4f1d7ff94453",
+      "pixels": [
+        1664,
+        2224
+      ],
+      "bytes": 4848362,
+      "canvas_filename": "ws_75acd14ddb2e_0.png"
+    },
+    "half": {
+      "sha256": "aa67a731855f76ec1d39559d3978ee9cadf16ac1dfff110df48f79d3b11f6ead",
+      "pixels": [
+        1664,
+        2224
+      ],
+      "bytes": 4262890,
+      "canvas_filename": "ws_34ee1005e96a_0.png"
+    },
+    "three_quarter": {
+      "sha256": "69e788474ddb7b7d5a353844aa19b2386aef71e2469a370861ae370c8c0556b9",
+      "pixels": [
+        1664,
+        2224
+      ],
+      "bytes": 3955823,
+      "canvas_filename": "ws_3a3457adae90_0.png"
+    }
+  },
+  "placements": {
+    "closeup": {
+      "kind": "image",
+      "shape_id": "shape:ze-mZwWVsdIGynkj59n3q",
+      "asset_id": "asset:YM3e5yvgcrKjAdxhsx6nZ",
+      "src": "/api/view?filename=ws_75acd14ddb2e_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        1664,
+        2224
+      ],
+      "task": "75acd14ddb2e48c9896b9d91d2e51dbb",
+      "sha256": "35708124944163adf7f1297a9fa10c61be2dc26d1f33901f7b9b4f1d7ff94453",
+      "recomputed_sha256": "35708124944163adf7f1297a9fa10c61be2dc26d1f33901f7b9b4f1d7ff94453",
+      "requested_pixels": [
+        1536,
+        2048
+      ],
+      "exact_size_match": false
+    },
+    "half": {
+      "kind": "image",
+      "shape_id": "shape:Y6irN7tHEk37eSjFYOHhw",
+      "asset_id": "asset:iwZOKZY3XDivcSr0FCfa3",
+      "src": "/api/view?filename=ws_34ee1005e96a_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        1664,
+        2224
+      ],
+      "task": "34ee1005e96a4c02bbfe70950d0943d3",
+      "sha256": "aa67a731855f76ec1d39559d3978ee9cadf16ac1dfff110df48f79d3b11f6ead",
+      "recomputed_sha256": "aa67a731855f76ec1d39559d3978ee9cadf16ac1dfff110df48f79d3b11f6ead",
+      "requested_pixels": [
+        1536,
+        2048
+      ],
+      "exact_size_match": false
+    },
+    "three_quarter": {
+      "kind": "image",
+      "shape_id": "shape:7FK5x_BnjAQB7Tg0xiuYW",
+      "asset_id": "asset:16V0KlUNjQmHYIWxBr3LX",
+      "src": "/api/view?filename=ws_3a3457adae90_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        1664,
+        2224
+      ],
+      "task": "3a3457adae9044d1a2bc0a3906a5acab",
+      "sha256": "69e788474ddb7b7d5a353844aa19b2386aef71e2469a370861ae370c8c0556b9",
+      "recomputed_sha256": "69e788474ddb7b7d5a353844aa19b2386aef71e2469a370861ae370c8c0556b9",
+      "requested_pixels": [
+        1536,
+        2048
+      ],
+      "exact_size_match": false
+    }
+  },
+  "self_check": {
+    "self_check": "pass",
+    "kind": "image",
+    "expected": 3,
+    "generated": 3,
+    "placed": 3,
+    "missing": 0,
+    "placed_ids": [
+      "shape:ze-mZwWVsdIGynkj59n3q",
+      "shape:Y6irN7tHEk37eSjFYOHhw",
+      "shape:7FK5x_BnjAQB7Tg0xiuYW"
+    ]
+  },
+  "costs_usd": {
+    "wavespeed": "0.3105",
+    "deepseek": "0.059213",
+    "final_round_total": "0.369713",
+    "earlier_two_planning_rounds": "0.015420120"
+  },
+  "gate": "Native delivery pass, focused source checks pass.",
+  "visual_review": {
+    "closeup_crop": "pass",
+    "half_crop": "pass",
+    "three_quarter_crop": "too tight around knee-to-upper-calf",
+    "garment_accessories": "heart pendant missing on half; original olive bag/strap missing in the wider views",
+    "lighting": "neutral cool gray, soft light; the Lovart example is warmer with more varied poses"
+  }
+}
