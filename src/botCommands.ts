@@ -442,7 +442,7 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
     if (closed || isStale()) return
     const currentClaims = waitClaims().filter((claim) => reloadClaims.some((stored) => stored.command_id === claim.command_id))
     try {
-      const response = await api('/comfyart/mcp_page', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: CLIENT_ID, project,
+      const response = await api('/comfyart/mcp_page', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: CLIENT_ID, project, wait_reattach: true,
         ...(currentClaims.length ? { continue_waits: currentClaims.map(({ command_id, token }) => ({ command_id, token })) } : {}) }) })
       if (!response.ok || !currentClaims.length || closed) return
       const { waiting_for_disconnect: waiting = [] } = await response.json()

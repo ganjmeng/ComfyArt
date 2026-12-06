@@ -17,6 +17,7 @@ WAIT_REPLY_GRACE_S = 15
 _pending: dict[str, asyncio.Future] = {}
 _pages: dict[str, str] = {}
 _page_users: dict[str, str] = {}
+_wait_capable: set[str] = set()
 
 
 @dataclass(frozen=True)
@@ -25,7 +26,7 @@ class _WaitOrigin:
     project: str
     user: str
     deadline: float
-    active: Callable[[], bool] | None = None
+    active: Callable[[], bool]
 
 
 _wait_origins: dict[str, _WaitOrigin] = {}
@@ -58,6 +59,7 @@ def _open_pages() -> dict[str, str]:
     for client in [client for client in _pages if not _socket_open(client)]:
         del _pages[client]
         _page_users.pop(client, None)
+        _wait_capable.discard(client)
     return _pages
 
 
@@ -106,6 +108,10 @@ def mandatory_browser_stop(text: str) -> str:
 async def submit_command(action: str, payload: dict, project: str,
                          timeout: float = DEFAULT_TIMEOUT_S, chat: str = "") -> dict:
     client, project = _target(project)
+    return await _send_command(action, payload, client, project, timeout, chat)
+
+
+async def _send_command(action: str, payload: dict, client: str, project: str, timeout: float, chat: str) -> dict:
     command_id = uuid.uuid4().hex
     future: asyncio.Future = asyncio.get_running_loop().create_future()
     _pending[command_id] = future
@@ -127,29 +133,54 @@ def _wait_disconnected(project: str) -> BrowserReplyUncertain:
     return BrowserReplyUncertain(f"the ComfyArt tab of project {project} closed before 'wait_generation' finished")
 
 
+async def _wait_while_active(futures: tuple[asyncio.Future, ...], deadline: float, active: Callable[[], bool]) -> None:
+    loop = asyncio.get_running_loop()
+    while active() and not any(future.done() for future in futures):
+        remaining = deadline - loop.time()
+        if remaining <= 0:
+            break
+        await asyncio.wait(futures, timeout=min(remaining, 0.25), return_when=asyncio.FIRST_COMPLETED)
+
+
+def _matching_wait_rows(result: dict, ids: list[str], *, allow_unknown: bool = False) -> bool:
+    rows = result.get("results")
+    statuses = ("running", "done", "declined", "error") + (("unknown id",) if allow_unknown else ())
+    return isinstance(rows, list) and len(rows) == len(ids) and all(
+        isinstance(row, dict) and row.get("id") == holder and row.get("status") in statuses
+        for row, holder in zip(rows, ids)
+    )
+
+
 async def submit_wait(payload: dict, project: str, *, chat: str, user: str, active: Callable[[], bool]) -> dict:
     """Wait on existing holder IDs, with one authenticated replacement browser attempt."""
     action = "wait_generation"
     if not active():
         raise _wait_disconnected(project)
     client, project = _target(project, user)
-    loop = asyncio.get_running_loop()
     timeout = payload["timeout_s"] + WAIT_REPLY_GRACE_S
+    if client not in _wait_capable:
+        return await _send_command(action, payload, client, project, timeout, chat)
+    loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
     resume = _WaitContinuation(secrets.token_urlsafe(32), client, project, user, deadline, active, loop.create_future())
     original = attempt = uuid.uuid4().hex
     reply = loop.create_future()
     _wait_continuations[original] = resume
-    _wait_origins[original] = _WaitOrigin(client, project, user, deadline)
+    _wait_origins[original] = _WaitOrigin(client, project, user, deadline, active)
     _pending[original] = reply
     try:
         message = {"id": original, "action": action, "project": project, "chat": chat, "args": payload,
                    "wait_continuation": resume.token}
         PromptServer.instance.send_sync(COMMAND_EVENT, message, client)
-        done, _ = await asyncio.wait((reply, resume.successor), timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
+        await _wait_while_active((reply, resume.successor), deadline, active)
+        if not active():
+            raise _wait_disconnected(project)
         if reply.done():
-            return reply.result()
-        if resume.successor not in done:
+            result = reply.result()
+            if not _matching_wait_rows(result, payload["ids"], allow_unknown=True):
+                raise ValueError("the ComfyArt page returned a different wait result")
+            return result
+        if not resume.successor.done():
             if not _socket_open(client):
                 raise _wait_disconnected(project)
             raise BrowserReplyUncertain(
@@ -158,7 +189,7 @@ async def submit_wait(payload: dict, project: str, *, chat: str, user: str, acti
 
         successor = resume.successor.result()
         remaining = deadline - loop.time()
-        if (remaining < 1 or not active() or _socket_open(client)
+        if (remaining < 1 or not active() or _socket_open(client) or successor not in _wait_capable
                 or _open_pages().get(successor) != project or _page_users.get(successor) != user):
             raise _wait_disconnected(project)
         _pending.pop(original, None)
@@ -173,19 +204,11 @@ async def submit_wait(payload: dict, project: str, *, chat: str, user: str, acti
         replacement = {"id": attempt, "action": action, "project": project, "chat": chat,
                        "args": {**payload, "timeout_s": browser_timeout}}
         PromptServer.instance.send_sync(COMMAND_EVENT, replacement, successor)
-        while not reply.done() and active():
-            left = deadline - loop.time()
-            if left <= 0:
-                break
-            await asyncio.wait((reply,), timeout=min(left, 0.25))
+        await _wait_while_active((reply,), deadline, active)
         if not reply.done():
             raise _wait_disconnected(project)
         result = reply.result()
-        rows = result.get("results")
-        if (not active() or loop.time() >= deadline or not isinstance(rows, list)
-                or any(not isinstance(row, dict) or row.get("status") not in ("running", "done", "declined", "error")
-                       for row in rows)
-                or [row.get("id") for row in rows] != payload["ids"]):
+        if not active() or loop.time() >= deadline or not _matching_wait_rows(result, payload["ids"]):
             raise _wait_disconnected(project)
         return result
     finally:
@@ -205,7 +228,8 @@ def _claim_wait(body: dict, client: str, project: str, user: str) -> bool:
     if (resume is None or resume.successor.done() or client == resume.client
             or (project, user) != (resume.project, resume.user)
             or not hmac.compare_digest(token, resume.token) or not resume.active()
-            or asyncio.get_running_loop().time() >= resume.deadline or not _socket_open(client)):
+            or asyncio.get_running_loop().time() >= resume.deadline
+            or client not in _wait_capable or not _socket_open(client)):
         return False
     if _socket_open(resume.client):
         return True
@@ -223,6 +247,10 @@ async def register_page(request: web.Request) -> web.Response:
     _pages.pop(client, None)
     _pages[client] = project
     _page_users[client] = user
+    if body.get("wait_reattach") is True:
+        _wait_capable.add(client)
+    else:
+        _wait_capable.discard(client)
     claims = body.get("continue_waits")
     if isinstance(claims, list):
         waiting = [claim["command_id"] for claim in claims[:32]
@@ -245,7 +273,8 @@ async def post_command_result(request: web.Request) -> web.Response:
         if ((body.get("client_id"), body.get("project"), body.get("action"))
                 != (origin.client, origin.project, "wait_generation")
                 or request_user(request) != origin.user or _open_pages().get(origin.client) != origin.project
-                or _page_users.get(origin.client) != origin.user or (origin.active is not None and not origin.active())):
+                or _page_users.get(origin.client) != origin.user or origin.client not in _wait_capable
+                or not origin.active()):
             return web.json_response({"ok": False, "reason": "command page or turn changed"}, status=403)
     if body.get("ok"):
         result = body.get("result")
