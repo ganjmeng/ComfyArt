@@ -255,12 +255,13 @@ def test_clothing_swap_pin_locks_in_ratio_mode():
 
 
 def test_studio_model_pin_locks_in_ratio_mode_only_when_locked():
+    # #1101: agent_plan apply_generate always sets size_lock on studio-model, including a call that omits it.
     locked = _pipeline("studio-model", True, {"ratio": "3:4", "width": 1536, "height": 2048, "size_lock": True})
     assert locked["edit_model"] == SB_EDIT and locked["size_lock_mode"] == RATIO_MODE
     t2i = _pipeline("studio-model", False, {"ratio": "3:4", "width": 1536, "height": 2048, "size_lock": True})
     assert t2i["model"] == SB_T2I and t2i["size_lock_mode"] == RATIO_MODE
     free = _pipeline("studio-model", True, {"ratio": "3:4", "width": 1536, "height": 2048})
-    assert "size_lock" not in free and "size_lock_mode" not in free
+    assert free["size_lock"] is True and free["size_lock_mode"] == RATIO_MODE
 
 
 def test_other_pins_never_get_ratio_mode():

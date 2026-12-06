@@ -297,6 +297,9 @@ class RunContext:
     # Keys and remaining units for each paid image line on that approval.
     confirmed_image_rows: list[dict] | None = None
     confirmed_plan_scope: dict | None = None
+    generated_choice: dict | None = None
+    input_image_source: dict | None = None
+    source_preset_id: str = ""
     # Confirmed-quote id -> generate_image units already dispatched. A new quote id
     # starts at 0. A failed submit still counts; skip and refuse never reach this.
     # #1144: every skill, not only a COUNT_TABLE skill. #1136 (unmerged) reads the
@@ -305,6 +308,9 @@ class RunContext:
     single_image_gens: int = 0
     # Quote id or unquoted attempts -> frame outcomes, including pending transfers.
     quote_submit_charge: dict = field(default_factory=dict)
+    hard_quantity_limit: int = 0
+    chat_id: str = ""
+    live_paid_guard: Any = field(default=None, repr=False)
 
     # -- persistence -------------------------------------------------------------
     def state(self, messages: Optional[list] = None) -> dict:
@@ -327,7 +333,11 @@ class RunContext:
                 "quote_submit_charge": json.loads(json.dumps(charge, default=str)),
                 "confirmed_image_quote": self.confirmed_image_quote,
                 "confirmed_image_rows": self.confirmed_image_rows,
-                "confirmed_plan_scope": self.confirmed_plan_scope}
+                "confirmed_plan_scope": self.confirmed_plan_scope,
+                "generated_choice": self.generated_choice,
+                "input_image_source": self.input_image_source,
+                "source_preset_id": self.source_preset_id,
+                "hard_quantity_limit": self.hard_quantity_limit}
 
     def load_persisted_counters(self, state: Optional[dict]) -> None:
         """Restore quote-attempt counters from a checkpoint. A missing key stays 0.
@@ -377,6 +387,22 @@ class RunContext:
             self.confirmed_image_rows = [dict(row) for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
         scope = st.get("confirmed_plan_scope")
         self.confirmed_plan_scope = scope if isinstance(scope, dict) else None
+        from .generated_choice import restore, restore_input_source
+        self.generated_choice = restore(st.get("generated_choice"))
+        self.input_image_source = restore_input_source(st.get("input_image_source"))
+        preset = st.get("source_preset_id")
+        self.source_preset_id = preset if isinstance(preset, str) else ""
+        quantity = st.get("hard_quantity_limit")
+        if type(quantity) is int and quantity >= 0:
+            self.hard_quantity_limit = quantity
+        else:
+            from ..api.paid_guard import hard_quantity_limit
+            self.hard_quantity_limit = hard_quantity_limit(self.goal)
+
+    def owns_lease(self) -> bool:
+        return bool(self.store and self.chat_id and self.store.owns_lease(
+            self.run_id, self.lease_owner, owner_id=self.owner_id, workspace_id=self.workspace_id,
+            chat_id=self.chat_id, project_id=self.project_id))
 
     def checkpoint(self, messages: Optional[list] = None, *, status: str = "running", detail: str = "",
                    stop: Optional[Stop] = None) -> None:
@@ -385,9 +411,8 @@ class RunContext:
         ok = self.store.save_checkpoint(self.run_id, self.lease_owner, status=status, status_detail=detail,
                                         step=self.budget.used.steps, state=self.state(messages),
                                         stop=stop.to_dict() if stop else None)
-        if not ok:
+        if not ok or not self.store.renew_lease(self.run_id, self.lease_owner, self.policy["lease_s"]):
             raise LeaseLost(self.run_id)
-        self.store.renew_lease(self.run_id, self.lease_owner, self.policy["lease_s"])
 
     def pending_paid(self, key: str, usage: dict) -> Optional[int]:
         """Write the pending checkpoint AND the pending usage event in one transaction."""
@@ -397,9 +422,8 @@ class RunContext:
             self.run_id, self.lease_owner, status="running", step=self.budget.used.steps, state=self.state(),
             usage={"owner_id": self.owner_id, "workspace_id": self.workspace_id, "status": "pending",
                    "call_id": key, **usage})
-        if eid is None:
+        if eid is None or not self.store.renew_lease(self.run_id, self.lease_owner, self.policy["lease_s"]):
             raise LeaseLost(self.run_id)
-        self.store.renew_lease(self.run_id, self.lease_owner, self.policy["lease_s"])
         return eid
 
     def heartbeat_s(self) -> float:
@@ -417,8 +441,7 @@ class LeaseLost(RuntimeError):
 
 
 class lease_heartbeat:
-    """#391: renew the run lease in the background while one (possibly long, e.g. video) tool call
-    runs, so a call longer than lease_s never lets another instance take the run over."""
+    """Renew the run lease while its owner awaits work or a user response."""
 
     def __init__(self, ctx: Optional["RunContext"]) -> None:
         self.ctx = ctx
@@ -434,21 +457,28 @@ class lease_heartbeat:
             self.renewals += 1
             if not ok:
                 self.lost = True
-                _log.warning("[ComfyArt/agent] lease lost for %s during a tool call", ctx.run_id)
+                _log.warning("[ComfyArt/agent] lease lost for %s while awaiting work", ctx.run_id)
                 return
 
-    async def __aenter__(self):
-        if self.ctx is not None and self.ctx.store is not None:
+    def start(self) -> None:
+        if self.task is None and self.ctx is not None and self.ctx.store is not None:
             self.task = asyncio.create_task(self._beat())
+
+    async def close(self) -> None:
+        task, self.task = self.task, None
+        if task is not None:
+            task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                pass
+
+    async def __aenter__(self):
+        self.start()
         return self
 
     async def __aexit__(self, *exc):
-        if self.task is not None:
-            self.task.cancel()
-            try:
-                await self.task
-            except (asyncio.CancelledError, Exception):  # noqa: BLE001
-                pass
+        await self.close()
         return False
 
 
@@ -536,12 +566,33 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy) -> tuple[l
 # ---------------------------------------------------------------------------
 
 
+def _check_run_deliveries(ctx: RunContext, canvas_ids: Optional[set] = None) -> sc_mod.SelfCheck:
+    """Count outputs of a declared source-dependent plan separately from its prerequisite."""
+    choice = getattr(ctx, "generated_choice", None) or {}
+    rows = getattr(ctx, "confirmed_image_rows", None) or []
+    if choice.get("mode") == "single":
+        from .generated_choice import selected_source
+        source = selected_source(ctx) or {}
+        holder = source.get("holder_id") or next((
+            row["choice_holder"] for row in rows
+            if row.get("choice_role") == "producer" and row.get("choice_status") == "accepted"
+            and row.get("choice_holder")
+        ), "")
+        if holder:
+            return sc_mod.check(ctx.goal, ctx.blocks, canvas_ids,
+                                prerequisite=(holder, source.get("shape_id", "")))
+    if (getattr(ctx, "input_image_source", None) or {}).get("ref_id") and any(
+            row.get("choice_role") == "consumer" for row in rows):
+        return sc_mod.check(ctx.goal, ctx.blocks, canvas_ids, require_image_delivery=True)
+    return sc_mod.check(ctx.goal, ctx.blocks, canvas_ids)
+
+
 def _remaining_steps(ctx: RunContext) -> int:
     """Projected steps left: missing deliverables x observed steps per deliverable (+1 to wrap up)."""
-    goal = sc_mod.parse_goal(ctx.goal)
+    check = _check_run_deliveries(ctx)
+    goal = sc_mod.parse_goal(ctx.goal) or check.goal
     if not goal:
         return 1
-    check = sc_mod.check(ctx.goal, ctx.blocks)
     missing = max(0, goal.count - check.placed)
     if missing == 0:
         return 1
@@ -778,8 +829,8 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
 
 def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
                   check: Optional[sc_mod.SelfCheck] = None) -> dict:
-    goal = sc_mod.parse_goal(ctx.goal)
-    check = check or sc_mod.check(ctx.goal, ctx.blocks)
+    check = check or _check_run_deliveries(ctx)
+    goal = check.goal
     from .local_llm import _done_items
     zh = ctx.lang == "zh"
     return {
@@ -839,16 +890,29 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         _call_key,
     )
     from ._cli_common import merge_usage
+    from ..api.bot_turns import ACTIVE_TURNS
+    from ..api.mcp_commands import audit_placed_images
 
     usage: Optional[dict] = None
     lease_owner = turn.lease_owner or f"lease-{uuid.uuid4().hex}"
     resumed = None
-    if turn.resume_run_id and store:
-        resumed = store.get_run(turn.resume_run_id, owner_id=turn.owner_id)
-        if resumed is None:
+    if turn.resume_run_id:
+        if store is None:
+            return TurnResult(error="run store unavailable")
+        resumed = store.get_run(turn.resume_run_id, owner_id=turn.owner_id, workspace_id=turn.workspace_id)
+        expected_scope = (turn.chat_id, turn.project_id or "local")
+        if resumed is None or (resumed["chat_id"], resumed.get("project_id") or "local") != expected_scope:
             return TurnResult(error="run not found")
         if not store.acquire_lease(resumed["id"], lease_owner, policy["lease_s"]):
             return TurnResult(error="this run is already being continued")
+        # A previous owner may have settled a paid reservation between the
+        # initial read and this lease acquisition. Restore only the leased row.
+        resumed = store.get_run(turn.resume_run_id, owner_id=turn.owner_id, workspace_id=turn.workspace_id)
+        if resumed is None or resumed.get("lease_owner") != lease_owner:
+            return TurnResult(error="this run is already being continued")
+        if (resumed["chat_id"], resumed.get("project_id") or "local") != expected_scope:
+            store.release_lease(resumed["id"], lease_owner)
+            return TurnResult(error="run not found")
     k = policy["projection_window"]
     continued = resumed is not None
     if resumed:
@@ -881,6 +945,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     else:
         replay = None
         from .self_check import parse_goal
+        from ..api.paid_guard import hard_quantity_limit
         goal = parse_goal(turn.goal_text or turn.user_text)
         tier = "chat" if goal is None else ("batch_or_long" if goal.count > 1 else "single_gen")
         limits = BudgetLimits.from_policy(policy, window=window, tier=tier)
@@ -896,12 +961,20 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                          owner_id=turn.owner_id, workspace_id=turn.workspace_id,
                          project_id=turn.project_id or "local", window=window)
         ctx.goal = turn.goal_text  # set by the chat turn (api/bot_turns); empty = no #383 check
+        from .generated_choice import restore_input_source
+        ctx.input_image_source = restore_input_source(turn.input_image_source)
+        ctx.source_preset_id = turn.source_preset_id
+        ctx.hard_quantity_limit = hard_quantity_limit(turn.goal_text)
         if store:
             store.create_run(run_id=run_id, chat_id=turn.chat_id, message_id="", mode=ctx.mode,
                              goal=ctx.goal, owner_id=turn.owner_id, workspace_id=turn.workspace_id,
                              project_id=ctx.project_id,
                              state=ctx.state(messages))
             store.acquire_lease(run_id, lease_owner, policy["lease_s"])
+    ctx.chat_id = turn.chat_id
+    if ctx.hard_quantity_limit:
+        from ..api.paid_guard import TURNS
+        ctx.live_paid_guard = TURNS.get(turn.chat_id)
     ctx.messages = messages
     ctx.current_skill = (ctx.current_skill or current_skill_from_messages(messages)
                              or current_skill_from_chat(getattr(turn, "chat_id", "") or ""))
@@ -912,6 +985,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     first_step = ctx.budget.used.steps
     paid_before = set(ctx.paid or {})  # #419: paid calls submitted before this turn are not "submitted" by it
     first_tokens = ctx.budget.used.tokens
+    heartbeat = lease_heartbeat(ctx)
+    origin_turn = ACTIVE_TURNS.get(turn.chat_id)
+    audit_receipts = (getattr(origin_turn, "approved_image_receipts", None)
+                      if getattr(origin_turn, "handle", None) is handle else None)
 
     async def rec_emit(ev: BotEvent) -> None:
         if ev.t == "tool_use":
@@ -932,10 +1009,16 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def canvas_ids() -> Optional[set]:
         """#383: read the live canvas (free, read-only, no block) so a shape that was reported
         but is no longer on the canvas does not count. None when the read is unavailable."""
-        pre = sc_mod.check(ctx.goal, ctx.blocks)
+        pre = _check_run_deliveries(ctx)
         if not pre.applies or not pre.placed_ids:
             return None
         try:
+            if audit_receipts:
+                used_proof, checked_ids = await audit_placed_images(
+                    ctx.chat_id, ctx.project_id, audit_receipts, set(pre.placed_ids),
+                    active=lambda: not handle.stop_requested and ctx.owns_lease())
+                if used_proof:
+                    return checked_ids
             raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
             data = json.loads(raw)
         except Exception:  # noqa: BLE001 - fall back to the tool-reported shapes
@@ -946,7 +1029,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         return {str(s.get("id")) for s in shapes if isinstance(s, dict) and s.get("id")}
 
     async def goal_check() -> sc_mod.SelfCheck:
-        return sc_mod.check(ctx.goal, ctx.blocks, await canvas_ids())
+        return _check_run_deliveries(ctx, await canvas_ids())
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
         check = await goal_check()
@@ -983,6 +1066,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 llm_reason += "；未知、可能已计费"
             ctx.usage_event(kind="llm_tokens", tokens=ctx.budget.used.tokens - first_tokens,
                             amount_usd=round(llm_amount, 6), reason=llm_reason)
+            await heartbeat.close()
             ctx.store.release_lease(ctx.run_id, ctx.lease_owner)
         await emit(BotEvent(t="run_stop", input=card))
         if ctx.mode == "unattended":  # nobody is watching: every stop reason notifies
@@ -1006,6 +1090,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             "identical": IdenticalCallGuard()}
     gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
+    heartbeat.start()
     try:
         if resumed is None:
             from .shot_plan import run_plan_card
@@ -1256,7 +1341,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             ctx.checkpoint(messages)
             await emit_budget()
     except LeaseLost:
-        return TurnResult(usage=usage, error="this run was taken over by another continue request",
+        return TurnResult(usage=usage, error="the run lease expired or another continue request took over",
                           run={"run_id": ctx.run_id, "status": "lease_lost"})
     except (aiohttp.ClientError, ConnectionError, OSError) as e:
         if handle.stop_requested:
@@ -1267,6 +1352,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         _log.warning("[ComfyArt/agent] network error in %s: %s", ctx.run_id, e)
         msg = ("网络中断，进度已保存，可以重试。" if ctx.lang == "zh" else "Network dropped; progress saved, you can retry.")
         return await finish(Stop(StopReason.ERROR, "network", step=ctx.budget.used.steps, detail=msg), extra_error=msg)
+    finally:
+        await heartbeat.close()
 
 
 # ---------------------------------------------------------------------------
@@ -1278,6 +1365,50 @@ _PRICE_ERROR_NOTE = {
     "zh": "[non-retryable] 价格检查失败（{err}），本次付费调用未发出，未扣费。",
     "en": "[non-retryable] The price check failed ({err}); this paid call was not sent and nothing was charged.",
 }
+_HARD_QUANTITY_NOTE = {
+    "zh": "本次运行的总量上限为 {limit}，剩余额度不足或仍被未确认结果的请求占用。本次没有提交。",
+    "en": "This run has a total limit of {limit} paid units. There is not enough unreserved capacity. Nothing was submitted.",
+}
+
+
+def hard_quantity_refusal(ctx: RunContext | None, units: int = 1) -> str | None:
+    """Check existing paid reservations, including unresolved calls and proved refunds."""
+    limit = getattr(ctx, "hard_quantity_limit", 0)
+    if not limit:
+        return None
+    from ..api.paid_guard import units_per_holder
+
+    note = _HARD_QUANTITY_NOTE["zh" if ctx.lang == "zh" else "en"].format(limit=limit)
+    remaining = limit
+    for row in ctx.paid.values():
+        if not isinstance(row, dict):
+            return note
+        if row.get("status") == "failed":
+            continue
+        reserved = row.get("quantity_units")
+        if type(reserved) is not int or reserved <= 0:
+            # Legacy paid rows record dollars and holders, neither of which
+            # proves the number of originally reserved units.
+            return note
+        if row.get("status") in ("done", "void"):
+            held = row.get("ids") or row.get("artifacts") or []
+            holders = [holder for holder in held if isinstance(holder, str) and holder]
+            refunded = set(holders).intersection(row.get("voided") or [])
+            reserved -= min(reserved, units_per_holder(reserved, holders) * len(refunded))
+        remaining -= reserved
+        if remaining < units:
+            return note
+    return note if remaining < units else None
+
+
+def _stop_live_quantity_guard(ctx: RunContext, name: str, args: dict, units: int) -> None:
+    """Keep the existing current-turn stop for already-counted live submissions."""
+    from ..api import paid_guard
+
+    guard = ctx.live_paid_guard
+    if (guard is not None and paid_guard.TURNS.get(ctx.chat_id) is guard
+            and guard.limit_is_total and guard.used_units() + units > guard.cap):
+        paid_guard.before_call(ctx.chat_id, name, args)
 
 
 def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
@@ -1287,21 +1418,28 @@ def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
     return f"s{ctx.budget.used.steps}:{call_id or _key_str(name, args)}"
 
 
+def _paid_replay(ctx: RunContext, key: str, lang: str) -> tuple[str, str, float] | None:
+    prev = ctx.paid.get(key) or {}
+    if prev.get("status") == "unknown":
+        return "reuse", prev["result"], 0.0
+    if prev.get("status") == "done":
+        return "reuse", f"{prev.get('result') or ''}\n{_PAID_DEDUPE_NOTE[lang]}", 0.0
+    if prev.get("status") == "pending":
+        return "skip", _PAID_PENDING_NOTE[lang], 0.0
+    return None
+
+
 async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
                     call_id: str = "", *,
                     on_admitted: Callable[[], str | None] | None = None,
-                    should_stop: Callable[[], bool] | None = None) -> tuple[str, Optional[str], float]:
+                    should_stop: Callable[[], bool] | None = None,
+                    price_args: dict | None = None) -> tuple[str, Optional[str], float]:
     """Decide one paid call. Returns (action, text, price): action 'call' (run it, charge `price`),
     'reuse' (idempotent resume: `text` is the stored result), 'skip' (nothing called, `text` explains)."""
     key = paid_key(ctx, name, args, call_id)
     lk = "zh" if ctx.lang == "zh" else "en"
-    prev = ctx.paid.get(key)
-    if prev and prev.get("status") == "unknown":
-        return "reuse", prev["result"], 0.0
-    if prev and prev.get("status") == "done":
-        return "reuse", f"{prev.get('result') or ''}\n{_PAID_DEDUPE_NOTE[lk]}", 0.0
-    if prev and prev.get("status") == "pending":
-        return "skip", _PAID_PENDING_NOTE[lk], 0.0
+    if replay := _paid_replay(ctx, key, lk):
+        return replay
     if should_stop is not None and should_stop():
         return "skip", _PAID_STOPPED_NOTE[lk], 0.0
     if ctx.pending_stop is not None:
@@ -1309,10 +1447,17 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         # neither asked about nor called. Exactly one quote per decline.
         why = f"{ctx.pending_stop.reason.value}:{ctx.pending_stop.sub}"
         return "skip", (_STOP_TEXT.get(why) or {}).get(lk, ""), 0.0
+    quantity_units = 0
+    if getattr(ctx, "hard_quantity_limit", 0):
+        from ..api.paid_guard import gen_units
+        quantity_units = gen_units(name, args)
+        if refusal := hard_quantity_refusal(ctx, quantity_units):
+            _stop_live_quantity_guard(ctx, name, args, quantity_units)
+            return "skip", f"[tool error] {refusal}", 0.0
     price = 0.0
     if ctx.pricer is not None:
         try:
-            p = await ctx.pricer(name, args)
+            p = await ctx.pricer(name, args if price_args is None else price_args)
             price = float(p) if p is not None else 0.0
         except Exception as e:
             # #732: fail CLOSED. A pricing error (e.g. the old ModuleNotFoundError in bot/local_llm.py) used to
@@ -1321,6 +1466,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
             return "skip", _PRICE_ERROR_NOTE[lk].format(err=type(e).__name__), 0.0
         if should_stop is not None and should_stop():
             return "skip", _PAID_STOPPED_NOTE[lk], 0.0
+        if replay := _paid_replay(ctx, key, lk):
+            return replay
     over_budget = not ctx.budget.can_afford(price)
     if over_budget:
         if confirm_policy(ctx.mode, "paid_confirm") == "skip":
@@ -1330,9 +1477,16 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         agreed = await emit_confirm(name, args, price, ctx.budget.credits_left()) if emit_confirm else False
         if should_stop is not None and should_stop():
             return "skip", _PAID_STOPPED_NOTE[lk], 0.0
+        if replay := _paid_replay(ctx, key, lk):
+            return replay
         if not agreed:
             ctx.pending_stop = Stop(StopReason.USER_STOP, "quote_declined", step=ctx.budget.used.steps)
             return "skip", _STOP_TEXT["user_stop:quote_declined"][lk], 0.0
+    # Pricing or an over-budget card may have awaited another paid call.
+    # Recheck before consuming any approval row and journaling the reservation.
+    if quantity_units and (refusal := hard_quantity_refusal(ctx, quantity_units)):
+        _stop_live_quantity_guard(ctx, name, args, quantity_units)
+        return "skip", f"[tool error] {refusal}", 0.0
     if on_admitted is not None:
         refusal = on_admitted()
         if refusal:
@@ -1341,6 +1495,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         # Confirmed and admitted: raise the ceiling by exactly this quote.
         ctx.budget.limits.credits = round(ctx.budget.used.credits + price, 6)
     ctx.paid[key] = {"status": "pending", "price": price}
+    if quantity_units:
+        ctx.paid[key]["quantity_units"] = quantity_units
     ctx.paid_sent.add(key)
     # The pending marker AND its pending usage event are durable (one transaction) before the paid
     # call goes out: a crash never re-calls, and money never moves without a metering row.
@@ -1382,12 +1538,35 @@ def paid_void(ctx: RunContext, ids: list) -> None:
     ctx.checkpoint()
 
 
+def _scoped_paid_outcome(text: str, failed: bool) -> tuple[bool, bool]:
+    from .local_llm import _generation_submitted, _payload_of, _submit_charge
+
+    payload = _payload_of(text) or {}
+    uncertain = payload.get("status") == "unknown" or _submit_charge(text) == "possibly_billed"
+    if (payload.get("submitted") is False or payload.get("cancelled") is True
+            or payload.get("status") in ("cancelled", "declined")):
+        accepted = (_generation_submitted(payload) or payload.get("charged") is True
+                    or any(payload.get(key) for key in ("task_id", "prompt_id", "id")))
+        return True, uncertain or bool(accepted)
+    # Generic paid tools can return the relay exception rather than the
+    # structured generate_image uncertainty payload. Local transport errors
+    # also occur after handing off the MCP request, so the unit stays reserved.
+    if failed:
+        uncertain = (uncertain or payload.get("charged") is True or text.startswith("[error]")
+                     or text.removeprefix("[tool error] ").startswith("BrowserReplyUncertain:"))
+    return failed, uncertain
+
+
 def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, failed: bool,
               messages_ref: Optional[list] = None, call_id: str = "", *, billing_unknown: bool = False) -> None:
     from .run_budget import artifact_ids, generation_ids
     key = paid_key(ctx, name, args, call_id)
     ids = sorted(artifact_ids(text))
-    eid = (ctx.paid.get(key) or {}).get("event_id")
+    reservation = ctx.paid.get(key) or {}
+    eid = reservation.get("event_id")
+    quantity_units = reservation.get("quantity_units")
+    if quantity_units and not billing_unknown:
+        failed, billing_unknown = _scoped_paid_outcome(text, failed)
     status = "unknown" if billing_unknown else "failed" if failed else "done"
     if status == "failed":
         ctx.paid.pop(key, None)
@@ -1395,6 +1574,8 @@ def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, f
         ctx.paid[key] = {"status": status, "price": price if status == "done" else None,
                          "result": text[:_BLOCK_TEXT_CAP], "artifacts": ids,
                          "tool": name, "ids": generation_ids(text), **({"event_id": eid} if eid is not None else {})}
+        if quantity_units:
+            ctx.paid[key]["quantity_units"] = quantity_units
     if status == "done":
         ctx.budget.charge_credits(price)
     ctx.paid_calls += 1

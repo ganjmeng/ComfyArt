@@ -95,6 +95,8 @@ class PendingAsk(_kit.PendingAsk):
         self.project_id = project_id or LOCAL_PROJECT_ID
         self.created_at = created_at if created_at is not None else time.time()
         self._future: Optional[asyncio.Future] = None
+        self.choose_generated_source = None  # Live server callback, never restored from the Ask store.
+        self.generated_choice_owner = None
 
     @property
     def future(self) -> asyncio.Future:
@@ -139,6 +141,7 @@ class PendingAsk(_kit.PendingAsk):
 
 
 PENDING: dict[str, PendingAsk] = _kit.PENDING
+GENERATED_CHOICE_KIND = "generated_choice"
 
 
 def card_lang() -> str:
@@ -1051,12 +1054,12 @@ def is_run_approval(spec: dict) -> bool:
     return (spec or {}).get("kind") == RUN_APPROVAL_KIND
 
 
-def create_ask(chat_id: str, message_id: str, spec: dict) -> PendingAsk:
+def create_ask(chat_id: str, message_id: str, spec: dict, *, prepared: PendingAsk | None = None) -> PendingAsk:
     if is_run_approval(spec):
         for stale in [a for a in PENDING.values()
                       if a.chat_id == chat_id and is_run_approval(a.spec)]:
             resolve_ask(stale.id, "cancelled")
-    ask = PendingAsk(chat_id, message_id, spec)
+    ask = prepared or PendingAsk(chat_id, message_id, spec)
     PENDING[ask.id] = ask
     _store_put(ask)
     return ask

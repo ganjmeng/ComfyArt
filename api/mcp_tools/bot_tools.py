@@ -18,8 +18,10 @@ def bot_turn_state():
 
 async def _await_ask(chat_id: str, state, spec: dict, *,
                      timeout: float | None = None,
-                     keep_pending_on_timeout: bool = False, wait_forever: bool = False) -> dict:
-    ask = bot_asks.create_ask(chat_id, state.message_id, spec)
+                     keep_pending_on_timeout: bool = False, wait_forever: bool = False,
+                     prepared: bot_asks.PendingAsk | None = None) -> dict:
+    ask = (bot_asks.create_ask(chat_id, state.message_id, spec) if prepared is None else
+           bot_asks.create_ask(chat_id, state.message_id, spec, prepared=prepared))
     block = {"type": "ask", "ask_id": ask.id, "status": "pending", **spec}
     state.blocks.append(block)
     chat_store.update_message(chat_id, state.message_id, blocks=state.blocks)

@@ -5,6 +5,7 @@ Mocks only. The price table is injected; nothing calls WaveSpeed or an LLM.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from ComfyArt.bot.guide import AGENT_GUIDE
@@ -172,6 +173,7 @@ async def test_fallback_is_not_priced_and_count_is_multiplied():
     ]
     quote, seen = await _quote(steps, threshold=0.5, prices={POSTER: 0.04, VIDEO: 0.10, "acme/backup": 9})
     assert quote is not None and quote.n == 2
+    assert [line.step_label for line in quote.lines] == ["海报", "视频"]
     assert quote.lines[0].price == "16 积分"  # 0.04 x 4, the amount that is summed
     assert quote.lines[1].price == "10 积分"
     assert quote.total == 0.26 and quote.ask is False
@@ -391,7 +393,7 @@ def test_card_reuses_the_confirm_component_and_skips_the_second_dialog():
     assert "okLabel={t('jobs.confirmOk')}" in chat  # same 继续生成 label as the single-job card
     assert "planBypassNow" in comfy and "inputs.confirmed = true" in comfy
     assert "const skipConfirm = planBypassNow()" in jobs
-    assert "queuePrompt(graph, opts.runOn, skipConfirm)" in jobs
+    assert re.search(r"\bqueuePrompt\(graph, opts\.runOn, skipConfirm(?:,|\))", jobs)
     assert "pushAgentCommand()" in commands and "popAgentCommand()" in commands
     assert "setAgentPlanConfirmed(false)" in bot
     assert "已取消，没有扣费。" in step and "Cancelled\\. Nothing was charged\\." in step

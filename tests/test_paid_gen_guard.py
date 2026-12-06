@@ -65,7 +65,7 @@ def _s8_gen(i: int, **extra) -> tuple[str, dict]:
     return ("generate_image", {"prompt": f"E-commerce shot {i}: the product from the reference image", **extra})
 
 
-async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None):
+async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None, *, goal_text="", wait_handler=None):
     """One Local LLM turn wired like bot_turns._run_turn: the guard is opened
     for the chat, every tool call goes through the real MCP dispatch."""
     chat_id = "c-local"
@@ -93,7 +93,8 @@ async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None):
         return ("[tool error] " + text if out["isError"] else text), []
 
     async def fake_wait(session, endpoint, args, model, handle):
-        return json.dumps({"status": "done"})
+        result = await wait_handler(args) if wait_handler is not None else {"status": "done"}
+        return json.dumps(result)
 
     monkeypatch.setattr(provider, "_request_json", fake_request)
     monkeypatch.setattr(provider, "_mcp_call_tool", fake_call)
@@ -118,7 +119,7 @@ async def _local(monkeypatch, steps, user_text=S8_TEXT, lang="", typed=None):
     try:
         result = await provider.send(TurnRequest(chat_id=chat_id, user_text=user_text, lang=lang,
                                                  mcp_endpoint="http://x/mcp", model="m1",
-                                                 project_id=project), emit, handle)
+                                                 project_id=project, goal_text=goal_text), emit, handle)
     finally:
         PromptServer.instance.sockets.pop(tab, None)
         mcp_commands._pages.pop(tab, None)
@@ -257,6 +258,63 @@ async def test_each_plan_item_gets_its_own_four(monkeypatch, submits):
              plan("detail"), ("generate_image", {"prompt": "d0"})]
     error, *_ = await _local(monkeypatch, steps, user_text="poster set")
     assert len(_paid(submits)) == 9 and not error
+
+
+@pytest.mark.parametrize("text", ["总共一张图。", "只做一张。", "整轮只做一张。", "Only make one image."])
+async def test_explicit_total_blocks_second_quote_after_switching_plan_item(monkeypatch, submits, text):
+    confirmations = []
+
+    async def confirm(_provider, spec, turn, _handle, **_kwargs):
+        guard = paid_guard.TURNS[turn.chat_id]
+        assert guard.limit_is_total and guard.cap == guard.user_count == 1
+        confirmations.append((guard.plan_item, len(submits), len(spec["lines"])))
+        spec["confirmation_id"] = f"start-{len(confirmations)}"
+        return "start"
+
+    monkeypatch.setattr(LocalLlmProvider, "_threshold", lambda _provider: 0.0)
+    monkeypatch.setattr(LocalLlmProvider, "_confirm_plan", confirm)
+    steps = []
+    for title in ("first newly active item", "second newly active item"):
+        args = {"prompt": title, "ratio": "16:9", "count": 1}
+        steps += [
+            ("update_plan", {"steps": [{"text": title, "status": "active"}]}),
+            ("quote_plan", {"steps": [{"tool": "generate_image", "text": title, "arguments": args}]}),
+            ("generate_image", args),
+        ]
+    error, events, _ = await _local(monkeypatch, steps, user_text=text, typed=text, goal_text=text)
+    assert confirmations == [("first newly active item", 0, 1)]
+    assert [args["prompt"] for _, args in submits] == ["first newly active item"]
+    assert error
+    assert [event.is_error for event in events if event.t == "tool_result" and event.name == "quote_plan"] == [
+        False, True,
+    ]
+    assert [event.is_error for event in events if event.t == "tool_result" and event.name == "generate_image"] == [
+        False,
+    ]
+
+
+def test_explicit_total_releases_a_voided_unit_once_even_after_switching_items():
+    chat = "explicit-total-void"
+    name = "generate_image"
+    args = {"count": 1}
+    refund = {"results": [{"id": "first-job", "status": "error", "charged": True, "refunded": True}]}
+    guard = paid_guard.begin_turn(chat, text="总共一张图。", provider_text="")
+    try:
+        paid_guard.after_call(chat, "update_plan", {"steps": [{"text": "first", "status": "active"}]}, {}, True)
+        assert paid_guard.before_call(chat, name, args) is None
+        paid_guard.after_call(chat, name, args, {"ids": ["first-job"]}, True)
+        paid_guard.after_call(chat, "update_plan", {"steps": [{"text": "second", "status": "active"}]}, {}, True)
+        assert not paid_guard.fallback_allowed(chat, name, args)
+        paid_guard.after_call(chat, "wait_generation", {"ids": ["first-job"]}, refund, True)
+        assert paid_guard.fallback_allowed(chat, name, args)
+        assert paid_guard.before_call(chat, name, args) is None
+        paid_guard.after_call(chat, name, args, {"ids": ["second-job"]}, True)
+        paid_guard.after_call(chat, "wait_generation", {"ids": ["first-job"]}, refund, True)
+        assert guard.used == {"first": 0, "second": 1}
+        assert not paid_guard.fallback_allowed(chat, name, args)
+        assert paid_guard.before_call(chat, name, args)
+    finally:
+        paid_guard.end_turn(chat)
 
 
 async def test_declined_runs_do_not_count(monkeypatch, submits):

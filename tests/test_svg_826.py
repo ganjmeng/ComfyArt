@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, PngImagePlugin
 
 from ComfyArt.api import gif_image, svg_image, wavespeed
 from ComfyArt.api.mcp_tools import canvas
@@ -485,6 +485,48 @@ def test_download_saves_svg_and_png_and_rejects_script(fresh_user_dir):
         asyncio.run(wavespeed._download(Session(_load("script.svg")), "task-bad", 0, "https://cdn.example/bad"))
     assert caught.value.kind == "svgRejected"
     assert not list(root.glob("*script*")) and not any(p.name.startswith("ws_task-bad") for p in root.iterdir())
+
+
+async def test_png_with_svg_text_metadata_keeps_its_original_bytes(fresh_user_dir, monkeypatch):
+    png = io.BytesIO()
+    metadata = PngImagePlugin.PngInfo()
+    metadata.add_text("Description", "This caption mentions the <svg> tag.")
+    Image.new("RGB", (1, 1), (12, 34, 56)).save(png, format="PNG", pnginfo=metadata)
+    original = png.getvalue()
+    with Image.open(io.BytesIO(original)) as image:
+        assert image.format == "PNG" and image.size == (1, 1)
+        image.verify()
+    assert b"<svg" in original[:800]
+
+    class Download:
+        status = 200
+        headers = {"Content-Type": "image/png"}
+
+        def get(self, _url):
+            return self
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return False
+
+        async def read(self):
+            return original
+
+    def unexpected_svg(_data):
+        pytest.fail("A valid PNG was sent through SVG admission because of text metadata")
+
+    monkeypatch.setattr(svg_image, "isolated_admit", unexpected_svg)
+    saved = await wavespeed._download(Download(), "raster", 0, "https://cdn.example/output.png")
+    assert saved == {"filename": "ws_raster_0.png", "subfolder": "wavespeed", "type": "output"}
+    assert (fresh_user_dir / "output" / "wavespeed" / saved["filename"]).read_bytes() == original
+
+
+def test_svg_content_is_detected_even_with_raster_headers():
+    assert svg_image.looks_like_svg(_load("normal.svg"), "image/png", "https://cdn.example/output.png")
+    assert svg_image.looks_like_svg(content_type="image/svg+xml")
+    assert svg_image.looks_like_svg(url="https://cdn.example/output.svg?version=1")
 
 
 async def test_thumb_rejects_script_and_download_keeps_safe_failure(bot_client, fresh_user_dir):
