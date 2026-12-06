@@ -1,0 +1,60 @@
+{
+  "baseline": {
+    "pin": {
+      "head": "361578e3277800a08764a503c5bf30c144061d10",
+      "tree": "4bca0d28ad778f18a93ea5ae9447fa72373c6c4b",
+      "dist": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c"
+    },
+    "usage_rows": 4,
+    "usage_total_usd": "2.772",
+    "visible_rows": [
+      {
+        "detail": "bytedance/seedance-2.0/image-to-video",
+        "shown_amount": "-$1.30"
+      },
+      {
+        "detail": "animate_image at step 5",
+        "shown_amount": "-$1.30"
+      },
+      {
+        "detail": "openai/gpt-image-2.6-flare/text-to-image",
+        "shown_amount": "-$0.09"
+      },
+      {
+        "detail": "generate_image at step 3",
+        "shown_amount": "-$0.09"
+      }
+    ]
+  },
+  "candidate": {
+    "pin": {
+      "head": "0e1b490f20d53bd2013f84d0def14799849d2408",
+      "tree": "39303c298d5a91dcb807fa86959acc34ef883662",
+      "dist": "3259d5a6b25cfadc54d7632549410a2459cc5aee"
+    },
+    "usage_rows": 2,
+    "usage_total_usd": "1.386",
+    "visible_rows": [
+      {
+        "detail": "bytedance/seedance-2.0/image-to-video",
+        "shown_amount": "-$1.30"
+      },
+      {
+        "detail": "openai/gpt-image-2.6-flare/text-to-image",
+        "shown_amount": "-$0.09"
+      }
+    ]
+  },
+  "matched_evidence": {
+    "provider_generation_posts": {
+      "still": 1,
+      "motion": 1,
+      "upload": 1,
+      "external": 0
+    },
+    "archive_still_input_sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+    "native_still_delivery_source_sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+    "archive_motion_and_native_delivery_sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8",
+    "actual_external_spend_usd": 0
+  }
+}

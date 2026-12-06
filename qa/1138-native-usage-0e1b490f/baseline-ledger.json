@@ -1,0 +1,50 @@
+{
+  "native_run": {
+    "id": "run-dfab9cff11a1439d",
+    "status": "done",
+    "status_detail": "done"
+  },
+  "paid_events": [
+    {
+      "kind": "paid_call",
+      "reason": "generate_image at step 3",
+      "tool": "generate_image",
+      "amount_usd": 0.09,
+      "status": "done",
+      "call_id": "quote:a5218abf22314247a9a472fcfaf85805:1",
+      "run_id": "run-dfab9cff11a1439d",
+      "artifact_ids": "[\"shape:8xdt0eE5o77kqdLrWczCH\"]"
+    },
+    {
+      "kind": "paid_call",
+      "reason": "openai/gpt-image-2.6-flare/text-to-image",
+      "tool": "text_to_image",
+      "amount_usd": 0.09,
+      "status": "done",
+      "call_id": "ws:offline-still-1",
+      "run_id": "ws:offline-still-1",
+      "artifact_ids": "[]"
+    },
+    {
+      "kind": "paid_call",
+      "reason": "animate_image at step 5",
+      "tool": "animate_image",
+      "amount_usd": 1.296,
+      "status": "done",
+      "call_id": "quote:a5218abf22314247a9a472fcfaf85805:2",
+      "run_id": "run-dfab9cff11a1439d",
+      "artifact_ids": "[\"shape:IhjykXW46Xd8awtK2i0mV\"]"
+    },
+    {
+      "kind": "paid_call",
+      "reason": "bytedance/seedance-2.0/image-to-video",
+      "tool": "image_to_video",
+      "amount_usd": 1.296,
+      "status": "done",
+      "call_id": "ws:offline-motion-1",
+      "run_id": "ws:offline-motion-1",
+      "artifact_ids": "[]"
+    }
+  ],
+  "authoritative_links": []
+}

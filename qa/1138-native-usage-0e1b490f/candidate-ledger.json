@@ -1,0 +1,71 @@
+{
+  "native_run": {
+    "id": "run-dbf22586f7984dbc",
+    "status": "done",
+    "status_detail": "done"
+  },
+  "paid_events": [
+    {
+      "kind": "paid_call",
+      "reason": "generate_image at step 3",
+      "tool": "generate_image",
+      "amount_usd": 0.09,
+      "status": "done",
+      "call_id": "quote:f9a1cb5173754dc98770ca36cc4a212c:1",
+      "run_id": "run-dbf22586f7984dbc",
+      "artifact_ids": "[\"shape:Gt9ZhC9drcVx3ImblbhFp\"]"
+    },
+    {
+      "kind": "paid_call",
+      "reason": "openai/gpt-image-2.6-flare/text-to-image",
+      "tool": "text_to_image",
+      "amount_usd": 0.09,
+      "status": "done",
+      "call_id": "ws:offline-still-1",
+      "run_id": "ws:offline-still-1",
+      "artifact_ids": "[]"
+    },
+    {
+      "kind": "paid_call",
+      "reason": "animate_image at step 5",
+      "tool": "animate_image",
+      "amount_usd": 1.296,
+      "status": "done",
+      "call_id": "quote:f9a1cb5173754dc98770ca36cc4a212c:2",
+      "run_id": "run-dbf22586f7984dbc",
+      "artifact_ids": "[\"shape:HM4gx8WxMvBIZMvDwaVU5\"]"
+    },
+    {
+      "kind": "paid_call",
+      "reason": "bytedance/seedance-2.0/image-to-video",
+      "tool": "image_to_video",
+      "amount_usd": 1.296,
+      "status": "done",
+      "call_id": "ws:offline-motion-1",
+      "run_id": "ws:offline-motion-1",
+      "artifact_ids": "[]"
+    }
+  ],
+  "authoritative_links": [
+    {
+      "admission_event_id": 1,
+      "provider_event_id": 2,
+      "admission_tool": "generate_image",
+      "admission_call": "quote:f9a1cb5173754dc98770ca36cc4a212c:1",
+      "provider_tool": "text_to_image",
+      "provider_call": "ws:offline-still-1",
+      "admission_amount_usd": 0.09,
+      "provider_amount_usd": 0.09
+    },
+    {
+      "admission_event_id": 3,
+      "provider_event_id": 4,
+      "admission_tool": "animate_image",
+      "admission_call": "quote:f9a1cb5173754dc98770ca36cc4a212c:2",
+      "provider_tool": "image_to_video",
+      "provider_call": "ws:offline-motion-1",
+      "admission_amount_usd": 1.296,
+      "provider_amount_usd": 1.296
+    }
+  ]
+}

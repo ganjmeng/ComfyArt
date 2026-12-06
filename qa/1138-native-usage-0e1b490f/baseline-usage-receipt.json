@@ -1,0 +1,117 @@
+{
+  "pins": {
+    "head": "361578e3277800a08764a503c5bf30c144061d10",
+    "tree": "4bca0d28ad778f18a93ea5ae9447fa72373c6c4b",
+    "dist": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c"
+  },
+  "native_fixture": "Archived DeepSeek tool choices and WaveSpeed PNG/MP4 via independent loopback servers",
+  "actual_external_spend_usd": 0,
+  "provider_generation_posts": {
+    "still": 1,
+    "motion": 1,
+    "upload": 1,
+    "external": 0
+  },
+  "archive_still_input_sha256": "994283b32545e44edf934cf989d0baf7e74bc5b8d3e5c60a06db7272a39da1e6",
+  "native_still_delivery_source_sha256": "75b8555ade578f4fda2aa088cf9d530f201e50ec6acebfe0cb16d40a43ea881e",
+  "archive_motion_and_native_delivery_sha256": "64c19896216fbc9886b5fc6323f41827b13c7eb36be22faa9751c06ee2dad3d8",
+  "actual_total_rows": 4,
+  "accounting_checked_usd": "2.772",
+  "goal_total_rows": 2,
+  "goal_accounting_usd": "1.386",
+  "native_acceptance_met": false,
+  "strict_expected_rows_this_pin": 4,
+  "http": {
+    "items": [
+      {
+        "id": 4,
+        "detail": "bytedance/seedance-2.0/image-to-video",
+        "tool": "image_to_video",
+        "amount_usd": 1.296,
+        "created_at": 1796577198.2818778
+      },
+      {
+        "id": 3,
+        "detail": "animate_image at step 5",
+        "tool": "animate_image",
+        "amount_usd": 1.296,
+        "created_at": 1796577197.9090996
+      },
+      {
+        "id": 2,
+        "detail": "openai/gpt-image-2.6-flare/text-to-image",
+        "tool": "text_to_image",
+        "amount_usd": 0.09,
+        "created_at": 1796577194.0844507
+      },
+      {
+        "id": 1,
+        "detail": "generate_image at step 3",
+        "tool": "generate_image",
+        "amount_usd": 0.09,
+        "created_at": 1796577194.0094385
+      }
+    ],
+    "total": 4,
+    "page": 1,
+    "page_size": 10,
+    "supplier_record_count": 2
+  },
+  "ui": {
+    "http": {
+      "items": [
+        {
+          "id": 4,
+          "detail": "bytedance/seedance-2.0/image-to-video",
+          "tool": "image_to_video",
+          "amount_usd": 1.296,
+          "created_at": 1796577198.2818778
+        },
+        {
+          "id": 3,
+          "detail": "animate_image at step 5",
+          "tool": "animate_image",
+          "amount_usd": 1.296,
+          "created_at": 1796577197.9090996
+        },
+        {
+          "id": 2,
+          "detail": "openai/gpt-image-2.6-flare/text-to-image",
+          "tool": "text_to_image",
+          "amount_usd": 0.09,
+          "created_at": 1796577194.0844507
+        },
+        {
+          "id": 1,
+          "detail": "generate_image at step 3",
+          "tool": "generate_image",
+          "amount_usd": 0.09,
+          "created_at": 1796577194.0094385
+        }
+      ],
+      "total": 4,
+      "page": 1,
+      "page_size": 10
+    },
+    "rows": [
+      {
+        "detail": "bytedance/seedance-2.0/image-to-video",
+        "shown_amount": "-$1.30"
+      },
+      {
+        "detail": "animate_image at step 5",
+        "shown_amount": "-$1.30"
+      },
+      {
+        "detail": "openai/gpt-image-2.6-flare/text-to-image",
+        "shown_amount": "-$0.09"
+      },
+      {
+        "detail": "generate_image at step 3",
+        "shown_amount": "-$0.09"
+      }
+    ],
+    "page": "1 / 1",
+    "fixture_balance_only": true
+  }
+}
