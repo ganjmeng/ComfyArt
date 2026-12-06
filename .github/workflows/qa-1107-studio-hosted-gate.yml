@@ -15,11 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - source: c2c0217d4410f996b85fa9c9c026813e665e907f
-            tree: cea66b5341c21e6aa99b3a7d3d7fb5de7e82eb25
-            tag: hosted1107studioexact
-          - source: c25cf4d9291de585f5c6949ec17ae78f352896fa
-            tree: 77d6a2bf86f38c14567009d2799d6da2186afd70
+          - source: 8528dfaf453d21a0dc05c734a655e0ee1ad4b47b
+            tree: 538b11159a47fda2ae1f007102f3e0d2130524c0
             tag: hosted1107studiocombo
     env:
       GATE_SOURCE: ${{ matrix.source }}
