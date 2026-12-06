@@ -3236,9 +3236,12 @@ async def wavespeed_run(request: web.Request) -> web.Response:
         if local_usage is not None:
             local_usage.phase = "accepted"
     except WaveSpeedError as e:
-        if (local_usage is not None and local_usage.phase == "checking"
-                and (e.confirm is not None or e.unpriced)):
-            local_usage.phase = "awaiting_confirmation"
+        if local_usage is not None and local_usage.phase == "checking":
+            if e.confirm is not None or e.unpriced:
+                local_usage.phase = "awaiting_confirmation"
+            elif e.kind in ("unknown", "noTaskId", "timeout"):
+                # Configured provider routes can also return an ambiguous submission.
+                local_usage.phase = "unknown"
         return _respond_error(e)
     except aiohttp.ClientError as e:
         return _respond_error(WaveSpeedError(f"could not reach WaveSpeed: {e}", kind="network"))
