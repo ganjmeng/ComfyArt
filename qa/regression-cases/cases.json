@@ -35,6 +35,30 @@
           ],
           "spend_usd": 0,
           "evidence": "https://github.com/ganjmeng/ComfyArt/blob/603e169f598fe99e0d35d4f860a4709065c6e6f6/qa/offline1149-fd632c46/REPORT.md"
+        },
+        {
+          "mode": "live",
+          "revision": "fd632c4615fd23ecfe2a3fe5645f6b2f5eaafdbd",
+          "dist_tree": "47a8bd910e9e9340479d4a99209402eef28e4b8d",
+          "planning_provider": "DeepSeek official",
+          "image_model": "openai/gpt-image-2.6-flare/text-to-image",
+          "quote_credits": 9,
+          "media_submissions": 1,
+          "output_pixels": [
+            [
+              2352,
+              1568
+            ]
+          ],
+          "wave_speed_balance_delta_usd": 0.09,
+          "deepseek_usage_cost_usd": 0.00699554,
+          "spend_usd": 0.09699554,
+          "followup": {
+            "quote_credits": 42,
+            "confirmed": false
+          },
+          "anchor_wordmark_visible": false,
+          "evidence": "../live1149-fd632c46/REPORT.md"
         }
       ]
     },

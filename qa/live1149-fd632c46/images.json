@@ -1,0 +1,37 @@
+{
+  "anchor-canvas.png": {
+    "pixels": [
+      1440,
+      900
+    ],
+    "sha256": "36c0bf8e96683051cc3f90262c808e191662ff36a65019387c7db374f483fe65"
+  },
+  "anchor-original.png": {
+    "pixels": [
+      2352,
+      1568
+    ],
+    "sha256": "d55c0914c6b7cd8ef0903cbb8e30ebdc10908cfaf67961d1d297dbf7af0bb0ad"
+  },
+  "question.png": {
+    "pixels": [
+      376,
+      442
+    ],
+    "sha256": "5f8bfead4bd266e0d58cbe0359a680548b4b5e1c37bb7fc0f931080dd6a64524"
+  },
+  "quote.png": {
+    "pixels": [
+      372,
+      271
+    ],
+    "sha256": "4b9209f145e219ecf25a58248440c07affcf75948480e7d8e5e4deffb0764797"
+  },
+  "unapproved-followup.png": {
+    "pixels": [
+      372,
+      523
+    ],
+    "sha256": "97570e0a8c7c6364470b99eaac26047c2ed629ca02497d762b16dfe632ffe326"
+  }
+}
