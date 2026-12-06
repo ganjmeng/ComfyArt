@@ -1,0 +1,288 @@
+{
+  "pin": {
+    "head": "58d82ac9ff4aa67fffd3c20537b99a43960c605c",
+    "tree": "d74c05729a1893cc7ec51930c327955cbc82f7af",
+    "dist": "102cf29e943472a146125fcc3a3c654b358bda6e"
+  },
+  "brief": "用这张产品图做一套包装。",
+  "input_sha256": "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5",
+  "semantic_answer": [
+    {
+      "role": "product",
+      "index": 0,
+      "question_id": "category",
+      "positions": [],
+      "option_ids": [],
+      "labels": [],
+      "other": "护肤精华油 / Serum（30ml 滴管瓶）"
+    },
+    {
+      "role": "palette",
+      "index": 1,
+      "question_id": "color",
+      "positions": [
+        0
+      ],
+      "option_ids": [
+        "A"
+      ],
+      "labels": [
+        "暖米白 + 琥珀棕"
+      ],
+      "other": ""
+    },
+    {
+      "role": "scope",
+      "index": 2,
+      "question_id": "scope",
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "option_ids": [
+        "A",
+        "B",
+        "C"
+      ],
+      "labels": [
+        "外盒多角度 4:3",
+        "标签平面与贴标 4:3",
+        "开箱内托 4:3"
+      ],
+      "other": ""
+    }
+  ],
+  "answer": {
+    "lovart_letters": "A/A/A",
+    "same_ask_ids_and_selections": false,
+    "validated_concepts": [
+      "30ml skincare Serum",
+      "warm ivory and amber brown",
+      "anchor, outer box, label, inner tray"
+    ]
+  },
+  "starts": [
+    {
+      "ask_id": "aa325440028a4b3e80dc4e549a43f7f3",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "ask_id": "642aee80d6a74546888ce9f3d7284c4c",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "quote_cards": [
+    {
+      "ask_id": "aa325440028a4b3e80dc4e549a43f7f3",
+      "roles": [
+        "anchor"
+      ],
+      "visible_rows": [
+        {
+          "text": "the anchor: the package and the product together in one key visual · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "11 积分"
+        }
+      ],
+      "visible_total": "11 积分"
+    },
+    {
+      "ask_id": "642aee80d6a74546888ce9f3d7284c4c",
+      "roles": [
+        "outer-box",
+        "label",
+        "inner-tray"
+      ],
+      "visible_rows": [
+        {
+          "text": "外盒多角度 4:3 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "12 积分"
+        },
+        {
+          "text": "标签平面与贴标 4:3 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "12 积分"
+        },
+        {
+          "text": "开箱内托 4:3 · Auto · GPT Image 2.6 Sunburst（product-to-packaging 技能固定模型）",
+          "price": "12 积分"
+        }
+      ],
+      "visible_total": "36 积分"
+    }
+  ],
+  "quoted_and_charged": {
+    "wallet_before_usd": 0.77384,
+    "wallet_after_usd": 0.31934,
+    "wavespeed_usd": 0.4545,
+    "deepseek_usd": 0.13718,
+    "total_usd": 0.59168,
+    "total_three_recent_trials_usd": 0.935959
+  },
+  "uploads_sha256": [
+    "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5",
+    "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97"
+  ],
+  "tasks": {
+    "anchor": {
+      "task_id": "07fca6cc9c5a4fc9964ef89ade9db672",
+      "provider": "wavespeed",
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "feature": "image_edit",
+      "quoted_usd": 0.1035,
+      "status": "completed",
+      "generation_succeeded": true
+    },
+    "outer-box": {
+      "task_id": "c942132e35b7462e976ea8f7f69b3219",
+      "provider": "wavespeed",
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "feature": "image_edit",
+      "quoted_usd": 0.117,
+      "status": "completed",
+      "generation_succeeded": true
+    },
+    "label": {
+      "task_id": "7363abc481d7405c851343f57ae3fc6d",
+      "provider": "wavespeed",
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "feature": "image_edit",
+      "quoted_usd": 0.117,
+      "status": "completed",
+      "generation_succeeded": true
+    },
+    "inner-tray": {
+      "task_id": "83797ff0a13d4018a2c1b1fe885741f8",
+      "provider": "wavespeed",
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "feature": "image_edit",
+      "quoted_usd": 0.117,
+      "status": "completed",
+      "generation_succeeded": true
+    }
+  },
+  "placements": {
+    "anchor": {
+      "shape": "shape:nPCU0Yx-voBHFjYpLmf11",
+      "sha256": "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97"
+    },
+    "outer-box": {
+      "shape": "shape:LGCgrKKKkv6YftV2NoODq",
+      "sha256": "3af45d5494284968057ceeb445687241283200d1f0b5d162819b9ac6bb67e0b9"
+    },
+    "label": {
+      "shape": "shape:XPcFbPjUzmLHm8QuVIYoT",
+      "sha256": "3476b76166ea19a11ffa9b257ff9a2c669811d28d29f6a26f9bfa3de7eeaeaf5"
+    },
+    "inner-tray": {
+      "shape": "shape:Qb-0AjYqXyiItwUERJvBZ",
+      "sha256": "8ce4bb7cc8d4c1c52c65b2c0697f45d4d619666f3679584709e9ee8f4f2f40af"
+    }
+  },
+  "outputs": {
+    "anchor": {
+      "pixels": [
+        1664,
+        2224
+      ],
+      "sha256": "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97",
+      "bytes": 4501915,
+      "canvas_filename": "ws_07fca6cc9c5a_0.png"
+    },
+    "outer-box": {
+      "pixels": [
+        2224,
+        1664
+      ],
+      "sha256": "3af45d5494284968057ceeb445687241283200d1f0b5d162819b9ac6bb67e0b9",
+      "bytes": 4447947,
+      "canvas_filename": "ws_c942132e35b7_0.png"
+    },
+    "label": {
+      "pixels": [
+        2224,
+        1664
+      ],
+      "sha256": "3476b76166ea19a11ffa9b257ff9a2c669811d28d29f6a26f9bfa3de7eeaeaf5",
+      "bytes": 4006105,
+      "canvas_filename": "ws_7363abc481d7_0.png"
+    },
+    "inner-tray": {
+      "pixels": [
+        2224,
+        1664
+      ],
+      "sha256": "8ce4bb7cc8d4c1c52c65b2c0697f45d4d619666f3679584709e9ee8f4f2f40af",
+      "bytes": 5164480,
+      "canvas_filename": "ws_83797ff0a13d_0.png"
+    }
+  },
+  "self_check": {
+    "self_check": "pass",
+    "kind": "image",
+    "expected": 4,
+    "generated": 4,
+    "placed": 4,
+    "missing": 0,
+    "placed_ids": [
+      "shape:nPCU0Yx-voBHFjYpLmf11",
+      "shape:LGCgrKKKkv6YftV2NoODq",
+      "shape:XPcFbPjUzmLHm8QuVIYoT",
+      "shape:Qb-0AjYqXyiItwUERJvBZ"
+    ]
+  },
+  "terminal": "done",
+  "wait_receipts": [
+    {
+      "id": "shape:Iw1AaUwwXic6rszMYXThY",
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "shapes": [
+        "shape:nPCU0Yx-voBHFjYpLmf11"
+      ]
+    },
+    {
+      "id": "shape:t8lT6wEMQqaWpOLtj_0KY",
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "shapes": [
+        "shape:LGCgrKKKkv6YftV2NoODq"
+      ]
+    },
+    {
+      "id": "shape:kS30-LYawuRXSuJrB1Y4v",
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "shapes": [
+        "shape:XPcFbPjUzmLHm8QuVIYoT"
+      ]
+    },
+    {
+      "id": "shape:Ih3sRVS9IOz5TL0_A5fiI",
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "shapes": [
+        "shape:Qb-0AjYqXyiItwUERJvBZ"
+      ]
+    }
+  ]
+}

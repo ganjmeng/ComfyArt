@@ -1,0 +1,35 @@
+{
+  "ask_id": "642aee80d6a74546888ce9f3d7284c4c",
+  "rows": [
+    {
+      "role": "outer-box",
+      "ratio": "4:3",
+      "prompt": "外盒多角度 4:3\nPackaging system board, 4:3 horizontal, warm ivory studio background with soft daylight and a faint palm-leaf shadow. Three views of the same tall rectangular paperboard outer box for a 30ml skincare serum, arranged side by side: front view, three-quarter view showing the side panel, and back view. The box is warm ivory matte paperboard with a subtle texture; the front face carries the exact text \"护肤精华油 / Serum\" in a clean modern sans-serif with a thin amber-brown rule beneath and a small amber-brown abstract botanical leaf motif; the side panel carries only the same leaf motif; the back face is plain ivory with a small amber-brown leaf motif, no other copy, no ingredients, no claims, no barcodes. Consistent typography, motif scale and amber-brown accent across all three views, crisp edges, premium minimal skincare branding, studio product photography.\nThis image shows: 外盒多角度 4:3.\nUser-confirmed product identity: 护肤精华油 / Serum（30ml 滴管瓶）\nConfirmed printed capacity: Print \"30ml\" legibly where the visible label or packaging front shows product information, unless the user requested it blank or asked to omit the capacity. Show the capacity as part of the image’s printed copy.",
+      "refs": [
+        "shape:KZbyKzNr_u5VAOq_T6AJR",
+        "shape:nPCU0Yx-voBHFjYpLmf11"
+      ],
+      "usd": 0.117
+    },
+    {
+      "role": "label",
+      "ratio": "4:3",
+      "prompt": "标签平面与贴标 4:3\nLabel system board, 4:3 horizontal, warm ivory background, soft daylight. Left half: the flat label artwork laid out as a clean rectangular cream paper label, printed with the exact text \"护肤精华油 / Serum\" in a modern sans-serif, a thin amber-brown rule beneath it, \"30ml\" at the bottom, and a small amber-brown abstract botanical leaf motif in the lower right; no other copy, no ingredients, no claims. Right half: the same label visibly applied on the amber glass dropper bottle with the black ribbed cap, identical copy, volume, typography, motif, color, layout and placement as the flat artwork, bottle standing upright. Both shown straight-on, sharp focus, premium minimal skincare branding, studio product photography.\nThis image shows: 标签平面与贴标 4:3.\nUser-confirmed product identity: 护肤精华油 / Serum（30ml 滴管瓶）\nConfirmed printed capacity: Print \"30ml\" legibly where the visible label or packaging front shows product information, unless the user requested it blank or asked to omit the capacity. Show the capacity as part of the image’s printed copy.",
+      "refs": [
+        "shape:KZbyKzNr_u5VAOq_T6AJR",
+        "shape:nPCU0Yx-voBHFjYpLmf11"
+      ],
+      "usd": 0.117
+    },
+    {
+      "role": "inner-tray",
+      "ratio": "4:3",
+      "prompt": "开箱内托 4:3\nUnboxing board, 4:3 horizontal, warm daylight on a light wooden table. The warm ivory paperboard outer box lies open, its lid lifted to the side, revealing a molded pulp tray in natural warm beige that cradles the 30ml amber glass dropper bottle; the bottle sits in its recess with the cream label visibly attached, showing the exact text \"护肤精华油 / Serum\", a thin amber-brown rule, \"30ml\" and a small amber-brown botanical leaf motif, identical to the closed-box design. A folded ivory card rests beside the tray. Clean layered composition, soft shadows, premium minimal skincare packaging, studio product photography.\nThis image shows: 开箱内托 4:3.\nUser-confirmed product identity: 护肤精华油 / Serum（30ml 滴管瓶）\nConfirmed printed capacity: Print \"30ml\" legibly where the visible label or packaging front shows product information, unless the user requested it blank or asked to omit the capacity. Show the capacity as part of the image’s printed copy.",
+      "refs": [
+        "shape:KZbyKzNr_u5VAOq_T6AJR",
+        "shape:nPCU0Yx-voBHFjYpLmf11"
+      ],
+      "usd": 0.117
+    }
+  ]
+}
