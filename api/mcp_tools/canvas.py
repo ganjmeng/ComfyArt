@@ -755,8 +755,12 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     quoted_snapshot = None
     if action == "generate_image":
         # #956 / #957: same validation as the tool; quotes use validated actual params.
+        from ...bot.skill_output import RATIO_REFUSAL_994
         from ..bot_turns import resolve_loose_refs
         from ..skill_param_guard import prepare_for_quote
+        ratio_refusal = clean.get(RATIO_REFUSAL_994)
+        if isinstance(ratio_refusal, dict):
+            return "", {"param_blocked": ratio_refusal}
         try:
             clean = resolve_loose_refs(clean, BOT_CHAT_ID.get() or "")
         except ValueError:

@@ -175,10 +175,19 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "spec grid"),
                _call(2048, 1152, "16:9", "supporting section")]),
     # --- portrait 3:4 (product: 1024x1360 / 2k) ---
-    # PROVISIONAL 982: 4:5 vs 3:4 pending visual review; current 4:5.
-    "photo-split-poster": _out(1638, 2048, "4:5", 1,
-        ("photo-split-poster", "照片对半抽象海报", "Photo Split Abstract Poster"),
-        refs="photo (image 1); keep the photo/geometry split"),
+    # #911 #46: one poster and an optional, separately approved source image.
+    # Keep the typed adapter's strict user-ratio handling on the agent plan.
+    "photo-split-poster": {
+        **_out(1536, 2048, "3:4", 1,
+               ("photo-split-poster", "照片对半抽象海报", "Photo Split Abstract Poster"),
+               refs="the chosen uploaded or delivered source photo, on the poster quote and generation",
+               images_max=2),
+        "agent_plan": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "ask_allow_other": True,
+        "always_confirm": True,
+        "lock": RATIO_LOCK,
+    },
     "yingzao": _out(1536, 2048, "3:4", 1,
         ("yingzao", "营造·在地编辑海报", "Yingzao Local Editorial Poster"),
         refs="photo (image 1); no invented architecture"),
@@ -588,7 +597,6 @@ OUTPUTS.update(TYPE_OUTPUTS_982)
 # visually before they become a product contract. The rows stay so the pipeline
 # has a deterministic default, but run_hint and the skill read say so.
 PROVISIONAL_982: dict[str, str] = {
-    "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
     "ppt-visual": "page count pending visual review; current 3",
     "product-website": "page count pending visual review; current 3",
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
@@ -1757,26 +1765,23 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
             "No final before the composition answer. No fixed output count; no repeated paid calls on resume."
         )
     row = OUTPUTS[sid]
-    # agent_plan wins over the typed strict lock. A typed skill that is not
-    # agent_plan keeps the #994 refusal and every-image behavior. animated-poster
-    # and crt-interface pick up the per-frame path when a branch marks them
-    # agent_plan; they do not need a special case here.
+    requested = requested_ratio_994(user_text) if sid in TYPE_OUTPUTS_982 and sid in USER_RATIOS else None
+    if requested and requested not in USER_RATIOS[sid]:
+        return "Output lock: " + ratio_refusal_994(requested)["error"] + " Do not generate or silently use a default."
+    # A supported ratio on an agent plan can have per-frame scope. Typed rows
+    # without an agent plan keep #994's every-image behavior.
     if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
         picked, frame_only = _user_ratio_hint(sid, user_text)
         return _agent_plan_hint(sid, row, picked, frame_only=frame_only)
-    if sid in TYPE_OUTPUTS_982:
-        requested = requested_ratio_994(user_text)
-        if requested:
-            if requested not in USER_RATIOS[sid]:
-                return "Output lock: " + ratio_refusal_994(requested)["error"] + " Do not generate or silently use a default."
-            w, h = USER_RATIOS[sid][requested]
-            lo, hi = accepted_image_counts(sid, preset_id)
-            return (f"Output lock: the user explicitly requested ratio {requested}; every IMAGE call uses "
-                    f"width={w} height={h} ratio={requested} count=1 skill={sid!r}. "
-                    f"Keep this skill's delivery count {lo}..{hi} and every uploaded reference unchanged. "
-                    "User ratio overrides typed default, call-plan and reference ratios; never substitute a default. "
-                    "The selected provider schema must support it; otherwise refuse with alternatives, do not switch models. "
-                    + ("This applies only to image/still calls, not the video contract. " if sid in VIDEO_SKILLS else ""))
+    if requested:
+        w, h = USER_RATIOS[sid][requested]
+        lo, hi = accepted_image_counts(sid, preset_id)
+        return (f"Output lock: the user explicitly requested ratio {requested}; every IMAGE call uses "
+                f"width={w} height={h} ratio={requested} count=1 skill={sid!r}. "
+                f"Keep this skill's delivery count {lo}..{hi} and every uploaded reference unchanged. "
+                "User ratio overrides typed default, call-plan and reference ratios; never substitute a default. "
+                "The selected provider schema must support it; otherwise refuse with alternatives, do not switch models. "
+                + ("This applies only to image/still calls, not the video contract. " if sid in VIDEO_SKILLS else ""))
     if sid in CALL_PLAN_SKILLS:
         return _calls_hint(sid, row)
     if sid in VIDEO_SKILLS:

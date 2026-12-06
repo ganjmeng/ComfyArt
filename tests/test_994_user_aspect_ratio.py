@@ -81,6 +81,18 @@ def test_unsupported_numeric_ratio_has_explicit_bilingual_refusal(text):
     assert RATIO_REFUSAL_994 not in apply_generate(out, user_text='Use 4:5')
 
 
+def test_typed_agent_plan_refuses_an_unsupported_ratio_before_pricing():
+    from ComfyArt.api.mcp_tools.canvas import quote_route
+
+    sid = 'photo-split-poster'
+    text = 'Use 7:5 for the poster.'
+    args = apply_generate({'skill': sid, 'prompt': 'Poster', 'refs': ['shape:photo']}, user_text=text)
+    refusal = args[RATIO_REFUSAL_994]
+    assert not refusal['submitted'] and refusal['kind'] == 'userRatioUnsupported'
+    assert 'Do not generate' in run_hint(sid, text)
+    assert quote_route('generate_image', args) == ('', {'param_blocked': refusal})
+
+
 def test_typed_explicit_ratio_beats_reference_but_default_still_follows_it():
     import io
     from PIL import Image

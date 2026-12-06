@@ -1,8 +1,8 @@
 """#994 actual Full App, scripted real LocalLlmProvider+MCP+page+mock provider.
 
 Assertions inspect real provider POST payload, not merely normalized tool args.
-Rollback disables the real production user_ratio recognizer for typed skills;
-the SAME submission assertion must fail (photo4:5 is honestly a default control).
+Rollback disables the real production user-ratio recognizer; the same
+submission assertion must fail when the requested ratio differs from default.
 CA994_SHOTS retains real app PNG/JSON; no fabricated Lovart comparison.
 """
 import json
@@ -40,12 +40,19 @@ async def open_ratio_skill(p, app_url, lang, sid, sockets, text, reference=None)
         tile = pg.locator(f'[data-testid="skills-wall-card"][data-skill="{sid}"]')
         await tile.scroll_into_view_if_needed(); await tile.hover()
         await tile.get_by_test_id('skills-card-try').click()
-        dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
-        await dlg.wait_for(timeout=15000)
-        if reference:
-            await dlg.locator('input[type=file]').first.set_input_files(str(reference))
-        await dlg.locator('textarea, input[data-type="text"]').first.fill(text)
-        await dlg.get_by_test_id('skill-run-go').click()
+        if sid == 'photo-split-poster':
+            await pg.get_by_test_id('composer-skill-chip').wait_for(timeout=15000)
+            if reference:
+                await pg.locator('.ca-composer__foot input[type="file"]').set_input_files(str(reference))
+                await pg.get_by_test_id('user-ref-chip').wait_for()
+            await pg.locator('.ca-composer__input').fill(text)
+        else:
+            dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
+            await dlg.wait_for(timeout=15000)
+            if reference:
+                await dlg.locator('input[type=file]').first.set_input_files(str(reference))
+            await dlg.locator('textarea, input[data-type="text"]').first.fill(text)
+            await dlg.get_by_test_id('skill-run-go').click()
         await pg.locator('.ca-composer__input').wait_for(timeout=20000)
         await pg.get_by_test_id('composer-skill-chip').wait_for(timeout=15000)
         await pg.locator('.ca-composer__mode[data-agent="local-llm"]').wait_for(timeout=20000)
@@ -114,6 +121,9 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
     if rollback:
         real = so.user_ratio
         monkeypatch.setattr(so, 'user_ratio', lambda skill, value: None if skill in so.TYPE_OUTPUTS_982 else real(skill, value))
+        planned = so.agent_plan_named_ratio
+        monkeypatch.setattr(so, 'agent_plan_named_ratio',
+                            lambda skill, value: (None, False, False) if skill == sid else planned(skill, value))
     _, state = local_agent
     state['respond'] = script(state, sid)
     out = Path(os.environ['CA994_SHOTS']) if os.environ.get('CA994_SHOTS') else None
@@ -123,6 +133,11 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
         try:
             await pg.set_viewport_size({'width': 1280, 'height': 900})
             await _send_default(pg)
+            if sid == 'photo-split-poster':
+                card = pg.get_by_test_id('chat-inline-planquote')
+                await card.wait_for(timeout=20000)
+                assert mock_ws['submits'] == []
+                await card.get_by_test_id('chat-inline-confirm-ok').click()
             await _wait(lambda: len(mock_ws['submits']) >= 1, timeout=60)
             await _wait(lambda: state.get('wait'), timeout=60)
             gens = _gen_args(state)
