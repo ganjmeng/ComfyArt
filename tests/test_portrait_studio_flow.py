@@ -541,32 +541,55 @@ def test_shot_and_pose_are_the_only_per_image_lines():
     assert canvas.SPECS["generate_image"]["inputSchema"]["properties"]["shot"]["enum"] == list(ps.SHOT_KEYS)
 
 
-def test_shot_crops_follow_the_reference_notes():
-    """notes.txt 7fc60c86: 面部特写（头肩） / 半身（大腿上缘以上） / 七分身（小腿中部以上）."""
-    assert ps.SHOT_LINE["closeup"] == "Shot size: face close-up, head and shoulders."
-    assert ps.SHOT_LINE["half"] == "Shot size: half body, framed from the upper thigh up."
-    assert ps.SHOT_LINE["three_quarter"] == "Shot size: three-quarter body, framed from mid-calf up."
-    assert ps.SHOT_LINE["full"] == "Shot size: full body, head to feet in frame."
-    assert "waist up" not in ps.SHOT_LINE["half"] and "mid-thigh" not in ps.SHOT_LINE["three_quarter"]
+@pytest.mark.parametrize(("shot", "lower_frame", "visible_features"), [
+    ("closeup", "lower edge through the upper chest", "face and shoulders"),
+    ("half", "lower edge across the upper thighs", "whole head and waist"),
+    ("three_quarter", "lower edge through mid-calf", "whole head and both knees"),
+    ("full", "margin of floor below both shoes", "whole body"),
+])
+def test_shot_crops_follow_the_reference_notes(shot, lower_frame, visible_features):
+    """Each shared prompt carries the recorded, visually distinguishable frame."""
+    prompt = ps.compose_prompt("Same outfit and plain warm-gray studio.", shot)
+    assert lower_frame in prompt
+    assert visible_features in prompt
 
 
-_SHARED_POSE_POINTS = ("S-curve spine", "one shoulder slightly higher than the other",
-                       "chin slightly forward and down to tighten the jawline",
-                       "hands in pockets or hanging naturally at the sides", "avoid finger distortion",
-                       "negative space kept at the sides of the waist")
+@pytest.mark.parametrize("shot", ("closeup", "half", "three_quarter"))
+def test_quote_uses_same_active_portrait_plan_as_submit_without_recording_slot(monkeypatch, shot):
+    from ComfyArt.api import paid_guard
+    from ComfyArt.api.skill_param_guard import prepare_for_quote
+
+    chat = "portrait-preview-active"
+    args = {"skill": ps.SKILL, "shot": shot, "prompt": "Same subject and original outfit.",
+            "refs": ["shape:portrait"], "count": 1}
+    plan = ps.make_plan({"refs": args["refs"], "locked": ["face and hairstyle"], "scene": "A"}, lang="en")
+    monkeypatch.setitem(ps.PLANS, chat, plan)
+    monkeypatch.setattr(ps, "_LOCKS", {})
+    monkeypatch.setattr(paid_guard, "resolve_guard_chat_id", lambda: chat)
+
+    preview, blocked = prepare_for_quote(args, chat)
+    assert blocked is None
+    assert plan["subject"] is None and not plan["slot_args"]
+    assert not ps._LOCKS
+    submitted = ps.apply_plan(ps.lock_request(args), chat)
+    assert preview["prompt"] == submitted["prompt"]
+    assert f"at {ps.SHOTS[shot]['aperture']}." in preview["prompt"]
+    assert ps.LIGHT["prompt"] in preview["prompt"]
+    assert len(plan["slot_args"]) == 1
 
 
-@pytest.mark.parametrize("shot", ps.SHOT_KEYS)
-def test_every_pose_line_is_the_shared_reference_posing(shot):
-    """notes.txt 摆姿: S 型脊柱 + 一肩微高一肩微低 + 下巴前伸微低拉紧下颌线；插兜 / 自然垂落侧手，规避手指畸变，腰侧保留负空间."""
-    pose = ps.POSE_LINE[shot]
-    for point in _SHARED_POSE_POINTS:
-        assert point in pose, (shot, point)
-    assert pose.startswith(ps.POSE_HEAD + " " + ps.POSE_SHARED)
-    for line in (pose, ps.SHOT_LINE[shot]):
-        low = line.lower()
-        for banned in ("cross", "eyes to the lens", "weight on one leg", "lens", "confident"):
-            assert banned not in low, (shot, banned)
+def test_closeup_pose_has_no_off_frame_body_instructions():
+    pose = ps.POSE_LINE["closeup"].lower()
+    assert "chin" in pose and "shoulder" in pose
+    assert not any(word in pose for word in ("hand", "pocket", "waist", "leg", "feet"))
+
+
+def test_wider_portrait_pose_varies_with_the_crop():
+    assert "one hand in a pocket" in ps.POSE_LINE["half"]
+    assert "both hands" in ps.POSE_LINE["three_quarter"]
+    assert "both shoes" in ps.SHOT_LINE["full"]
+    assert "shoes stay outside" in ps.SHOT_LINE["three_quarter"]
+    assert "knees and shoes stay outside" in ps.SHOT_LINE["half"]
 
 
 def test_other_skills_prompts_are_not_rewritten(relay):

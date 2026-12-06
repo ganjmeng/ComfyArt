@@ -204,23 +204,26 @@ SHOT_KEYS = ("closeup", "half", "three_quarter", "full")
 SHOTS_BY_OPTION = {"A": ("closeup", "half", "three_quarter"),
                    "B": ("closeup", "half", "three_quarter", "full"),
                    "C": ("half",)}
-SHOT_LINE = {  # crops from notes.txt (7fc60c86): 头肩 / 大腿上缘以上 / 小腿中部以上 / 全身
-    "closeup": "Shot size: face close-up, head and shoulders.",
-    "half": "Shot size: half body, framed from the upper thigh up.",
-    "three_quarter": "Shot size: three-quarter body, framed from mid-calf up.",
-    "full": "Shot size: full body, head to feet in frame.",
+# The recorded Lovart framing defines the lower image edge as well as the subject scale.
+SHOT_LINE = {
+    "closeup": ("Shot size: face close-up. The face and shoulders fill the portrait, with the top of the hair "
+                "inside the frame and the lower edge through the upper chest. Hands and waist stay outside the frame."),
+    "half": ("Shot size: half body. Include the whole head and waist, with the lower edge across the upper thighs. "
+             "The knees and shoes stay outside the image."),
+    "three_quarter": ("Shot size: three-quarter body. Include the whole head and both knees, with the lower edge "
+                      "through mid-calf. Ankles and shoes stay outside the image."),
+    "full": ("Shot size: full body. Include the whole body from the top of the hair to the soles, with a small "
+             "margin of floor below both shoes."),
 }
-# Shared posing from notes.txt (7fc60c86): S 型脊柱 + 一肩微高一肩微低 + 下巴前伸微低拉紧下颌线；手部统一走
-# "插兜 / 自然垂落侧手"路线，规避手指畸变，腰侧保留负空间. Every shot uses all of it; each line only says
-# what that framing shows. Nothing else is added.
-POSE_SHARED = ("S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down "
-               "to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger "
-               "distortion), negative space kept at the sides of the waist.")
+# Keep the archived shoulder and jawline direction. Describe the hands only when the crop shows them.
 POSE_LINE = {
-    "closeup": "Pose: " + POSE_SHARED + " In this framing only the shoulders, chin and jawline show.",
-    "half": "Pose: " + POSE_SHARED + " In this framing the spine curve, shoulders, hands and waist show.",
-    "three_quarter": "Pose: " + POSE_SHARED + " In this framing the S-curve down to the legs, the hands and waist show.",
-    "full": "Pose: " + POSE_SHARED + " In this framing the whole S-curve stance shows, head to feet.",
+    "closeup": "Pose: one shoulder slightly higher, chin gently forward and down, relaxed head and neck.",
+    "half": ("Pose: a gentle S-curve, one shoulder slightly higher, chin slightly forward and down. "
+             "Rest one hand in a pocket and let the other arm hang naturally, with some space at the waist."),
+    "three_quarter": ("Pose: a relaxed S-curve through the hips and knees, one shoulder slightly higher, "
+                      "chin gently forward and down. Rest both hands naturally in the pockets."),
+    "full": ("Pose: a relaxed S-curve through the shoulders, hips and legs, with one shoulder slightly higher "
+             "and both feet grounded. Keep the hands relaxed at the sides or in the pockets."),
 }
 IDENTITY_LINE = ("Same person as the reference photo: face, facial features, hairstyle and body proportions "
                  "exactly as in the reference; do not change them.")
@@ -311,6 +314,17 @@ _DUPLICATE_SHOT = {
     "zh": "同一次报价中每个已确认景别只列一次（{shot}）。尚未报价或扣费。",
     "en": "List each confirmed shot size once in the quote ({shot}). Nothing was priced or charged.",
 }
+_SHARED_PORTRAIT_PROMPT = {
+    "zh": "请为同组每张图的 prompt 原样复用同一段人物、服装、场景和布光描述。各张的景别与姿势由 shot 决定。请修改后重新调用 quote_plan。",
+    "en": "Reuse one identical prompt for the person, outfit, backdrop and lighting in every portrait row. "
+          "Use shot for each image's framing and posing. Fix the rows and call quote_plan again.",
+}
+_EXPLICIT_CROP = _re.compile(
+    r"\b(?:close[ -]?up|headshots?|head[ -]and[ -]shoulders|waist[ -]up|"
+    r"(?:half|full)[ -]body|three[ -]quarter[ -]body|mid[ -]calf)\b"
+    r"|特写|头肩|半身|七分身|全身|腰部以上|小腿中部",
+    _re.IGNORECASE,
+)
 FOCAL = "85mm"
 RATIO = "3:4"
 LIGHT = {
@@ -319,7 +333,7 @@ LIGHT = {
     "prompt": "Light: loop lighting, a large softbox high from camera-left at 30 degrees, a soft hair light for rim separation.",
 }
 LIGHT_SHORT = {"zh": "Loop 环形光 + 柔光", "en": "Loop lighting + softbox"}
-POSE = {  # the posing lock_request writes on every shot (POSE_SHARED); zh is Lovart's line verbatim
+POSE = {  # the summarized posing direction from the reference notes
     "zh": "S 型脊柱 + 一肩微高一肩微低 + 下巴前伸微低拉紧下颌线；手部统一走\"插兜 / 自然垂落侧手\"路线，规避手指畸变，腰侧保留负空间",
     "en": "S-curve spine, one shoulder slightly higher, chin slightly forward and down to tighten the jawline; hands in pockets or hanging naturally at the sides, avoiding finger distortion, with negative space at the sides of the waist",
 }
@@ -470,23 +484,27 @@ def _shot_key(value: object) -> str:
     return str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
 
 
-def duplicate_shot_quote_refusal(rows: list[dict], chat_id: str, lang: str) -> str:
-    """A known portrait scope uses one quote row per distinct shot size."""
+def portrait_quote_refusal(rows: list[dict], chat_id: str, lang: str) -> str:
+    """Use a shared brief and one quote row per confirmed shot."""
     from .skill_param_guard import canonical_skill
 
     scope = _shot_scope(chat_id)
     if not scope:
         return ""
-    seen: set[str] = set()
+    prompts: dict[str, str] = {}
     for args in rows:
         if canonical_skill(args.get("skill")) != SKILL:
             continue
         shot = _shot_key(args.get("shot"))
         if shot not in scope:
             continue
-        if shot in seen:
+        if shot in prompts:
             return _DUPLICATE_SHOT[lang].format(shot=_short(lang, shot))
-        seen.add(shot)
+        prompts[shot] = " ".join(str(args.get("prompt") or "").split())
+    if len(prompts) > 1:
+        shared = set(prompts.values())
+        if len(shared) != 1 or _EXPLICIT_CROP.search(next(iter(shared))):
+            return _SHARED_PORTRAIT_PROMPT[lang]
     return ""
 
 
@@ -777,8 +795,8 @@ def current_shot() -> str:
     return shots[-1] if shots else SHOT_KEYS[0]
 
 
-def apply_plan(args: dict, chat_id: str) -> dict:
-    """After lock_request: add the plan's lines to this image's prompt and remember the call for a redo."""
+def apply_plan(args: dict, chat_id: str, *, record_slot: bool = True) -> dict:
+    """Add the plan's lines after lock_request. Only execution records the slot for a redo."""
     plan = PLANS.get(chat_id)
     if not plan:
         return args
@@ -810,7 +828,7 @@ def apply_plan(args: dict, chat_id: str) -> dict:
     args["prompt"] = f"{str(args.get('prompt') or '').rstrip()}\n{extra}"
     args["count"] = 1
     # Follow-up must not overwrite the original slot snapshot; redo still uses the first set.
-    if shot in plan["shots"] and not follow:
+    if record_slot and shot in plan["shots"] and not follow:
         slot = plan["shots"].index(shot) + 1
         if plan.get("subject") is None:
             plan["subject"] = _turn_lock()["subject"]

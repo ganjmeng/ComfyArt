@@ -167,9 +167,41 @@ async def test_repeated_crop_stops_local_quote_before_price(monkeypatch):
     await rig.p.send(_local_turn(cid), emit, handle)
     assert not effects and not rig.mcp
     assert any("List each confirmed shot size once" in str(event) for event in events)
-    assert portrait.duplicate_shot_quote_refusal([_generate("half"), _generate("closeup")], cid, "en") == ""
+    assert portrait.portrait_quote_refusal([_generate("half"), _generate("closeup")], cid, "en") == ""
     state.blocks.append(_answer("C", other_text="Surprise me with crops"))
-    assert portrait.duplicate_shot_quote_refusal([step["arguments"] for step in steps], cid, "en") == ""
+    assert portrait.portrait_quote_refusal([step["arguments"] for step in steps], cid, "en") == ""
+
+
+@pytest.mark.parametrize("prompts", [
+    ["Studio portrait of the person in the original outfit.", "Studio portrait in a suit."],
+    ["Studio portrait from waist up on the same warm-gray backdrop."] * 2,
+    ["头肩特写，保持原来的服装和暖灰背景。"] * 2,
+])
+async def test_shared_portrait_crop_conflict_stops_before_price(monkeypatch, prompts):
+    from test_agent_budget_391 import Rig, calls, reply
+    from ComfyArt.api.bot_turns import _TurnState
+    from ComfyArt.bot.providers import TurnHandle
+
+    cid, handle = _new_chat(), TurnHandle()
+    turn = _TurnState(handle, cid, "active")
+    turn.blocks.append(_answer("A"))
+    monkeypatch.setitem(ACTIVE_TURNS, cid, turn)
+    steps = [_quote_step(shot, prompt) for shot, prompt in zip(("closeup", "half"), prompts)]
+    rig = Rig(monkeypatch, [calls(("quote_plan", {"steps": steps})), reply("Revising the brief")])
+    effects, events = [], []
+
+    async def forbidden(*args, **kwargs):
+        effects.append("quote or confirmation")
+        raise AssertionError(effects[-1])
+
+    async def emit(event):
+        events.append(event)
+
+    monkeypatch.setattr(rig.p, "_quote_steps", forbidden)
+    monkeypatch.setattr(rig.p, "_confirm_plan", forbidden)
+    await rig.p.send(_local_turn(cid), emit, handle)
+    assert not effects and not rig.mcp
+    assert any("Reuse one identical prompt" in str(event) for event in events)
 
 
 @pytest.mark.parametrize("capture_tool", ["ask_user", "portrait_studio_plan"])

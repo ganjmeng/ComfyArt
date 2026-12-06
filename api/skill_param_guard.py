@@ -475,7 +475,7 @@ def _restore_locks(locks: dict, frozen: dict) -> None:
         locks[key] = item
 
 
-def preview_locked_args(args: dict, position: int | None = None) -> dict:
+def preview_locked_args(args: dict, position: int | None = None, *, chat_id: str = "") -> dict:
     """The args lock_request would submit, without advancing the turn lock.
 
     #959 `position`: this step's 0-based place in a quoted multi-image plan, so the
@@ -487,6 +487,7 @@ def preview_locked_args(args: dict, position: int | None = None) -> dict:
         frozen = _freeze_locks(portrait._LOCKS)
         try:
             args = portrait.lock_request(args)
+            args = portrait.apply_plan(args, chat_id, record_slot=False)
         finally:
             _restore_locks(portrait._LOCKS, frozen)
         args.pop("shot", None)
@@ -507,4 +508,4 @@ def prepare_for_quote(args: dict, chat_id: str = "", position: int | None = None
     blocked = preflight(args, chat_id=chat_id)
     if blocked is not None:
         return None, blocked
-    return preview_locked_args(args, position), None
+    return preview_locked_args(args, position, chat_id=chat_id), None
