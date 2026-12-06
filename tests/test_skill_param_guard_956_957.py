@@ -222,14 +222,21 @@ def test_portrait_valid_args_submit_normally(relay):
     assert result.get("ids") == ["shape:gen956"]
 
 
-def test_portrait_user_passed_shot_is_not_overridden(relay):
-    """Card A is closeup/half/three_quarter; an explicit full shot is kept, not replaced."""
-    chat = _chat(skill="portrait-studio", uploads=[PERSON], card="portrait")
+@pytest.mark.parametrize("choice", ["A", "B", "C"])
+def test_portrait_relay_uses_only_the_confirmed_crops(relay, choice):
+    chat = _chat(skill="portrait-studio", uploads=[PERSON], card="portrait",
+                 answers={"ps_shots": {"selected": [choice]}})
     result = _run(chat["id"], {
-        "prompt": "full body as the user asked",
+        "prompt": "full body portrait",
         "skill": "portrait-studio", "refs": [PERSON], "shot": "full", "count": 1,
     })
-    assert SENT, result
+    if choice != "B":
+        assert SENT == []
+        assert result["kind"] == ps.SHOT_SCOPE_REFUSAL
+        assert result["allowed_shots"] == list(ps.SHOTS_BY_OPTION[choice])
+        assert result["submitted"] is False and result["charged"] is False
+        return
+    assert SENT and result["submitted"] is True, result
     prompt = SENT[0][1]["prompt"]
     assert ps.SHOT_LINE["full"] in prompt
     assert ps.SHOT_LINE["closeup"] not in prompt
