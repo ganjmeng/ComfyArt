@@ -7,3 +7,9 @@
 397 项 Python、同提交 9 项 Chromium、标准 CI 均通过。当前浏览器仅访问本机替身，新增费用 US$0。历史付费成品的视觉缺口等待真实对照。
 
 [上轮准确失败名](predecessor-cases.txt) · [当前测试结果](browser.xml) · [定向结果](targeted-unit.xml) · [标准 CI](https://github.com/ganjmeng/ComfyArt/actions/runs/47699713820) · [当前原版集成门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47699709779)
+
+## 2026-12-06 原版全量门禁
+
+测试源码 `adf28ca065e8f88227a69006cf47f4aba075ab16`，源码树 `6d8ae90ccaee2edbd376b61503c05c51321ebab3`。前端树 `7e5f477c05f87cb55f96e24d9cc36a1879f8e52e` 与 #1188 正式候选一致。E2E 268/268，Node 462，UNIT 主组及浏览器组 6,856 通过、26 跳过，串行补项 44 通过。全量门禁退出 1。
+
+剩余失败为 `tests/agent_regression/test_agent_regression.py::test_agent_regression[15-timeout-retry-en]`。英文超时重试场景最终回复为空，失败发生在回复语言断言。产品真图仍待复核七分身裁切与配饰。 [工作流](https://github.com/ganjmeng/ComfyArt/actions/runs/47699709779) · [日志归档](https://github.com/ganjmeng/ComfyArt/actions/runs/47699709779/artifacts/16009132643)
