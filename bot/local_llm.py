@@ -14,7 +14,7 @@ from ._cli_common import (
     TOOL_RESULT_CAP,
     merge_usage,
 )
-from . import lms
+from . import delivery_plan, lms
 from .assistant_history import assistant_history_message, hide_unanswered_ask_choices
 from . import robustness as _rb
 from .agent_host import AgentHost
@@ -2782,8 +2782,20 @@ class LocalLlmProvider(AgentProvider):
         view_key = _view_canvas_key(name, args)
         view_unchanged = bool(view_key) and viewed_canvas is not None and view_key in viewed_canvas
         price = 0.0
+        plan = getattr(run, "delivery_plan", None)
+        delivery_row = unquoted_row = None
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
+
+            if plan is not None:
+                # A successful submit can advance the workflow stage. Bind it
+                # to its approved row before invoking the paid tool.
+                quoted_args = item.get("quote_args", args)
+                if plan.get("active"):
+                    keys, raw_keys = _quote_call_keys(name, quoted_args, item.get("model_args"), turn.chat_id)
+                    delivery_row = delivery_plan.matching_row(plan, keys | raw_keys)
+                if delivery_row is None:
+                    unquoted_row = delivery_plan.unquoted_row(plan, canon_key(name, quoted_args))
 
             async def ask(n, a, p, left):
                 return await self._confirm_over_quote(turn, handle, lang, n, p, left)
@@ -2857,9 +2869,19 @@ class LocalLlmProvider(AgentProvider):
                 viewed_canvas.clear()
         if not cached:
             done.append(_step_label(name, args, lang))
+        receipt = _json_obj(result_text) if plan or unquoted_row is not None else None
         result_text = cap_tool_result(result_text, name, args, lang)
         model_failed = bool(model_call_failed(name, args, result_text))
         rejected = result_text.lstrip().startswith(("[tool error]", "[error]"))
+        if receipt is not None and not rejected:
+            if name == "wait_generation":
+                delivery_plan.record_wait(plan, receipt)
+            elif name == "compose_banner_text":
+                delivery_plan.record_composition(plan, receipt)
+            elif delivery_row is not None and not (tool_failed or model_failed):
+                delivery_plan.record_submission(delivery_row, receipt)
+            elif unquoted_row is not None and not (tool_failed or model_failed):
+                delivery_plan.record_submission(unquoted_row, receipt, unquoted=plan)
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
             agent_loop.paid_done(run, name, args, result_text, price,
@@ -3208,6 +3230,9 @@ class LocalLlmProvider(AgentProvider):
                                     for line in quote.lines if line.units > 0 and line.key[0] == "generate_image"
                                 ]
                             retry_approved = retry_image_quote and approved_images
+                            plan = getattr(run, "delivery_plan", None)
+                            if confirmation_id and plan is not None:
+                                delivery_plan.confirm(plan, confirmation_id, quote.lines, retry=retry_approved)
                             if retry_approved and failed_quote.get("single_image"):
                                 run.single_image_gens = 0
                             if not single or narrowed:  # #418: one OK covers this call only; don't arm the plan gate
@@ -3374,7 +3399,8 @@ class LocalLlmProvider(AgentProvider):
             await self._maybe_model_fallback(
                 session, turn.mcp_endpoint, handle, emit, lang, messages, done,
                 turn.chat_id, it["name"], it["args"], str(ch[0].get("content") or ""),
-                loop["gens"], run=run, turn=turn)
+                loop["gens"], run=run, turn=turn, quote_args=it.get("quote_args"),
+                model_args=it.get("model_args"))
         if decision == "cancel":
             text = quote.cancel_text if quote else CANCEL_TEXT[lang_key]
             run = loop.get("run")
@@ -3483,7 +3509,8 @@ class LocalLlmProvider(AgentProvider):
                                     handle: TurnHandle, emit: EmitFn, lang: str,
                                     messages: list[dict], done: list[str], chat_id: str,
                                     name: str, args: dict, result_text: str,
-                                    gens: dict, run=None, turn=None) -> None:
+                                    gens: dict, run=None, turn=None,
+                                    quote_args: dict | None = None, model_args: dict | None = None) -> None:
         """#236: on a model failure, switch once to the #133 backup. Never the same paid model.
         #393: a paid fallback goes through the same paid_gate as any paid call (never around it). The
         post-step `break` on pending_stop is what stops the fallback loop after 先到这里 / Esc."""
@@ -3501,13 +3528,17 @@ class LocalLlmProvider(AgentProvider):
                 "[ComfyArt/local-llm] #872: kind %s is not fallback-eligible; not switching models", kind)
             return
         base = _tool_base(name)
+        plan = getattr(run, "delivery_plan", None) or {}
+        row = None
         if base == "wait_generation":
             data = _json_obj(result_text) or {}
             bad = [r for r in data.get("results") or []
                    if isinstance(r, dict) and r.get("status") == "error" and not r.get("cancelled")]
             if not bad:
                 return
-            info = gens.get(str(bad[0].get("id") or ""))
+            holder = str(bad[0].get("id") or "")
+            row = delivery_plan.holder_row(plan, holder)
+            info = gens.get(holder)
             if not info or not info.get("name"):
                 return
             tool, call_args = info["name"], dict(info["args"])
@@ -3516,6 +3547,9 @@ class LocalLlmProvider(AgentProvider):
             tool = base
             call_args = {k: v for k, v in args.items() if k != "fallback_for"}
             failed = signal or str(args.get("model") or args.get("edit_model") or "")
+            if plan:
+                keys, raw_keys = _quote_call_keys(base, quote_args if quote_args is not None else args, model_args, chat_id)
+                row = delivery_plan.matching_row(plan, keys | raw_keys)
         if not failed:
             from ..api.mcp_tools.canvas import _auto_choice
             picked = _auto_choice(tool, call_args)
@@ -3561,6 +3595,8 @@ class LocalLlmProvider(AgentProvider):
                 return  # declined / stopping / pending: the fallback does not run and spends nothing
         text = await self._run_fallback_tool(
             session, endpoint, emit, lang, messages, done, tool, fb_args)
+        if row is not None and not model_call_failed(tool, fb_args, text):
+            delivery_plan.record_submission(row, _json_obj(text))
         if gated:
             agent_loop.paid_done(run, tool, fb_args, text, price, bool(model_call_failed(tool, fb_args, text)),
                                  call_id=cid,

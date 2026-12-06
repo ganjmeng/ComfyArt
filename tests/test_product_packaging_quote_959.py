@@ -602,11 +602,14 @@ def test_agent_loop_plan_gate_submits_all_four_with_the_real_anchor(monkeypatch,
     sent: list[dict] = []
 
     async def submit(action, args, project, timeout, chat=""):
+        if action == "get_canvas":
+            return {"shapes": [{"id": shape} for shape in [ANCHOR, "shape:ext2", "shape:ext3", "shape:ext4"]]}
         if action == "wait_generation":
             return {"status": "done", "results": [{
-                "id": ANCHOR_HOLDER, "status": "done", "placed": True,
+                "id": holder, "status": "done", "placed": True,
                 "generation_succeeded": True, "delivered": 1,
-                "urls": [WAIT_URL], "shapes": [ANCHOR]}]}
+                "urls": [WAIT_URL] if holder == ANCHOR_HOLDER else [],
+                "shapes": [ANCHOR if holder == ANCHOR_HOLDER else holder]} for holder in args["ids"]]}
         sent.append(copy.deepcopy(dict(args)))
         anchor = ANCHOR_HOLDER if len(sent) == 1 else f"shape:ext{len(sent)}"
         return {"ids": [anchor], "model": args.get("edit_model") or args.get("model")}
@@ -695,6 +698,8 @@ def test_agent_loop_plan_gate_submits_all_four_with_the_real_anchor(monkeypatch,
             args = copy.deepcopy(plan[n - 2 - offset]["arguments"])
             args["refs"] = [PRODUCT, state["anchor"]]
             return calls(("generate_image", args))
+        if n == 6 + offset:
+            return calls(("wait_generation", {"ids": ["shape:ext2", "shape:ext3", "shape:ext4"]}))
         return reply("好")
 
     rig.script = script
@@ -726,7 +731,10 @@ def test_agent_loop_plan_gate_submits_all_four_with_the_real_anchor(monkeypatch,
         text = str(getattr(event, "text", "") or "")
         if event.t == "tool_result":
             assert refuse not in text, text
-    assert res.error is None or "quote_plan" not in str(res.error)
+    assert not res.error
+    assert res.run["status"] == "done"
+    check = res.run["self_check"]
+    assert (check["expected"], check["generated"], check["placed"], check["self_check"]) == (4, 4, 4, "pass")
 
     for i, (index, role, ratio, resolution, refs, price) in enumerate(EXPECTED):
         routed = captured["routed"][i]

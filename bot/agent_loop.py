@@ -297,6 +297,7 @@ class RunContext:
     # Keys and remaining units for each paid image line on that approval.
     confirmed_image_rows: list[dict] | None = None
     confirmed_plan_scope: dict | None = None
+    delivery_plan: dict = field(default_factory=dict)
     # Confirmed-quote id -> generate_image units already dispatched. A new quote id
     # starts at 0. A failed submit still counts; skip and refuse never reach this.
     # #1144: every skill, not only a COUNT_TABLE skill. #1136 (unmerged) reads the
@@ -327,7 +328,8 @@ class RunContext:
                 "quote_submit_charge": json.loads(json.dumps(charge, default=str)),
                 "confirmed_image_quote": self.confirmed_image_quote,
                 "confirmed_image_rows": self.confirmed_image_rows,
-                "confirmed_plan_scope": self.confirmed_plan_scope}
+                "confirmed_plan_scope": self.confirmed_plan_scope,
+                "delivery_plan": self.delivery_plan}
 
     def load_persisted_counters(self, state: Optional[dict]) -> None:
         """Restore quote-attempt counters from a checkpoint. A missing key stays 0.
@@ -377,6 +379,8 @@ class RunContext:
             self.confirmed_image_rows = [dict(row) for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
         scope = st.get("confirmed_plan_scope")
         self.confirmed_plan_scope = scope if isinstance(scope, dict) else None
+        plan = st.get("delivery_plan")
+        self.delivery_plan = json.loads(json.dumps(plan)) if isinstance(plan, dict) else {}
 
     def checkpoint(self, messages: Optional[list] = None, *, status: str = "running", detail: str = "",
                    stop: Optional[Stop] = None) -> None:
@@ -538,11 +542,10 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy) -> tuple[l
 
 def _remaining_steps(ctx: RunContext) -> int:
     """Projected steps left: missing deliverables x observed steps per deliverable (+1 to wrap up)."""
-    goal = sc_mod.parse_goal(ctx.goal)
-    if not goal:
+    check = sc_mod.check(ctx.goal, ctx.blocks, confirmed=ctx.delivery_plan)
+    if not check.goal:
         return 1
-    check = sc_mod.check(ctx.goal, ctx.blocks)
-    missing = max(0, goal.count - check.placed)
+    missing = max(0, check.goal.count - check.placed)
     if missing == 0:
         return 1
     steps = max(1, ctx.budget.used.steps)
@@ -778,8 +781,8 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
 
 def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
                   check: Optional[sc_mod.SelfCheck] = None) -> dict:
-    goal = sc_mod.parse_goal(ctx.goal)
-    check = check or sc_mod.check(ctx.goal, ctx.blocks)
+    check = check or sc_mod.check(ctx.goal, ctx.blocks, confirmed=ctx.delivery_plan)
+    goal = check.goal
     from .local_llm import _done_items
     zh = ctx.lang == "zh"
     return {
@@ -932,7 +935,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def canvas_ids() -> Optional[set]:
         """#383: read the live canvas (free, read-only, no block) so a shape that was reported
         but is no longer on the canvas does not count. None when the read is unavailable."""
-        pre = sc_mod.check(ctx.goal, ctx.blocks)
+        pre = sc_mod.check(ctx.goal, ctx.blocks, confirmed=ctx.delivery_plan)
         if not pre.applies or not pre.placed_ids:
             return None
         try:
@@ -946,7 +949,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         return {str(s.get("id")) for s in shapes if isinstance(s, dict) and s.get("id")}
 
     async def goal_check() -> sc_mod.SelfCheck:
-        return sc_mod.check(ctx.goal, ctx.blocks, await canvas_ids())
+        return sc_mod.check(ctx.goal, ctx.blocks, await canvas_ids(), confirmed=ctx.delivery_plan)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
         check = await goal_check()
