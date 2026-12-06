@@ -1,5 +1,6 @@
 import asyncio
 import uuid
+from dataclasses import dataclass
 
 from aiohttp import web
 from server import PromptServer
@@ -10,8 +11,18 @@ COMMAND_EVENT = "comfyart-mcp-command"
 DEFAULT_TIMEOUT_S = 20.0
 
 _pending: dict[str, asyncio.Future] = {}
-_receipt_origins: dict[str, tuple[str, str, str]] = {}
 _pages: dict[str, str] = {}
+
+
+@dataclass(frozen=True)
+class _ReceiptOrigin:
+    client: str
+    project: str
+    action: str
+    holders: tuple[str, ...] | None = None
+
+
+_receipt_origins: dict[str, _ReceiptOrigin] = {}
 
 
 class BrowserReplyUncertain(ValueError):
@@ -68,12 +79,18 @@ def mandatory_browser_stop(text: str) -> str:
 async def submit_command(action: str, payload: dict, project: str,
                          timeout: float = DEFAULT_TIMEOUT_S, chat: str = "") -> dict:
     client, project = _target(project)
+    holders = None
+    if action == "wait_generation" and payload.get("_approved_receipt") is True:
+        ids = payload.get("ids")
+        if not isinstance(ids, list) or not all(isinstance(holder, str) for holder in ids):
+            raise ValueError("Approved wait requires a list of holder IDs.")
+        holders = tuple(ids)
     command_id = uuid.uuid4().hex
     future: asyncio.Future = asyncio.get_running_loop().create_future()
     _pending[command_id] = future
     if (payload.get("_approved_receipt") is True or payload.get("_approved_source") is not None
             or payload.get("approved_image_max_usd") is not None):
-        _receipt_origins[command_id] = (client, project, action)
+        _receipt_origins[command_id] = _ReceiptOrigin(client, project, action, holders)
     try:
         PromptServer.instance.send_sync(COMMAND_EVENT, {"id": command_id, "action": action, "project": project, "chat": chat, "args": payload}, client)
         try:
@@ -108,11 +125,17 @@ async def post_command_result(request: web.Request) -> web.Response:
     if future is None or future.done():
         return web.json_response({"ok": False, "reason": "unknown or expired command"})
     origin = _receipt_origins.get(command_id)
-    if origin and ((body.get("client_id"), body.get("project"), body.get("action")) != origin
-                   or _open_pages().get(origin[0]) != origin[1]):
+    if origin and ((body.get("client_id"), body.get("project"), body.get("action"))
+                   != (origin.client, origin.project, origin.action)
+                   or _open_pages().get(origin.client) != origin.project):
         return web.json_response({"ok": False, "reason": "command page changed"}, status=403)
     if body.get("ok"):
         result = body.get("result")
+        if origin and origin.holders is not None:
+            rows = result.get("results") if isinstance(result, dict) else None
+            if (not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows)
+                    or tuple(row.get("id") for row in rows) != origin.holders):
+                return web.json_response({"ok": False, "reason": "command holders changed"}, status=403)
         future.set_result(result if isinstance(result, dict) else {"result": result})
     else:
         future.set_exception(ValueError(str(body.get("error") or "command failed in the ComfyArt page")))
