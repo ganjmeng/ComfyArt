@@ -1,8 +1,10 @@
 """#994 actual Full App, scripted real LocalLlmProvider+MCP+page+mock provider.
 
 Assertions inspect real provider POST payload, not merely normalized tool args.
-Rollback disables the real production user_ratio recognizer for typed skills;
-the SAME submission assertion must fail (photo4:5 is honestly a default control).
+Rollback disables the production ratio recognizer on the same shared path used by
+the selected skill. The same wire assertion rejects a changed ratio. Photo 4:5 is
+a default control, and stages requiring authored dimensions must never submit a
+placeholder if a ratio is unavailable.
 CA994_SHOTS retains real app PNG/JSON; no fabricated Lovart comparison.
 """
 import json
@@ -52,7 +54,8 @@ async def open_ratio_skill(p, app_url, lang, sid, sockets, text, reference=None)
         else:
             await pg.locator('.ca-composer__input').wait_for(timeout=20000)
             if reference:
-                await pg.locator('.ca-composer input[type=file]').first.set_input_files(str(reference))
+                await pg.locator('.ca-composer__foot input[type=file]').first.set_input_files(str(reference))
+                await pg.get_by_test_id('user-ref-chip').wait_for(timeout=15000)
             await pg.locator('.ca-composer__input').fill(text)
         await pg.locator('.ca-composer__input').wait_for(timeout=20000)
         await pg.get_by_test_id('composer-skill-chip').wait_for(timeout=15000)
@@ -101,7 +104,7 @@ def script(state, sid, model=None, refusal=False):
         step = 1
         if always:
             if n == 1:
-                return _calls(('quote_plan', {'steps': [{'tool': 'generate_image', 'arguments': dict(gen_args)}]}))
+                return _calls(('quote_plan', {'steps': [{'text': 'Ratio test', 'tool': 'generate_image', 'arguments': dict(gen_args)}]}))
             step = 2
         if n == step:
             return _calls(('generate_image', dict(gen_args)))
@@ -128,7 +131,13 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
     # never illustrate a successful requested ratio while the POST differs.
     output = so.OUTPUTS[sid] if rollback else {'width':w,'height':h}
     monkeypatch.setattr(ce, 'RESULT', _png(output['width'], output['height']))
-    if rollback:
+    no_placeholder = bool(so.OUTPUTS[sid].get('no_placeholder_quote'))
+    control = not no_placeholder and so.OUTPUTS[sid]['ratio'] == ratio
+    if rollback and no_placeholder:
+        real = so.agent_plan_named_ratio
+        monkeypatch.setattr(so, 'agent_plan_named_ratio',
+                            lambda skill, value: (None, False, False) if skill == sid else real(skill, value))
+    elif rollback:
         real = so.user_ratio
         monkeypatch.setattr(so, 'user_ratio', lambda skill, value: None if skill in so.TYPE_OUTPUTS_982 or skill == sid else real(skill, value))
     _, state = local_agent
@@ -144,7 +153,6 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
                 card = pg.locator('[data-testid="chat-inline-planquote"]')
                 await card.wait_for(timeout=40000)
                 await card.get_by_test_id('chat-inline-confirm-ok').click()
-            no_placeholder = bool((so.OUTPUTS.get(sid) or {}).get('no_placeholder_quote'))
             if rollback and no_placeholder:
                 # Official #911 unit: an unspecified ratio must not write the
                 # row placeholder (banner 2048x1152 / 16:9) into a real quote.
@@ -168,7 +176,6 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
                 # No pinned model table/routing mutation. Ref edits use the existing
                 # production Auto edit selection; record exactly which model ran.
                 assert mock_ws['submits'][0][0] in ce.FIXTURE
-                control = so.OUTPUTS[sid]['ratio'] == ratio
                 if rollback and not control:
                     with pytest.raises(AssertionError):
                         assert_submitted_ratio(mock_ws['submits'][0], ratio)

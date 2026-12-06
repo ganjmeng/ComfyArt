@@ -160,6 +160,7 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("taobao-product", "淘宝商品视觉", "Taobao Product Visuals"),
         refs="product image (main image is 1:1)"),
     # --- wide 16:9 (provider 2K: 2048x1152) ---
+    # PROVISIONAL 982: page counts pending visual review.
     "ppt-visual": _out(2048, 1152, "16:9", 3,
         ("ppt-visual", "高级感 PPT 视觉", "Premium PPT Visual"),
         refs="uploaded refs; pass every one",
@@ -170,10 +171,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         refs="uploaded refs; pass every one",
         calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "spec grid"),
                _call(2048, 1152, "16:9", "supporting section")]),
-    "premium-website": _out(2048, 1152, "16:9", 2,
-        ("premium-website", "高端网站艺术总监", "Premium Website Art Director"),
-        refs="uploaded refs; pass every one",
-        calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "first-screen system")]),
     # --- portrait 3:4 (product: 1024x1360 / 2k) ---
     # PROVISIONAL 982: 4:5 vs 3:4 pending visual review; current 4:5.
     "photo-split-poster": _out(1638, 2048, "4:5", 1,
@@ -563,6 +560,24 @@ OUTPUTS: dict[str, dict] = {
         "refs": "uploaded refs and confirmed direction board on follow-up screens",
         "names": ("mobile-app-visual-design", "移动应用视觉设计", "移动端应用视觉设计", "Mobile APP Visual Design"),
     },
+    # #1123 (#911 #33): premium-website plaza default. No hardcoded 2×16:9 pack.
+    # Turn 1 is one zero-cost ask_user. With no product photo, the first visual is a
+    # 3:2 brand/product anchor picked from ratio_pixels, not the row's 1:1 placeholder.
+    # A single direction then delivers about 4 mixed portrait and landscape frames.
+    # The row's 1:1 size stays a no_placeholder_quote placeholder and is not the plan.
+    "premium-website": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        # Server-side zero-preselection: every question keeps the free-text row and drops （推荐）.
+        "ask_allow_other": True,
+        "refs": "the brand/product anchor frame (the first product group still), or the user product photo when attached, on later frames",
+        "names": ("premium-website", "高端网站艺术总监", "Premium Website Art Director"),
+    },
     "packaging-design-director": {
         "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
         "agent_plan": True,
@@ -587,7 +602,6 @@ PROVISIONAL_982: dict[str, str] = {
     "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
     "ppt-visual": "page count pending visual review; current 3",
     "product-website": "page count pending visual review; current 3",
-    "premium-website": "page count pending visual review; current 2",
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
     "anim-2d": "still ratio pending visual review; current 16:9",
     "animated-poster": "still ratio pending visual review; current 3:4",
@@ -860,7 +874,6 @@ TYPED_USER_RATIOS_994 = {
 for _sid_994 in TYPE_OUTPUTS_982:
     USER_RATIOS[_sid_994] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["style-transfer"] = dict(TYPED_USER_RATIOS_994)
-USER_RATIOS["banner-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["person-swap"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["crayon-sketch"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["web-product-visual-design"] = dict(TYPED_USER_RATIOS_994)
@@ -871,6 +884,7 @@ USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
@@ -881,7 +895,7 @@ def requested_ratio_994(user_text: object) -> str | None:
     """Read the user's text, never our injected template/default lock. Do not
     skip an unsupported/decimal ratio and silently choose a later default."""
     from fractions import Fraction
-    text = _INJECTED_RE.sub(" ", TEMPLATE_BLOCK_RE.sub(" ", str(user_text or "")))
+    text = own_user_text(user_text)
     for match in _EXPLICIT_RATIO_994.finditer(text):
         if re.search(r"(?:\bnot|不要|不是|别用)\s*$", text[:match.start()], re.I):
             continue
@@ -918,14 +932,22 @@ TEMPLATE_BLOCK_START = "[ComfyArt selected template]"
 TEMPLATE_BLOCK_END = "[/ComfyArt selected template]"
 _TEMPLATE_BLOCK_PATTERN = re.escape(TEMPLATE_BLOCK_START) + r"[\s\S]*?" + re.escape(TEMPLATE_BLOCK_END)
 TEMPLATE_BLOCK_RE = re.compile(_TEMPLATE_BLOCK_PATTERN + r"[ \t]*\n?")
+# A locked brief is app text, same as a selected template: a ratio inside it is not the user's.
+LOCKED_BRIEF_START = "[ComfyArt locked brief]"
+LOCKED_BRIEF_END = "[/ComfyArt locked brief]"
+_LOCKED_BRIEF_RE = re.compile(
+    re.escape(LOCKED_BRIEF_START) + r"[\s\S]*?" + re.escape(LOCKED_BRIEF_END) + r"[ \t]*\n?"
+)
 
 
 def own_user_text(text: object) -> str:
-    """The user's own words. Strips the skill-start line, Output lock, and selected-template block
-    the app prepends to the turn (`compose_provider_text`). Size and pixel parsers must use this
+    """The user's own words. Strips the skill-start line, Output lock, selected-template
+    block, and locked brief the app prepends. Size and pixel parsers must use this
     so a ratio table such as ``1:1 = 2048x2048`` is not treated as pixels the user asked for.
     """
-    return _INJECTED_RE.sub(" ", TEMPLATE_BLOCK_RE.sub(" ", str(text or "")))
+    stripped = TEMPLATE_BLOCK_RE.sub(" ", str(text or ""))
+    stripped = _LOCKED_BRIEF_RE.sub(" ", stripped)
+    return _INJECTED_RE.sub(" ", stripped)
 USER_RATIO_KEY = "_user_ratio"
 
 # #911: skills whose output ratio follows image 1 (the first reference). The
@@ -979,6 +1001,189 @@ def user_ratio(sid: str, user_text: object) -> str | None:
     return None
 
 
+# A scope word counts only when it modifies the ratio in the same clause.
+_CLAUSE_SPLIT = re.compile(r"[，,。；;！!？?\n]|(?<!\d)\.(?!\d)")
+_SCOPE_BEFORE = re.compile(
+    r"(?:全部|所有|每张)(?:都|用|要|按|成|是)*\s*(?:图|图片|帧|画面)?(?:都|用|要|按|成|是)*\s*$"
+    r"|(?i:(?:all|every)(?:\s+(?:images?|frames?))?)\s*$"
+)
+_SCOPE_AFTER = re.compile(
+    r"(?i)^\s*(?:(?:for|on)\s+)?(?:every|all)\s+(?:images?|frames?)\b"
+)
+_SCOPE_WINDOW = 32
+# An ask-card option label ("16:9 · 横版"), not a ratio mentioned in the brief.
+_CARD_LABEL_RE = re.compile(r"\s*[·・•]")
+# A ratio sitting next to one of these is bound to that frame only.
+# "一张" is not a frame binding; "第N张" / "第一张" / "first image" are.
+_FRAME_BIND_RE = re.compile(
+    r"首屏|首帧|首图|第\s*\d+\s*[张帧]|第\s*[一二三四五六七八九十两]+\s*[张帧]"
+    r"|(?<![A-Za-z])hero(?![A-Za-z])"
+    r"|(?<![A-Za-z])first\s+(?:image|frame)(?![A-Za-z])"
+    r"|(?<![A-Za-z])frame\s+\d+\b",
+    re.I,
+)
+# Wide enough for "The first frame is a 3:2", not the later "every later frame".
+_FRAME_BIND_WINDOW = 24
+# A whole-line card label: optional short header (画幅：), the ratio, a
+# separator, a direction word, then the end of the line. A ratio inside a
+# sentence ("做一张 3:4 竖版的图") is not a label.
+_LABEL_HEADER_RE = re.compile(r"\s*\S{1,16}\s*[:：]\s*")
+_LABEL_TAIL_RE = re.compile(r"(?:\s+|[·・•｜|]\s*)(?:横版|竖版|方图|正方形)\s*")
+
+
+def is_generic_agent_plan(sid: str) -> bool:
+    """agent_plan skills that share this path: not a template plan, not a #982 typed row."""
+    row = OUTPUTS.get(sid) or {}
+    return bool(row.get("agent_plan")) and sid not in PRESET_PLAN_SKILLS and sid not in TYPE_OUTPUTS_982
+
+
+def agent_plan_user_ratio_ids() -> list[str]:
+    """agent_plan skills registered in USER_RATIOS.
+
+    Derived from the tables, not a fixed roster. A skill such as animated-poster
+    or crt-interface joins this list when a branch marks it agent_plan and
+    registers it here; nothing else has to name it.
+    """
+    return sorted(
+        sid for sid, row in OUTPUTS.items()
+        if row.get("agent_plan") and sid in USER_RATIOS
+    )
+
+
+def _scope_agent_plan_ratio(sid: str, plan: dict | None) -> bool:
+    """Per-frame ratio on an agent_plan row with no template selected.
+
+    A selected template keeps that template's user-ratio lock. A preset skill
+    that is not in USER_RATIOS (character-sheet) keeps its previous default.
+    Any agent_plan skill in USER_RATIOS uses this path, including one that is
+    still listed as a typed row until its branch lands.
+    """
+    row = OUTPUTS.get(sid) or {}
+    if not row.get("agent_plan"):
+        return False
+    if plan is not None and str(plan.get("preset") or ""):
+        return False
+    if sid in PRESET_PLAN_SKILLS and sid not in USER_RATIOS:
+        return False
+    return True
+
+
+def _frame_ratio_pixels(sid: str) -> dict[str, tuple[int, int]]:
+    """Pixels for a ratio the model passed. The row table wins; USER_RATIOS
+    covers an agent_plan skill that was registered there before it grew a
+    ratio_pixels table."""
+    row = OUTPUTS.get(sid) or {}
+    pixels = row.get("ratio_pixels") or {}
+    if pixels:
+        return pixels
+    if row.get("agent_plan"):
+        return dict(USER_RATIOS.get(sid) or {})
+    return {}
+
+
+def _agent_plan_pixels(sid: str) -> dict[str, tuple[int, int]]:
+    """Ratios this agent_plan row can emit. The row's table wins on a shared key."""
+    row = OUTPUTS.get(sid) or {}
+    table = dict(USER_RATIOS.get(sid) or {})
+    table.update(row.get("ratio_pixels") or {})
+    return table
+
+
+def _ratios_in_text(text: str, table: dict) -> list[tuple[str, int, int]]:
+    found = []
+    for match in _RATIO_RE.finditer(text):
+        ratio = f"{int(match.group(1))}:{int(match.group(2))}"
+        if ratio in table:
+            found.append((ratio, match.start(), match.end()))
+    return found
+
+
+def _bound_to_frame(text: str, start: int, end: int) -> bool:
+    window = text[max(0, start - _FRAME_BIND_WINDOW):end + _FRAME_BIND_WINDOW]
+    return bool(_FRAME_BIND_RE.search(window))
+
+
+def _clause_bounds(text: str, start: int, end: int) -> tuple[int, int]:
+    left, right = 0, len(text)
+    for match in _CLAUSE_SPLIT.finditer(text):
+        if match.start() < start:
+            left = match.end()
+        elif match.start() >= end:
+            right = match.start()
+            break
+    return left, right
+
+
+def _ratio_is_label(text: str, start: int, end: int) -> bool:
+    """A first-card option, not a ratio written inside a sentence.
+
+    ``4:5 · 约8秒`` stays a label (middle dot, then a duration or other note).
+    A direction-word label must be the whole line: optional ``画幅：`` header,
+    the ratio, a separator (space, ·, ｜, |), then 横版/竖版/方图, then the
+    line ends.
+    """
+    if _CARD_LABEL_RE.match(text[end:end + 8]):
+        return True
+    line_start = text.rfind("\n", 0, start) + 1
+    line_end = text.find("\n", end)
+    if line_end < 0:
+        line_end = len(text)
+    before = text[line_start:start]
+    after = text[end:line_end]
+    if before.strip() and not _LABEL_HEADER_RE.fullmatch(before):
+        return False
+    return _LABEL_TAIL_RE.fullmatch(after) is not None
+
+
+def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
+    """True when a scope word in this clause modifies the ratio, not a product noun."""
+    left, right = _clause_bounds(text, start, end)
+    before = text[max(left, start - _SCOPE_WINDOW):start]
+    after = text[end:min(right, end + _SCOPE_WINDOW)]
+    return bool(_SCOPE_BEFORE.search(before) or _SCOPE_AFTER.search(after))
+
+
+def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, bool, bool]:
+    """(picked, enforce, frame_only).
+
+    The server enforces a ratio for a first-card option label, or a scope
+    word that modifies that ratio in the same clause (全部用 16:9, all images
+    16:9, 16:9 for every image). 所有产品 / all my products does not. A frame
+    word next to the ratio (首屏, hero, 第N张, 第一张, 第N帧, first frame) wins over a
+    scope word in another clause. A bare number is not enforced here;
+    apply_generate enforces it only for one image this round on a USER_RATIOS
+    skill. A direction word is not a pick.
+    """
+    table = _agent_plan_pixels(sid)
+    text = own_user_text(user_text)
+    found = _ratios_in_text(text, table)
+    labeled = [item for item in found if _ratio_is_label(text, item[1], item[2])]
+    if labeled:
+        ratio, start, end = labeled[-1]
+        from_label = True
+    elif found:
+        ratio, start, end = found[0]
+        from_label = False
+    else:
+        return None, False, False
+    frame_only = (not from_label) and _bound_to_frame(text, start, end)
+    scoped = (not from_label) and (not frame_only) and _scope_modifies_ratio(text, start, end)
+    return ratio, from_label or scoped, frame_only
+
+
+def _user_ratio_hint(sid: str, user_text: object) -> tuple[str | None, bool]:
+    """(picked, frame_only) for the output lock.
+
+    A skill outside USER_RATIOS does not get the unbound "on every image"
+    sentence. A frame binding or a scope word still names that ratio. The
+    lock always lists the row's ratio table.
+    """
+    picked, enforce, frame_only = agent_plan_named_ratio(sid, user_text) if user_text else (None, False, False)
+    if sid not in USER_RATIOS and not frame_only and not enforce:
+        return None, False
+    return picked, frame_only
+
+
 def follows_ref(name: object) -> bool:
     sid = resolve(name)
     return bool(sid) and sid in FOLLOW_REF_SIZES
@@ -1009,8 +1214,58 @@ def ref_ratio(sid: str, data: bytes | None) -> str | None:
     return _nearest(list(table), size[0] / size[1])
 
 
+def _row_images(sid: str) -> int | None:
+    """The skill row's ``images`` value, or None when the row does not declare one."""
+    row = OUTPUTS.get(sid) or {}
+    if "images" not in row or row.get("images") is None:
+        return None
+    try:
+        return int(row["images"])
+    except (TypeError, ValueError):
+        return None
+
+
+def _confirmed_quote_images() -> int | None:
+    """Image steps in this turn's confirmed quote_plan.
+
+    None when this turn has no confirmed quote. A zero from the counter means
+    the same thing: there is nothing confirmed to count.
+    """
+    try:
+        from .generation_bind import current_turn_blocks
+        from .self_check import confirmed_plan_count
+        count = confirmed_plan_count(current_turn_blocks(), "image")
+    except Exception:
+        return None
+    return count or None
+
+
+def confirmed_quote_image_count() -> int | None:
+    """Image count of this turn's confirmed quote_plan, or None when there is none."""
+    return _confirmed_quote_images()
+
+
+def _round_is_single(sid: str, confirmed_images: int | None) -> bool:
+    """One image only when a structured count says so.
+
+    The two structured values are the skill row's ``images`` and the confirmed
+    quote_plan image count (passed in, or read from this turn). A quote count
+    that is present wins. When neither value is available, this is not a
+    one-image round. Wording in the user text is not a count.
+    """
+    if confirmed_images is None:
+        confirmed_images = confirmed_quote_image_count()
+    row_images = _row_images(sid)
+    if confirmed_images is None and row_images is None:
+        return False
+    if confirmed_images is not None:
+        return confirmed_images == 1
+    return row_images == 1
+
+
 def apply_generate(args: dict | None, current_skill: str = "", user_text: str | None = None,
-                   ref_image: bytes | None = None, current_preset: str = "") -> dict:
+                   ref_image: bytes | None = None, current_preset: str = "",
+                   confirmed_images: int | None = None) -> dict:
     """Fill the skill id and its declared pixels.
 
     #982: skills without a declared canvas (and without a registered pin) get the
@@ -1096,7 +1351,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     # #994: the authoritative user turn can clear a stale relay marker. A
     # relay without that turn retains the validated marker/refusal, not args.ratio.
     args.pop(STRICT_RATIO_994, None)
-    if sid in TYPE_OUTPUTS_982:
+    if sid in TYPE_OUTPUTS_982 and sid in USER_RATIOS:
         requested = (requested_ratio_994(user_text) if user_text is not None
                      else str(args.get(USER_RATIO_KEY) or "") or None)
         if user_text is not None:
@@ -1105,8 +1360,34 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             args[RATIO_REFUSAL_994] = ratio_refusal_994(requested)
         if args.get(RATIO_REFUSAL_994):
             return args
+    scoped_plan = _scope_agent_plan_ratio(sid, plan)
+    keep_model_ratio = False
     picked = None
-    if sid in USER_RATIOS:
+    if scoped_plan and user_text is not None:
+        # Direction words are not a pick. Without a scope word, a ratio the model
+        # passed from this row's table is kept and only the pixels are filled.
+        # A missing or out-of-table model ratio falls back to the named user ratio.
+        named, enforce, frame_only = agent_plan_named_ratio(sid, user_text)
+        asked = str(args.get("ratio") or "").strip()
+        # Only a card label or a scope word replaces the model's ratio.
+        # A number in the text does not, except one image this round for a
+        # USER_RATIOS agent_plan skill: then the user's own ratio is enforced.
+        # A frame-bound number stays on that frame. Locked brief and template
+        # text are already gone from own_user_text, so they never become `named`.
+        if (named and not enforce and not frame_only and sid in USER_RATIOS
+                and (OUTPUTS.get(sid) or {}).get("agent_plan")
+                and _round_is_single(sid, confirmed_images)):
+            enforce = True
+        if enforce and named:
+            picked = named
+        elif asked in _frame_ratio_pixels(sid):
+            keep_model_ratio = True
+        elif named:
+            picked = named
+    elif scoped_plan:
+        marker = str(args.get(USER_RATIO_KEY) or "")
+        picked = marker if marker in _agent_plan_pixels(sid) else None
+    elif sid in USER_RATIOS:
         # #905: user_text is given only where the user's own message is known (the chat loop); it sets
         # or clears the marker. Without it (the relay), only a marker matching the table is kept.
         if user_text is not None:
@@ -1121,7 +1402,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             picked = str(args.get(USER_RATIO_KEY) or "")
             picked = picked if picked in USER_RATIOS.get(sid, {}) else None
     user_picked = bool(picked)
-    if not picked and sid in FOLLOW_REF_SIZES:
+    if not picked and not keep_model_ratio and sid in FOLLOW_REF_SIZES:
         picked = ref_ratio(sid, ref_image) if ref_image is not None else None
         if picked is None and ref_image is None:
             marker = str(args.get(REF_RATIO_KEY) or "")
@@ -1131,7 +1412,14 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     args.pop(USER_RATIO_KEY, None)
     args.pop(REF_RATIO_KEY, None)
     if user_picked:
-        w, h = USER_RATIOS[sid][picked]
+        # A skill that already publishes USER_RATIOS keeps those pixels when the
+        # user's ratio is the one we apply (scope word, or the model named none).
+        # ratio_pixels only supplies a ratio that table does not list.
+        user_table = USER_RATIOS.get(sid) or {}
+        if picked in user_table:
+            w, h = user_table[picked]
+        else:
+            w, h = _agent_plan_pixels(sid)[picked]
         args["width"], args["height"], args["ratio"] = w, h, picked
         args[USER_RATIO_KEY] = picked
         if sid in TYPE_OUTPUTS_982:
@@ -1149,9 +1437,10 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         asked_ratio = str(args.get("ratio") or "").strip()
         if call:
             width, height, ratio = call["width"], call["height"], call.get("ratio")
-        elif agent is not None and asked_ratio in (agent.get("ratio_pixels") or {}):
+        elif agent is not None and asked_ratio in _frame_ratio_pixels(sid):
             # Agent-planned path: each call names its ratio from the declared table.
-            width, height = agent["ratio_pixels"][asked_ratio]
+            # USER_RATIOS supplies the table until the row grows ratio_pixels.
+            width, height = _frame_ratio_pixels(sid)[asked_ratio]
             ratio = asked_ratio
         elif agent is not None and row.get("no_placeholder_quote"):
             # #1047: the row's placeholder width/height/ratio/images must not be
@@ -1305,7 +1594,8 @@ def _preset_hint(sid: str, preset_id: str, user_text: str) -> str:
     total = plan["total_images"]
     default = " (skill default template: none was selected)" if plan["default_template"] else ""
     if row.get("agent_plan") and not str(preset or "").strip():
-        return _agent_plan_hint(sid, row, picked)
+        named, frame_only = _user_ratio_hint(sid, user_text)
+        return _agent_plan_hint(sid, row, named, frame_only=frame_only)
     if stages:
         parts = []
         call_at = 1
@@ -1387,7 +1677,7 @@ def apply_agent_visible_skill_read(result: object, args: object = None) -> objec
     return {**result, "output": visible}
 
 
-def _agent_plan_hint(sid: str, row: dict, picked: str | None) -> str:
+def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, frame_only: bool = False) -> str:
     """No template on an agent-planned row: constraints only. The brief and the cards decide the plan."""
     visible = agent_visible_output(row, "") or row
     table = visible.get("ratio_pixels") or {}
@@ -1395,7 +1685,12 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None) -> str:
     # and pinned Qwen over the shared router. The server fills width/height from the stored table.
     sizes = ", ".join(str(r) for r in table)
     override = ""
-    if picked:
+    if picked and frame_only:
+        override = (
+            f" The user named ratio {picked} for that frame; "
+            f"use ratio={picked} only for that frame."
+        )
+    elif picked:
         override = f" The user named ratio {picked}, so use ratio={picked} on every image."
     return (
         "Output lock: no template selected. Plan the images from the skill brief and the user's answers; "
@@ -1473,6 +1768,13 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
             "No final before the composition answer. No fixed output count; no repeated paid calls on resume."
         )
     row = OUTPUTS[sid]
+    # agent_plan wins over the typed strict lock. A typed skill that is not
+    # agent_plan keeps the #994 refusal and every-image behavior. animated-poster
+    # and crt-interface pick up the per-frame path when a branch marks them
+    # agent_plan; they do not need a special case here.
+    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
+        picked, frame_only = _user_ratio_hint(sid, user_text)
+        return _agent_plan_hint(sid, row, picked, frame_only=frame_only)
     if sid in TYPE_OUTPUTS_982:
         requested = requested_ratio_994(user_text)
         if requested:
@@ -1486,21 +1788,15 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
                     "User ratio overrides typed default, call-plan and reference ratios; never substitute a default. "
                     "The selected provider schema must support it; otherwise refuse with alternatives, do not switch models. "
                     + ("This applies only to image/still calls, not the video contract. " if sid in VIDEO_SKILLS else ""))
-    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
-        picked = user_ratio(sid, user_text) if user_text else None
-        return _agent_plan_hint(sid, row, picked)
     if sid in CALL_PLAN_SKILLS:
         return _calls_hint(sid, row)
-    if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
-        picked = user_ratio(sid, user_text) if user_text else None
-        return _agent_plan_hint(sid, row, picked)
     if sid in VIDEO_SKILLS:
         return _video_hint(sid, row)
     if sid in PRESET_PLAN_SKILLS:
         return _preset_hint(sid, preset_id, user_text)
     if row.get("agent_plan"):
-        picked = user_ratio(sid, user_text) if user_text else None
-        return _agent_plan_hint(sid, row, picked)
+        picked, frame_only = _user_ratio_hint(sid, user_text)
+        return _agent_plan_hint(sid, row, picked, frame_only=frame_only)
     if sid in FOLLOW_REF_SIZES:
         # #911: the server sets width/height/ratio from image 1; the model must not pick one.
         size = "the size and ratio of image 1 (the server fills width, height and ratio; do not pass them)"

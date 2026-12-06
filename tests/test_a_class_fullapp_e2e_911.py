@@ -401,7 +401,7 @@ async def _open_skill(p, app_url, lang, sid, sockets, dialog_ref=None, dialog_te
     if dialog_ref is not None:
         await dlg.locator('input[type="file"]').first.set_input_files(str(dialog_ref))
     if dialog_text is not None:
-        await dlg.locator('textarea').first.fill(dialog_text)
+        await dlg.locator('textarea, input[data-type="text"]').first.fill(dialog_text)
     if dialog_ref is not None or dialog_text is not None:
         await pg.wait_for_function(
             "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
