@@ -1,0 +1,95 @@
+{
+  "pins": [
+    "331059cb5862e6c28a9d94999e15cb4fdf378ad6",
+    "f068c661a0a58ec83915406e36eb38b63badb4fb",
+    "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+  ],
+  "commands": [
+    {
+      "action": "generate_image",
+      "page": "A",
+      "statuses": [
+        200
+      ]
+    },
+    {
+      "action": "generate_image",
+      "page": "A",
+      "statuses": [
+        200
+      ]
+    },
+    {
+      "action": "generate_image",
+      "page": "A",
+      "statuses": [
+        200
+      ]
+    },
+    {
+      "action": "wait_generation",
+      "page": "A",
+      "statuses": [
+        200
+      ]
+    },
+    {
+      "action": "verify_approved_image_source",
+      "page": "A",
+      "statuses": [
+        200
+      ]
+    },
+    {
+      "action": "verify_approved_image_source",
+      "page": "A",
+      "statuses": [
+        200
+      ]
+    },
+    {
+      "action": "generate_image",
+      "page": "A",
+      "statuses": [
+        200
+      ]
+    },
+    {
+      "action": "wait_generation",
+      "page": "A",
+      "statuses": [
+        200
+      ]
+    },
+    {
+      "action": "get_canvas",
+      "page": "A",
+      "statuses": [
+        200
+      ]
+    },
+    {
+      "action": "get_canvas",
+      "page": "A",
+      "statuses": [
+        200
+      ]
+    }
+  ],
+  "run_terminal": "done",
+  "self_check": {
+    "expected": 1,
+    "generated": 4,
+    "placed": 4,
+    "missing": 0
+  },
+  "elapsed": {
+    "resumed_turn_s": 4.84,
+    "run_wall_s": 6.27,
+    "full_browser_test": "1 passed, 1 warning in 21.52s"
+  },
+  "starts": 2,
+  "supplier_posts": 4,
+  "uploads": 1,
+  "external_cost_usd": 0
+}

@@ -1,0 +1,52 @@
+1 tests collected
+F
+=================================== FAILURES ===================================
+_________________________ test_yebai_generated_choice __________________________
+../../successor-harness/test_creator_replay.py:376: in test_yebai_generated_choice
+    assert len(confirms) == 2, {'tool_results': calls, 'done': finished}
+E   AssertionError: {'tool_results': [{'name': 'ask_user', 'args': {'questions': [{'id': 'wordmark', 'prompt': '「野白电台 YEBAI LAB」在画面里以什么形式出...2fa9d627675070b068', 'message_id': 'ccb8af4699524dda8b1304761841e18c', 'status': 'error', 'error': "'selected'", ...}]}
+E   assert 1 == 2
+E    +  where 1 = len([{'spec': {'prompt': '这次生成 12 积分。这个技能每次付费生成都需要你确认，确定开始吗？', 'options': [{'id': 'start', 'label': '开始'}, {'id': 'cancel'...in_selections': 1, 'max_selections': 1, ...}, 'posts_at_open': 0, 'active_item': '创作者视觉识别方向板', 'result': 'start', ...}])
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.bot.local_llm:local_llm.py:4010 [ComfyArt/local-llm] turn failed
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-1100-board-qa/pinned/ComfyArt/bot/local_llm.py", line 3898, in send
+    return await agent_loop.run(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/pinned/ComfyArt/bot/agent_loop.py", line 1105, in run
+    data, fitted = await provider._llm_request_fit(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/pinned/ComfyArt/bot/local_llm.py", line 2636, in _llm_request_fit
+    return await self._llm_request(session, url, body, emit, handle, attempts), window
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/pinned/ComfyArt/bot/local_llm.py", line 2546, in _llm_request
+    data = await self._post_cancellable(session, url, body, handle)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/pinned/ComfyArt/bot/local_llm.py", line 2512, in _post_cancellable
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/successor-harness/test_creator_replay.py", line 174, in audit_request
+    response = await model_request(session, method, url, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/pinned/ComfyArt/tests/test_a_class_fullapp_e2e_911.py", line 278, in fake_request
+    return (state["respond"] or (lambda *_: _reply("ok")))(state["messages"], n)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/successor-harness/case_fixture.py", line 177, in respond
+    return respond_requote(messages, index)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-1100-board-qa/successor-harness/case_fixture.py", line 155, in respond_requote
+    assert state['selected_result']['selected'] == ['B']
+           ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'selected'
+=============================== warnings summary ===============================
+../../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_yebai_generated_choice - AssertionError: {'tool_results': [{'na...
+1 failed, 1 warning in 8.48s

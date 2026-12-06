@@ -1,0 +1,356 @@
+{
+  "pins": [
+    "331059cb5862e6c28a9d94999e15cb4fdf378ad6",
+    "f068c661a0a58ec83915406e36eb38b63badb4fb",
+    "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+  ],
+  "cases": {
+    "wrong-quote": {
+      "result": "1 passed, 1 warning in 11.65s",
+      "stopped_at": "selected_source_cover_complete",
+      "external_cost_usd": 0,
+      "start_count": 2,
+      "provider_submits": 4,
+      "uploads": 1,
+      "refusal": {
+        "tool_result": "[tool error] 用户已选定方向。请使用 shape:mt_yuEAsMpzmiAT-mUrW4 作为首个内容参考，再重新报价或提交。",
+        "before": {
+          "routes": 3,
+          "price_calls": 3,
+          "supplier_prices": 4,
+          "confirmation_cards": 1,
+          "uploads": 0,
+          "supplier_submits": 3,
+          "generation_commands": 3
+        },
+        "after": {
+          "routes": 3,
+          "price_calls": 3,
+          "supplier_prices": 4,
+          "confirmation_cards": 1,
+          "uploads": 0,
+          "supplier_submits": 3,
+          "generation_commands": 3
+        }
+      },
+      "approved_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f"
+    },
+    "wrong-after-start": {
+      "result": "1 passed, 1 warning in 12.24s",
+      "stopped_at": "selected_source_cover_complete",
+      "external_cost_usd": 0,
+      "start_count": 2,
+      "provider_submits": 4,
+      "uploads": 1,
+      "refusal": {
+        "tool_result": "[tool error] 用户已选定方向。请使用 shape:C0c0JK_IUE6bzJ81M8xCn 作为首个内容参考，再重新报价或提交。",
+        "before": {
+          "routes": 4,
+          "price_calls": 4,
+          "supplier_prices": 5,
+          "confirmation_cards": 2,
+          "uploads": 0,
+          "supplier_submits": 3,
+          "generation_commands": 3
+        },
+        "after": {
+          "routes": 4,
+          "price_calls": 4,
+          "supplier_prices": 5,
+          "confirmation_cards": 2,
+          "uploads": 0,
+          "supplier_submits": 3,
+          "generation_commands": 3
+        }
+      },
+      "approved_rows_after_refusal": [
+        {
+          "key": [
+            "generate_image",
+            "",
+            "{\"count\": 1, \"height\": 1152, \"prompt\": \"只制作一张 16:9 创作者视觉识别方向板 方向A · 路线档案。以米白纸底与蓝色路线线条呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。\", \"ratio\": \"16:9\", \"size_lock\": true, \"skill\": \"creator-identity\", \"stage\": 1, \"width\": 2048}"
+          ],
+          "raw_key": [
+            "generate_image",
+            "",
+            "{\"count\": 1, \"prompt\": \"只制作一张 16:9 创作者视觉识别方向板 方向A · 路线档案。以米白纸底与蓝色路线线条呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。\", \"ratio\": \"16:9\", \"skill\": \"creator-identity\", \"stage\": 1}"
+          ],
+          "remaining": 0,
+          "choice_role": "producer",
+          "choice_row_id": "1",
+          "routed_model": "openai/gpt-image-2.6-flare/text-to-image",
+          "unit_price": 0.04,
+          "choice_status": "accepted",
+          "choice_holder": "shape:4OQa0EzmZJ536AsLEV3iA",
+          "choice_task": "ws:task1",
+          "choice_client": "local-correlation-012",
+          "choice_paid_key": "local-correlation-013"
+        },
+        {
+          "key": [
+            "generate_image",
+            "",
+            "{\"count\": 1, \"height\": 1152, \"prompt\": \"只制作一张 16:9 创作者视觉识别方向板 方向B · 暗房田野。以青蓝夜色与琥珀光源、胶片边框呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。\", \"ratio\": \"16:9\", \"size_lock\": true, \"skill\": \"creator-identity\", \"stage\": 1, \"width\": 2048}"
+          ],
+          "raw_key": [
+            "generate_image",
+            "",
+            "{\"count\": 1, \"prompt\": \"只制作一张 16:9 创作者视觉识别方向板 方向B · 暗房田野。以青蓝夜色与琥珀光源、胶片边框呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。\", \"ratio\": \"16:9\", \"skill\": \"creator-identity\", \"stage\": 1}"
+          ],
+          "remaining": 0,
+          "choice_role": "producer",
+          "choice_row_id": "2",
+          "routed_model": "openai/gpt-image-2.6-flare/text-to-image",
+          "unit_price": 0.04,
+          "choice_status": "accepted",
+          "choice_holder": "shape:FJzgCgFl8yDcm4VykFrvm",
+          "choice_task": "ws:task2",
+          "choice_client": "local-correlation-012",
+          "choice_paid_key": "local-correlation-014"
+        },
+        {
+          "key": [
+            "generate_image",
+            "",
+            "{\"count\": 1, \"height\": 1152, \"prompt\": \"只制作一张 16:9 创作者视觉识别方向板 方向C · 田野笔记白。以大面积留白、证据小图与编辑裁切线呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。\", \"ratio\": \"16:9\", \"size_lock\": true, \"skill\": \"creator-identity\", \"stage\": 1, \"width\": 2048}"
+          ],
+          "raw_key": [
+            "generate_image",
+            "",
+            "{\"count\": 1, \"prompt\": \"只制作一张 16:9 创作者视觉识别方向板 方向C · 田野笔记白。以大面积留白、证据小图与编辑裁切线呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。\", \"ratio\": \"16:9\", \"skill\": \"creator-identity\", \"stage\": 1}"
+          ],
+          "remaining": 0,
+          "choice_role": "producer",
+          "choice_row_id": "3",
+          "routed_model": "openai/gpt-image-2.6-flare/text-to-image",
+          "unit_price": 0.04,
+          "choice_status": "accepted",
+          "choice_holder": "shape:OxHM0C7ZbdbEtKXjNsJvV",
+          "choice_task": "ws:task3",
+          "choice_client": "local-correlation-012",
+          "choice_paid_key": "local-correlation-015"
+        },
+        {
+          "key": [
+            "generate_image",
+            "",
+            "{\"count\": 1, \"height\": 2048, \"prompt\": \"按野白电台的已选方向设计一张 3:4 独立频道封面，保留对应人设、字标与配色。\", \"ratio\": \"3:4\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:C0c0JK_IUE6bzJ81M8xCn\"], \"size_lock\": true, \"skill\": \"creator-identity\", \"stage\": 2, \"width\": 1536}"
+          ],
+          "raw_key": [
+            "generate_image",
+            "",
+            "{\"count\": 1, \"prompt\": \"按野白电台的已选方向设计一张 3:4 独立频道封面，保留对应人设、字标与配色。\", \"ratio\": \"3:4\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:C0c0JK_IUE6bzJ81M8xCn\"], \"skill\": \"creator-identity\", \"stage\": 2}"
+          ],
+          "remaining": 1,
+          "choice_role": "consumer",
+          "choice_row_id": "1",
+          "routed_model": "openai/gpt-image-2.6-flare/edit",
+          "unit_price": 0.07
+        }
+      ],
+      "approved_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f"
+    },
+    "continue-B": {
+      "result": "1 passed, 1 warning in 13.17s",
+      "stopped_at": "selected_source_cover_complete",
+      "external_cost_usd": 0,
+      "start_count": 2,
+      "provider_submits": 4,
+      "uploads": 1,
+      "refusal": {
+        "tool_result": "[tool error] 用户已选定方向。请使用 shape:TEZ-tuygDt-1ZSoDVgGEW 作为首个内容参考，再重新报价或提交。",
+        "before": {
+          "routes": 3,
+          "price_calls": 3,
+          "supplier_prices": 4,
+          "confirmation_cards": 1,
+          "uploads": 0,
+          "supplier_submits": 3,
+          "generation_commands": 3
+        },
+        "after": {
+          "routes": 3,
+          "price_calls": 3,
+          "supplier_prices": 4,
+          "confirmation_cards": 1,
+          "uploads": 0,
+          "supplier_submits": 3,
+          "generation_commands": 3
+        }
+      },
+      "approved_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+      "resume_http": {
+        "path": "/api/comfyart/bot/runs/run-94e89a7da71641ba/continue",
+        "status": 200,
+        "body": {
+          "lang": "zh"
+        },
+        "response": {
+          "run_id": "run-94e89a7da71641ba",
+          "user_message": {
+            "id": "7115cde3c79c4249af67e231d421486d",
+            "chat_id": "331163ea596946488e2b80a6c6490484",
+            "parent_id": null,
+            "role": "user",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "继续"
+              }
+            ],
+            "status": "done",
+            "resume_token_after": null,
+            "usage": null,
+            "created_at": 1796549233.1918368
+          },
+          "assistant_message": {
+            "id": "0c9b47bdef134349bc0fc2601664197c",
+            "chat_id": "331163ea596946488e2b80a6c6490484",
+            "parent_id": "7115cde3c79c4249af67e231d421486d",
+            "role": "assistant",
+            "blocks": [],
+            "status": "streaming",
+            "resume_token_after": null,
+            "usage": null,
+            "created_at": 1796549233.1938283
+          }
+        }
+      },
+      "resumed_run": {
+        "id": "run-94e89a7da71641ba",
+        "goal": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。再给频道做封面。",
+        "status": "done"
+      }
+    },
+    "spoof-option": {
+      "result": "1 passed, 1 warning in 12.38s",
+      "stopped_at": "selected_source_cover_complete",
+      "external_cost_usd": 0,
+      "start_count": 2,
+      "provider_submits": 4,
+      "uploads": 1,
+      "approved_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f"
+    },
+    "continue-stale": {
+      "result": "1 passed, 1 warning in 12.50s",
+      "stopped_at": "stale_selected_asset_refused",
+      "external_cost_usd": 0,
+      "start_count": 1,
+      "provider_submits": 3,
+      "uploads": 0,
+      "refusal": {
+        "tool_result": "[tool error] 无法核对已选方向的画布素材。这次没有提交。",
+        "before": {
+          "routes": 3,
+          "price_calls": 3,
+          "supplier_prices": 4,
+          "confirmation_cards": 1,
+          "uploads": 0,
+          "supplier_submits": 3,
+          "generation_commands": 3
+        },
+        "after": {
+          "routes": 3,
+          "price_calls": 3,
+          "supplier_prices": 4,
+          "confirmation_cards": 1,
+          "uploads": 0,
+          "supplier_submits": 3,
+          "generation_commands": 3
+        }
+      },
+      "resume_http": {
+        "path": "/api/comfyart/bot/runs/run-bd2c693c5c754164/continue",
+        "status": 200,
+        "body": {
+          "lang": "zh"
+        },
+        "response": {
+          "run_id": "run-bd2c693c5c754164",
+          "user_message": {
+            "id": "c42055e5036d4df3ba0c5990efd6815f",
+            "chat_id": "f4e93ad30b2448cf81057a19c15bdfcd",
+            "parent_id": null,
+            "role": "user",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "继续"
+              }
+            ],
+            "status": "done",
+            "resume_token_after": null,
+            "usage": null,
+            "created_at": 1796549131.5603309
+          },
+          "assistant_message": {
+            "id": "74996a031d5d49688a163840d283e3e5",
+            "chat_id": "f4e93ad30b2448cf81057a19c15bdfcd",
+            "parent_id": "c42055e5036d4df3ba0c5990efd6815f",
+            "role": "assistant",
+            "blocks": [],
+            "status": "streaming",
+            "resume_token_after": null,
+            "usage": null,
+            "created_at": 1796549131.5622299
+          }
+        }
+      },
+      "terminal_self_check": {
+        "self_check": "fail",
+        "kind": "image",
+        "expected": 3,
+        "generated": 3,
+        "placed": 2,
+        "missing": 1,
+        "placed_ids": [
+          "shape:1CmS80Rq4HvyMaomICCh2",
+          "shape:7JevONF5Q_C2ZqCOT0xJw"
+        ]
+      }
+    },
+    "fallback-label": {
+      "result": "1 passed, 1 warning in 12.00s",
+      "stopped_at": "selected_source_cover_complete",
+      "external_cost_usd": 0,
+      "start_count": 2,
+      "provider_submits": 4,
+      "uploads": 1,
+      "approved_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f"
+    },
+    "partial-price-drift": {
+      "result": "1 passed, 1 warning in 12.08s",
+      "stopped_at": "partial_producer_price_drift_recovered",
+      "external_cost_usd": 0,
+      "start_count": 2,
+      "provider_submits": 3,
+      "uploads": 0,
+      "approved_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+      "provider_labels": [
+        "方向A · 路线档案",
+        "方向C · 田野笔记白",
+        "方向B · 暗房田野"
+      ]
+    },
+    "continue-with-source-audit": {
+      "result": "1 passed, 1 warning in 21.52s",
+      "stopped_at": "done",
+      "external_cost_usd": 0,
+      "start_count": 2,
+      "provider_submits": 4,
+      "uploads": 1,
+      "self_check": {
+        "expected": 1,
+        "generated": 4,
+        "placed": 4,
+        "missing": 0
+      },
+      "elapsed": {
+        "resumed_turn_s": 4.84,
+        "run_wall_s": 6.27,
+        "full_browser_test": "1 passed, 1 warning in 21.52s"
+      },
+      "details": "original-page/SUMMARY.json"
+    }
+  }
+}
