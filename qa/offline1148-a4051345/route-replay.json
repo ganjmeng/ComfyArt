@@ -1,0 +1,225 @@
+{
+  "baseline": "9db927553255a86a232e4efd698da977db7cac9e",
+  "candidate": "a405134588b0aaa0e4bc15a99b120cdf3508066e",
+  "fixture_revision": "208d6692fee624cfdfbd3ff0c84d284cbf4b6d99",
+  "cases": {
+    "product_unlocked": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "category": "default",
+        "reason": "the default model for general image generation"
+      }
+    },
+    "product_3_2": {
+      "before": {
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "category": "default",
+        "reason": "the default model for general image generation (size lock 3:2 (2048×1366); skipped recraft-ai/recraft-v3, which cannot hit that ratio within ±1%)"
+      },
+      "after": {
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "category": "default",
+        "reason": "the default model for general image generation"
+      }
+    },
+    "standalone_logo": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      }
+    },
+    "standalone_logo_3_2": {
+      "before": {
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "category": "default",
+        "reason": "the default model for general image generation (size lock 3:2 (2048×1366); skipped recraft-ai/recraft-v3, which cannot hit that ratio within ±1%)"
+      },
+      "after": {
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "category": "default",
+        "reason": "the default model for general image generation (size lock 3:2 (2048×1366); skipped recraft-ai/recraft-v3, which cannot hit that ratio within ±1%)"
+      }
+    },
+    "ceramic_host": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "category": "default",
+        "reason": "the default model for general image generation"
+      }
+    },
+    "blank_ground": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      }
+    },
+    "later_sentence": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      }
+    },
+    "later_clause": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      }
+    },
+    "separate_instruction": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      }
+    },
+    "later_line": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      }
+    },
+    "wrapped_logo_request": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      }
+    },
+    "wrapped_noun": {
+      "before": {
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "category": "default",
+        "reason": "the default model for general image generation"
+      },
+      "after": {
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "category": "default",
+        "reason": "the default model for general image generation"
+      }
+    },
+    "wrapped_application": {
+      "before": {
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "category": "default",
+        "reason": "the default model for general image generation"
+      },
+      "after": {
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "category": "default",
+        "reason": "the default model for general image generation"
+      }
+    },
+    "background_with_shadows": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      }
+    },
+    "paper_bag_with_shadows": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "category": "default",
+        "reason": "the default model for general image generation"
+      }
+    },
+    "modified_background": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      }
+    },
+    "modified_backdrop": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      }
+    },
+    "background_tile": {
+      "before": {
+        "model": "recraft-ai/recraft-v3",
+        "category": "logo",
+        "reason": "this is a logo, icon or vector-style task"
+      },
+      "after": {
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "category": "default",
+        "reason": "the default model for general image generation"
+      }
+    }
+  },
+  "both_production_entrances_agreed": true,
+  "paid_submissions": 0
+}
