@@ -300,6 +300,8 @@ class RunContext:
     generated_choice: dict | None = None
     input_image_source: dict | None = None
     source_preset_id: str = ""
+    # The current server-confirmed portrait crop list. An empty tuple is an open answer.
+    portrait_shot_scope: tuple[str, ...] | None = None
     requires_verified_image: bool = False
     # Confirmed-quote id -> generate_image units already dispatched. A new quote id
     # starts at 0. A failed submit still counts; skip and refuse never reach this.
@@ -338,6 +340,7 @@ class RunContext:
                 "generated_choice": self.generated_choice,
                 "input_image_source": self.input_image_source,
                 "source_preset_id": self.source_preset_id,
+                "portrait_shot_scope": self.portrait_shot_scope,
                 "requires_verified_image": self.requires_verified_image,
                 "hard_quantity_limit": self.hard_quantity_limit}
 
@@ -394,6 +397,9 @@ class RunContext:
         self.input_image_source = restore_input_source(st.get("input_image_source"))
         preset = st.get("source_preset_id")
         self.source_preset_id = preset if isinstance(preset, str) else ""
+        from ..api.portrait_studio import restore_shot_scope
+
+        self.portrait_shot_scope = restore_shot_scope(st.get("portrait_shot_scope"))
         self.requires_verified_image = st.get("requires_verified_image") is True or (
             (self.input_image_source or {}).get("uploaded") is True)
         quantity = st.get("hard_quantity_limit")
@@ -992,6 +998,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     first_tokens = ctx.budget.used.tokens
     heartbeat = lease_heartbeat(ctx)
     origin_turn = ACTIVE_TURNS.get(turn.chat_id)
+    if continued and origin_turn is not None and origin_turn.handle is handle and ctx.owns_lease():
+        origin_turn.resumed_portrait_shot_scope = ctx.portrait_shot_scope
     audit_receipts = (getattr(origin_turn, "approved_image_receipts", None)
                       if getattr(origin_turn, "handle", None) is handle else None)
 

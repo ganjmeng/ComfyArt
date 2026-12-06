@@ -3085,10 +3085,14 @@ class LocalLlmProvider(AgentProvider):
             return "producer", "" if user and active() else _CHOICE_SOURCE_CHANGED[lang]
         if roles == {"consumer"}:
             if policy and policy.producer_stage is None and policy.delivery_count is None:
+                from ..api.portrait_studio import duplicate_shot_quote_refusal
                 from ..api.skill_param_guard import preflight
+
                 for _name, args in calls:
                     if (blocked := preflight(args, turn.chat_id)) is not None:
                         return "consumer", blocked["error"]
+                if problem := duplicate_shot_quote_refusal([args for _name, args in calls], turn.chat_id, lang):
+                    return "consumer", problem
             rows = getattr(run, "confirmed_image_rows", None) or []
             old = {tuple(row["key"]) for row in rows
                    if row.get("choice_role") == "consumer" and row.get("remaining") == 0
@@ -3320,6 +3324,14 @@ class LocalLlmProvider(AgentProvider):
             else:
                 result_text = f"[error] {type(e).__name__}: {e}"
             tool_failed = True
+        scope_status = {"ask_user": "answered", "portrait_studio_plan": "planned"}.get(name)
+        if (run is not None and not tool_failed and scope_status
+                and (_payload_of(result_text) or {}).get("status") == scope_status):
+            from ..api.portrait_studio import live_shot_scope
+
+            scope = live_shot_scope(turn.chat_id, handle)
+            if scope is not None:
+                run.portrait_shot_scope = scope
         frame_args, model_args = item.get("quote_args", args), item.get("model_args")
         payload = (_payload_of(result_text) or {}) if choice_row is not None else {}
         known_zero = (choice_row is not None and _choice_known_zero(payload) and _release_choice_attempt(

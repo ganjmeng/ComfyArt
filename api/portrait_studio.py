@@ -307,6 +307,10 @@ _SHOT_SCOPE_ERROR = {
     "zh": "请选择已确认的景别（{allowed}）。尚未提交，也未扣费。",
     "en": "Use one of the confirmed shot sizes ({allowed}). Nothing was submitted or charged.",
 }
+_DUPLICATE_SHOT = {
+    "zh": "同一次报价中每个已确认景别只列一次（{shot}）。尚未报价或扣费。",
+    "en": "List each confirmed shot size once in the quote ({shot}). Nothing was priced or charged.",
+}
 FOCAL = "85mm"
 RATIO = "3:4"
 LIGHT = {
@@ -353,14 +357,21 @@ def shots_for(shots_answer: object) -> tuple[str, ...]:
     return SHOTS_BY_ANSWER.get(opt, SHOTS_BY_ANSWER["A"])
 
 
+def restore_shot_scope(raw: object) -> tuple[str, ...] | None:
+    """Validate shot keys restored from the server's run checkpoint."""
+    if (not isinstance(raw, (list, tuple)) or any(shot not in SHOT_KEYS for shot in raw)
+            or len(set(raw)) != len(raw)):
+        return None
+    return tuple(raw)
+
+
 def _explicit_plan_shots(raw: object) -> tuple[str, ...]:
     if not isinstance(raw, list):
         option, _ = _answer(raw)
         return SHOTS_BY_ANSWER.get(option, ())
-    if (not 1 <= len(raw) <= len(SHOT_KEYS) or any(shot not in SHOT_KEYS for shot in raw)
-            or len(set(raw)) != len(raw)):
+    if not (scope := restore_shot_scope(raw)):
         raise PlanError("shots must be a list of distinct shot keys")
-    return tuple(raw)
+    return scope
 
 
 def _selected_shots(block: dict) -> tuple[str, ...] | None:
@@ -427,12 +438,15 @@ def answered_shot_scope(chat_id: str) -> tuple[str, ...] | None:
     for block in recent:
         if isinstance(block, dict) and (scope := _selected_shots(block)) is not None:
             return scope
-    return None
+    return getattr(turn, "resumed_portrait_shot_scope", None)
 
 
-def _shot_scope(chat_id: str) -> tuple[str, ...]:
+def _shot_scope(chat_id: str) -> tuple[str, ...] | None:
+    from . import paid_guard
     from .bot_turns import ACTIVE_TURNS
 
+    if not chat_id or chat_id.startswith(paid_guard.NOTURN_PREFIX):
+        return None
     scope = answered_shot_scope(chat_id)
     if scope is not None:
         return scope
@@ -440,15 +454,49 @@ def _shot_scope(chat_id: str) -> tuple[str, ...]:
     turn = ACTIVE_TURNS.get(chat_id)
     # An old in-memory plan must not constrain a new active assistant message.
     if turn is not None and plan.get("scope_message_id") != turn.message_id:
-        return ()
-    return tuple(plan.get("shot_scope") or ())
+        return None
+    return restore_shot_scope(plan.get("shot_scope"))
+
+
+def live_shot_scope(chat_id: str, handle) -> tuple[str, ...] | None:
+    """Capture a native scope only from the current server-owned turn."""
+    from .bot_turns import ACTIVE_TURNS
+
+    turn = ACTIVE_TURNS.get(chat_id)
+    return _shot_scope(chat_id) if turn is not None and turn.handle is handle else None
+
+
+def _shot_key(value: object) -> str:
+    return str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
+
+
+def duplicate_shot_quote_refusal(rows: list[dict], chat_id: str, lang: str) -> str:
+    """A known portrait scope uses one quote row per distinct shot size."""
+    from .skill_param_guard import canonical_skill
+
+    scope = _shot_scope(chat_id)
+    if not scope:
+        return ""
+    seen: set[str] = set()
+    for args in rows:
+        if canonical_skill(args.get("skill")) != SKILL:
+            continue
+        shot = _shot_key(args.get("shot"))
+        if shot not in scope:
+            continue
+        if shot in seen:
+            return _DUPLICATE_SHOT[lang].format(shot=_short(lang, shot))
+        seen.add(shot)
+    return ""
 
 
 def shot_scope_refusal(args: dict, chat_id: str, *, lang: str | None = None) -> dict | None:
     """Reject a valid crop outside the known current portrait scope."""
-    if args.get("skill") != SKILL:
+    from .skill_param_guard import canonical_skill
+
+    if canonical_skill(args.get("skill")) != SKILL:
         return None
-    shot = str(args.get("shot") or "").strip().lower().replace("-", "_").replace(" ", "_")
+    shot = _shot_key(args.get("shot"))
     if shot not in SHOT_KEYS:
         # The existing required-parameter guard owns omitted/invalid crop keys.
         return None

@@ -511,7 +511,7 @@ PINNED_SHA256 = {
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
     "bot/skill_output.py": "e583aea078125dfda89a25e136443001ead4f03837abc7da5abeec14919b51ce",
-    "api/portrait_studio.py": "caba61975db35800fc2a269113c02d6954cabdcaddc4e339f8c0f587b6d84e57",
+    "api/portrait_studio.py": "bc5a3f7983f64b0ce413cd21832dce766e63eecf09f933a7b64dc7e7b138d15a",
     "bot/self_check.py": "7bc7acb660788e2745d2af74fc450be08980ed15910974ed875249767d6c9cea",
 }
 

@@ -125,3 +125,125 @@ def test_legacy_redo_followup_and_other_skills_keep_existing_crops(monkeypatch):
     chat_store.create_message(chat_id=cid, role="assistant", blocks=[_answer("C")])
     chat_store.create_message(chat_id=cid, role="user", blocks=[{"type": "text", "text": "new set"}])
     assert portrait.shot_scope_refusal(_generate("full"), cid) is None
+
+
+def _quote_step(shot, prompt="Portrait test fixture"):
+    return {"tool": "generate_image", "text": prompt,
+            "arguments": _generate(shot, prompt=prompt, count=1)}
+
+
+def _local_turn(cid, **overrides):
+    from ComfyArt.bot.providers import TurnRequest
+
+    return TurnRequest(chat_id=cid, user_text="Make a portrait set", lang="en", model="m",
+                       mcp_endpoint="http://x/mcp", requires_verified_image=True, **overrides)
+
+
+async def test_repeated_crop_stops_local_quote_before_price(monkeypatch):
+    from test_agent_budget_391 import Rig, calls, reply
+    from ComfyArt.api.bot_turns import _TurnState
+    from ComfyArt.bot.providers import TurnHandle
+
+    cid, handle = _new_chat(), TurnHandle()
+    state = _TurnState(handle, cid, "active")
+    state.blocks.append(_answer("A"))
+    monkeypatch.setitem(ACTIVE_TURNS, cid, state)
+    steps = [_quote_step("half", "First portrait"), _quote_step("HALF", "Second portrait")]
+    steps[1]["arguments"]["skill"] = "PORTRAIT-STUDIO"
+    rig = Rig(monkeypatch, [calls(("quote_plan", {"steps": steps})), reply("Reviewing scope")])
+    effects, events = [], []
+
+    async def forbidden(*args, **kwargs):
+        effects.append("unexpected quote side effect")
+        raise AssertionError(effects[-1])
+
+    async def emit(event):
+        events.append(event)
+
+    monkeypatch.setattr(rig.p, "_quote_steps", forbidden)
+    monkeypatch.setattr(rig.p, "_confirm_plan", forbidden)
+    await rig.p.send(_local_turn(cid), emit, handle)
+    assert not effects and not rig.mcp
+    assert any("List each confirmed shot size once" in str(event) for event in events)
+    assert portrait.duplicate_shot_quote_refusal([_generate("half"), _generate("closeup")], cid, "en") == ""
+    state.blocks.append(_answer("C", other_text="Surprise me with crops"))
+    assert portrait.duplicate_shot_quote_refusal([step["arguments"] for step in steps], cid, "en") == ""
+
+
+@pytest.mark.parametrize("capture_tool", ["ask_user", "portrait_studio_plan"])
+async def test_current_scope_survives_only_owned_continue(monkeypatch, capture_tool):
+    from dataclasses import replace
+    import json
+
+    from test_agent_budget_391 import calls, reply, Rig
+    from ComfyArt.api.bot_turns import _TurnState
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+    from ComfyArt.bot.providers import TurnHandle
+
+    cid, first_handle = _new_chat(), TurnHandle()
+    first = _TurnState(first_handle, cid, "first")
+    monkeypatch.setitem(ACTIVE_TURNS, cid, first)
+    store = SqliteRunStore()
+    wrong_crop = calls(("quote_plan", {"steps": [_quote_step("full")]}))
+    rig = Rig(monkeypatch, [calls((capture_tool, {})), wrong_crop, reply("Another turn")],
+              store=store, policy={"hard_cap_steps": 1})
+    events, effects = [], []
+
+    async def emit(event):
+        events.append(event)
+
+    async def capture(_session, _endpoint, name, _args):
+        assert name == capture_tool
+        if name == "ask_user":
+            first.blocks.append(_answer("C"))
+            return json.dumps({"status": "answered"}), []
+        token = BOT_CHAT_ID.set(cid)
+        try:
+            plan = await portrait_tools.portrait_studio_plan({**PLAN_INPUT, "shots": ["half"]})
+            assert plan["status"] == "planned"
+            return json.dumps(plan), []
+        finally:
+            BOT_CHAT_ID.reset(token)
+
+    async def price(*args, **kwargs):
+        effects.append("unexpected price")
+        raise AssertionError(effects[-1])
+
+    monkeypatch.setattr(rig.p, "_mcp_call_tool", capture)
+    monkeypatch.setattr(rig.p, "_quote_steps", price)
+    turn = _local_turn(cid)
+    try:
+        result = await rig.p.send(turn, emit, first_handle)
+        assert result.run["stop"]["reason"] == "hard_cap"
+        run_id = result.run["run_id"]
+        saved = store.get_run(run_id)
+        assert saved["state"]["portrait_shot_scope"] == ["half"]
+        assert saved["state"]["requires_verified_image"] is True
+
+        # A new assistant message has neither the original live card nor its plan.
+        portrait.PLANS.pop(cid, None)
+        chat_store.create_message(chat_id=cid, role="assistant", blocks=[_answer("B")])
+        next_handle = TurnHandle()
+        next_state = _TurnState(next_handle, cid, "continue")
+        monkeypatch.setitem(ACTIVE_TURNS, cid, next_state)
+        assert portrait.shot_scope_refusal(_generate("full"), cid) is None
+        resumed = replace(turn, user_text="", resume_run_id=run_id, lease_owner="continue-fixture")
+        unrelated = await rig.p.send(replace(resumed, chat_id=_new_chat()), emit, next_handle)
+        assert unrelated.error == "run not found" and not next_state.blocks
+        wrong_owner = await rig.p.send(replace(resumed, owner_id="another-owner"), emit, next_handle)
+        assert wrong_owner.error == "run not found"
+        await rig.p.send(resumed, emit, next_handle)
+        assert not effects
+        refusal = portrait.shot_scope_refusal(_generate("full"), cid)
+        assert refusal["allowed_shots"] == ["half"]
+        assert any(event.t == "tool_result" and refusal["error"] in event.text for event in events)
+        assert portrait.shot_scope_refusal(_generate("half"), cid) is None
+        assert store.get_run(run_id)["state"]["portrait_shot_scope"] == ["half"]
+
+        fresh_handle = TurnHandle()
+        monkeypatch.setitem(ACTIVE_TURNS, cid, _TurnState(fresh_handle, cid, "unrelated-send"))
+        assert portrait.shot_scope_refusal(_generate("full"), cid) is None
+        await rig.p.send(turn, emit, fresh_handle)
+        assert portrait.shot_scope_refusal(_generate("full"), cid) is None
+    finally:
+        portrait.PLANS.pop(cid, None)
