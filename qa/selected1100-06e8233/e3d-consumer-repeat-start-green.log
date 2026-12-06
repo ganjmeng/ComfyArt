@@ -1,0 +1,21 @@
+{
+  "starts": [
+    [
+      "5 credits"
+    ],
+    [
+      "9 credits"
+    ]
+  ],
+  "current_approval": [
+    "start-2",
+    1
+  ],
+  "rows": [
+    [
+      1,
+      0.09
+    ]
+  ],
+  "picked_usd": 0.09
+}

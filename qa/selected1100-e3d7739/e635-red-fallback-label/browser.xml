@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="8.262" timestamp="2026-12-06T08:28:07.638890+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_yebai_generated_choice" time="7.527"><failure message="AssertionError: ['A&#10;  方向A · 路线档案', 'B&#10;  仅备用 · 倒影识别方案', 'C&#10;  方向B · 暗房田野']&#10;assert False&#10; +  where False = all(&lt;generator object test_yebai_generated_choice.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f3503a976b0&gt;)">../../successor-harness/test_creator_replay.py:382: in test_yebai_generated_choice
+    assert all(label in actual for label, actual in zip(LABELS, actual_labels, strict=True)), actual_labels
+E   AssertionError: ['A
+E     方向A · 路线档案', 'B
+E     仅备用 · 倒影识别方案', 'C
+E     方向B · 暗房田野']
+E   assert False
+E    +  where False = all(&lt;generator object test_yebai_generated_choice.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f3503a976b0&gt;)</failure></testcase></testsuite></testsuites>

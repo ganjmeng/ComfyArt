@@ -1,0 +1,26 @@
+{
+  "issue": 1099,
+  "pull_request": 1100,
+  "source": "06e8233fe6474a6c243146cb7e75db42d067bf23",
+  "tree": "7a2021d8296de545c37954b942ccb4e68720c5e2",
+  "dist": "6ff1e99614677786a2638de4f9c19b5ac4ffb541",
+  "browser_test_source": "e3d773994beb8dd7889cc2e057bb40c83b20ebf7",
+  "lovart_archive": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+  "previous_run": "04ce5e3-1099.json",
+  "report": "../../selected1100-06e8233/REPORT.md",
+  "browser_report": "../../selected1100-e3d7739/REPORT.md",
+  "replay": "../../selected1100-e3d7739/reproduce.sh",
+  "scenarios": [
+    "wrong-quote",
+    "wrong-after-start",
+    "continue-B",
+    "continue-stale",
+    "spoof-option",
+    "fallback-label",
+    "partial-price-drift",
+    "consumer-repeat-start",
+    "late-guard-replacement"
+  ],
+  "real_provider_calls": 0,
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47629140980"
+}

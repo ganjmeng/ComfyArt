@@ -1,0 +1,13 @@
+{
+  "candidate": "06e8233fe6474a6c243146cb7e75db42d067bf23",
+  "browser_source": "e3d773994beb8dd7889cc2e057bb40c83b20ebf7",
+  "changed_paths": [
+    "tests/test_product_packaging_flow.py"
+  ],
+  "runtime_trees": {
+    "api": "e869fc1c6678293ab213444c4599079bc60b2f55",
+    "bot": "c2db7dab6445aca4c2901441ca5b3f58224b2a49",
+    "src": "9c81bf0f2d59e6ae3d16ea4055e3f5241efb38ca",
+    "dist": "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+  }
+}
