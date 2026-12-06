@@ -506,20 +506,29 @@ async def test_crash_during_paid_call_never_recalls(monkeypatch, store):
     assert [e["status"] for e in ev] == ["pending"]  # written with the pending checkpoint, survived the crash
 
 
-async def test_continue_resumes_without_redoing_steps(monkeypatch, store):
+@pytest.mark.parametrize("budget_loop_enabled", [True, False])
+async def test_continue_resumes_without_redoing_steps(monkeypatch, store, budget_loop_enabled):
     r = Rig(monkeypatch, lambda m, n: calls(("add_text", {"text": f"x{n}"})), policy={"hard_cap_steps": 3},
             store=store)
     res, _ = await r.send("加字")
     assert stop_of(res)["reason"] == "hard_cap" and len(r.mcp) == 3
     rid = res.run["run_id"]
-    r2 = Rig(monkeypatch, [calls(("add_text", {"text": "x3"})), reply("好了")], policy={"hard_cap_steps": 3},
-             store=store)
+    r2 = Rig(monkeypatch, [calls(("add_text", {"text": "x3"})), reply("好了")],
+             policy={"hard_cap_steps": 3, "agent.budget_loop": budget_loop_enabled}, store=store)
     res2, _ = await r2.send("继续", resume=rid)
     assert stop_of(res2)["reason"] == "done"
     assert [a["text"] for _, a in r2.mcp] == ["x3"]           # only new work, nothing redone
     assert res2.run["log"]["steps"] == 5 and res2.run["run_id"] == rid
     # the model saw the earlier results (resumed from the checkpoint, not from scratch)
     assert sum(1 for m in r2.requests[0] if m["role"] == "tool") == 3
+
+
+async def test_continue_without_run_store_does_not_start_a_new_run(monkeypatch):
+    r = Rig(monkeypatch, [], policy={"agent.budget_loop": False})
+    result, _ = await r.send("继续", resume="saved-run")
+    assert result.error
+    assert not r.requests
+    assert not r.mcp
 
 
 async def test_two_concurrent_continues_only_one_wins(monkeypatch, store):

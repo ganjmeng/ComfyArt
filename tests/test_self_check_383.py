@@ -56,6 +56,84 @@ def test_one_job_with_four_outputs_counts_four():
     assert sc.generated == 4 and sc.placed == 4 and sc.passed
 
 
+def test_rechecking_completed_holder_counts_once_when_a_placed_shape_was_deleted():
+    blocks = gen_blocks(3)
+    results = json.loads(blocks[-1]["text"])["results"]
+    blocks.append({**blocks[-1], "text": json.dumps({"results": [results[2]]})})
+    canvas_ids = {"shape:0-0", "shape:2-0"}
+    sc = check("画 3 张猫", blocks, canvas_ids=canvas_ids)
+    assert (sc.generated, sc.placed, sc.missing) == (3, 2, 1)
+    assert set(sc.placed_ids) == canvas_ids
+
+
+@pytest.mark.parametrize("replayed_submit", [False, True])
+def test_rechecking_completed_holder_keeps_another_job_pending(replayed_submit):
+    blocks = gen_blocks(3)
+    results = json.loads(blocks[-1]["text"])["results"]
+    repeat = {**blocks[-1], "text": json.dumps({"results": [results[2]]})}
+    blocks.append({"type": "tool_result", "name": "generate_image", "text": json.dumps({"ids": ["j3"]})})
+    if replayed_submit:
+        blocks.append({"type": "tool_result", "name": "generate_image", "text": json.dumps({"ids": ["j2"]})})
+    blocks.append(repeat)
+    sc = check("画 4 张猫", blocks)
+    assert sc.pending_ids == ["j3"]
+    assert (sc.generated, sc.placed) == (3, 3)
+
+
+def test_repeated_holder_keeps_the_largest_reported_output_count():
+    blocks = gen_blocks(1)
+    later = gen_blocks(1, shapes_per_job=4)[-1]
+    sc = check("画 4 张猫", [*blocks, later, later])
+    assert (sc.generated, sc.placed) == (4, 4)
+
+
+def test_anonymous_wait_rows_keep_matching_submissions_in_order():
+    blocks = gen_blocks(3)
+    blocks[-1]["text"] = json.dumps({"results": [{"status": "done"}, {"status": "done"}]})
+    sc = check("画 3 张猫", blocks)
+    assert sc.generated == 2
+    assert sc.pending_ids == ["j2"]
+
+
+@pytest.mark.parametrize("holder", ["unrelated", "j0"])
+def test_unknown_wait_holder_does_not_generate_or_settle_and_can_report_later(holder):
+    blocks = gen_blocks(2)
+    known_later = json.loads(blocks[-1]["text"])["results"][0]
+    blocks[-1]["text"] = json.dumps({"results": [{"id": holder, "status": "unknown id"}]})
+    sc = check("画 2 张猫", blocks)
+    assert (sc.generated, sc.pending_ids) == (0, ["j0", "j1"])
+    later = {**blocks[-1], "text": json.dumps({"results": [known_later]})}
+    sc = check("画 2 张猫", [*blocks, later])
+    assert (sc.generated, sc.pending_ids) == (1, ["j1"])
+
+
+@pytest.mark.parametrize("failure", [{"status": "error", "error": "content filter"}, {"status": "failed"},
+                                      {"status": "done", "generation_succeeded": False, "delivered": 0}])
+def test_unmatched_named_failure_does_not_settle_another_holder(failure):
+    blocks = gen_blocks(2)
+    blocks[-1]["text"] = json.dumps({"results": [{"id": "unrelated", **failure}]})
+    sc = check("画 2 张猫", blocks)
+    assert (sc.generated, sc.pending_ids) == (0, ["j0", "j1"])
+
+
+@pytest.mark.parametrize("row,remaining", [({"id": "j1"}, ["j0"]),
+                                           ({"id": "provider-alias", "shapes": ["j1"]}, ["j0"]),
+                                           ({}, ["j1"])])
+def test_failed_wait_still_settles_exact_holder_or_anonymous_legacy_row(row, remaining):
+    blocks = gen_blocks(2)
+    blocks[-1]["text"] = json.dumps({"results": [{"status": "error", "error": "content filter", **row}]})
+    sc = check("画 2 张猫", blocks)
+    assert (sc.generated, sc.pending_ids) == (0, remaining)
+
+
+def test_successful_legacy_alias_can_still_settle_oldest_holder():
+    blocks = gen_blocks(2)
+    blocks[-1]["text"] = json.dumps({"results": [{"id": "provider-alias", "status": "done",
+                                                   "shapes": ["shape:output"]}]})
+    sc = check("画 2 张猫", blocks)
+    assert (sc.generated, sc.placed, sc.pending_ids) == (1, 1, ["j1"])
+
+
 @pytest.mark.parametrize("lang,text,claim", [("zh", "画 4 张猫", "已完成 4 张！完成。"),
                                              ("en", "Make 4 cat images", "Done! All done, 4 images completed.")])
 def test_four_generated_two_on_canvas_fails(lang, text, claim):

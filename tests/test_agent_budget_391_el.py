@@ -86,6 +86,30 @@ async def test_crash_after_pending_leaves_the_pending_usage_row(monkeypatch, sto
 
 # 3. heartbeat lease renewal during long calls ----------------------------------------------------------------
 
+@pytest.mark.parametrize("elapsed", [10, 11])
+def test_expired_lease_cannot_mutate_checkpoint_or_reserve_usage(store, elapsed):
+    clock = Clock()
+    store._clock = clock
+    store.create_run(run_id="r", chat_id="c", message_id="", mode="interactive", goal="")
+    assert store.acquire_lease("r", "old", 10)
+    clock.t += 9
+    assert not store.acquire_lease("r", "new", 10)
+    assert store.save_checkpoint("r", "old", status="running", step=1, state={"saved": True})
+    clock.t += elapsed - 9
+    usage = {"kind": "paid_call", "reason": "fixture", "status": "pending"}
+    assert not store.save_checkpoint("r", "old", status="running", step=2, state={})
+    assert store.save_checkpoint_with_usage("r", "old", status="running", step=2, state={}, usage=usage) is None
+    assert not store.renew_lease("r", "old", 10)
+    assert store.get_run("r")["state"] == {"saved": True}
+    assert not store.list_usage_events(run_id="r")
+
+    assert store.acquire_lease("r", "new", 10)
+    assert store.save_checkpoint_with_usage("r", "new", status="running", step=2, state={}, usage=usage) is not None
+    assert store.renew_lease("r", "new", 10)
+    assert store.get_run("r")["step"] == 2
+    assert [event["status"] for event in store.list_usage_events(run_id="r")] == ["pending"]
+
+
 async def test_long_call_over_60s_keeps_the_lease(monkeypatch, store):
     now = [10_000.0]
     store._clock = lambda: now[0]
@@ -118,7 +142,7 @@ def test_restart_pauses_only_expired_leases(store):
         store.create_run(run_id=rid, chat_id="c", message_id="", mode="interactive", goal="")
     store.acquire_lease("live", "a", 600)
     store.acquire_lease("dead", "b", 10)
-    now[0] += 60
+    now[0] += 10
     assert store.mark_interrupted() >= 1
     st = {rid: store.get_run(rid)["status"] for rid in ("live", "dead")}
     assert st == {"live": "running", "dead": "paused"}

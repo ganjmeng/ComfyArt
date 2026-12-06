@@ -5,7 +5,7 @@ import json
 import time
 from typing import Optional
 
-from sqlalchemy import Float, Index, Integer, String, Text, or_, select, update
+from sqlalchemy import Float, Index, Integer, String, Text, and_, or_, select, update
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..bot.run_budget import LOCAL_OWNER_ID, LOCAL_PROJECT_ID, LOCAL_WORKSPACE_ID
@@ -80,6 +80,16 @@ def _row(r: AgentRun) -> dict:
             "created_at": r.created_at, "updated_at": r.updated_at}
 
 
+def _active_lease(run_id: str, lease_owner: str, now: float):
+    return and_(AgentRun.id == run_id, AgentRun.lease_owner == lease_owner, AgentRun.lease_expires_at > now)
+
+
+def _owned_lease(run_id, lease_owner, now, *, owner_id, workspace_id, chat_id, project_id):
+    return and_(_active_lease(run_id, lease_owner, now), AgentRun.owner_id == owner_id,
+                AgentRun.workspace_id == workspace_id, AgentRun.chat_id == chat_id,
+                AgentRun.project_id == project_id)
+
+
 class SqliteRunStore(RunStore):
     def __init__(self, clock=time.time) -> None:
         self._clock = clock
@@ -122,16 +132,47 @@ class SqliteRunStore(RunStore):
             values["stop"] = json.dumps(stop, ensure_ascii=False)
             values["stop_reason"] = stop.get("code", "")
         with db.session() as s, s.begin():
-            res = s.execute(update(AgentRun).where(AgentRun.id == run_id, AgentRun.lease_owner == lease_owner)
+            res = s.execute(update(AgentRun).where(_active_lease(run_id, lease_owner, now))
                             .values(**values))
             return res.rowcount == 1
+
+    def owns_lease(self, run_id, lease_owner, *, owner_id, workspace_id, chat_id, project_id):
+        scope = _owned_lease(run_id, lease_owner, self._clock(), owner_id=owner_id,
+                             workspace_id=workspace_id, chat_id=chat_id, project_id=project_id)
+        with db.session() as s:
+            return s.scalar(select(AgentRun.id).where(scope)) is not None
+
+    def answer_generated_choice(self, run_id, lease_owner, *, owner_id, workspace_id, chat_id,
+                                project_id, step, expected, option_id, answered_at):
+        """Consume the exact pending offer under the active owner and current checkpoint."""
+        now = self._clock()
+        scope = _owned_lease(run_id, lease_owner, now, owner_id=owner_id, workspace_id=workspace_id,
+                             chat_id=chat_id, project_id=project_id)
+        awaiting = and_(scope, AgentRun.step == step, AgentRun.status == "awaiting_confirm",
+                        AgentRun.status_detail == "generated_choice")
+        if expected.get("status") != "offered" or answered_at >= expected["expires_at"]:
+            return None
+        rows = expected["rows"]
+        if ((option_id is None and len(rows) != 1)
+                or (option_id is not None and not any(row["option_id"] == option_id for row in rows))):
+            return None
+        with db.session() as s, s.begin():
+            saved = s.scalar(select(AgentRun.state).where(awaiting))
+            state = json.loads(saved) if saved else {}
+            if state.get("generated_choice") != expected:
+                return None
+            state["generated_choice"] = {**expected, "status": "selected" if option_id else "revise",
+                                         "selected": option_id, "answered_at": answered_at}
+            res = s.execute(update(AgentRun).where(awaiting, AgentRun.state == saved).values(
+                state=json.dumps(state, ensure_ascii=False), status="running", status_detail="", updated_at=now))
+            return state["generated_choice"] if res.rowcount == 1 else None
 
     def acquire_lease(self, run_id, lease_owner, ttl_s):
         now = self._clock()
         with db.session() as s, s.begin():
             res = s.execute(update(AgentRun).where(
                 AgentRun.id == run_id,
-                or_(AgentRun.lease_owner.is_(None), AgentRun.lease_expires_at < now,
+                or_(AgentRun.lease_owner.is_(None), AgentRun.lease_expires_at <= now,
                     AgentRun.lease_owner == lease_owner))
                 .values(lease_owner=lease_owner, lease_expires_at=now + ttl_s))
             return res.rowcount == 1
@@ -139,7 +180,7 @@ class SqliteRunStore(RunStore):
     def renew_lease(self, run_id, lease_owner, ttl_s):
         now = self._clock()
         with db.session() as s, s.begin():
-            res = s.execute(update(AgentRun).where(AgentRun.id == run_id, AgentRun.lease_owner == lease_owner)
+            res = s.execute(update(AgentRun).where(_active_lease(run_id, lease_owner, now))
                             .values(lease_expires_at=now + ttl_s))
             return res.rowcount == 1
 
@@ -153,9 +194,9 @@ class SqliteRunStore(RunStore):
         with db.session() as s, s.begin():
             res = s.execute(update(AgentRun).where(
                 AgentRun.status == "running",
-                or_(AgentRun.lease_owner.is_(None), AgentRun.lease_expires_at < now)).values(
+                or_(AgentRun.lease_owner.is_(None), AgentRun.lease_expires_at <= now)).values(
                 status="paused", status_detail="interrupted", lease_owner=None, lease_expires_at=0.0,
-                updated_at=self._clock()))
+                updated_at=now))
             return res.rowcount or 0
 
     def _usage_row(self, *, run_id, kind, reason, tool="", amount_usd=0.0, tokens=0, artifact_ids=None,
@@ -172,7 +213,7 @@ class SqliteRunStore(RunStore):
     def save_checkpoint_with_usage(self, run_id, lease_owner, *, status, step, state, usage, status_detail=""):
         now = self._clock()
         with db.session() as s, s.begin():
-            res = s.execute(update(AgentRun).where(AgentRun.id == run_id, AgentRun.lease_owner == lease_owner)
+            res = s.execute(update(AgentRun).where(_active_lease(run_id, lease_owner, now))
                             .values(status=status, status_detail=status_detail, step=step, updated_at=now,
                                     state=json.dumps(state, ensure_ascii=False, default=str)))
             if res.rowcount != 1:
