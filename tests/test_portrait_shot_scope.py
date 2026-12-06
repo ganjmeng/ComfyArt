@@ -424,3 +424,26 @@ async def test_portrait_done_accepts_slots_dispatched_on_either_side_of_continue
     done = json.loads(result["content"])
     assert done["status"] == "done", (done, plan.get("approved_holders"))
     assert list(plan["images"].values()) == images
+
+
+async def test_local_portrait_without_photo_waits_for_upload_before_pricing(bot_client, monkeypatch):
+    import json
+
+    from test_generated_choice_1100 import _run
+    from test_single_image_source import _call, _dispatch
+
+    from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
+
+    run, turn, handle, _ = await _run(bot_client, monkeypatch, project="portrait-no-photo")
+    run.current_skill = portrait.SKILL
+    run.requires_verified_image = True
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
+
+    async def unexpected(*_args, **_kwargs):
+        pytest.fail("A missing portrait photo should not reach pricing or MCP dispatch")
+
+    monkeypatch.setattr(provider, "_quote_steps", unexpected)
+    monkeypatch.setattr(provider, "_mcp_call_tool", unexpected)
+    [result] = await _dispatch(provider, run, turn, handle, _PlanGate(turn.chat_id),
+                               _call("generate_image", {"skill": portrait.SKILL, "prompt": "studio portrait"}))
+    assert json.loads(result["content"]) == portrait.needs_reference_result("en")

@@ -3661,6 +3661,14 @@ class LocalLlmProvider(AgentProvider):
                 chunks[i] = await self._emit_result(
                     it, note, emit=emit, done=done, lang=lang, is_error=True, count_done=False)
                 continue
+            if (quote_item is None and it["name"] == "generate_image" and active_skill == portrait.SKILL
+                    and portrait.missing_reference(it["args"]) and not getattr(run_for_plan, "input_image_source", None)):
+                from ..api.skill_param_guard import context_from_chat
+
+                if not context_from_chat(chat_id).portrait_uses_upload():
+                    result = json.dumps(portrait.needs_reference_result(lang), ensure_ascii=False)
+                    chunks[i] = await self._emit_result(it, result, emit=emit, done=[], lang=lang)
+                    continue
             role = _choice_role(run_for_plan, choice_stage, it["name"], it["args"], policy=source_policy)
             it["choice_role"] = role
             if role and source_policy:

@@ -50,10 +50,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         # #956 / #957: missing skill/shot/refs must return structured
         # missingSkillParams before loose-ref resolution can fail as prose.
         if action == "generate_image":
+            from .. import portrait_studio
             from ..skill_param_guard import preflight
             blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
             if blocked_params is not None:
                 return blocked_params
+            if portrait_studio.missing_reference(args):
+                return portrait_studio.needs_reference_result()
         admission = APPROVED_IMAGE_ADMISSION.get() if action == "generate_image" else None
         source = admission.placement if admission else None
         if action == "generate_image":
@@ -99,10 +102,6 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
             if blocked_params is not None:
                 return blocked_params
-            # portrait-studio (reference run 7fc60c86): no reference photo -> ask for one; no approval, no submit.
-            from .. import portrait_studio
-            if portrait_studio.missing_reference(args):
-                return portrait_studio.needs_reference_result()
             if portrait_studio.applies(args):
                 # One call per image: same reference + person/outfit/background text; only shot size and pose differ.
                 args = portrait_studio.lock_request(args)

@@ -201,12 +201,14 @@ def test_upload_first_then_zero_cost_ask_user_and_plain_text_close():
 
 def test_generate_and_followup_refs_lock_identity():
     instr = _instructions()
-    assert "shape id" in instr
-    assert 'ref_modes: ["content"]' in instr
-    assert "facial features" in instr and "hairstyle" in instr
-    assert "authentic skin texture" in instr
-    assert "soft studio lighting" in instr
-    assert instr.count('ref_modes: ["content"]') >= 2  # generation + follow-up
+    generation, followups = instr.split("4) Follow-ups:", 1)
+    assert "shape id" in generation
+    assert 'ref_modes: ["content"]' in generation
+    assert "facial features" in generation and "hairstyle" in generation
+    assert "authentic skin texture" in generation
+    assert "soft studio lighting" in generation
+    assert "portrait_studio_redo" in followups and "portrait_studio_followup" in followups
+    assert "The tool uses the saved original photo" in followups
 
 
 def test_apply_generate_maps_ratio_table_and_skips_placeholder():
