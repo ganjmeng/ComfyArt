@@ -1,0 +1,172 @@
+{
+  "run": 47797759736,
+  "job": 146555714549,
+  "artifact": 16049822533,
+  "variant": "same-dist",
+  "candidate": "7bc1d9c943ab1fc344c0de7f627a247bd12db330",
+  "tree": "68bde62f43f503cee903d8984d599cbd03628347",
+  "dist": "e9e871a0d0a012f5b330fc81fa8dc6f68115a2a6",
+  "official_sha256_verified": "1867f0685ffb2b0bd91ad9358a7c5f2375c07803207527cb61c45e0c5a0ce5e5",
+  "zip_crc_verified": true,
+  "bytes": 290093,
+  "gate_exit": 0,
+  "baseline_exact_run": 47793427323,
+  "baseline_support_run": 47794351822,
+  "counts": {
+    "UNIT": {
+      "passed": 6581,
+      "failed": 0,
+      "skipped": 26
+    },
+    "E2E": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "bucket_counts": {
+    "UNIT.pure.log": {
+      "passed": 6428,
+      "skipped": 20
+    },
+    "UNIT.pw.log": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial.log": {
+      "passed": 44,
+      "deselected": 1
+    },
+    "E2E.pure.log": {
+      "passed": 214
+    },
+    "E2E.serial.log": {
+      "passed": 1,
+      "deselected": 44
+    }
+  },
+  "failures": [],
+  "known_historical_count": 17,
+  "historical_remaining": [],
+  "historical_missing": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_example_stage_contain_no_crop[yingzao-True]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[zh-light]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "TestLoopGuard.test_identical_call_three_times_stops"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_only_add_memory_retrieved_430"
+    ],
+    [
+      "UNIT",
+      "serial",
+      "FAILURES",
+      "test_three_product_states_are_local_fixtures"
+    ]
+  ],
+  "obsolete_width_test_still_present": [],
+  "obsolete_support_plan_test_still_present": [],
+  "novel_failures": [],
+  "files": {
+    "runtime.txt": {
+      "bytes": 315,
+      "sha256": "28fd0c572196b0de2d8eafebc5ea184354f9a05b4b42f26a56f1f7f898eb0934"
+    },
+    "stage-summary.txt": {
+      "bytes": 423,
+      "sha256": "0bf0c6e757768f30c89b369e7b880edee39edc2a6dc95a58fb7fb4cf1aed8151"
+    },
+    "official-artifact-16049822533.zip": {
+      "bytes": 290093,
+      "sha256": "1867f0685ffb2b0bd91ad9358a7c5f2375c07803207527cb61c45e0c5a0ce5e5"
+    }
+  }
+}
