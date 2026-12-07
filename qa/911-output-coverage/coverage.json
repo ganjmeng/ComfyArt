@@ -13,7 +13,7 @@
     "frozen_evidence_cases": 46,
     "frozen_cases": 46,
     "archive_identity_review_cases": 3,
-    "verified_real_output_review_minimum": 36
+    "verified_real_output_review_minimum": 37
   },
   "rows": [
     {
@@ -341,7 +341,14 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1096-morning-isle-board-and-replay/receipt.json",
-      "lovartComparison": "One paid Lovart direction board, 15 credits with no direction committed. ComfyArt verifies the same stage and a separate 21:9 synthetic continuation."
+      "lovartComparison": "One paid Lovart direction board, 15 credits with no direction committed. ComfyArt verifies the same stage and a separate 21:9 synthetic continuation.",
+      "latestPaidBenchmark": {
+        "source": "a2f90b669d8188898140be9bc0967149b469a2b2",
+        "real_provider_outputs": 1,
+        "confirmed_usd": 0.09,
+        "visual_scope": "First direction board and unselected direction card. Both reviewers held visual acceptance (6/12 copy groups, B omits the bottle).",
+        "receipt": "1096-morning-isle-paid-a2f90b66/paid/live-receipt.json"
+      }
     },
     {
       "rank": 24,

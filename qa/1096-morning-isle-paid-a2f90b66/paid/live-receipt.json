@@ -1,0 +1,45 @@
+{
+  "verified": true,
+  "pins": {
+    "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+    "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  },
+  "role": "画幅与创意方向方案板",
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "tier": {
+    "resolution": "2k",
+    "aspect_ratio": "2:3"
+  },
+  "task": "384ff9df607e44609ab52e2e99ebf137",
+  "approved_ask": "1764765123f24ae584b42cfd6d2a4e1b",
+  "native_start_http": 202,
+  "supplier_submits": 1,
+  "supplier_uploads": 0,
+  "source_count": 0,
+  "raw_url_input_count": 0,
+  "literal_hash_input_count": 0,
+  "official_quote_sha256": "49564fbf1b79b446944bbc718bd9b55f92c72894facf1f9d764743779b210b54",
+  "prompt_sha256": "cb983e22494d27c47600e673b217e3167fe92a9d0926c4fc34ca14080b7b0802",
+  "price_checks": 2,
+  "payable_amount_usd": "0.09",
+  "usage_usd": "0.09",
+  "wallet_delta_usd": "0.09000",
+  "original": {
+    "bytes": 5126208,
+    "pixels": [
+      1568,
+      2352
+    ],
+    "sha256": "ee9f6ed74c9c2bccc0d70cef4845dc64b350058779d37ceca60cb1acc86bcd18"
+  },
+  "canvas_sha256": "ee9f6ed74c9c2bccc0d70cef4845dc64b350058779d37ceca60cb1acc86bcd18",
+  "direction_ids": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "selected_direction_ids": [],
+  "second_quote": false
+}

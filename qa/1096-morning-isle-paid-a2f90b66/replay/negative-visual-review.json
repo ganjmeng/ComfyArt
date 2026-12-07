@@ -1,0 +1,20 @@
+{
+  "scope": "Stage 1 single decision board. Review compared true Lovart and ComfyArt images.",
+  "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+  "case": "morning-isle-direction-board",
+  "visual_status": "hold",
+  "paid_original_sha256": "ee9f6ed74c9c2bccc0d70cef4845dc64b350058779d37ceca60cb1acc86bcd18",
+  "pixels": [1568, 2352],
+  "actual_provider_cost_usd": "0.09",
+  "offline_replay_cost_usd": "0.00",
+  "panels": [
+    {"position": "top", "drink": true, "wordmark": true, "headline": false, "subtitle": false, "cta": false},
+    {"position": "middle", "drink": false, "wordmark": true, "headline": true, "subtitle": true, "cta": true},
+    {"position": "bottom", "drink": true, "wordmark": true, "headline": false, "subtitle": false, "cta": false}
+  ],
+  "observed_panel_transition_rows": [778, 1549],
+  "complete_concepts": 0,
+  "independent_finals_verified": 0,
+  "responsive_crop_verified": false,
+  "formal_release_acceptance": false
+}

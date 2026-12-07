@@ -1,0 +1,33 @@
+{
+  "issue": 1095,
+  "pr": 1096,
+  "scope": "Stage 1, one direction board and the unanswered direction card",
+  "left": {
+    "commit": "412ab2cc87bb65ea952c3fb7cac16bf1fe46b36b",
+    "file": "911/banner-design-director/lovart/originals/turn2-01.png",
+    "sha256": "43a16eb69de0bafd7f24553b6b5eb79cee3b005951e00fd4bdfeee729ef7e035",
+    "pixels": [1344, 2016],
+    "credits": 15,
+    "approved": {
+      "clientFormat": "21:9 website Hero after a decision",
+      "brandMark": "Chinese and English wordmark only",
+      "cta": "立即尝鲜"
+    }
+  },
+  "acceptance": {
+    "board": "A single 2:3 portrait board showing three clearly distinct widescreen concepts for the same drink",
+    "composition": "Different camera or layout choices and clear subject/text separation, compared with the left side's eye-level and overhead examples.",
+    "productContinuity": "A coherent bottle silhouette, cap and label treatment across the proposed views. This is a new concept without a user-supplied product photo.",
+    "visualTone": "Bright, fresh coastal summer light with a deliberate film character, an identifiable drink, and enough structure to choose a concept.",
+    "requiredCopy": ["晨屿咖啡", "MORNING ISLE", "一口海风入夏", "海盐柚子冷萃 · 限时上新", "立即尝鲜"],
+    "copyReview": "Inspect every horizontal concept for wording, hierarchy, legibility and CTA. Flag unsupported prices, distracting marks and crowded edges.",
+    "interaction": "After one board, A/B/C/D plus Other available with zero preselection. No second quote, submission or standalone 21:9 final.",
+    "followupScope": "A final banner and mobile crop verification require a separate submitted direction, actual final and explicit crop evidence."
+  },
+  "leftReview": [
+    "A right-of-centre upright amber bottle and left copy",
+    "B bright top-down water, diagonally partially submerged bottle and centred copy",
+    "C bottle on a rock at left, right sky and copy",
+    "B crop interrupts the bottle silhouette; C copy comes close to the right edge. Record these as comparison observations, not proof of responsive cropping."
+  ]
+}

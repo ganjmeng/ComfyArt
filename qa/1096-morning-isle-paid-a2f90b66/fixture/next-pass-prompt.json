@@ -1,0 +1,17 @@
+{
+  "frozenCase": "晨屿咖啡，海盐柚子冷萃夏季上新",
+  "scope": "first-stage three-direction board",
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "tier": {
+    "resolution": "2k",
+    "aspect_ratio": "2:3"
+  },
+  "sourceCount": 0,
+  "verification": {
+    "requiredCopyGroupsPerDirection": 4,
+    "requiredProductDirections": 3
+  },
+  "prompt": "制作一张 2:3 竖版提案板，从上到下等高排列 A、B、C 三个独立横幅方向。每个方向本身都是可独立使用的宽幅官网 Hero，各自带完整的商品照和四组原字，不能把文案拆给其他方向。三案使用同一支高身透明冷萃瓶，深琥珀咖啡、海蓝盖、米白字文标签，配鲜切柚子。保持通透明亮的海风胶片色调。A 左侧以深海蓝排「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」，CTA 用海蓝药丸按钮。瓶直立于右侧礁石，海平线水平。B 俯拍明亮海水，瓶身在下半区斜放并半浸水里，瓶和柚片都完整清楚；上半区集中排「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」，按钮和瓶留间距。C 低机位，前景左侧礁石上的瓶和柚子，右上天空安排「晨屿咖啡 MORNING ISLE」「一口海风入夏」「海盐柚子冷萃 · 限时上新」「立即尝鲜」，用深海蓝文字保持对比。各自完整的品牌字文、主标、副标、CTA 在一行组合内分级清楚。各横幅左右均留安全边距，避免标题碰边或盖住瓶。只在分隔线左端用小号 A、B、C 标清方向。",
+  "prompt_sha256": "fc41a90430a449b64435a7b1ff5acaac5cefce2ac6e848a4e8c69ea48e6d3c9f",
+  "status": "proposed for exact quote/dry verification"
+}
