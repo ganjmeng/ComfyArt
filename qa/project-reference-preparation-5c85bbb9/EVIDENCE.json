@@ -1,0 +1,140 @@
+{
+  "pins": {
+    "head": "5c85bbb9d6dd6eb23ae21efac69ed712351bf614",
+    "tree": "3016f2642f99938105c87a32abcdc87c07ad58eb",
+    "dist": "b6054dd78485c72025f73d800a164dc00e3fa741"
+  },
+  "fixture_source": "project-reference-preparation-bca5e579/fixture",
+  "verification": {
+    "tests_passed": 2,
+    "elapsed_seconds": 15.66,
+    "external_cost_usd": 0
+  },
+  "desktop": {
+    "stage": {
+      "panel_revealed_by_composer_upload": true,
+      "reference": {
+        "sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+        "bytes": 1061953,
+        "mime": "image/png"
+      },
+      "canvas_images": 0,
+      "purpose_note": "人物身份参考，保留眼镜、发型和神态。",
+      "card_menu_opened": true
+    },
+    "reattach": {
+      "method": "composer_at",
+      "same_stored_url": true,
+      "composer_capsule_count": 1,
+      "canvas_images": 0
+    },
+    "send": {
+      "http": 200,
+      "ref_id": "loose:0",
+      "resolved_to_shelf_url": true,
+      "purpose_note": "人物身份参考，保留眼镜、发型和神态。"
+    },
+    "tool_references": [
+      {
+        "tool": "quote_plan",
+        "ref": "loose:0",
+        "mode": "content"
+      },
+      {
+        "tool": "generate_image",
+        "ref": "loose:0",
+        "mode": "content"
+      }
+    ],
+    "pre_start_price": {
+      "route_original_url_matches_shelf": true,
+      "route_ref_count": 1,
+      "route_ref_mode": "content",
+      "mock_http_body": {
+        "model_id": "openai/gpt-image-2.6-flare/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "3:4",
+          "images": [
+            "ref-1"
+          ]
+        }
+      },
+      "quoted_price": {
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "images": [
+          "ref-1"
+        ],
+        "before_start": true,
+        "amount_usd": 0.1035,
+        "source": "quote",
+        "reason": "live"
+      },
+      "quote_card_price_state": "quote",
+      "media_posts_before_start": 0
+    },
+    "start_http": 202,
+    "approval_gate": {
+      "strict": true,
+      "approved_keys": 1,
+      "raw_keys": 1,
+      "provider_quote_id_present": false,
+      "start_already_clicked": true
+    },
+    "supplier_events": [
+      "quote",
+      "upload",
+      "submit",
+      "result"
+    ],
+    "supplier_reference": {
+      "sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+      "bytes": 1061953
+    },
+    "self_check": {
+      "self_check": "pass",
+      "expected": 1,
+      "generated": 1,
+      "placed": 1,
+      "missing": 0
+    },
+    "delivery": {
+      "sha256": "7a70828ca67ba8ba3dfb0a862041539be8495a47fb85403aef8ce6abc962586c",
+      "canvas_image_count": 1,
+      "pixels": [
+        1664,
+        2224
+      ]
+    },
+    "reload": {
+      "same_shelf_asset_url": true,
+      "same_purpose_note": true,
+      "canvas_output_same_sha": true,
+      "canvas_image_count": 1
+    },
+    "explicit_canvas_placement": {
+      "new_canvas_images": 1,
+      "reference_same_sha": true,
+      "selected_shapes": 0,
+      "draft_refs_after": 0,
+      "browser_decoded_original": true
+    }
+  },
+  "mobile": {
+    "viewport": [
+      390,
+      844
+    ],
+    "explicit_touch_action": "添加到对话",
+    "browser_posts": [],
+    "reference": {
+      "sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+      "bytes": 1061953,
+      "mime": "image/png"
+    },
+    "capsule_visible": true,
+    "composer_visible": true,
+    "canvas_image_count": 0,
+    "supplier_submits": 0
+  }
+}

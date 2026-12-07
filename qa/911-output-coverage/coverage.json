@@ -189,7 +189,10 @@
         "receipt": "qa/style-transfer-reference-bca5e579/receipt.json",
         "source": "native Chromium with scripted planner and supplier loopback returning the archived paid original",
         "newPaidSpendUsd": 0,
-        "portableRunner": "qa/style-transfer-reference-bca5e579-portable/README.md"
+        "portableRunner": "qa/style-transfer-reference-bca5e579-portable/README.md",
+        "latestNativeHead": "5c85bbb9d6dd6eb23ae21efac69ed712351bf614",
+        "latestNativeReport": "qa/style-transfer-reference-5c85bbb9/README.md",
+        "latestNativeReceipt": "qa/style-transfer-reference-5c85bbb9/receipt.json"
       },
       "historicalOriginalsReceipt": "qa/1077-style-transfer-originals/receipt.json"
     },
@@ -585,7 +588,10 @@
         "receipt": "qa/project-reference-preparation-bca5e579/EVIDENCE.json",
         "source": "native Chromium with scripted planner and supplier loopback returning the archived paid original",
         "newPaidSpendUsd": 0,
-        "isolationCase": "qa/project-reference-isolation-bca5e579/REPORT.md"
+        "isolationCase": "qa/project-reference-isolation-bca5e579/REPORT.md",
+        "latestNativeHead": "5c85bbb9d6dd6eb23ae21efac69ed712351bf614",
+        "latestNativeReport": "qa/project-reference-preparation-5c85bbb9/README.md",
+        "latestNativeReceipt": "qa/project-reference-preparation-5c85bbb9/EVIDENCE.json"
       }
     },
     {

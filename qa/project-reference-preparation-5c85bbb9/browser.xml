@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="2" time="15.667"><testcase classname="" name="test_desktop_reference_shelf_crayon" time="10.607" /><testcase classname="" name="test_mobile_reference_shelf_returns_to_composer" time="4.202" /></testsuite></testsuites>

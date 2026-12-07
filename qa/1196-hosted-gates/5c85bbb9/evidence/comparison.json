@@ -1,0 +1,160 @@
+{
+  "known_baseline_failures": 17,
+  "exact": {
+    "artifact_sha256": "e1852555d64cbef7861fec1803e52e52f6691e6f246c668f359a4ad979174dc6",
+    "runtime": [
+      "5c85bbb9d6dd6eb23ae21efac69ed712351bf614 3016f2642f99938105c87a32abcdc87c07ad58eb Preserve structured skill feedback for missing references",
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ],
+    "summary": [
+      "hosted911 TSC_OK",
+      "hosted911 UNIT: collected=6554 collect_exit=0",
+      "hosted911 UNIT node-unit: 462 tests (node v24.22.3)",
+      "hosted911 UNIT: 4 failed, 6371 passed, 20 skipped in 364.62s (0:06:04)",
+      "hosted911 UNIT: 109 passed, 6 skipped in 74.48s (0:01:14)",
+      "hosted911 UNIT: exit=1",
+      "hosted911 BUILD_OK(local, not committed)",
+      "hosted911 E2E: collected=214 collect_exit=0",
+      "hosted911 E2E: 12 failed, 201 passed in 423.39s (0:07:03)",
+      "hosted911 E2E: exit=1",
+      "hosted911 GATE_EXIT=1"
+    ]
+  },
+  "integration": {
+    "artifact_sha256": "e6c2a64378d786b6c415420ddf23b281c8a3aa922207a05010cf0c85cdd48149",
+    "runtime": [
+      "a5bd0d689eafba65acbc7c41d5dc4e6bac1baebb bc380b033a8809f43582549f7a1234b7176e5b8b Validate project reference preparation candidate with the three shared gate repairs",
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ],
+    "summary": [
+      "hosted911 TSC_OK",
+      "hosted911 UNIT: collected=6570 collect_exit=0",
+      "hosted911 UNIT node-unit: 462 tests (node v24.22.3)",
+      "hosted911 UNIT: 6391 passed, 20 skipped in 357.57s (0:05:57)",
+      "hosted911 UNIT: 109 passed, 6 skipped in 75.54s (0:01:15)",
+      "hosted911 UNIT: exit=0",
+      "hosted911 BUILD_OK(local, not committed)",
+      "hosted911 E2E: collected=215 collect_exit=0",
+      "hosted911 E2E: 214 passed in 353.23s (0:05:53)",
+      "hosted911 E2E: exit=0",
+      "hosted911 GATE_EXIT=0"
+    ]
+  },
+  "exact_inherited": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_example_stage_contain_no_crop[yingzao-True]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[zh-light]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "TestLoopGuard.test_identical_call_three_times_stops"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_only_add_memory_retrieved_430"
+    ],
+    [
+      "UNIT",
+      "serial",
+      "FAILURES",
+      "test_three_product_states_are_local_fixtures"
+    ]
+  ],
+  "exact_new": [],
+  "exact_baseline_missing": [],
+  "integration_failures": []
+}

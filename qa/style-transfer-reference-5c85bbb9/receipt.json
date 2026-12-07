@@ -1,0 +1,108 @@
+{
+  "pin": {
+    "head": "5c85bbb9d6dd6eb23ae21efac69ed712351bf614",
+    "tree": "3016f2642f99938105c87a32abcdc87c07ad58eb",
+    "dist": "b6054dd78485c72025f73d800a164dc00e3fa741"
+  },
+  "brief": "把这张风格参考图的视觉风格完整迁移到新主体：一台复古黄铜与磨砂黑配色的手冲咖啡壶和滤杯，放在窗边木桌上，旁边有一只陶土咖啡杯，保持纯视觉画面、不要添加任何文字。",
+  "reference_note": "这张图只作风格参考，保留靛蓝与赭黄、网点和纸纹。主体改为手冲咖啡器具，不沿用鹤或树枝，不加文字。",
+  "fixture": "native Chromium/MCP, scripted planner, loopback supplier returns historical ComfyArt PNG",
+  "external_provider_charges_usd": 0,
+  "native_http": [
+    [
+      "send",
+      200
+    ],
+    [
+      "answer",
+      202
+    ],
+    [
+      "run",
+      200
+    ]
+  ],
+  "send": {
+    "original_style_asset_sha256": "15d1991f6f50010f56fc76063b02fe774a847781b5271ceeaf220e6d7e2546e1",
+    "ref_count": 1,
+    "reference_id": "loose:0",
+    "role_note": true
+  },
+  "quote": {
+    "rows": 1,
+    "price_state": "quote",
+    "credits": "11 积分",
+    "free_provider_price_probes_before_start": 1,
+    "http_fixture_price_usd": 0.1035,
+    "threshold_usd": 0.5,
+    "price_request": {
+      "model_id": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "3:4",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    "prompt": "这次生成 11 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "media_uploads_before_start": 0,
+    "media_submits_before_start": 0,
+    "free_provider_price_probes_total": 1
+  },
+  "start": {
+    "native_http": 202,
+    "selected": [
+      "start"
+    ]
+  },
+  "supplier_event_order": [
+    "quote",
+    "upload",
+    "submit",
+    "result"
+  ],
+  "supplier": {
+    "model": "openai/gpt-image-2.6-flare/edit",
+    "ratio": "3:4",
+    "resolution": "2k",
+    "uploads": 1,
+    "submits": 1,
+    "style_only_hint": true,
+    "reference": {
+      "sha256": "15d1991f6f50010f56fc76063b02fe774a847781b5271ceeaf220e6d7e2546e1",
+      "bytes": 1565223
+    },
+    "historical_agent_prompt_sha256": "1b30d7796cf3f8db5f1eeaa6e96096526a7ad9938eba1680eeb448be08ace2a2"
+  },
+  "delivery": {
+    "original_png_sha256": "2d8d52b57cf93173e1ccc9a86b48309a69ed5c7698d47312491e96e05ee24dc7",
+    "mime": "image/png",
+    "pixels": [
+      1664,
+      2224
+    ],
+    "placed_canvas_images": 1,
+    "decoded": true
+  },
+  "passed": true,
+  "external_provider_requests": 0,
+  "tool_sequence": [
+    "skill",
+    "quote_plan",
+    "generate_image",
+    "wait_generation"
+  ],
+  "reference_modes": [
+    {
+      "tool": "quote_plan",
+      "reference": "loose:0",
+      "mode": "style"
+    },
+    {
+      "tool": "generate_image",
+      "reference": "loose:0",
+      "mode": "style"
+    }
+  ]
+}

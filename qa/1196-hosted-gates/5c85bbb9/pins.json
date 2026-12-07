@@ -1,0 +1,14 @@
+{
+  "candidate": "5c85bbb9d6dd6eb23ae21efac69ed712351bf614",
+  "candidate_tree": "3016f2642f99938105c87a32abcdc87c07ad58eb",
+  "integration": "a5bd0d689eafba65acbc7c41d5dc4e6bac1baebb",
+  "integration_tree": "bc380b033a8809f43582549f7a1234b7176e5b8b",
+  "dist": "b6054dd78485c72025f73d800a164dc00e3fa741",
+  "shared_support": "8b25a9675431bec62c420cb8263806a193969558",
+  "base": "9db927553255a86a232e4efd698da977db7cac9e",
+  "workflow_commit": "13026f552435052cb00b4e657f7fa0fbbfd641d7",
+  "workflow_tree": "ed56817b79a279520001540cfc37ac0cb23ed521",
+  "workflow_path": ".github/workflows/project-reference-hosted-gate.yml",
+  "workflow_branch": "codex/1195-project-reference-5c85bbb9-original-gate",
+  "reference_gate_run": "47714288960"
+}
