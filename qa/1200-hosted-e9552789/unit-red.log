@@ -1,0 +1,16 @@
+_ test_explicit_skill_edit_uses_the_same_model_in_quote_and_relay[pose-fission-google/nano-banana-2.1/edit] _
+[gw0] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+skill = 'pose-fission', model = 'google/nano-banana-2.1/edit'
+
+    @pytest.mark.parametrize("skill, model", [
+        ("pose-fission", "google/nano-banana-2.1/edit"),
+        ("clothing-swap", "openai/gpt-image-2.6-flare/edit"),
+    ])
+    def test_explicit_skill_edit_uses_the_same_model_in_quote_and_relay(skill, model):
+        args = {"prompt": "Keep the same person.", "model": model, "skill": skill, "refs": ["shape:person"]}
+>       priced, _ = canvas.quote_route("generate_image", args)
+        ^^^^^^^^^
+E       TypeError: cannot unpack non-iterable NoneType object
+
+tests/test_auto_pick.py:153: TypeError

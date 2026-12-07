@@ -1,0 +1,62 @@
+{
+  "pin": {
+    "head": "e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e",
+    "tree": "06f3d62fba325edfee4063e0356fdf9a8fa3a97e",
+    "dist": "0d1975644a8b1aef41d647eecd92fda4b1ddef46"
+  },
+  "model": "midjourney/text-to-image",
+  "brief": "为复古音乐合成器品牌「PULSE-84」设计一套 CRT 复古界面像素插画，呈现早期计算机终端与音频波形面板，请先和我确认磷光配色、画幅比例和界面信息模块再开始画",
+  "state": "incomplete",
+  "chat": "ea735e140e9143edb684a459904ba411",
+  "wallet_delta_usd": 0.0,
+  "quotes": [],
+  "price_http": [],
+  "approved": null,
+  "provider_tasks": {},
+  "source_uploads": [],
+  "originals": {},
+  "llm_usage": [
+    {
+      "provider": "DeepSeek",
+      "http": 200,
+      "model": "deepseek-flash",
+      "id": "2e118fef-772f-42c4-9451-d74ceb9d7cf4",
+      "usage": {
+        "prompt_tokens": 15856,
+        "completion_tokens": 60,
+        "total_tokens": 15916,
+        "prompt_tokens_details": {
+          "cached_tokens": 15488
+        },
+        "prompt_cache_hit_tokens": 15488,
+        "prompt_cache_miss_tokens": 368
+      },
+      "cost_usd": 0.000275328
+    },
+    {
+      "provider": "DeepSeek",
+      "http": 200,
+      "model": "deepseek-flash",
+      "id": "177dd8cd-bb70-4ea2-be41-e8a90f5e53a9",
+      "usage": {
+        "prompt_tokens": 16466,
+        "completion_tokens": 650,
+        "total_tokens": 17116,
+        "prompt_tokens_details": {
+          "cached_tokens": 15872
+        },
+        "prompt_cache_hit_tokens": 15872,
+        "prompt_cache_miss_tokens": 594
+      },
+      "cost_usd": 0.001053432
+    }
+  ],
+  "llm_cost_usd": 0.00132876,
+  "planner_unknown_reserved_usd": 0.0,
+  "case_max_usd": 1.0,
+  "retained_prior_planner_usd": 0.0,
+  "retained_prior_media_usd": 0.0,
+  "mcp": [],
+  "terminal": [],
+  "provider_generation_requests": 0
+}

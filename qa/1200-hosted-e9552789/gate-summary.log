@@ -1,0 +1,9 @@
+hosted911 UNIT: collected=6968 collect_exit=0
+hosted911 UNIT node-unit: 462 tests (node v24.22.3)
+hosted911 UNIT: 1 failed, 6788 passed, 20 skipped in 359.23s (0:05:59)
+hosted911 UNIT: exit=1
+hosted911 GATE_FAIL: UNIT pytest exit 1
+hosted911 E2E: collected=268 collect_exit=0
+hosted911 E2E: 267 passed in 365.73s (0:06:05)
+hosted911 E2E: exit=0
+hosted911 GATE_EXIT=1

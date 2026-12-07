@@ -1,0 +1,27 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________________________ test_native_live _______________________________
+../../../comfyart-1136-native-still/test_still.py:379: in test_native_live
+    result["intake"] = await answer_intake(page)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../comfyart-1136-native-still/test_still.py:148: in answer_intake
+    async with page.expect_response(lambda r: r.request.method == "POST" and urlsplit(r.url).path.endswith("/answer")) as ans:
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_async_base.py:60: in __aexit__
+    await self._event.value
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_async_base.py:35: in value
+    return mapping.from_maybe_impl(await self._future)
+                                   ^^^^^^^^^^^^^^^^^^
+E   playwright._impl._errors.TimeoutError: Timeout 30000ms exceeded while waiting for event "response"
+=============================== warnings summary ===============================
+../../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_native_live - playwright._impl._errors.TimeoutError: Timeout 30...
+1 failed, 1 warning in 165.47s (0:02:45)

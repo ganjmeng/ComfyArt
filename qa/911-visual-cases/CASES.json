@@ -1380,7 +1380,7 @@
         "Review title, waveform, and hierarchy at a 512-pixel thumbnail, then check glyphs and grid integrity at full size. Keep the display language consistent and omit stray tool signatures.",
         "Require one scoped approval, one paid provider original, a matching on-canvas placement with decoded pixels, and a task-linked usage record."
       ],
-      "observed": "The archived Lovart run delivered one 2048×1536 paid PNG for 15 credits. The exact ComfyArt candidate replay demonstrates a single three-question, zero-preselected intake, one scoped mock quote, one real UI Start with HTTP 202, and one loopback Midjourney request that places a synthetic 2048×1536 canvas image. The archived official US$0.10 WaveSpeed quote is pricing-only. Exact full-gate failures match the 17-case main baseline and the same-dist shared gate passes. Real right artwork, a task-linked real charge, visual acceptance and release signoff remain pending.",
+      "observed": "Lovart delivered the frozen 2048×1536 original for 15 credits. ComfyArt exact e2bfeb6 entered from the plaza, answered the three frozen topics with official DeepSeek Flash, obtained one native Start and used WaveSpeed Flare 4:3/2K for US$0.09. The exact paid PNG and canvas download match at 2224×1664; Done 1/1/1/0. The title, waveform, and three modules read clearly. Grid geometry and exact output dimensions did not pass. Formal visual and release signoff remain pending.",
       "proof": "../offline1136-fullapp-aggregate-f8f18d4/REVIEW.md",
       "releaseGate": "../1136-crt-original-gate/REPORT.md",
       "dist": "0d1975644a8b1aef41d647eecd92fda4b1ddef46",
@@ -1473,6 +1473,74 @@
               "mock_submissions": 1,
               "actual_provider_calls": 0
             }
+          },
+          {
+            "path": "../1136-crt-paid-e2bfeb6/receipt.json",
+            "checks": {
+              "schema": "comfyart-43-native-paid-visual-v1",
+              "countAsVisualPass": false,
+              "pin": {
+                "head": "e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e",
+                "tree": "06f3d62fba325edfee4063e0356fdf9a8fa3a97e",
+                "dist": "0d1975644a8b1aef41d647eecd92fda4b1ddef46"
+              },
+              "waveSpeedTaskId": "98d482997e2f4dfbb602731e885f3e71",
+              "model": "openai/gpt-image-2.6-flare/text-to-image",
+              "requestedRatio": "4:3",
+              "requestedTier": "2k",
+              "unitOfficialQuoteUsd": "0.09",
+              "walletDeltaUsd": "0.09",
+              "deepSeekAcrossThreeAttemptsEstimatedUsd": "0.007399464",
+              "sourceUploads": 0,
+              "providerGenerationRequests": 1,
+              "nativeStartHttp": 202,
+              "matchedArchivedLovartAnswers": true,
+              "terminal": {
+                "status": "done",
+                "expected": 1,
+                "generated": 1,
+                "placed": 1,
+                "missing": 0
+              },
+              "expectedPixels": [
+                2048,
+                1536
+              ],
+              "actualPixels": [
+                2224,
+                1664
+              ],
+              "actualAspect": "139:104",
+              "providerPngSha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+              "canvasPngSha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+              "visualReviews": 2,
+              "assessedTitleWaveformAndModulesClear": true,
+              "strictStepAlignmentVerified": false,
+              "strictPhysicalSizeVerified": false,
+              "formalSignoff": "pending"
+            }
+          },
+          {
+            "path": "../1136-crt-paid-e2bfeb6/replay/paid-original-replay-evidence.json",
+            "checks": {
+              "mode": "replay_paid_bytes",
+              "provider_requests": 0,
+              "loopback_submits": 1,
+              "landing.byte_identical": true,
+              "landing.canvas_exact_target": false,
+              "landing.provider_exact_target": false,
+              "landing.canvas.pixels": [
+                2224,
+                1664
+              ],
+              "landing.canvas.sha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+              "start.http": 202,
+              "terminal.status": "done",
+              "terminal.self_check.expected": 1,
+              "terminal.self_check.generated": 1,
+              "terminal.self_check.placed": 1,
+              "terminal.self_check.missing": 0
+            }
           }
         ],
         "files": [
@@ -1491,9 +1559,18 @@
               1440,
               900
             ]
+          },
+          {
+            "path": "../1136-crt-paid-e2bfeb6/comfyart-provider-original.png",
+            "sha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+            "pngPixels": [
+              2224,
+              1664
+            ]
           }
         ]
-      }
+      },
+      "paidVisualProof": "../1136-crt-paid-e2bfeb6/REPORT.md"
     },
     {
       "skill": "interior-architectural-visualization",

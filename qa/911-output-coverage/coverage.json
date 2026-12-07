@@ -690,7 +690,8 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "lovartComparison": "One real Lovart 2048×1536 image, 15 credits. Exact candidate mock showed one approval and request. Integrated same-dist gate passed; current real right art and spend unverified.",
-      "historicalOriginalsReceipt": "qa/1136-crt-offline-verified-e2bfeb6/receipt.json"
+      "historicalOriginalsReceipt": "qa/1136-crt-offline-verified-e2bfeb6/receipt.json",
+      "paidVisualReceipt": "qa/1136-crt-paid-e2bfeb6/receipt.json"
     },
     {
       "rank": 44,

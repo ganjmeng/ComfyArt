@@ -1,0 +1,20 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________________________ test_native_live _______________________________
+../../../comfyart-1136-native-still/test_still.py:494: in test_native_live
+    assert result["landing"]["provider_exact_target"] and result["landing"]["canvas_exact_target"]
+E   assert (False)
+----------------------------- Captured stdout call -----------------------------
+Native quote ready. Review /workspace/scratch/comfyart-1136-native-still/live-03/approval-ready.json.
+=============================== warnings summary ===============================
+../../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_native_live - assert (False)
+1 failed, 1 warning in 129.34s (0:02:09)

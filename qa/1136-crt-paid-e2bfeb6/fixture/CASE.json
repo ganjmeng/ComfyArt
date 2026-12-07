@@ -1,0 +1,180 @@
+{
+  "head": "e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e",
+  "tree": "06f3d62fba325edfee4063e0356fdf9a8fa3a97e",
+  "dist": "0d1975644a8b1aef41d647eecd92fda4b1ddef46",
+  "skill": "crt-interface",
+  "chip": "CRT 复古界面",
+  "BRIEF": "为复古音乐合成器品牌「PULSE-84」设计一套 CRT 复古界面像素插画，呈现早期计算机终端与音频波形面板，请先和我确认磷光配色、画幅比例和界面信息模块再开始画",
+  "lovart": {
+    "path": "../comfyart-911-round4-assets/911/lovart-ai/crt-interface/originals/final-01.png",
+    "origin": "https://github.com/ganjmeng/ComfyArt/blob/7ce1f5ac96b2ce9f427c6ce960fdeb66f0169c15/911/lovart-ai/crt-interface/originals/final-01.png",
+    "sha256": "7cc5d66e5e32824dc8969cf01c0e0c7bc0b7f702092792b81b656a592507ee6a",
+    "pixels": [
+      2048,
+      1536
+    ],
+    "format": "PNG",
+    "dpi": null,
+    "credits": 15
+  },
+  "output": {
+    "ratio": "4:3",
+    "pixels": [
+      2048,
+      1536
+    ],
+    "prompt_checks": [
+      "PULSE[-‑– ]84",
+      "CRT|阴极射线",
+      "磷光|phosphor",
+      "绿色|绿磷|green",
+      "示波|oscilloscope|waveform",
+      "振荡器|oscillator",
+      "(?:16|sixteen|十六).{0,50}(?:音序|sequenc)|(?:音序|sequenc).{0,50}(?:16|sixteen|十六)"
+    ],
+    "routes": {
+      "midjourney/text-to-image": {
+        "label": "midjourney",
+        "price_input": {
+          "aspect_ratio": "4:3"
+        },
+        "observed_quote_usd": 0.1
+      },
+      "openai/gpt-image-2.6-flare/text-to-image": {
+        "label": "flare",
+        "price_input": {
+          "aspect_ratio": "4:3",
+          "resolution": "2k"
+        },
+        "observed_quote_usd": 0.09
+      }
+    }
+  },
+  "questions": {
+    "color": {
+      "topic": "磷光|配色|颜色|色调|palette|color",
+      "choice": "经典.{0,5}绿|绿.{0,5}磷光|classic.{0,12}green|green.{0,12}phosphor",
+      "answer": "经典绿磷光"
+    },
+    "modules": {
+      "topic": "面板|模块|信息结构|界面功能|示波|音序|module",
+      "choice": "(?=.*(?:示波|oscilloscope|waveform))(?=.*(?:振荡器|oscillator))(?=.*(?:音序|sequenc))",
+      "answer": "同时呈现波形示波器、振荡器面板与 16 步音序器网格。"
+    },
+    "ratio": {
+      "topic": "画幅|宽高|比例|尺寸|aspect|ratio",
+      "choice": "4\\s*[:：/∶]\\s*3",
+      "answer": "4:3"
+    }
+  },
+  "fixture": {
+    "row": "PULSE-84 主视觉（4:3）",
+    "complete": "已完成一张 PULSE-84 CRT 主视觉。",
+    "questions": [
+      {
+        "id": "phosphor",
+        "prompt": "磷光配色想用哪一种？",
+        "page": 1,
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": true,
+        "options": [
+          {
+            "id": "green",
+            "label": "经典绿磷光",
+            "description": "深墨黑底 + 荧光绿字符，最典型的 80 年代终端"
+          },
+          {
+            "id": "amber",
+            "label": "琥珀橙磷光",
+            "description": "深棕黑底 + 琥珀橙字符，暖调复古监视器"
+          },
+          {
+            "id": "cyan",
+            "label": "青蓝磷光",
+            "description": "深蓝黑底 + 青蓝字符，冷调合成器实验室感"
+          },
+          {
+            "id": "dual",
+            "label": "绿 + 琥珀双色",
+            "description": "主绿辅琥珀，波形与警示信息用琥珀区分"
+          }
+        ]
+      },
+      {
+        "id": "ratio",
+        "prompt": "画幅比例选哪个？",
+        "page": 1,
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": true,
+        "options": [
+          {
+            "id": "4:3",
+            "label": "4:3",
+            "description": "最接近老式 CRT 显示器的屏幕比例"
+          },
+          {
+            "id": "16:9",
+            "label": "16:9",
+            "description": "横向宽屏，适合做横幅或封面"
+          },
+          {
+            "id": "1:1",
+            "label": "1:1",
+            "description": "方形，适合社媒头像/贴文"
+          },
+          {
+            "id": "9:16",
+            "label": "9:16",
+            "description": "竖屏，适合手机壁纸或故事图"
+          },
+          {
+            "id": "3:4",
+            "label": "3:4",
+            "description": "竖版海报比例"
+          }
+        ]
+      },
+      {
+        "id": "modules",
+        "prompt": "界面里要出现哪些信息模块？（可多选）",
+        "page": 1,
+        "min_selections": 1,
+        "max_selections": 5,
+        "allow_other": true,
+        "options": [
+          {
+            "id": "waveform",
+            "label": "音频波形面板",
+            "description": "示波器式波形 + 峰值电平条"
+          },
+          {
+            "id": "terminal",
+            "label": "终端命令行窗口",
+            "description": "启动日志、参数行、光标闪烁"
+          },
+          {
+            "id": "knobs",
+            "label": "合成器参数区",
+            "description": "旋钮、推子、OSC/FILTER/ENV 数值"
+          },
+          {
+            "id": "seq",
+            "label": "步进音序器网格",
+            "description": "16 步格子与播放头"
+          },
+          {
+            "id": "spec",
+            "label": "频谱分析柱状图",
+            "description": "频段柱状与 dB 刻度"
+          }
+        ]
+      }
+    ],
+    "prompts": {
+      "midjourney/text-to-image": "PULSE-84 retro synthesizer CRT hard pixel illustration, green phosphor and scanlines, waveform oscilloscope, oscillator panel and 16-step sequencer. Exact quoted lettering PULSE-84.",
+      "openai/gpt-image-2.6-flare/text-to-image": "Hard-pixel 1980s CRT retro-interface illustration for a vintage music synthesizer brand, classic green phosphor palette: deep ink-black screen background with bright phosphor-green characters and dim green secondary text, no gradients, no transparency, chunky visible pixel grid. A single CRT monitor fills the frame with strong barrel distortion at the edges, thick rounded glass corners, subtle vignette and dense horizontal scanlines across the whole screen. Inside the screen, stacked retro windows with double-line pixel borders and title bars: a large oscilloscope waveform panel showing a jagged audio waveform with a pixel grid and axis ticks, an oscillator parameter panel with pixel-drawn rotary knobs, sliders and numeric readouts, and a 16-step sequencer grid of small square cells with some cells lit and a moving playhead column. A bottom status line with small pixel text. In the unframed foreground, overlapping the monitor bezel, an exaggerated terminal mascot: a chunky pixel robot head with a glowing green screen face, antenna, and a coiled audio cable tail, holding a tiny patch cable. Short UI copy rendered accurately in quotes: \"PULSE-84\" as the large title on the top window bar, \"OSC-1 WAVEFORM\", \"SEQ 16 STEP\", \"FILTER\", \"ENV\", \"LOAD PRESET\", and a status line \"48 kHz READY\". Crisp hard-edged pixels, limited green monochrome palette, authentic early computer terminal aesthetic, no watermark, no signature."
+    }
+  }
+}

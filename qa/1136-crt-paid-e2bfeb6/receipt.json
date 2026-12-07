@@ -1,0 +1,43 @@
+{
+  "schema": "comfyart-43-native-paid-visual-v1",
+  "countAsVisualPass": false,
+  "pin": {
+    "head": "e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e",
+    "tree": "06f3d62fba325edfee4063e0356fdf9a8fa3a97e",
+    "dist": "0d1975644a8b1aef41d647eecd92fda4b1ddef46"
+  },
+  "waveSpeedTaskId": "98d482997e2f4dfbb602731e885f3e71",
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "requestedRatio": "4:3",
+  "requestedTier": "2k",
+  "unitOfficialQuoteUsd": "0.09",
+  "walletDeltaUsd": "0.09",
+  "deepSeekAcrossThreeAttemptsEstimatedUsd": "0.007399464",
+  "sourceUploads": 0,
+  "providerGenerationRequests": 1,
+  "nativeStartHttp": 202,
+  "matchedArchivedLovartAnswers": true,
+  "terminal": {
+    "status": "done",
+    "expected": 1,
+    "generated": 1,
+    "placed": 1,
+    "missing": 0
+  },
+  "expectedPixels": [
+    2048,
+    1536
+  ],
+  "actualPixels": [
+    2224,
+    1664
+  ],
+  "actualAspect": "139:104",
+  "providerPngSha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+  "canvasPngSha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+  "visualReviews": 2,
+  "assessedTitleWaveformAndModulesClear": true,
+  "strictStepAlignmentVerified": false,
+  "strictPhysicalSizeVerified": false,
+  "formalSignoff": "pending"
+}

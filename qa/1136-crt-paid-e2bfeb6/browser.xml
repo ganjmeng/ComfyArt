@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="129.346" timestamp="2026-12-07T07:08:49.029005+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_native_live" time="129.017"><failure message="assert (False)">../../../comfyart-1136-native-still/test_still.py:494: in test_native_live
+    assert result["landing"]["provider_exact_target"] and result["landing"]["canvas_exact_target"]
+E   assert (False)</failure></testcase></testsuite></testsuites>

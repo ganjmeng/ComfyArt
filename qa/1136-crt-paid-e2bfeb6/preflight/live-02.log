@@ -1,0 +1,24 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________________________ test_native_live _______________________________
+../../../comfyart-1136-native-still/test_still.py:413: in test_native_live
+    row, prompt_sha = validate_quote(observed, quote, shared.MEDIA_RESERVE)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../comfyart-1136-native-still/test_still.py:66: in validate_quote
+    assert row["model"] == authority["model"] == MODEL
+E   AssertionError: assert 'openai/gpt-i...text-to-image' == 'midjourney/text-to-image'
+E
+E     - midjourney/text-to-image
+E     + openai/gpt-image-2.6-flare/text-to-image
+=============================== warnings summary ===============================
+../../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_native_live - AssertionError: assert 'openai/gpt-i...text-to-im...
+1 failed, 1 warning in 21.70s

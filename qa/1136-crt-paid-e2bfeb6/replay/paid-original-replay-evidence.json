@@ -1,0 +1,253 @@
+{
+  "pin": {
+    "head": "e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e",
+    "tree": "06f3d62fba325edfee4063e0356fdf9a8fa3a97e",
+    "dist": "0d1975644a8b1aef41d647eecd92fda4b1ddef46"
+  },
+  "case_file_sha256": "7f75f6a8bda10a6e937d43794b7069fbde175cdab904e1145d9b13f5c6440e19",
+  "mode": "replay_paid_bytes",
+  "provider_requests": 0,
+  "loopback_submits": 1,
+  "network": "loopback_only",
+  "output": {
+    "ratio": "4:3",
+    "pixels": [
+      2048,
+      1536
+    ],
+    "prompt_checks": [
+      "PULSE[-‑– ]84",
+      "CRT|阴极射线",
+      "磷光|phosphor",
+      "绿色|绿磷|green",
+      "示波|oscilloscope|waveform",
+      "振荡器|oscillator",
+      "(?:16|sixteen|十六).{0,50}(?:音序|sequenc)|(?:音序|sequenc).{0,50}(?:16|sixteen|十六)"
+    ],
+    "routes": {
+      "midjourney/text-to-image": {
+        "label": "midjourney",
+        "price_input": {
+          "aspect_ratio": "4:3"
+        },
+        "observed_quote_usd": 0.1
+      },
+      "openai/gpt-image-2.6-flare/text-to-image": {
+        "label": "flare",
+        "price_input": {
+          "aspect_ratio": "4:3",
+          "resolution": "2k"
+        },
+        "observed_quote_usd": 0.09
+      }
+    }
+  },
+  "intake": {
+    "topics": {
+      "color": {
+        "option": "经典绿磷光"
+      },
+      "ratio": {
+        "option": "4:3"
+      },
+      "modules": {
+        "other_text": "同时呈现波形示波器、振荡器面板与 16 步音序器网格。"
+      }
+    },
+    "native_answer": {
+      "selected": [],
+      "other_text": "",
+      "answers": {
+        "phosphor": {
+          "selected": [
+            "green"
+          ]
+        },
+        "ratio": {
+          "selected": [
+            "4:3"
+          ]
+        },
+        "modules": {
+          "selected": [],
+          "other_text": "同时呈现波形示波器、振荡器面板与 16 步音序器网格。"
+        }
+      }
+    },
+    "http": 202,
+    "initial": {
+      "block_count": 3,
+      "prompts": [
+        "磷光配色想用哪一种？",
+        "画幅比例选哪个？",
+        "界面里要出现哪些信息模块？（可多选）（多选）"
+      ],
+      "labels": [
+        [
+          "经典绿磷光",
+          "琥珀橙磷光",
+          "青蓝磷光",
+          "绿 + 琥珀双色"
+        ],
+        [
+          "4:3",
+          "16:9",
+          "1:1",
+          "9:16",
+          "3:4"
+        ],
+        [
+          "音频波形面板",
+          "终端命令行窗口",
+          "合成器参数区",
+          "步进音序器网格",
+          "频谱分析柱状图"
+        ]
+      ],
+      "placeholders": [
+        "其他（输入你的答案）…",
+        "其他（输入你的答案）…",
+        "其他（输入你的答案）…"
+      ],
+      "descs": [
+        [
+          "深墨黑底 + 荧光绿字符，最典型的 80 年代终端",
+          "深棕黑底 + 琥珀橙字符，暖调复古监视器",
+          "深蓝黑底 + 青蓝字符，冷调合成器实验室感",
+          "主绿辅琥珀，波形与警示信息用琥珀区分"
+        ],
+        [
+          "最接近老式 CRT 显示器的屏幕比例",
+          "横向宽屏，适合做横幅或封面",
+          "方形，适合社媒头像/贴文",
+          "竖屏，适合手机壁纸或故事图",
+          "竖版海报比例"
+        ],
+        [
+          "示波器式波形 + 峰值电平条",
+          "启动日志、参数行、光标闪烁",
+          "旋钮、推子、OSC/FILTER/ENV 数值",
+          "16 步格子与播放头",
+          "频段柱状与 dB 刻度"
+        ]
+      ],
+      "thumbs": [
+        [],
+        [],
+        []
+      ],
+      "selected": [
+        0,
+        0,
+        0
+      ],
+      "head": "问题",
+      "submit": "下一步 ↵",
+      "scroll_card": "true",
+      "chevrons_disabled": false
+    },
+    "scroll_submit": {
+      "before": "下一步\n↵",
+      "submit": "提交\n↵"
+    }
+  },
+  "start": {
+    "http": 202,
+    "ask_id": "5e15c8d1b474492eac6c65a5f4efaf0e"
+  },
+  "rows": [
+    "PULSE-84 主视觉（4:3） · Auto · GPT Image 2.6 Flare（海报/带字）\n9 积分"
+  ],
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "wire": {
+    "aspect_ratio": "4:3",
+    "resolution": "2k",
+    "prompt": "Hard-pixel 1980s CRT retro-interface illustration for a vintage music synthesizer brand. Deep ink-black background with classic green phosphor glow, no gradients, no transparency, chunky visible pixels, scanlines across the whole screen and barrel distortion at the edges. Stacked retro terminal windows with thin pixel borders and title bars, arranged as a control desk: a large oscilloscope waveform panel with a hard-pixel audio waveform and time-axis tick marks, an oscillator panel with pixel knobs, sliders and numeric readouts, and a 16-step sequencer grid with lit note blocks and a playhead. Short UI copy in quotes rendered accurately: \"PULSE-84\", \"OSC A\", \"WAVE\", \"SEQ 16\", \"RUN\". In the unframed foreground, an exaggerated terminal mascot: a chunky pixel CRT monitor character with a glowing green face, antenna and little pixel arms, standing beside the panels. Retro-futurist audio lab mood, crisp pixel art, high contrast phosphor bloom."
+  },
+  "wire_quotes": [
+    {
+      "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "4:3"
+      }
+    }
+  ],
+  "landing": {
+    "shape": {
+      "shape": "shape:9zMJnHkTpZK2b5qIhnsWN",
+      "asset": "asset:XekB1kcDphAVZXAOLDWQG",
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "width": 2224,
+      "height": 1664
+    },
+    "provider_original": {
+      "pixels": [
+        2224,
+        1664
+      ],
+      "format": "PNG",
+      "sha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+      "bytes": 4214690
+    },
+    "canvas": {
+      "pixels": [
+        2224,
+        1664
+      ],
+      "format": "PNG",
+      "sha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+      "bytes": 4214690
+    },
+    "byte_identical": true,
+    "provider_exact_target": false,
+    "canvas_exact_target": false
+  },
+  "terminal": {
+    "chat_id": "2c6f78e9c56e45599fdf548de782f306",
+    "message_id": "c1711d661e9543dfabd586f7b76ac161",
+    "status": "done",
+    "error": "",
+    "title": "为复古音乐合成器品牌「PULSE-84」设计一套 CRT 复古界面像素插画，呈现早期计算机终端与",
+    "usage": null,
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 1,
+      "placed": 1,
+      "missing": 0,
+      "placed_ids": [
+        "shape:9zMJnHkTpZK2b5qIhnsWN"
+      ]
+    },
+    "run": {
+      "run_id": "run-e90d57e89ee84870",
+      "status": "done",
+      "stop": {
+        "reason": "done",
+        "sub": "",
+        "code": "done",
+        "dimension": "",
+        "step": 6,
+        "detail": ""
+      }
+    }
+  },
+  "historical_provenance": {
+    "source_receipt": "../live-evidence.json",
+    "provider_original": "../comfyart-provider-original.png",
+    "provider_task": "98d482997e2f4dfbb602731e885f3e71",
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "prompt_sha256": "5439eec58494d065ae9d4797d523eed761f03d665d3c50a10b9b6f0f9129bb25",
+    "media": {
+      "sha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+      "pixels": [
+        2224,
+        1664
+      ],
+      "format": "PNG",
+      "bytes": 4214690
+    }
+  }
+}

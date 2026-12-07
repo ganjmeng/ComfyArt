@@ -1,0 +1,16 @@
+{
+  "source_receipt": "../live-evidence.json",
+  "provider_original": "../comfyart-provider-original.png",
+  "provider_task": "98d482997e2f4dfbb602731e885f3e71",
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "prompt_sha256": "5439eec58494d065ae9d4797d523eed761f03d665d3c50a10b9b6f0f9129bb25",
+  "media": {
+    "sha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+    "pixels": [
+      2224,
+      1664
+    ],
+    "format": "PNG",
+    "bytes": 4214690
+  }
+}

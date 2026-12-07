@@ -1,0 +1,99 @@
+{
+  "BRIEF": "为原创香氛品牌「桐灯 TONG」做一张竖版动态海报：主视觉是一支玻璃香氛瓶，背后是缓慢飘动的暖色光雾，标题「桐灯」，副题「一室暖光」，用于小红书封面循环。请先和我确认构图层级、动效范围和画幅比例，先不要出图",
+  "OTHER": "同意 4 秒静音循环，不要推镜、不要品牌蓝、不指定字体。",
+  "QUESTIONS": [
+    {
+      "id": "composition",
+      "prompt": "桐灯海报的标题、香氛瓶和副题，怎样排更合适？",
+      "options": [
+        {
+          "id": "A",
+          "label": "中轴仪式感：上方标题、正中央香氛瓶、下方副题"
+        },
+        {
+          "id": "B",
+          "label": "错位留白：瓶身偏右，标题与副题在左侧"
+        }
+      ],
+      "allow_other": true,
+      "preselect": false
+    },
+    {
+      "id": "motion",
+      "prompt": "用于小红书循环时，哪些细节可以动？可在其他项确认长度，建议 4 秒静音。",
+      "options": [
+        {
+          "id": "A",
+          "label": "暖雾缓慢飘移"
+        },
+        {
+          "id": "B",
+          "label": "玻璃瓶身反光微动"
+        },
+        {
+          "id": "C",
+          "label": "标题与副题轻微呼吸"
+        },
+        {
+          "id": "D",
+          "label": "增加自然的烛光闪烁"
+        }
+      ],
+      "max_selections": 4,
+      "allow_other": true,
+      "preselect": false
+    },
+    {
+      "id": "ratio",
+      "prompt": "桐灯封面使用哪种竖版画幅？",
+      "options": [
+        {
+          "id": "A",
+          "label": "3:4 小红书封面"
+        },
+        {
+          "id": "B",
+          "label": "4:5 更紧凑的竖版"
+        }
+      ],
+      "allow_other": true,
+      "preselect": false
+    }
+  ],
+  "EXPECTED_ANSWERS": {
+    "composition": {
+      "selected": [
+        "A"
+      ]
+    },
+    "motion": {
+      "selected": [
+        "A",
+        "B",
+        "C"
+      ],
+      "other_text": "同意 4 秒静音循环，不要推镜、不要品牌蓝、不指定字体。"
+    },
+    "ratio": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "STILL_ARGS": {
+    "prompt": "Centered fragrance bottle and warm mist; render 桐灯 and 一室暖光.",
+    "ratio": "3:4",
+    "count": 1
+  },
+  "VIDEO_ARGS": {
+    "prompt": "Slow mist and reflection. Static camera; subtle text breathing.",
+    "ratio": "3:4",
+    "duration": 4,
+    "loop": true,
+    "generate_audio": false
+  },
+  "head": "361578e3277800a08764a503c5bf30c144061d10",
+  "tree": "4bca0d28ad778f18a93ea5ae9447fa72373c6c4b",
+  "dist": "dc70599da7de4e04cb7d4ec7e0a0f554edace14c",
+  "skill": "animated-poster"
+}
