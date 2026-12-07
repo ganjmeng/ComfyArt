@@ -1,0 +1,123 @@
+{
+  "pins": {
+    "head": "3a03eb76bf77f079939c1813f14947576d9a0689",
+    "tree": "6f16bfa2d29c838c8f91f07ca611cbc2cd8a162b",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  },
+  "supplier_mode": "dry",
+  "planner": "frozen three-step A/C/A tool script",
+  "stage": 1,
+  "role": "画幅与创意方向方案板",
+  "brief_sha256": "709a2d923acc9a3dd20a0f269590cd87bf69ae74f4b0fcae6210d206744910d2",
+  "official_price": false,
+  "expected_model": "openai/gpt-image-2.6-flare/text-to-image",
+  "expected_price_input": {
+    "aspect_ratio": "2:3",
+    "resolution": "2k"
+  },
+  "intake_answers": {
+    "placement": {
+      "selected": [
+        "A"
+      ]
+    },
+    "brand_mark": {
+      "selected": [
+        "C"
+      ]
+    },
+    "cta": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "uploaded_refs": 0,
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "fb547e56d7b94e4b99a8b35685ed9d14",
+    "status": "pending",
+    "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "画幅与创意方向方案板 · Auto · GPT Image 2.6 Flare（海报/带字）",
+        "price": "4 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "4 积分",
+    "price_state": "quote",
+    "created_at": 1796650498.7207062,
+    "expires_at": 1796651098.7207062
+  },
+  "quote_total_usd": 0.04,
+  "prompt_sha256": "cb983e22494d27c47600e673b217e3167fe92a9d0926c4fc34ca14080b7b0802",
+  "cancel": {
+    "ask_id": "fb547e56d7b94e4b99a8b35685ed9d14",
+    "http": 202,
+    "selected": [
+      "cancel"
+    ]
+  },
+  "verified": true,
+  "wallet_delta_usd": "0",
+  "supplier_uploads": 0,
+  "supplier_submits": 0,
+  "canvas_images": 0,
+  "stage_two_quotes": 0,
+  "terminal": [
+    {
+      "chat_id": "1298501b28ac41bf9ecb86501e1a7349",
+      "message_id": "37f57353407a480f96f8c613e276f40d",
+      "status": "aborted",
+      "error": "",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "skip"
+      },
+      "run": {
+        "run_id": "run-9bc2719614b647b9",
+        "status": "paused",
+        "stop": {
+          "reason": "user_stop",
+          "sub": "quote_declined",
+          "code": "user_stop:quote_declined",
+          "dimension": "",
+          "step": 2,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "prices": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "parameters": {
+        "resolution": "2k",
+        "aspect_ratio": "2:3"
+      },
+      "amount_usd": "0.04",
+      "http": 200
+    }
+  ],
+  "price_attempts": 1,
+  "supplier_blocked": [],
+  "fallback_blocks": [],
+  "browser_jobs": []
+}
