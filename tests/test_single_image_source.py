@@ -410,3 +410,49 @@ async def test_video_contact_sheet_is_not_original_image_provenance(bot_client, 
     assert response.status == 200
     [entry] = QUEUED.pop(turn.chat_id)
     assert entry["input_image_source"] is None and entry["attachments"][0]["media_type"] == "image/jpeg"
+
+
+
+@pytest.mark.parametrize("case", ["live", "continue", "missing-paid-row"])
+async def test_wait_for_an_uploaded_source_consumer_requires_the_accepted_holder(bot_client, monkeypatch, case):
+    from dataclasses import replace
+
+    from ComfyArt.api.mcp_commands import ApprovedImageReceipt, accepted_image_receipt
+    from test_mcp import _open
+
+    run, turn, handle, _ = await _run(bot_client, monkeypatch, project="uploaded-consumer")
+    run.current_skill = "product-website"
+    run.input_image_source = {"producer_stage": 1, "chat": turn.chat_id, "project": turn.project_id,
+                              "user": "default", "ref_id": "loose:0", "src": "/api/view?filename=ref.png&type=input",
+                              "digest": "a" * 64, "shape_id": "", "asset_id": ""}
+    client, holder, task = "upload-tab", "shape:specification", "ws:accepted-edit"
+    await _open(bot_client, turn.project_id, client)
+    run.confirmed_image_rows = [{"choice_holder": holder, "choice_task": task, "choice_client": client,
+                                 "choice_paid_key": "paid-spec", "choice_role": "consumer",
+                                 "choice_status": "accepted", "remaining": 0}]
+    if case != "missing-paid-row":
+        run.paid["paid-spec"] = {"status": "done", "tool": "generate_image", "ids": [holder]}
+    run.checkpoint()
+    state = ACTIVE_TURNS[turn.chat_id]
+    assert run.generated_choice is None
+    if case == "live":
+        state.approved_image_receipts[(turn.project_id, holder)] = ApprovedImageReceipt(client, task)
+    else:
+        turn = replace(turn, resume_run_id=run.run_id)
+    observed = []
+
+    async def wait(_session, _endpoint, args, _model, _handle):
+        observed.append(args)
+        receipt = accepted_image_receipt(turn.chat_id, turn.project_id, holder, user="default")
+        assert receipt and (receipt.client, receipt.task_id) == (client, task)
+        return json.dumps({"status": "done", "results": [{"id": holder, "status": "done"}]})
+
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
+    monkeypatch.setattr(provider, "_wait_stage_done", wait)
+    messages = await _dispatch(provider, run, turn, handle, _PlanGate(turn.chat_id),
+                               _call("wait_generation", {"ids": [holder]}))
+    if case == "missing-paid-row":
+        assert not observed and messages[0]["content"].startswith("[tool error]")
+    else:
+        assert len(observed) == 1 and observed[0]["_approved_receipt"] is True
+        assert observed[0]["ids"] == [holder]

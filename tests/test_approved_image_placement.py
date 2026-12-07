@@ -187,9 +187,15 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
             if target:
                 assert ready["_sid"] == target
             await reply(ready, {"status": "done", "results": [row]})
-            outcome = await waiting
-            assert outcome["results"][0]["placed_output"] == row["placed_output"]
-            assert "placed_task_id" not in outcome["results"][0]
+            outcome = (await waiting)["results"][0]
+            if protected:
+                assert outcome["placement_verified"] is False
+                assert outcome["shapes"] == outcome["urls"] == []
+                assert outcome["placed"] is False and outcome["delivered"] == 0
+                assert "placed_output" not in outcome
+            else:
+                assert outcome["placed_output"] == row["placed_output"]
+            assert "placed_task_id" not in outcome
 
         if lifecycle == "current":
             public = {key: value for key, value in result.items() if key != "placed_task_id"}
@@ -231,8 +237,9 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
             return
         await reply(ready, {"status": "done", "results": [result]})
         public = (await waiting)["results"][0]
-        assert public["placed_output"] == placed and "placed_task_id" not in public
+        assert "placed_task_id" not in public
         if lifecycle == "current":
+            assert public["placed_output"] == placed and public["placed"] is True
             verified = receipt()
             assert verified.task_id == task_id and verified.placement == mcp_commands.ImagePlacement(
                 placed["shape_id"], placed["asset_id"], src, hashlib.sha256(b"PNGDATA").hexdigest())
@@ -242,6 +249,7 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
             assert mcp_commands.placed_image_receipt(chat, "other-project", holder, user="default") is None
             assert mcp_commands.placed_image_receipt(chat, project, holder, user="alice") is None
         else:
+            assert public["placement_verified"] is False and public["placed"] is False and not public["shapes"]
             assert receipt() is None and turn.approved_image_receipts[(project, holder)].placement is None
         assert len(ws["submits"]) == 1
         if lifecycle != "current":

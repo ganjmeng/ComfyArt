@@ -314,31 +314,40 @@ def _source_matches(src: str, ref: dict) -> bool:
             and len(fields) == len(ref) and dict(fields) == ref)
 
 
-def _record_placements(origin: _ReceiptOrigin, rows: list[dict]) -> None:
-    from .wavespeed import completed_image_ref
+async def _record_placements(origin: _ReceiptOrigin, rows: list[dict]) -> None:
+    from .wavespeed import completed_image_ref, image_source_matches_digest
 
-    receipts = origin.receipts if origin.receipts is _live_image_receipts(origin.chat) else None
+    receipts = origin.receipts
     for row in rows:
         task_id = row.pop("placed_task_id", None)
-        if receipts is None:
+        placed = row.get("placed_output")
+        if not (row.get("placed") or row.get("shapes") or row.get("urls") or placed or row.get("delivered")):
             continue
         key = (origin.project, row["id"])
-        accepted = receipts.get(key)
-        placed = row.get("placed_output")
-        if (accepted is None or accepted.client != origin.client or accepted.task_id != task_id
-                or accepted.placement is not None or row.get("status") != "done"
-                or row.get("placed") is not True or row.get("generation_succeeded") is not True
-                or type(row.get("delivered")) is not int or row["delivered"] != 1
-                or not isinstance(placed, dict) or placed.get("kind") != "image"):
+        accepted = receipts.get(key) if receipts is not None else None
+        source = completed_image_ref(accepted.task_id) if accepted is not None else None
+        proof = None
+        if (accepted is not None and accepted.client == origin.client and accepted.task_id == task_id
+                and source is not None and row.get("status") == "done" and row.get("placed") is True
+                and row.get("generation_succeeded") is True and type(row.get("delivered")) is int
+                and row["delivered"] == 1 and isinstance(placed, dict) and placed.get("kind") == "image"):
+            shape, asset, src = (placed.get(field) for field in ("shape_id", "asset_id", "src"))
+            if (isinstance(shape, str) and shape.startswith("shape:") and shape != row["id"]
+                    and isinstance(asset, str) and asset.startswith("asset:") and isinstance(src, str)
+                    and row.get("shapes") == [shape] and row.get("urls") == [src] and _source_matches(src, source[0])):
+                proof = ImagePlacement(shape, asset, src, source[1])
+        if (proof is not None and accepted.placement in (None, proof) and await image_source_matches_digest(proof)
+                and receipts is _live_image_receipts(origin.chat) and receipts.get(key) is accepted
+                and (origin.active is None or origin.active())):
+            if accepted.placement is None:
+                receipts[key] = replace(accepted, placement=proof)
             continue
-        shape, asset, src = (placed.get(key) for key in ("shape_id", "asset_id", "src"))
-        if (not isinstance(shape, str) or not shape.startswith("shape:") or shape == row["id"]
-                or not isinstance(asset, str) or not asset.startswith("asset:") or not isinstance(src, str)
-                or row.get("shapes") != [shape] or row.get("urls") != [src]):
-            continue
-        source = completed_image_ref(accepted.task_id)
-        if source is not None and _source_matches(src, source[0]):
-            receipts[key] = replace(accepted, placement=ImagePlacement(shape, asset, src, source[1]))
+        # A browser completion can report a physical shape before we verify its task and bytes.
+        # Preserve supplier accounting, but never present the unverified shape as a delivery.
+        row.update(placed=False, delivered=0, shapes=[], urls=[], placement_verified=False)
+        row.pop("placed_output", None)
+        if source is None and row.get("status") == "done":
+            row.update(status="unknown", generation_succeeded=None)
 
 
 def claim_image_submission(command_id: object, holder: object, *, user: str | None = None) -> ImageSubmission | None:
@@ -546,7 +555,11 @@ async def post_command_result(request: web.Request) -> web.Response:
             if (not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows)
                     or tuple(row.get("id") for row in rows) != origin.holders):
                 return web.json_response({"ok": False, "reason": "command holders changed"}, status=403)
-            _record_placements(origin, rows)
+            await _record_placements(origin, rows)
+            if future.done() or (origin.active is not None and not origin.active()):
+                if not future.done():
+                    future.set_exception(ValueError("The approved image wait is no longer active."))
+                return web.json_response({"ok": False, "reason": "command owner changed"}, status=409)
         future.set_result(result if isinstance(result, dict) else {"result": result})
     else:
         future.set_exception(ValueError(str(body.get("error") or "command failed in the ComfyArt page")))

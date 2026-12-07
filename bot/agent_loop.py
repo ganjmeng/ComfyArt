@@ -984,6 +984,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def emit_budget() -> None:
         await emit(BotEvent(t="run_budget", input={"run_id": ctx.run_id, **ctx.budget.ui()}))
 
+    def requires_verified_placements() -> bool:
+        rows = ctx.confirmed_image_rows or []
+        return any(row.get("choice_role") == "consumer" for row in rows)
+
     async def canvas_ids() -> Optional[set]:
         """#383: read the live canvas (free, read-only, no block) so a shape that was reported
         but is no longer on the canvas does not count. None when the read is unavailable."""
@@ -991,16 +995,23 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         if not pre.applies or not pre.placed_ids:
             return None
         try:
+            protected = requires_verified_placements()
             if audit_receipts:
+                wanted = set(pre.placed_ids)
+                if protected:
+                    wanted &= {receipt.placement.shape_id for (project, _holder), receipt in audit_receipts.items()
+                               if project == ctx.project_id and receipt.placement is not None}
                 used_proof, checked_ids = await audit_placed_images(
-                    ctx.chat_id, ctx.project_id, audit_receipts, set(pre.placed_ids),
+                    ctx.chat_id, ctx.project_id, audit_receipts, wanted,
                     active=lambda: not handle.stop_requested and ctx.owns_lease())
                 if used_proof:
-                    return checked_ids
+                    return wanted.intersection(checked_ids or ()) if protected else checked_ids
+            if protected:
+                return set()
             raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
             data = json.loads(raw)
-        except Exception:  # noqa: BLE001 - fall back to the tool-reported shapes
-            return None
+        except Exception:  # noqa: BLE001 - ordinary tool results can still be used when the page is unavailable
+            return set() if requires_verified_placements() else None
         shapes = data.get("shapes") if isinstance(data, dict) else None
         if not isinstance(shapes, list):
             return None
@@ -1011,6 +1022,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
         check = await goal_check()
+        if stop.reason == StopReason.DONE and requires_verified_placements() and not check.passed:
+            stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
         # Every stop except done can be continued / retried from its checkpoint.
         status = "done" if stop.reason == StopReason.DONE else "paused"
         detail = stop.sub or stop.reason.value

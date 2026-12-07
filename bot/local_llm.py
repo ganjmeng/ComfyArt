@@ -3025,15 +3025,19 @@ class LocalLlmProvider(AgentProvider):
             return False
         state = saved["state"]
         prior_choice = state.get("generated_choice") or {}
-        if prior_choice.get("batch_id") != run.generated_choice["batch_id"] or prior_choice.get("status") != "collecting":
-            return False
-        row_ids = {row["row_id"] for row in run.generated_choice["rows"]}
-        producer_rows = {row.get("choice_holder"): row for row in state.get("confirmed_image_rows") or []
-                         if row.get("choice_role") == "producer" and row.get("choice_row_id") in row_ids
-                         and row.get("choice_status") == "accepted" and row.get("remaining") == 0}
+        choice = getattr(run, "generated_choice", None) or {}
+        attached = getattr(run, "input_image_source", None) or {}
+        same_source = bool(attached.get("ref_id") and attached == state.get("input_image_source"))
+        same_batch = bool(choice.get("batch_id") and choice.get("batch_id") == prior_choice.get("batch_id"))
+        producer_ids = {row["row_id"] for row in choice.get("rows", [])} if same_batch and prior_choice.get("status") == "collecting" else set()
+        consumers = same_source or (same_batch and prior_choice.get("status") == "bound")
+        saved_rows = {row.get("choice_holder"): row for row in state.get("confirmed_image_rows") or []
+                      if row.get("choice_status") == "accepted" and row.get("remaining") == 0
+                      and ((row.get("choice_role") == "producer" and row.get("choice_row_id") in producer_ids)
+                           or (row.get("choice_role") == "consumer" and consumers))}
         proofs = {}
         for holder in holders:
-            row = producer_rows.get(holder) or {}
+            row = saved_rows.get(holder) or {}
             client, task, key = (row.get(field) for field in ("choice_client", "choice_task", "choice_paid_key"))
             if not all(isinstance(value, str) and value for value in (client, task, key)) or not task.startswith("ws:"):
                 return False
@@ -3133,14 +3137,7 @@ class LocalLlmProvider(AgentProvider):
                 result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
             elif name == "wait_generation":
                 holders = _shape_ids(args.get("ids") or args.get("id"))
-                protected_wait = False
-                if holders and getattr(run, "generated_choice", None):
-                    from ..api.mcp_commands import accepted_image_receipt
-
-                    wait_user, _active = _choice_owner(run, turn, handle)
-                    protected_wait = (any(row.get("choice_holder") in holders for row in (run.confirmed_image_rows or []))
-                                      or bool(wait_user and any(accepted_image_receipt(
-                                          turn.chat_id, turn.project_id, holder, user=wait_user) for holder in holders)))
+                protected_wait = bool(holders and _single_source_stage(run, getattr(run, "current_skill", "")))
                 if protected_wait and turn.resume_run_id and not self._recover_choice_wait(run, turn, handle, holders):
                     result_text = f"[tool error] {_CHOICE_WAIT_UNAVAILABLE[lang]}"
                     tool_failed = True
@@ -3149,7 +3146,7 @@ class LocalLlmProvider(AgentProvider):
                         session, turn.mcp_endpoint,
                         {**args, "ids": holders, "_approved_receipt": True} if protected_wait else args,
                         llm_model, handle)
-                    if protected_wait:
+                    if protected_wait and getattr(run, "generated_choice", None):
                         self._record_choice_placements(run, turn, handle, holders)
                     result_text = _append_wait_refs_hint(result_text, lang)
             elif choice_row is not None:
