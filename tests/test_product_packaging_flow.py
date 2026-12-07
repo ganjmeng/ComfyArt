@@ -539,10 +539,12 @@ BANNER_LOCALE = {"zh": "排版横幅文字", "en": "Set banner text"}
 PROJECT_REFERENCE_LOCALE = {
     "zh": {"referencePanel.addPurpose": "添加用途", "referencePanel.options": "选项",
            "referencePanel.placeOnCanvas": "放到画布", "referencePanel.purpose": "参考用途",
-           "referencePanel.purposePlaceholder": "这张图用来参考什么？", "referencePanel.removeFromChat": "从草稿移除"},
+           "referencePanel.purposePlaceholder": "这张图用来参考什么？", "referencePanel.removeFromChat": "从草稿移除",
+           "referencePanel.draftPosition": "草稿附件第 {0} 项"},
     "en": {"referencePanel.addPurpose": "Add a note", "referencePanel.options": "Options",
            "referencePanel.placeOnCanvas": "Place on canvas", "referencePanel.purpose": "Reference purpose",
-           "referencePanel.purposePlaceholder": "What should this image guide?", "referencePanel.removeFromChat": "Remove from draft"},
+           "referencePanel.purposePlaceholder": "What should this image guide?", "referencePanel.removeFromChat": "Remove from draft",
+           "referencePanel.draftPosition": "Draft attachment {0}"},
 }
 PORTRAIT_LOCALE = {
     "zh": {

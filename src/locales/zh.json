@@ -1226,6 +1226,7 @@
   "referencePanel.purpose": "参考用途",
   "referencePanel.purposePlaceholder": "这张图用来参考什么？",
   "referencePanel.removeFromChat": "从草稿移除",
+  "referencePanel.draftPosition": "草稿附件第 {0} 项",
   "referencePanel.referenceNotes": "{0}{1}参考要点：{2}",
   "referencePanel.startFromReferencesUploadImages": "从参考素材开始：上传图片、从素材选择，或添加画布上选中的图片。",
   "referencePanel.styleAnalysis": "风格分析",

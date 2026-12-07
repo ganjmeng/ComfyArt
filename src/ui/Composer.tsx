@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useValue, type Editor, type TLShapeId } from 'tldraw'
 
-import { agentModeAtom, attachProjectReference, DOC_ACCEPT, docsAtom, draftAtom, eachLine, eachRuns, extraRefsAtom, looseRefsAtom, generateDirect, isRefShape, kitsAtom, refKindOf, sendToAgent, srcOf, uploadRefs, type RefShape } from '../agent'
+import { agentModeAtom, attachProjectReference, availableDraftReferences, DOC_ACCEPT, docsAtom, draftAtom, eachLine, eachRuns, extraRefsAtom, looseRefsAtom, generateDirect, isRefShape, kitsAtom, refKindOf, sendToAgent, srcOf, uploadRefs, type RefShape } from '../agent'
 
 import { keyMissing, keySettingsOpenAtom, keyStatusAtom, refreshKeyStatus } from '../wavespeedKey'
 import { EachButton, EachRole, useEach } from './EachToggle'
@@ -103,8 +103,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const extra = useValue(extraRefsAtom)
   const draftRefs = useValue(looseRefsAtom)  // #644: composer-only refs, no canvas shape
   const preparedRefs = useValue('project references', () => projectReferences(editor), [editor])
-  const loose = draftRefs.filter((ref) => !ref.referenceKey
-    || preparedRefs.some((item) => referenceKey(item) === ref.referenceKey && item.src === ref.src))
+  const loose = availableDraftReferences(draftRefs, preparedRefs)
   const kits = useValue(kitsAtom)
   const library = useValue(libraryAtom)
   const docs = useValue(docsAtom)

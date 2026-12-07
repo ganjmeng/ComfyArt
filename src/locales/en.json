@@ -1226,6 +1226,7 @@
   "referencePanel.purpose": "Reference purpose",
   "referencePanel.purposePlaceholder": "What should this image guide?",
   "referencePanel.removeFromChat": "Remove from draft",
+  "referencePanel.draftPosition": "Draft attachment {0}",
   "referencePanel.referenceNotes": "{0}{1}Reference notes: {2}",
   "referencePanel.startFromReferencesUploadImages": "Start from references: upload images, choose from Assets, or add images selected on the canvas.",
   "referencePanel.styleAnalysis": "Style Analysis",

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { createShapeId, useValue, type Editor, type TLImageShape } from 'tldraw'
 
-import { attachProjectReference, looseRefsAtom, srcOf } from '../agent'
+import { attachProjectReference, availableDraftReferences, looseRefsAtom, srcOf } from '../agent'
 import { imageUrl, refFromUrl, uploadImage, viewUrl } from '../comfy'
 import { createGenerator, generate } from '../generate'
 import { type ErrorSink, errorText, placeMedia, toMedia } from '../jobs'
@@ -72,7 +72,7 @@ async function moodboard(editor: Editor, refs: ProjectReference[]) {
 
 export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor; onError: ErrorSink; onAttached: () => void }) {
   const refs = useValue('references', () => projectReferences(editor), [editor])
-  const attached = useValue(looseRefsAtom)
+  const attached = availableDraftReferences(useValue(looseRefsAtom), refs)
   const selected = useValue('selected for refs', () => editor.getSelectedShapes().filter((s): s is TLImageShape => s.type === 'image'), [editor])
   const [pick, setPick] = useState(false)
   const [options, setOptions] = useState(false)
@@ -177,19 +177,21 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
         {shown.map((r) => {
           const key = referenceKey(r)
           const name = referenceName(r)
-          const inDraft = attached.some((item) => item.src === r.src && (!item.referenceKey || item.referenceKey === key))
+          const position = attached.findIndex((item) => item.src === r.src && (!item.referenceKey || item.referenceKey === key)) + 1
+          const inDraft = position > 0
+          const action = inDraft ? t('referencePanel.removeFromChat') : t('libraryPanel.addToChat')
+          const order = inDraft ? ` · ${t('referencePanel.draftPosition', position)}` : ''
           return (
               <div key={key} className="ca-project-refs__card" data-testid="project-reference-card">
                 <div className="ca-project-refs__visual">
                   <button type="button" className="ca-project-refs__thumb" data-testid="project-reference-attach"
-                    aria-pressed={inDraft} title={inDraft ? t('referencePanel.removeFromChat') : t('libraryPanel.addToChat')}
-                    aria-label={`${inDraft ? t('referencePanel.removeFromChat') : t('libraryPanel.addToChat')} · ${name}`}
+                    aria-pressed={inDraft} title={`${action}${order}`} aria-label={`${action} · ${name}${order}`}
                     onClick={() => {
                       if (inDraft) looseRefsAtom.update((items) => items.filter((item) => item.src !== r.src))
                       else { attachProjectReference(r); onAttached() }
                     }}>
                     <img src={imageUrl(r.src)} alt="" />
-                    {inDraft && <span className="ca-project-refs__check ca-icon">{Icons.check}</span>}
+                    {inDraft && <span className="ca-project-refs__order" aria-hidden="true" data-testid="project-reference-draft-position">{position}</span>}
                     {!inDraft && <span className="ca-project-refs__tap" aria-hidden>{t('libraryPanel.addToChat')}</span>}
                   </button>
                   <Popover
