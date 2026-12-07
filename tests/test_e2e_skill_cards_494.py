@@ -8,6 +8,10 @@ from pathlib import Path
 
 import pytest
 
+from skill_media_fixture import (
+    PLAZA_MEDIA, POSTER_URL, POSTER_VIDEO_URL, STYLE_TRANSFER_URL,
+    assert_skill_image, capture_skill_media, route_skill_media,
+)
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401  (fixtures)
 from test_skills_hide_673 import MAIN_ORDER_45  # #742 C-group release → 45
 BRAND_NAME = re.search(r"name: '([^']+)'", (Path(__file__).resolve().parents[1] / "src/brand.ts").read_text()).group(1)
@@ -43,11 +47,13 @@ async def _seed_personal(pg):
     await pg.route(re.compile(r"/comfyart/thumb\?"), thumb)
 
 
-async def _open(p, app_url, lang, theme="light"):
+async def _open(p, app_url, lang, theme="light", *, media=None):
     browser = await p.chromium.launch()
     pg = await (await browser.new_context(viewport={"width": 1440, "height": 900})).new_page()
     await pg.add_init_script(f"localStorage.setItem('comfyart.lang','{lang}');localStorage.setItem('comfyart.theme','{theme}')")
     await _seed_personal(pg)
+    if media is not None:
+        await route_skill_media(pg, media)
     await pg.goto(app_url + "?view=skills")
     await pg.get_by_test_id("skills-wall-card").first.wait_for()
     return browser, pg
@@ -63,7 +69,7 @@ async def _shot(pg, name):
 @pytest.mark.parametrize("lang", ["zh", "en"])
 async def test_cards_chips_bookmark(app_url, lang, theme):  # noqa: F811
     async with pw.async_playwright() as p:
-        browser, pg = await _open(p, app_url, lang, theme)
+        browser, pg = await _open(p, app_url, lang, theme, media=PLAZA_MEDIA)
         cards = pg.get_by_test_id("skills-wall-card")
         assert await cards.count() == len(MAIN_ORDER_45)  # #742 C-group +5; #673 hides deferred; #591 + #634 + #640 Phase3-S1
         await pg.locator('[data-skill="style-transfer"]').scroll_into_view_if_needed()  # custom-workflow card removed (no Lovart card)
@@ -78,8 +84,9 @@ async def test_cards_chips_bookmark(app_url, lang, theme):  # noqa: F811
         await pg.get_by_test_id("skills-chip-forYou").click()
         assert await pg.locator('[data-skill="custom-workflow"]').count() == 0  # removed: no Lovart card
         cw = pg.locator('[data-skill="style-transfer"]')  # covered builtin without video; placeholder only for cover-less user skills.
+        await assert_skill_image(cw.get_by_test_id("skills-card-cover"), STYLE_TRANSFER_URL, (240, 160))
         assert await cw.get_by_test_id("skills-card-placeholder").count() == 0
-        assert "637/wash/style-transfer/cover.webp" in (await cw.get_by_test_id("skills-card-cover").get_attribute("src") or "")
+        await capture_skill_media(cw, f"494-style-transfer-{lang}-{theme}")
         # #494/#529 — kind badge on every Explore card (bottom-left). Built-ins with `video` → data-kind=video;
         # style-transfer (no video) stays image. Never invent a video badge without data.
         assert await cards.locator(".ca-swall__cover [data-testid=skills-card-kind]").count() == len(MAIN_ORDER_45)  # #673/#742
@@ -92,16 +99,14 @@ async def test_cards_chips_bookmark(app_url, lang, theme):  # noqa: F811
             " const p = document.createElement('i'); p.style.color = 'var(--ca-text-2)'; e.parentNode.append(p);"
             " const ok = getComputedStyle(e).color === getComputedStyle(p).color; p.remove(); e.remove(); return ok }")
         poster = pg.locator('[data-skill="poster-differentiated-compiler"]')
-        src = await poster.get_by_test_id("skills-card-cover").get_attribute("src")
-        assert "494/covers-v3/poster.webp" in (src or "")
-        assert await pg.evaluate("s => fetch(s).then(r => r.status)", src) == 200
+        await assert_skill_image(poster.get_by_test_id("skills-card-cover"), POSTER_URL, (462, 346))
+        assert await pg.evaluate("s => fetch(s).then(r => r.status)", POSTER_URL) == 200
         assert await poster.get_by_test_id("skills-card-cover").get_attribute("alt") == await poster.locator("h3").inner_text()
         assert await poster.get_by_test_id("skills-card-author").inner_text() == BRAND_NAME
         assert await poster.get_by_test_id("skills-card-kind").count() == 1
         assert await poster.get_by_test_id("skills-card-kind").get_attribute("data-kind") == "video"
         assert await poster.get_by_test_id("skills-card-video").count() == 1
-        vsrc = await poster.get_by_test_id("skills-card-video").get_attribute("src")
-        assert "494/wash/videos/poster.mp4" in (vsrc or "")
+        assert await poster.get_by_test_id("skills-card-video").get_attribute("src") == POSTER_VIDEO_URL
         await poster.hover()
         assert await poster.get_by_test_id("skills-card-bookmark").is_visible()
         # #494-2 — hover 「试用此技能」 is intentional; #529 only mounts video + badge.
