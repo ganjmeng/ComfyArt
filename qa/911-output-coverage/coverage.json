@@ -188,7 +188,8 @@
         "report": "qa/style-transfer-reference-bca5e579/README.md",
         "receipt": "qa/style-transfer-reference-bca5e579/receipt.json",
         "source": "native Chromium with scripted planner and supplier loopback returning the archived paid original",
-        "newPaidSpendUsd": 0
+        "newPaidSpendUsd": 0,
+        "portableRunner": "qa/style-transfer-reference-bca5e579-portable/README.md"
       },
       "historicalOriginalsReceipt": "qa/1077-style-transfer-originals/receipt.json"
     },
@@ -583,7 +584,8 @@
         "report": "qa/project-reference-preparation-bca5e579/REPORT.md",
         "receipt": "qa/project-reference-preparation-bca5e579/EVIDENCE.json",
         "source": "native Chromium with scripted planner and supplier loopback returning the archived paid original",
-        "newPaidSpendUsd": 0
+        "newPaidSpendUsd": 0,
+        "isolationCase": "qa/project-reference-isolation-bca5e579/REPORT.md"
       }
     },
     {

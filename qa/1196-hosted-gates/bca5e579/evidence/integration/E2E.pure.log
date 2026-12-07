@@ -1,0 +1,147 @@
+bringing up nodes...
+214 tests collected
+bringing up nodes...
+
+........................................................................ [ 33%]
+...............FF....................................................... [ 67%]
+......................................................................   [100%]
+=================================== FAILURES ===================================
+___________ test_fullapp_packaging_upload_card_reject_and_valid[zh] ____________
+[gw0] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:35529/comfyart/'
+mock_ws = {'status': 'completed', 'submits': [], 'quotes': [], 'price': {'openai/gpt-image-2.6-sunburst/edit': 0.039, 'wavespeed-ai/sam3-image': 0.005}}
+agent = <test_skill_param_guard_e2e_956_957.ScriptedAgent object at 0x7fbee484f560>
+ws_forward = [<playwright._impl._network.WebSocketRoute object at 0x7fbee42bfe30>, <playwright._impl._network.WebSocketRoute object at 0x7fbee4548e60>, <playwright._impl._network.WebSocketRoute object at 0x7fbee44b9790>]
+lang = 'zh'
+
+    @pytest.mark.parametrize("lang", ["zh", "en"])
+    async def test_fullapp_packaging_upload_card_reject_and_valid(
+        app_url, mock_ws, agent, ws_forward, lang,  # noqa: F811
+    ):
+        from ComfyArt.bot.providers import BotEvent
+
+        async def steps(a, turn, emit):
+            card = {
+                "questions": [
+                    {"id": "pk_product", "prompt": "这款产品具体是什么？品牌名/产品名怎么定（直接决定包装上的文案与必要信息版面）",
+                     "options": [{"id": "A", "label": "护肤精华油"}, {"id": "B", "label": "面乳"}, {"id": "C", "label": "喷雾"}]},
+                    {"id": "pk_color", "prompt": "包装的主色方向选哪个？",
+                     "options": [{"id": "A", "label": "琥珀棕"}, {"id": "B", "label": "黑色"}, {"id": "C", "label": "白色"}]},
+                    {"id": "pk_scope", "prompt": "这套包装要交付到哪个范围？（可多选）",
+                     "options": [{"id": "A", "label": "核心三件：外盒 ＋ 瓶标 ＋ 内托"}]},
+                ],
+                "page_count": 3, "allow_skip": True, "allow_other": True,
+            }
+            await _call(a, emit, "ask_user", card, 1)
+            # #956 paid failure: skill present, refs omitted, upload is in the chat.
+            missing = await _call(a, emit, "generate_image", {
+                "prompt": "the package and the product together",
+                "skill": "product-to-packaging", "count": 1,
+            }, 2)
+            await emit(BotEvent(t="delta", text=missing.get("user_message") or missing.get("error") or "NO ERROR"))
+            a.missing = missing
+            refs = _refs(turn)
+            a.refs = refs
+            for _ in range(150):
+                if getattr(a, "snap_reject", False):
+                    break
+                await asyncio.sleep(0.1)
+            if missing.get("kind") == "missingSkillParams":
+                ok = await _call(a, emit, "generate_image", {
+                    "prompt": "the package and the product together",
+                    "skill": "product-to-packaging", "refs": refs, "count": 1,
+                }, 3)
+                a.ok = ok
+            else:
+                a.ok = None
+
+        agent.steps = steps
+        before = len(mock_ws["submits"])
+        async with pw.async_playwright() as p:
+            browser, pg = await _open_skill(p, app_url, lang, "product-to-packaging", ws_forward)
+            await _answer_first_options(pg, lang)
+            for _ in range(150):
+                if getattr(agent, "missing", None) is not None:
+                    break
+                await asyncio.sleep(0.1)
+            missing = agent.missing
+            await _shot(pg, f"956-957-{lang}-packaging-reject")
+            agent.snap_reject = True
+>           assert missing.get("kind") == "missingSkillParams", missing
+E           AssertionError: {'raw': 'blocked before submitting (nothing was charged): the user supplied the product image loose:0. Every generate_image call must pass it - put the shape id in refs. Describing it in the prompt does not send the image.'}
+E           assert None == 'missingSkillParams'
+E            +  where None = <built-in method get of dict object at 0x7fbedcf70f00>('kind')
+E            +    where <built-in method get of dict object at 0x7fbedcf70f00> = {'raw': 'blocked before submitting (nothing was charged): the user supplied the product image loose:0. Every generate_image call must pass it - put the shape id in refs. Describing it in the prompt does not send the image.'}.get
+
+tests/test_skill_param_guard_e2e_956_957.py:298: AssertionError
+___________ test_fullapp_packaging_upload_card_reject_and_valid[en] ____________
+[gw0] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+app_url = 'http://127.0.0.1:36679/comfyart/'
+mock_ws = {'status': 'completed', 'submits': [], 'quotes': [], 'price': {'openai/gpt-image-2.6-sunburst/edit': 0.039, 'wavespeed-ai/sam3-image': 0.005}}
+agent = <test_skill_param_guard_e2e_956_957.ScriptedAgent object at 0x7fbee42beff0>
+ws_forward = [<playwright._impl._network.WebSocketRoute object at 0x7fbee4264500>, <playwright._impl._network.WebSocketRoute object at 0x7fbee46ce840>, <playwright._impl._network.WebSocketRoute object at 0x7fbedcf775f0>]
+lang = 'en'
+
+    @pytest.mark.parametrize("lang", ["zh", "en"])
+    async def test_fullapp_packaging_upload_card_reject_and_valid(
+        app_url, mock_ws, agent, ws_forward, lang,  # noqa: F811
+    ):
+        from ComfyArt.bot.providers import BotEvent
+
+        async def steps(a, turn, emit):
+            card = {
+                "questions": [
+                    {"id": "pk_product", "prompt": "这款产品具体是什么？品牌名/产品名怎么定（直接决定包装上的文案与必要信息版面）",
+                     "options": [{"id": "A", "label": "护肤精华油"}, {"id": "B", "label": "面乳"}, {"id": "C", "label": "喷雾"}]},
+                    {"id": "pk_color", "prompt": "包装的主色方向选哪个？",
+                     "options": [{"id": "A", "label": "琥珀棕"}, {"id": "B", "label": "黑色"}, {"id": "C", "label": "白色"}]},
+                    {"id": "pk_scope", "prompt": "这套包装要交付到哪个范围？（可多选）",
+                     "options": [{"id": "A", "label": "核心三件：外盒 ＋ 瓶标 ＋ 内托"}]},
+                ],
+                "page_count": 3, "allow_skip": True, "allow_other": True,
+            }
+            await _call(a, emit, "ask_user", card, 1)
+            # #956 paid failure: skill present, refs omitted, upload is in the chat.
+            missing = await _call(a, emit, "generate_image", {
+                "prompt": "the package and the product together",
+                "skill": "product-to-packaging", "count": 1,
+            }, 2)
+            await emit(BotEvent(t="delta", text=missing.get("user_message") or missing.get("error") or "NO ERROR"))
+            a.missing = missing
+            refs = _refs(turn)
+            a.refs = refs
+            for _ in range(150):
+                if getattr(a, "snap_reject", False):
+                    break
+                await asyncio.sleep(0.1)
+            if missing.get("kind") == "missingSkillParams":
+                ok = await _call(a, emit, "generate_image", {
+                    "prompt": "the package and the product together",
+                    "skill": "product-to-packaging", "refs": refs, "count": 1,
+                }, 3)
+                a.ok = ok
+            else:
+                a.ok = None
+
+        agent.steps = steps
+        before = len(mock_ws["submits"])
+        async with pw.async_playwright() as p:
+            browser, pg = await _open_skill(p, app_url, lang, "product-to-packaging", ws_forward)
+            await _answer_first_options(pg, lang)
+            for _ in range(150):
+                if getattr(agent, "missing", None) is not None:
+                    break
+                await asyncio.sleep(0.1)
+            missing = agent.missing
+            await _shot(pg, f"956-957-{lang}-packaging-reject")
+            agent.snap_reject = True
+>           assert missing.get("kind") == "missingSkillParams", missing
+E           AssertionError: {'raw': 'blocked before submitting (nothing was charged): the user supplied the product image loose:0. Every generate_image call must pass it - put the shape id in refs. Describing it in the prompt does not send the image.'}
+E           assert None == 'missingSkillParams'
+E            +  where None = <built-in method get of dict object at 0x7fbee428c980>('kind')
+E            +    where <built-in method get of dict object at 0x7fbee428c980> = {'raw': 'blocked before submitting (nothing was charged): the user supplied the product image loose:0. Every generate_image call must pass it - put the shape id in refs. Describing it in the prompt does not send the image.'}.get
+
+tests/test_skill_param_guard_e2e_956_957.py:298: AssertionError
+2 failed, 212 passed in 356.01s (0:05:56)

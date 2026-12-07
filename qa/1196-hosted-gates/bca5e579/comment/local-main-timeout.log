@@ -1,0 +1,23 @@
+4 tests collected
+F...                                                                     [100%]
+=================================== FAILURES ===================================
+_________ test_comment_edit_failure_and_timeout_are_reported[timeout] __________
+tests/test_e2e_comment_edit.py:359: in test_comment_edit_failure_and_timeout_are_reported
+    await _until(lambda: _body_has(pg, want), 25)
+tests/test_e2e_comment_edit.py:209: in _until
+    raise AssertionError("timed out waiting")
+E   AssertionError: timed out waiting
+------------------------------ Captured log call -------------------------------
+WARNING  comfyart.wavespeed:wavespeed.py:2718 #873: prediction task2 reached timeout=2s (feature=image_edit) while unresolved; keep polling, no Flare; reconcile this id
+=============================== warnings summary ===============================
+../../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_e2e_comment_edit.py::test_comment_edit_failure_and_timeout_are_reported[timeout]
+1 failed, 3 passed, 1 warning in 33.64s

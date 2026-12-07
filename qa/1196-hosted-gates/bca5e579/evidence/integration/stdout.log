@@ -1,0 +1,23 @@
+hosted911 TSC_OK
+hosted911 UNIT: collected=6570 collect_exit=0
+hosted911 UNIT node-unit: 462 tests (node v24.22.3)
+hosted911 UNIT: duration=459s
+hosted911 UNIT: 6391 passed, 20 skipped in 365.61s (0:06:05)
+hosted911 UNIT: 109 passed, 6 skipped in 61.80s (0:01:01)
+hosted911 UNIT: 44 passed, 1 deselected in 25.32s
+hosted911 UNIT: exit=0
+hosted911 BUILD_OK(local, not committed)
+hosted911 E2E: collected=215 collect_exit=0
+hosted911 E2E: duration=363s
+hosted911 E2E: 2 failed, 212 passed in 356.01s (0:05:56)
+hosted911 E2E: 1 passed, 44 deselected in 4.30s
+hosted911 E2E: exit=1
+hosted911 GATE_FAIL: E2E pytest exit 1
+42:            await emit(BotEvent(t="delta", text=missing.get("user_message") or missing.get("error") or "NO ERROR"))
+111:            await emit(BotEvent(t="delta", text=missing.get("user_message") or missing.get("error") or "NO ERROR"))
+GATE_FAIL: error lines found in /tmp/gate_hosted911_RqjQ/E2E.log
+hosted911 GATE_FAIL: E2E has error lines
+ M docs/qa/707-local-canvas/before-after-placed.png
+ M docs/qa/707-local-canvas/game-art-placed.png
+hosted911 FAILURE_LOGS: /tmp/gate_hosted911_RqjQ.failure.tar.gz (tracebacks in /tmp/gate_hosted911_RqjQ)
+hosted911 GATE_EXIT=1

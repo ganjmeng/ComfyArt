@@ -1,0 +1,51 @@
+{
+  "pins": {
+    "head": "bca5e57918c28fb711b1069fa1884f64fb7d0d5a",
+    "tree": "be27816056443368daf7408a6a9d76ea1bc92762",
+    "dist": "b6054dd78485c72025f73d800a164dc00e3fa741"
+  },
+  "viewport": [
+    1440,
+    900
+  ],
+  "browser_actions": [
+    "/api/upload/image"
+  ],
+  "paste": {
+    "method": "image/png ClipboardEvent on Composer",
+    "reference": {
+      "sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+      "bytes": 1061953,
+      "mime": "image/png"
+    },
+    "clipboard_event_consumed": true,
+    "project_shelf_cards": 1,
+    "loose_chips": 1,
+    "canvas_images": 0,
+    "browser_upload_posts": 1,
+    "project_note_persisted": true
+  },
+  "project_b": {
+    "different_from_a": true,
+    "shelf_cards": 0,
+    "loose_chips": 0,
+    "canvas_images": 0,
+    "prepared_reference_at_entries": 0
+  },
+  "return_to_a": {
+    "same_project": true,
+    "shelf_cards": 1,
+    "original_url_matches": true,
+    "note_matches": true,
+    "reference_decoded": true,
+    "reference_at_entry_visible": true,
+    "canvas_images": 0,
+    "loose_chips_observed": 0
+  },
+  "passed": true,
+  "supplier_counts": {
+    "quotes": 0,
+    "submits": 0,
+    "uploads": 0
+  }
+}

@@ -1159,6 +1159,33 @@
               "mobile.canvas_image_count": 0,
               "mobile.browser_posts": []
             }
+          },
+          {
+            "path": "../project-reference-isolation-bca5e579/EVIDENCE.json",
+            "checks": {
+              "pins.head": "bca5e57918c28fb711b1069fa1884f64fb7d0d5a",
+              "browser_actions": [
+                "/api/upload/image"
+              ],
+              "paste.reference.sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+              "paste.project_shelf_cards": 1,
+              "paste.loose_chips": 1,
+              "paste.canvas_images": 0,
+              "project_b.different_from_a": true,
+              "project_b.shelf_cards": 0,
+              "project_b.loose_chips": 0,
+              "project_b.prepared_reference_at_entries": 0,
+              "return_to_a.original_url_matches": true,
+              "return_to_a.note_matches": true,
+              "return_to_a.reference_decoded": true,
+              "return_to_a.reference_at_entry_visible": true,
+              "return_to_a.loose_chips_observed": 0,
+              "supplier_counts": {
+                "quotes": 0,
+                "submits": 0,
+                "uploads": 0
+              }
+            }
           }
         ],
         "files": [
@@ -1195,7 +1222,8 @@
         "report": "qa/project-reference-preparation-bca5e579/REPORT.md",
         "receipt": "qa/project-reference-preparation-bca5e579/EVIDENCE.json",
         "source": "native Chromium with scripted planner and supplier loopback returning the archived paid original",
-        "newPaidSpendUsd": 0
+        "newPaidSpendUsd": 0,
+        "isolationCase": "qa/project-reference-isolation-bca5e579/REPORT.md"
       }
     },
     {
@@ -2642,7 +2670,8 @@
         "report": "qa/style-transfer-reference-bca5e579/README.md",
         "receipt": "qa/style-transfer-reference-bca5e579/receipt.json",
         "source": "native Chromium with scripted planner and supplier loopback returning the archived paid original",
-        "newPaidSpendUsd": 0
+        "newPaidSpendUsd": 0,
+        "portableRunner": "qa/style-transfer-reference-bca5e579-portable/README.md"
       }
     }
   ]
