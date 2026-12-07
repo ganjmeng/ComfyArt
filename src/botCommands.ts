@@ -225,7 +225,9 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     ...(lockId && (wantsRefs || args.base) ? { featureModels: { image_edit: lockId } } : {}),
     ...(lockId ? { sizeLockModel: lockId } : {}),
     // P1 hotfix (#911): Sunburst pins lock ratio + long side, not exact pixels (set by the backend pin).
-    ...(lockId && args.size_lock_mode === 'ratio' ? { sizeLockMode: 'ratio' } : {}),
+    ...(lockId && (args.size_lock_mode === 'ratio' || args.size_lock_mode === 'ratio_cover')
+      ? { sizeLockMode: args.size_lock_mode }
+      : {}),
     // A skill row that declares opaque output: the server flattens alpha and voids full-frame noise.
     ...(!video && args.opaque_output ? { opaqueOutput: true } : {}),
     // #708: a skill-pinned edit model's tier (e.g. pose-fission → nano-banana-pro/edit at 2k)

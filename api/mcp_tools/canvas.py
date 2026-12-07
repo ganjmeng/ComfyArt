@@ -259,11 +259,13 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             args = {**args, "model": choice["model"], "auto_model": True} if "edit_model" not in choice else {**args, "edit_model": choice["edit_model"]}
         if choice and choice.get("category") == "dense_typography" and choice.get("edit_model"):
             # Same model the quote priced. Native size for the ratio: no exact-pixel pin.
+            from ..image_delivery import RATIO_COVER
             from ..skill_size import RATIO_MODE
             args = {k: v for k, v in args.items() if k != "model"}
             args["edit_model"] = choice["edit_model"]
             args["auto_model"] = True
-            args["size_lock_mode"] = RATIO_MODE
+            if args.get("size_lock_mode") != RATIO_COVER:
+                args["size_lock_mode"] = RATIO_MODE
             args.pop("exact_size_pin", None)
             args.pop("size_candidates", None)
     if choice and choice.get("category") == "references" and choice.get("edit_model") and "model" not in args:

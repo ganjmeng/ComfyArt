@@ -2099,39 +2099,43 @@ async def submit(inputs: dict) -> str:
     if not task:
         raise await _no_task_id(model, feature, inputs, "WaveSpeed did not return a task id")
     quoted = await _quoted(model, inputs)
-    # #712: persist the request id before the first poll, so a lost poll can be retried with the same id
-    gen_ledger.record_submit(task, "wavespeed", model, feature, quoted)
-    _jobs[task] = {"model": model, "feature": feature, "started": time.time(), "next_poll": time.time() + POLL_MIN,
-                   "inputs": _price_inputs(inputs), "quoted": quoted}
+    job = {"model": model, "feature": feature, "started": time.time(), "next_poll": time.time() + POLL_MIN,
+           "inputs": _price_inputs(inputs), "quoted": quoted}
+    cover_size = None
     if model_choice:
-        _jobs[task]["model_choice"] = model_choice
+        job["model_choice"] = model_choice
     if svg_image.requests_svg(inputs):
-        _jobs[task]["svg"] = True
+        job["svg"] = True
     if inputs.get("opaque_output"):
-        _jobs[task]["opaque_output"] = True
+        job["opaque_output"] = True
     if inputs.get("size_lock"):
         # The provider payload is built from the schema only, so this flag stays on the job.
-        _jobs[task]["size_lock"] = True
+        job["size_lock"] = True
         try:
             w, h = int(inputs.get("width")), int(inputs.get("height"))
         except (TypeError, ValueError):
             w = h = 0
-        _jobs[task]["expect_pixels"] = (w, h) if w > 0 and h > 0 else None
+        job["expect_pixels"] = (w, h) if w > 0 and h > 0 else None
         # P1 hotfix (#911): Sunburst cannot take exact pixels. A ratio-mode lock (set by the
         # Sunburst skill pins) checks ratio <= 1% and long side >= target instead.
         # #982: the same ratio-mode audit for any tier-only model (its payload carries no exact
         # `size`, only aspect_ratio + 1k/2k/4k), e.g. GPT Image Flare / Nano Banana / Recraft.
         # A model that took exact pixels (`size` in the payload) keeps the exact check.
+        from .image_delivery import RATIO_COVER
         from .skill_size import RATIO_MODE, is_sunburst
         tier_only = "size" not in payload
-        if inputs.get("size_lock_mode") == RATIO_MODE and (is_sunburst(model) or tier_only):
-            _jobs[task]["size_mode"] = RATIO_MODE
-        # Same ratio-mode fit when the schema itself is a resolution tier with no
-        # width, height, or size field and the job already has lock pixels.
-        # Decided from those fields only. Does not read a model name.
-        from .skill_size import schema_is_tier_only
-        if schema_is_tier_only(_schema(meta)) and _jobs[task].get("expect_pixels"):
-            _jobs[task]["size_mode"] = RATIO_MODE
+        mode = inputs.get("size_lock_mode")
+        if mode == RATIO_MODE and (is_sunburst(model) or tier_only):
+            job["size_mode"] = RATIO_MODE
+        elif (mode == RATIO_COVER and job["expect_pixels"] and "aspect_ratio" in payload
+              and not {"size", "width", "height"}.intersection(payload)
+              and feature in {"text_to_image", "image_edit"}
+              and not (gif_image.requests_gif(inputs) or svg_image.requests_svg(inputs) or job.get("opaque_output"))):
+            job["size_mode"] = RATIO_COVER
+            cover_size = job["expect_pixels"]
+    # Keep the fitted target with the paid task ID before its first poll.
+    gen_ledger.record_submit(task, "wavespeed", model, feature, quoted, cover_size=cover_size)
+    _jobs[task] = job
     log.info("WaveSpeed task %s submitted (%s)", task, model)
     await _record_submit_usage(task, model, feature, inputs)  # #498 Usage ledger (submit quote)
     return task
@@ -2688,10 +2692,16 @@ async def poll(task: str) -> dict:
     if job is None:
         saved = gen_ledger.run(task) or {}
         job = _jobs[task] = {"started": time.time(), "next_poll": 0.0}
-        if saved.get("status") == "submitted" and saved.get("provider") == "wavespeed":
+        cover_size = saved.get("cover_size")
+        if saved.get("provider") == "wavespeed" and (
+            saved.get("status") == "submitted" or (cover_size and saved.get("status") == "completed")
+        ):
             # #712: a restart lost the in-memory job; resume polling with the saved request id (never resubmit)
             job.update(model=saved.get("model"), feature=saved.get("feature") or "", quoted=saved.get("quoted_usd"),
                        started=float(saved.get("submitted_at") or time.time()))
+            if cover_size:
+                from .image_delivery import RATIO_COVER
+                job.update(size_lock=True, expect_pixels=cover_size, size_mode=RATIO_COVER)
             log.info("#712: resuming WaveSpeed task %s from the saved request id", task)
     if job.get("result"):
         return job["result"]
@@ -2750,26 +2760,43 @@ def _backoff(task: str, job: dict, now: float, reason: str) -> dict:
     return _history(task, "processing", [], {})
 
 
-def _ref_path(ref: dict) -> str:
-    return os.path.join(os.path.abspath(folder_paths.get_output_directory()), str(ref.get("subfolder") or ""), str(ref.get("filename") or ""))
-
-
 def _ref_bytes(ref: dict) -> bytes:
+    path = os.path.join(os.path.abspath(folder_paths.get_output_directory()), str(ref.get("subfolder") or ""), str(ref.get("filename") or ""))
     try:
-        return _read(_ref_path(ref))
+        return _read(path)
     except OSError:
         return b""
+
+
+def _audit_cover_delivery(ref: dict, data: bytes, requested: tuple[int, int]) -> dict:
+    from .image_delivery import audit_cover_file
+
+    root, ext = os.path.splitext(ref["filename"])
+    ext = ext.lower()
+    if ext not in {".jpg", ".jpeg", ".webp", ".png"}:
+        ext = ".png"
+    save_format = {".jpg": "JPEG", ".jpeg": "JPEG", ".webp": "WEBP"}.get(ext, "PNG")
+    audit = audit_cover_file(data, requested, save_format=save_format)
+    fitted = audit.pop("fitted", None)
+    if fitted is not None:
+        original = {key: ref[key] for key in ("filename", "subfolder", "type")}
+        filename = f"{root}.fitted{ext}"
+        path = os.path.join(os.path.abspath(folder_paths.get_output_directory()), ref["subfolder"], filename)
+        _write(path, fitted)
+        ref["filename"] = filename
+        ref["metadata"] = {"original": original, "provider_output": audit["provider_output"], "crop_px": audit["crop_px"]}
+    return audit
 
 
 def _audit_locked_files(job: dict, refs: list) -> dict | None:
     """After the provider file is on disk, compare its pixels with the locked size.
 
     None means this job did not lock a size. A mismatch or unreadable file is a
-    failure dict. Ratio mode rewrites a passing file to the lock. Anything else
-    is left as returned and is not submitted again.
+    failure dict. An opted-in cover can produce a fitted file beside the original.
     """
     if not job.get("size_lock"):
         return None
+    from .image_delivery import RATIO_COVER
     from .skill_size import audit_file, size_notice, size_reject
 
     expect = job.get("expect_pixels")
@@ -2781,27 +2808,17 @@ def _audit_locked_files(job: dict, refs: list) -> dict | None:
     requested = (int(expect[0]), int(expect[1]))
     mode = str(job.get("size_mode") or "")
     measured = None
-    failure = None
     for ref in refs:
-        path = _ref_path(ref) if isinstance(ref, dict) else ""
-        ext = os.path.splitext(path)[1].lower()
-        save_format = {".jpg": "JPEG", ".jpeg": "JPEG", ".webp": "WEBP"}.get(ext, "PNG")
-        audit = audit_file(_ref_bytes(ref) if isinstance(ref, dict) else b"", requested, mode, save_format=save_format)
-        fitted = audit.pop("fitted", None)
-        if fitted and isinstance(ref, dict):
-            _write(path, fitted)
-            final, raw = audit.get("delivered") or {}, audit.get("provider_output") or {}
-            ref["metadata"] = {
-                "width": final.get("width"), "height": final.get("height"),
-                "raw_width": raw.get("width"), "raw_height": raw.get("height"),
-            }
-        elif isinstance(ref, dict) and audit.get("provider_output"):
-            ref["metadata"] = {"width": audit["provider_output"]["width"], "height": audit["provider_output"]["height"]}
-        if not audit["match"] and (failure is None or (not failure.get("notice") and audit.get("notice"))):
-            failure = audit
+        data = _ref_bytes(ref) if isinstance(ref, dict) else b""
+        audit = _audit_cover_delivery(ref, data, requested) if mode == RATIO_COVER and isinstance(ref, dict) else audit_file(data, requested, mode)
+        if isinstance(ref, dict) and audit.get("delivered"):
+            if mode == RATIO_COVER:
+                ref["metadata"] = {**ref.get("metadata", {}), **audit["delivered"]}
+            else:
+                ref["metadata"] = audit["provider_output"]
+        if not audit["match"]:
+            return audit
         measured = audit
-    if failure is not None:
-        return failure
     if measured is None:
         return {"match": False, "requested": {"width": requested[0], "height": requested[1]},
                 "provider_output": None, "delivered": None, "read_error": True, "error": size_reject(requested, None),
@@ -2849,8 +2866,7 @@ async def _poll_once(task: str, job: dict, now: float) -> dict:
         failed = completed_noise_failure(task, job, [_ref_bytes(ref) for ref in refs])
         if failed is not None:
             return failed
-    # #707: the saved file's pixels are checked against the lock. Ratio mode fits a
-    # passing file onto the lock inside that check. A failed check is not a second submit.
+    # #707: check the saved pixels. A declared cover policy may also save a fitted derivative.
     # P1 hotfix (#911): the job completed, so it was charged. A failed size check never drops the
     # image: it is delivered as returned, logged, and carries a zh/en size_notice for the user.
     audit = _audit_locked_files(job, refs)

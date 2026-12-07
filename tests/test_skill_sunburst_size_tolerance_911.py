@@ -27,6 +27,7 @@ import pytest
 from PIL import Image
 
 from ComfyArt.api import wavespeed
+from ComfyArt.api.image_delivery import RATIO_COVER
 from ComfyArt.api.skill_size import (RATIO_MODE, audit_file, is_sunburst, ratio_error, ratio_ok,
                                      size_notice, size_reject)
 from test_wavespeed import MODELS, ws  # noqa: F401 - pytest fixture (local mock WaveSpeed)
@@ -302,6 +303,99 @@ async def test_qa6_skill_full_flow_delivers_the_file(ws, sunburst_catalog, skill
     assert _saved(out) == body
     assert out["size_check"]["match"] is passes
     assert ("size_notice" in out) is (not passes)
+
+
+# ---------- explicit cover fit (shared raster delivery) ----------
+
+def _assert_landscape_cover_delivery(out, body):
+    import folder_paths
+
+    provider = {"width": 2224, "height": 1664}
+    target = {"width": 2048, "height": 1536}
+    assert out["generation_succeeded"] is True
+    assert out["size_check"]["mode"] == RATIO_COVER and out["size_check"]["match"] is True
+    assert out["provider_output"] == provider
+    assert out["requested_size"] == out["delivered_size"] == target
+    assert "size_notice" not in out
+
+    [ref] = out["outputs"]["ws"]["images"]
+    metadata = ref["metadata"]
+    original = metadata["original"]
+    assert original["type"] == ref["type"] == "output" and original["filename"] != ref["filename"]
+    original_path = Path(folder_paths.get_output_directory()) / original["subfolder"] / original["filename"]
+    assert original_path.read_bytes() == body
+    assert metadata["provider_output"] == provider and metadata["crop_px"] == {"width": 5, "height": 0}
+    assert {key: metadata[key] for key in target} == target
+    delivered = _saved(out)
+    assert delivered != body
+    with Image.open(io.BytesIO(delivered)) as image:
+        assert image.format == "PNG" and image.size == (2048, 1536)
+
+
+@pytest.mark.parametrize("mode", [
+    pytest.param(RATIO_COVER, id="explicit-cover"),
+    pytest.param(RATIO_MODE, id="legacy-ratio"),
+    pytest.param(None, id="default-exact"),
+])
+async def test_landscape_provider_file_fits_only_when_explicitly_requested(ws, sunburst_catalog, mode):
+    body = _png(2224, 1664)
+    task, payload, out = await _locked(ws, SB_T2I, "text_to_image", body, w=2048, h=1536, mode=mode)
+    assert payload.get("aspect_ratio") == "4:3" and payload.get("resolution") == "2k"
+    assert "size" not in payload
+    if mode == RATIO_COVER:
+        _assert_landscape_cover_delivery(out, body)
+    else:
+        assert out["generation_succeeded"] is True
+        assert out["size_check"]["mode"] == (mode or "exact")
+        assert out["size_check"]["match"] is (mode == RATIO_MODE)
+        assert out["provider_output"] == out["delivered_size"] == {"width": 2224, "height": 1664}
+        assert "size_notice" not in out and _saved(out) == body
+        [ref] = out["outputs"]["ws"]["images"]
+        assert "original" not in ref["metadata"]
+    history = await wavespeed.poll(task)
+    assert history[f"ws:{task}"] == out and len(ws["submits"]) == ws["polls"] == 1
+
+
+@pytest.mark.parametrize("pixels,matches", [
+    pytest.param((2048, 1536), True, id="already-exact"),
+    pytest.param((1600, 1200), False, id="undersized"),
+    pytest.param((2048, 1535), False, id="one-edge-short"),
+])
+async def test_cover_keeps_provider_bytes_when_fitting_is_unnecessary_or_impossible(
+        ws, sunburst_catalog, pixels, matches):
+    body = _png(*pixels)
+    _, _, out = await _locked(ws, SB_T2I, "text_to_image", body, w=2048, h=1536, mode=RATIO_COVER)
+    assert out["generation_succeeded"] is True
+    assert out["size_check"]["mode"] == RATIO_COVER and out["size_check"]["match"] is matches
+    assert out["provider_output"] == out["delivered_size"] == {"width": pixels[0], "height": pixels[1]}
+    assert ("size_notice" in out) is (not matches)
+    if not matches:
+        notice = out["size_notice"]
+        assert notice["kind"] == "size"
+        assert "已按原图交付" in notice["zh"] and "Delivered as generated" in notice["en"]
+        _assert_neutral(notice["zh"], notice["en"])
+    [ref] = out["outputs"]["ws"]["images"]
+    assert "original" not in ref["metadata"]
+    assert _saved(out) == body and len(ws["submits"]) == 1
+
+
+async def test_pending_cover_fit_survives_loss_of_the_in_memory_job(ws, sunburst_catalog):
+    from ComfyArt.api import gen_ledger
+
+    body = _png(2224, 1664)
+    ws["cdn"] = body
+    task = await wavespeed.submit({
+        "feature": "text_to_image", "model": SB_T2I, "prompt": "p", "width": 2048, "height": 1536,
+        "size_lock": True, "size_lock_mode": RATIO_COVER, "confirmed": True,
+    })
+    assert len(ws["submits"]) == 1 and ws["polls"] == 0
+    assert gen_ledger.run(task)["status"] == "submitted"
+    wavespeed._jobs.clear()
+
+    history = await wavespeed.poll(task)
+    _assert_landscape_cover_delivery(history[f"ws:{task}"], body)
+    assert gen_ledger.run(task)["status"] == "completed"
+    assert len(ws["submits"]) == ws["polls"] == 1
 
 
 # ---------- page side (sizeLockPref.ts) ----------
