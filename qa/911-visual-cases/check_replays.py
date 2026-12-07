@@ -4,11 +4,15 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import struct
+from typing import BinaryIO
 
 
 CASE_DIR = Path(__file__).resolve().parent
 PNG_IHDR = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR"
+JPEG_SOF = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
+HISTORIC_PR_DIR = re.compile(r"pr-\d+-[0-9a-f]{7,40}")
 
 
 def evidence_file(name, *, media=False):
@@ -16,10 +20,43 @@ def evidence_file(name, *, media=False):
     qa_root = CASE_DIR.parent
     if path.is_relative_to(qa_root):
         return path
-    if media and path.is_relative_to(qa_root.parent / "911"):
-        return path
-    scope = "qa and 911" if media else "qa"
+    archive_root = qa_root.parent
+    if media and path.is_relative_to(archive_root):
+        parts = path.relative_to(archive_root).parts
+        if len(parts) > 1 and (parts[0] == "911" or HISTORIC_PR_DIR.fullmatch(parts[0])):
+            return path
+    scope = "qa, 911, and historical PR media folders" if media else "qa"
     raise ValueError(f"Evidence path escapes {scope}: {name}")
+
+
+def jpeg_pixels(stream: BinaryIO):
+    if stream.read(2) != b"\xff\xd8":
+        raise ValueError("missing JPEG start of image")
+    while stream.read(1) == b"\xff":
+        marker = stream.read(1)
+        while marker == b"\xff":
+            marker = stream.read(1)
+        if marker in (b"", b"\x00", b"\xd8", b"\xd9", b"\xda"):
+            break
+        if marker == b"\x01":  # The temporary marker has no segment payload.
+            continue
+        length_bytes = stream.read(2)
+        if len(length_bytes) != 2:
+            break
+        length = int.from_bytes(length_bytes, "big")
+        if length < 2:
+            break
+        if marker[0] in JPEG_SOF:
+            frame = stream.read(6) if length >= 8 else b""
+            if len(frame) == 6:
+                _, height, width, components = struct.unpack(">BHHB", frame)
+                if width and height and components and length == 8 + 3 * components:
+                    descriptors = stream.read(3 * components)
+                    if len(descriptors) == 3 * components:
+                        return [width, height]
+            break
+        stream.seek(length - 2, 1)
+    raise ValueError("missing or invalid JPEG frame header")
 
 
 def check_evidence(evidence):
@@ -43,6 +80,14 @@ def check_evidence(evidence):
                 pixels = list(struct.unpack(">II", header[len(PNG_IHDR):]))
                 if pixels != original["pngPixels"]:
                     raise ValueError(f"{original['path']}: expected PNG pixels {original['pngPixels']}, found {pixels}")
+                stream.seek(0)
+            if "jpegPixels" in original:
+                try:
+                    pixels = jpeg_pixels(stream)
+                except ValueError as error:
+                    raise ValueError(f"{original['path']}: {error}") from error
+                if pixels != original["jpegPixels"]:
+                    raise ValueError(f"{original['path']}: expected JPEG pixels {original['jpegPixels']}, found {pixels}")
                 stream.seek(0)
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         if digest != original["sha256"]:

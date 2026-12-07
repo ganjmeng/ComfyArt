@@ -1,0 +1,94 @@
+{
+  "scope": "Product anchor and stop at the unsubmitted Stage 2 intake. The advertised finished TVC is outside the historical signoff.",
+  "original_brief": "为我们的原创高端降噪蓝牙耳机「SONA Air Pro」拍一支产品 TVC 商业广告片：哑光钛灰铝合金机身、流线型半透明声学腔体、开启主动降噪瞬间将喧嚣都市地铁切换为静谧晨雾森林；面向25–35岁都市创意人群，无现成产品图。",
+  "provided_product_photos": 0,
+  "lovart": {
+    "answers": [
+      "A 按文字生成产品锚点",
+      "A 15s · 横版 16:9",
+      "A 无旁白，纯配乐+环境音效"
+    ],
+    "credits_spent": 30,
+    "wallet_before_credits": 1556,
+    "wallet_after_credits": 1526,
+    "original_images": [
+      {
+        "archive_path": "911/product-tvc/lovart/stage1-raw-1.png",
+        "sha256": "eb30000e7750fc7f6046fd24054d3ffc7363382b0541a500abc15cea0bb2e441",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "encoding": "PNG"
+      },
+      {
+        "archive_path": "911/product-tvc/lovart/stage1-raw-2.png",
+        "sha256": "ce36932b51a669362fac86ce10040ed9c883900093f5cc312bba5aa9d1556298",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "encoding": "PNG"
+      }
+    ],
+    "video_submitted": 0,
+    "stage2_answered": false,
+    "project_id": "2xmopmf88em8",
+    "left_evidence_pin": "a43391fe7dccab57c682b74547d6a69b31253602"
+  },
+  "comfyart": {
+    "answers": [
+      "由我生成概念产品锚定图",
+      "15 秒 · 16:9 横屏",
+      "纯音乐 + 音效，无旁白",
+      "纯产品与场景，无真人"
+    ],
+    "paid_head": "1f7d122b714673f8dc9107ebaf24fda6f123de3f",
+    "final_head": "8c81197cf0e7b63b3f910d9ca2183fad5ccdc554",
+    "merged": "a2384defe43d313a3dde552b6de2ea7074c2b8ca",
+    "task_id": "903a29be195748a79308f760202a8855",
+    "run_id": "run-ae64ab8afab34f60",
+    "project_id_from_signoff": "fc91c970",
+    "model": "bytedance/seedream-v5.0-pro",
+    "approved_quote_count": 1,
+    "quote_credits": 9,
+    "still_submitted": 1,
+    "video_submitted": 0,
+    "paid_retries": 0,
+    "actual_spend_usd": 0.081,
+    "wallet_before_usd": 14.450708,
+    "wallet_after_usd": 14.369708,
+    "stage2_answered": false,
+    "independent_macro_board": false,
+    "original_images": [
+      {
+        "archive_path": "qa/pr1061-1f7d122b/raw-1-main-anchor-bytedance-seedream-v5.0-pro.jpeg",
+        "sha256": "78ef55922505bb0a3425db00a201c7213acc2b8a3ccf8842a6e8d45ade70f795",
+        "pixels": [
+          2730,
+          1536
+        ],
+        "encoding": "JPEG"
+      }
+    ],
+    "independent_canvas_download_sha256": null,
+    "right_evidence_pin": "39c60b6dd8663af8ce8351aa143661e87bb59872"
+  },
+  "initial_hold": {
+    "head": "bc2e5d5f10a75e6de668f9817c900f5151f490cc",
+    "visual_defect": "One independent generation uses stemless earbuds and the other shows long stems in the zoom panels.",
+    "interaction_defect": "The first and follow-up cards exposed a recommendation preselection.",
+    "amount_usd": 0.171,
+    "total_project_amount_usd": 0.252,
+    "source": "https://github.com/ganjmeng/ComfyArt/pull/1061#issuecomment-7329421711"
+  },
+  "signoff": {
+    "design": "https://github.com/ganjmeng/ComfyArt/pull/1061#issuecomment-7330226519",
+    "product": "https://github.com/ganjmeng/ComfyArt/pull/1061#issuecomment-7330231998",
+    "qa_gate": "https://github.com/ganjmeng/ComfyArt/pull/1061#issuecomment-7332539960",
+    "engineering_source_carryover": "https://github.com/ganjmeng/ComfyArt/pull/1061#issuecomment-7331896774",
+    "gate_exit": 0
+  },
+  "provenance": "Normalized from the historical public signoffs and submitted artifacts. No raw wallet API response or provider JSON was published in the pinned archive.",
+  "new_spend_usd": 0
+}

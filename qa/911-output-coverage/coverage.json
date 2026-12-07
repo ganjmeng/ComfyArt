@@ -61,7 +61,8 @@
       "exactHead": "d40ba7606658d1fd53ef6607137e2cc4a50f54da",
       "mergeCommit": "165ef7323c0d02d3fe5907b3f222b04028033142",
       "proof": "p1053#issuecomment-7321220245",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1053-logo-material-originals/receipt.json"
     },
     {
       "rank": 5,
@@ -73,7 +74,8 @@
       "exactHead": "ab472ce61a7f26be1004739ff7ec51ca00b9407e",
       "mergeCommit": "17c2222cc653f236b34489fae6ebc7ee3489d688",
       "proof": "p1057#issuecomment-7323358780",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1057-character-sheet-originals/receipt.json"
     },
     {
       "rank": 6,
@@ -97,7 +99,8 @@
       "exactHead": "8c81197cf0e7b63b3f910d9ca2183fad5ccdc554",
       "mergeCommit": "a2384defe43d313a3dde552b6de2ea7074c2b8ca",
       "proof": "p1061#issuecomment-7332539960",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1061-product-tvc-originals/receipt.json"
     },
     {
       "rank": 8,

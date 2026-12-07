@@ -1,0 +1,232 @@
+{
+  "schema": 1,
+  "skill": "logo-material-explorer",
+  "rank": 4,
+  "issue": 1052,
+  "pr": 1053,
+  "accepted_head": "d40ba7606658d1fd53ef6607137e2cc4a50f54da",
+  "paid_run_head": "dc3231bb42c8316771cd8d3e9ffb0f9584c64411",
+  "merged_commit": "165ef7323c0d02d3fe5907b3f222b04028033142",
+  "frozen_brief": "基于这个 Logo 探索不同高端 3D 材质效果，保持原轮廓识别度",
+  "source": {
+    "locked_filename": "synthetic_logo_hexprism.png",
+    "source_role": "Hexagonal synthetic logo. Keep disconnected outer frame, three inner petals and the center disc.",
+    "standalone_public_original_available": false,
+    "input_sha256": null,
+    "cross_product_upload_bytes_independently_checked": false,
+    "right_attested_refs": {
+      "white_model": [
+        "source_logo"
+      ],
+      "material": [
+        "source_logo",
+        "accepted_white_model"
+      ]
+    },
+    "raw_right_ref_ids": null
+  },
+  "scope": {
+    "matched": "Two-stage neutral white-model then one metal-and-fabric logo deliverable. Each first stage is one paid PNG.",
+    "white_model_presentation_difference": "Left is one 16:9 contact sheet with three labeled rendered perspectives. Right is one square frontal view. Each platform's selected or accepted white model governs its own material result.",
+    "final_presentation_difference": "Left is a tilted, dark rim-lit rendering with raised black fabric. Right is a frontal, softly lit champagne weave and brushed-metal rendering.",
+    "new_visual_pass": false,
+    "new_generation_or_replay": false,
+    "new_spend_usd": 0
+  },
+  "lovart": {
+    "project": "2xmhm03g8w00",
+    "wallet_start_credits": 1660,
+    "wallet_after_white_model_credits": 1643,
+    "wallet_after_material_credits": 1622,
+    "white_model_credits": 17,
+    "material_credits": 21,
+    "total_credits": 38,
+    "answers": {
+      "material": "金属织物 / Metal & Fabric",
+      "final_image_count": 1,
+      "white_model_first": true,
+      "white_model_choices": [
+        "A",
+        "B",
+        "C"
+      ],
+      "selected": "B 均衡产品角"
+    },
+    "white_model_original": {
+      "path": "../../911/lovart-ai/20261202-logo-material/stage1-whitemodel-raw-1.png",
+      "archive_commit": "ba0ff97a6262ee5b9c7cf9540f16f148bcb0b1cb",
+      "git_blob_sha1": "0c05def938e95d4c3caefd22fb705eff64e6918a",
+      "bytes": 1146149,
+      "sha256": "4ed42f62c641f5b6f30c6a19f3b40ab0ba4ae58e91818655b99436091eeb90d6",
+      "pixels": [
+        2048,
+        1152
+      ]
+    },
+    "material_original": {
+      "path": "../../911/lovart-ai/20261202-logo-material/stage2-material-raw-1.png",
+      "archive_commit": "ba0ff97a6262ee5b9c7cf9540f16f148bcb0b1cb",
+      "git_blob_sha1": "4b60db68d33d67021123d70dba3d44082b3faa60",
+      "bytes": 5108670,
+      "sha256": "baae62d430369243833cb9908316943a4c3670d9f6fdf7a5f826824ae563d0b7",
+      "pixels": [
+        2048,
+        2048
+      ]
+    }
+  },
+  "comfyart": {
+    "entry": "skill_plaza_chip",
+    "answers": {
+      "material": "金属织物",
+      "final_image_count": 1,
+      "white_model_first": true,
+      "accepted_white_model_used": true,
+      "raw_control_letters": null
+    },
+    "approved_quote_count": 2,
+    "positive_paid_tasks": 2,
+    "white_model": {
+      "task_id": "4fa47c86739243c3903a9604a33f57dc",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "debit_usd": 0.1035,
+      "original": {
+        "path": "../../pr-1053-dc3231bb/stage1-raw-whitemodel.png",
+        "archive_commit": "2cd8997fbc175f945c40443b6155c67dfda2184e",
+        "git_blob_sha1": "f3d4176f16144de99b8912a7634d26ba7dd4e011",
+        "bytes": 3973460,
+        "sha256": "782e75ff2b4905ef2ecb023fa28dd09aaa9388cfd7894f21926883b25b812694",
+        "pixels": [
+          1920,
+          1920
+        ]
+      }
+    },
+    "material": {
+      "task_id": "83cd271d04b447769a79fb70f4b37f3b",
+      "model": "google/nano-banana-2.1/edit",
+      "debit_usd": 0.0576,
+      "original": {
+        "path": "../../pr-1053-dc3231bb/stage2-raw-metalfabric.png",
+        "archive_commit": "2cd8997fbc175f945c40443b6155c67dfda2184e",
+        "git_blob_sha1": "c8d95162f85e1502119cb4856dd6681d20127e21",
+        "bytes": 7370426,
+        "sha256": "d6b230bf228870d83652b92af06c07cf5d5ae6f8920f09797cf13ca48e3777f7",
+        "pixels": [
+          2048,
+          2048
+        ]
+      }
+    },
+    "plan_done_steps": 2,
+    "plan_total_steps": 2,
+    "assistant_completion": "done",
+    "independent_landing_download_sha256": null
+  },
+  "payment": {
+    "currency": "USD",
+    "historical_budget_cap": 1,
+    "wallet_before": 15.252308,
+    "wallet_after": 15.091208,
+    "historical_paid_total_usd": 0.1611,
+    "new_spend_usd": 0
+  },
+  "historical_review": {
+    "finance": "https://github.com/ganjmeng/ComfyArt/pull/1053#issuecomment-7318819968",
+    "paid_visual_design": "https://github.com/ganjmeng/ComfyArt/pull/1053#issuecomment-7318827198",
+    "paid_visual_product_and_refs": "https://github.com/ganjmeng/ComfyArt/pull/1053#issuecomment-7318845495",
+    "final_design": "https://github.com/ganjmeng/ComfyArt/pull/1053#issuecomment-7321193558",
+    "final_product": "https://github.com/ganjmeng/ComfyArt/pull/1053#issuecomment-7321220245",
+    "final_engineering": "https://github.com/ganjmeng/ComfyArt/pull/1053#issuecomment-7321211167",
+    "final_qa_gate": "https://github.com/ganjmeng/ComfyArt/pull/1053#issuecomment-7322418696",
+    "final_gate_exit": 0,
+    "final_gate_unit_passed": 5719,
+    "final_gate_unit_skipped": 24,
+    "final_gate_e2e_passed": 214,
+    "final_gate_node_passed": 462
+  },
+  "evidence_availability": {
+    "published": "Four original outputs, three screenshots or composites, published Product/Design QA and EL release and finance notes.",
+    "raw_quote_records_in_pins": false,
+    "raw_billing_rows_in_pins": false
+  },
+  "pinned_files": [
+    {
+      "path": "../../911/lovart-ai/20261202-logo-material/05-first-response.png",
+      "archive_commit": "ba0ff97a6262ee5b9c7cf9540f16f148bcb0b1cb",
+      "git_blob_sha1": "7369766c8ffcbbdccf969625e880fc11cc9d2255",
+      "bytes": 84706,
+      "sha256": "b774c941c9207c998ee446171c4477e754d342818fcb21549f1f732bfbb6ef0f",
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../911/lovart-ai/20261202-logo-material/stage1-whitemodel-raw-1.png",
+      "archive_commit": "ba0ff97a6262ee5b9c7cf9540f16f148bcb0b1cb",
+      "git_blob_sha1": "0c05def938e95d4c3caefd22fb705eff64e6918a",
+      "bytes": 1146149,
+      "sha256": "4ed42f62c641f5b6f30c6a19f3b40ab0ba4ae58e91818655b99436091eeb90d6",
+      "pixels": [
+        2048,
+        1152
+      ]
+    },
+    {
+      "path": "../../911/lovart-ai/20261202-logo-material/stage2-material-raw-1.png",
+      "archive_commit": "ba0ff97a6262ee5b9c7cf9540f16f148bcb0b1cb",
+      "git_blob_sha1": "4b60db68d33d67021123d70dba3d44082b3faa60",
+      "bytes": 5108670,
+      "sha256": "baae62d430369243833cb9908316943a4c3670d9f6fdf7a5f826824ae563d0b7",
+      "pixels": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "path": "../../pr-1053-dc3231bb/01-entry-blank-canvas.png",
+      "archive_commit": "2cd8997fbc175f945c40443b6155c67dfda2184e",
+      "git_blob_sha1": "a4b8a5fcfe68ab5212718a8c77568f9a2d001e9a",
+      "bytes": 63129,
+      "sha256": "06f7922cd6b4795ee0eb26104abd1360d269d495f9391cf62d06a9d1fa04f745",
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../pr-1053-dc3231bb/lr-comparison-logo-material.png",
+      "archive_commit": "2cd8997fbc175f945c40443b6155c67dfda2184e",
+      "git_blob_sha1": "154541689f8c0e5e2a9965fa2bd1a73f6b920f32",
+      "bytes": 1486012,
+      "sha256": "92e2a7c4b5b984bccd208e92553523fc1d498674f3dc27017c5e167a49aacf8a",
+      "pixels": [
+        1328,
+        1400
+      ]
+    },
+    {
+      "path": "../../pr-1053-dc3231bb/stage1-raw-whitemodel.png",
+      "archive_commit": "2cd8997fbc175f945c40443b6155c67dfda2184e",
+      "git_blob_sha1": "f3d4176f16144de99b8912a7634d26ba7dd4e011",
+      "bytes": 3973460,
+      "sha256": "782e75ff2b4905ef2ecb023fa28dd09aaa9388cfd7894f21926883b25b812694",
+      "pixels": [
+        1920,
+        1920
+      ]
+    },
+    {
+      "path": "../../pr-1053-dc3231bb/stage2-raw-metalfabric.png",
+      "archive_commit": "2cd8997fbc175f945c40443b6155c67dfda2184e",
+      "git_blob_sha1": "c8d95162f85e1502119cb4856dd6681d20127e21",
+      "bytes": 7370426,
+      "sha256": "d6b230bf228870d83652b92af06c07cf5d5ae6f8920f09797cf13ca48e3777f7",
+      "pixels": [
+        2048,
+        2048
+      ]
+    }
+  ]
+}

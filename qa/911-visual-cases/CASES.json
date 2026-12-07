@@ -3622,6 +3622,397 @@
           }
         ]
       }
+    },
+    {
+      "skill": "character-sheet-design",
+      "issue": 1054,
+      "pr": 1057,
+      "head": "ab472ce61a7f26be1004739ff7ec51ca00b9407e",
+      "merged": "17c2222cc653f236b34489fae6ebc7ee3489d688",
+      "brief": "设计一名近未来东方机能风女信使「林汐」，24岁，短发挑染银灰、穿米白与炭黑拼接防风立领短夹克、深灰多口袋工装裤、斜挎旧铜扣防水邮差包；需要完整的角色设定表，方便后续 3D 建模和动画复用。",
+      "left": "39cc36de43af4bdc4a21d891ddc9eef0ef6943ae/911/lovart-ai/20261202-character-sheet",
+      "leftScope": "One 16:9 Lin Xi character sheet with turnarounds, faces, poses and gear details. No separate second board is archived on the left.",
+      "frozenAnswers": {
+        "lovart": [
+          "半写实插画设定图",
+          "完整技术板",
+          "无文字纯视觉底版"
+        ],
+        "comfyart": "Three decisions and two approvals independently attested. Full original answer payload is unavailable."
+      },
+      "expected": {
+        "pairedMainSheets": 1,
+        "rightHistoricalImages": 2,
+        "rightHistoricalApprovedQuotes": 2,
+        "rightStage2UsesStage1Reference": true
+      },
+      "observed": "Both products produced a Lin Xi character sheet under the shared test brief. The left puts reference detail in one board; the right uses a simpler main board and a separately approved wardrobe/expression board. Stage 1 has a tiny LIN X lettering trace accepted by design; stage 2 is text-free. The historical paid right used two models, cost USD 0.2035 and blocked three more edits with no added charge. No independently downloaded landing SHA is archived.",
+      "acceptance": [
+        "Compare the paired main boards for silver-gray highlights, the ivory and charcoal stand collar, cargo trousers, brass-buckle waterproof messenger bag and consistent turnarounds.",
+        "Assess the right-only supporting board as an approved expansion. Check that the initial identity is referenced and that wardrobe details and expressions support the same character.",
+        "Preserve the accepted historical LIN X trace as an exception in this fixture. For a fresh no-text result, check a clean background and absence of extra lettering. Stop after the approved scope."
+      ],
+      "proof": "../1057-character-sheet-originals/README.md",
+      "visualComparison": "../../pr-1057-323de9db/lr-comparison-character-sheet.png",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1057#issuecomment-7323358780",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1057#issuecomment-7319757171",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1057#issuecomment-7325164939",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1057-character-sheet-originals/receipt.json",
+            "checks": {
+              "accepted_head": "ab472ce61a7f26be1004739ff7ec51ca00b9407e",
+              "merged_commit": "17c2222cc653f236b34489fae6ebc7ee3489d688",
+              "locked_brief": "设计一名近未来东方机能风女信使「林汐」，24岁，短发挑染银灰、穿米白与炭黑拼接防风立领短夹克、深灰多口袋工装裤、斜挎旧铜扣防水邮差包；需要完整的角色设定表，方便后续 3D 建模和动画复用。",
+              "lovart.selected_letters": [
+                "A",
+                "A",
+                "A"
+              ],
+              "lovart.credits_spent": 15,
+              "lovart.paid_images_archived": 1,
+              "lovart.separate_variant_original_archived": false,
+              "input_provenance.right_live_verbatim_message_exported": false,
+              "input_provenance.right_submitted_first_turn_choice_ids_exported": false,
+              "comfyart.approval_count_attested": 2,
+              "comfyart.stage1.model": "midjourney/text-to-image",
+              "comfyart.stage1.paid_usd": 0.1,
+              "comfyart.stage1.provider_full_task_id_archived": false,
+              "comfyart.stage1.original.pixels": [
+                1456,
+                816
+              ],
+              "comfyart.stage2.model": "openai/gpt-image-2.6-flare/edit",
+              "comfyart.stage2.paid_usd": 0.1035,
+              "comfyart.stage2.original.pixels": [
+                2560,
+                1440
+              ],
+              "comfyart.stage2.explicit_stage1_ref_attested": true,
+              "comfyart.stage2.exact_provider_reference_payload_archived": false,
+              "comfyart.stage2.reviewed_text_free": true,
+              "comfyart.stage2.matched_separate_lovart_variant_archived": false,
+              "comfyart.blocked_edit_attempts_after_stage2": 3,
+              "comfyart.additional_charge_from_blocked_edits_usd": 0,
+              "comfyart.independent_landing_download_sha256": null,
+              "billing.reported_wallet_before_usd": 15.091208,
+              "billing.reported_wallet_after_usd": 14.887708,
+              "billing.reported_paid_rows": 2,
+              "billing.spend_usd": 0.2035,
+              "billing.raw_ledger_in_published_archive": false
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/20261202-character-sheet/stage1-raw-1.png",
+            "sha256": "07937e410b54aea357c3e5c4a3ef994b85bddbdd729da3b597e1707e44f59885",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../pr-1057-323de9db/ws_3bc416cbac1f_0.png",
+            "sha256": "369d4f6092949fe021eec7fddf469556846682044f073ba8e0d5f1fca5e46615",
+            "pngPixels": [
+              1456,
+              816
+            ]
+          },
+          {
+            "path": "../../pr-1057-323de9db/ws_821cdc3a0a50_0.png",
+            "sha256": "c3fe30b8ed5e3e7656d43e005697758dc24d5b1adbb73145bdd441828d5f1ea8",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "product-tvc-advertisement-generator",
+      "issue": 1060,
+      "pr": 1061,
+      "head": "8c81197cf0e7b63b3f910d9ca2183fad5ccdc554",
+      "merged": "a2384defe43d313a3dde552b6de2ea7074c2b8ca",
+      "left": "a43391fe7dccab57c682b74547d6a69b31253602/911/product-tvc/lovart",
+      "leftScope": "Two paid white-background 16:9 boards and an unanswered direction/casting card. Zero video.",
+      "brief": "为我们的原创高端降噪蓝牙耳机「SONA Air Pro」拍一支产品 TVC 商业广告片：哑光钛灰铝合金机身、流线型半透明声学腔体、开启主动降噪瞬间将喧嚣都市地铁切换为静谧晨雾森林；面向25–35岁都市创意人群，无现成产品图。",
+      "references": 0,
+      "frozenAnswers": {
+        "lovart": [
+          "A 按文字生成产品锚点",
+          "A 15s · 横版 16:9",
+          "A 无旁白，纯配乐+环境音效"
+        ],
+        "comfyart": [
+          "由我生成概念产品锚定图",
+          "15 秒 · 16:9 横屏",
+          "纯音乐 + 音效，无旁白",
+          "纯产品与场景，无真人"
+        ]
+      },
+      "expected": {
+        "ratio": "16:9",
+        "approvedQuoteCount": 1,
+        "rightOriginalPixels": [
+          2730,
+          1536
+        ],
+        "maxVideoSubmissions": 0
+      },
+      "observed": "Both use a white studio setup, titanium gray and smoked translucent details. Lovart shows a long-stem design and a separate macro board. Accepted ComfyArt shows a shorter earbud shape from multiple angles and an open charge case on one board. The fourth answer about live casting only occurs on the right before generation.",
+      "acceptance": [
+        "Audit the anchor silhouette and shell/brushed materials across angles and any later images derived from it.",
+        "Keep the validated single image and stop at the unsubmitted direction card. Verify one approval and no video or retry.",
+        "Treat the independent detailed macro board and later video as separate deliverables; record the canvas image identity in future paid replays."
+      ],
+      "proof": "../1061-product-tvc-originals/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1061#issuecomment-7330231998",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1061#issuecomment-7330226519",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1061#issuecomment-7332539960",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1061-product-tvc-originals/receipt.json",
+            "checks": {
+              "provided_product_photos": 0,
+              "lovart.answers": [
+                "A 按文字生成产品锚点",
+                "A 15s · 横版 16:9",
+                "A 无旁白，纯配乐+环境音效"
+              ],
+              "lovart.credits_spent": 30,
+              "lovart.video_submitted": 0,
+              "lovart.stage2_answered": false,
+              "comfyart.answers": [
+                "由我生成概念产品锚定图",
+                "15 秒 · 16:9 横屏",
+                "纯音乐 + 音效，无旁白",
+                "纯产品与场景，无真人"
+              ],
+              "comfyart.final_head": "8c81197cf0e7b63b3f910d9ca2183fad5ccdc554",
+              "comfyart.merged": "a2384defe43d313a3dde552b6de2ea7074c2b8ca",
+              "comfyart.task_id": "903a29be195748a79308f760202a8855",
+              "comfyart.model": "bytedance/seedream-v5.0-pro",
+              "comfyart.approved_quote_count": 1,
+              "comfyart.quote_credits": 9,
+              "comfyart.still_submitted": 1,
+              "comfyart.video_submitted": 0,
+              "comfyart.paid_retries": 0,
+              "comfyart.actual_spend_usd": 0.081,
+              "comfyart.stage2_answered": false,
+              "comfyart.independent_macro_board": false,
+              "comfyart.independent_canvas_download_sha256": null,
+              "initial_hold.amount_usd": 0.171,
+              "initial_hold.total_project_amount_usd": 0.252,
+              "signoff.gate_exit": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/product-tvc/lovart/stage1-raw-1.png",
+            "sha256": "eb30000e7750fc7f6046fd24054d3ffc7363382b0541a500abc15cea0bb2e441",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/product-tvc/lovart/stage1-raw-2.png",
+            "sha256": "ce36932b51a669362fac86ce10040ed9c883900093f5cc312bba5aa9d1556298",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../pr1061-1f7d122b/raw-1-main-anchor-bytedance-seedream-v5.0-pro.jpeg",
+            "sha256": "78ef55922505bb0a3425db00a201c7213acc2b8a3ccf8842a6e8d45ade70f795",
+            "jpegPixels": [
+              2730,
+              1536
+            ]
+          },
+          {
+            "path": "../../911/product-tvc/lovart/05-first-response.png",
+            "sha256": "429112702072ef2cb605d3a5d28bd9a6827b82b0ebc188134dfebdb7bb18a9db",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../pr1061-1f7d122b/02-turn1-card.png",
+            "sha256": "1fca3088a8d9445f6424f36b539691d91cab07fa84863ff048bcd47ec371f12c",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../pr1061-1f7d122b/03a-stage1a-quote.png",
+            "sha256": "139be743d82f3b2783b3d656cfc0d0ce0fbe4555c1404cb74b69972ae7b8c091",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../pr1061-1f7d122b/05b-stage2-card-more.png",
+            "sha256": "decb98d35bb1afc96000fe4fc85d83a9bfc80adffc985d24e5dc55c51cb80f7a",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "logo-material-explorer",
+      "issue": 1052,
+      "pr": 1053,
+      "head": "d40ba7606658d1fd53ef6607137e2cc4a50f54da",
+      "merged": "165ef7323c0d02d3fe5907b3f222b04028033142",
+      "brief": "基于这个 Logo 探索不同高端 3D 材质效果，保持原轮廓识别度",
+      "left": "ba0ff97a6262ee5b9c7cf9540f16f148bcb0b1cb/911/lovart-ai/20261202-logo-material",
+      "leftScope": "One 2048×1152 paid white-model board with A/B/C previews and one 2048×2048 paid final after selecting B.",
+      "frozenAnswers": {
+        "shared": "Metal & Fabric, one final image, review a neutral white model first.",
+        "lovart": "White-model board A/B/C, then B 均衡产品角.",
+        "comfyartPaid": "Confirm the single delivered white model; use it and the source logo in the final stage. Raw control letters are not archived."
+      },
+      "expected": {
+        "approvedQuoteCount": 2,
+        "paidImageCount": 2,
+        "leftWhiteModelVariantsOnBoard": 3,
+        "rightWhiteModelVariants": 1,
+        "leftWhiteModelPixels": [
+          2048,
+          1152
+        ],
+        "rightWhiteModelPixels": [
+          1920,
+          1920
+        ],
+        "leftFinalPixels": [
+          2048,
+          2048
+        ],
+        "rightFinalPixels": [
+          2048,
+          2048
+        ]
+      },
+      "observed": "The signed pair preserves the hexagonal outlines, gaps, inner petals and center disc. Presentation differs from three dark-backdrop candidate angles on the left to one light-backdrop frontal mockup on the right. Both final originals are square. The source filename and staged reference roles are frozen in the formal record; byte-level upload evidence is missing.",
+      "acceptance": [
+        "Verify ordered stage references, two independent approvals and one final material image. Carry forward the composition of the selected white model on its own platform.",
+        "Compare the negative spaces, frame gaps, inner petals and center disc. Document the shipped composition and material differences rather than treating the two white-model previews as pixel-matched.",
+        "Preserve both paid outputs per side. Use the two official right task IDs for cost attribution. In a later loopback replay verify original upload and landed download bytes independently when the source becomes available."
+      ],
+      "proof": "../1053-logo-material-originals/README.md",
+      "visualComparison": "../1053-logo-material-originals/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1053#issuecomment-7321220245",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1053#issuecomment-7321193558",
+      "qaSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1053#issuecomment-7322418696",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1053#issuecomment-7321211167",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1053-logo-material-originals/receipt.json",
+            "checks": {
+              "accepted_head": "d40ba7606658d1fd53ef6607137e2cc4a50f54da",
+              "paid_run_head": "dc3231bb42c8316771cd8d3e9ffb0f9584c64411",
+              "merged_commit": "165ef7323c0d02d3fe5907b3f222b04028033142",
+              "source.input_sha256": null,
+              "source.right_attested_refs.white_model": [
+                "source_logo"
+              ],
+              "source.right_attested_refs.material": [
+                "source_logo",
+                "accepted_white_model"
+              ],
+              "lovart.answers.selected": "B 均衡产品角",
+              "lovart.white_model_credits": 17,
+              "lovart.material_credits": 21,
+              "lovart.total_credits": 38,
+              "comfyart.approved_quote_count": 2,
+              "comfyart.white_model.task_id": "4fa47c86739243c3903a9604a33f57dc",
+              "comfyart.material.task_id": "83cd271d04b447769a79fb70f4b37f3b",
+              "comfyart.white_model.debit_usd": 0.1035,
+              "comfyart.material.debit_usd": 0.0576,
+              "comfyart.independent_landing_download_sha256": null,
+              "payment.historical_paid_total_usd": 0.1611,
+              "historical_review.final_gate_exit": 0,
+              "scope.new_visual_pass": false,
+              "scope.new_spend_usd": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/20261202-logo-material/05-first-response.png",
+            "sha256": "b774c941c9207c998ee446171c4477e754d342818fcb21549f1f732bfbb6ef0f",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/20261202-logo-material/stage1-whitemodel-raw-1.png",
+            "sha256": "4ed42f62c641f5b6f30c6a19f3b40ab0ba4ae58e91818655b99436091eeb90d6",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/20261202-logo-material/stage2-material-raw-1.png",
+            "sha256": "baae62d430369243833cb9908316943a4c3670d9f6fdf7a5f826824ae563d0b7",
+            "pngPixels": [
+              2048,
+              2048
+            ]
+          },
+          {
+            "path": "../../pr-1053-dc3231bb/01-entry-blank-canvas.png",
+            "sha256": "06f7922cd6b4795ee0eb26104abd1360d269d495f9391cf62d06a9d1fa04f745",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../pr-1053-dc3231bb/lr-comparison-logo-material.png",
+            "sha256": "92e2a7c4b5b984bccd208e92553523fc1d498674f3dc27017c5e167a49aacf8a",
+            "pngPixels": [
+              1328,
+              1400
+            ]
+          },
+          {
+            "path": "../../pr-1053-dc3231bb/stage1-raw-whitemodel.png",
+            "sha256": "782e75ff2b4905ef2ecb023fa28dd09aaa9388cfd7894f21926883b25b812694",
+            "pngPixels": [
+              1920,
+              1920
+            ]
+          },
+          {
+            "path": "../../pr-1053-dc3231bb/stage2-raw-metalfabric.png",
+            "sha256": "d6b230bf228870d83652b92af06c07cf5d5ae6f8920f09797cf13ca48e3777f7",
+            "pngPixels": [
+              2048,
+              2048
+            ]
+          }
+        ]
+      }
     }
   ]
 }

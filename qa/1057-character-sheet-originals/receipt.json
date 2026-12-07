@@ -1,0 +1,99 @@
+{
+  "skill": "character-sheet-design",
+  "scope": "historical_signed_main_sheet_on_both_sides_and_comfyart_only_variant_sheet",
+  "review_assets_base": "ed8aa00b96420e94d9afb7e27f563f69a26ac193",
+  "left_archive": "39cc36de43af4bdc4a21d891ddc9eef0ef6943ae",
+  "right_archive": "61ec76153806dc2b258baeab90abf6dcc4527ffe",
+  "paid_head": "323de9dbe78d2e170090b7da17824742d5ed27aa",
+  "accepted_head": "ab472ce61a7f26be1004739ff7ec51ca00b9407e",
+  "merged_commit": "17c2222cc653f236b34489fae6ebc7ee3489d688",
+  "locked_brief": "设计一名近未来东方机能风女信使「林汐」，24岁，短发挑染银灰、穿米白与炭黑拼接防风立领短夹克、深灰多口袋工装裤、斜挎旧铜扣防水邮差包；需要完整的角色设定表，方便后续 3D 建模和动画复用。",
+  "input_provenance": {
+    "shared_brief_requirement": "https://github.com/ganjmeng/ComfyArt/issues/1054",
+    "right_live_verbatim_message_exported": false,
+    "right_submitted_first_turn_choice_ids_exported": false,
+    "first_stage_user_reference_images_in_frozen_brief": 0
+  },
+  "lovart": {
+    "answers": [
+      "半写实插画设定图",
+      "完整技术板",
+      "无文字纯视觉底版"
+    ],
+    "selected_letters": [
+      "A",
+      "A",
+      "A"
+    ],
+    "credits_before": 1622,
+    "credits_after": 1607,
+    "credits_spent": 15,
+    "paid_images_archived": 1,
+    "main_sheet": {
+      "path": "911/lovart-ai/20261202-character-sheet/stage1-raw-1.png",
+      "sha256": "07937e410b54aea357c3e5c4a3ef994b85bddbdd729da3b597e1707e44f59885",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "bytes": 3275557
+    },
+    "separate_variant_original_archived": false
+  },
+  "comfyart": {
+    "three_intake_questions_attested": true,
+    "approval_count_attested": 2,
+    "stage1": {
+      "model": "midjourney/text-to-image",
+      "paid_usd": 0.1,
+      "original": {
+        "path": "pr-1057-323de9db/ws_3bc416cbac1f_0.png",
+        "sha256": "369d4f6092949fe021eec7fddf469556846682044f073ba8e0d5f1fca5e46615",
+        "pixels": [
+          1456,
+          816
+        ],
+        "bytes": 1124015
+      },
+      "provider_filename_token": "3bc416cbac1f",
+      "provider_full_task_id_archived": false,
+      "nonblocking_microtext_note": "LIN X trace in stage 1 upper-right; designer accepted it"
+    },
+    "stage2": {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "paid_usd": 0.1035,
+      "original": {
+        "path": "pr-1057-323de9db/ws_821cdc3a0a50_0.png",
+        "sha256": "c3fe30b8ed5e3e7656d43e005697758dc24d5b1adbb73145bdd441828d5f1ea8",
+        "pixels": [
+          2560,
+          1440
+        ],
+        "bytes": 4405270
+      },
+      "provider_filename_token": "821cdc3a0a50",
+      "provider_full_task_id_archived": false,
+      "explicit_stage1_ref_attested": true,
+      "exact_provider_reference_payload_archived": false,
+      "reviewed_text_free": true,
+      "matched_separate_lovart_variant_archived": false
+    },
+    "blocked_edit_attempts_after_stage2": 3,
+    "additional_charge_from_blocked_edits_usd": 0,
+    "conclusion_attested": "done",
+    "independent_landing_download_sha256": null
+  },
+  "billing": {
+    "reported_wallet_before_usd": 15.091208,
+    "reported_wallet_after_usd": 14.887708,
+    "reported_paid_rows": 2,
+    "spend_usd": 0.2035,
+    "raw_ledger_in_published_archive": false,
+    "provenance": "https://github.com/ganjmeng/ComfyArt/pull/1057#issuecomment-7319758403"
+  },
+  "signoff": {
+    "product_final": "https://github.com/ganjmeng/ComfyArt/pull/1057#issuecomment-7323358780",
+    "design_visual": "https://github.com/ganjmeng/ComfyArt/pull/1057#issuecomment-7319757171",
+    "engineering_final": "https://github.com/ganjmeng/ComfyArt/pull/1057#issuecomment-7325164939"
+  }
+}
