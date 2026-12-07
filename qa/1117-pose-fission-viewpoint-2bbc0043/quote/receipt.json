@@ -1,0 +1,83 @@
+{
+  "pin": {
+    "head": "2bbc00435c570cbb50542eca401768be681fff94",
+    "tree": "9e078a4752951fb11b9eddd00c1f7e40d3083eb9",
+    "dist": "e9e871a0d0a012f5b330fc81fa8dc6f68115a2a6"
+  },
+  "mode": "quote",
+  "planner": "frozen_local",
+  "brief": "用这张模特原照生成 1 张图，只补拍第 03 镜头。保持相同人物、服装、白墙和光线，微俯拍捕捉向前行走。只取头顶到大腿下段，画面下缘在双膝上方。",
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "quotes": [
+    [
+      {
+        "slot": "03",
+        "prompt": "Photograph this as a genuinely new exposure from a camera slightly above the model's eye line, roughly 25 cm higher, tilted gently down towards the upper chest. Use a normal 50 mm portrait perspective, not a wide lens. Subtly reveal the upper surfaces of the shoulders and crown through the raised viewpoint; her head stays neutral and her chin does not tuck to fake the angle. Keep her natural forward step with offset legs and gently opposing arm swing. Rebuild the perspective of the same column, wall and floor from the raised camera instead of zooming or cropping the provided viewpoint. In a strict vertical 3:4 composition leave a small space above the hair and end the frame across both lower thighs clearly above both knees. Keep the silhouette, shoulder bag and pendant readable with the same soft side daylight. Match the attached photo's adult model, face, hair, black sleeveless knit vest over white long sleeves, khaki wide-leg fabric visible within the crop, olive patterned shoulder bag on the same shoulder and visible pendant. Preserve the same white plaster wall, visible portions of the fluted white column, soft natural daylight and realistic texture. Keep the frame as one realistic fashion photograph. Do not add typography. Do not add another person, graphics, collage or inset.",
+        "model": "google/nano-banana-pro/edit",
+        "resolution": "2k",
+        "ratio": "3:4",
+        "refs": 1,
+        "price_usd": 0.126,
+        "source": "quote",
+        "units": 1
+      }
+    ]
+  ],
+  "relay_calls": [],
+  "routed_prices": [
+    {
+      "model": "google/nano-banana-pro/edit",
+      "resolution": "2k",
+      "ratio": "3:4",
+      "refs": 1
+    }
+  ],
+  "prompt_revision": {
+    "replacement_slot": "03",
+    "prior_original_sha256": "093c42f2da8f13bc8e307f02f8a76fa14ef3d31bf8b15f94fdd83c153b316e13",
+    "comparison": "Photographic camera height and projection evidence; same user brief, source, model, aspect ratio and resolution.",
+    "selection": "One generation from the original reference. Do not select across repeated shots."
+  },
+  "slots": [
+    "03"
+  ],
+  "paid_original_pin": null,
+  "plan_answer": {
+    "initial_selection_counts": [
+      0
+    ],
+    "answer": {
+      "selected": [
+        "A"
+      ]
+    },
+    "http": 202
+  },
+  "passed": true,
+  "submits": [],
+  "uploads": [],
+  "originals": {},
+  "price_rows": [
+    {
+      "model": "google/nano-banana-pro/edit",
+      "ratio": "3:4",
+      "resolution": "2k",
+      "refs": 1,
+      "output_format": "png",
+      "price_usd": 0.126,
+      "http": 200
+    }
+  ],
+  "events": [
+    {
+      "event": "price",
+      "model": "google/nano-banana-pro/edit",
+      "ratio": "3:4",
+      "resolution": "2k",
+      "refs": 1,
+      "output_format": "png",
+      "price_usd": 0.126,
+      "http": 200
+    }
+  ]
+}
