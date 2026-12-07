@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="7.541" timestamp="2026-12-07T10:39:19.199259+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_frozen_clothing_swap_draft" time="6.847" /></testsuite></testsuites>

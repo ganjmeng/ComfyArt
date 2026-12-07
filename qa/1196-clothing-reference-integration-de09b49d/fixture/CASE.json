@@ -1,0 +1,54 @@
+{
+  "scenario": "#39 clothing-swap, historical paid supplier original through exact current draft",
+  "brief": "把第二张图里的这件T恤换到第一张图这个人身上，其他不变，3:4竖版。不要加任何文字。",
+  "question": {
+    "id": "garment_change",
+    "prompt": "图1中人物目前穿着白色长袖打底衫外搭黑色无袖背心，你想怎样替换上装？",
+    "allow_other": true,
+    "options": [
+      {
+        "id": "A",
+        "label": "整体换成蓝色T恤"
+      },
+      {
+        "id": "B",
+        "label": "只把黑色背心换成蓝色T恤"
+      },
+      {
+        "id": "C",
+        "label": "只把白色长袖换成蓝色T恤"
+      },
+      {
+        "id": "D",
+        "label": "蓝色T恤叠穿在黑色背心外"
+      }
+    ]
+  },
+  "choice": "A",
+  "source_head": "88cbd35874028f0c9f30a33c7f8dbd7fcc91ca3f",
+  "prompt_sha256": "595066abb3be15c54af0ecded0bb600a5e8a32cd3390ea37a946fbdc23b6541f",
+  "person": {
+    "file": "person-input.png",
+    "pixels": [
+      1776,
+      2368
+    ],
+    "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4"
+  },
+  "garment": {
+    "file": "garment-input.png",
+    "pixels": [
+      960,
+      970
+    ],
+    "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165"
+  },
+  "original": {
+    "file": "original.png",
+    "pixels": [
+      1664,
+      2224
+    ],
+    "sha256": "3e585cf288da2b79b23a4941af1d13d29e53b5fb9a2f90001eaeace988db5f23"
+  }
+}
