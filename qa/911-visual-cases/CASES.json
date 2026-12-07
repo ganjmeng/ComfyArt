@@ -1640,6 +1640,31 @@
                 }
               }
             }
+          },
+          {
+            "path": "../1136-crt-editable-grid-1d9e4c86/receipt.json",
+            "checks": {
+              "schema": "comfyart-43-native-editable-grid-v1",
+              "countAsVisualPass": false,
+              "source": "1d9e4c86b49b0e3c0e73aca1255b4c058bc971f4",
+              "tree": "2a00cfd13906c2dde3226af98fad43cb09141e7e",
+              "dist": "9cf1da23a2069f15eca22d699dc7c15b3fe70836",
+              "editorialGridReplay": true,
+              "automaticSkillGridPlacementVerified": false,
+              "sharedExportFix": "873c63426a876828dde18b9aa5f834bbb4743191",
+              "width": 2048,
+              "height": 1536,
+              "columns": 16,
+              "rows": 4,
+              "nativeRoundtrip": true,
+              "beforeFixNative1xPixels": [
+                4096,
+                3072
+              ],
+              "formatRegressionPassed": 11,
+              "externalProviderSpendUsd": 0,
+              "editedSha256": "03871290fe0dc8db390b782ca0fb044cd58c1d025078112ae06d95a0288a64bb"
+            }
           }
         ],
         "files": [
@@ -1674,11 +1699,20 @@
               2048,
               1536
             ]
+          },
+          {
+            "path": "../1136-crt-editable-grid-1d9e4c86/edited.png",
+            "sha256": "03871290fe0dc8db390b782ca0fb044cd58c1d025078112ae06d95a0288a64bb",
+            "pngPixels": [
+              2048,
+              1536
+            ]
           }
         ]
       },
       "paidVisualProof": "../1136-crt-paid-e2bfeb6/REPORT.md",
-      "exactSizeReplayProof": "../1136-crt-shared-fit-43ec71bc/REPORT.md"
+      "exactSizeReplayProof": "../1136-crt-shared-fit-43ec71bc/REPORT.md",
+      "editableGridReplay": "../1136-crt-editable-grid-1d9e4c86/REPORT.md"
     },
     {
       "skill": "interior-architectural-visualization",

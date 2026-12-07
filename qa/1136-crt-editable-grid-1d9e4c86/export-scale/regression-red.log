@@ -1,0 +1,53 @@
+.FFF..F...F                                                              [100%]
+=================================== FAILURES ===================================
+____________________ test_png_export_opens_with_scaled_size ____________________
+tests/test_export_formats.py:64: in test_png_export_opens_with_scaled_size
+    assert img.format == "PNG" and img.size == (1600, 1200)  # 800x600 frame at the default 2x
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert ('PNG' == 'PNG'
+E
+E       PNG and (3200, 2400) == (1600, 1200)
+E
+E     At index 0 diff: 3200 != 1600
+E     Use -v to get more diff)
+__________ test_raster_export_1x_matches_the_frame_size[png-png-PNG] ___________
+tests/test_export_formats.py:76: in test_raster_export_1x_matches_the_frame_size
+    assert img.format == image_format and img.size == (800, 600)
+E   AssertionError: assert ('PNG' == 'PNG'
+E
+E       PNG and (1600, 1200) == (800, 600)
+E
+E     At index 0 diff: 1600 != 800
+E     Use -v to get more diff)
+_________ test_raster_export_1x_matches_the_frame_size[jpeg-jpg-JPEG] __________
+tests/test_export_formats.py:76: in test_raster_export_1x_matches_the_frame_size
+    assert img.format == image_format and img.size == (800, 600)
+E   AssertionError: assert ('JPEG' == 'JPEG'
+E
+E       JPEG and (1600, 1200) == (800, 600)
+E
+E     At index 0 diff: 1600 != 800
+E     Use -v to get more diff)
+____________ test_jpg_export_opens_with_scaled_size_and_background _____________
+tests/test_export_formats.py:133: in test_jpg_export_opens_with_scaled_size_and_background
+    assert img.format == "JPEG" and img.size == (1600, 1200)
+E   AssertionError: assert ('JPEG' == 'JPEG'
+E
+E       JPEG and (3200, 2400) == (1600, 1200)
+E
+E     At index 0 diff: 3200 != 1600
+E     Use -v to get more diff)
+______________________ test_export_dialog_defaults_to_2x _______________________
+tests/test_export_formats.py:213: in test_export_dialog_defaults_to_2x
+    assert data["result"]["default"]["calls"] == [
+E   AssertionError: assert [{'ids': ['sh...ound': False}] == [{'ids': ['sh...: False, ...}]
+E
+E     At index 0 diff: {'ids': ['shape:f1'], 'format': 'png', 'scale': 2, 'background': False} != {'ids': ['shape:f1'], 'format': 'png', 'scale': 2, 'background': False, 'pixelRatio': 1}
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_export_formats.py::test_png_export_opens_with_scaled_size
+FAILED tests/test_export_formats.py::test_raster_export_1x_matches_the_frame_size[png-png-PNG]
+FAILED tests/test_export_formats.py::test_raster_export_1x_matches_the_frame_size[jpeg-jpg-JPEG]
+FAILED tests/test_export_formats.py::test_jpg_export_opens_with_scaled_size_and_background
+FAILED tests/test_export_formats.py::test_export_dialog_defaults_to_2x - Asse...
+5 failed, 6 passed in 1.15s

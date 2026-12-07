@@ -1,0 +1,56 @@
+{
+  "canvas": [
+    2048,
+    1536
+  ],
+  "source_sha256": "0fefe71c9b170448ed8d1091f39bad5502343454d3a8b536cd26431352b5f5a7",
+  "cover": [
+    82,
+    906,
+    1315,
+    1205
+  ],
+  "grid": [
+    89,
+    972,
+    1307,
+    1196
+  ],
+  "columns": 16,
+  "rows": [
+    [],
+    [
+      1,
+      6,
+      11
+    ],
+    [
+      3,
+      8,
+      10,
+      13,
+      14
+    ],
+    [
+      2,
+      4,
+      7,
+      9
+    ]
+  ],
+  "label_y": 921,
+  "font_size": 32,
+  "rail_width": 4,
+  "active_inset": 7,
+  "colors": {
+    "background": "#001700",
+    "rail": "#047a0f",
+    "lit": "#44fb49",
+    "label": "#45f64f",
+    "scanline": "#002000",
+    "playhead": "#32cd42",
+    "glow": "#207825"
+  },
+  "playhead_boundary": 8,
+  "scanline_spacing": 12
+}

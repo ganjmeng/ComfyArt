@@ -1,0 +1,25 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______________________________ test_editable_grid ______________________________
+../overlay/test_editable_grid.py:188: in test_editable_grid
+    result = pixels_pass(output / "before.png", output / "edited.png", spec, columns, rows, lit)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../overlay/test_editable_grid.py:30: in pixels_pass
+    assert base_png.size == final_png.size == tuple(spec["canvas"])
+E   assert (4096, 3072) == (2048, 1536)
+E
+E     At index 0 diff: 4096 != 2048
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_editable_grid - assert (4096, 3072) == (2048, 1536)
+1 failed, 1 warning in 10.45s

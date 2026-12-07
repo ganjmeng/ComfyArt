@@ -1,0 +1,116 @@
+{
+  "pixel_rail_centers": [
+    88.5,
+    164.5,
+    240.5,
+    316.5,
+    393.5,
+    469.5,
+    545.5,
+    621.5,
+    697.5,
+    773.5,
+    849.5,
+    925.5,
+    1001.5,
+    1078.5,
+    1154.5,
+    1230.5,
+    1306.5
+  ],
+  "changed_bbox": [
+    82,
+    906,
+    1315,
+    1205
+  ],
+  "source_sha256": "0fefe71c9b170448ed8d1091f39bad5502343454d3a8b536cd26431352b5f5a7",
+  "baseline_export_sha256": "42ff11247d4597d8c94bd666bbdd278fb06f456daac4c9898069ff4a002e3b33",
+  "edited_sha256": "03871290fe0dc8db390b782ca0fb044cd58c1d025078112ae06d95a0288a64bb",
+  "canvas_pixels": [
+    2048,
+    1536
+  ],
+  "project_reopened": true,
+  "label_and_cell_edits_roundtripped": true,
+  "canvas_tools": [
+    "add_shape",
+    "add_text",
+    "create_frame",
+    "focus",
+    "get_canvas",
+    "update_shapes"
+  ],
+  "vertical_borders": 17,
+  "horizontal_borders": 5,
+  "column_labels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16"
+  ],
+  "lit_cells": [
+    [
+      2,
+      1
+    ],
+    [
+      2,
+      6
+    ],
+    [
+      2,
+      11
+    ],
+    [
+      3,
+      3
+    ],
+    [
+      3,
+      8
+    ],
+    [
+      3,
+      10
+    ],
+    [
+      3,
+      13
+    ],
+    [
+      3,
+      14
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      4,
+      9
+    ]
+  ],
+  "provider_submits": 0,
+  "provider_quotes": 0
+}
