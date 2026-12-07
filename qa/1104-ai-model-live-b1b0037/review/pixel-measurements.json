@@ -1,0 +1,29 @@
+{
+  "Lovart / frozen paid original": {
+    "width": 1536,
+    "height": 2048,
+    "difference_from_3_4_width_percent": 0.0,
+    "sha256": "6b44aa215eb37f3bb6639f6ba2657723f74e278f73e707c69b370fab1c033836",
+    "right_28pct_upper_75pct_white_fraction_y250": 1.0,
+    "right_28pct_upper_75pct_median_gray": 254,
+    "top_23pct_white_fraction_y250": 1.0
+  },
+  "ComfyArt / historical paid original": {
+    "width": 880,
+    "height": 1184,
+    "difference_from_3_4_width_percent": -0.9009,
+    "sha256": "dbf2b91fcb33ea4b9964d7a60e1d2303f620c07d119250b61d1c3643cf705af9",
+    "right_28pct_upper_75pct_white_fraction_y250": 1.0,
+    "right_28pct_upper_75pct_median_gray": 254,
+    "top_23pct_white_fraction_y250": 1.0
+  },
+  "ComfyArt / current native paid original": {
+    "width": 1664,
+    "height": 2224,
+    "difference_from_3_4_width_percent": -0.2398,
+    "sha256": "5ae43a7fb98a556c58f16fe2fa420f5cb30146888ab9d3c1fa4932a49e2bdce4",
+    "right_28pct_upper_75pct_white_fraction_y250": 0.66243,
+    "right_28pct_upper_75pct_median_gray": 254,
+    "top_23pct_white_fraction_y250": 0.799804
+  }
+}

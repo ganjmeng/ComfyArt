@@ -1,0 +1,11 @@
+{"kind": "balance_get", "http": 200}
+{"kind": "catalog_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "price", "model": "openai/gpt-image-2.6-sunburst/text-to-image", "tier": {"resolution": "2k", "aspect_ratio": "3:4"}, "usd": "0.09", "http": 200}
+{"kind": "native_quote", "ask": "caf052b9d250426b8933f1af30e93e9e", "model": "openai/gpt-image-2.6-sunburst/text-to-image", "tier": {"resolution": "2k", "aspect_ratio": "3:4"}, "usd": "0.09", "prompt_sha256": "a3f4eeb59f2073b7f52db517ee1998741079b98570a22ebe523b6f0abe61e103", "candidate": {"head": "b1b0037cabe89286958577942dff4a9732f48c68", "tree": "5c1cc40f4b7e7c09262d5035111917c28cb197c5", "dist": "d2488ea759e30229cef65159c7ead0b3e43a9843"}, "official_receipt_sha256": "5c69f6864c817de5501fd05b98363d8a63cff7c257a17c2612d8118dc1099e12"}
+{"kind": "generation_attempt", "ask": "caf052b9d250426b8933f1af30e93e9e", "model": "openai/gpt-image-2.6-sunburst/text-to-image", "tier": {"resolution": "2k", "aspect_ratio": "3:4"}, "usd": "0.09", "prompt_sha256": "a3f4eeb59f2073b7f52db517ee1998741079b98570a22ebe523b6f0abe61e103", "candidate": {"head": "b1b0037cabe89286958577942dff4a9732f48c68", "tree": "5c1cc40f4b7e7c09262d5035111917c28cb197c5", "dist": "d2488ea759e30229cef65159c7ead0b3e43a9843"}, "official_receipt_sha256": "5c69f6864c817de5501fd05b98363d8a63cff7c257a17c2612d8118dc1099e12"}
+{"kind": "generation_accepted", "task": "a0ba048b9f3a449191f843239dfb0210", "http": 200}
+{"kind": "original", "task": "a0ba048b9f3a449191f843239dfb0210", "sha256": "5ae43a7fb98a556c58f16fe2fa420f5cb30146888ab9d3c1fa4932a49e2bdce4", "pixels": [1664, 2224], "bytes": 3707333, "file": "supplier-original.png"}
+{"kind": "balance_get", "http": 200}
+{"kind": "balance_get", "http": 200}

@@ -1,0 +1,34 @@
+{
+  "pin": {
+    "head": "fcee11d612f474a4b8d862c7b3c6b27e6d2f5c95",
+    "tree": "a82cf0f4c94a5c49f0f20e86d8dd33afb4f45b95",
+    "dist": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6"
+  },
+  "project_reopens": 2,
+  "source_sha256": "15b666cef76311b8cb49b958e7c85c6157e49b343c6d549a0c7fc4f7bb52c21a",
+  "derived_sha256": "5b47c38c2b6697129c3731bec5389bb94eb45acedb7f55a876051f39971ce7d1",
+  "original_and_derived_native_hash_match": true,
+  "verified_actual_thumbnail_sizes": [
+    128,
+    64,
+    32
+  ],
+  "source_pixels": [
+    2048,
+    2048
+  ],
+  "thumbnail_native_sandbox": "allow-scripts",
+  "scope": "offline derivative from accepted original",
+  "tool_calls": [
+    "add_shape",
+    "add_text",
+    "create_frame",
+    "focus",
+    "get_canvas",
+    "place_html",
+    "update_shapes"
+  ],
+  "provider_quotes": 0,
+  "provider_submits": 0,
+  "provider_spend_usd": 0
+}

@@ -1,0 +1,7 @@
+{"kind": "balance_get", "http": 200}
+{"kind": "catalog_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "price", "model": "openai/gpt-image-2.6-sunburst/text-to-image", "tier": {"resolution": "2k", "aspect_ratio": "3:4"}, "usd": "0.09", "http": 200}
+{"kind": "native_quote", "ask": "d1a9e6534827453880fbbbe02a6a678a", "model": "openai/gpt-image-2.6-sunburst/text-to-image", "tier": {"resolution": "2k", "aspect_ratio": "3:4"}, "usd": "0.09", "prompt_sha256": "a3f4eeb59f2073b7f52db517ee1998741079b98570a22ebe523b6f0abe61e103", "candidate": {"head": "b1b0037cabe89286958577942dff4a9732f48c68", "tree": "5c1cc40f4b7e7c09262d5035111917c28cb197c5", "dist": "d2488ea759e30229cef65159c7ead0b3e43a9843"}, "official_receipt_sha256": null}
+{"kind": "balance_get", "http": 200}

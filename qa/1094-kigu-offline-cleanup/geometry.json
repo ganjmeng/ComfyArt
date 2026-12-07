@@ -1,0 +1,123 @@
+{
+  "method": "2048px geometry, RGB max <=80; four-connected components picked from known interior points.",
+  "source_sha256": "15b666cef76311b8cb49b958e7c85c6157e49b343c6d549a0c7fc4f7bb52c21a",
+  "derived_sha256": "5b47c38c2b6697129c3731bec5389bb94eb45acedb7f55a876051f39971ce7d1",
+  "pixels": [
+    2048,
+    2048
+  ],
+  "major_geometry": {
+    "window_outer": {
+      "iou": 0.983827,
+      "original_box": [
+        282,
+        348,
+        664,
+        858
+      ],
+      "derived_box": [
+        282,
+        348,
+        664,
+        856
+      ]
+    },
+    "window_inner": {
+      "iou": 0.991286,
+      "original_box": [
+        282,
+        348,
+        750,
+        941
+      ],
+      "derived_box": [
+        282,
+        348,
+        749,
+        942
+      ]
+    },
+    "desk_top": {
+      "iou": 0.988494,
+      "original_box": [
+        282,
+        712,
+        1471,
+        1602
+      ],
+      "derived_box": [
+        282,
+        711,
+        1471,
+        1603
+      ]
+    },
+    "desk_leg": {
+      "iou": 0.99146,
+      "original_box": [
+        376,
+        1186,
+        507,
+        1699
+      ],
+      "derived_box": [
+        376,
+        1186,
+        507,
+        1700
+      ]
+    },
+    "desk_apron": {
+      "iou": 0.997833,
+      "original_box": [
+        470,
+        1224,
+        1081,
+        1598
+      ],
+      "derived_box": [
+        470,
+        1224,
+        1081,
+        1598
+      ]
+    }
+  },
+  "cup_body_iou_below_rim": 0.995889,
+  "dark_pixels_removed": {
+    "pen_stems_above_rim": {
+      "bbox": [
+        1479,
+        601,
+        1721,
+        715
+      ],
+      "original_dark_pixels": 7036,
+      "derived_dark_pixels": 0
+    },
+    "pen_stems_inside_cup_opening": {
+      "bbox": [
+        1532,
+        750,
+        1660,
+        779
+      ],
+      "original_dark_pixels": 2458,
+      "derived_dark_pixels": 0
+    },
+    "floating_block": {
+      "bbox": [
+        1714,
+        900,
+        1778,
+        1020
+      ],
+      "original_dark_pixels": 3185,
+      "derived_dark_pixels": 0
+    }
+  },
+  "pure_white_outer_5pct_original": 4.5e-05,
+  "pure_white_outer_5pct_derivative": 1.0,
+  "delivery_scope": "offline local vector derivative of right-hand accepted original",
+  "provider_calls": 0
+}
