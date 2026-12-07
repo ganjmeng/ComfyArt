@@ -50,10 +50,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         # #956 / #957: missing skill/shot/refs must return structured
         # missingSkillParams before loose-ref resolution can fail as prose.
         if action == "generate_image":
+            from .. import portrait_studio
             from ..skill_param_guard import preflight
             blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
             if blocked_params is not None:
                 return blocked_params
+            if portrait_studio.missing_reference(args):
+                return portrait_studio.needs_reference_result()
         admission = APPROVED_IMAGE_ADMISSION.get() if action == "generate_image" else None
         source = admission.placement if admission else None
         if action == "generate_image":
@@ -99,10 +102,6 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
             if blocked_params is not None:
                 return blocked_params
-            # portrait-studio (reference run 7fc60c86): no reference photo -> ask for one; no approval, no submit.
-            from .. import portrait_studio
-            if portrait_studio.missing_reference(args):
-                return portrait_studio.needs_reference_result()
             if portrait_studio.applies(args):
                 # One call per image: same reference + person/outfit/background text; only shot size and pose differ.
                 args = portrait_studio.lock_request(args)
@@ -871,8 +870,11 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
     if choice.get("block") or choice.get("svg_error"):
         return None
+    skill = str(clean.get("skill") or "")
+    portrait_landscape = (action == "generate_image" and verified_source and skill == "portrait-studio"
+                          and clean.get("_ratio_override") == "4:3")
     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
-            and str(clean.get("skill") or "") in _QUOTE_PIN_POSTPROCESS_SKILLS):
+            and (skill in _QUOTE_PIN_POSTPROCESS_SKILLS or portrait_landscape)):
         # #959: the submit runs _pin_args after the image lock; the quote prices the same args.
         # product-to-packaging's lock sets ratio 3:4/4:3 and the pin then fills the 2k tier;
         # skipping this priced every image at the 1k default.
@@ -893,7 +895,7 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if choice.get("resolution"):
         inputs["resolution"] = choice["resolution"]
     if choice.get("ratio"):
-        inputs["ratio"] = choice["ratio"]
+        inputs["ratio"] = clean["ratio"] if portrait_landscape else choice["ratio"]
     # Clothing-swap (and studio-model) keep canvas width/height (e.g. 1536x2048).
     # build_payload snaps that long edge via resolution_from_inputs (same as main);
     # a size string such as 1536*2048 is not used to infer a tier (WaveSpeed default 1k).

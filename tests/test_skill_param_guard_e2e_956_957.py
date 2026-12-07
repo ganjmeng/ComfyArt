@@ -1,6 +1,6 @@
-"""#956 / #957 Full App mock e2e ($0): default skill-dialog upload → answer card →
-generate_image missing required params is refused in the real chat, and valid
-args submit onto the canvas. Not a standalone text layout.
+"""#956 / #957 Full App mock e2e ($0) for upload, answer card, and generation.
+Portrait uses the authenticated Local quote flow to reject incomplete or wrong
+references before pricing and place a valid result after Start.
 
 PARAM_GUARD_SHOTS=/dir keeps the Full App screenshots.
 """
@@ -13,9 +13,12 @@ from pathlib import Path
 
 import pytest
 
+import test_e2e_comment_edit
 from conftest import FakeProvider, write_settings
+from test_a_class_fullapp_e2e_911 import _all_ids, _attached, _calls, _reply, local_agent
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401
 from test_skill_e2e_portrait_studio import ScriptedAgent as _PortraitAgent, _call
+from test_skill_e2e_portrait_studio_redo import _answer_quote, _images, _png, _until
 
 
 class ScriptedAgent(_PortraitAgent):
@@ -108,7 +111,7 @@ def _refs(turn):
     return ["loose:0"]
 
 
-async def _open_skill(p, app_url, lang, sid, sockets):  # noqa: F811
+async def _open_skill(p, app_url, lang, sid, sockets, *, provider=ScriptedAgent.id, upload=UPLOAD, send=True):  # noqa: F811
     try:
         browser = await p.chromium.launch()
     except Exception as e:  # noqa: BLE001
@@ -134,7 +137,7 @@ async def _open_skill(p, app_url, lang, sid, sockets):  # noqa: F811
     # plazaComposerDefault skills skip SkillRunDialog and land on the composer chip.
     await dlg.or_(chip).first.wait_for(timeout=15000)
     if await dlg.count():
-        await dlg.locator('input[type="file"]').first.set_input_files(str(UPLOAD))
+        await dlg.locator('input[type="file"]').first.set_input_files(str(upload))
         await pg.wait_for_function(
             "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
             " return b && !b.disabled && !b.getAttribute('data-missing'); }"
@@ -142,29 +145,30 @@ async def _open_skill(p, app_url, lang, sid, sockets):  # noqa: F811
         await dlg.get_by_test_id("skill-run-go").click()
         await pg.locator(".ca-composer__input").wait_for(timeout=20000)
         await pg.locator(".lm-loader").wait_for(state="hidden", timeout=30_000)
-        # #725: the skill dialog lands ask+ref+skill as a composer draft; it is not auto-sent.
-        await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
     else:
         await pg.locator(".ca-composer__input").wait_for(timeout=20000)
-        await pg.locator(".ca-composer input[type=file]").first.set_input_files(str(UPLOAD))
-        await pg.get_by_test_id("composer-capsule").first.wait_for(timeout=15000)
+        if upload is not None:
+            await pg.locator(".ca-composer input[type=file]").first.set_input_files(str(upload))
+            await pg.get_by_test_id("composer-capsule").first.wait_for(timeout=15000)
         await chip.wait_for(timeout=15000)
-        await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
-    box = pg.locator(".ca-composer__input")
-    await box.click()
-    await box.press("Enter")
+    # #725: the skill opens as a composer draft, so wait for its provider before sending.
+    await pg.locator(f'.ca-composer__mode[data-agent="{provider}"]').wait_for(timeout=15000)
+    if send:
+        box = pg.locator(".ca-composer__input")
+        await box.click()
+        await box.press("Enter")
     await _bind_open_project(pg)
     return browser, pg
 
 
-async def _answer_first_options(pg, lang, n=3):
+async def _answer_first_options(pg, lang, n=3, *, first_index=0):
     card = pg.locator('[data-testid="question-dock"] .ca-q')
     await card.wait_for(timeout=20000)
     blocks = card.locator(".ca-q__block")
     for i in range(min(n, await blocks.count())):
         opts = blocks.nth(i).locator(".ca-q__opt")
         if await opts.count():
-            await opts.first.click()
+            await opts.nth(first_index if i == 0 else 0).click()
     submit = card.locator(".ca-q__submit")
     for _ in range(8):
         if LOC[lang]["chatMessage.submit"] in await submit.inner_text():
@@ -203,71 +207,106 @@ def _paid(mock_ws):  # noqa: F811
 
 @pytest.mark.parametrize("lang", ["zh", "en"])
 async def test_fullapp_portrait_upload_card_reject_and_valid(
-    app_url, mock_ws, agent, ws_forward, lang,  # noqa: F811
+    app_url, mock_ws, local_agent, ws_forward, lang, monkeypatch,  # noqa: F811
 ):
-    from ComfyArt.api import portrait_studio as ps
-    from ComfyArt.bot.providers import BotEvent
+    from ComfyArt.api import portrait_studio as ps, skill_param_guard
+    from ComfyArt.api.providers import ensure_run_store
+    from ComfyArt.bot.local_llm import _SINGLE_SOURCE_WRONG
 
-    async def steps(a, turn, emit):
-        sloppy = {
-            "questions": [
-                {"id": "ps_shots", "prompt": "shots", "options": [{"id": "A", "label": "A"}], "page": 1},
-                {"id": "ps_outfit", "prompt": "outfit", "options": [{"id": "A", "label": "A"}], "page": 1},
-                {"id": "ps_scene", "prompt": "scene", "options": [{"id": "A", "label": "A"}], "page": 1},
-            ],
-            "page_count": 3, "allow_skip": True, "allow_other": True,
-        }
-        await _call(a, emit, "ask_user", sloppy, 1)
-        refs = _refs(turn)
-        # #957 paid failure: refs present, skill/shot omitted.
-        missing = await _call(a, emit, "generate_image", {
-            "prompt": "professional portrait set", "refs": refs, "count": 1,
-        }, 2)
-        await emit(BotEvent(t="delta", text=missing.get("user_message") or missing.get("error") or "NO ERROR"))
-        a.missing = missing
-        a.refs = refs
-        for _ in range(150):
-            if getattr(a, "snap_reject", False):
-                break
-            await asyncio.sleep(0.1)
-        if missing.get("kind") == "missingSkillParams":
-            ok = await _call(a, emit, "generate_image", {
-                "prompt": "face close-up, casual look, solid studio backdrop",
-                "skill": "portrait-studio", "refs": refs, "shot": "closeup", "count": 1,
-            }, 3)
-            a.ok = ok
-        else:
-            a.ok = None
+    provider, model = local_agent
+    monkeypatch.setattr(provider, "_run_store", ensure_run_store)
+    monkeypatch.setattr(test_e2e_comment_edit, "RESULT", _png(768, 1024, (60, 90, 140), "half body"))
+    done = "一张半身人像已落板。" if lang == "zh" else "One half-body portrait is on the canvas."
+    shot_error = skill_param_guard.refuse_result(["shot"], lang, task="portrait")["error"]
 
-    agent.steps = steps
     async with pw.async_playwright() as p:
-        browser, pg = await _open_skill(p, app_url, lang, "portrait-studio", ws_forward)
-        await _answer_first_options(pg, lang)
-        for _ in range(150):
-            if getattr(agent, "missing", None) is not None:
-                break
-            await asyncio.sleep(0.1)
-        missing = agent.missing
-        await _shot(pg, f"956-957-{lang}-portrait-reject")
-        agent.snap_reject = True
-        assert missing.get("kind") == "missingSkillParams", missing
-        assert missing.get("submitted") is False and missing.get("charged") is False
-        assert "skill" in (missing.get("missing") or []) and "shot" in (missing.get("missing") or [])
-        text = await pg.locator(".ca-chat").inner_text()
-        assert missing.get("user_message") in text
-        assert await pg.locator(".ca-composer").count() == 1
-        for _ in range(150):
-            if getattr(agent, "ok", None) is not None:
-                break
-            await asyncio.sleep(0.1)
-        ok = agent.ok
-        assert ok and ok.get("submitted") is not False
-        assert ok.get("ids") or ok.get("status") != "failed", ok
-        # The mock generate should have been submitted once for the valid call.
-        assert mock_ws["submits"], "valid args must reach the mock WaveSpeed submit"
-        await pg.wait_for_timeout(800)
-        await _shot(pg, f"956-957-{lang}-portrait-valid")
-        await browser.close()
+        browser, pg = await _open_skill(p, app_url, lang, "portrait-studio", ws_forward,
+                                        provider="local-llm", upload=None, send=False)
+        try:
+            file_input = pg.locator(".ca-composer input[type=file]").first
+            capsules = pg.locator(".ca-composer [data-testid=composer-capsule]")
+            chip = capsules.get_by_test_id("user-ref-chip")
+            await file_input.set_input_files({
+                "name": "unattached.png", "mimeType": "image/png",
+                "buffer": _png(768, 1024, (110, 80, 140), "unattached image"),
+            })
+            await chip.wait_for(timeout=15000)
+            [other] = await _images(pg)
+            await capsules.filter(has=pg.get_by_test_id("user-ref-chip")).get_by_role("button").click()
+            await chip.wait_for(state="hidden")
+            await file_input.set_input_files(str(UPLOAD))
+            await chip.wait_for(timeout=15000)
+            [source] = [image for image in await _images(pg) if image["id"] != other["id"]]
+            assert source["src"] != other["src"]
+
+            valid = {"prompt": "Half-body portrait preserving the reference person and outfit",
+                     "skill": "portrait-studio", "refs": [source["id"]], "ref_modes": ["content"],
+                     "shot": "half", "count": 1}
+            source_error = _SINGLE_SOURCE_WRONG[lang].format(shape=source["id"])
+
+            def quote(args, explanation=""):
+                step = {"tool": "generate_image", "text": "Half body", "arguments": args}
+                response = _calls(("quote_plan", {"steps": [step]}))
+                response["choices"][0]["message"]["content"] = explanation
+                return response
+
+            def respond(messages, step):
+                if step == 0:
+                    assert {ref["id"] for ref in _attached(messages)} == {source["id"]}
+                    return _calls(("ask_user", ps.card_spec(lang)))
+                if step == 1:
+                    assert model["ask"]["answers"][ps.PS_SHOTS]["selected"] == ["C"]
+                    return quote({k: v for k, v in valid.items() if k != "shot"})
+                if step == 2:
+                    assert shot_error in messages[-1]["content"], messages[-1]
+                    assert not _paid(mock_ws)
+                    return quote({**valid, "refs": [other["id"]]}, shot_error)
+                if step == 3:
+                    assert source_error in messages[-1]["content"], messages[-1]
+                    assert not _paid(mock_ws)
+                    return quote(valid, source_error)
+                if step == 4:
+                    assert json.loads(messages[-1]["content"])["start"] is True
+                    return _calls(("generate_image", valid))
+                if step == 5:
+                    [holder] = _all_ids(messages)
+                    return _calls(("wait_generation", {"ids": [holder], "timeout_s": 30}))
+                assert model["wait"]["results"][0]["placed"] is True, model["wait"]
+                return _reply(done)
+
+            model["respond"] = respond
+            box = pg.locator(".ca-composer__input")
+            await box.fill("用这张照片做一组专业形象照。" if lang == "zh" else "Make a professional portrait set from my photo.")
+            async with pg.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/send")) as sent:
+                await box.press("Enter")
+            response = await sent.value
+            assert response.ok and [r["id"] for r in response.request.post_data_json["refs"]] == [source["id"]]
+            await _answer_first_options(pg, lang, first_index=2)
+            card = pg.get_by_test_id("chat-inline-planquote")
+            await card.wait_for(timeout=20000)
+            for error in (shot_error, source_error):
+                await pg.locator(".ca-chat").get_by_text(error, exact=False).first.wait_for(timeout=15000)
+            assert await pg.locator(".ca-composer").count() == 1
+            assert not mock_ws["submits"]
+            await _shot(pg, f"956-957-{lang}-portrait-reject")
+            await _answer_quote(pg, card, rows=1)
+
+            async def finished():
+                return model["result"] is not None
+
+            await _until(finished, 30)
+            assert not model["result"].error, model["result"]
+            await pg.get_by_text(done, exact=False).first.wait_for(timeout=15000)
+            [(used_model, payload)] = mock_ws["submits"]
+            assert used_model == "openai/gpt-image-2.6-sunburst/edit"
+            assert payload["aspect_ratio"] == "3:4" and len(payload["images"]) == 1
+            [submit] = [args for name, args in model["mcp"] if name == "generate_image"]
+            assert submit["refs"] == [source["id"]] and submit["_approved_image"]
+            [placed] = model["wait"]["results"][0]["shapes"]
+            assert {image["id"] for image in await _images(pg)} == {source["id"], other["id"], placed}
+            await _shot(pg, f"956-957-{lang}-portrait-valid")
+        finally:
+            await browser.close()
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])

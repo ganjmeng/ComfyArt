@@ -67,8 +67,15 @@ def _skill_param_block(name: str, arguments: dict, chat_id: str) -> dict | None:
     before loose-ref resolution or the paid-guard plain-text block can fire."""
     if name != "generate_image":
         return None
+    from . import portrait_studio
     from .skill_param_guard import preflight
-    return preflight(arguments or {}, str(chat_id or ""))
+
+    blocked = preflight(arguments or {}, str(chat_id or ""))
+    if blocked is not None:
+        return blocked
+    if portrait_studio.missing_reference(arguments):
+        return portrait_studio.needs_reference_result()
+    return None
 
 
 def _multi_angle_preflight(name: str, arguments: dict, chat_id: str) -> tuple[dict, dict | None]:
