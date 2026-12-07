@@ -1,0 +1,17 @@
+{
+  "run_id": 47737440457,
+  "artifacts": [
+    {
+      "id": 16024279626,
+      "name": "hosted911-gate-evidence-exact-candidate",
+      "digest": "sha256:cb2725f6541e8736d48999c1a709c95e92e40d80a82a85fb2b35ae6e5fa4898a",
+      "variant": "exact"
+    },
+    {
+      "id": 16025405847,
+      "name": "hosted911-gate-evidence-shared-integration",
+      "digest": "sha256:8f49dc2440c6d201cbe4c88e5ca578e1fbcbcce5ff34c7e2d1282fdf338f50c9",
+      "variant": "integration"
+    }
+  ]
+}

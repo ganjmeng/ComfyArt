@@ -1,0 +1,14 @@
+{
+  "candidate": "abaf51b3d5249b2e5c5f28650cbf7c10a2a41015",
+  "candidate_tree": "db3f49a3ca1e2438ec91f9f0bd233275cd7c0654",
+  "integration": "cb4c4fb6bd21eeb2d8ab493e0d94d54d7fca2914",
+  "integration_tree": "14f871376fc3e885fcb21d8e5180db462ddcdaa2",
+  "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+  "shared_support": "8b25a9675431bec62c420cb8263806a193969558",
+  "base": "9db927553255a86a232e4efd698da977db7cac9e",
+  "workflow_commit": "3be90f5be94f03abd7e412f32df71ff4a5da93e3",
+  "workflow_tree": "e2345d9c9f27d91f5f26443c0d06267da24a0b0e",
+  "workflow_path": ".github/workflows/paid-mcp-stop-hosted-gate.yml",
+  "workflow_branch": "codex/1184-paid-mcp-stop-abaf51b3-original-gate",
+  "reference_gate_run": "47714288960"
+}

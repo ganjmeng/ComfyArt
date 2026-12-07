@@ -1,0 +1,7 @@
+abaf51b3d5249b2e5c5f28650cbf7c10a2a41015 db3f49a3ca1e2438ec91f9f0bd233275cd7c0654 Honor live UI Stop before paid browser handoff
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers

@@ -1,0 +1,32 @@
+hosted911 TSC_OK
+hosted911 UNIT: collected=6559 collect_exit=0
+hosted911 UNIT node-unit: 462 tests (node v24.22.3)
+hosted911 UNIT: duration=425s
+hosted911 UNIT: 4 failed, 6376 passed, 20 skipped in 329.37s (0:05:29)
+hosted911 UNIT: 109 passed, 6 skipped in 68.20s (0:01:08)
+hosted911 UNIT:         assert page.locator("[data-testid=svg-preview-failed]").count() == 0
+hosted911 UNIT:         page.goto(f"{fixture_page}/?state=failed")
+hosted911 UNIT:         placeholder = page.locator("[data-testid=svg-preview-failed]")
+hosted911 UNIT:         failed_face = art / "02-fail-face.png"
+hosted911 UNIT:         placeholder.screenshot(path=str(failed_face))
+hosted911 UNIT:         blank = Image.open(failed_face).convert("RGB")
+hosted911 UNIT:         _shot(page, art, "02-preview-failed-download.png")
+hosted911 UNIT:         assert page.locator("[data-testid=svg-preview-failed]").count() == 0
+hosted911 UNIT: 1 failed, 43 passed, 1 deselected in 21.15s
+hosted911 UNIT: exit=1
+hosted911 GATE_FAIL: UNIT pytest exit 1
+hosted911 BUILD_OK(local, not committed)
+hosted911 E2E: collected=214 collect_exit=0
+hosted911 E2E: duration=362s
+hosted911 E2E: 12 failed, 201 passed in 355.23s (0:05:55)
+hosted911 E2E: 1 passed, 44 deselected in 4.02s
+hosted911 E2E: exit=1
+hosted911 GATE_FAIL: E2E pytest exit 1
+482:        except Exception as error:
+483:>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+GATE_FAIL: error lines found in /tmp/gate_hosted911_AZVm/E2E.log
+hosted911 GATE_FAIL: E2E has error lines
+ M .tmp-svg826-public/vite.log
+ M docs/qa/707-local-canvas/before-after-placed.png
+hosted911 FAILURE_LOGS: /tmp/gate_hosted911_AZVm.failure.tar.gz (tracebacks in /tmp/gate_hosted911_AZVm)
+hosted911 GATE_EXIT=1
