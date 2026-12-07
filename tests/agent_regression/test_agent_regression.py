@@ -29,7 +29,7 @@ def _params():
 
 
 async def _run(case: Case, lang: str, monkeypatch, caplog, capfd, *, live_tab: bool = True) -> dict:
-    from aiohttp import web
+    from aiohttp import ClientSession, ClientTimeout, web
     from aiohttp.test_utils import TestClient, TestServer
     from server import PromptServer
 
@@ -77,10 +77,19 @@ async def _run(case: Case, lang: str, monkeypatch, caplog, capfd, *, live_tab: b
         return [("known-low/model", 0.01)]
     monkeypatch.setattr(_ws, "_quote", _low_quote)
     monkeypatch.setattr(local_llm.LocalLlmProvider, "_models_for", _low_models)
-    # the timeout fault sleeps 1 s; other cases get a roomy timeout so a slow mock answer on a long
-    # (300-step) run is not mistaken for a timeout and retried (the 15-hardcap-en flake)
-    faulty = any(getattr(st, "fault", None) == "timeout" for st in case.script)
-    monkeypatch.setattr(local_llm, "_LLM_TIMEOUT_S", 0.3 if faulty else 30)
+    # Allow ordinary replies room under parallel load. Only the scripted faults
+    # use a short deadline and exercise the real HTTP timeout and retry path.
+    monkeypatch.setattr(local_llm, "_LLM_TIMEOUT_S", 30)
+    if any(step.fault == "timeout" for step in case.script):
+        chat_url = base + "/mockllm/v1/chat/completions"
+        request = ClientSession.request
+
+        def request_with_scripted_timeout(session, method, url, **kwargs):
+            if method == "POST" and str(url) == chat_url and llm.script and llm.script[0].fault == "timeout":
+                kwargs["timeout"] = ClientTimeout(total=0.3)
+            return request(session, method, url, **kwargs)
+
+        monkeypatch.setattr(ClientSession, "request", request_with_scripted_timeout)
     monkeypatch.setattr(local_llm, "_RETRY_BACKOFF_S", (0.01, 0.01))  # #232 retry waits, shortened
     monkeypatch.setattr(local_llm, "_RATE_LIMIT_WAIT_S", (0.01, 0.01))
     caplog.set_level(logging.DEBUG)
