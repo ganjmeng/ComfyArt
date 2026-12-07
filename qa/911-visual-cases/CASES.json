@@ -4013,6 +4013,318 @@
           }
         ]
       }
+    },
+    {
+      "skill": "meta-ads-creative-director",
+      "issue": 1056,
+      "pr": 1058,
+      "head": "0422bfa4e9ccca2dc17ca24d5864d2bd83e63833",
+      "merged": "fd781e34393b2fa5f12b4bde943f8b35ed6973cb",
+      "brief": "为我们的原创便携冷萃咖啡杯「AEROBREW Mini」做一套 Meta（Instagram / Facebook）电商投放广告图：磨砂雾蓝不锈钢杯身、一键3分钟冰萃、USB-C 充电、面向25–35岁都市通勤与户外人群；促销钩子「限时立减 $20 · 30天无忧退换」，无现成产品图。",
+      "left": "c508d00a5e1bea25a0d5630e5ae3deda1ded8090/911/lovart-ai/20261202-meta-ads",
+      "leftScope": "16:9 three-direction board, selection of rational-proof Option 2, then one paid 4:5 Feed primary visual. The separate left anchor original was not published.",
+      "frozenAnswers": {
+        "sharedIntent": "Meta Feed 4:5, no existing product photo, generate a product anchor before selecting a creative direction.",
+        "lovart": "A/A/A intake, then Option 2 理性证明. The retained primary visual includes the specified offer.",
+        "comfyartPaid": "A product anchor and 2×2 board were delivered, with zero-preselect direction picker open and no Stage 2 approval."
+      },
+      "expected": {
+        "initialReferenceUploads": 0,
+        "rightPaidStage1ImageCount": 2,
+        "rightDirections": 4,
+        "rightDirectionPreselected": false,
+        "rightStage2ImageCount": 0,
+        "leftDirections": 3,
+        "leftPrimaryVisualCount": 1,
+        "rightAnchorPixels": [
+          1831,
+          2289
+        ],
+        "rightBoardPixels": [
+          1712,
+          2144
+        ],
+        "leftBoardPixels": [
+          2048,
+          1152
+        ],
+        "leftPrimaryPixels": [
+          1440,
+          1800
+        ]
+      },
+      "observed": "Historical signed ComfyArt scope ends at Stage 1B, ahead of Lovart's selected paid primary visual. The finished product designs are distinct across services. The right product anchor persists across its own four directions. Raw left anchor and a paid right Stage 2 counterpart are unavailable.",
+      "acceptance": [
+        "Wait for the one independently generated anchor before requesting the single right-side 2×2 board, and bind its existing identity in both the quote and generation.",
+        "Check the stage 1 images against their own provider files and keep the product lid, light ring, charging port and wrap visually coherent across the right board.",
+        "Verify an unselected A–D or custom direction card after right Stage 1B. Preserve zero Stage 2 quote or debit and treat the Lovart paid primary visual as separate scope."
+      ],
+      "proof": "../1058-meta-ads-originals/README.md",
+      "visualComparison": "../1058-meta-ads-originals/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1058#issuecomment-7330421008",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1058#issuecomment-7330403431",
+      "qaSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1058#issuecomment-7331750686",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1058#issuecomment-7331186715",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1058-meta-ads-originals/receipt.json",
+            "checks": {
+              "accepted_head": "0422bfa4e9ccca2dc17ca24d5864d2bd83e63833",
+              "paid_run_head": "6a936dd1b9c8fbe9fb9209ec42de41cd51e348f6",
+              "merged_commit": "fd781e34393b2fa5f12b4bde943f8b35ed6973cb",
+              "lovart.total_credits": 51,
+              "lovart.stage1a_original": null,
+              "lovart.answers.creative_direction": "Option 2 理性证明",
+              "lovart.stage2_primary_visual_delivered": true,
+              "comfyart.stage1a.task_id": "3b2e75a9686d469397ad16e334ff6ea0",
+              "comfyart.stage1a.original.mime_type": "image/jpeg",
+              "comfyart.stage1a.original.pixels": [
+                1831,
+                2289
+              ],
+              "comfyart.stage1a.debit_usd": 0.081,
+              "comfyart.stage1b.task_id": "8439edca50054e2b859884b45702d18e",
+              "comfyart.stage1b.quote_credits": 11,
+              "comfyart.stage1b.quote_and_generation_used_stage1a_anchor": true,
+              "comfyart.stage1b.debit_usd": 0.1035,
+              "comfyart.selection.preselect": false,
+              "comfyart.selection.selected": [],
+              "comfyart.selection.submit_enabled_when_empty": false,
+              "comfyart.stage2.quote_count": 0,
+              "comfyart.stage2.paid_tasks": 0,
+              "payment.historical_paid_run_usd": 0.1845,
+              "payment.historical_cumulative_usd": 0.3695,
+              "historical_review.final_gate_exit": 0,
+              "scope.new_visual_pass": false,
+              "scope.new_spend_usd": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/20261202-meta-ads/05-first-response.png",
+            "sha256": "4ce6636870a11eaceea78a7e8c1c8b1d12b814bea1ff1bcef009071715c32141",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/20261202-meta-ads/stage1-raw-2.png",
+            "sha256": "44764ce06baa706a824579d89f8b5a35c7d549ab06d5b9d18eb56e9891aa8c75",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/20261202-meta-ads/stage2-raw-1.png",
+            "sha256": "192ae79fe29f8977a9811e90b4e960781228dd415acda1553526717d63756df7",
+            "pngPixels": [
+              1440,
+              1800
+            ]
+          },
+          {
+            "path": "../pr1058-6a936dd1/02-stage1b-quote-card.png",
+            "sha256": "6fd5959d7c3fc7ae0602f2eb7667c450cc41b9d161cf74d43b6b8c23a4a21586",
+            "pngPixels": [
+              372,
+              271
+            ]
+          },
+          {
+            "path": "../pr1058-6a936dd1/04b-stage2-direction-ask-scrolled.png",
+            "sha256": "09e7e3a34cbe620e031e2779362eea13aed0aaab5b6b5e66c4178672cdee48b5",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../pr1058-6a936dd1/raw-1-anchor-bytedance-seedream-v5.0-pro.jpeg",
+            "sha256": "053b8ab65f396373051ce3c8236c30cd066c198c653d9ea6ab3a4f10956c0de0",
+            "jpegPixels": [
+              1831,
+              2289
+            ]
+          },
+          {
+            "path": "../pr1058-6a936dd1/raw-2-direction-board.png",
+            "sha256": "6f28b725256a1192feb941cf527dde2ace32f6670e891703ead476f75cc95d03",
+            "pngPixels": [
+              1712,
+              2144
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "poster-differentiated-compiler",
+      "issue": 1062,
+      "pr": 1063,
+      "head": "05c690e9cf0cc4e2fa53741e4ee17bd8677b25ef",
+      "merged": "55ab1eb6ec2eae7891fee19079893b545aab249b",
+      "brief": "为「回声山谷独立音乐节 ECHO VALLEY 2026」设计一张主视觉海报：主题「在群山与晚风里听见现场」，时间 2026年10月16日–18日，地点 杭州良渚大屋顶草坪，面向20–35岁热爱独立乐队与户外露营的年轻人。",
+      "left": "bdda7e39fc04e816d0d224539006109d32d81ed9/911/poster-compiler/lovart",
+      "leftScope": "One 16:9 direction board and one 2000×3000 final festival poster. A later extension card was left unsubmitted.",
+      "frozenAnswers": {
+        "lovart": {
+          "intake": [
+            "通用竖版 2000×3000px / 2:3",
+            "原样保留日期",
+            "只保留主题+时间+地点"
+          ],
+          "direction": "A/C/C/B on the Lovart board."
+        },
+        "comfyart": {
+          "deliveredRatio": "2:3",
+          "direction": [
+            "01-1 居中堆叠",
+            "02-1 山谷舞台",
+            "03 琥珀×松绿（暖琥珀晚霞、深松绿字、奶油纸白）",
+            "04-1 高瘦衬线字标"
+          ],
+          "choiceProvenance": "Canvas completion message and independent reviewers attest the meanings. Full submitted answer ID records are unavailable."
+        }
+      },
+      "expected": {
+        "pairedDirectionBoards": 1,
+        "pairedFinalPosters": 1,
+        "initialAskPreselectionCount": 0,
+        "finalAspect": "2:3",
+        "rightStage2UsesStage1Reference": true
+      },
+      "observed": "Lovart pairs a full-bleed illustrated valley with oversized Chinese title and vertical secondary English type. ComfyArt pairs a photo-like dusk stage with a stacked English serif headline and cream framing. Both paid stages are archived. The two accepted ComfyArt originals cost US$0.1935; the wallet decreased by US$0.298 including a separately billed browser-tab retry. Receipt checks verify archived bytes and normalized historical attestations.",
+      "acceptance": [
+        "Confirm the initial zero-spend decision step, compare the four independent direction dimensions and verify that the next stage uses the selected in-product meanings.",
+        "Verify the separately confirmed edit references the actual Stage 1 canvas asset and places a true 2:3 final with the festival, theme, date and venue. Exclude unauthorized lineup, ticket price and sponsor copy.",
+        "Assess typographic hierarchy at useful viewing size and ensure the foreground still reads as a real festival setting. Permit explicitly different visual choices across the products.",
+        "End after the paid scope. Report any retry spend independently and link it to the exact task and resulting media only when independently established."
+      ],
+      "proof": "../1063-poster-compiler-originals/README.md",
+      "visualComparison": "../1063-poster-compiler-originals/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1063#issuecomment-7350142685",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1063#issuecomment-7350105387",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1063#issuecomment-7351499372",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1063-poster-compiler-originals/receipt.json",
+            "checks": {
+              "archive_base": "b7db25b5d609d751f13265bac848826a5c11c954",
+              "locked_brief": "为「回声山谷独立音乐节 ECHO VALLEY 2026」设计一张主视觉海报：主题「在群山与晚风里听见现场」，时间 2026年10月16日–18日，地点 杭州良渚大屋顶草坪，面向20–35岁热爱独立乐队与户外露营的年轻人。",
+              "lovart.first_turn_selected_letters": [
+                "C",
+                "A",
+                "D"
+              ],
+              "lovart.first_turn_selected_labels": [
+                "通用竖版 2000×3000px / 2:3",
+                "原样保留日期",
+                "只保留主题+时间+地点"
+              ],
+              "lovart.stage2_selected_letters": [
+                "A",
+                "C",
+                "C",
+                "B"
+              ],
+              "lovart.credits_spent": 30,
+              "lovart.extension_prompt_left_unsubmitted": true,
+              "lovart.stage1.original.pixels": [
+                2048,
+                1152
+              ],
+              "lovart.stage2.original.pixels": [
+                2000,
+                3000
+              ],
+              "comfyart.paid_runtime_head": "705d606ed4eae5601c7d24f1b6deb11cfef1a415",
+              "comfyart.accepted_head": "05c690e9cf0cc4e2fa53741e4ee17bd8677b25ef",
+              "comfyart.merged_commit": "55ab1eb6ec2eae7891fee19079893b545aab249b",
+              "comfyart.release_gate_exit": 0,
+              "comfyart.release_gate_paid_rerun": false,
+              "comfyart.first_turn.exact_submitted_choice_ids_published": false,
+              "comfyart.first_turn.preselection_count_reviewed": 0,
+              "comfyart.first_turn.paid_jobs_before_initial_confirmation_reviewed": 0,
+              "comfyart.stage1.task_id": "b16bd8153f714bceb377c3775c1174d3",
+              "comfyart.stage1.model": "openai/gpt-image-2.6-flare/text-to-image",
+              "comfyart.stage1.paid_usd": 0.09,
+              "comfyart.stage1.original.pixels": [
+                2560,
+                1440
+              ],
+              "comfyart.stage2.task_id": "3e6bd6c7a4e147b8a27ecbfd4dce73d3",
+              "comfyart.stage2.model": "openai/gpt-image-2.6-flare/edit",
+              "comfyart.stage2.paid_usd": 0.1035,
+              "comfyart.stage2.original.pixels": [
+                1568,
+                2352
+              ],
+              "comfyart.stage2.selected_meanings_from_canvas": [
+                "01-1 居中堆叠",
+                "02-1 山谷舞台",
+                "03 琥珀×松绿（暖琥珀晚霞、深松绿字、奶油纸白）",
+                "04-1 高瘦衬线字标"
+              ],
+              "comfyart.stage2.exact_submitted_choice_ids_published": false,
+              "comfyart.stage2.stage1_ref_independently_attested": true,
+              "comfyart.stage2.exact_reference_request_payload_published": false,
+              "comfyart.stage2.independent_landing_download_sha256": null,
+              "comfyart.stage2.automatic_extension_question_reviewed": false,
+              "comfyart.late_browser_retry.task_id": "6291df65b880403b8f8cf27a41d2ff3a",
+              "comfyart.late_browser_retry.model": "openai/gpt-image-2/edit",
+              "comfyart.late_browser_retry.paid_usd": 0.1045,
+              "comfyart.late_browser_retry.archived_raw_original": null,
+              "comfyart.late_browser_retry.displayed_wait_failure_after_primary_delivery": true,
+              "comfyart.late_browser_retry.other_mentioned_size_task_attribution_verified": false,
+              "billing.historical_paid_rows": 3,
+              "billing.cost_of_archived_outputs_usd": 0.1935,
+              "billing.actual_total_cost_usd": 0.298,
+              "billing.before_usd": 13.999708,
+              "billing.after_run_usd": 13.701708,
+              "billing.raw_ledgers_published": false
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/poster-compiler/lovart/stage1-raw-1.png",
+            "sha256": "f1bfba010a121ed0e5eeea5df7ce6957caf7bdde05b1382b7a951970069c1a07",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/poster-compiler/lovart/stage2-raw-1.png",
+            "sha256": "8d9bc5249b5e7dc19edc86a95f80344c1a300ab9eb7ad480d5afe78f59081a97",
+            "pngPixels": [
+              2000,
+              3000
+            ]
+          },
+          {
+            "path": "../pr1063-705d606e/raw-1-direction-board-openai-gpt-image-2.6-flare.png",
+            "sha256": "3b2be1d68896ba6fb543ac6d30b3ab424647cc6c11b86f967991fe90953b6460",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../pr1063-705d606e/raw-2-final-poster-openai-gpt-image-2.6-flare-edit.png",
+            "sha256": "d5fded1cb3fc44a345b11184a0f24a8edd8ce42b09456b223f591b7cdc9c8390",
+            "pngPixels": [
+              1568,
+              2352
+            ]
+          }
+        ]
+      }
     }
   ]
 }

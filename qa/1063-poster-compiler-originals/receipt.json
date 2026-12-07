@@ -1,0 +1,157 @@
+{
+  "schema": "comfyart-historical-visual-receipt/v1",
+  "skill": "poster-differentiated-compiler",
+  "archive_base": "b7db25b5d609d751f13265bac848826a5c11c954",
+  "acceptance_type": "historical_paid_visual_originals",
+  "locked_brief": "为「回声山谷独立音乐节 ECHO VALLEY 2026」设计一张主视觉海报：主题「在群山与晚风里听见现场」，时间 2026年10月16日–18日，地点 杭州良渚大屋顶草坪，面向20–35岁热爱独立乐队与户外露营的年轻人。",
+  "sources": {
+    "locked_brief": "https://github.com/ganjmeng/ComfyArt/issues/1062",
+    "design": "https://github.com/ganjmeng/ComfyArt/pull/1063#issuecomment-7350105387",
+    "product": "https://github.com/ganjmeng/ComfyArt/pull/1063#issuecomment-7350142685",
+    "engineering_billing": "https://github.com/ganjmeng/ComfyArt/pull/1063#issuecomment-7350167521",
+    "qa_final": "https://github.com/ganjmeng/ComfyArt/pull/1063#issuecomment-7351499372"
+  },
+  "lovart": {
+    "published_archive": "bdda7e39fc04e816d0d224539006109d32d81ed9",
+    "first_turn_selected_letters": [
+      "C",
+      "A",
+      "D"
+    ],
+    "first_turn_selected_labels": [
+      "通用竖版 2000×3000px / 2:3",
+      "原样保留日期",
+      "只保留主题+时间+地点"
+    ],
+    "stage2_selected_letters": [
+      "A",
+      "C",
+      "C",
+      "B"
+    ],
+    "initial_credits": 1526,
+    "post_stage1_credits": 1511,
+    "final_credits": 1496,
+    "credits_spent": 30,
+    "stage1": {
+      "original": {
+        "path": "911/poster-compiler/lovart/stage1-raw-1.png",
+        "sha256": "f1bfba010a121ed0e5eeea5df7ce6957caf7bdde05b1382b7a951970069c1a07",
+        "git_blob_sha": "dddffe4eeefa38d575c7299fb87a444f9678d2c5",
+        "pixels": [
+          2048,
+          1152
+        ]
+      },
+      "credits_spent": 15,
+      "aspect": "16:9"
+    },
+    "stage2": {
+      "original": {
+        "path": "911/poster-compiler/lovart/stage2-raw-1.png",
+        "sha256": "8d9bc5249b5e7dc19edc86a95f80344c1a300ab9eb7ad480d5afe78f59081a97",
+        "git_blob_sha": "d68a5fe236164fd56b2fa85c285903a38dbc5aa5",
+        "pixels": [
+          2000,
+          3000
+        ]
+      },
+      "credits_spent": 15,
+      "aspect": "2:3"
+    },
+    "extension_prompt_left_unsubmitted": true
+  },
+  "comfyart": {
+    "paid_runtime_head": "705d606ed4eae5601c7d24f1b6deb11cfef1a415",
+    "accepted_head": "05c690e9cf0cc4e2fa53741e4ee17bd8677b25ef",
+    "merged_commit": "55ab1eb6ec2eae7891fee19079893b545aab249b",
+    "paid_artifact_archive": "5da70ad311e20651e85bd5510ef14512fddfdc6b",
+    "release_gate_exit": 0,
+    "release_gate_paid_rerun": false,
+    "edition_scope": "Same issue brief, historical two-stage pattern and 2:3 final scope. Stage 1 choices and type treatment differed by product.",
+    "first_turn": {
+      "question_card": "qa/pr1063-705d606e/02-turn1-card.png",
+      "preselection_count_reviewed": 0,
+      "paid_jobs_before_initial_confirmation_reviewed": 0,
+      "ratio_at_delivery": "2:3",
+      "exact_submitted_choice_ids_published": false
+    },
+    "stage1": {
+      "task_id": "b16bd8153f714bceb377c3775c1174d3",
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "paid_usd": 0.09,
+      "original": {
+        "path": "qa/pr1063-705d606e/raw-1-direction-board-openai-gpt-image-2.6-flare.png",
+        "sha256": "3b2be1d68896ba6fb543ac6d30b3ab424647cc6c11b86f967991fe90953b6460",
+        "git_blob_sha": "2ac795d49b8fb663a151d062484f4c096d6f7191",
+        "pixels": [
+          2560,
+          1440
+        ]
+      },
+      "aspect": "16:9",
+      "canvas_screenshot": "qa/pr1063-705d606e/04-result-canvas.png",
+      "followup_question_card": "qa/pr1063-705d606e/06-followup-card.png",
+      "dimensions": [
+        "layout",
+        "visual expression",
+        "palette",
+        "typography"
+      ]
+    },
+    "stage2": {
+      "task_id": "3e6bd6c7a4e147b8a27ecbfd4dce73d3",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "paid_usd": 0.1035,
+      "original": {
+        "path": "qa/pr1063-705d606e/raw-2-final-poster-openai-gpt-image-2.6-flare-edit.png",
+        "sha256": "d5fded1cb3fc44a345b11184a0f24a8edd8ce42b09456b223f591b7cdc9c8390",
+        "git_blob_sha": "ec08d8e2d5841349faf8c18b17634fddd3ea6e27",
+        "pixels": [
+          1568,
+          2352
+        ]
+      },
+      "aspect": "2:3",
+      "selected_meanings_from_canvas": [
+        "01-1 居中堆叠",
+        "02-1 山谷舞台",
+        "03 琥珀×松绿（暖琥珀晚霞、深松绿字、奶油纸白）",
+        "04-1 高瘦衬线字标"
+      ],
+      "exact_submitted_choice_ids_published": false,
+      "stage1_ref_independently_attested": true,
+      "exact_reference_request_payload_published": false,
+      "canvas_screenshot": "qa/pr1063-705d606e/09-stage2-result-canvas.png",
+      "independent_landing_download_sha256": null,
+      "automatic_extension_question_reviewed": false
+    },
+    "late_browser_retry": {
+      "task_id": "6291df65b880403b8f8cf27a41d2ff3a",
+      "model": "openai/gpt-image-2/edit",
+      "paid_usd": 0.1045,
+      "archived_raw_original": null,
+      "displayed_wait_failure_after_primary_delivery": true,
+      "other_size_mentioned_in_product_report": [
+        1360,
+        2048
+      ],
+      "other_mentioned_size_task_attribution_verified": false
+    }
+  },
+  "billing": {
+    "currency": "USD",
+    "reviewed_sources": [
+      "agent_usage_events",
+      "generation_runs.json",
+      "WaveSpeed wallet"
+    ],
+    "raw_ledgers_published": false,
+    "historical_paid_rows": 3,
+    "cost_of_archived_outputs_usd": 0.1935,
+    "actual_total_cost_usd": 0.298,
+    "before_usd": 13.999708,
+    "after_stage1_usd": 13.909708,
+    "after_run_usd": 13.701708
+  }
+}

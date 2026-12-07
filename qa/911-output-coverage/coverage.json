@@ -87,7 +87,8 @@
       "exactHead": "0422bfa4e9ccca2dc17ca24d5864d2bd83e63833",
       "mergeCommit": "fd781e34393b2fa5f12b4bde943f8b35ed6973cb",
       "proof": "p1058#issuecomment-7331750686",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1058-meta-ads-originals/receipt.json"
     },
     {
       "rank": 7,
@@ -112,7 +113,8 @@
       "exactHead": "05c690e9cf0cc4e2fa53741e4ee17bd8677b25ef",
       "mergeCommit": "55ab1eb6ec2eae7891fee19079893b545aab249b",
       "proof": "p1063#issuecomment-7351499372",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1063-poster-compiler-originals/receipt.json"
     },
     {
       "rank": 9,

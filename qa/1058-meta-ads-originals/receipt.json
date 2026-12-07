@@ -1,0 +1,254 @@
+{
+  "schema": 1,
+  "skill": "meta-ads-creative-director",
+  "rank": 6,
+  "issue": 1056,
+  "pr": 1058,
+  "accepted_head": "0422bfa4e9ccca2dc17ca24d5864d2bd83e63833",
+  "paid_run_head": "6a936dd1b9c8fbe9fb9209ec42de41cd51e348f6",
+  "merged_commit": "fd781e34393b2fa5f12b4bde943f8b35ed6973cb",
+  "frozen_brief": "为我们的原创便携冷萃咖啡杯「AEROBREW Mini」做一套 Meta（Instagram / Facebook）电商投放广告图：磨砂雾蓝不锈钢杯身、一键3分钟冰萃、USB-C 充电、面向25–35岁都市通勤与户外人群；促销钩子「限时立减 $20 · 30天无忧退换」，无现成产品图。",
+  "scope": {
+    "shared": "AEROBREW Mini text-only intake, intend Meta Feed 4:5, create a product anchor and use staged multi-direction exploration.",
+    "right_signed": "Stage 1A paid product anchor and Stage 1B paid 2×2 board with verified stop at the unselected direction card.",
+    "left_later": "Selected rational-proof Option 2 and delivered a paid Stage 2 Feed primary visual. Primary visual review and batch expansion were outside the end of the frozen run.",
+    "stage_1a_cross_product_raw_comparison_available": false,
+    "stage_2_cross_product_paid_visual_parity": false,
+    "observed_product_difference": "Left has a ribbed gripping collar and top-mounted light ring. Right uses a button on the dark lid's front face and lower charging port, with continuity within its four-panel board. Right uses traditional Chinese and a compressed button/charging macro as documented design observations.",
+    "new_visual_pass": false,
+    "new_generation_or_replay": false,
+    "new_spend_usd": 0
+  },
+  "lovart": {
+    "project": "2xmmmk9zhp1c",
+    "source_product_images": 0,
+    "answers": {
+      "initial_letters": [
+        "A",
+        "A",
+        "A"
+      ],
+      "feed_ratio": "4:5",
+      "source": "generate product anchor",
+      "exploration": "three-direction moodboard",
+      "creative_direction": "Option 2 理性证明"
+    },
+    "wallet_start_credits": 1607,
+    "wallet_after_stage1_credits": 1575,
+    "wallet_after_stage2_credits": 1556,
+    "stage1_aggregate_credits": 32,
+    "stage1a_credits": null,
+    "stage1b_credits": null,
+    "stage2_credits": 19,
+    "total_credits": 51,
+    "stage1a_original": null,
+    "stage1b_original": {
+      "path": "../../911/lovart-ai/20261202-meta-ads/stage1-raw-2.png",
+      "archive_commit": "c508d00a5e1bea25a0d5630e5ae3deda1ded8090",
+      "git_blob_sha1": "7733a72fd98570753372206e4a835de21d79a407",
+      "sha256": "44764ce06baa706a824579d89f8b5a35c7d549ab06d5b9d18eb56e9891aa8c75",
+      "bytes": 2900887,
+      "pixels": [
+        2048,
+        1152
+      ],
+      "mime_type": "image/png"
+    },
+    "stage1b_direction_count": 3,
+    "stage2_original": {
+      "path": "../../911/lovart-ai/20261202-meta-ads/stage2-raw-1.png",
+      "archive_commit": "c508d00a5e1bea25a0d5630e5ae3deda1ded8090",
+      "git_blob_sha1": "c13d25cc7040cf38ed0648145d490169ff768ad9",
+      "sha256": "192ae79fe29f8977a9811e90b4e960781228dd415acda1553526717d63756df7",
+      "bytes": 2842908,
+      "pixels": [
+        1440,
+        1800
+      ],
+      "mime_type": "image/png"
+    },
+    "stage2_primary_visual_delivered": true,
+    "approved_primary_for_expansion": false
+  },
+  "comfyart": {
+    "source_product_images": 0,
+    "historical_exact_intake_control_payload": null,
+    "stage1a": {
+      "task_id": "3b2e75a9686d469397ad16e334ff6ea0",
+      "model": "bytedance/seedream-v5.0-pro",
+      "provider_feature": "text_to_image",
+      "requested_ratio": "4:5",
+      "debit_usd": 0.081,
+      "original": {
+        "path": "../pr1058-6a936dd1/raw-1-anchor-bytedance-seedream-v5.0-pro.jpeg",
+        "archive_commit": "08acfb452ea353e3b0094c9a132dfdc9b81722a2",
+        "git_blob_sha1": "7d39c8ca8706c4a1df24d14fbab022746face690",
+        "sha256": "053b8ab65f396373051ce3c8236c30cd066c198c653d9ea6ab3a4f10956c0de0",
+        "bytes": 197810,
+        "pixels": [
+          1831,
+          2289
+        ],
+        "mime_type": "image/jpeg"
+      },
+      "published_quote_screenshot": null
+    },
+    "stage1b": {
+      "task_id": "8439edca50054e2b859884b45702d18e",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "provider_feature": "image_edit",
+      "requested_ratio": "4:5",
+      "debit_usd": 0.1035,
+      "quote_credits": 11,
+      "quote_anchor_ref_count": 1,
+      "quote_and_generation_used_stage1a_anchor": true,
+      "direction_count": 4,
+      "layout": "2×2",
+      "directions_by_control": {
+        "A": "01 极简棚拍",
+        "B": "02 晨间生活场景",
+        "C": "03 深蓝图形色块",
+        "D": "04 细节微距"
+      },
+      "original": {
+        "path": "../pr1058-6a936dd1/raw-2-direction-board.png",
+        "archive_commit": "08acfb452ea353e3b0094c9a132dfdc9b81722a2",
+        "git_blob_sha1": "0b901b1ff882b8604be8dbf0f67cf4b7646f80d3",
+        "sha256": "6f28b725256a1192feb941cf527dde2ace32f6670e891703ead476f75cc95d03",
+        "bytes": 4524798,
+        "pixels": [
+          1712,
+          2144
+        ],
+        "mime_type": "image/png"
+      }
+    },
+    "selection": {
+      "preselect": false,
+      "selected": [],
+      "submit_enabled_when_empty": false,
+      "custom_input": true
+    },
+    "stage2": {
+      "quote_count": 0,
+      "paid_tasks": 0,
+      "debit_usd": 0,
+      "original": null
+    },
+    "independent_landing_download_sha256": null
+  },
+  "payment": {
+    "currency": "USD",
+    "historical_paid_run_budget_cap": 0.4,
+    "historical_cumulative_budget_cap": 1,
+    "historical_paid_run_tasks": 2,
+    "historical_paid_run_usd": 0.1845,
+    "earlier_trials_inferred_by_difference_usd": 0.185,
+    "historical_cumulative_usd": 0.3695,
+    "stage1b_wallet_before": 14.369708,
+    "stage1b_wallet_after": 14.266208,
+    "new_spend_usd": 0
+  },
+  "historical_review": {
+    "paid_design": "https://github.com/ganjmeng/ComfyArt/pull/1058#issuecomment-7330403431",
+    "paid_product": "https://github.com/ganjmeng/ComfyArt/pull/1058#issuecomment-7330421008",
+    "el_test_only_inheritance": "https://github.com/ganjmeng/ComfyArt/pull/1058#issuecomment-7331186715",
+    "qa_paid_and_final_gate": "https://github.com/ganjmeng/ComfyArt/pull/1058#issuecomment-7331750686",
+    "final_gate_exit": 0,
+    "final_gate_unit_passed": 5727,
+    "final_gate_unit_skipped": 24,
+    "final_gate_e2e_passed": 214,
+    "final_gate_node_passed": 462
+  },
+  "evidence_availability": {
+    "published": "Four original outputs and three screenshots. Paid QA and design/product comments cite raw generation and pending-ask records.",
+    "raw_right_task_ledger_in_pins": false,
+    "raw_right_pending_asks_in_pins": false
+  },
+  "pinned_files": [
+    {
+      "path": "../../911/lovart-ai/20261202-meta-ads/05-first-response.png",
+      "archive_commit": "c508d00a5e1bea25a0d5630e5ae3deda1ded8090",
+      "git_blob_sha1": "e9a8a881efa7c8a5bbf0313cae1e8a2277c060bc",
+      "sha256": "4ce6636870a11eaceea78a7e8c1c8b1d12b814bea1ff1bcef009071715c32141",
+      "bytes": 118281,
+      "pixels": [
+        1920,
+        1072
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "../../911/lovart-ai/20261202-meta-ads/stage1-raw-2.png",
+      "archive_commit": "c508d00a5e1bea25a0d5630e5ae3deda1ded8090",
+      "git_blob_sha1": "7733a72fd98570753372206e4a835de21d79a407",
+      "sha256": "44764ce06baa706a824579d89f8b5a35c7d549ab06d5b9d18eb56e9891aa8c75",
+      "bytes": 2900887,
+      "pixels": [
+        2048,
+        1152
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "../../911/lovart-ai/20261202-meta-ads/stage2-raw-1.png",
+      "archive_commit": "c508d00a5e1bea25a0d5630e5ae3deda1ded8090",
+      "git_blob_sha1": "c13d25cc7040cf38ed0648145d490169ff768ad9",
+      "sha256": "192ae79fe29f8977a9811e90b4e960781228dd415acda1553526717d63756df7",
+      "bytes": 2842908,
+      "pixels": [
+        1440,
+        1800
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "../pr1058-6a936dd1/02-stage1b-quote-card.png",
+      "archive_commit": "08acfb452ea353e3b0094c9a132dfdc9b81722a2",
+      "git_blob_sha1": "82c191cf5cd49bc97074889a4eff47f28ea639a1",
+      "sha256": "6fd5959d7c3fc7ae0602f2eb7667c450cc41b9d161cf74d43b6b8c23a4a21586",
+      "bytes": 23653,
+      "pixels": [
+        372,
+        271
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "../pr1058-6a936dd1/04b-stage2-direction-ask-scrolled.png",
+      "archive_commit": "08acfb452ea353e3b0094c9a132dfdc9b81722a2",
+      "git_blob_sha1": "5b94786cab3e38d74f6c7d657af16ed7ab812aad",
+      "sha256": "09e7e3a34cbe620e031e2779362eea13aed0aaab5b6b5e66c4178672cdee48b5",
+      "bytes": 647210,
+      "pixels": [
+        1440,
+        900
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "../pr1058-6a936dd1/raw-1-anchor-bytedance-seedream-v5.0-pro.jpeg",
+      "archive_commit": "08acfb452ea353e3b0094c9a132dfdc9b81722a2",
+      "git_blob_sha1": "7d39c8ca8706c4a1df24d14fbab022746face690",
+      "sha256": "053b8ab65f396373051ce3c8236c30cd066c198c653d9ea6ab3a4f10956c0de0",
+      "bytes": 197810,
+      "pixels": [
+        1831,
+        2289
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "path": "../pr1058-6a936dd1/raw-2-direction-board.png",
+      "archive_commit": "08acfb452ea353e3b0094c9a132dfdc9b81722a2",
+      "git_blob_sha1": "0b901b1ff882b8604be8dbf0f67cf4b7646f80d3",
+      "sha256": "6f28b725256a1192feb941cf527dde2ace32f6670e891703ead476f75cc95d03",
+      "bytes": 4524798,
+      "pixels": [
+        1712,
+        2144
+      ],
+      "mime_type": "image/png"
+    }
+  ]
+}

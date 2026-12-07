@@ -20,3 +20,5 @@ MORA 手冲壶另核对同一简报下单张产品锚、待答锁定卡及历史
 出租屋改造封面和 SOLVÉA 促销主视觉补录已签收的历史真图。封面保留实际分割构图、原件尺寸与两轮账务，单独记录此前误触发的视频。促销图保留两侧文案与配色答项，以及右图仅用文案表达赠品的差异。 [封面](../1065-cover-design-originals/README.md) · [促销主视觉](../1087-promo-ecommerce-originals/README.md)
 
 标志材质、人物设定和产品广告片补录已签收的历史真图。标志材质保留三视白模与单视白模的交付差异、两边终稿和两笔账务。林汐角色设定配对的是主板，扩展板为右侧另一次批准。SONA Air Pro 验到多视角概念锚点和未提交的方向卡，也保留左侧独立微距板及早期失败轮的账务。回测直接读取原始 JPEG 的宽高，不转换格式。 [标志材质](../1053-logo-material-originals/README.md) · [林汐角色设定](../1057-character-sheet-originals/README.md) · [SONA Air Pro 锚点](../1061-product-tvc-originals/README.md)
+
+AEROBREW Mini 与回声山谷音乐节补录历史真图和账务。广告保留横向三方向、竖向四方向、Lovart 选向后的主视觉和右侧未提交的选卡。音乐节保留两侧四维方向板、同 2:3 的两张终稿和右侧当时的一次误重发费用。 [广告](../1058-meta-ads-originals/README.md) · [音乐节](../1063-poster-compiler-originals/README.md)
