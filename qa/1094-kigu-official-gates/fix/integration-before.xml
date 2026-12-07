@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="31.416" timestamp="2026-12-07T12:13:48.547153+00:00" hostname="798e1f4cea24"><testcase classname="tests.test_skill_e2e_994_user_ratio" name="test_fullapp_994_user_ratio_reaches_real_provider_submit[logo-abstract-4:5-fixed]" time="5.520" /><testcase classname="tests.test_skill_e2e_994_user_ratio" name="test_fullapp_994_user_ratio_reaches_real_provider_submit[logo-abstract-4:5-rollback-user-override]" time="24.773"><failure message="playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 20000ms exceeded.&#10;Call log:&#10;  - waiting for get_by_test_id(&quot;chat-inline-planquote&quot;) to be visible">tests/test_skill_e2e_994_user_ratio.py:147: in test_fullapp_994_user_ratio_reaches_real_provider_submit
+    await quote.wait_for(timeout=20000)
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/async_api/_generated.py:20507: in wait_for
+    await self._impl_obj.wait_for(timeout=to_milliseconds(timeout), state=state)
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_locator.py:748: in wait_for
+    await self._frame.wait_for_selector(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 20000ms exceeded.
+E   Call log:
+E     - waiting for get_by_test_id("chat-inline-planquote") to be visible</failure></testcase></testsuite></testsuites>
