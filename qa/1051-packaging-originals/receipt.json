@@ -34,7 +34,17 @@
       "output_count": 9,
       "historical_credits_spent": 153,
       "skill_binding_verified": false,
-      "included_in_effect_acceptance_or_count": false
+      "included_in_effect_acceptance_or_count": false,
+      "readonly_browser_recheck": {
+        "date_utc": "2026-12-07",
+        "project_id": "2x0zs75a2134",
+        "matching_brief_visible": true,
+        "visible_packaging_design_skill_label": true,
+        "visible_skill_ready_and_generation": true,
+        "plaza_default_launch_card_proven": false,
+        "collection_conflation_resolved": false,
+        "new_generation_requests": 0
+      }
     }
   },
   "comfyart": {

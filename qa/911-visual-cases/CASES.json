@@ -4604,7 +4604,10 @@
               "payment.historical_cumulative_usd": 0.757,
               "historical_review.final_gate_exit": 0,
               "scope.new_visual_pass": false,
-              "scope.new_spend_usd": 0
+              "scope.new_spend_usd": 0,
+              "lovart.excluded_paid_project.readonly_browser_recheck.visible_packaging_design_skill_label": true,
+              "lovart.excluded_paid_project.readonly_browser_recheck.plaza_default_launch_card_proven": false,
+              "lovart.excluded_paid_project.readonly_browser_recheck.new_generation_requests": 0
             }
           }
         ],
@@ -5469,6 +5472,374 @@
             "pngPixels": [
               1440,
               960
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "universal-multi-angle-grid",
+      "issue": 1002,
+      "pr": 1003,
+      "head": "1fe5844cf38f20f8da00ff10440ffe4292dfa070",
+      "merged": "872fecaf3b610d27fe5ca2626fca907578fb2aaa",
+      "brief": "商品详情页，纯白无缝背景",
+      "left": "44b6ab3756a96f82ec85e31525a31c07728d690d/911/lovart-ai/20261116-multi-angle",
+      "leftScope": "One actual numbered 9:16 preview plus three independently downloaded 1:1 finals after the user's 1/2/3 multiselect.",
+      "countAsVisualPass": false,
+      "frozenAnswers": {
+        "left": "Use one front main reference (B), final 1:1 (A), then 1 front / 2 three-quarter / 3 side.",
+        "rightAccepted": "Use one front main reference (B) and final 1:1. Stop on the first Chinese preview quote without approving it."
+      },
+      "expected": {
+        "leftOriginalPreviewCount": 1,
+        "leftOriginalFinalCount": 3,
+        "leftPreviewPixels": [
+          1152,
+          2048
+        ],
+        "leftFinalPixels": [
+          2048,
+          2048
+        ],
+        "rightAcceptedQuotePixels": [
+          1152,
+          2048
+        ],
+        "rightAcceptedQuoteApprovalCount": 0,
+        "rightHistoricalAcceptedImageCount": 0
+      },
+      "observed": "Four byte-verified paid originals on the left. The same-head right release covers an unconfirmed Chinese quote and real DeepSeek planning only; later loopback deliveries use mocks.",
+      "acceptance": [
+        "Show the captured unapproved Chinese right quote and preserve selected final ratio separately from preview ratio.",
+        "Check all four actual paid left PNGs by size and SHA-256 against the frozen ledger and keep the selected three-view sequence distinct from a technique default.",
+        "Treat later mock first/final dispatch and crop/reference checks as offline workflow regression coverage, separate from the real paid left originals and right planning charge."
+      ],
+      "proof": "../1003-multi-angle-first-quote/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-7073111879",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-7073169687",
+      "qaSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-7073103752",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-7073103752",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1003-multi-angle-first-quote/receipt.json",
+            "checks": {
+              "accepted_head": "1fe5844cf38f20f8da00ff10440ffe4292dfa070",
+              "merged_commit": "872fecaf3b610d27fe5ca2626fca907578fb2aaa",
+              "left.project_id": "2w49x952qnls",
+              "left.final_selection": [
+                1,
+                2,
+                3
+              ],
+              "left.total_credits_from_balance": 74,
+              "right.quote.pixels": [
+                1152,
+                2048
+              ],
+              "right.quote.estimated_credits": 14,
+              "right.quote.approval_count": 0,
+              "right.paid_image_requests": 0,
+              "right.image_provider_debit_usd": 0,
+              "right.actual_provider_images": [],
+              "right.live_planner.requests": 3,
+              "right.live_planner.local_accounted_nano": 3298224,
+              "later_offline_replay.mock_preview_posts": 1,
+              "later_offline_replay.mock_final_posts": 3,
+              "later_offline_replay.provider_in_live_mode": false,
+              "scope.bilateral_paid_visual_pass": false,
+              "scope.new_spend_usd": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/20261116-multi-angle/01-正面全身-耳机正面全身白底图.png",
+            "sha256": "5a7d69bf38a202f3999da64035ee4d6659946ee8dda28e93be3d2054630858ae",
+            "pngPixels": [
+              2048,
+              2048
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/20261116-multi-angle/02-3-4全身-耳机3-4侧面全身白底图.png",
+            "sha256": "653898496cf82c2da0f894c88d3a7a0cb988e2fcbc4971cee5f3271c66f80567",
+            "pngPixels": [
+              2048,
+              2048
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/20261116-multi-angle/03-侧面全身-耳机侧面轮廓全身白底图.png",
+            "sha256": "3240be2bcfb4bc167ec2727037ca1cc7e65ad9575c44436c6cd6f31cdc2ae48e",
+            "pngPixels": [
+              2048,
+              2048
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/20261116-multi-angle/final-output-canvas.png",
+            "sha256": "38813d80886d539178251de19836e71e49085c8889cd39c9b7c4c4a3e3778d71",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/20261116-multi-angle/ma_subject_691.png",
+            "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+            "pngPixels": [
+              700,
+              700
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/20261116-multi-angle/new-choice-stop-state.png",
+            "sha256": "371b36f83363561e6a5b9a864834df65c8b4267373d2d6dff2fe85371482b3d7",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/20261116-multi-angle/selection-pre-submit.png",
+            "sha256": "61925108e2fe1368a2cbf4b4acceb3582410fa46e95d8222f50f0cd075345f3e",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/20261116-multi-angle/耳机多角度构图线稿九宫格.png",
+            "sha256": "9aeef7c4172a0e0b99a5a871965bbe06d78425a6030764084c66301a7e6f80e3",
+            "pngPixels": [
+              1152,
+              2048
+            ]
+          },
+          {
+            "path": "../../1003/1fe5844c/01-upload-attached.png",
+            "sha256": "65f3b8dc5b0bccaf108144ad106c095e4fe3b88b9d9050a1a01db827b48c8090",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../1003/1fe5844c/02-source-and-ratio-card.png",
+            "sha256": "d72ffa44acd8a3d10db0460bcedfe1a997b3069c59fa1e359d24cdabf7f74498",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../1003/1fe5844c/03-selected-B-1x1.png",
+            "sha256": "1a6c1470635de7805dc007fbc4914cc5ac45a39b66c2349376e90ca3222dc9c3",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../1003/1fe5844c/04-unconfirmed-quote.png",
+            "sha256": "bf0aab12296a7a189c41828a2c43ca204be74cf1e5d378be7522926af3165a7d",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "mobile-app-visual-design",
+      "issue": 1066,
+      "pr": 1067,
+      "head": "4bb9ede3638b5b561783845ef801b1f783811a55",
+      "merged": "ce7e7b8d0e01ebcf7152d42b5d88e828c7486b4b",
+      "left": "659623a64eedd7c622ca584ebd0e06a569fdd4c5/911/mobile-app-visual-design-lovart",
+      "leftScope": "Three paid 16:9 Lovart direction board originals recovered from existing canvas. A/B/C picker not submitted.",
+      "brief": "为我们的原创轻量化个人咖啡冲煮记录 App「BrewNote 萃记」设计一套移动端界面视觉：面向精品手冲咖啡爱好者，核心功能包括豆单管理、手冲计时与注水曲线记录、风味评分与冲煮笔记；目前无现成线框图或品牌规范。",
+      "frozenAnswers": {
+        "lovart": [
+          "iOS 优先",
+          "纸质器物感",
+          "方向板 + 核心页验证 + 锁定视觉体系"
+        ],
+        "lovartOutline": "首页/豆单/详情/手冲计时 + 五态",
+        "comfyartPaid": "Paid QA records A/B and the skipped independent IA checkpoint. The full paid answer payload is not available.",
+        "comfyartFlowRecheck": "Zero preselection, other text allowed, iOS-relevant IA with a separate five-state confirmation. No repeat paid output."
+      },
+      "expected": {
+        "leftOriginals": 3,
+        "rightSignedOriginals": 2,
+        "directionRatio": "16:9",
+        "rightRejectedC": 1,
+        "paidStage2": 0
+      },
+      "observed": "Lovart shows editorial ticket paper, a dedicated dark brew dashboard, and instrument sketches. ComfyArt A emphasizes notebook texture, timer curve and flavor scores; B uses pottery colors and strong editorial whitespace with screen state tiles. Two ComfyArt historical directions were visually accepted, and C was rejected after a router misclassification.",
+      "acceptance": [
+        "Check each paid direction against the actual canvas version and the frozen brief, including legibility, typography, visual structure and component-state clarity.",
+        "Verify accepted A/B tasks separately from the rejected C and distinguish the $0 workflow proof from paid-board evidence.",
+        "Keep the Stage 1 scope bounded. Core screen refinement and a current paid result need their own evidence."
+      ],
+      "proof": "../1067-brewnote-direction-originals/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1067#issuecomment-7367047315",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1067#issuecomment-7367273551",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1067#issuecomment-7367277116",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1067-brewnote-direction-originals/receipt.json",
+            "checks": {
+              "provided_visual_references": 0,
+              "lovart.project_id": "2xmuywtn514w",
+              "lovart.stage1_credits": 45,
+              "lovart.picker_order_by_board_number": [
+                2,
+                1,
+                3
+              ],
+              "lovart.submitted_direction": null,
+              "comfyart.paid_head": "28ad7df7bbac8097908271b78cbff50b8f0d719b",
+              "comfyart.model": "openai/gpt-image-2.6-flare/text-to-image",
+              "comfyart.accepted_originals_usd": 0.18,
+              "comfyart.whole_paid_run_usd": 0.23,
+              "comfyart.excluded_direction.task": "0d11f8cc2a654d698cec2ed711f63532",
+              "comfyart.excluded_direction.actual_usd": 0.05,
+              "comfyart.historic_paid_flow.independent_ia_gate": false,
+              "comfyart.no_charge_recheck.first_card_preselected": false,
+              "comfyart.no_charge_recheck.independent_ia_gate": true,
+              "comfyart.no_charge_recheck.actual_usd": 0,
+              "comfyart.no_charge_recheck.paid_regeneration": false,
+              "comfyart.provider_retrieval.new_generation_requests": 0,
+              "release.gate_exit": 0,
+              "release.unit_passed": 5755,
+              "release.e2e_passed": 213,
+              "retrieval_new_spend_usd": 0,
+              "lovart.originals.0.display_label": "BrewNote萃记-方向一-纸票档案",
+              "lovart.originals.0.pixels": [
+                2048,
+                1152
+              ],
+              "lovart.originals.0.sha256": "c2105e3f844927825d4be496b4d143ad331e2704b4319fb9aae6e99c6fca1c39",
+              "lovart.originals.0.selection_key": "B",
+              "lovart.originals.1.display_label": "BrewNote萃记-方向二-冲煮仪表台",
+              "lovart.originals.1.pixels": [
+                2048,
+                1152
+              ],
+              "lovart.originals.1.sha256": "c9911c351886a586c92f68ef871eb76b43ab36d780326104a88d9e93add4d5a1",
+              "lovart.originals.1.selection_key": "A",
+              "lovart.originals.2.display_label": "BrewNote萃记-方向三-器物手作",
+              "lovart.originals.2.pixels": [
+                2048,
+                1152
+              ],
+              "lovart.originals.2.sha256": "89720bde41e9ce7e61a033a9f3d8bd235ca209dcec8bf939bc3a34d7db6fc64a",
+              "lovart.originals.2.selection_key": "C",
+              "comfyart.signed_originals.0.task": "110512b88740492791cd9999630a9e8e",
+              "comfyart.signed_originals.0.title": "手账纸感",
+              "comfyart.signed_originals.0.pixels": [
+                2560,
+                1440
+              ],
+              "comfyart.signed_originals.0.sha256": "a3b0086ffa68accb17a5fd1bd13a16cb4fda77957471b81dd57e2326ec64ec9c",
+              "comfyart.signed_originals.0.actual_usd": 0.09,
+              "comfyart.signed_originals.0.prediction_state": "completed",
+              "comfyart.signed_originals.1.task": "59e986f0a8dc4694b4fa61deacc51f02",
+              "comfyart.signed_originals.1.title": "陶土极简",
+              "comfyart.signed_originals.1.pixels": [
+                2560,
+                1440
+              ],
+              "comfyart.signed_originals.1.sha256": "124325299fd0fb4c0d972dcfd24d1b124222f1a7a0342fe0f63a9b3758b6a4d0",
+              "comfyart.signed_originals.1.actual_usd": 0.09,
+              "comfyart.signed_originals.1.prediction_state": "completed"
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/mobile-app-visual-design-lovart/original-01-paper-ticket.png",
+            "sha256": "c2105e3f844927825d4be496b4d143ad331e2704b4319fb9aae6e99c6fca1c39",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/mobile-app-visual-design-lovart/original-02-brew-dashboard.png",
+            "sha256": "c9911c351886a586c92f68ef871eb76b43ab36d780326104a88d9e93add4d5a1",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/mobile-app-visual-design-lovart/original-03-handcrafted-tools.png",
+            "sha256": "89720bde41e9ce7e61a033a9f3d8bd235ca209dcec8bf939bc3a34d7db6fc64a",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../1067-brewnote-direction-originals/right-accepted-a-110512b88740.png",
+            "sha256": "a3b0086ffa68accb17a5fd1bd13a16cb4fda77957471b81dd57e2326ec64ec9c",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../1067-brewnote-direction-originals/right-accepted-b-59e986f0a8dc.png",
+            "sha256": "124325299fd0fb4c0d972dcfd24d1b124222f1a7a0342fe0f63a9b3758b6a4d0",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../../911/mobile-app-visual-design-lovart/05-first-response.png",
+            "sha256": "6ff1c296c040f76fac2a9400c8e8b3b5b787aa53a7d920d636749d30fef2ced3",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/mobile-app-visual-design-lovart/08-stage1-result.png",
+            "sha256": "73f1bf7a0a2169c638038a86d6fa6bd48f8dc33fa36cc8e8d18f1de29ac40259",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/mobile-app-visual-design-lovart/10-stage1-boards-canvas.png",
+            "sha256": "9b513a2a6dfd33d19d4d5d25638885b774dae7589c4cb414c99cbf9685ddbcd3",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../pr1067-760d72db/03-turn1-ask-card-760d72db.png",
+            "sha256": "9a26cf8d02b96d063bb44f9f999d7554f408544907c8bd318ecc22ce57260687",
+            "pngPixels": [
+              1600,
+              1000
+            ]
+          },
+          {
+            "path": "../pr1067-760d72db/04-turn2-ia-card-760d72db.png",
+            "sha256": "bd304d3c50c3d3e783b4931e844f456b9be4098937fd1404f828f78c44951e69",
+            "pngPixels": [
+              1600,
+              1000
             ]
           }
         ]

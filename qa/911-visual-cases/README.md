@@ -28,3 +28,5 @@ AEROBREW Mini 与回声山谷音乐节补录历史真图和账务。广告保留
 截图闪剪视频核对了滑板参考图，以及从 Lovart 原画布补取的四张 2048×1152 PNG 和 ComfyArt 的四张 2560×1440 实付静帧。归档保留未确认自启、选图标签错位和零费修复的历史账目，验收范围止于未提交选图卡。 [原件和回执](../1072-flash-cut-stills/README.md)
 
 KOVA Pulse 营销活动补齐两侧各一张夹克锚点和三张实付方向板。归档保留左侧选小红书、右侧选抖音的实际选择，以及两边的未提交选向停点。 [原件与账务](../1074-campaign-direction-originals/README.md)
+
+BrewNote 移动应用视觉从 Lovart 原画布取回三个方向的 PNG，从 WaveSpeed 已签收的任务取回 ComfyArt A/B。付费原件、拒收 C 的旧账和零费用问询复测分别记录。多角度耳机补录四张 Lovart 实付原件及右侧中文首报价的签收边界，后段替身请求只保留流程证据。 [BrewNote 原件](../1067-brewnote-direction-originals/README.md) · [多角度耳机报价回测](../1003-multi-angle-first-quote/README.md)

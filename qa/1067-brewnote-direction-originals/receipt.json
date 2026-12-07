@@ -1,0 +1,150 @@
+{
+  "brief": "为我们的原创轻量化个人咖啡冲煮记录 App「BrewNote 萃记」设计一套移动端界面视觉：面向精品手冲咖啡爱好者，核心功能包括豆单管理、手冲计时与注水曲线记录、风味评分与冲煮笔记；目前无现成线框图或品牌规范。",
+  "provided_visual_references": 0,
+  "scope": "Stage 1 paid directions and the no-charge workflow recheck. No Stage 2 paid UI was verified.",
+  "lovart": {
+    "project_id": "2xmuywtn514w",
+    "archive_source": "659623a64eedd7c622ca584ebd0e06a569fdd4c5",
+    "answers": [
+      "iOS 优先",
+      "纸质器物感",
+      "方向板 + 核心页验证 + 锁定视觉体系"
+    ],
+    "confirmed_outline": "首页/豆单/详情/手冲计时 + 五态",
+    "stage1_credits": 45,
+    "wallet_before_credits": 1481,
+    "wallet_after_credits": 1436,
+    "picker_order_by_board_number": [
+      2,
+      1,
+      3
+    ],
+    "submitted_direction": null,
+    "originals": [
+      {
+        "path": "911/mobile-app-visual-design-lovart/original-01-paper-ticket.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "c2105e3f844927825d4be496b4d143ad331e2704b4319fb9aae6e99c6fca1c39",
+        "bytes": 2227036,
+        "display_label": "BrewNote萃记-方向一-纸票档案",
+        "selection_key": "B"
+      },
+      {
+        "path": "911/mobile-app-visual-design-lovart/original-02-brew-dashboard.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "c9911c351886a586c92f68ef871eb76b43ab36d780326104a88d9e93add4d5a1",
+        "bytes": 2486237,
+        "display_label": "BrewNote萃记-方向二-冲煮仪表台",
+        "selection_key": "A"
+      },
+      {
+        "path": "911/mobile-app-visual-design-lovart/original-03-handcrafted-tools.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "89720bde41e9ce7e61a033a9f3d8bd235ca209dcec8bf939bc3a34d7db6fc64a",
+        "bytes": 2938459,
+        "display_label": "BrewNote萃记-方向三-器物手作",
+        "selection_key": "C"
+      }
+    ],
+    "retrieval": {
+      "method": "Image toolbar downloads on the existing canvas",
+      "date_utc": "2026-12-07",
+      "generated_new_outputs": 0
+    }
+  },
+  "comfyart": {
+    "paid_head": "28ad7df7bbac8097908271b78cbff50b8f0d719b",
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "signed_originals": [
+      {
+        "task": "110512b88740492791cd9999630a9e8e",
+        "path": "qa/1067-brewnote-direction-originals/right-accepted-a-110512b88740.png",
+        "prediction_status": 200,
+        "prediction_state": "completed",
+        "output_count": 1,
+        "format": "PNG",
+        "pixels": [
+          2560,
+          1440
+        ],
+        "bytes": 3638993,
+        "sha256": "a3b0086ffa68accb17a5fd1bd13a16cb4fda77957471b81dd57e2326ec64ec9c",
+        "slot": "A",
+        "title": "手账纸感",
+        "actual_usd": 0.09
+      },
+      {
+        "task": "59e986f0a8dc4694b4fa61deacc51f02",
+        "path": "qa/1067-brewnote-direction-originals/right-accepted-b-59e986f0a8dc.png",
+        "prediction_status": 200,
+        "prediction_state": "completed",
+        "output_count": 1,
+        "format": "PNG",
+        "pixels": [
+          2560,
+          1440
+        ],
+        "bytes": 3154457,
+        "sha256": "124325299fd0fb4c0d972dcfd24d1b124222f1a7a0342fe0f63a9b3758b6a4d0",
+        "slot": "B",
+        "title": "陶土极简",
+        "actual_usd": 0.09
+      }
+    ],
+    "provider_retrieval": {
+      "method": "Read-only prediction result GET and unauthenticated provider CDN GET",
+      "date_utc": "2026-12-07",
+      "new_generation_requests": 0,
+      "historic_qa_hash_present": false
+    },
+    "wallet_before_usd": 12.441708,
+    "wallet_after_usd": 12.211708,
+    "accepted_originals_usd": 0.18,
+    "whole_paid_run_usd": 0.23,
+    "excluded_direction": {
+      "slot": "C",
+      "task": "0d11f8cc2a654d698cec2ed711f63532",
+      "model": "recraft-ai/recraft-v3",
+      "actual_usd": 0.05,
+      "reason": "Misrouted UI as logo and returned a tablet/product photo with gibberish. Rejected."
+    },
+    "historic_paid_flow": {
+      "independent_ia_gate": false,
+      "full_paid_answer_payload_archived": false
+    },
+    "no_charge_recheck": {
+      "head": "760d72dbeb99413892e9da6ed0c466381ddfe43b",
+      "actual_usd": 0,
+      "first_card_preselected": false,
+      "other_input_enabled": true,
+      "independent_ia_gate": true,
+      "ia_screens": 6,
+      "states": 5,
+      "focused_tests_passed": 18,
+      "paid_regeneration": false
+    },
+    "independent_canvas_download_sha256": null
+  },
+  "release": {
+    "head": "4bb9ede3638b5b561783845ef801b1f783811a55",
+    "merged": "ce7e7b8d0e01ebcf7152d42b5d88e828c7486b4b",
+    "gate_exit": 0,
+    "unit_passed": 5755,
+    "e2e_passed": 213,
+    "signoff": "https://github.com/ganjmeng/ComfyArt/pull/1067#issuecomment-7367277116",
+    "design": "https://github.com/ganjmeng/ComfyArt/pull/1067#issuecomment-7367273551",
+    "product": "https://github.com/ganjmeng/ComfyArt/pull/1067#issuecomment-7367047315",
+    "paid_accounting": "https://github.com/ganjmeng/ComfyArt/pull/1067#issuecomment-7356794221"
+  },
+  "input_sha256": null,
+  "retrieval_new_spend_usd": 0
+}

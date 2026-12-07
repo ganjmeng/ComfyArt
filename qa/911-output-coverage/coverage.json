@@ -10,8 +10,8 @@
     "skills": 49,
     "verified_scoped_visual_pass_and_merge_minimum": 22,
     "verified_scoped_paid_visual_pass_minimum": 25,
-    "frozen_evidence_cases": 31,
-    "frozen_cases": 32
+    "frozen_evidence_cases": 33,
+    "frozen_cases": 34
   },
   "rows": [
     {
@@ -27,7 +27,9 @@
         "p1003#issuecomment-7073103752",
         "i1002#issuecomment-7447932216"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "historicalOriginalsReceipt": "qa/1003-multi-angle-first-quote/receipt.json",
+      "lovartComparison": "Four actual Lovart stage and final PNGs. ComfyArt historical visual scope stops at the unconfirmed Chinese first quote; a later loopback run exercises two confirmations and four mock posts."
     },
     {
       "rank": 2,
@@ -55,7 +57,7 @@
       "proof": "p1051#issuecomment-7317226675",
       "historicalScopedPassAndMergeEvidence": "verified",
       "historicalOriginalsReceipt": "qa/1051-packaging-originals/receipt.json",
-      "lovartComparison": "Lovart workflow screenshots and three independently verified ComfyArt original images. No matched Lovart original currently archived."
+      "lovartComparison": "Right paid originals and Plaza workflow captures. A read-only visit confirmed the matching brief and family label on the disputed project. Default launch card binding is still unproven, keeping the nine left outputs excluded."
     },
     {
       "rank": 4,
@@ -145,7 +147,9 @@
       "exactHead": "4bb9ede3638b5b561783845ef801b1f783811a55",
       "mergeCommit": "ce7e7b8d0e01ebcf7152d42b5d88e828c7486b4b",
       "proof": "p1067#issuecomment-7367047315",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1067-brewnote-direction-originals/receipt.json",
+      "lovartComparison": "Three actual Lovart 2048×1152 direction PNGs from the original canvas and two signed ComfyArt 2560×1440 task originals recovered from WaveSpeed. Rejected C retained in billing only."
     },
     {
       "rank": 11,

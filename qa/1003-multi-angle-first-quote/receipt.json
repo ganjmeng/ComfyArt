@@ -1,0 +1,362 @@
+{
+  "schema": 1,
+  "skill": "universal-multi-angle-grid",
+  "rank": 1,
+  "issue": 1002,
+  "pr": 1003,
+  "frozen_brief": "商品详情页，纯白无缝背景",
+  "accepted_head": "1fe5844cf38f20f8da00ff10440ffe4292dfa070",
+  "merged_commit": "872fecaf3b610d27fe5ca2626fca907578fb2aaa",
+  "left": {
+    "project_id": "2w49x952qnls",
+    "source": {
+      "path": "../../911/lovart-ai/20261116-multi-angle/ma_subject_691.png",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "git_blob_sha1": "8a761b1a77c616c4541eb5a9338f6df35234baac",
+      "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+      "bytes": 110655,
+      "pixels": [
+        700,
+        700
+      ]
+    },
+    "source_answer": {
+      "control": "B",
+      "text": "只上传 1 张正面主图"
+    },
+    "final_aspect_answer": {
+      "control": "A",
+      "ratio": "1:1"
+    },
+    "same_reference_reply_count": 1,
+    "preview_original": {
+      "path": "../../911/lovart-ai/20261116-multi-angle/耳机多角度构图线稿九宫格.png",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "git_blob_sha1": "0d21d20018890ee12da191c91328a13b5381a2de",
+      "sha256": "9aeef7c4172a0e0b99a5a871965bbe06d78425a6030764084c66301a7e6f80e3",
+      "bytes": 1560182,
+      "pixels": [
+        1152,
+        2048
+      ]
+    },
+    "preview_aspect": "9:16",
+    "final_selection": [
+      1,
+      2,
+      3
+    ],
+    "selection_submissions": 1,
+    "finals": [
+      {
+        "id": 1,
+        "view": "正面全身",
+        "original": {
+          "path": "../../911/lovart-ai/20261116-multi-angle/01-正面全身-耳机正面全身白底图.png",
+          "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+          "git_blob_sha1": "92795afe50d31439ed9c0a713f4beb1e56b90e15",
+          "sha256": "5a7d69bf38a202f3999da64035ee4d6659946ee8dda28e93be3d2054630858ae",
+          "bytes": 3404566,
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      {
+        "id": 2,
+        "view": "3/4 全身",
+        "original": {
+          "path": "../../911/lovart-ai/20261116-multi-angle/02-3-4全身-耳机3-4侧面全身白底图.png",
+          "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+          "git_blob_sha1": "31468e9f8ff69ac7a2f3e15048ccdb1ba465c193",
+          "sha256": "653898496cf82c2da0f894c88d3a7a0cb988e2fcbc4971cee5f3271c66f80567",
+          "bytes": 3512696,
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      {
+        "id": 3,
+        "view": "90° 侧面全身",
+        "original": {
+          "path": "../../911/lovart-ai/20261116-multi-angle/03-侧面全身-耳机侧面轮廓全身白底图.png",
+          "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+          "git_blob_sha1": "96a7d354f7e1cd82aebb81ed5037ef1277796218",
+          "sha256": "3240be2bcfb4bc167ec2727037ca1cc7e65ad9575c44436c6cd6f31cdc2ae48e",
+          "bytes": 2818563,
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      }
+    ],
+    "wallet_initial_credits": 1755,
+    "wallet_after_preview_credits": 1738,
+    "wallet_after_finals_credits": 1681,
+    "preview_credits_from_balance": 17,
+    "finals_credits_from_balance": 57,
+    "total_credits_from_balance": 74,
+    "provider_actual_usd": null
+  },
+  "right": {
+    "release_scope": "Chinese default flow through the first unconfirmed preview quote. Enlarged photo fixture upload, source/aspect answers and subject-based nine-panel plan.",
+    "accepted_project_id": "cbfddce3",
+    "source_answer": {
+      "control": "B",
+      "text": "只上传 1 张正面主图"
+    },
+    "final_aspect_answer": {
+      "ratio": "1:1",
+      "published_options": [
+        "1:1",
+        "3:4",
+        "4:3"
+      ]
+    },
+    "input_fixture": {
+      "derived_from_subject": true,
+      "native_phone_photo": false,
+      "uploaded_jpeg_pixels": [
+        16384,
+        12288
+      ],
+      "planner_jpeg_pixels": [
+        1568,
+        1176
+      ],
+      "original_sha256_independently_archived": null
+    },
+    "message_send_count": 1,
+    "ask_submissions": 1,
+    "quote": {
+      "label": "线稿预览",
+      "pixels": [
+        1152,
+        2048
+      ],
+      "ratio": "9:16",
+      "model_label": "Nano Banana Pro",
+      "estimated_credits": 14,
+      "approval_count": 0,
+      "screenshot": {
+        "path": "../../1003/1fe5844c/04-unconfirmed-quote.png",
+        "archive_commit": "b67418ca9576ae0cee9e8355e09a8cda35bd40bd",
+        "git_blob_sha1": "242c866298191576c8b9ae72fd48d12d55d17a46",
+        "sha256": "bf0aab12296a7a189c41828a2c43ca204be74cf1e5d378be7522926af3165a7d",
+        "bytes": 87658,
+        "pixels": [
+          1920,
+          1072
+        ]
+      }
+    },
+    "plan_panels_with_real_subject_content": 9,
+    "bot_complete_count": 0,
+    "paid_image_requests": 0,
+    "image_provider_debit_usd": 0,
+    "actual_provider_images": [],
+    "quoted_image_visual_acceptance": false,
+    "english_live_ui_accepted": false,
+    "live_planner": {
+      "provider": "official DeepSeek",
+      "requests": 3,
+      "wallet_before_cny_display": 182.37,
+      "wallet_after_cny_display": 182.36,
+      "local_accounted_nano": 3298224,
+      "local_accounted_usd": 0.003298224
+    }
+  },
+  "later_offline_replay": {
+    "candidate": "9db927553255a86a232e4efd698da977db7cac9e",
+    "report": "https://github.com/ganjmeng/ComfyArt/blob/e60bace1d98b3b44596eca9816aa862d45a9fbd3/qa/offline1002-main-browser-9db9275/REPORT.md",
+    "native_approvals": 2,
+    "mock_preview_posts": 1,
+    "mock_final_posts": 3,
+    "final_refs": "Each mock final carries the same input PNG and its own actually cropped sketch cell.",
+    "mock_final_crop_pixels": [
+      [
+        469,
+        822
+      ],
+      [
+        440,
+        822
+      ],
+      [
+        457,
+        822
+      ]
+    ],
+    "provider_in_live_mode": false,
+    "acceptance_expansion": false,
+    "external_cost_usd": 0
+  },
+  "scope": {
+    "type": "genuine Lovart paid originals plus separately signed ComfyArt Chinese quote",
+    "bilateral_paid_visual_pass": false,
+    "new_visual_pass": false,
+    "new_spend_usd": 0,
+    "new_generation_or_replay": false
+  },
+  "historical_review": {
+    "qa_same_head": "https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-7073103752",
+    "product_same_head": "https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-7073111879",
+    "design_same_head": "https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-7073169687",
+    "final_gate_exit": 0,
+    "final_gate_unit_passed": 5479,
+    "final_gate_unit_skipped": 23,
+    "final_gate_e2e_passed": 214
+  },
+  "pinned_files": [
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/01-正面全身-耳机正面全身白底图.png",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "git_blob_sha1": "92795afe50d31439ed9c0a713f4beb1e56b90e15",
+      "sha256": "5a7d69bf38a202f3999da64035ee4d6659946ee8dda28e93be3d2054630858ae",
+      "bytes": 3404566,
+      "pixels": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/02-3-4全身-耳机3-4侧面全身白底图.png",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "git_blob_sha1": "31468e9f8ff69ac7a2f3e15048ccdb1ba465c193",
+      "sha256": "653898496cf82c2da0f894c88d3a7a0cb988e2fcbc4971cee5f3271c66f80567",
+      "bytes": 3512696,
+      "pixels": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/03-侧面全身-耳机侧面轮廓全身白底图.png",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "git_blob_sha1": "96a7d354f7e1cd82aebb81ed5037ef1277796218",
+      "sha256": "3240be2bcfb4bc167ec2727037ca1cc7e65ad9575c44436c6cd6f31cdc2ae48e",
+      "bytes": 2818563,
+      "pixels": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/files-sha256.json",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "git_blob_sha1": "8c25ea499aed9195caeda445e61fe6b84a281ef6",
+      "sha256": "78bfe695766f5188ba9890402d0d4e20575ce123a5b69dccb4ffc689cfae1af9",
+      "bytes": 5453
+    },
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/final-output-canvas.png",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "git_blob_sha1": "dbcce01a99254551ec315e83381cb7f2151067a6",
+      "sha256": "38813d80886d539178251de19836e71e49085c8889cd39c9b7c4c4a3e3778d71",
+      "bytes": 297978,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/ma_subject_691.png",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "git_blob_sha1": "8a761b1a77c616c4541eb5a9338f6df35234baac",
+      "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+      "bytes": 110655,
+      "pixels": [
+        700,
+        700
+      ]
+    },
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/manifest.md",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "git_blob_sha1": "e8aeaf19f89f8a3ab67adc350c4fe243a0d8e0df",
+      "sha256": "e8faf268526eacb330836d5140d86209d6e30889279049db87796da27f1ad250",
+      "bytes": 9213
+    },
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/new-choice-stop-state.png",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "git_blob_sha1": "b22c440d291bd68e218ff3c024d8c37edac0a581",
+      "sha256": "371b36f83363561e6a5b9a864834df65c8b4267373d2d6dff2fe85371482b3d7",
+      "bytes": 310492,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/selection-pre-submit.png",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "git_blob_sha1": "88788627a491dde3b08b5b17cef87eb829d7ac01",
+      "sha256": "61925108e2fe1368a2cbf4b4acceb3582410fa46e95d8222f50f0cd075345f3e",
+      "bytes": 307539,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/耳机多角度构图线稿九宫格.png",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "git_blob_sha1": "0d21d20018890ee12da191c91328a13b5381a2de",
+      "sha256": "9aeef7c4172a0e0b99a5a871965bbe06d78425a6030764084c66301a7e6f80e3",
+      "bytes": 1560182,
+      "pixels": [
+        1152,
+        2048
+      ]
+    },
+    {
+      "path": "../../1003/1fe5844c/01-upload-attached.png",
+      "archive_commit": "b67418ca9576ae0cee9e8355e09a8cda35bd40bd",
+      "git_blob_sha1": "ac8cd0063b77f32ebe51b1356812675beeac501e",
+      "sha256": "65f3b8dc5b0bccaf108144ad106c095e4fe3b88b9d9050a1a01db827b48c8090",
+      "bytes": 602915,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../1003/1fe5844c/02-source-and-ratio-card.png",
+      "archive_commit": "b67418ca9576ae0cee9e8355e09a8cda35bd40bd",
+      "git_blob_sha1": "7ab173c34c9b45318348b5aa4988767e1472dd8d",
+      "sha256": "d72ffa44acd8a3d10db0460bcedfe1a997b3069c59fa1e359d24cdabf7f74498",
+      "bytes": 80814,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../1003/1fe5844c/03-selected-B-1x1.png",
+      "archive_commit": "b67418ca9576ae0cee9e8355e09a8cda35bd40bd",
+      "git_blob_sha1": "a2e28b86beb3660e0a25dafe3c8eb6fa96725963",
+      "sha256": "1a6c1470635de7805dc007fbc4914cc5ac45a39b66c2349376e90ca3222dc9c3",
+      "bytes": 81430,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../1003/1fe5844c/04-unconfirmed-quote.png",
+      "archive_commit": "b67418ca9576ae0cee9e8355e09a8cda35bd40bd",
+      "git_blob_sha1": "242c866298191576c8b9ae72fd48d12d55d17a46",
+      "sha256": "bf0aab12296a7a189c41828a2c43ca204be74cf1e5d378be7522926af3165a7d",
+      "bytes": 87658,
+      "pixels": [
+        1920,
+        1072
+      ]
+    }
+  ]
+}
