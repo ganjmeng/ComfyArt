@@ -7863,7 +7863,7 @@
         "rightActualProviderOriginals": 0,
         "countAsVisualPass": false
       },
-      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right.",
+      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation.",
       "acceptance": [
         "Keep the 1:1 original After and Before states and the 16:9 equal-split output traceable without introducing extra media.",
         "Confirm matching camera, grain orientation, pot location and side lighting. Read both panel labels and the disclosure in downsized review.",
@@ -8297,6 +8297,34 @@
                   "sha256": "02da2fedcded8f489919146eacf00fd5b6a49ad34998b72904f58e1dd4ea59df"
                 }
               ]
+            }
+          },
+          {
+            "path": "../1092-kigu-after-official-649c5773/native-official/evidence.json",
+            "checks": {
+              "pins": {
+                "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+                "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+                "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+              },
+              "scenario_sha256": "43f808b667df2ea1a6ffb2f4783586919d10be54ebcc809857278f515b8c9466",
+              "prompt_sha256": "834ce08e5fae04947f111d3e463cf8715b84211461457b8ea696ac6029172c24",
+              "expected_model": "openai/gpt-image-2.6-flare/text-to-image",
+              "expected_price_input": {
+                "aspect_ratio": "1:1",
+                "resolution": "2k"
+              },
+              "official_price": true,
+              "quote_total_usd": "0.09",
+              "wallet_delta_usd": "0",
+              "native_action_http": 202,
+              "native_starts": 0,
+              "confirmed_job_posts": 0,
+              "supplier_submits": 0,
+              "supplier_uploads": 0,
+              "stage_two_quotes": 0,
+              "source_count": 0,
+              "canvas_images": 0
             }
           }
         ],
@@ -9623,7 +9651,7 @@
         }
       ],
       "leftScope": "Three actual paid Lovart direction board PNGs with an unanswered chooser. No historical independent final.",
-      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance.",
+      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance. The public Agent MCP replay delivers the editable palettes between generation and the original protected unselected direction card; the card remains bound to the verified paid originals.",
       "expected": {
         "leftPaidDirectionBoards": 3,
         "leftDirectionBoardPixels": [
@@ -9890,6 +9918,189 @@
               "changes.C.editable_labels": 6,
               "changes.C.preserved_original_pixels_outside_footer": true,
               "changes.C.footer_text_contrast": 9.53
+            }
+          },
+          {
+            "path": "../1100-yebai-public-palette-delivery-b0d10906/native-02/receipt.json",
+            "checks": {
+              "pin": [
+                "b0d10906119358a977a044d1f130b6bfb05d8dcc",
+                "6ed6747749979bc55aad8dd145c932d0a3d63340",
+                "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+              ],
+              "boards": {
+                "B": {
+                  "source_sha256": "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+                  "export_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c",
+                  "pixels": [
+                    2560,
+                    1440
+                  ],
+                  "footer_only_diff": [
+                    369,
+                    1376,
+                    2204,
+                    1412
+                  ],
+                  "objects": [
+                    {
+                      "type": "image",
+                      "text": null,
+                      "fill": null
+                    },
+                    {
+                      "type": "ca-text",
+                      "text": "色板",
+                      "fill": null
+                    },
+                    {
+                      "type": "ca-shape",
+                      "text": null,
+                      "fill": "#070E12"
+                    },
+                    {
+                      "type": "ca-text",
+                      "text": "炭黑  #070E12",
+                      "fill": null
+                    },
+                    {
+                      "type": "ca-shape",
+                      "text": null,
+                      "fill": "#0F2232"
+                    },
+                    {
+                      "type": "ca-text",
+                      "text": "夜蓝  #0F2232",
+                      "fill": null
+                    },
+                    {
+                      "type": "ca-shape",
+                      "text": null,
+                      "fill": "#423F35"
+                    },
+                    {
+                      "type": "ca-text",
+                      "text": "苔灰  #423F35",
+                      "fill": null
+                    },
+                    {
+                      "type": "ca-shape",
+                      "text": null,
+                      "fill": "#C97714"
+                    },
+                    {
+                      "type": "ca-text",
+                      "text": "琥珀  #C97714",
+                      "fill": null
+                    },
+                    {
+                      "type": "ca-shape",
+                      "text": null,
+                      "fill": "#D3B690"
+                    },
+                    {
+                      "type": "ca-text",
+                      "text": "纸金  #D3B690",
+                      "fill": null
+                    }
+                  ]
+                },
+                "C": {
+                  "source_sha256": "8d6664cb8425ac08738dec23a77692b4946d539697b608e686bf92798ab336a2",
+                  "export_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55",
+                  "pixels": [
+                    2560,
+                    1440
+                  ],
+                  "footer_only_diff": [
+                    369,
+                    1376,
+                    2240,
+                    1412
+                  ],
+                  "objects": [
+                    {
+                      "type": "image",
+                      "text": null,
+                      "fill": null
+                    },
+                    {
+                      "type": "ca-text",
+                      "text": "色板",
+                      "fill": null
+                    },
+                    {
+                      "type": "ca-shape",
+                      "text": null,
+                      "fill": "#F0E9DF"
+                    },
+                    {
+                      "type": "ca-text",
+                      "text": "纸白  #F0E9DF",
+                      "fill": null
+                    },
+                    {
+                      "type": "ca-shape",
+                      "text": null,
+                      "fill": "#284266"
+                    },
+                    {
+                      "type": "ca-text",
+                      "text": "海军蓝  #284266",
+                      "fill": null
+                    },
+                    {
+                      "type": "ca-shape",
+                      "text": null,
+                      "fill": "#CBE1F4"
+                    },
+                    {
+                      "type": "ca-text",
+                      "text": "天空蓝  #CBE1F4",
+                      "fill": null
+                    },
+                    {
+                      "type": "ca-shape",
+                      "text": null,
+                      "fill": "#716E54"
+                    },
+                    {
+                      "type": "ca-text",
+                      "text": "橄榄绿  #716E54",
+                      "fill": null
+                    },
+                    {
+                      "type": "ca-shape",
+                      "text": null,
+                      "fill": "#D0D1C5"
+                    },
+                    {
+                      "type": "ca-text",
+                      "text": "地图灰  #D0D1C5",
+                      "fill": null
+                    }
+                  ]
+                }
+              },
+              "public_mcp_calls": {
+                "get_canvas": 1,
+                "create_frame": 2,
+                "update_shapes": 1,
+                "add_text": 12,
+                "add_shape": 10
+              },
+              "external_provider_requests": 0,
+              "new_cost_usd": 0,
+              "stage_two_quotes": 0,
+              "direction_options": {
+                "selected": [],
+                "labels": [
+                  "方向A · 路线档案",
+                  "方向B · 暗房田野",
+                  "方向C · 田野笔记白"
+                ],
+                "submit_disabled": true
+              }
             }
           }
         ],

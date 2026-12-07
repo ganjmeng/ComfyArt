@@ -1,0 +1,182 @@
+{
+  "pin": [
+    "b0d10906119358a977a044d1f130b6bfb05d8dcc",
+    "6ed6747749979bc55aad8dd145c932d0a3d63340",
+    "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+  ],
+  "boards": {
+    "B": {
+      "source_sha256": "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+      "export_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c",
+      "pixels": [
+        2560,
+        1440
+      ],
+      "footer_only_diff": [
+        369,
+        1376,
+        2204,
+        1412
+      ],
+      "objects": [
+        {
+          "type": "image",
+          "text": null,
+          "fill": null
+        },
+        {
+          "type": "ca-text",
+          "text": "色板",
+          "fill": null
+        },
+        {
+          "type": "ca-shape",
+          "text": null,
+          "fill": "#070E12"
+        },
+        {
+          "type": "ca-text",
+          "text": "炭黑  #070E12",
+          "fill": null
+        },
+        {
+          "type": "ca-shape",
+          "text": null,
+          "fill": "#0F2232"
+        },
+        {
+          "type": "ca-text",
+          "text": "夜蓝  #0F2232",
+          "fill": null
+        },
+        {
+          "type": "ca-shape",
+          "text": null,
+          "fill": "#423F35"
+        },
+        {
+          "type": "ca-text",
+          "text": "苔灰  #423F35",
+          "fill": null
+        },
+        {
+          "type": "ca-shape",
+          "text": null,
+          "fill": "#C97714"
+        },
+        {
+          "type": "ca-text",
+          "text": "琥珀  #C97714",
+          "fill": null
+        },
+        {
+          "type": "ca-shape",
+          "text": null,
+          "fill": "#D3B690"
+        },
+        {
+          "type": "ca-text",
+          "text": "纸金  #D3B690",
+          "fill": null
+        }
+      ]
+    },
+    "C": {
+      "source_sha256": "8d6664cb8425ac08738dec23a77692b4946d539697b608e686bf92798ab336a2",
+      "export_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55",
+      "pixels": [
+        2560,
+        1440
+      ],
+      "footer_only_diff": [
+        369,
+        1376,
+        2240,
+        1412
+      ],
+      "objects": [
+        {
+          "type": "image",
+          "text": null,
+          "fill": null
+        },
+        {
+          "type": "ca-text",
+          "text": "色板",
+          "fill": null
+        },
+        {
+          "type": "ca-shape",
+          "text": null,
+          "fill": "#F0E9DF"
+        },
+        {
+          "type": "ca-text",
+          "text": "纸白  #F0E9DF",
+          "fill": null
+        },
+        {
+          "type": "ca-shape",
+          "text": null,
+          "fill": "#284266"
+        },
+        {
+          "type": "ca-text",
+          "text": "海军蓝  #284266",
+          "fill": null
+        },
+        {
+          "type": "ca-shape",
+          "text": null,
+          "fill": "#CBE1F4"
+        },
+        {
+          "type": "ca-text",
+          "text": "天空蓝  #CBE1F4",
+          "fill": null
+        },
+        {
+          "type": "ca-shape",
+          "text": null,
+          "fill": "#716E54"
+        },
+        {
+          "type": "ca-text",
+          "text": "橄榄绿  #716E54",
+          "fill": null
+        },
+        {
+          "type": "ca-shape",
+          "text": null,
+          "fill": "#D0D1C5"
+        },
+        {
+          "type": "ca-text",
+          "text": "地图灰  #D0D1C5",
+          "fill": null
+        }
+      ]
+    }
+  },
+  "public_mcp_calls": {
+    "get_canvas": 1,
+    "create_frame": 2,
+    "update_shapes": 1,
+    "add_text": 12,
+    "add_shape": 10
+  },
+  "direction_options": {
+    "selected": [],
+    "labels": [
+      "方向A · 路线档案",
+      "方向B · 暗房田野",
+      "方向C · 田野笔记白"
+    ],
+    "submit_disabled": true
+  },
+  "confirmed_simulated_start": 1,
+  "stage_two_quotes": 0,
+  "archived_provider_replays": 3,
+  "external_provider_requests": 0,
+  "new_cost_usd": 0
+}

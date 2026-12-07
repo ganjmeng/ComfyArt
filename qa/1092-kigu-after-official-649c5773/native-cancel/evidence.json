@@ -1,0 +1,271 @@
+{
+  "verified": true,
+  "mode": "cancel-fenced",
+  "pins": {
+    "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+    "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "stage": 1,
+  "role": "翻新后基准图",
+  "scenario_sha256": "43f808b667df2ea1a6ffb2f4783586919d10be54ebcc809857278f515b8c9466",
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "tier": {
+    "aspect_ratio": "1:1",
+    "resolution": "2k"
+  },
+  "prompt_sha256": "834ce08e5fae04947f111d3e463cf8715b84211461457b8ea696ac6029172c24",
+  "brief_sha256": "2599cf914948d443aecd7b00efe6830601a8ae79e5a402fe34dd4ea484d7275e",
+  "actual_external_cost_usd": 0,
+  "payable_amount_usd": null,
+  "external_requests": 0,
+  "intake_answers": {
+    "ratio": {
+      "selected": [
+        "B"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "B"
+      ]
+    },
+    "disclosure": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "source_count": 0,
+  "supplier_mode": "dry",
+  "official_price": false,
+  "expected_model": "openai/gpt-image-2.6-flare/text-to-image",
+  "expected_price_input": {
+    "aspect_ratio": "1:1",
+    "resolution": "2k"
+  },
+  "quote_total_usd": "0.04",
+  "uploaded_refs": 0,
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "072cd59042624fe6974d9e2e4cd95e4e",
+    "status": "pending",
+    "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "翻新后基准图 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+        "price": "4 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "4 积分",
+    "price_state": "quote",
+    "created_at": 1796684539.3305418,
+    "expires_at": 1796685139.3305418
+  },
+  "native_action": "cancel",
+  "native_action_http": 202,
+  "stage_two_quotes": 0,
+  "wallet_delta_usd": "0",
+  "cancel": {
+    "ask_id": "072cd59042624fe6974d9e2e4cd95e4e",
+    "http": 202,
+    "selected": [
+      "cancel"
+    ]
+  },
+  "supplier_submits": 0,
+  "supplier_uploads": 0,
+  "canvas_images": 0,
+  "native_starts": 0,
+  "confirmed_job_posts": 0,
+  "prices": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "parameters": {
+        "resolution": "2k",
+        "aspect_ratio": "1:1"
+      },
+      "amount_usd": "0.04",
+      "http": 200
+    }
+  ],
+  "price_attempts": 1,
+  "browser_jobs": [],
+  "supplier_blocked": [],
+  "fallback_blocks": [],
+  "mcp": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "ask_user",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "error": false
+    }
+  ],
+  "planner_trace": [
+    {
+      "model_step": 0,
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "ratio",
+            "prompt": "这张前后对比视觉用哪种输出画幅？",
+            "options": [
+              {
+                "id": "A",
+                "label": "3:2 横版"
+              },
+              {
+                "id": "B",
+                "label": "16:9 横版"
+              },
+              {
+                "id": "C",
+                "label": "1:1 方版"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "copy",
+            "prompt": "除「翻新前 / 翻新后」之外，图上还需要出现哪些文字？",
+            "options": [
+              {
+                "id": "A",
+                "label": "只保留两个状态标注"
+              },
+              {
+                "id": "B",
+                "label": "加品牌名「木语工坊 KIGU」"
+              },
+              {
+                "id": "C",
+                "label": "品牌名 + 工艺说明"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "disclosure",
+            "prompt": "目前没有实拍图，这张属于效果示意。图上是否加一行极小的说明？",
+            "options": [
+              {
+                "id": "A",
+                "label": "加「效果示意 · 非实拍」"
+              },
+              {
+                "id": "B",
+                "label": "不加任何说明"
+              },
+              {
+                "id": "C",
+                "label": "加「模拟效果图，仅供参考」"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 1,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 2,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "tool": "generate_image",
+            "arguments": {
+              "prompt": "翻新后基准。白橡木书桌经打磨与哑光木蜡油养护，均匀温润哑光。固定机位、窗边自然侧光、平行木纹和固定位置陶瓷笔筒。单张无标注。",
+              "skill": "before-after",
+              "count": 1,
+              "ratio": "1:1"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "native_terminal": [
+    {
+      "chat_id": "42dc2990d6b94bbd98815eb1c65aa88e",
+      "message_id": "8c633f8d83ae41b4a81f0fadfb41eaeb",
+      "status": "aborted",
+      "error": "",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "skip"
+      },
+      "run": {
+        "run_id": "run-8ea09eff92cf4798",
+        "status": "paused",
+        "stop": {
+          "reason": "user_stop",
+          "sub": "quote_declined",
+          "code": "user_stop:quote_declined",
+          "dimension": "",
+          "step": 2,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "local_usage": [
+    {
+      "run_id": "run-8ea09eff92cf4798",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.117966,
+      "tokens": 12295,
+      "reason": "turn user_stop:quote_declined (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796684539.5217597,
+      "status": "done",
+      "call_id": "",
+      "id": 1
+    }
+  ]
+}

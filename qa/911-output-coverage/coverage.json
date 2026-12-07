@@ -311,7 +311,14 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1092-kigu-before-after/receipt.json",
-      "lovartComparison": "Three true Lovart originals with 42 credits. Current ComfyArt Draft verifies staged and uploaded-source ordering with synthetic images."
+      "lovartComparison": "Three true Lovart originals with 42 credits. Current ComfyArt Draft verifies staged and uploaded-source ordering with synthetic images.",
+      "rightOfficialAfterPrice": {
+        "receipt": "1092-kigu-after-official-649c5773/native-official/evidence.json",
+        "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+        "quoted_usd": "0.09",
+        "confirmed_usd": "0",
+        "visual_scope": "Official price and cancel only; same-brief right production remains open."
+      }
     },
     {
       "rank": 22,
@@ -442,7 +449,8 @@
         },
         "editable_palette_prototype": {
           "receipt": "1100-yebai-editable-palettes-b0d10906/native-02/receipt.json",
-          "visual_scope": "B/C footer prototypes passed against real paid boards, pending live workflow integration."
+          "visual_scope": "B/C footer prototypes passed against real paid boards, pending live workflow integration.",
+          "public_mcp_replay": "1100-yebai-public-palette-delivery-b0d10906/native-02/receipt.json"
         }
       }
     },
