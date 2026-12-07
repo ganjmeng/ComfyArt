@@ -32,3 +32,5 @@ KOVA Pulse 营销活动补齐两侧各一张夹克锚点和三张实付方向板
 BrewNote 移动应用视觉从 Lovart 原画布取回三个方向的 PNG，从 WaveSpeed 已签收的任务取回 ComfyArt A/B。付费原件、拒收 C 的旧账和零费用问询复测分别记录。多角度耳机补录四张 Lovart 实付原件及右侧中文首报价的签收边界，后段替身请求只保留流程证据。 [BrewNote 原件](../1067-brewnote-direction-originals/README.md) · [多角度耳机报价回测](../1003-multi-angle-first-quote/README.md)
 
 声屿 SONA 官网核对四张 Lovart 原图及右侧同源锚图回放，保留缺源暂停与三分区 Continue。Loomi Studio 横幅核对 Lovart 方向板、无字底图与 ComfyArt 2560×1440 本机排版成品，保留安全区像素差和两次确认。两项当前右侧真实供应商成稿与签收待验。 [SONA 官网](../1109-sona-originals-and-replay/README.md) · [Loomi Studio 横幅](../1110-youtube-banner-originals/README.md)
+
+#21 到 #25 补录木语工坊前后对比和几何标志、晨屿横幅方向板、M21 同源视频报价、野白创作者方向板。真实历史原件与本机替身分别记录，保留三阶段选图、尺寸覆盖、先报价后提交、选向停手及双页恢复。M21 左侧止于未批准报价，未生成视频。 [翻新对比](../1092-kigu-before-after/README.md) · [几何标志](../1094-kigu-logo-original-and-replay/README.md) · [晨屿横幅](../1096-morning-isle-board-and-replay/README.md) · [2D 动画](../1098-anim-2d-originals/README.md) · [野白电台](../1100-creator-identity-originals/README.md)

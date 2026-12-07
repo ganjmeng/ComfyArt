@@ -1,0 +1,144 @@
+{
+  "schema": "comfyart-historical-visual-receipt/v1",
+  "skill": "logo-abstract",
+  "archive_base": "380fdd32feb8e945a96a52982bbeef8e58487f5c",
+  "acceptance_type": "historical_lovart_original_and_comfyart_loopback_workflow",
+  "frozen_brief": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用于原创家居工作室 木语工坊（KIGU） 品牌标识；保留窗框、桌角斜线与圆柱笔筒的核心空间几何关系，去掉写实纹理与阴影，先只出纯图形不加文字。",
+  "required_source": {
+    "published_commit": "79aacfe4d43ae68f94a0772d852c7850c7779ccf",
+    "file": {
+      "path": "911/before-after/lovart/originals/turn2-01-after-state.png",
+      "kind": "locked_source_photo",
+      "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+      "git_blob_sha": "0c77aaa617d698055330574ea5d145adb966ca9d",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB"
+    }
+  },
+  "lovart": {
+    "project": "2xpjpip3opvk",
+    "original_archive": "b1216744c54e213d80b9fd7e252c20f56f7a12da",
+    "reported_model": "GPT Image Sunburst",
+    "intake_skipped": true,
+    "output_count": 1,
+    "answer_options_submitted": false,
+    "next_ask_card": false,
+    "wallet_before_credits": 1177,
+    "wallet_after_credits": 1160,
+    "spent_credits": 17,
+    "original": {
+      "path": "911/logo-abstract/lovart/originals/turn1-01.png",
+      "kind": "lovart_native_result",
+      "sha256": "544e0493d26e282b578ffeb1c27d249f1200cfe10b3cea51a8a867fc3c7d95d8",
+      "git_blob_sha": "6f21e7ea092a0a5b35ac4747d2fb3698e48c8226",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "mode": "RGB"
+    },
+    "capture": {
+      "path": "911/logo-abstract/lovart/04-turn1-result.png",
+      "kind": "lovart_historical_canvas",
+      "sha256": "6b4c7bbe49363ee4ad4d5fcd640d079141d4fa7b93cd053b302dc20d303f8405",
+      "git_blob_sha": "b1b904ec319c91c486f9c399fa4c4d03fc448706",
+      "pixels": [
+        1920,
+        1072
+      ],
+      "mode": "RGB"
+    }
+  },
+  "comfyart": {
+    "open_draft": true,
+    "merged_commit": null,
+    "paid_real_outputs_archived": 0,
+    "paid_supplier_receipt_archived": false,
+    "exact_head_effect_signoff_archived": false,
+    "provider_real_requests": 0,
+    "provider_real_spend_usd": 0,
+    "head": "aeb91a6678623fcecfd8976daae32b6205482a8b",
+    "loopback_archive": "8a1b46a7d29421968b30dcda8937e82fb046858d",
+    "tree": "250e63c4d3efa25b0598ca2855afe4900bd4cf4e",
+    "dist_tree": "18f2e3790ab501a9063e87b897fddda5fb7b6a28",
+    "workflow": "Live Chromium product UI with scripted model and local synthetic image. Download hashes are from the fixture, not new genuine design results.",
+    "source_case": {
+      "preconfirm_submits": 0,
+      "question_cards": 0,
+      "quote_confirmations": 1,
+      "loopback_editor_submits": 1,
+      "source_hash": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+      "expected_result_pixels": [
+        2048,
+        2048
+      ],
+      "downloaded_synthetic_sha256": "47521bb78d2cbff3f89a97d5b024417446c86a1b5090b714742347649de8000c",
+      "capture": {
+        "path": "qa/offline1094-aeb91-logo/source/03-final-canvas.png",
+        "kind": "loopback_chromium_capture",
+        "sha256": "f7834b90f8bcbb02d0a2da75cc5a144823fff692fc68cb8753b6cff1dce92517",
+        "git_blob_sha": "a9cef0017654defc3e6f525682407030cdd5e8a6",
+        "pixels": [
+          1440,
+          900
+        ],
+        "mode": "RGB"
+      }
+    },
+    "missing_case": {
+      "unselected_asks": 1,
+      "quote_cards": 0,
+      "pending_selections": 0,
+      "loopback_editor_submits": 0,
+      "capture": {
+        "path": "qa/offline1094-aeb91-logo/missing/02-missing-source-canvas.png",
+        "kind": "loopback_chromium_capture",
+        "sha256": "c82e4df9effbcefecc2c370b82c6cab9259f10d14fe79fc56d1723f4e128b6c2",
+        "git_blob_sha": "b3321754c865629760a1b504a739d5dd9cced966",
+        "pixels": [
+          1440,
+          900
+        ],
+        "mode": "RGB"
+      }
+    },
+    "ratio_case": {
+      "model_proposed": "1:1",
+      "explicit_user_ratio": "4:5",
+      "compiled_mcp_ratio": "4:5",
+      "submit_ratio": "4:5",
+      "downloaded_synthetic_pixels": [
+        1638,
+        2048
+      ],
+      "downloaded_synthetic_sha256": "7b41082efb534bb3c2b1e4811e196d83a21449253777d8dc3916bc674c99ca66",
+      "capture": {
+        "path": "qa/offline1094-aeb91-logo/ratio/03-final-canvas.png",
+        "kind": "loopback_chromium_capture",
+        "sha256": "1c2d7aae253dfa055aa77be0e8fb129fba63c66708d6db614147bd6c0c0946b3",
+        "git_blob_sha": "0559cb069827cc8342b610bc658d06ae92efddd0",
+        "pixels": [
+          1440,
+          900
+        ],
+        "mode": "RGB"
+      }
+    },
+    "hosted_compat_gate": {
+      "main_baseline_matching_failure_count": 17,
+      "exact_gate_passed": false,
+      "compat_candidate_gate_exit": 0
+    }
+  },
+  "sources": {
+    "lock": "https://github.com/ganjmeng/ComfyArt/issues/1093",
+    "draft": "https://github.com/ganjmeng/ComfyArt/pull/1094",
+    "right_replay": "https://github.com/ganjmeng/ComfyArt/blob/8a1b46a7d29421968b30dcda8937e82fb046858d/qa/offline1094-aeb91-logo/REPORT.md",
+    "static_product": "https://github.com/ganjmeng/ComfyArt/pull/1094#issuecomment-7404179984",
+    "static_design": "https://github.com/ganjmeng/ComfyArt/pull/1094#issuecomment-7404173936",
+    "gate": "https://github.com/ganjmeng/ComfyArt/blob/6179c0181bfabd668d6c5debac8dd72351077de4/qa/hosted1094-aeb91/REPORT.md"
+  }
+}

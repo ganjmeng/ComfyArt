@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "archive_parent": "380fdd32feb8e945a96a52982bbeef8e58487f5c",
+  "issues": [
+    1091,
+    1092
+  ],
+  "locked_clipboard_text": "请为原创家居木器养护品牌 木语工坊（KIGU） 制作一张老旧白橡木书桌台面翻新前后对比视觉图（静态图片型，暂不做滑动视频）：左侧 Before 为使用 8 年的旧白橡木桌面，表面暗沉泛黄、有明显水渍环印与细密划痕；右侧 After 为经打磨与哑光木蜡油养护后的同一张书桌台面，表面均匀温润哑光、水渍与划痕消失。要求左右严格保持同一机位、同一窗边自然侧光、同一木纹走向与同一陶瓷笔筒摆位，对比真实公平、无夸张滤镜，附克制中文「翻新前 / 翻新后」标注。暂无现成实拍图。",
+  "lovart": {
+    "archive": "79aacfe4d43ae68f94a0772d852c7850c7779ccf",
+    "project_id": "2xo1i1fxsq2o",
+    "selected_answers": [
+      "B",
+      "B",
+      "A"
+    ],
+    "credits_before": 1219,
+    "credits_after": 1177,
+    "credits_paid": 42,
+    "staged_output_count": 3,
+    "input_attachment_count": 0,
+    "originals": [
+      {
+        "path": "911/before-after/lovart/originals/turn2-01-after-state.png",
+        "git_blob": "0c77aaa617d698055330574ea5d145adb966ca9d",
+        "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "path": "911/before-after/lovart/originals/turn2-02-before-state.png",
+        "git_blob": "69aba15b7781b61c8719dcc72568441813d21513",
+        "sha256": "f8041c356a485af578f1a253e2f810fe600e70afb52d6f399c22f91182202dd6",
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "path": "911/before-after/lovart/originals/turn2-03-final-16x9.png",
+        "git_blob": "f7b36434825812e54e5b19d15a67acd189723c45",
+        "sha256": "ec670ed6dc482f72858428739212bb28b3d076e129811074ef81d53cb959d796",
+        "pixels": [
+          2048,
+          1152
+        ]
+      }
+    ]
+  },
+  "comfyart": {
+    "draft_head": "cc678f3de0914c2ca79d6e2cc66ad368f979a72f",
+    "same_dist_integrated_gate_head_prefix": "4bc9eb6",
+    "integrated_gate_e2e_passed": 215,
+    "unpatched_repeated_main_failures": 17,
+    "matrix": {
+      "staged": {
+        "loopback_quotes": 3,
+        "loopback_submissions": 3,
+        "reference_counts": [
+          0,
+          1,
+          2
+        ],
+        "canvas_images": 3,
+        "downloaded_dimensions": [
+          [
+            2048,
+            2048
+          ],
+          [
+            2048,
+            2048
+          ],
+          [
+            2048,
+            1152
+          ]
+        ]
+      },
+      "unstaged": {
+        "loopback_quotes": 2,
+        "loopback_submissions": 1,
+        "reference_counts": [
+          0
+        ],
+        "canvas_images": 1,
+        "downloaded_dimensions": []
+      },
+      "uploaded-anchor": {
+        "loopback_quotes": 2,
+        "loopback_submissions": 2,
+        "reference_counts": [
+          1,
+          2
+        ],
+        "canvas_images": 3,
+        "downloaded_dimensions": [
+          [
+            2048,
+            2048
+          ],
+          [
+            2048,
+            2048
+          ],
+          [
+            2048,
+            1152
+          ]
+        ]
+      },
+      "wrong-size": {
+        "loopback_quotes": 3,
+        "loopback_submissions": 3,
+        "reference_counts": [
+          0,
+          1,
+          2
+        ],
+        "canvas_images": 3,
+        "downloaded_dimensions": [
+          [
+            2048,
+            2048
+          ],
+          [
+            2048,
+            2048
+          ],
+          [
+            1600,
+            900
+          ]
+        ]
+      }
+    },
+    "right_provider_originals": 0,
+    "actual_external_cost_usd": 0,
+    "signatures_present": false
+  },
+  "scope": {
+    "visual_pass": false,
+    "right_provider_replay": "explicit_local_mock_pngs"
+  }
+}

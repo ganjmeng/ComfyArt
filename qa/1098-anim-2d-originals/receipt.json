@@ -1,0 +1,181 @@
+{
+  "review_assets_base": "380fdd32feb8e945a96a52982bbeef8e58487f5c",
+  "issue": 1097,
+  "pr": 1098,
+  "brief": "想把一段 5 秒的户外海边手冲咖啡实拍短视频转换成扁平 2D 赛璐璐卡通动画风格，保留镜头节奏与人物动作，整体暖阳清新日系手绘感，暂未上传原视频。",
+  "frozen_answers": {
+    "style": {
+      "choice": "A",
+      "value": "沿用内置扁平 2D 赛璐璐风格"
+    },
+    "audio": {
+      "choice": "B",
+      "value": "静音输出"
+    }
+  },
+  "new_spend_usd": 0,
+  "bilateral_paid_visual_pass": false,
+  "release": {
+    "archived_pr_head": "ed06ea6400201ac1f04ad6a486614a62caa16c89",
+    "draft": true,
+    "same_head_paid_effect_signoff": false,
+    "exact_gate_exit": 1,
+    "inherited_failures": 16,
+    "new_gate_failures": 0,
+    "same_dist_shared_gate_exit": 0,
+    "gate_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47617922995",
+    "gate_report": {
+      "path": "qa/hosted1098-ed06/REPORT.md",
+      "archive_commit": "b2c3dadbbc7d19e070f2ac5ec4b194db03842be7",
+      "git_blob": "30650b5024bc578c116b6415343e2b9c9f629957",
+      "sha256": "5dda365bfe4db7a4c6f4f5b9e271a112391a7a225049c3b60b7ee49690fabe96"
+    }
+  },
+  "left": {
+    "project_id": "2xq4awmy6j28",
+    "skill_id": "2pv4wts7b0u8",
+    "archive_commit": "6303825f898bd028b581c18d3fcb0373381a148d",
+    "balance_credits": [
+      1145,
+      1145
+    ],
+    "charged_credits": 0,
+    "preselected_choices": [],
+    "quote": {
+      "label": "Seedance 2.5 Video Generation",
+      "credits_per_video": 264,
+      "continue_clicked": false
+    },
+    "terminal_stage": "unapproved_quote",
+    "generated_originals": [],
+    "source_video": {
+      "path": "qa/97-real-skills/M21.mp4",
+      "archive_commit": "6303825f898bd028b581c18d3fcb0373381a148d",
+      "git_blob": "6e7bacf3615f6326241735e2477f1a8b2bef520b",
+      "sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+      "pixels": [
+        960,
+        960
+      ],
+      "duration_s": 5.056,
+      "video_track_s": 5.041667,
+      "audio_channels": [
+        2
+      ]
+    },
+    "screens": [
+      {
+        "path": "911/anim-2d/lovart/04-turn1-result.png",
+        "archive_commit": "6303825f898bd028b581c18d3fcb0373381a148d",
+        "git_blob": "8949660b8498752fc31bbc360033986616d507e9",
+        "sha256": "0136b8e0be8db6a2a19db47a97fd3e37bcabb90612199948fa8ba666c5e7aa28",
+        "pngPixels": [
+          1920,
+          1072
+        ]
+      },
+      {
+        "path": "911/anim-2d/lovart/06-turn2-quote.png",
+        "archive_commit": "6303825f898bd028b581c18d3fcb0373381a148d",
+        "git_blob": "9b9dbe5bfc61e009261494908cc231244f0eb2d6",
+        "sha256": "9d63735e375d9a4ec8cfe4b765d133f417d7ced2069e47916da8413cd249e475",
+        "pngPixels": [
+          1920,
+          1072
+        ]
+      }
+    ],
+    "notes": {
+      "path": "911/anim-2d/lovart/README.md",
+      "archive_commit": "6303825f898bd028b581c18d3fcb0373381a148d",
+      "git_blob": "9580e6dea5f4025b448f3f62559d1bd0ea1c0979",
+      "sha256": "4f4c071fa335bb349f266c67bde5e9aef56a3efa2cb517ef3583417f59802556"
+    }
+  },
+  "right": {
+    "replay_source_tree_dist": [
+      "ed06ea6400201ac1f04ad6a486614a62caa16c89",
+      "c352e52aa47c500edc082c164a5a7e6858d56388",
+      "bd7f04ec71091a69c724d06eb642885e5afe6fce"
+    ],
+    "entry": "Skill plaza → composer with skill chip without old modal",
+    "chromium_replays_passed": 11,
+    "real_provider_calls": 0,
+    "external_spend_usd": 0,
+    "actual_provider_outputs": [],
+    "replay_report": {
+      "path": "qa/native1098-ed06-video/REPORT.md",
+      "archive_commit": "00c399d23e2d3068f77c4a980e14af6fceed48b0",
+      "git_blob": "57ea4c55294c41b763cc6a14bc51c1f075841450",
+      "sha256": "d2974582700cec279ac55ad385c9e4ad23e78f27a267f07a6d7aeed5dcb66d4c"
+    },
+    "same_phase": {
+      "model": "alibaba/wan-3.0/reference-to-video",
+      "mock_quote_credits": 31,
+      "pricing_input": {
+        "duration": 5,
+        "resolution": "480p",
+        "aspect_ratio": "1:1",
+        "reference_videos": [
+          "ref-1"
+        ],
+        "generate_audio": false
+      },
+      "quote_started": false,
+      "uploads": 0,
+      "generate_posts": 0
+    },
+    "later_mock_start": {
+      "start_count": 1,
+      "uploads": 1,
+      "generate_posts": 1,
+      "uploaded_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+      "holder_task_connected_to_canvas": true,
+      "synthetic_video": {
+        "path": "qa/native1098-ed06-video/mock-continue/verified-mock-silent.mp4",
+        "archive_commit": "00c399d23e2d3068f77c4a980e14af6fceed48b0",
+        "git_blob": "1824dba58f0d114531d400e1c8c6453ca1a1ebb2",
+        "sha256": "ce52424b5ce34c6d512901f9f76082744aceaef3780b7e1b25ee4022446c3adf",
+        "pixels": [
+          960,
+          960
+        ],
+        "duration_s": 5.0,
+        "video_track_s": 5.0,
+        "audio_channels": []
+      }
+    },
+    "screens": [
+      {
+        "path": "qa/native1098-ed06-video/missing/02-missing-video.png",
+        "archive_commit": "00c399d23e2d3068f77c4a980e14af6fceed48b0",
+        "git_blob": "06f1b27aa24833974d2a32e2569505bcdeef4012",
+        "sha256": "f2116340eec6e52646abc63222f5945df3c50e1f0daf2f43fb460200e17ba284",
+        "pngPixels": [
+          1440,
+          900
+        ]
+      },
+      {
+        "path": "qa/native1098-ed06-video/quote/02-source-and-frozen-quote.png",
+        "archive_commit": "00c399d23e2d3068f77c4a980e14af6fceed48b0",
+        "git_blob": "1b35d685ba21556fcbbb6844001937971ae2de4d",
+        "sha256": "268e942790af8908d948e948c6ad2b553deb56a5c68307710579493b46ecbb26",
+        "pngPixels": [
+          1440,
+          900
+        ]
+      },
+      {
+        "path": "qa/native1098-ed06-video/mock-continue/03-mock-continuation-canvas.png",
+        "archive_commit": "00c399d23e2d3068f77c4a980e14af6fceed48b0",
+        "git_blob": "76f30176e9ec21db21b1307661722ef613c3b153",
+        "sha256": "d3d12c2cd7e98904eefa4728d4ce3fa9a8323bf73bdee6067891ced320e57318",
+        "pngPixels": [
+          1440,
+          900
+        ]
+      }
+    ]
+  }
+}

@@ -6510,6 +6510,1413 @@
           }
         ]
       }
+    },
+    {
+      "skill": "before-after",
+      "issue": 1091,
+      "pr": 1092,
+      "head": "cc678f3de0914c2ca79d6e2cc66ad368f979a72f",
+      "merged": null,
+      "brief": "请为原创家居木器养护品牌 木语工坊（KIGU） 制作一张老旧白橡木书桌台面翻新前后对比视觉图（静态图片型，暂不做滑动视频）：左侧 Before 为使用 8 年的旧白橡木桌面，表面暗沉泛黄、有明显水渍环印与细密划痕；右侧 After 为经打磨与哑光木蜡油养护后的同一张书桌台面，表面均匀温润哑光、水渍与划痕消失。要求左右严格保持同一机位、同一窗边自然侧光、同一木纹走向与同一陶瓷笔筒摆位，对比真实公平、无夸张滤镜，附克制中文「翻新前 / 翻新后」标注。暂无现成实拍图。",
+      "left": "79aacfe4d43ae68f94a0772d852c7850c7779ccf/911/before-after/lovart",
+      "leftScope": "Three original Lovart PNGs paid at 42 credits. After and Before states plus one static 16:9 equal-split output.",
+      "frozenAnswers": {
+        "lovart": [
+          "16:9 横版",
+          "木语工坊 KIGU",
+          "效果示意 · 非实拍"
+        ],
+        "comfyartLoopback": [
+          "16:9 横版",
+          "木语工坊 KIGU",
+          "效果示意 · 非实拍"
+        ]
+      },
+      "expected": {
+        "lovartPaidOriginals": 3,
+        "rightLoopbackImages": 3,
+        "rightActualProviderOriginals": 0,
+        "countAsVisualPass": false
+      },
+      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right.",
+      "acceptance": [
+        "Keep the 1:1 original After and Before states and the 16:9 equal-split output traceable without introducing extra media.",
+        "Confirm matching camera, grain orientation, pot location and side lighting. Read both panel labels and the disclosure in downsized review.",
+        "Verify the sizes from direct PNG downloads. Bind Before to the actual After and the final to both outputs. Wrong dimensions may be retained for review without another provider submission.",
+        "Before visual acceptance, record exact-head real right images and spend, native placements, product and design review, and the release gate."
+      ],
+      "proof": "../1092-kigu-before-after/README.md",
+      "visualComparison": "../1092-kigu-before-after/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1092-kigu-before-after/receipt.json",
+            "checks": {
+              "archive_parent": "380fdd32feb8e945a96a52982bbeef8e58487f5c",
+              "lovart.project_id": "2xo1i1fxsq2o",
+              "lovart.selected_answers": [
+                "B",
+                "B",
+                "A"
+              ],
+              "lovart.credits_before": 1219,
+              "lovart.credits_after": 1177,
+              "lovart.credits_paid": 42,
+              "lovart.originals": [
+                {
+                  "path": "911/before-after/lovart/originals/turn2-01-after-state.png",
+                  "git_blob": "0c77aaa617d698055330574ea5d145adb966ca9d",
+                  "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+                  "pixels": [
+                    2048,
+                    2048
+                  ]
+                },
+                {
+                  "path": "911/before-after/lovart/originals/turn2-02-before-state.png",
+                  "git_blob": "69aba15b7781b61c8719dcc72568441813d21513",
+                  "sha256": "f8041c356a485af578f1a253e2f810fe600e70afb52d6f399c22f91182202dd6",
+                  "pixels": [
+                    2048,
+                    2048
+                  ]
+                },
+                {
+                  "path": "911/before-after/lovart/originals/turn2-03-final-16x9.png",
+                  "git_blob": "f7b36434825812e54e5b19d15a67acd189723c45",
+                  "sha256": "ec670ed6dc482f72858428739212bb28b3d076e129811074ef81d53cb959d796",
+                  "pixels": [
+                    2048,
+                    1152
+                  ]
+                }
+              ],
+              "comfyart.draft_head": "cc678f3de0914c2ca79d6e2cc66ad368f979a72f",
+              "comfyart.matrix": {
+                "staged": {
+                  "loopback_quotes": 3,
+                  "loopback_submissions": 3,
+                  "reference_counts": [
+                    0,
+                    1,
+                    2
+                  ],
+                  "canvas_images": 3,
+                  "downloaded_dimensions": [
+                    [
+                      2048,
+                      2048
+                    ],
+                    [
+                      2048,
+                      2048
+                    ],
+                    [
+                      2048,
+                      1152
+                    ]
+                  ]
+                },
+                "unstaged": {
+                  "loopback_quotes": 2,
+                  "loopback_submissions": 1,
+                  "reference_counts": [
+                    0
+                  ],
+                  "canvas_images": 1,
+                  "downloaded_dimensions": []
+                },
+                "uploaded-anchor": {
+                  "loopback_quotes": 2,
+                  "loopback_submissions": 2,
+                  "reference_counts": [
+                    1,
+                    2
+                  ],
+                  "canvas_images": 3,
+                  "downloaded_dimensions": [
+                    [
+                      2048,
+                      2048
+                    ],
+                    [
+                      2048,
+                      2048
+                    ],
+                    [
+                      2048,
+                      1152
+                    ]
+                  ]
+                },
+                "wrong-size": {
+                  "loopback_quotes": 3,
+                  "loopback_submissions": 3,
+                  "reference_counts": [
+                    0,
+                    1,
+                    2
+                  ],
+                  "canvas_images": 3,
+                  "downloaded_dimensions": [
+                    [
+                      2048,
+                      2048
+                    ],
+                    [
+                      2048,
+                      2048
+                    ],
+                    [
+                      1600,
+                      900
+                    ]
+                  ]
+                }
+              },
+              "comfyart.right_provider_originals": 0,
+              "comfyart.actual_external_cost_usd": 0,
+              "comfyart.signatures_present": false,
+              "scope.visual_pass": false
+            }
+          },
+          {
+            "path": "../offline1092-cc678-before-after/frozen-input-provenance.json",
+            "checks": {
+              "reference_commit": "79aacfe4d43ae68f94a0772d852c7850c7779ccf",
+              "frozen_answers": [
+                "16:9 横版",
+                "木语工坊 KIGU",
+                "效果示意 · 非实拍"
+              ],
+              "originals": [
+                {
+                  "path": "911/before-after/lovart/originals/turn2-01-after-state.png",
+                  "git_blob": "0c77aaa617d698055330574ea5d145adb966ca9d",
+                  "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+                  "pixels": [
+                    2048,
+                    2048
+                  ]
+                },
+                {
+                  "path": "911/before-after/lovart/originals/turn2-02-before-state.png",
+                  "git_blob": "69aba15b7781b61c8719dcc72568441813d21513",
+                  "sha256": "f8041c356a485af578f1a253e2f810fe600e70afb52d6f399c22f91182202dd6",
+                  "pixels": [
+                    2048,
+                    2048
+                  ]
+                },
+                {
+                  "path": "911/before-after/lovart/originals/turn2-03-final-16x9.png",
+                  "git_blob": "f7b36434825812e54e5b19d15a67acd189723c45",
+                  "sha256": "ec670ed6dc482f72858428739212bb28b3d076e129811074ef81d53cb959d796",
+                  "pixels": [
+                    2048,
+                    1152
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "path": "../offline1092-cc678-before-after/staged/evidence.json",
+            "checks": {
+              "verified": true,
+              "external_cost_usd": 0,
+              "pins": [
+                "cc678f3de0914c2ca79d6e2cc66ad368f979a72f",
+                "536a5a484d060d92058db8cc780a82dfac7aac9d",
+                "a64edaa36018cba320c26d7f124f320f32354ef5"
+              ],
+              "answers": {
+                "selected": [],
+                "other_text": "",
+                "answers": {
+                  "ratio": {
+                    "selected": [
+                      "B"
+                    ]
+                  },
+                  "copy": {
+                    "selected": [
+                      "B"
+                    ]
+                  },
+                  "disclosure": {
+                    "selected": [
+                      "A"
+                    ]
+                  }
+                }
+              },
+              "placed": [
+                {
+                  "shape_id": "shape:EmJ6MV46ykNCwcVCHUoAd",
+                  "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+                },
+                {
+                  "shape_id": "shape:TU22_IhWK1FF09uqzKrwd",
+                  "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+                },
+                {
+                  "shape_id": "shape:qAw9yqBlvtpVAuIN0ZZ2F",
+                  "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output"
+                }
+              ],
+              "downloaded_originals": [
+                {
+                  "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+                  "pixels": [
+                    2048,
+                    2048
+                  ],
+                  "sha256": "b7f8d093687e7cc999b6d1416ddc97bb3ed26020fc19904b41906fb7b18c925d"
+                },
+                {
+                  "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+                  "pixels": [
+                    2048,
+                    2048
+                  ],
+                  "sha256": "769b952a60b83bde9abee6f3ded3c127a9b6c36cc6a4986ccc0ac0ca6d4e9135"
+                },
+                {
+                  "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+                  "pixels": [
+                    2048,
+                    1152
+                  ],
+                  "sha256": "a6289101ab08539fc8df821b6a47b92beac6af1cdbebadd0693fe2a16727b9ec"
+                }
+              ]
+            }
+          },
+          {
+            "path": "../offline1092-cc678-before-after/unstaged/evidence.json",
+            "checks": {
+              "verified": true,
+              "external_cost_usd": 0,
+              "pins": [
+                "cc678f3de0914c2ca79d6e2cc66ad368f979a72f",
+                "536a5a484d060d92058db8cc780a82dfac7aac9d",
+                "a64edaa36018cba320c26d7f124f320f32354ef5"
+              ],
+              "answers": {
+                "selected": [],
+                "other_text": "",
+                "answers": {
+                  "ratio": {
+                    "selected": [
+                      "B"
+                    ]
+                  },
+                  "copy": {
+                    "selected": [
+                      "B"
+                    ]
+                  },
+                  "disclosure": {
+                    "selected": [
+                      "A"
+                    ]
+                  }
+                }
+              },
+              "placed": [
+                {
+                  "shape_id": "shape:4UrDN3VEEhWddvZhdQ48i",
+                  "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+                }
+              ]
+            }
+          },
+          {
+            "path": "../offline1092-cc678-before-after/uploaded-anchor/evidence.json",
+            "checks": {
+              "verified": true,
+              "external_cost_usd": 0,
+              "pins": [
+                "cc678f3de0914c2ca79d6e2cc66ad368f979a72f",
+                "536a5a484d060d92058db8cc780a82dfac7aac9d",
+                "a64edaa36018cba320c26d7f124f320f32354ef5"
+              ],
+              "answers": {
+                "selected": [],
+                "other_text": "",
+                "answers": {
+                  "ratio": {
+                    "selected": [
+                      "B"
+                    ]
+                  },
+                  "copy": {
+                    "selected": [
+                      "B"
+                    ]
+                  }
+                }
+              },
+              "placed": [
+                {
+                  "shape_id": "shape:EhkPMrAWseKKbeLQAarAO",
+                  "src": "/api/view?filename=synthetic-user-after-anchor.png&subfolder=comfyart&type=input"
+                },
+                {
+                  "shape_id": "shape:qHFtnIyz-3DC-qhmDSuVU",
+                  "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+                },
+                {
+                  "shape_id": "shape:jGsCHB9lW8ru-RES-LhC5",
+                  "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+                }
+              ],
+              "downloaded_originals": [
+                {
+                  "src": "/api/view?filename=synthetic-user-after-anchor.png&subfolder=comfyart&type=input",
+                  "pixels": [
+                    2048,
+                    2048
+                  ],
+                  "sha256": "91dffc66ba35335830b27db805b27ab33b6192f07db3c3264f4e2184203b3ef7"
+                },
+                {
+                  "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+                  "pixels": [
+                    2048,
+                    2048
+                  ],
+                  "sha256": "76f1e3d2e6a4f8843600f096a3890c64da83d35dd72baab8c51eca92c60bfbb2"
+                },
+                {
+                  "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+                  "pixels": [
+                    2048,
+                    1152
+                  ],
+                  "sha256": "cd0d42da3b2e060bdd8b06623960a39d882555435ed91ac1938c642c13770552"
+                }
+              ],
+              "input.sha256": "91dffc66ba35335830b27db805b27ab33b6192f07db3c3264f4e2184203b3ef7"
+            }
+          },
+          {
+            "path": "../offline1092-cc678-before-after/wrong-size/evidence.json",
+            "checks": {
+              "verified": true,
+              "external_cost_usd": 0,
+              "pins": [
+                "cc678f3de0914c2ca79d6e2cc66ad368f979a72f",
+                "536a5a484d060d92058db8cc780a82dfac7aac9d",
+                "a64edaa36018cba320c26d7f124f320f32354ef5"
+              ],
+              "answers": {
+                "selected": [],
+                "other_text": "",
+                "answers": {
+                  "ratio": {
+                    "selected": [
+                      "B"
+                    ]
+                  },
+                  "copy": {
+                    "selected": [
+                      "B"
+                    ]
+                  },
+                  "disclosure": {
+                    "selected": [
+                      "A"
+                    ]
+                  }
+                }
+              },
+              "placed": [
+                {
+                  "shape_id": "shape:VelABCys4NTL9DMypaiZY",
+                  "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+                },
+                {
+                  "shape_id": "shape:ZtDX2XQYxN1ms3l7CH9ug",
+                  "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output"
+                },
+                {
+                  "shape_id": "shape:AGtDKd-p9u16ivBEPl8q7",
+                  "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output"
+                }
+              ],
+              "downloaded_originals": [
+                {
+                  "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+                  "pixels": [
+                    2048,
+                    2048
+                  ],
+                  "sha256": "b7f8d093687e7cc999b6d1416ddc97bb3ed26020fc19904b41906fb7b18c925d"
+                },
+                {
+                  "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+                  "pixels": [
+                    2048,
+                    2048
+                  ],
+                  "sha256": "769b952a60b83bde9abee6f3ded3c127a9b6c36cc6a4986ccc0ac0ca6d4e9135"
+                },
+                {
+                  "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+                  "pixels": [
+                    1600,
+                    900
+                  ],
+                  "sha256": "02da2fedcded8f489919146eacf00fd5b6a49ad34998b72904f58e1dd4ea59df"
+                }
+              ]
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/before-after/lovart/originals/turn2-01-after-state.png",
+            "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+            "pngPixels": [
+              2048,
+              2048
+            ]
+          },
+          {
+            "path": "../../911/before-after/lovart/originals/turn2-02-before-state.png",
+            "sha256": "f8041c356a485af578f1a253e2f810fe600e70afb52d6f399c22f91182202dd6",
+            "pngPixels": [
+              2048,
+              2048
+            ]
+          },
+          {
+            "path": "../../911/before-after/lovart/originals/turn2-03-final-16x9.png",
+            "sha256": "ec670ed6dc482f72858428739212bb28b3d076e129811074ef81d53cb959d796",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../offline1092-cc678-before-after/staged/03-final-canvas.png",
+            "sha256": "affb18c21f0e9a4026beb14530b1a78e3c1ada4bb5a00fb0dcd535a3a507a307",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../offline1092-cc678-before-after/uploaded-anchor/03-final-canvas.png",
+            "sha256": "7e3b2b2dc9f3cdcb9725b0f1d082e51719e5ceab75eb64c01d5a6449963b3f6c",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../offline1092-cc678-before-after/unstaged/03-unstaged-stopped.png",
+            "sha256": "a2a3672f015574cb3bc892f72a86355ec78ffaf6f32412eb3fde0bc8c42d4dd4",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "logo-abstract",
+      "issue": 1093,
+      "pr": 1094,
+      "head": "aeb91a6678623fcecfd8976daae32b6205482a8b",
+      "merged": null,
+      "brief": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用于原创家居工作室 木语工坊（KIGU） 品牌标识；保留窗框、桌角斜线与圆柱笔筒的核心空间几何关系，去掉写实纹理与阴影，先只出纯图形不加文字。",
+      "left": "b1216744c54e213d80b9fd7e252c20f56f7a12da/911/logo-abstract/lovart",
+      "leftScope": "One true 2048×2048 white-background geometric PNG from the same 2048×2048 window-side source photograph. No later turn or authored vector asset.",
+      "frozenAnswers": {
+        "source": "911/before-after/lovart/originals/turn2-01-after-state.png",
+        "lovart": "No further intake after the photo and complete brief.",
+        "comfyart": "Fixed photo same bytes, one quote then confirmed square output in loopback. Separate ratio override 4:5 and missing-source cases."
+      },
+      "expected": {
+        "historicalLovartOutputCount": 1,
+        "rightPaidRealOriginals": 0,
+        "matchingLoopbackOutputPixels": [
+          2048,
+          2048
+        ],
+        "explicitRatioLoopbackOutputPixels": [
+          1638,
+          2048
+        ]
+      },
+      "observed": "Lovart's graphic preserves the window, desk perspective and cylindrical pen holder as a simplified black, white and light-gray form. Exact current Chromium replay anchors and downloads only synthetic media on the right. Source equality and ratio override are verified; independent product visuals, cost and release acceptance await a live exact-head run.",
+      "acceptance": [
+        "Check the same source SHA, one paid confirmation boundary, content reference and finished square dimensions. With no source, verify one unselected request and zero supplier posts.",
+        "Apply an explicit 4:5 preference throughout quoting and submit and validate downloaded dimensions against the selected route.",
+        "For live visual review, inspect white background, pen-holder negative space, essential window and desk geometry, and no typography or realistic texture."
+      ],
+      "proof": "../1094-kigu-logo-original-and-replay/README.md",
+      "visualComparison": "../1094-kigu-logo-original-and-replay/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1094-kigu-logo-original-and-replay/receipt.json",
+            "checks": {
+              "archive_base": "380fdd32feb8e945a96a52982bbeef8e58487f5c",
+              "frozen_brief": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用于原创家居工作室 木语工坊（KIGU） 品牌标识；保留窗框、桌角斜线与圆柱笔筒的核心空间几何关系，去掉写实纹理与阴影，先只出纯图形不加文字。",
+              "required_source.file.sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+              "lovart.wallet_before_credits": 1177,
+              "lovart.wallet_after_credits": 1160,
+              "lovart.spent_credits": 17,
+              "lovart.intake_skipped": true,
+              "lovart.output_count": 1,
+              "lovart.next_ask_card": false,
+              "comfyart.head": "aeb91a6678623fcecfd8976daae32b6205482a8b",
+              "comfyart.open_draft": true,
+              "comfyart.merged_commit": null,
+              "comfyart.paid_real_outputs_archived": 0,
+              "comfyart.paid_supplier_receipt_archived": false,
+              "comfyart.exact_head_effect_signoff_archived": false,
+              "comfyart.provider_real_requests": 0,
+              "comfyart.provider_real_spend_usd": 0,
+              "comfyart.source_case.preconfirm_submits": 0,
+              "comfyart.source_case.loopback_editor_submits": 1,
+              "comfyart.source_case.source_hash": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+              "comfyart.source_case.expected_result_pixels": [
+                2048,
+                2048
+              ],
+              "comfyart.source_case.downloaded_synthetic_sha256": "47521bb78d2cbff3f89a97d5b024417446c86a1b5090b714742347649de8000c",
+              "comfyart.missing_case.unselected_asks": 1,
+              "comfyart.missing_case.loopback_editor_submits": 0,
+              "comfyart.ratio_case.model_proposed": "1:1",
+              "comfyart.ratio_case.submit_ratio": "4:5",
+              "comfyart.ratio_case.downloaded_synthetic_pixels": [
+                1638,
+                2048
+              ],
+              "comfyart.ratio_case.downloaded_synthetic_sha256": "7b41082efb534bb3c2b1e4811e196d83a21449253777d8dc3916bc674c99ca66",
+              "comfyart.hosted_compat_gate.exact_gate_passed": false,
+              "comfyart.hosted_compat_gate.compat_candidate_gate_exit": 0
+            }
+          },
+          {
+            "path": "../offline1094-aeb91-logo/source/evidence.json",
+            "checks": {
+              "pins.0": "aeb91a6678623fcecfd8976daae32b6205482a8b",
+              "source_attached": true,
+              "mode": "source",
+              "external_cost_usd": 0,
+              "pre_start_provider_posts": 0,
+              "question_card_count": 0,
+              "model_proposed_ratio": "1:1",
+              "source.sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+              "source.shape": "shape:M4yAUEftkC_YlgqqI8zdl",
+              "provider.wire.1.sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+              "quote.price_state": "quote",
+              "start.selected": [
+                "start"
+              ],
+              "mcp.0.name": "generate_image",
+              "mcp.0.args.refs": [
+                "shape:M4yAUEftkC_YlgqqI8zdl"
+              ],
+              "mcp.0.args.ref_modes": [
+                "content"
+              ],
+              "mcp.0.args.ratio": "1:1",
+              "provider.submits.0.1.aspect_ratio": "1:1",
+              "provider.wire.3.sha256": "47521bb78d2cbff3f89a97d5b024417446c86a1b5090b714742347649de8000c",
+              "downloaded_originals.1.sha256": "47521bb78d2cbff3f89a97d5b024417446c86a1b5090b714742347649de8000c",
+              "downloaded_originals.1.pixels": [
+                2048,
+                2048
+              ]
+            }
+          },
+          {
+            "path": "../offline1094-aeb91-logo/ratio/evidence.json",
+            "checks": {
+              "pins.0": "aeb91a6678623fcecfd8976daae32b6205482a8b",
+              "source_attached": true,
+              "mode": "ratio",
+              "external_cost_usd": 0,
+              "pre_start_provider_posts": 0,
+              "question_card_count": 0,
+              "model_proposed_ratio": "1:1",
+              "source.sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+              "source.shape": "shape:tEIVvw4AMRsY5WpRcav0G",
+              "provider.wire.1.sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+              "quote.price_state": "quote",
+              "start.selected": [
+                "start"
+              ],
+              "mcp.0.name": "generate_image",
+              "mcp.0.args.refs": [
+                "shape:tEIVvw4AMRsY5WpRcav0G"
+              ],
+              "mcp.0.args.ref_modes": [
+                "content"
+              ],
+              "mcp.0.args.ratio": "4:5",
+              "provider.submits.0.1.aspect_ratio": "4:5",
+              "provider.wire.3.sha256": "7b41082efb534bb3c2b1e4811e196d83a21449253777d8dc3916bc674c99ca66",
+              "downloaded_originals.1.sha256": "7b41082efb534bb3c2b1e4811e196d83a21449253777d8dc3916bc674c99ca66",
+              "downloaded_originals.1.pixels": [
+                1638,
+                2048
+              ]
+            }
+          },
+          {
+            "path": "../offline1094-aeb91-logo/missing/evidence.json",
+            "checks": {
+              "pins.0": "aeb91a6678623fcecfd8976daae32b6205482a8b",
+              "source_attached": false,
+              "external_cost_usd": 0,
+              "question_card_count": 1,
+              "selected_questions": [],
+              "quote_cards": 0,
+              "provider.submits": [],
+              "provider.wire": [],
+              "placed": null
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/before-after/lovart/originals/turn2-01-after-state.png",
+            "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+            "pngPixels": [
+              2048,
+              2048
+            ]
+          },
+          {
+            "path": "../../911/logo-abstract/lovart/originals/turn1-01.png",
+            "sha256": "544e0493d26e282b578ffeb1c27d249f1200cfe10b3cea51a8a867fc3c7d95d8",
+            "pngPixels": [
+              2048,
+              2048
+            ]
+          },
+          {
+            "path": "../../911/logo-abstract/lovart/04-turn1-result.png",
+            "sha256": "6b4c7bbe49363ee4ad4d5fcd640d079141d4fa7b93cd053b302dc20d303f8405",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../offline1094-aeb91-logo/source/03-final-canvas.png",
+            "sha256": "f7834b90f8bcbb02d0a2da75cc5a144823fff692fc68cb8753b6cff1dce92517",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../offline1094-aeb91-logo/missing/02-missing-source-canvas.png",
+            "sha256": "c82e4df9effbcefecc2c370b82c6cab9259f10d14fe79fc56d1723f4e128b6c2",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../offline1094-aeb91-logo/ratio/03-final-canvas.png",
+            "sha256": "1c2d7aae253dfa055aa77be0e8fb129fba63c66708d6db614147bd6c0c0946b3",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "banner-design-director",
+      "issue": 1095,
+      "pr": 1096,
+      "head": "3a03eb76bf77f079939c1813f14947576d9a0689",
+      "merged": null,
+      "brief": "为原创精品咖啡品牌 晨屿咖啡（MORNING ISLE） 设计一张夏季限定『海盐柚子冷萃』新品上线横幅：主标『一口海风入夏』，副标『海盐柚子冷萃 · 限时上新』，整体清爽明亮夏日海风胶片感；暂无现成产品实拍图，希望主体与文字在不同端展示裁切下保持清晰安全。",
+      "left": "412ab2cc87bb65ea952c3fb7cac16bf1fe46b36b/911/banner-design-director/lovart",
+      "leftScope": "One true 2:3 PNG showing three 21:9 proposed layouts. Stopped at an unanswered direction card, no individually delivered real final banner.",
+      "frozenAnswers": {
+        "lovart": {
+          "placement": "官网首页 Hero 宽屏 (21:9)",
+          "brand_mark": "只要品牌名字文",
+          "cta": "需要：立即尝鲜"
+        },
+        "comfyartMatching": {
+          "placement": "官网首页 Hero 宽屏 (21:9)",
+          "brand_mark": "只要品牌名字文",
+          "cta": "需要：立即尝鲜"
+        },
+        "matchedDirectionSelection": null,
+        "comfyartSeparateContinuation": "Synthetic choice A only, with explicit 21:9 final overriding the scripted 16:9 suggestion."
+      },
+      "expected": {
+        "historicalLeftConceptBoards": 1,
+        "historicalLeftFinalBanners": 0,
+        "rightMatchingLoopbackBoards": 1,
+        "rightMatchingLoopbackFinals": 0,
+        "rightSeparateLoopbackFinalPixels": [
+          2048,
+          878
+        ],
+        "rightPaidRealOriginals": 0
+      },
+      "observed": "The true Lovart board compares three ocean-side product compositions. Current Chromium replay preserves the same formal stop with synthetic media. A separate fixture confirms one approved 21:9 edit from the actual board content, including upload hash, plus guarded continuation behavior.",
+      "acceptance": [
+        "Keep a 2:3 multi-direction board separate from a final 21:9 banner and verify that the first direction card has no preselection.",
+        "For an approved final, preserve board identity, explicit ratio and independently approved quote. Resume once with the original source, and fail without submissions when the chosen reference or stored user intent changes.",
+        "Evaluate final typography, crop-safe placement and brand treatment only with actual paid output and an exact-head review."
+      ],
+      "proof": "../1096-morning-isle-board-and-replay/README.md",
+      "visualComparison": "../1096-morning-isle-board-and-replay/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1096-morning-isle-board-and-replay/receipt.json",
+            "checks": {
+              "archive_base": "380fdd32feb8e945a96a52982bbeef8e58487f5c",
+              "frozen_brief": "为原创精品咖啡品牌 晨屿咖啡（MORNING ISLE） 设计一张夏季限定『海盐柚子冷萃』新品上线横幅：主标『一口海风入夏』，副标『海盐柚子冷萃 · 限时上新』，整体清爽明亮夏日海风胶片感；暂无现成产品实拍图，希望主体与文字在不同端展示裁切下保持清晰安全。",
+              "source_product_photo": false,
+              "frozen_choices": {
+                "placement": [
+                  "A"
+                ],
+                "brand_mark": [
+                  "C"
+                ],
+                "cta": [
+                  "A"
+                ]
+              },
+              "lovart.wallet_before_credits": 1160,
+              "lovart.wallet_after_credits": 1145,
+              "lovart.turn1_credits": 0,
+              "lovart.board_credits": 15,
+              "lovart.board_count": 1,
+              "lovart.board_variations": 3,
+              "lovart.board_direction_selected": null,
+              "lovart.final_banner_observed": false,
+              "comfyart.head": "3a03eb76bf77f079939c1813f14947576d9a0689",
+              "comfyart.open_draft": true,
+              "comfyart.merged_commit": null,
+              "comfyart.paid_real_outputs_archived": 0,
+              "comfyart.paid_supplier_receipt_archived": false,
+              "comfyart.exact_head_effect_signoff_archived": false,
+              "comfyart.provider_real_requests": 0,
+              "comfyart.provider_real_spend_usd": 0,
+              "comfyart.matching_turn.submits_before_first_confirm": 0,
+              "comfyart.matching_turn.loopback_outputs": 1,
+              "comfyart.matching_turn.board_ratio": "2:3",
+              "comfyart.matching_turn.board_pixels": [
+                1366,
+                2048
+              ],
+              "comfyart.matching_turn.synthetic_board_sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c",
+              "comfyart.matching_turn.direction_selected": null,
+              "comfyart.matching_turn.preselection": [],
+              "comfyart.matching_turn.final_submitted": false,
+              "comfyart.separate_final.approved_starts": 2,
+              "comfyart.separate_final.approved_final_ratio": "21:9",
+              "comfyart.separate_final.model_final_ratio": "16:9",
+              "comfyart.separate_final.synthetic_final_pixels": [
+                2048,
+                878
+              ],
+              "comfyart.separate_final.synthetic_final_sha256": "79d43eb7341b9e27abe75cd6e0187417f38043a4600fe656a0712bec0d80441e",
+              "comfyart.separate_final.board_reference_sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c",
+              "comfyart.reused_old_item.loopback_outputs": 1,
+              "comfyart.reused_old_item.stop": "same_item_cap",
+              "comfyart.continue_http.resume_exact": 1,
+              "comfyart.continue_http.resume_changed_ref": 0,
+              "comfyart.continue_http.resume_missing_saved_goal": 0,
+              "comfyart.hosted_compat_gate.exact_gate_passed": false,
+              "comfyart.hosted_compat_gate.compat_candidate_gate_exit": 0
+            }
+          },
+          {
+            "path": "../offline1096-3a03-banner/frozen/evidence.json",
+            "checks": {
+              "pins.0": "3a03eb76bf77f079939c1813f14947576d9a0689",
+              "mode": "frozen",
+              "external_cost_usd": 0,
+              "stage_1_quoted_ratio": "2:3",
+              "stopped_at": "direction",
+              "baseline.lovart_final_observed": false,
+              "intake_answers.answers.placement.selected": [
+                "A"
+              ],
+              "intake_answers.answers.brand_mark.selected": [
+                "C"
+              ],
+              "intake_answers.answers.cta.selected": [
+                "A"
+              ],
+              "direction.preselected": [],
+              "confirmations.0.posts_at_open": 0,
+              "starts.0.status": 202,
+              "native_artifacts.0.pixels": [
+                1366,
+                2048
+              ],
+              "native_artifacts.0.sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c",
+              "provider.submits.0.1.aspect_ratio": "2:3"
+            }
+          },
+          {
+            "path": "../offline1096-3a03-banner/final-conflict/evidence.json",
+            "checks": {
+              "pins.0": "3a03eb76bf77f079939c1813f14947576d9a0689",
+              "mode": "final-conflict",
+              "external_cost_usd": 0,
+              "stage_1_quoted_ratio": "2:3",
+              "stage_2_quoted_ratio": "21:9",
+              "final_approved_ratio": "21:9",
+              "final_submitted_ratio": "21:9",
+              "final_proposed_ratio": "16:9",
+              "direction_answer.selected": [
+                "A"
+              ],
+              "confirmations.0.posts_at_open": 0,
+              "confirmations.1.posts_at_open": 1,
+              "starts.0.status": 202,
+              "starts.1.status": 202,
+              "mcp.6.args.stage": 2,
+              "mcp.6.args.refs": [
+                "shape:J4gc6mBraTc8y13-f0yS7"
+              ],
+              "mcp.6.args.ref_modes": [
+                "content"
+              ],
+              "board.shape": "shape:J4gc6mBraTc8y13-f0yS7",
+              "provider.wire.4.sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c",
+              "provider.submits.1.1.aspect_ratio": "21:9",
+              "native_artifacts.1.pixels": [
+                2048,
+                878
+              ],
+              "native_artifacts.1.sha256": "79d43eb7341b9e27abe75cd6e0187417f38043a4600fe656a0712bec0d80441e"
+            }
+          },
+          {
+            "path": "../offline1096-3a03-banner/same-item/evidence.json",
+            "checks": {
+              "pins.0": "3a03eb76bf77f079939c1813f14947576d9a0689",
+              "mode": "same-item",
+              "stopped_at": "same_item_cap",
+              "external_cost_usd": 0,
+              "starts.1.status": 202,
+              "mcp.6.posts": 1,
+              "raw_usage.2.status": "failed"
+            }
+          },
+          {
+            "path": "../offline1096-3a03-banner/resume/candidate-3a03eb7.json",
+            "checks": {
+              "ref": "3a03eb76bf77f079939c1813f14947576d9a0689",
+              "scenarios.0.scenario": "same-refs",
+              "scenarios.0.dispatch.0.ratio": "21:9",
+              "scenarios.0.dispatch.0.width": 2048,
+              "scenarios.0.dispatch.0.height": 878,
+              "scenarios.0.dispatch.0.refs": [
+                "shape:chosen-board"
+              ],
+              "scenarios.0.dispatch.0.ref_modes": [
+                "content"
+              ],
+              "scenarios.1.scenario": "changed-refs",
+              "scenarios.1.supplier_posts": [],
+              "scenarios.1.paid_usage": [],
+              "scenarios.2.scenario": "legacy-blank-goal",
+              "scenarios.2.supplier_posts": [],
+              "scenarios.2.paid_usage": []
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/banner-design-director/lovart/originals/turn2-01.png",
+            "sha256": "43a16eb69de0bafd7f24553b6b5eb79cee3b005951e00fd4bdfeee729ef7e035",
+            "pngPixels": [
+              1344,
+              2016
+            ]
+          },
+          {
+            "path": "../../911/banner-design-director/lovart/07-turn2-canvas-overview.png",
+            "sha256": "7a7b129d9625ce4b0992ce6d65473ffe38cd3fb9b11ec24b8f6d4d10bfdf8f56",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../offline1096-3a03-banner/frozen/03-board-direction-pending.png",
+            "sha256": "8a9ae284792feeb06c6030611161c8bfe796c03b638a6709ceded3a10118a5dc",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../offline1096-3a03-banner/final-conflict/04-synthetic-final.png",
+            "sha256": "442ac400bf9891093c90babd109f63235eca077883abce1932ed65eb3df16200",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../offline1096-3a03-banner/same-item/04-same-item-stopped.png",
+            "sha256": "d4d97e8ff1a4681f39662a1f1277e23530d39d2328b2d5319ae6a4db89fe5d4d",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "anim-2d",
+      "issue": 1097,
+      "pr": 1098,
+      "head": "ed06ea6400201ac1f04ad6a486614a62caa16c89",
+      "draft": true,
+      "brief": "想把一段 5 秒的户外海边手冲咖啡实拍短视频转换成扁平 2D 赛璐璐卡通动画风格，保留镜头节奏与人物动作，整体暖阳清新日系手绘感，暂未上传原视频。",
+      "left": "6303825f898bd028b581c18d3fcb0373381a148d/911/anim-2d/lovart",
+      "countAsVisualPass": false,
+      "frozenAnswers": {
+        "style": {
+          "choice": "A",
+          "value": "沿用内置扁平 2D 赛璐璐风格"
+        },
+        "audio": {
+          "choice": "B",
+          "value": "静音输出"
+        }
+      },
+      "leftScope": "One exact M21 input and a stop at the unapproved quote above the historical spending cap; zero historical output.",
+      "observed": "Lovart remained at 1145 credits. The exact Draft replays the same input at the quote boundary and tests a separate zero-spend mock continuation.",
+      "expected": {
+        "leftPaidOutputs": 0,
+        "leftQuoteCreditsPerVideo": 264,
+        "rightRealProviderCalls": 0,
+        "rightMockVideoPixels": [
+          960,
+          960
+        ]
+      },
+      "acceptance": [
+        "Match source bytes, A/B answers and zero submits at the quote stop.",
+        "Check same native model, explicit mute and original holder on the separate loopback Start."
+      ],
+      "proof": "../1098-anim-2d-originals/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1098-anim-2d-originals/receipt.json",
+            "checks": {
+              "review_assets_base": "380fdd32feb8e945a96a52982bbeef8e58487f5c",
+              "new_spend_usd": 0,
+              "bilateral_paid_visual_pass": false,
+              "left.charged_credits": 0,
+              "left.quote.credits_per_video": 264,
+              "left.quote.continue_clicked": false,
+              "left.generated_originals": [],
+              "left.source_video.sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+              "right.real_provider_calls": 0,
+              "right.later_mock_start.synthetic_video.audio_channels": [],
+              "release.archived_pr_head": "ed06ea6400201ac1f04ad6a486614a62caa16c89"
+            }
+          },
+          {
+            "path": "../native1098-ed06-video/SUMMARY.json",
+            "checks": {
+              "pins": [
+                "ed06ea6400201ac1f04ad6a486614a62caa16c89",
+                "c352e52aa47c500edc082c164a5a7e6858d56388",
+                "bd7f04ec71091a69c724d06eb642885e5afe6fce"
+              ],
+              "real_provider_calls": 0,
+              "external_cost_usd": 0,
+              "source_metadata.source_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+              "source_metadata.left_confirmed": false,
+              "runs.missing.price_posts": 0,
+              "runs.answer-only.submit_posts": 0,
+              "runs.quote.price_posts": 1,
+              "runs.quote.media_uploads": 0,
+              "runs.quote.submit_posts": 0,
+              "runs.mock-continue.media_uploads": 1,
+              "runs.mock-continue.submit_posts": 1,
+              "runs.changed-ref.submit_posts": 0,
+              "runs.changed-audio.submit_posts": 0,
+              "runs.cancel.submit_posts": 0
+            }
+          },
+          {
+            "path": "../native1098-ed06-video/quote/evidence.json",
+            "checks": {
+              "initial_send.text": "想把一段 5 秒的户外海边手冲咖啡实拍短视频转换成扁平 2D 赛璐璐卡通动画风格，保留镜头节奏与人物动作，整体暖阳清新日系手绘感，暂未上传原视频。",
+              "initial_send.refs": [],
+              "intake_answers.answers.style.selected": [
+                "A"
+              ],
+              "intake_answers.answers.audio.selected": [
+                "B"
+              ],
+              "price_pre_start.0.input": {
+                "duration": 5,
+                "resolution": "480p",
+                "aspect_ratio": "1:1",
+                "reference_videos": [
+                  "ref-1"
+                ],
+                "generate_audio": false
+              },
+              "start_clicked": false
+            }
+          },
+          {
+            "path": "../native1098-ed06-video/mock-continue/evidence.json",
+            "checks": {
+              "provider_model": "alibaba/wan-3.0/reference-to-video",
+              "provider_input_sha256": [
+                "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb"
+              ],
+              "contract_checks.quote_model_matches_submit": true,
+              "contract_checks.provider_explicit_mute": true,
+              "contract_checks.holder_and_native_task_receipt": true,
+              "holder_task_and_output.task_id": "task1",
+              "verified": true
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../97-real-skills/M21.mp4",
+            "sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb"
+          },
+          {
+            "path": "../native1098-ed06-video/mock-continue/verified-mock-silent.mp4",
+            "sha256": "ce52424b5ce34c6d512901f9f76082744aceaef3780b7e1b25ee4022446c3adf"
+          },
+          {
+            "path": "../../911/anim-2d/lovart/04-turn1-result.png",
+            "sha256": "0136b8e0be8db6a2a19db47a97fd3e37bcabb90612199948fa8ba666c5e7aa28",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/anim-2d/lovart/06-turn2-quote.png",
+            "sha256": "9d63735e375d9a4ec8cfe4b765d133f417d7ced2069e47916da8413cd249e475",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../native1098-ed06-video/missing/02-missing-video.png",
+            "sha256": "f2116340eec6e52646abc63222f5945df3c50e1f0daf2f43fb460200e17ba284",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../native1098-ed06-video/quote/02-source-and-frozen-quote.png",
+            "sha256": "268e942790af8908d948e948c6ad2b553deb56a5c68307710579493b46ecbb26",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../native1098-ed06-video/mock-continue/03-mock-continuation-canvas.png",
+            "sha256": "d3d12c2cd7e98904eefa4728d4ce3fa9a8323bf73bdee6067891ced320e57318",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "creator-identity",
+      "issue": 1099,
+      "pr": 1100,
+      "head": "331059cb5862e6c28a9d94999e15cb4fdf378ad6",
+      "draft": true,
+      "brief": "野白电台 YEBAI LAB 城市微徒步与轻量户外装备测评创作者识别系统，覆盖 YouTube、小红书及播客，暂无现成标志或头像照片。",
+      "left": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef/911/creator-identity/lovart",
+      "countAsVisualPass": false,
+      "frozenAnswers": [
+        {
+          "wordmark": [
+            "B"
+          ],
+          "persona": [
+            "A"
+          ],
+          "portrait": [
+            "A"
+          ]
+        },
+        {
+          "columns": [
+            "A",
+            "B",
+            "C"
+          ],
+          "scope": [
+            "B"
+          ],
+          "headline": [
+            "A"
+          ]
+        }
+      ],
+      "leftScope": "Three actual paid Lovart direction board PNGs with an unanswered chooser. No historical independent final.",
+      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend.",
+      "expected": {
+        "leftPaidDirectionBoards": 3,
+        "leftDirectionBoardPixels": [
+          2048,
+          1152
+        ],
+        "leftDirectionSelected": false,
+        "rightMockCoverPixels": [
+          1536,
+          2048
+        ],
+        "rightRealProviderCalls": 0
+      },
+      "acceptance": [
+        "Verify paid PNGs by content and match direction ordering A=02, B=03, C=01.",
+        "Compare empty chooser, then verify B reference, second confirmation, original-tab delivery and four placed mock assets independently."
+      ],
+      "proof": "../1100-creator-identity-originals/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1100-creator-identity-originals/receipt.json",
+            "checks": {
+              "review_assets_base": "380fdd32feb8e945a96a52982bbeef8e58487f5c",
+              "new_spend_usd": 0,
+              "bilateral_paid_visual_pass": false,
+              "left.charged_credits": 45,
+              "left.direction_answer": [],
+              "left.finished_independent_assets": [],
+              "left.paid_direction_boards.0.pngPixels": [
+                2048,
+                1152
+              ],
+              "left.paid_direction_boards.1.pngPixels": [
+                2048,
+                1152
+              ],
+              "left.paid_direction_boards.2.pngPixels": [
+                2048,
+                1152
+              ],
+              "right.real_provider_calls": 0,
+              "right.later_mock_phase.fixture_cover.pngPixels": [
+                1536,
+                2048
+              ],
+              "right.later_mock_phase.same_run": true,
+              "release.archived_pr_head": "331059cb5862e6c28a9d94999e15cb4fdf378ad6"
+            }
+          },
+          {
+            "path": "../selected1100-331059c/SUMMARY.json",
+            "checks": {
+              "pins": [
+                "331059cb5862e6c28a9d94999e15cb4fdf378ad6",
+                "f068c661a0a58ec83915406e36eb38b63badb4fb",
+                "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+              ],
+              "cases.wrong-quote.external_cost_usd": 0,
+              "cases.wrong-quote.start_count": 2,
+              "cases.wrong-quote.provider_submits": 4,
+              "cases.wrong-quote.uploads": 1,
+              "cases.wrong-quote.approved_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f"
+            }
+          },
+          {
+            "path": "../selected1100-331059c/wrong-quote/evidence.json",
+            "checks": {
+              "exact_send.text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。再给频道做封面。",
+              "exact_send.refs": [],
+              "pending_direction.selected": [],
+              "pending_direction.submit_disabled": true,
+              "direction_answer.body.selected": [
+                "B"
+              ],
+              "agreement.0.pixels": [
+                2048,
+                1152
+              ],
+              "agreement.1.pixels": [
+                2048,
+                1152
+              ],
+              "agreement.2.pixels": [
+                2048,
+                1152
+              ],
+              "agreement.3.pixels": [
+                1536,
+                2048
+              ],
+              "assets.0.sha256": "a0be68c40da1aecc1973c342628c30cafea2ccdf33362fa8d6502e671f59a8db",
+              "external_cost_usd": 0
+            }
+          },
+          {
+            "path": "../selected1100-331059c/original-page/evidence.json",
+            "checks": {
+              "resume_http.status": 200,
+              "paused_before_placement.canvas_images": 0,
+              "resumed_run.status": "done",
+              "original_page_cover.sha256": "a0be68c40da1aecc1973c342628c30cafea2ccdf33362fa8d6502e671f59a8db",
+              "approved_source_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+              "original_page_audit.0.http_status": 200,
+              "original_page_audit.1.http_status": 200
+            }
+          },
+          {
+            "path": "../selected1100-331059c/original-page/SUMMARY.json",
+            "checks": {
+              "pins": [
+                "331059cb5862e6c28a9d94999e15cb4fdf378ad6",
+                "f068c661a0a58ec83915406e36eb38b63badb4fb",
+                "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+              ],
+              "run_terminal": "done",
+              "self_check.generated": 4,
+              "self_check.placed": 4,
+              "self_check.missing": 0,
+              "starts": 2,
+              "supplier_posts": 4,
+              "uploads": 1,
+              "external_cost_usd": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/creator-identity/lovart/originals/turn2-02.png",
+            "sha256": "bbe834eec3d91d3d15c67dba1f6ff50353eec8ae507f3a9a4ba305d0b32aef13",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/creator-identity/lovart/originals/turn2-03.png",
+            "sha256": "0b3c4e51f9d93905c2154a27ab7edf0dd0871745733a2d84fa1b42fa0ff32d1e",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/creator-identity/lovart/originals/turn2-01.png",
+            "sha256": "9936418e7e1335aaedc4e80d59275477478b3ea04193cae02a1311ef60d76696",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/creator-identity/lovart/05b-card2.png",
+            "sha256": "9a2577c1cc72b2c1e8dd90bceccf7c247cd2271cd6744e88846a70718330338f",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/creator-identity/lovart/07-turn2-canvas-overview.png",
+            "sha256": "bd31258112ce40b3850dad821460ae739ad838a2f2faefea7ff5fdbc0046a617",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../selected1100-331059c/wrong-quote/mock-artifact-1.png",
+            "sha256": "4ac56577f223952636160071ffa99bb7e17be89d1295b11ec44cc6a23ecba99f",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../selected1100-331059c/wrong-quote/mock-artifact-2.png",
+            "sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../selected1100-331059c/wrong-quote/mock-artifact-3.png",
+            "sha256": "3c3bef59d90fd919dc43410e06f26c98e4b7a93465b11fa669485a1cc3606fa4",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../selected1100-331059c/wrong-quote/mock-artifact-4.png",
+            "sha256": "a0be68c40da1aecc1973c342628c30cafea2ccdf33362fa8d6502e671f59a8db",
+            "pngPixels": [
+              1536,
+              2048
+            ]
+          },
+          {
+            "path": "../selected1100-331059c/wrong-quote/03-boards-direction-pending.png",
+            "sha256": "b206cde8298833c2ff2cbac08be13fc7b796a7daa5924b46e087bf636c6ff1a2",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../selected1100-331059c/original-page/06-synthetic-cover.png",
+            "sha256": "0181fc0e5ec9d94e5a073ba1e67b6fa68ba51f4a490aa64fe51a325022497a37",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../selected1100-331059c/original-page/06-peer-empty-before-cover.png",
+            "sha256": "ef802f6e4eaaa0e83e224ac3cbe5373c0d434ba9fd1219d05ad1bf5b4036a12d",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          }
+        ]
+      }
     }
   ]
 }

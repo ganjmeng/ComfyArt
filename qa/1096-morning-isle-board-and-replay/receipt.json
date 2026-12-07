@@ -1,0 +1,166 @@
+{
+  "schema": "comfyart-historical-visual-receipt/v1",
+  "skill": "banner-design-director",
+  "archive_base": "380fdd32feb8e945a96a52982bbeef8e58487f5c",
+  "acceptance_type": "historical_lovart_direction_board_and_comfyart_loopback_workflow",
+  "frozen_brief": "为原创精品咖啡品牌 晨屿咖啡（MORNING ISLE） 设计一张夏季限定『海盐柚子冷萃』新品上线横幅：主标『一口海风入夏』，副标『海盐柚子冷萃 · 限时上新』，整体清爽明亮夏日海风胶片感；暂无现成产品实拍图，希望主体与文字在不同端展示裁切下保持清晰安全。",
+  "source_product_photo": false,
+  "frozen_choices": {
+    "placement": [
+      "A"
+    ],
+    "brand_mark": [
+      "C"
+    ],
+    "cta": [
+      "A"
+    ]
+  },
+  "frozen_choice_labels": {
+    "placement": "官网首页 Hero 宽屏 (21:9)",
+    "brand_mark": "只要品牌名字文",
+    "cta": "需要：立即尝鲜"
+  },
+  "lovart": {
+    "project": "2xpzuawc27sw",
+    "original_archive": "412ab2cc87bb65ea952c3fb7cac16bf1fe46b36b",
+    "reported_model": "GPT Image Sunburst",
+    "wallet_before_credits": 1160,
+    "wallet_after_credits": 1145,
+    "turn1_credits": 0,
+    "board_credits": 15,
+    "board_count": 1,
+    "board_variations": 3,
+    "board_direction_selected": null,
+    "target_banner_ratio": "21:9",
+    "original_board_canvas_ratio": "2:3",
+    "final_banner_observed": false,
+    "board": {
+      "path": "911/banner-design-director/lovart/originals/turn2-01.png",
+      "kind": "lovart_native_direction_board",
+      "sha256": "43a16eb69de0bafd7f24553b6b5eb79cee3b005951e00fd4bdfeee729ef7e035",
+      "git_blob_sha": "7d3f0d202cc9acb3cb6a258485a6ff37172fd83d",
+      "pixels": [
+        1344,
+        2016
+      ],
+      "mode": "RGB"
+    },
+    "capture": {
+      "path": "911/banner-design-director/lovart/07-turn2-canvas-overview.png",
+      "kind": "lovart_unsubmitted_direction_card_capture",
+      "sha256": "7a7b129d9625ce4b0992ce6d65473ffe38cd3fb9b11ec24b8f6d4d10bfdf8f56",
+      "git_blob_sha": "c69ad5f244db02a5e806e7a8f74f4d5affdfd2b1",
+      "pixels": [
+        1920,
+        1072
+      ],
+      "mode": "RGB"
+    }
+  },
+  "comfyart": {
+    "open_draft": true,
+    "merged_commit": null,
+    "paid_real_outputs_archived": 0,
+    "paid_supplier_receipt_archived": false,
+    "exact_head_effect_signoff_archived": false,
+    "provider_real_requests": 0,
+    "provider_real_spend_usd": 0,
+    "head": "3a03eb76bf77f079939c1813f14947576d9a0689",
+    "loopback_archive": "2b1bb4f87936cbb2668492bdd020043cc9467909",
+    "tree": "6f16bfa2d29c838c8f91f07ca611cbc2cd8a162b",
+    "dist_tree": "beca1a027a80cf6b81d67917345eb996fc0692bc",
+    "workflow": "Live Chromium product UI and HTTP Continue with scripted model, local image generation and no supplier spend.",
+    "matching_turn": {
+      "submits_before_first_confirm": 0,
+      "approved_starts": 1,
+      "loopback_outputs": 1,
+      "board_ratio": "2:3",
+      "board_pixels": [
+        1366,
+        2048
+      ],
+      "synthetic_board_sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c",
+      "direction_selected": null,
+      "direction_options": 4,
+      "preselection": [],
+      "final_submitted": false,
+      "capture": {
+        "path": "qa/offline1096-3a03-banner/frozen/03-board-direction-pending.png",
+        "kind": "loopback_chromium_capture",
+        "sha256": "8a9ae284792feeb06c6030611161c8bfe796c03b638a6709ceded3a10118a5dc",
+        "git_blob_sha": "4b675e83c788aabe60f8bca6a48a74a61ada2f62",
+        "pixels": [
+          1440,
+          900
+        ],
+        "mode": "RGB"
+      }
+    },
+    "separate_final": {
+      "chosen_direction": "A",
+      "approved_starts": 2,
+      "model_final_ratio": "16:9",
+      "approved_final_ratio": "21:9",
+      "loopback_final_ratio": "21:9",
+      "synthetic_final_pixels": [
+        2048,
+        878
+      ],
+      "synthetic_final_sha256": "79d43eb7341b9e27abe75cd6e0187417f38043a4600fe656a0712bec0d80441e",
+      "board_reference_sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c",
+      "board_reference_mode": "content",
+      "capture": {
+        "path": "qa/offline1096-3a03-banner/final-conflict/04-synthetic-final.png",
+        "kind": "loopback_chromium_capture",
+        "sha256": "442ac400bf9891093c90babd109f63235eca077883abce1932ed65eb3df16200",
+        "git_blob_sha": "31fd6cd37aa4c6d95794e0d5fc21581e5543984a",
+        "pixels": [
+          1440,
+          900
+        ],
+        "mode": "RGB"
+      }
+    },
+    "reused_old_item": {
+      "approved_starts": 2,
+      "loopback_outputs": 1,
+      "stop": "same_item_cap",
+      "capture": {
+        "path": "qa/offline1096-3a03-banner/same-item/04-same-item-stopped.png",
+        "kind": "loopback_chromium_capture",
+        "sha256": "d4d97e8ff1a4681f39662a1f1277e23530d39d2328b2d5319ae6a4db89fe5d4d",
+        "git_blob_sha": "0e53afb7859d9277e5f2744a1c516dc9f3e799fa",
+        "pixels": [
+          1440,
+          900
+        ],
+        "mode": "RGB"
+      }
+    },
+    "continue_http": {
+      "resume_exact": 1,
+      "resume_changed_ref": 0,
+      "resume_missing_saved_goal": 0,
+      "approved_ratio": "21:9",
+      "approved_pixels": [
+        2048,
+        878
+      ]
+    },
+    "hosted_compat_gate": {
+      "main_baseline_matching_failure_count": 17,
+      "exact_gate_passed": false,
+      "compat_candidate_gate_exit": 0
+    }
+  },
+  "sources": {
+    "lock": "https://github.com/ganjmeng/ComfyArt/issues/1095",
+    "draft": "https://github.com/ganjmeng/ComfyArt/pull/1096",
+    "right_replay": "https://github.com/ganjmeng/ComfyArt/blob/2b1bb4f87936cbb2668492bdd020043cc9467909/qa/offline1096-3a03-banner/REPORT.md",
+    "right_continue": "https://github.com/ganjmeng/ComfyArt/blob/2b1bb4f87936cbb2668492bdd020043cc9467909/qa/offline1096-3a03-banner/resume/REPORT.md",
+    "static_product": "https://github.com/ganjmeng/ComfyArt/pull/1096#issuecomment-7405902262",
+    "static_design": "https://github.com/ganjmeng/ComfyArt/pull/1096#issuecomment-7405912832",
+    "gate": "https://github.com/ganjmeng/ComfyArt/blob/a9abffd7a26debdb2be8ad9b4e811b08be0181c4/qa/hosted1096-3a03/REPORT.md"
+  }
+}

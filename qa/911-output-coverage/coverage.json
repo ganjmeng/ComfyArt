@@ -10,8 +10,8 @@
     "skills": 49,
     "verified_scoped_visual_pass_and_merge_minimum": 22,
     "verified_scoped_paid_visual_pass_minimum": 25,
-    "frozen_evidence_cases": 35,
-    "frozen_cases": 36
+    "frozen_evidence_cases": 40,
+    "frozen_cases": 41
   },
   "rows": [
     {
@@ -307,7 +307,9 @@
       "proof": [
         "i1091#issuecomment-7451420218"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "historicalOriginalsReceipt": "qa/1092-kigu-before-after/receipt.json",
+      "lovartComparison": "Three true Lovart originals with 42 credits. Current ComfyArt Draft verifies staged and uploaded-source ordering with synthetic images."
     },
     {
       "rank": 22,
@@ -320,7 +322,9 @@
       "proof": [
         "i1093#issuecomment-7451800494"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "historicalOriginalsReceipt": "qa/1094-kigu-logo-original-and-replay/receipt.json",
+      "lovartComparison": "One true 1:1 Lovart logo output with 17 credits. ComfyArt verifies the same source bytes, missing-source stop and ratio override using synthetic images."
     },
     {
       "rank": 23,
@@ -333,7 +337,9 @@
       "proof": [
         "i1095#issuecomment-7452296095"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "historicalOriginalsReceipt": "qa/1096-morning-isle-board-and-replay/receipt.json",
+      "lovartComparison": "One paid Lovart direction board, 15 credits with no direction committed. ComfyArt verifies the same stage and a separate 21:9 synthetic continuation."
     },
     {
       "rank": 24,
@@ -346,7 +352,9 @@
       "proof": [
         "i1097#issuecomment-7452894459"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "historicalOriginalsReceipt": "qa/1098-anim-2d-originals/receipt.json",
+      "lovartComparison": "Lovart stopped before its 264-credit video quote with zero spend and no output. The M21 original and ComfyArt's same-source local quote and synthetic continuation are archived."
     },
     {
       "rank": 25,
@@ -359,7 +367,9 @@
       "proof": [
         "i1099#issuecomment-7453028240"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "historicalOriginalsReceipt": "qa/1100-creator-identity-originals/receipt.json",
+      "lovartComparison": "Three paid Lovart direction boards for 45 credits. ComfyArt verifies the matched selection stop and separate selected-B synthetic continuation with prior-page placement."
     },
     {
       "rank": 26,

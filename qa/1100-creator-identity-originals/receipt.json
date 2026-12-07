@@ -1,0 +1,248 @@
+{
+  "review_assets_base": "380fdd32feb8e945a96a52982bbeef8e58487f5c",
+  "issue": 1099,
+  "pr": 1100,
+  "brief": "野白电台 YEBAI LAB 城市微徒步与轻量户外装备测评创作者识别系统，覆盖 YouTube、小红书及播客，暂无现成标志或头像照片。",
+  "frozen_answers": [
+    {
+      "wordmark": [
+        "B"
+      ],
+      "persona": [
+        "A"
+      ],
+      "portrait": [
+        "A"
+      ]
+    },
+    {
+      "columns": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": [
+        "B"
+      ],
+      "headline": [
+        "A"
+      ]
+    }
+  ],
+  "new_spend_usd": 0,
+  "bilateral_paid_visual_pass": false,
+  "release": {
+    "archived_pr_head": "331059cb5862e6c28a9d94999e15cb4fdf378ad6",
+    "draft": true,
+    "same_head_paid_effect_signoff": false,
+    "exact_gate_exit": 1,
+    "inherited_failures": 17,
+    "new_gate_failures": 0,
+    "same_dist_shared_gate_exit": 0,
+    "gate_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47633107507",
+    "gate_report": {
+      "path": "qa/hosted1100-331059c/REPORT.md",
+      "archive_commit": "b36c1fbe0fb855c7a715f742f93c75e72c73ce4a",
+      "git_blob": "99cc264c2b52c9bcdd9ef805e7191328520a7a82",
+      "sha256": "966cd5d1463ed3797a20467019a8b57fa9a04896152a7f8122555bf3b528d59e"
+    }
+  },
+  "left": {
+    "project_id": "2xq7b56ikef4",
+    "skill_id": "pj9HEGLCkE",
+    "archive_commit": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+    "balance_credits": [
+      1145,
+      1100
+    ],
+    "charged_credits": 45,
+    "initial_attachments": [],
+    "reference_picker_selected": [],
+    "model_label": "GPT Image Sunburst",
+    "quote_card_seen": false,
+    "terminal_stage": "unanswered_zero_preselect_direction_card",
+    "direction_answer": [],
+    "paid_direction_boards": [
+      {
+        "choice": "A",
+        "label": "微线档案",
+        "path": "911/creator-identity/lovart/originals/turn2-02.png",
+        "archive_commit": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+        "git_blob": "7151fc2f975ac060d36ed8862fd62a4cee115c00",
+        "sha256": "bbe834eec3d91d3d15c67dba1f6ff50353eec8ae507f3a9a4ba305d0b32aef13",
+        "pngPixels": [
+          2048,
+          1152
+        ]
+      },
+      {
+        "choice": "B",
+        "label": "暗房田野",
+        "path": "911/creator-identity/lovart/originals/turn2-03.png",
+        "archive_commit": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+        "git_blob": "179b179e7005f1ad2e9cf2cabbd90f4fb1f4c9e4",
+        "sha256": "0b3c4e51f9d93905c2154a27ab7edf0dd0871745733a2d84fa1b42fa0ff32d1e",
+        "pngPixels": [
+          2048,
+          1152
+        ]
+      },
+      {
+        "choice": "C",
+        "label": "田野笔记白",
+        "path": "911/creator-identity/lovart/originals/turn2-01.png",
+        "archive_commit": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+        "git_blob": "d84898fd29bc2613419cef795af6e8b45cb2b1cb",
+        "sha256": "9936418e7e1335aaedc4e80d59275477478b3ea04193cae02a1311ef60d76696",
+        "pngPixels": [
+          2048,
+          1152
+        ]
+      }
+    ],
+    "finished_independent_assets": [],
+    "notes": {
+      "path": "911/creator-identity/lovart/README.md",
+      "archive_commit": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+      "git_blob": "d0e7d0e9641e6e71aeb287b2cfd055781a09a5e8",
+      "sha256": "44013eafce8713ab2ba8168115fd5c8a41abb238e16d24898404bb22d939e0d7"
+    },
+    "screens": [
+      {
+        "path": "911/creator-identity/lovart/05b-card2.png",
+        "archive_commit": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+        "git_blob": "4e6104fcbc435b2945d5d29c8ac06d20dc92e34e",
+        "sha256": "9a2577c1cc72b2c1e8dd90bceccf7c247cd2271cd6744e88846a70718330338f",
+        "pngPixels": [
+          1920,
+          1072
+        ]
+      },
+      {
+        "path": "911/creator-identity/lovart/07-turn2-canvas-overview.png",
+        "archive_commit": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+        "git_blob": "9e4d124e8702cff2028796167ef89791b98135cb",
+        "sha256": "bd31258112ce40b3850dad821460ae739ad838a2f2faefea7ff5fdbc0046a617",
+        "pngPixels": [
+          1920,
+          1072
+        ]
+      }
+    ]
+  },
+  "right": {
+    "replay_source_tree_dist": [
+      "331059cb5862e6c28a9d94999e15cb4fdf378ad6",
+      "f068c661a0a58ec83915406e36eb38b63badb4fb",
+      "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+    ],
+    "entry": "Skill plaza → composer with skill chip without old modal",
+    "replay_brief": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。头像 1:1。再给频道做封面。",
+    "intent_added_in_replay": "头像 1:1。再给频道做封面。",
+    "replay_report": {
+      "path": "qa/selected1100-331059c/REPORT.md",
+      "archive_commit": "312c9546618dadc1b2941edbe6976208a0e41e99",
+      "git_blob": "29eca8a21b10acc05b6c97da3de0647a230c005a",
+      "sha256": "85044815bb8166cb2ff3b7925a9f0e043a831cdb4f54b64aafb11a947e5fcc52"
+    },
+    "chromium_replays_passed": 8,
+    "real_provider_calls": 0,
+    "external_spend_usd": 0,
+    "actual_provider_outputs": [],
+    "same_phase": {
+      "board_count": 3,
+      "board_pixels": [
+        2048,
+        1152
+      ],
+      "preselected_direction": []
+    },
+    "later_mock_phase": {
+      "choice": "B",
+      "start_count": 2,
+      "generate_posts": 4,
+      "reference_uploads": 1,
+      "matched_fixture_b_upload": true,
+      "uploaded_sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+      "fixture_boards": [
+        {
+          "path": "qa/selected1100-331059c/wrong-quote/mock-artifact-1.png",
+          "archive_commit": "312c9546618dadc1b2941edbe6976208a0e41e99",
+          "git_blob": "4e2bb5de7ffbe36bab7ef349fb437198c7de0537",
+          "sha256": "4ac56577f223952636160071ffa99bb7e17be89d1295b11ec44cc6a23ecba99f",
+          "pngPixels": [
+            2048,
+            1152
+          ]
+        },
+        {
+          "path": "qa/selected1100-331059c/wrong-quote/mock-artifact-2.png",
+          "archive_commit": "312c9546618dadc1b2941edbe6976208a0e41e99",
+          "git_blob": "21c4996313c77d1cc3a1168f86354d658144b9f0",
+          "sha256": "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+          "pngPixels": [
+            2048,
+            1152
+          ]
+        },
+        {
+          "path": "qa/selected1100-331059c/wrong-quote/mock-artifact-3.png",
+          "archive_commit": "312c9546618dadc1b2941edbe6976208a0e41e99",
+          "git_blob": "88c5b8cb9db0bdcb54aad94a581296374bfd3da4",
+          "sha256": "3c3bef59d90fd919dc43410e06f26c98e4b7a93465b11fa669485a1cc3606fa4",
+          "pngPixels": [
+            2048,
+            1152
+          ]
+        }
+      ],
+      "fixture_cover": {
+        "path": "qa/selected1100-331059c/wrong-quote/mock-artifact-4.png",
+        "archive_commit": "312c9546618dadc1b2941edbe6976208a0e41e99",
+        "git_blob": "8880911da1c2f34420d4756ceec7a97936210c54",
+        "sha256": "a0be68c40da1aecc1973c342628c30cafea2ccdf33362fa8d6502e671f59a8db",
+        "pngPixels": [
+          1536,
+          2048
+        ]
+      },
+      "resume_http": 200,
+      "same_run": true,
+      "new_price_upload_or_submit_during_recovery": false,
+      "self_checks_returned_to_original_tab": 2,
+      "terminal": "done"
+    },
+    "screens": [
+      {
+        "path": "qa/selected1100-331059c/wrong-quote/03-boards-direction-pending.png",
+        "archive_commit": "312c9546618dadc1b2941edbe6976208a0e41e99",
+        "git_blob": "b3b70d949cdda4c9928de3454fcfcf941d35193f",
+        "sha256": "b206cde8298833c2ff2cbac08be13fc7b796a7daa5924b46e087bf636c6ff1a2",
+        "pngPixels": [
+          1440,
+          900
+        ]
+      },
+      {
+        "path": "qa/selected1100-331059c/original-page/06-synthetic-cover.png",
+        "archive_commit": "312c9546618dadc1b2941edbe6976208a0e41e99",
+        "git_blob": "a2a60e7c11fbec99a37abdadc12107a64bffc0f7",
+        "sha256": "0181fc0e5ec9d94e5a073ba1e67b6fa68ba51f4a490aa64fe51a325022497a37",
+        "pngPixels": [
+          1440,
+          900
+        ]
+      },
+      {
+        "path": "qa/selected1100-331059c/original-page/06-peer-empty-before-cover.png",
+        "archive_commit": "312c9546618dadc1b2941edbe6976208a0e41e99",
+        "git_blob": "8a4bf0e2f1d2fe90e57309ffee2d6093b245e2ca",
+        "sha256": "ef802f6e4eaaa0e83e224ac3cbe5373c0d434ba9fd1219d05ad1bf5b4036a12d",
+        "pngPixels": [
+          1440,
+          900
+        ]
+      }
+    ]
+  }
+}
