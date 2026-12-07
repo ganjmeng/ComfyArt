@@ -349,11 +349,12 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
       // R05/R10: keep pending — do not mark hard terminal fail / fail-red toast.
       logJobResponse(job.id, 'uncertain')
       if (holder) {
-        const cur = jobOf(holder) ?? job
+        const pending = { ...(jobOf(holder) ?? job), uncertain: true, stopping: false }
+        delete pending.phase
         editor.updateShape({
           id: holderId,
           type: holder.type,
-          meta: { ...holder.meta, job: { ...cur, phase: undefined, uncertain: true, stopping: false } as any },
+          meta: { ...holder.meta, job: pending as any },
         })
       }
       report(holderId, {
@@ -406,8 +407,9 @@ export async function stopJob(editor: Editor, holderId: TLShapeId) {
   const mark = (patch: Partial<Job>) => {
     const h = editor.getShape(holderId)
     if (!h) return
-    const cur = jobOf(h) ?? job
-    editor.updateShape({ id: holderId, type: h.type, meta: { ...h.meta, job: { ...cur, ...patch } as any } })
+    const next = { ...(jobOf(h) ?? job), ...patch }
+    if (next.stoppedCharged === undefined) delete next.stoppedCharged
+    editor.updateShape({ id: holderId, type: h.type, meta: { ...h.meta, job: next as any } })
   }
   mark({ stopping: true })
   try {

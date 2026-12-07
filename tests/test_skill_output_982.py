@@ -101,7 +101,6 @@ TYPED = (SQUARE_1024 | TAOBAO | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS |
 # #982 design 6874380577: not final. These are the current provisional values;
 # the test below says "this is what is provisional now", not "this is correct".
 PROVISIONAL = {
-    "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
     "ppt-visual": "page count pending visual review; current 3",
     "product-website": "page count pending visual review; current 3",
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
@@ -111,7 +110,6 @@ PROVISIONAL = {
     "live-promo-decor": "asset set pending visual review; current 3x 9:16",
 }
 PROVISIONAL_CURRENT = {
-    "photo-split-poster": (1638, 2048, "4:5", 1),
     "ppt-visual": (2048, 1152, "16:9", 3),
     "product-website": (2048, 1152, "16:9", 3),
     "motion-poster-generator": (1536, 2048, "3:4", 1),
@@ -336,10 +334,18 @@ def test_portrait_skills_use_provider_2k_3to4(sid):
     assert args["ratio"] == "3:4"
 
 
-def test_photo_split_is_provisional_4to5():
-    args = apply_generate({"skill": "photo-split-poster", "prompt": "split"}, "photo-split-poster")
-    assert (args["width"], args["height"], args["ratio"]) == (1638, 2048, "4:5")
-    assert OUTPUTS["photo-split-poster"]["provisional"].startswith("4:5 vs 3:4")
+def test_photo_split_defaults_to_portrait_and_supports_an_optional_source_step():
+    sid = "photo-split-poster"
+    args = apply_generate({"skill": sid, "prompt": "split"})
+    assert (args["width"], args["height"], args["ratio"], args["count"]) == (1536, 2048, "3:4", 1)
+    source = apply_generate({"skill": sid, "prompt": "source", "ratio": "9:16", "count": 2})
+    assert (source["width"], source["height"], source["ratio"], source["count"]) == (1152, 2048, "9:16", 1)
+    row = OUTPUTS[sid]
+    assert row["agent_plan"] and row["always_confirm"] and row["ask_allow_other"]
+    assert "provisional" not in row
+    assert not is_single(sid)
+    assert not is_single(sid, "hard") and not is_single(sid, "soft")
+    assert single_image_skip("generate_image", sid, "en", 1, "hard") is None
 
 
 def test_crt_is_provider_2k_4_3():
@@ -497,7 +503,7 @@ def test_explicit_size_wins_only_for_a_custom_floor():
 def test_provisional_rows_are_explicit_not_final():
     """Design 6874380577: these values are TODO, not a product contract."""
     assert set(PROVISIONAL) == set(PROVISIONAL_CURRENT)
-    assert len(PROVISIONAL) == 8  # #1123 premium-website left the provisional table for agent_plan (main counted 9)
+    assert len(PROVISIONAL) == 7  # #911 #46 now defaults to 3:4.
     for sid, note in PROVISIONAL.items():
         row = OUTPUTS[sid]
         assert row.get("provisional") == note, sid

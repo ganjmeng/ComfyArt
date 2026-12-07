@@ -213,7 +213,7 @@ def test_ratio_inside_a_sentence_is_not_a_first_card_label(sid):
 def test_u4b_single_image_forces_a_ratio_next_to_a_direction_word(sid):
     assert int(OUTPUTS[sid]["images"]) == 1
     out = apply_generate(
-        {"skill": sid, "prompt": "one", "ratio": "9:16"},
+        _deliverable_args(sid, prompt="one", ratio="9:16"),
         sid, user_text=_IN_SENTENCE,
     )
     assert (out["width"], out["height"], out["ratio"]) == (1536, 2048, "3:4")
@@ -315,12 +315,19 @@ def test_u4_single_image_agent_plan_matches_main_contracts(sid):
 _U4_TEXT = "请按 16:9 出图"
 
 
+def _deliverable_args(sid: str, **args) -> dict:
+    if OUTPUTS[sid].get("separate_source_ratio"):
+        args["refs"] = ["shape:placed-source"]
+        args["ref_modes"] = ["content"]
+    return {"skill": sid, **args}
+
+
 @pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
 def test_u4a_row_images_1_forces_the_users_ratio(sid):
     """No quote is passed. images=1 on the row is enough structure to force."""
     assert int(OUTPUTS[sid]["images"]) == 1
     out = apply_generate(
-        {"skill": sid, "prompt": "one", "ratio": "4:5"},
+        _deliverable_args(sid, prompt="one", ratio="4:5"),
         sid, user_text=_U4_TEXT,
     )
     assert (out["width"], out["height"], out["ratio"]) == _fallback_pixels(sid, "16:9") + ("16:9",)
@@ -329,7 +336,7 @@ def test_u4a_row_images_1_forces_the_users_ratio(sid):
 @pytest.mark.parametrize("sid", agent_plan_user_ratio_ids())
 def test_u4_single_round_forces_the_users_ratio(sid):
     out = apply_generate(
-        {"skill": sid, "prompt": "one", "ratio": "4:5"},
+        _deliverable_args(sid, prompt="one", ratio="4:5"),
         sid, user_text=_U4_TEXT, confirmed_images=1,
     )
     assert (out["width"], out["height"], out["ratio"]) == _fallback_pixels(sid, "16:9") + ("16:9",)
@@ -482,13 +489,13 @@ def test_u6_direction_word_does_not_lock_before_the_card(sid):
     # The card answer is, and it outranks a number written in the brief.
     answered = VERTICAL_BRIEF + "\n" + CARD_ANSWER
     echoed = apply_generate(
-        {"skill": sid, "prompt": "social frame", "ratio": "4:5"}, sid, user_text=answered,
+        _deliverable_args(sid, prompt="social frame", ratio="4:5"), sid, user_text=answered,
     )
     assert (echoed["width"], echoed["height"], echoed["ratio"]) == _fallback_pixels(sid, "4:5") + ("4:5",)
     if sid in MUST_COVER:
         assert (echoed["width"], echoed["height"]) == (1638, 2048)
     omitted = apply_generate(
-        {"skill": sid, "prompt": "social frame"}, sid, user_text=answered,
+        _deliverable_args(sid, prompt="social frame"), sid, user_text=answered,
     )
     assert (omitted["width"], omitted["height"], omitted["ratio"]) == _fallback_pixels(sid, "4:5") + ("4:5",)
     if sid in MUST_COVER:
@@ -496,7 +503,7 @@ def test_u6_direction_word_does_not_lock_before_the_card(sid):
 
     both = VERTICAL_BRIEF + " 首屏 16:9\n" + CARD_ANSWER
     card_wins = apply_generate(
-        {"skill": sid, "prompt": "social frame"}, sid, user_text=both,
+        _deliverable_args(sid, prompt="social frame"), sid, user_text=both,
     )
     assert (card_wins["width"], card_wins["height"], card_wins["ratio"]) == _fallback_pixels(sid, "4:5") + ("4:5",)
 
@@ -541,13 +548,13 @@ def test_u8_card_label_beats_the_model_ratio_for_user_ratio_skills(sid):
     """A labeled card answer is enforced. A bare 16:9 on a one-image row is too."""
     other = _model_ratio_for_hold(sid)
     card = apply_generate(
-        {"skill": sid, "prompt": "frame", "ratio": other},
+        _deliverable_args(sid, prompt="frame", ratio=other),
         sid, user_text="画幅：16:9 · 横版",
     )
     assert card["ratio"] == "16:9"
     assert (card["width"], card["height"]) == _fallback_pixels(sid, "16:9")
     plain = apply_generate(
-        {"skill": sid, "prompt": "frame", "ratio": other},
+        _deliverable_args(sid, prompt="frame", ratio=other),
         sid, user_text="做一张图，16:9",
     )
     assert (plain["width"], plain["height"], plain["ratio"]) == _fallback_pixels(sid, "16:9") + ("16:9",)
