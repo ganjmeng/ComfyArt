@@ -11,6 +11,21 @@ DEFAULT_TIMEOUT_S = 20.0
 
 _pending: dict[str, asyncio.Future] = {}
 _pages: dict[str, str] = {}
+_delivery_commands: dict[str, dict] = {}
+
+
+def delivery_origin(command_id: str, user: str) -> dict | None:
+    """The opaque command ID is sent only to the browser handling this image call."""
+    if not isinstance(command_id, str):
+        return None
+    origin = _delivery_commands.get(command_id)
+    if origin is None or origin["user"] != user:
+        return None
+    return origin
+
+
+def finish_delivery_command(command_id: str) -> None:
+    _delivery_commands.pop(command_id, None)
 
 
 class BrowserReplyUncertain(ValueError):
@@ -71,7 +86,17 @@ async def submit_command(action: str, payload: dict, project: str,
     future: asyncio.Future = asyncio.get_running_loop().create_future()
     _pending[command_id] = future
     try:
-        PromptServer.instance.send_sync(COMMAND_EVENT, {"id": command_id, "action": action, "project": project, "chat": chat, "args": payload}, client)
+        message = {"id": command_id, "action": action, "project": project, "chat": chat, "args": payload}
+        if action == "generate_image" and chat:
+            from . import chat_store
+            from .bot_turns import ACTIVE_TURNS
+
+            state, origin = ACTIVE_TURNS.get(chat), chat_store.get_chat(chat)
+            if state is not None and origin is not None and origin["project"] == project:
+                _delivery_commands[command_id] = {"user": origin["user"], "project": project,
+                                                  "chat_id": chat, "message_id": state.message_id}
+                message["delivery"] = command_id
+        PromptServer.instance.send_sync(COMMAND_EVENT, message, client)
         try:
             return await asyncio.wait_for(future, timeout)
         except asyncio.TimeoutError as exc:
@@ -82,6 +107,7 @@ async def submit_command(action: str, payload: dict, project: str,
                 "check get_canvas before retrying") from exc
     finally:
         _pending.pop(command_id, None)
+        finish_delivery_command(command_id)
 
 
 @routes.post("/comfyart/mcp_page")

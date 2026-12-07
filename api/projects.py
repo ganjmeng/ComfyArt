@@ -43,10 +43,14 @@ async def get_project(request: web.Request) -> web.Response:
 
 @routes.put("/comfyart/projects/{pid}")
 async def save_project(request: web.Request) -> web.Response:
+    from .recovered_delivery import reconcile_saved_project
+
     user = await _user(request)
+    project = request.match_info["pid"]
     body = await json_body(request)
-    entry = project_store.save_project(user, request.match_info["pid"], _snapshot(body), str(body.get("name") or ""),
+    entry = project_store.save_project(user, project, _snapshot(body), str(body.get("name") or ""),
                                        _strings(body.get("covers", []), "covers"))
+    reconcile_saved_project(user, project, body["snapshot"])
     return web.json_response(entry)
 
 

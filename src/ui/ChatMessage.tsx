@@ -908,8 +908,16 @@ function Task({ editor, b }: { editor: Editor; b: BotBlock }) {
   )
 }
 
-function Plan({ b, live }: { b: BotBlock; live: boolean }) {
-  const steps: { text?: string; status?: string }[] = Array.isArray(b.input?.steps) ? b.input.steps : []
+function Plan({ b, live, recovered }: { b: BotBlock; live: boolean; recovered: BotBlock[] }) {
+  const saved: { text?: string; status?: string }[] = Array.isArray(b.input?.steps) ? b.input.steps : []
+  const completed = new Set<number>()
+  for (const receipt of recovered) {
+    const link = receipt.plan
+    if (b.id && link?.id === b.id && Number.isInteger(link.step) && link.step >= 0 && link.step < saved.length) {
+      completed.add(link.step)
+    }
+  }
+  const steps = saved.map((step, i) => completed.has(i) ? { ...step, status: 'done' } : step)
   const done = steps.filter((s) => s.status === 'done').length
   return (
     <div className="ca-plan" data-live={live || undefined}>
@@ -1203,6 +1211,7 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
   const resultOf = (b: BotBlock, i: number) => (b.id ? results.get(b.id) : m.blocks[i + 1]?.type === 'tool_result' ? m.blocks[i + 1] : undefined)
   const isPlan = (b: BotBlock) => b.type === 'tool_use' && toolName(b.name) === 'update_plan'
   const plan = m.blocks.filter(isPlan).at(-1)
+  const recovered = m.blocks.filter((b) => b.type === 'recovered_delivery')
   const angle = [...m.blocks].reverse().find((b) => b.type === 'multi_angle_progress')
   const done = m.status !== 'streaming'
   const quiet = askQuiet(m) // #763: no 输出中… shell while a question is open / just answered or skipped
@@ -1299,7 +1308,7 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
       planShown = true
       flushProc()
       flush()
-      items.push(<Plan key={`p${i}`} b={plan!} live={!done} />)
+      items.push(<Plan key={`p${i}`} b={plan!} live={!done} recovered={recovered} />)
       return
     }
     // #326: process-eligible blocks join the rail (live + done); skip tool_result siblings
@@ -1446,6 +1455,9 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
       if (b.type === 'retry') items.push(<Retry key={i} b={b} live={!done && !m.blocks.slice(i + 1).some((x) => x.type === 'retry')} />)
       if (b.type === 'ask' && !(dockAsks && isDockedQuestion(b))) items.push(renderAsk(b, b.ask_id ?? i))
       if (b.type === 'task') items.push(<Task key={i} editor={editor} b={b} />)
+      if (b.type === 'recovered_delivery') items.push(
+        <div key={i} className="ca-chat__memo" data-testid="recovered-delivery" role="status">{t('chatMessage.recoveredDelivery')}</div>,
+      )
       if (b.type === 'run_stop') {
         // #492: skip reason=done in AssistantBlocks render (reloaded old chats included). latest-card scan unchanged.
         if ((b.stop?.reason ?? '') !== 'done') {
