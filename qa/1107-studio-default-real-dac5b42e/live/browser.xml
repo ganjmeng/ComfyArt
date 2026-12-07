@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="133.371" timestamp="2026-12-07T12:27:27.739038+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_frozen_studio_model" time="132.618"><failure message="AssertionError: assert ('error' == 'done'&#10;  &#10;  - done&#10;  + error)">../../comfyart-1107-default-a-official/replay_live.py:316: in test_frozen_studio_model
+    assert terminal[-1]['status'] == 'done' and script.finished
+E   AssertionError: assert ('error' == 'done'
+E
+E     - done
+E     + error)</failure></testcase></testsuite></testsuites>

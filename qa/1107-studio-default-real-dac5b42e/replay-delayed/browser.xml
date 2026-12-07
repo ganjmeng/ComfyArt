@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="108.998" timestamp="2026-12-07T12:32:58.898390+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_frozen_studio_model" time="108.196"><failure message="AssertionError: [{'chat_id': '88d4d06ff3714193a4382a5b6c25eacd', 'message_id': 'dba74d1a6aa14072bc77ddefcc68ca8b', 'status': 'error', 'error': 'the run lease expired or another continue request took over', ...}]&#10;assert ('error' == 'done'&#10;  &#10;  - done&#10;  + error)">../../comfyart-911-frozen-evidence/qa/1107-studio-default-real-dac5b42e/fixture/replay_raw.py:317: in test_frozen_studio_model
+    assert terminal[-1]['status'] == 'done' and script.finished, terminal
+E   AssertionError: [{'chat_id': '88d4d06ff3714193a4382a5b6c25eacd', 'message_id': 'dba74d1a6aa14072bc77ddefcc68ca8b', 'status': 'error', 'error': 'the run lease expired or another continue request took over', ...}]
+E   assert ('error' == 'done'
+E
+E     - done
+E     + error)</failure></testcase></testsuite></testsuites>

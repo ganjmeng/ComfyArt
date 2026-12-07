@@ -1,0 +1,23 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________________________ test_frozen_studio_model ___________________________
+../../comfyart-911-frozen-evidence/qa/1107-studio-default-real-dac5b42e/fixture/replay_raw.py:317: in test_frozen_studio_model
+    assert terminal[-1]['status'] == 'done' and script.finished, terminal
+E   AssertionError: [{'chat_id': '88d4d06ff3714193a4382a5b6c25eacd', 'message_id': 'dba74d1a6aa14072bc77ddefcc68ca8b', 'status': 'error', 'error': 'the run lease expired or another continue request took over', ...}]
+E   assert ('error' == 'done'
+E
+E     - done
+E     + error)
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_frozen_studio_model - AssertionError: [{'chat_id': '88d4d06ff37...
+1 failed, 1 warning in 108.99s (0:01:48)

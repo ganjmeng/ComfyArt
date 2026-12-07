@@ -1,0 +1,22 @@
+{
+  "Frozen garment": {
+    "width": 960,
+    "height": 970,
+    "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165"
+  },
+  "Lovart / paid default A": {
+    "width": 1536,
+    "height": 2048,
+    "sha256": "9510e99f23b97a174abf53bc464950856e782f07ad4483f3c8ceb910319e5a3b"
+  },
+  "ComfyArt / historical paid C": {
+    "width": 880,
+    "height": 1184,
+    "sha256": "e7fa57f2fc55d98ea362665ad019c7f995b60f96ba593868bd42659c2a130490"
+  },
+  "ComfyArt / native paid A": {
+    "width": 1664,
+    "height": 2224,
+    "sha256": "ee95de95e4853082cb7054d27e2ed6dc7669054af9dc58af9ae1555658097c93"
+  }
+}

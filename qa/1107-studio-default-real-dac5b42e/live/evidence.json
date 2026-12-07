@@ -1,0 +1,598 @@
+{
+  "candidate": {
+    "head": "dac5b42e75ad18ac11f09e6f9adafd39ad6f7ab1",
+    "tree": "16370e971005395531f4d9ab6235420354832c66",
+    "dist": "7e250aee11c22de1a89c2b23c5acb395b2fafcf3",
+    "source_attestations": 2,
+    "price_requests_after_start": 2
+  },
+  "mode": "with-garment",
+  "brief": "用这件衣服做电商详情页的棚拍上身图，3:4竖版。不要加任何文字。",
+  "media_mode": "official-native-edit",
+  "reference_sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+  "left_original_sha256": "9510e99f23b97a174abf53bc464950856e782f07ad4483f3c8ceb910319e5a3b",
+  "cards": [
+    {
+      "visible": {
+        "block_count": 3,
+        "prompts": [
+          "这件是中性落肩款，出镜模特性别选哪个？",
+          "详情页这张图，你最想让买家第一眼看到什么？",
+          "模特族裔："
+        ],
+        "labels": [
+          [
+            "女模特",
+            "男模特"
+          ],
+          [
+            "皇家蓝高饱和纯色",
+            "落肩宽松廓形",
+            "胸前横向艺术印花",
+            "细罗纹圆领"
+          ],
+          [
+            "亚洲人",
+            "白人",
+            "黑人"
+          ]
+        ],
+        "placeholders": [
+          "其他（输入你的答案）…",
+          "其他（输入你的答案）…",
+          "其他（输入你的答案）…"
+        ],
+        "descs": [
+          [],
+          [],
+          []
+        ],
+        "thumbs": [
+          [],
+          [],
+          []
+        ],
+        "selected": [
+          0,
+          0,
+          0
+        ],
+        "head": "问题",
+        "submit": "下一步 ↵",
+        "scroll_card": "true",
+        "chevrons_disabled": false
+      },
+      "answer": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "gender": {
+            "selected": [
+              "A"
+            ]
+          },
+          "selling_points": {
+            "selected": [
+              "A"
+            ]
+          },
+          "ethnicity": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      },
+      "status": 202,
+      "selected_labels": [
+        "女模特",
+        "皇家蓝高饱和纯色",
+        "亚洲人"
+      ]
+    },
+    {
+      "visible": {
+        "block_count": 1,
+        "prompts": [
+          "选一个棚拍方向继续生成："
+        ],
+        "labels": [
+          [
+            "暖米色色纸背景 + 侧身站姿（推荐）",
+            "浅灰无缝纸 + 正面半身直视",
+            "燕麦色轻纹理背景 + 倚靠松弛姿态"
+          ]
+        ],
+        "placeholders": [
+          "以上都不符合，我自己描述方向…"
+        ],
+        "descs": [
+          []
+        ],
+        "thumbs": [
+          []
+        ],
+        "selected": [
+          0
+        ],
+        "head": "问题",
+        "submit": "提交 ↵",
+        "scroll_card": null,
+        "chevrons_disabled": false
+      },
+      "answer": {
+        "selected": [
+          "A"
+        ],
+        "other_text": "",
+        "answers": {
+          "studio_direction": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      },
+      "status": 202,
+      "selected_labels": [
+        "暖米色色纸背景 + 侧身站姿（推荐）"
+      ]
+    }
+  ],
+  "start": [
+    {
+      "ask_id": "0c804dd8c51c4d6e9b4fbc3914b435b6",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "browser_mcp_acks": [
+    {
+      "status": 200,
+      "body": {
+        "command_id": "9bf9048066f9470e8e502dd8376d8ebf",
+        "client_id": "60568481-ed93-4d1a-ad62-e8afa0711b31",
+        "project": "5a1184e7",
+        "action": "skill",
+        "ok": true,
+        "result": {
+          "id": "studio-model",
+          "name": "电商高端工作室模特着装摄影",
+          "description": "",
+          "instructions": "You are a production studio model apparel photographer. Ship studio-lit lookbook stills — not street Fashion UGC and not lifestyle cinema.\n1) Turn 1 — 0-cost alignment: inspect the uploaded garment and the user prompt. Send one zero-preselection ask_user card (allow_other: true) only for model attributes and real visible garment selling points that the user has not already provided. Derive selling points from visible features of the uploaded garment only — never fabricate, and never re-ask what is already clear.\n2) Turn 2 — 0-cost studio direction card: based on the answers, send one zero-preselection ask_user direction card (allow_other: true) with differentiated background tone/material + pose/composition studio photography directions. You may tag a recommended option from the garment selling points, but never pre-select any option.\n3) Generation — quote confirmation and craft: after the direction is confirmed, go through quote_plan and generate 1 studio on-body still by default (default 3:4, or the user-specified ratio via AGENT_PLAN_RATIO_PIXELS). Explicitly pass the uploaded garment shape id in refs (ref_modes content). Use directional studio lighting and a warm, textured studio background (avoid flat, washed-out lighting). Keep strict fidelity to the garment color, silhouette, and surface design; add no text on the image.\n4) Closure: close in plain text with a brief summary of the chosen direction and lighting. Do not send any extra follow-up ask_user card.",
+          "files": [],
+          "images": [],
+          "output": {
+            "agent_plan": true,
+            "no_placeholder_quote": true,
+            "refs": "uploaded garment shape id (ref_modes content)",
+            "ratio_pixels": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "3:4",
+              "4:3",
+              "4:5",
+              "9:21",
+              "2:3",
+              "3:2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "command_id": "d450b1883a2c4aac8f2d388fe8084e0e",
+        "client_id": "60568481-ed93-4d1a-ad62-e8afa0711b31",
+        "project": "5a1184e7",
+        "action": "verify_approved_image_source",
+        "ok": true,
+        "result": {
+          "current": true
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "command_id": "e2c720e6286b452396340ce31a602d45",
+        "client_id": "60568481-ed93-4d1a-ad62-e8afa0711b31",
+        "project": "5a1184e7",
+        "action": "verify_approved_image_source",
+        "ok": true,
+        "result": {
+          "current": true
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "command_id": "43f119aebd9b41718eabe043a5d90a9b",
+        "client_id": "60568481-ed93-4d1a-ad62-e8afa0711b31",
+        "project": "5a1184e7",
+        "action": "generate_image",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:OB5V8oztZxA8f_0P0lx8r"
+          ],
+          "model": "openai/gpt-image-2.6-sunburst/edit",
+          "width": 1536,
+          "height": 2048,
+          "task_id": "ws:ddd9c6ae7fae4c13a51956c9d46c1189",
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "command_id": "e11af37b2f324375b407622993be4939",
+        "client_id": "60568481-ed93-4d1a-ad62-e8afa0711b31",
+        "project": "5a1184e7",
+        "action": "wait_generation",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:OB5V8oztZxA8f_0P0lx8r",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_ddd9c6ae7fae_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:rj6PszepwPbaMkPv-p0jv"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "uploaded_garment": {
+    "id": "shape:HJU3pwrS7l86vzBSmscf4",
+    "src": "/api/view?filename=garment-input.png&subfolder=comfyart&type=input",
+    "pixels": [
+      960,
+      970
+    ],
+    "display": [
+      512,
+      517.3333333333334
+    ]
+  },
+  "send": {
+    "text": "用这件衣服做电商详情页的棚拍上身图，3:4竖版。不要加任何文字。",
+    "refs": [
+      {
+        "id": "shape:HJU3pwrS7l86vzBSmscf4",
+        "src": "/api/view?filename=garment-input.png&subfolder=comfyart&type=input",
+        "name": "garment-input.png",
+        "kind": "image",
+        "asset_id": "asset:_hlVpptKHcH9QZWhhh9OR"
+      }
+    ],
+    "docs": [],
+    "kits": [],
+    "skill": "电商高端工作室模特着装摄影",
+    "memory": "",
+    "context": "Canvas snapshot: 1 nodes (1 image); selected: (none)\n- shape:HJU3pwrS7l86vzBSmscf4 [image]",
+    "lang": "zh"
+  },
+  "quote": {
+    "type": "ask",
+    "ask_id": "0c804dd8c51c4d6e9b4fbc3914b435b6",
+    "status": "pending",
+    "prompt": "这次生成 11 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "一张 3:4 棚拍上身图 · Auto · GPT Image 2.6 Sunburst（studio-model 技能固定模型）",
+        "price": "11 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "11 积分",
+    "price_state": "quote",
+    "created_at": 1796646456.785919,
+    "expires_at": 1796647056.785919
+  },
+  "canvas": [
+    {
+      "id": "shape:HJU3pwrS7l86vzBSmscf4",
+      "src": "/api/view?filename=garment-input.png&subfolder=comfyart&type=input",
+      "pixels": [
+        960,
+        970
+      ],
+      "display": [
+        512,
+        517.3333333333334
+      ]
+    },
+    {
+      "id": "shape:rj6PszepwPbaMkPv-p0jv",
+      "src": "/api/view?filename=ws_ddd9c6ae7fae_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        1664,
+        2224
+      ],
+      "display": [
+        1536,
+        2052.923076923077
+      ]
+    }
+  ],
+  "supplier_task": "ddd9c6ae7fae4c13a51956c9d46c1189",
+  "supplier_price_usd": 0.1035,
+  "raw": {
+    "file": "supplier-original.png",
+    "pixels": [
+      1664,
+      2224
+    ],
+    "sha256": "ee95de95e4853082cb7054d27e2ed6dc7669054af9dc58af9ae1555658097c93",
+    "bytes": 4947343
+  },
+  "wire_counts": [
+    2,
+    1,
+    1
+  ],
+  "model_attempts": [
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 0
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 1
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 2
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 3
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 4
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 5
+    }
+  ],
+  "script": [
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "name": "studio-model"
+      }
+    },
+    {
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "gender",
+            "prompt": "这件是中性落肩款，出镜模特性别选哪个？",
+            "options": [
+              {
+                "id": "A",
+                "label": "女模特"
+              },
+              {
+                "id": "B",
+                "label": "男模特"
+              }
+            ],
+            "allow_other": true
+          },
+          {
+            "id": "selling_points",
+            "prompt": "详情页这张图，你最想让买家第一眼看到什么？",
+            "options": [
+              {
+                "id": "A",
+                "label": "皇家蓝高饱和纯色"
+              },
+              {
+                "id": "B",
+                "label": "落肩宽松廓形"
+              },
+              {
+                "id": "C",
+                "label": "胸前横向艺术印花"
+              },
+              {
+                "id": "D",
+                "label": "细罗纹圆领"
+              }
+            ],
+            "allow_other": true
+          },
+          {
+            "id": "ethnicity",
+            "prompt": "模特族裔：",
+            "options": [
+              {
+                "id": "A",
+                "label": "亚洲人"
+              },
+              {
+                "id": "B",
+                "label": "白人"
+              },
+              {
+                "id": "C",
+                "label": "黑人"
+              }
+            ],
+            "allow_other": true
+          }
+        ]
+      }
+    },
+    {
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "studio_direction",
+            "prompt": "选一个棚拍方向继续生成：",
+            "options": [
+              {
+                "id": "A",
+                "label": "暖米色色纸背景 + 侧身站姿（推荐）"
+              },
+              {
+                "id": "B",
+                "label": "浅灰无缝纸 + 正面半身直视"
+              },
+              {
+                "id": "C",
+                "label": "燕麦色轻纹理背景 + 倚靠松弛姿态"
+              }
+            ],
+            "allow_other": true
+          }
+        ]
+      }
+    },
+    {
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "一张 3:4 棚拍上身图",
+            "arguments": {
+              "skill": "studio-model",
+              "count": 1,
+              "ratio": "3:4",
+              "prompt": "单张3:4电商详情页棚拍上身图。亚洲女模特。暖米色色纸背景，侧身站姿，画面从头顶取到大腿上部，保持胸前图案可见。柔和的方向性棚拍光，衣料保留层次。原图服装的高饱和皇家蓝、落肩宽松版型、细罗纹圆领，以及胸前横向艺术印花的位置和比例必须忠实保留。整图不要出现任何文字。",
+              "refs": [
+                "shape:HJU3pwrS7l86vzBSmscf4"
+              ],
+              "ref_modes": [
+                "content"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "studio-model",
+        "count": 1,
+        "ratio": "3:4",
+        "prompt": "单张3:4电商详情页棚拍上身图。亚洲女模特。暖米色色纸背景，侧身站姿，画面从头顶取到大腿上部，保持胸前图案可见。柔和的方向性棚拍光，衣料保留层次。原图服装的高饱和皇家蓝、落肩宽松版型、细罗纹圆领，以及胸前横向艺术印花的位置和比例必须忠实保留。整图不要出现任何文字。",
+        "refs": [
+          "shape:HJU3pwrS7l86vzBSmscf4"
+        ],
+        "ref_modes": [
+          "content"
+        ]
+      }
+    },
+    {
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:OB5V8oztZxA8f_0P0lx8r"
+        ]
+      }
+    }
+  ],
+  "model_answer_receipts": [
+    {
+      "gender": {
+        "selected": [
+          "A"
+        ]
+      },
+      "selling_points": {
+        "selected": [
+          "A"
+        ]
+      },
+      "ethnicity": {
+        "selected": [
+          "A"
+        ]
+      }
+    },
+    {
+      "studio_direction": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  ],
+  "terminal": [
+    {
+      "chat_id": "04f5d4815ecc4ec9b6e7371c50854a79",
+      "message_id": "a80a4495d64542129dbaabe737149d74",
+      "status": "error",
+      "error": "the run lease expired or another continue request took over",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:rj6PszepwPbaMkPv-p0jv"
+        ]
+      },
+      "run": {
+        "run_id": "run-af8e8443f00042d6",
+        "status": "lease_lost",
+        "stop": null
+      }
+    }
+  ],
+  "external_request_attempts": []
+}

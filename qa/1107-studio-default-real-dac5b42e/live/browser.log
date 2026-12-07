@@ -1,0 +1,21 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________________________ test_frozen_studio_model ___________________________
+../../comfyart-1107-default-a-official/replay_live.py:316: in test_frozen_studio_model
+    assert terminal[-1]['status'] == 'done' and script.finished
+E   AssertionError: assert ('error' == 'done'
+E
+E     - done
+E     + error)
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_frozen_studio_model - AssertionError: assert ('error' == 'done'
+1 failed, 1 warning in 133.36s (0:02:13)
