@@ -542,15 +542,13 @@ def _skill_row(action: str, args: dict) -> dict | None:
 
     #948: youtube-channel-banner pins its model and size, so an agent-passed
     model is ignored and the pin still applies (the reason stays the skill-pin
-    wording). Registered edit requests on generate_image keep the applicable
-    skill pin. Other named models keep the existing user-named-wins rule.
+    wording). Other skills keep the user-named-wins rule.
     """
     pin = skill_pin(args.get("skill"))
     if not pin:
         return None
     skill = str(args.get("skill") or "")
-    if (named_or_none(args.get("model")) and skill != "youtube-channel-banner"
-            and not (action == "generate_image" and _requested_edit_model(args))):
+    if named_or_none(args.get("model")) and skill != "youtube-channel-banner":
         return None
     feature = _running_feature(action, args)
     if feature == pin.get("feature"):
