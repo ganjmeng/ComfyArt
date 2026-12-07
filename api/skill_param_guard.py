@@ -23,6 +23,11 @@ PACKAGING = packaging.SKILL
 
 KIND_MISSING = "missingSkillParams"
 
+_ORDINARY_QUALITY = {
+    "zh": "普通 Agent 图片生成使用模型默认质量。使用默认档位时，请同时从报价和生成请求中移除 quality 或 params.quality。需要指定档位时，请使用 Studio 的质量设置。",
+    "en": "Ordinary Agent images use the model's default quality. Remove quality or params.quality from both the quote and the generation to use the default tier. For a specific tier, use Studio's quality setting.",
+}
+
 _SKILL_START_RE = re.compile(r"Use the ComfyArt skill (['\"])(.+?)\1 for this task")
 
 # The composer sends skill.name (localized), not the skill id. Map both.
@@ -446,12 +451,32 @@ def refuse_result(missing: list[str], lang: str | None = None, *, task: str = ""
     }
 
 
+def ordinary_image_quality_refusal(args: dict, *, active_skill: str = "", lang: str = "") -> dict | None:
+    """Reject a quality override the ordinary Agent image relay cannot send."""
+    params = args.get("params")
+    if args.get("quality") is None and not (isinstance(params, dict) and params.get("quality") is not None):
+        return None
+    from ..bot.skill_output import resolve
+    from .auto_models import skill_pin
+    from .gif_image import requests_gif
+    from .svg_image import requests_svg
+
+    skill = str(args.get("skill") or "").strip() or str(active_skill or "").strip()
+    if skill and (resolve(skill) or skill_pin(skill)):
+        return None
+    if requests_gif(args) or requests_svg(args):
+        return None
+    text = _ORDINARY_QUALITY[lang if lang in _ORDINARY_QUALITY else _lang()]
+    return {"status": "failed", "generation_succeeded": False, "submitted": False, "charged": False,
+            "kind": "unsupportedAgentImageQuality", "error": text, "user_message": text}
+
+
 def preflight(args: dict, chat_id: str = "") -> dict | None:
     """Refuse dict when required params are missing; None when the call may proceed."""
     ctx = context_from_chat(chat_id)
     missing = missing_params(args, ctx=ctx, chat_id=chat_id)
     if not missing:
-        return portrait.shot_scope_refusal(args, chat_id)
+        return portrait.shot_scope_refusal(args, chat_id) or ordinary_image_quality_refusal(args, active_skill=ctx.skill)
     task = "portrait" if (ctx.portrait() or "skill" in missing or "shot" in missing) else "packaging"
     return refuse_result(missing, task=task)
 
