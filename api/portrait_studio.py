@@ -386,6 +386,8 @@ def restore_shot_scope(raw: object) -> tuple[str, ...] | None:
 
 
 def _explicit_plan_shots(raw: object) -> tuple[str, ...]:
+    if isinstance(raw, str) and (key := raw.strip().lower()) in SHOT_KEYS:
+        return (key,)
     if not isinstance(raw, list):
         option, _ = _answer(raw)
         return SHOTS_BY_ANSWER.get(option, ())

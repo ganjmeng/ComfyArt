@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from ComfyArt.api import portrait_studio as ps
-from ComfyArt.api.mcp_tools import canvas
+from ComfyArt.api.mcp_tools import canvas, portrait
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
 from test_portrait_studio_flow import SUNBURST_EDIT, _with_lang
 
@@ -216,6 +216,20 @@ def test_reply_follows_the_answers_and_the_reference(lang, shots, outfit, scene)
         assert (ps.SHOTS[s]["zh_frame"] if lang == "zh" else ps.SHOTS[s]["en_frame"]) not in after
     assert len(re.findall(r"\| 第 \d 张：" if lang == "zh" else r"\| Image \d: ", after)) == n
     assert (f"×{n}") in after and "3:4" in after and "85mm" in before and "85mm" in after
+
+
+@pytest.mark.parametrize("shot", ps.SHOT_KEYS)
+async def test_plan_tool_preserves_a_single_canonical_shot_key(shot):
+    chat = f"ps-{uuid.uuid4().hex}"
+    token = BOT_CHAT_ID.set(chat)
+    try:
+        reply = await portrait.portrait_studio_plan({**ZH_ARGS, "shots": shot})
+        assert reply["status"] == "planned"
+        assert reply["slots"] == [{"slot": 1, "shot": shot}]
+        assert ps.PLANS[chat]["shot_scope"] == [shot]
+    finally:
+        ps.PLANS.pop(chat, None)
+        BOT_CHAT_ID.reset(token)
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])
