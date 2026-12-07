@@ -8600,7 +8600,7 @@
         "currentPaidRealOriginals": 2,
         "currentPaidLabelEdits": 5
       },
-      "observed": "The true Lovart board compares three ocean-side product compositions. Current Chromium replay preserves the same formal stop with synthetic media. A separate fixture confirms one approved 21:9 edit from the actual board content, including upload hash, plus guarded continuation behavior. Independent candidate a2f90b66 generated and placed one paid original without selecting a direction. The left and right are matched through the unanswered direction card. Both reviewers held visual acceptance because only the middle panel contains the full copy and only the outside panels contain the product. The targeted second paid board delivered all 12 copy groups and one consistent bottle across the three directions. Reviewers found an extra icon and unsupported 330 mL on the labels. Both paid originals replay with identical bytes. Full visual acceptance remains on hold. The paid native label-only edit cleared unapproved label ink with zero changes outside the browser mask. The canvas replay reproduces the same provider-crop bytes for zero spend. Paper seams preserve the full visual hold, including in an inward-feather replay. An isolated paid C-label crop retained unapproved print despite scoped native paste and zero differences outside the mask; exact-byte replay retains this negative result. Visible-ink instructions led to three scoped paid removals, each exactly replayed in Chromium. B/C pass paper continuity. A visibly seams with p90 8.42 and remains HOLD. The native compositor replays all three disjoint patches with zero outside-mask changes and zero additional fees.",
+      "observed": "The true Lovart board compares three ocean-side product compositions. Current Chromium replay preserves the same formal stop with synthetic media. A separate fixture confirms one approved 21:9 edit from the actual board content, including upload hash, plus guarded continuation behavior. Independent candidate a2f90b66 generated and placed one paid original without selecting a direction. The left and right are matched through the unanswered direction card. Both reviewers held visual acceptance because only the middle panel contains the full copy and only the outside panels contain the product. The targeted second paid board delivered all 12 copy groups and one consistent bottle across the three directions. Reviewers found an extra icon and unsupported 330 mL on the labels. Both paid originals replay with identical bytes. Full visual acceptance remains on hold. The paid native label-only edit cleared unapproved label ink with zero changes outside the browser mask. The canvas replay reproduces the same provider-crop bytes for zero spend. Paper seams preserve the full visual hold, including in an inward-feather replay. An isolated paid C-label crop retained unapproved print despite scoped native paste and zero differences outside the mask; exact-byte replay retains this negative result. Visible-ink instructions led to three scoped paid removals, each exactly replayed in Chromium. B/C pass paper continuity. A visibly seams with p90 8.42 and remains HOLD. The native compositor replays all three disjoint patches with zero outside-mask changes and zero additional fees. Separate local gradient-domain color harmonization passes A close-up with no out-of-mask change and zero new cost. Shared production integration remains open.",
       "acceptance": [
         "Keep a 2:3 multi-direction board separate from a final 21:9 banner and verify that the first direction card has no preselection.",
         "For an approved final, preserve board identity, explicit ratio and independently approved quote. Resume once with the original source, and fail without submissions when the chosen reference or stored user intent changes.",
@@ -9241,6 +9241,27 @@
               "new_supplier_calls": 0,
               "new_supplier_fees_usd": "0"
             }
+          },
+          {
+            "path": "../1096-morning-isle-abc-visible-ink-a2f90b66/local-harmonization/harmonize-01/results.json",
+            "checks": {
+              "pins": {
+                "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+                "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+                "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+              },
+              "source_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+              "paid_supplier_crop_sha256": "01b3c109bf52a2203bb6141c2b9bb8769fc2d04d0a85060f50297e2479d92457",
+              "paid_browser_mask_sha256": "dc5f047dd2a1cea50658ad5aca4b69c3d0c808be2d1a31501dadf8d17376cf58",
+              "exact_native_paste_before_feather": "8e0bd88cfe9d340372bac49d4ea2c1351eec93bfe9018a7519c0700a63f51759",
+              "edge_samples": 1187,
+              "edge_luma_p90": 2.7874,
+              "mask_changes": 34473,
+              "outside_mask_changes": 0,
+              "ink_pixels_full_supplier_weight": 9765,
+              "new_supplier_calls": 0,
+              "prototype_sha256": "011a3ebe276a88d8abbdb1100567c9ee00ec9f08d3fec57873ca27eff8640083"
+            }
           }
         ],
         "files": [
@@ -9383,6 +9404,14 @@
           {
             "path": "../1096-morning-isle-abc-visible-ink-a2f90b66/replay/native-paste-merged.png",
             "sha256": "6a9e987715b679c538a0fac9469d6cb76e984dc90cb90eb40dbbcb6efb97d6d8",
+            "pngPixels": [
+              1568,
+              2352
+            ]
+          },
+          {
+            "path": "../1096-morning-isle-abc-visible-ink-a2f90b66/local-harmonization/harmonize-01/local-prototype.png",
+            "sha256": "011a3ebe276a88d8abbdb1100567c9ee00ec9f08d3fec57873ca27eff8640083",
             "pngPixels": [
               1568,
               2352

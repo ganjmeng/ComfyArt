@@ -391,7 +391,12 @@
           },
           "combined_native_replay": "1096-morning-isle-abc-visible-ink-a2f90b66/replay/replay-receipt.json",
           "changed_pixels_outside_union": 0,
-          "visual_scope": "Three scoped removals retained approved copy. B/C paper continuity passed. Visible A paper seam holds the board."
+          "visual_scope": "Three scoped removals retained approved copy. B/C paper continuity passed. Visible A paper seam holds the board.",
+          "a_local_color_harmonization": {
+            "receipt": "1096-morning-isle-abc-visible-ink-a2f90b66/local-harmonization/harmonize-01/results.json",
+            "visual_scope": "A prototype passes; live native A is held.",
+            "supplier_fee_usd": 0
+          }
         }
       }
     },
