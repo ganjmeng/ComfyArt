@@ -1,0 +1,77 @@
+{
+  "skill": "style-transfer",
+  "scope": "historical_signed_single_still_style_transfer",
+  "review_assets": "0cc3235042c909fabbd0455611daea840265cd67",
+  "historical_paid_head": "b8219f1f7a74fb74a691bf99cd9af74335fe6ce2",
+  "accepted_head": "e37f5eada2f5c016ad98eb57cc4ce366258facc4",
+  "merged_commit": "083025a011a08847ebe41db7321bbfb07be95be5",
+  "source_archive": "a21e4f5eb71cf12b786e19f07f3dbe2f8609f3d2",
+  "paid_archive": "a09cb945976e376b52e20b391d30d7dead544835",
+  "frozen_brief": "把这张风格参考图的视觉风格完整迁移到新主体：一台复古黄铜与磨砂黑配色的手冲咖啡壶和滤杯，放在窗边木桌上，旁边有一只陶土咖啡杯，保持纯视觉画面、不要添加任何文字。",
+  "brief_provenance": {
+    "left_manifest": "911/style-transfer/lovart/manifest.json",
+    "right_frozen_paid_instructions": "https://github.com/ganjmeng/ComfyArt/pull/1077#issuecomment-7369391460",
+    "right_composer_capture": "qa/pr1077-b8219f1f/evidence/04d-main-before-send.png"
+  },
+  "source": {
+    "path": "911/style-transfer/style-ref-original.png",
+    "pixels": [
+      864,
+      1152
+    ],
+    "sha256": "15d1991f6f50010f56fc76063b02fe774a847781b5271ceeaf220e6d7e2546e1"
+  },
+  "lovart": {
+    "original": {
+      "path": "911/style-transfer/lovart/stage1-raw-1.png",
+      "pixels": [
+        1344,
+        2016
+      ],
+      "sha256": "6931a16e1d318a8cf6c957f47e913fb9868a55466719f2566c7f22a30e95a292"
+    },
+    "model": "GPT Image Sunburst",
+    "credits_before": 1319,
+    "credits_after": 1302,
+    "still_credits": 17
+  },
+  "comfyart": {
+    "provider_original": {
+      "path": "qa/pr1077-b8219f1f/originals/01-ws_7cf2267e0789_0.png",
+      "pixels": [
+        1664,
+        2224
+      ],
+      "sha256": "2d8d52b57cf93173e1ccc9a86b48309a69ed5c7698d47312491e96e05ee24dc7"
+    },
+    "task_id": "7cf2267e078941e296c209e5f79ac78b",
+    "model": "openai/gpt-image-2.6-flare/edit",
+    "feature": "image_edit",
+    "task_status": "completed",
+    "task_outputs": 1,
+    "requested_ratio": "3:4",
+    "requested_pixels": [
+      1536,
+      2048
+    ],
+    "reference_modes": [
+      "style"
+    ],
+    "reference_count": 1,
+    "actual_agent_prompt_sha256": "1b30d7796cf3f8db5f1eeaa6e96096526a7ad9938eba1680eeb448be08ace2a2",
+    "quote_credits": 11,
+    "quote_display_usd": 0.11,
+    "quote_includes_video": false,
+    "wallet_pre_usd": 11.307208,
+    "wallet_post_usd": 11.203708,
+    "paid_media_usd": 0.1035,
+    "ledger_call_id": "ws:7cf2267e078941e296c209e5f79ac78b",
+    "landing_canvas_capture": "qa/pr1077-b8219f1f/evidence/06-main-result-canvas.png",
+    "independent_landing_download_sha256": null
+  },
+  "signoff": {
+    "product_visual": "https://github.com/ganjmeng/ComfyArt/pull/1077#issuecomment-7372577519",
+    "design_visual": "https://github.com/ganjmeng/ComfyArt/pull/1077#issuecomment-7372567976",
+    "final_gate_and_signoff": "https://github.com/ganjmeng/ComfyArt/pull/1077#issuecomment-7372991876"
+  }
+}

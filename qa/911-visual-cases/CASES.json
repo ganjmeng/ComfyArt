@@ -1115,6 +1115,50 @@
               "terminal.generated_placements": 1,
               "terminal.auto_continue_requests": 0
             }
+          },
+          {
+            "path": "../project-reference-preparation-bca5e579/EVIDENCE.json",
+            "checks": {
+              "pins.head": "bca5e57918c28fb711b1069fa1884f64fb7d0d5a",
+              "pins.dist": "b6054dd78485c72025f73d800a164dc00e3fa741",
+              "desktop.stage.canvas_images": 0,
+              "desktop.stage.purpose_note": "人物身份参考，保留眼镜、发型和神态。",
+              "desktop.reattach.same_stored_url": true,
+              "desktop.reattach.composer_capsule_count": 1,
+              "desktop.send.ref_id": "loose:0",
+              "desktop.send.resolved_to_shelf_url": true,
+              "desktop.pre_start_price.route_original_url_matches_shelf": true,
+              "desktop.pre_start_price.route_ref_mode": "content",
+              "desktop.pre_start_price.media_posts_before_start": 0,
+              "desktop.pre_start_price.quoted_price.amount_usd": 0.1035,
+              "desktop.pre_start_price.quote_card_price_state": "quote",
+              "desktop.start.clicks": 1,
+              "desktop.start.http": 202,
+              "desktop.supplier.loopback_events": [
+                "quote",
+                "upload",
+                "submit",
+                "result"
+              ],
+              "desktop.supplier.uploaded_original.sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+              "desktop.supplier.new_cost_usd": 0,
+              "desktop.delivery.pixels": [
+                1664,
+                2224
+              ],
+              "desktop.delivery.sha256": "7a70828ca67ba8ba3dfb0a862041539be8495a47fb85403aef8ce6abc962586c",
+              "desktop.delivery.canvas_image_count": 1,
+              "desktop.reload.same_purpose_note": true,
+              "desktop.explicit_canvas_placement.browser_decoded_original": true,
+              "desktop.explicit_canvas_placement.draft_refs_after": 0,
+              "mobile.viewport": [
+                390,
+                844
+              ],
+              "mobile.composer_visible": true,
+              "mobile.canvas_image_count": 0,
+              "mobile.browser_posts": []
+            }
           }
         ],
         "files": [
@@ -1144,7 +1188,15 @@
           }
         ]
       },
-      "archiveReplay": "../1132-current-main-9db92755/REPORT.md"
+      "archiveReplay": "../1132-current-main-9db92755/REPORT.md",
+      "referencePreparationReplay": {
+        "head": "bca5e57918c28fb711b1069fa1884f64fb7d0d5a",
+        "dist": "b6054dd78485c72025f73d800a164dc00e3fa741",
+        "report": "qa/project-reference-preparation-bca5e579/REPORT.md",
+        "receipt": "qa/project-reference-preparation-bca5e579/EVIDENCE.json",
+        "source": "native Chromium with scripted planner and supplier loopback returning the archived paid original",
+        "newPaidSpendUsd": 0
+      }
     },
     {
       "skill": "premium-website",
@@ -2390,6 +2442,208 @@
       },
       "currentHead": "9db927553255a86a232e4efd698da977db7cac9e",
       "currentProof": "../lifestyle-scene-native-9db92755/REPORT.md"
+    },
+    {
+      "skill": "style-transfer",
+      "issue": 1075,
+      "pr": 1077,
+      "head": "e37f5eada2f5c016ad98eb57cc4ce366258facc4",
+      "merged": "083025a011a08847ebe41db7321bbfb07be95be5",
+      "brief": "把这张风格参考图的视觉风格完整迁移到新主体：一台复古黄铜与磨砂黑配色的手冲咖啡壶和滤杯，放在窗边木桌上，旁边有一只陶土咖啡杯，保持纯视觉画面、不要添加任何文字。",
+      "left": "a21e4f5eb71cf12b786e19f07f3dbe2f8609f3d2/911/style-transfer/lovart",
+      "leftScope": "One paid 2:3 coffee still after uploading the single style reference. The earlier no-image search probe remained unpaid.",
+      "frozenAnswers": {
+        "shared": "Use the uploaded image only as a style reference and render the requested coffee setup as one image without text.",
+        "lovartPaid": "Direct transfer after image upload with no additional blocking question.",
+        "comfyartPaid": "Direct one-image quote after image upload with no second content picture or extra intake."
+      },
+      "expected": {
+        "imageCount": 1,
+        "approvedQuoteCount": 1,
+        "referenceUploads": 1,
+        "referenceMode": "style",
+        "rightRequestedRatio": "3:4",
+        "leftActualPixels": [
+          1344,
+          2016
+        ],
+        "rightOriginalPixels": [
+          1664,
+          2224
+        ]
+      },
+      "observed": "Historical signed single-image result. Both retain the ochre halftone field as an accepted style motif while removing the crane and bare source branch. The right still has tighter table framing. Right canvas placement is visible in the historical screenshot. An independent browser download SHA for the placed image is unverified.",
+      "acceptance": [
+        "Check the single uploaded style reference and the requested gooseneck kettle, filter, earthenware cup and window-side wooden table.",
+        "Preserve indigo and ochre Risograph halftones, textured cream paper and geometric simplification. The ochre background circle is admissible. Reject the source crane, bare branch and added text.",
+        "Check one native approval, one style-ref edit and one image. In a future loopback replay record the placed asset bytes, MIME and pixel dimensions independently."
+      ],
+      "proof": "../1077-style-transfer-originals/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1077#issuecomment-7372577519",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1077#issuecomment-7372567976",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1077#issuecomment-7372991876",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1077-style-transfer-originals/receipt.json",
+            "checks": {
+              "accepted_head": "e37f5eada2f5c016ad98eb57cc4ce366258facc4",
+              "merged_commit": "083025a011a08847ebe41db7321bbfb07be95be5",
+              "frozen_brief": "把这张风格参考图的视觉风格完整迁移到新主体：一台复古黄铜与磨砂黑配色的手冲咖啡壶和滤杯，放在窗边木桌上，旁边有一只陶土咖啡杯，保持纯视觉画面、不要添加任何文字。",
+              "source.sha256": "15d1991f6f50010f56fc76063b02fe774a847781b5271ceeaf220e6d7e2546e1",
+              "lovart.original.sha256": "6931a16e1d318a8cf6c957f47e913fb9868a55466719f2566c7f22a30e95a292",
+              "lovart.still_credits": 17,
+              "comfyart.provider_original.sha256": "2d8d52b57cf93173e1ccc9a86b48309a69ed5c7698d47312491e96e05ee24dc7",
+              "comfyart.actual_agent_prompt_sha256": "1b30d7796cf3f8db5f1eeaa6e96096526a7ad9938eba1680eeb448be08ace2a2",
+              "comfyart.independent_landing_download_sha256": null
+            }
+          },
+          {
+            "path": "../pr1077-b8219f1f/run-summary.json",
+            "checks": {
+              "commit": "b8219f1f7a74fb74a691bf99cd9af74335fe6ce2",
+              "actual_spend_usd": 0.1035,
+              "balance_pre_usd": 11.307208,
+              "balance_post_usd": 11.203708,
+              "quoted_credits": 11,
+              "quoted_usd": 0.11,
+              "generation.task_id": "7cf2267e078941e296c209e5f79ac78b",
+              "generation.model": "openai/gpt-image-2.6-flare/edit",
+              "generation.ref_modes": [
+                "style"
+              ],
+              "generation.requested_ratio": "3:4",
+              "generation.requested_wh": "1536x2048",
+              "generation.actual_wh": "1664x2224",
+              "generation.actual_bytes": 7900955,
+              "generation.cost_usd": 0.1035
+            }
+          },
+          {
+            "path": "../pr1077-b8219f1f/generation_runs.json",
+            "checks": {
+              "failures": [],
+              "runs.7cf2267e078941e296c209e5f79ac78b.model": "openai/gpt-image-2.6-flare/edit",
+              "runs.7cf2267e078941e296c209e5f79ac78b.feature": "image_edit",
+              "runs.7cf2267e078941e296c209e5f79ac78b.status": "completed",
+              "runs.7cf2267e078941e296c209e5f79ac78b.generation_succeeded": true,
+              "runs.7cf2267e078941e296c209e5f79ac78b.outputs": 1,
+              "runs.7cf2267e078941e296c209e5f79ac78b.quoted_usd": 0.1035
+            }
+          },
+          {
+            "path": "../pr1077-b8219f1f/agent-usage-events.json",
+            "checks": {
+              "0.amount_usd": 0.0,
+              "1.kind": "paid_call",
+              "1.tool": "image_edit",
+              "1.amount_usd": 0.1035,
+              "1.call_id": "ws:7cf2267e078941e296c209e5f79ac78b",
+              "1.status": "done",
+              "2.amount_usd": 0.0
+            }
+          },
+          {
+            "path": "../pr1077-b8219f1f/tool-uses.json",
+            "checks": {
+              "2.name": "ask_user",
+              "6.name": "quote_plan",
+              "7.name": "generate_image",
+              "7.input.skill": "style-transfer",
+              "7.input.count": 1,
+              "7.input.ratio": "3:4",
+              "7.input.refs": [
+                "shape:sc0f6XbB6mCgXrJRNXpdz"
+              ],
+              "7.input.ref_modes": [
+                "style"
+              ],
+              "8.name": "wait_generation"
+            }
+          },
+          {
+            "path": "../pr1077-b8219f1f/evidence/main-quote-reopen.json",
+            "checks": {
+              "credits": 11,
+              "usd": 0.11,
+              "has_video": false,
+              "models": [
+                "GPT Image 2.6 Flare"
+              ]
+            }
+          },
+          {
+            "path": "../style-transfer-reference-bca5e579/receipt.json",
+            "checks": {
+              "pin.head": "bca5e57918c28fb711b1069fa1884f64fb7d0d5a",
+              "pin.dist": "b6054dd78485c72025f73d800a164dc00e3fa741",
+              "send.reference_id": "loose:0",
+              "send.ref_count": 1,
+              "send.role_note": true,
+              "reference_modes.0.mode": "style",
+              "reference_modes.1.mode": "style",
+              "quote.price_state": "quote",
+              "quote.credits": "11 积分",
+              "quote.free_provider_price_probes_before_start": 1,
+              "quote.media_submits_before_start": 0,
+              "quote.prompt": "这次生成 11 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+              "start.native_http": 202,
+              "supplier_event_order": [
+                "quote",
+                "upload",
+                "submit",
+                "result"
+              ],
+              "supplier.style_only_hint": true,
+              "supplier.uploads": 1,
+              "supplier.submits": 1,
+              "supplier.reference.sha256": "15d1991f6f50010f56fc76063b02fe774a847781b5271ceeaf220e6d7e2546e1",
+              "delivery.original_png_sha256": "2d8d52b57cf93173e1ccc9a86b48309a69ed5c7698d47312491e96e05ee24dc7",
+              "delivery.pixels": [
+                1664,
+                2224
+              ],
+              "delivery.placed_canvas_images": 1,
+              "external_provider_requests": 0,
+              "external_provider_charges_usd": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/style-transfer/style-ref-original.png",
+            "sha256": "15d1991f6f50010f56fc76063b02fe774a847781b5271ceeaf220e6d7e2546e1",
+            "pngPixels": [
+              864,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/style-transfer/lovart/stage1-raw-1.png",
+            "sha256": "6931a16e1d318a8cf6c957f47e913fb9868a55466719f2566c7f22a30e95a292",
+            "pngPixels": [
+              1344,
+              2016
+            ]
+          },
+          {
+            "path": "../pr1077-b8219f1f/originals/01-ws_7cf2267e0789_0.png",
+            "sha256": "2d8d52b57cf93173e1ccc9a86b48309a69ed5c7698d47312491e96e05ee24dc7",
+            "pngPixels": [
+              1664,
+              2224
+            ]
+          }
+        ]
+      },
+      "referencePreparationReplay": {
+        "head": "bca5e57918c28fb711b1069fa1884f64fb7d0d5a",
+        "dist": "b6054dd78485c72025f73d800a164dc00e3fa741",
+        "report": "qa/style-transfer-reference-bca5e579/README.md",
+        "receipt": "qa/style-transfer-reference-bca5e579/receipt.json",
+        "source": "native Chromium with scripted planner and supplier loopback returning the archived paid original",
+        "newPaidSpendUsd": 0
+      }
     }
   ]
 }

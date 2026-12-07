@@ -181,7 +181,16 @@
       "exactHead": "e37f5eada2f5c016ad98eb57cc4ce366258facc4",
       "mergeCommit": "083025a011a08847ebe41db7321bbfb07be95be5",
       "proof": "p1077#issuecomment-7372991876",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "referencePreparationReplay": {
+        "head": "bca5e57918c28fb711b1069fa1884f64fb7d0d5a",
+        "dist": "b6054dd78485c72025f73d800a164dc00e3fa741",
+        "report": "qa/style-transfer-reference-bca5e579/README.md",
+        "receipt": "qa/style-transfer-reference-bca5e579/receipt.json",
+        "source": "native Chromium with scripted planner and supplier loopback returning the archived paid original",
+        "newPaidSpendUsd": 0
+      },
+      "historicalOriginalsReceipt": "qa/1077-style-transfer-originals/receipt.json"
     },
     {
       "rank": 15,
@@ -567,7 +576,15 @@
       "exactHead": "f612bcb6b9cecf5e8dd2f4f570f8cba5712ef84f",
       "mergeCommit": "01ee342e1baf0ddd2ac67796fcade8e5c21d971d",
       "proof": "p1132#issuecomment-7402686212",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "referencePreparationReplay": {
+        "head": "bca5e57918c28fb711b1069fa1884f64fb7d0d5a",
+        "dist": "b6054dd78485c72025f73d800a164dc00e3fa741",
+        "report": "qa/project-reference-preparation-bca5e579/REPORT.md",
+        "receipt": "qa/project-reference-preparation-bca5e579/EVIDENCE.json",
+        "source": "native Chromium with scripted planner and supplier loopback returning the archived paid original",
+        "newPaidSpendUsd": 0
+      }
     },
     {
       "rank": 42,
