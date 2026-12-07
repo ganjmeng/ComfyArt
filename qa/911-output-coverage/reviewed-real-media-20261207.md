@@ -7,7 +7,7 @@
 | 技能排名 | 审图范围 | 冻结证据 |
 | --- | --- | --- |
 | 1 | 四张真实媒体，脚本工具链的产品复核为 HOLD | [实付原件](https://github.com/ganjmeng/ComfyArt/blob/73918e6f1e60390c7e7e10a78887c9ed12c2bca8/911/wavespeed/20261117-0f0e9328-scripted-failure/README.md) |
-| 21 | KIGU 两张真实 After。Flare 1920²，Seedream 2048² JPEG，后者构图与壁挂笔筒暂缓 | [Flare 原件](../1092-kigu-after-official-649c5773/README.md) · [Seedream 原件和逐字节回放](../1092-kigu-after-seedream-649c5773/README.md) |
+| 21 | KIGU 四张实付 After，第 4 张 2048² 首锚双审通过，Before/Final 待验 | [合格原图与回执](../1092-kigu-after-clean-scene-649c5773/README.md) · [第三张保留反例](../1092-kigu-after-contact-649c5773/README.md) |
 | 22 | KIGU 同源两张真实输出，尺寸通过，部分视觉细节待验 | [首轮和补图](https://github.com/ganjmeng/ComfyArt/blob/7705fde167cd24b344d0790c9aa794379d5ac6dc/qa/1094-kigu-exact-qwen-29950838/README.md) |
 | 23 | 晨屿咖啡两张实付方向板。补测图文通过方向比较，瓶标已去多余印墨，纸面接缝暂缓 | [修正版与回执](../1096-morning-isle-paid-structured-a2f90b66/README.md) · [原生瓶标修补](../1096-morning-isle-label-inpaint-a2f90b66/README.md) [A/B/C 真重绘与零费回测，A 接缝暂缓](../1096-morning-isle-abc-visible-ink-a2f90b66/README.md) |
 | 25 | 野白电台两轮六张实付方向板，补测人物和文案通过，B/C 色板待补 | [补测原图与回测](../1100-yebai-grounded-b0d10906/README.md) · [首轮反例](../1100-yebai-paid-b0d10906/README.md) [B/C 原生可编辑色板原型](../1100-yebai-editable-palettes-b0d10906/README.md) |

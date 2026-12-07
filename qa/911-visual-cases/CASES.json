@@ -7862,9 +7862,9 @@
         "rightLoopbackImages": 3,
         "rightActualProviderOriginals": 0,
         "countAsVisualPass": false,
-        "currentPaidRealOriginals": 2
+        "currentPaidRealOriginals": 4
       },
-      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation. One actual paid After was dual-reviewed at $0.09. Real supplier and canvas bytes match but are 1920 square instead of 2048; tighter composition and physical size remain HOLD. Zero Stage 2 quote. A zero-fee native Chromium replay faithfully reproduces the same paid PNG and undersize HOLD. A second true After recovered from its already accepted Seedream job is physically 2048² JPEG. An over-literal cup position instruction produced a wall-mounted object and leaves first-stage aesthetic review HOLD. The archived Seedream JPEG replays byte-identically through native browser placement at 2048×2048 with no external cost; the incorrect wall-mounted cup remains held.",
+      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation. One actual paid After was dual-reviewed at $0.09. Real supplier and canvas bytes match but are 1920 square instead of 2048; tighter composition and physical size remain HOLD. Zero Stage 2 quote. A zero-fee native Chromium replay faithfully reproduces the same paid PNG and undersize HOLD. A second true After recovered from its already accepted Seedream job is physically 2048² JPEG. An over-literal cup position instruction produced a wall-mounted object and leaves first-stage aesthetic review HOLD. The archived Seedream JPEG replays byte-identically through native browser placement at 2048×2048 with no external cost; the incorrect wall-mounted cup remains held. Third After through exact Seedream v4.5 delivered verified 2048² JPEG natively at USD 0.04. Two reviewers confirmed the cup now stands at tabletop and the window light crosses the wood. Added saucer, bracket and curtain keep the anchor at HOLD. Fourth actual After delivered a byte-identical 2048² JPEG natively at USD 0.04. Two reviewers passed the sole Before source scope: flat-base freestanding cup, side-lit continuous grain, plain wall and clean straight desk. The darker cup-foot mark and tighter harder light remain visible deltas. Before and Final still open. Third and fourth true JPEGs have identical supplier-to-canvas byte replays with no external spend or stage-two quote.",
       "acceptance": [
         "Keep the 1:1 original After and Before states and the 16:9 equal-split output traceable without introducing extra media.",
         "Confirm matching camera, grain orientation, pot location and side lighting. Read both panel labels and the disclosure in downsized review.",
@@ -8487,6 +8487,184 @@
               "real_spend_usd": "0",
               "live_difference": "Replay accepts the pinned JPEG; the original live QA guard asserted PNG before saving and placement was not verified."
             }
+          },
+          {
+            "path": "../1092-kigu-after-contact-649c5773/live/evidence.json",
+            "checks": {
+              "verified": true,
+              "pins": {
+                "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+                "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+                "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+              },
+              "scenario_sha256": "77b4342bb25bd7154453e5e368e2edd5410870cd7666e9f3f4d415a3dee80df5",
+              "prompt_sha256": "a059e40c521897627c180a31c89e298ad43f41a5d61351f86003c260489045c6",
+              "model": "bytedance/seedream-v4.5",
+              "tier": {
+                "size": "2048*2048"
+              },
+              "task": "17791649bf9f4b53ada7b29a7db625ca",
+              "source_count": 0,
+              "native_starts": 1,
+              "supplier_uploads": 0,
+              "supplier_submits": 1,
+              "stage_two_quotes": 0,
+              "supplier_fixture": {
+                "pixels": [
+                  2048,
+                  2048
+                ],
+                "sha256": "10910c7b36d332c2c1b7710801bf519b76f414a648f9a00d10ac7870e013de06",
+                "bytes": 830543,
+                "filename": "supplier-original.jpg",
+                "format": "JPEG",
+                "content_type": "image/jpeg",
+                "upstream_content_type": "image/jpeg"
+              },
+              "canvas_sha256": "10910c7b36d332c2c1b7710801bf519b76f414a648f9a00d10ac7870e013de06",
+              "usage_usd": "0.04",
+              "wallet_delta_usd": "0.04000",
+              "requested_pixels": [
+                2048,
+                2048
+              ],
+              "delivered_pixels": [
+                2048,
+                2048
+              ],
+              "physical_dimensions_match": true
+            }
+          },
+          {
+            "path": "../1092-kigu-after-clean-scene-649c5773/live/evidence.json",
+            "checks": {
+              "verified": true,
+              "pins": {
+                "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+                "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+                "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+              },
+              "scenario_sha256": "2f67f344e516959522f5f75fbb3462685b6ba048d374857cceadffc01f42b350",
+              "prompt_sha256": "a8f47573b104499d9c074ed7bcaf280bf8700b31e5dd735bcd88426f8c335f68",
+              "model": "bytedance/seedream-v4.5",
+              "tier": {
+                "size": "2048*2048"
+              },
+              "task": "08c2f24ffa8f407f8983f966a89b6d30",
+              "source_count": 0,
+              "native_starts": 1,
+              "supplier_uploads": 0,
+              "supplier_submits": 1,
+              "stage_two_quotes": 0,
+              "supplier_fixture": {
+                "pixels": [
+                  2048,
+                  2048
+                ],
+                "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+                "bytes": 747245,
+                "filename": "supplier-original.jpg",
+                "format": "JPEG",
+                "content_type": "image/jpeg",
+                "upstream_content_type": "image/jpeg"
+              },
+              "canvas_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+              "usage_usd": "0.04",
+              "wallet_delta_usd": "0.04000",
+              "requested_pixels": [
+                2048,
+                2048
+              ],
+              "delivered_pixels": [
+                2048,
+                2048
+              ],
+              "physical_dimensions_match": true
+            }
+          },
+          {
+            "path": "../1092-kigu-archived-after-replay-649c5773/contact-exact-01/raw-replay-evidence.json",
+            "checks": {
+              "mode": "credential_free_native_loopback_replay",
+              "pins": {
+                "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+                "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+                "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+              },
+              "stage": 1,
+              "role": "翻新后基准图",
+              "scenario_sha256": "77b4342bb25bd7154453e5e368e2edd5410870cd7666e9f3f4d415a3dee80df5",
+              "official_quote_sha256": "8744df0e69efb35b1250b5b9f821c48ecd128db0452618184f862a6256e5ba15",
+              "supplier": {
+                "pixels": [
+                  2048,
+                  2048
+                ],
+                "sha256": "10910c7b36d332c2c1b7710801bf519b76f414a648f9a00d10ac7870e013de06",
+                "bytes": 830543,
+                "filename": "supplier-original.jpg",
+                "format": "JPEG",
+                "content_type": "image/jpeg",
+                "upstream_content_type": "image/jpeg"
+              },
+              "canvas": {
+                "extension": ".jpg",
+                "mime": "image/jpeg",
+                "http": 200,
+                "pixels": [
+                  2048,
+                  2048
+                ],
+                "sha256": "10910c7b36d332c2c1b7710801bf519b76f414a648f9a00d10ac7870e013de06"
+              },
+              "matches_paid_original_and_canvas_bytes": true,
+              "stage_two_quotes": 0,
+              "loopback_jobs": 1,
+              "external_requests": 0,
+              "real_spend_usd": "0"
+            }
+          },
+          {
+            "path": "../1092-kigu-archived-after-replay-649c5773/clean-scene-exact-01/raw-replay-evidence.json",
+            "checks": {
+              "mode": "credential_free_native_loopback_replay",
+              "pins": {
+                "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+                "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+                "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+              },
+              "stage": 1,
+              "role": "翻新后基准图",
+              "scenario_sha256": "2f67f344e516959522f5f75fbb3462685b6ba048d374857cceadffc01f42b350",
+              "official_quote_sha256": "8666a991ac2c7f253b8cfd01dcf5fcbad01a6e982b93ec16499efd09dac9180c",
+              "supplier": {
+                "pixels": [
+                  2048,
+                  2048
+                ],
+                "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+                "bytes": 747245,
+                "filename": "supplier-original.jpg",
+                "format": "JPEG",
+                "content_type": "image/jpeg",
+                "upstream_content_type": "image/jpeg"
+              },
+              "canvas": {
+                "extension": ".jpg",
+                "mime": "image/jpeg",
+                "http": 200,
+                "pixels": [
+                  2048,
+                  2048
+                ],
+                "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782"
+              },
+              "matches_paid_original_and_canvas_bytes": true,
+              "stage_two_quotes": 0,
+              "loopback_jobs": 1,
+              "external_requests": 0,
+              "real_spend_usd": "0"
+            }
           }
         ],
         "files": [
@@ -8557,6 +8735,22 @@
           {
             "path": "../1092-kigu-after-seedream-649c5773/native-live/supplier-recovered-original.jpg",
             "sha256": "fc9b9d65ff5f27ab90d282714140adccecb66bc5152427443ceb27c2eb19d918"
+          },
+          {
+            "path": "../1092-kigu-after-contact-649c5773/live/supplier-original.jpg",
+            "sha256": "10910c7b36d332c2c1b7710801bf519b76f414a648f9a00d10ac7870e013de06"
+          },
+          {
+            "path": "../1092-kigu-after-contact-649c5773/live/canvas-original.jpg",
+            "sha256": "10910c7b36d332c2c1b7710801bf519b76f414a648f9a00d10ac7870e013de06"
+          },
+          {
+            "path": "../1092-kigu-after-clean-scene-649c5773/live/supplier-original.jpg",
+            "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782"
+          },
+          {
+            "path": "../1092-kigu-after-clean-scene-649c5773/live/canvas-original.jpg",
+            "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782"
           }
         ]
       }

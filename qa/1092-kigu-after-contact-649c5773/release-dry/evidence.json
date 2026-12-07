@@ -1,0 +1,432 @@
+{
+  "verified": true,
+  "mode": "simulate-release",
+  "pins": {
+    "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+    "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "stage": 1,
+  "role": "翻新后基准图",
+  "scenario_sha256": "77b4342bb25bd7154453e5e368e2edd5410870cd7666e9f3f4d415a3dee80df5",
+  "model": "bytedance/seedream-v4.5",
+  "tier": {
+    "size": "2048*2048"
+  },
+  "prompt_sha256": "a059e40c521897627c180a31c89e298ad43f41a5d61351f86003c260489045c6",
+  "brief_sha256": "2599cf914948d443aecd7b00efe6830601a8ae79e5a402fe34dd4ea484d7275e",
+  "actual_external_cost_usd": 0,
+  "payable_amount_usd": null,
+  "external_requests": 0,
+  "intake_answers": {
+    "ratio": {
+      "selected": [
+        "B"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "B"
+      ]
+    },
+    "disclosure": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "source_count": 0,
+  "loopback_quote_amount_usd": 0.04,
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "14b4d6bb7f794fd78136f9005562880b",
+    "status": "pending",
+    "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "翻新后基准图 · Auto · Bytedance（before-after 技能固定模型）",
+        "price": "4 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "4 积分",
+    "price_state": "quote",
+    "created_at": 1796686367.979274,
+    "expires_at": 1796686967.979274
+  },
+  "native_action": "start",
+  "native_action_http": 202,
+  "stage_two_quotes": 0,
+  "task": "task1",
+  "ask_id": "14b4d6bb7f794fd78136f9005562880b",
+  "supplier_price_requests": 2,
+  "official_quote_sha256": "8744df0e69efb35b1250b5b9f821c48ecd128db0452618184f862a6256e5ba15",
+  "reference_receipt_sha256": "8744df0e69efb35b1250b5b9f821c48ecd128db0452618184f862a6256e5ba15",
+  "usage_usd": "0.04",
+  "wallet_delta_usd": "0.04",
+  "requested_pixels": [
+    2048,
+    2048
+  ],
+  "delivered_pixels": [
+    2048,
+    2048
+  ],
+  "physical_dimensions_match": true,
+  "billing_is_local_simulation": true,
+  "visual_disposition": "loopback_pixels_verified",
+  "supplier_submits": 1,
+  "supplier_uploads": 0,
+  "canvas_images": 1,
+  "native_starts": 1,
+  "canvas_sha256": "b6ac14fdbde239a6155f1cce5328831f3d20d88430c47bfb5cf8a0aed2a2400d",
+  "supplier_fixture": {
+    "pixels": [
+      2048,
+      2048
+    ],
+    "sha256": "b6ac14fdbde239a6155f1cce5328831f3d20d88430c47bfb5cf8a0aed2a2400d",
+    "bytes": 66164,
+    "filename": "supplier-original.jpg",
+    "format": "JPEG",
+    "content_type": "image/jpeg",
+    "upstream_content_type": "image/jpeg"
+  },
+  "duplicate_reservation_blocked": true,
+  "supplier_and_canvas_pixels": [
+    2048,
+    2048
+  ],
+  "transport": [
+    {
+      "event": "initial_native_price",
+      "model": "bytedance/seedream-v4.5",
+      "tier": {
+        "size": "2048*2048"
+      },
+      "amount_usd": "0.04",
+      "http": 200
+    },
+    {
+      "event": "simulated_release",
+      "ask_id": "14b4d6bb7f794fd78136f9005562880b",
+      "source_count": 0,
+      "quote_sha256": "8744df0e69efb35b1250b5b9f821c48ecd128db0452618184f862a6256e5ba15"
+    },
+    {
+      "event": "native_start",
+      "ask_id": "14b4d6bb7f794fd78136f9005562880b"
+    },
+    {
+      "event": "post_start_price_recheck",
+      "model": "bytedance/seedream-v4.5",
+      "tier": {
+        "size": "2048*2048"
+      },
+      "amount_usd": "0.04",
+      "http": 200
+    },
+    {
+      "event": "generation_attempt",
+      "ask_id": "14b4d6bb7f794fd78136f9005562880b",
+      "source_count": 0,
+      "raw_url_input_count": 0,
+      "literal_hash_input_count": 0,
+      "prompt_sha256": "a059e40c521897627c180a31c89e298ad43f41a5d61351f86003c260489045c6"
+    },
+    {
+      "event": "generation_accepted",
+      "task": "task1"
+    },
+    {
+      "event": "supplier_original",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "b6ac14fdbde239a6155f1cce5328831f3d20d88430c47bfb5cf8a0aed2a2400d",
+      "bytes": 66164,
+      "filename": "supplier-original.jpg",
+      "format": "JPEG",
+      "content_type": "image/jpeg",
+      "upstream_content_type": "image/jpeg"
+    }
+  ],
+  "browser_jobs": [
+    "accepted_generation_request"
+  ],
+  "browser_rejected": [],
+  "non_loopback_browser_requests_blocked": 73,
+  "mcp": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "ask_user",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_image",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "wait_generation",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "error": false
+    }
+  ],
+  "planner_trace": [
+    {
+      "model_step": 0,
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "ratio",
+            "prompt": "这张前后对比视觉用哪种输出画幅？",
+            "options": [
+              {
+                "id": "A",
+                "label": "3:2 横版"
+              },
+              {
+                "id": "B",
+                "label": "16:9 横版"
+              },
+              {
+                "id": "C",
+                "label": "1:1 方版"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "copy",
+            "prompt": "除「翻新前 / 翻新后」之外，图上还需要出现哪些文字？",
+            "options": [
+              {
+                "id": "A",
+                "label": "只保留两个状态标注"
+              },
+              {
+                "id": "B",
+                "label": "加品牌名「木语工坊 KIGU」"
+              },
+              {
+                "id": "C",
+                "label": "品牌名 + 工艺说明"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "disclosure",
+            "prompt": "目前没有实拍图，这张属于效果示意。图上是否加一行极小的说明？",
+            "options": [
+              {
+                "id": "A",
+                "label": "加「效果示意 · 非实拍」"
+              },
+              {
+                "id": "B",
+                "label": "不加任何说明"
+              },
+              {
+                "id": "C",
+                "label": "加「模拟效果图，仅供参考」"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 1,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 2,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "tool": "generate_image",
+            "arguments": {
+              "prompt": "方形构图，近距离斜俯拍一张白橡木书桌的翻新后状态。桌面约占画面的四分之三，前桌沿斜穿画面下半部，只露平直的矩形桌裙和一小截直方桌腿。台面温润哑光，细密平行木纹连贯，无水渍和划痕。左缘只见一小段窗框，柔和自然光由左向右斜跨木面。右上方的桌面上放一只独立的米白圆柱陶瓷笔筒，平底完整落在木面，筒底有可见的接触阴影，筒中几支铅笔。笔筒与后方无装饰的暖灰墙分开。独立桌腿和桌裙为原木，墙上无支架，桌下无布帘、无其他陈设。仅一张无字写实摄影。",
+              "skill": "before-after",
+              "count": 1,
+              "ratio": "1:1",
+              "model": "bytedance/seedream-v4.5"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 3,
+      "tool": "generate_image",
+      "arguments": {
+        "prompt": "方形构图，近距离斜俯拍一张白橡木书桌的翻新后状态。桌面约占画面的四分之三，前桌沿斜穿画面下半部，只露平直的矩形桌裙和一小截直方桌腿。台面温润哑光，细密平行木纹连贯，无水渍和划痕。左缘只见一小段窗框，柔和自然光由左向右斜跨木面。右上方的桌面上放一只独立的米白圆柱陶瓷笔筒，平底完整落在木面，筒底有可见的接触阴影，筒中几支铅笔。笔筒与后方无装饰的暖灰墙分开。独立桌腿和桌裙为原木，墙上无支架，桌下无布帘、无其他陈设。仅一张无字写实摄影。",
+        "skill": "before-after",
+        "count": 1,
+        "ratio": "1:1",
+        "model": "bytedance/seedream-v4.5"
+      }
+    },
+    {
+      "model_step": 4,
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:ipzZyvaBsAjlbZ3a4YuEG"
+        ]
+      }
+    },
+    {
+      "model_step": 5,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "status": "done"
+          }
+        ]
+      }
+    }
+  ],
+  "native_terminal": [
+    {
+      "chat_id": "cee7791280fb44e1b9f163881d75318d",
+      "message_id": "f1909a5a04034726beac0fb5a5aa6425",
+      "status": "done",
+      "error": "",
+      "title": "请为原创家居木器养护品牌 木语工坊（KIGU） 制作一张老旧白橡木书桌台面翻新前后对比视觉图（静",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:CLBmk8-mVjy_mEvmHXXbG"
+        ]
+      },
+      "run": {
+        "run_id": "run-2eca06c4f3794c3e",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 7,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "local_usage": [
+    {
+      "run_id": "run-2eca06c4f3794c3e",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.04,
+      "tokens": 0,
+      "reason": "generate_image at step 4",
+      "artifact_ids": [
+        "shape:ipzZyvaBsAjlbZ3a4YuEG"
+      ],
+      "created_at": 1796686368.173757,
+      "status": "done",
+      "call_id": "s3:before-after-3",
+      "id": 1
+    },
+    {
+      "run_id": "ws:task1",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "text_to_image",
+      "amount_usd": 0.04,
+      "tokens": 0,
+      "reason": "bytedance/seedream-v4.5",
+      "artifact_ids": [],
+      "created_at": 1796686368.308118,
+      "status": "done",
+      "call_id": "ws:task1",
+      "id": 2
+    },
+    {
+      "run_id": "run-2eca06c4f3794c3e",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.275254,
+      "tokens": 32537,
+      "reason": "turn done (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796686368.6089325,
+      "status": "done",
+      "call_id": "",
+      "id": 3
+    }
+  ]
+}

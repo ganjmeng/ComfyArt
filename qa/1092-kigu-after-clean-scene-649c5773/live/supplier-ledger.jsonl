@@ -1,0 +1,6 @@
+{"event": "initial_native_price", "model": "bytedance/seedream-v4.5", "tier": {"size": "2048*2048"}, "amount_usd": "0.04", "http": 200}
+{"event": "released", "ask_id": "7395e5d561c643f5a7570e4a42f39bce", "source_count": 0, "quote_sha256": "8666a991ac2c7f253b8cfd01dcf5fcbad01a6e982b93ec16499efd09dac9180c"}
+{"event": "post_start_price_recheck", "model": "bytedance/seedream-v4.5", "tier": {"size": "2048*2048"}, "amount_usd": "0.04", "http": 200}
+{"event": "generation_attempt", "ask_id": "7395e5d561c643f5a7570e4a42f39bce", "source_count": 0, "raw_url_input_count": 0, "literal_hash_input_count": 0, "prompt_sha256": "a8f47573b104499d9c074ed7bcaf280bf8700b31e5dd735bcd88426f8c335f68"}
+{"event": "generation_accepted", "task": "08c2f24ffa8f407f8983f966a89b6d30"}
+{"event": "supplier_original", "pixels": [2048, 2048], "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782", "bytes": 747245, "filename": "supplier-original.jpg", "format": "JPEG", "content_type": "image/jpeg", "upstream_content_type": "image/jpeg"}

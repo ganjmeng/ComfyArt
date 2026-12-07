@@ -1,0 +1,39 @@
+{
+  "mode": "credential_free_native_loopback_replay",
+  "pins": {
+    "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+    "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "stage": 1,
+  "role": "翻新后基准图",
+  "scenario_sha256": "2f67f344e516959522f5f75fbb3462685b6ba048d374857cceadffc01f42b350",
+  "official_quote_sha256": "8666a991ac2c7f253b8cfd01dcf5fcbad01a6e982b93ec16499efd09dac9180c",
+  "supplier": {
+    "pixels": [
+      2048,
+      2048
+    ],
+    "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+    "bytes": 747245,
+    "filename": "supplier-original.jpg",
+    "format": "JPEG",
+    "content_type": "image/jpeg",
+    "upstream_content_type": "image/jpeg"
+  },
+  "canvas": {
+    "extension": ".jpg",
+    "mime": "image/jpeg",
+    "http": 200,
+    "pixels": [
+      2048,
+      2048
+    ],
+    "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782"
+  },
+  "matches_paid_original_and_canvas_bytes": true,
+  "stage_two_quotes": 0,
+  "loopback_jobs": 1,
+  "external_requests": 0,
+  "real_spend_usd": "0"
+}

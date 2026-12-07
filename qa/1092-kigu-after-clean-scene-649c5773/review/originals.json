@@ -1,0 +1,20 @@
+{
+  "Lovart · frozen original": {
+    "filename": "turn2-01-after-state.png",
+    "pixels": [
+      2048,
+      2048
+    ],
+    "format": "PNG",
+    "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1"
+  },
+  "ComfyArt · corrective paid After": {
+    "filename": "supplier-original.jpg",
+    "pixels": [
+      2048,
+      2048
+    ],
+    "format": "JPEG",
+    "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782"
+  }
+}

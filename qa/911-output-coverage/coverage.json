@@ -322,7 +322,7 @@
       "latestPaidBenchmark": {
         "source": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
         "receipt": "1092-kigu-after-official-649c5773/native-live/evidence.json",
-        "real_provider_outputs": 2,
+        "real_provider_outputs": 4,
         "confirmed_usd": 0.09,
         "requested_pixels": [
           2048,
@@ -348,6 +348,28 @@
           "reported_supplier_usage_usd": 0.04,
           "visual_scope": "Exact size passes, but a mounted wall cup replaces the tabletop cup, so the After anchor remains held.",
           "native_jpeg_replay": "1092-kigu-after-seedream-649c5773/jpeg-replay/replay-03/jpeg-replay-evidence.json"
+        },
+        "contact_after": {
+          "receipt": "1092-kigu-after-contact-649c5773/live/evidence.json",
+          "native_and_provider_sha256": "10910c7b36d332c2c1b7710801bf519b76f414a648f9a00d10ac7870e013de06",
+          "delivered_pixels": [
+            2048,
+            2048
+          ],
+          "confirmed_usd": 0.04,
+          "visual_scope": "Cup supported by desktop and light crosses the wood. Added saucer, bracket and curtain; HOLD as Before anchor.",
+          "native_jpeg_replay": "1092-kigu-archived-after-replay-649c5773/contact-exact-01/raw-replay-evidence.json"
+        },
+        "clean_scene_after": {
+          "receipt": "1092-kigu-after-clean-scene-649c5773/live/evidence.json",
+          "native_and_provider_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+          "delivered_pixels": [
+            2048,
+            2048
+          ],
+          "confirmed_usd": 0.04,
+          "visual_scope": "Scoped dual visual PASS for After anchor only. Before and Final open.",
+          "native_jpeg_replay": "1092-kigu-archived-after-replay-649c5773/clean-scene-exact-01/raw-replay-evidence.json"
         }
       }
     },
@@ -446,8 +468,10 @@
             "default_replay": "shared-masked-paste-harmonization-a1fa648d/native-default-01/blend-replay.json",
             "opt_in_replay": "shared-masked-paste-harmonization-a1fa648d/native-on-01/blend-replay.json",
             "visual_scope": "Native UI opt-in exact verified with archived paid crop, release signoff pending.",
-            "review_head": "f0c15fe80ed176ebfe646b4cf90ce7058e6eb3a9",
-            "packaging_focused_tests_passed": 84
+            "review_head": "e66dc498dc1a275dd960cfa4bc2993677a926889",
+            "packaging_focused_tests_passed": 84,
+            "original_gate_run": 47945629665,
+            "locale_pin_proof": "1208-locale-original-gate-e66dc498/README.md"
           }
         }
       }

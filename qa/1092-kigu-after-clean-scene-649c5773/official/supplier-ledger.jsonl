@@ -1,0 +1,6 @@
+{"kind": "balance_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "catalog_get", "http": 200}
+{"kind": "catalog_get", "http": 200}
+{"kind": "price", "model": "bytedance/seedream-v4.5", "parameters": {"size": "2048*2048"}, "amount_usd": "0.04", "http": 200}
+{"kind": "balance_get", "http": 200}

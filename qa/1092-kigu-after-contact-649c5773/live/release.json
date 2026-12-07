@@ -1,0 +1,22 @@
+{
+  "pins": {
+    "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+    "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "scenario": "kigu-after-seedream-desktop-contact",
+  "mode": "live",
+  "nonce": "af5e21cb9c75455ea4e4864ec29b6322",
+  "ask_id": "5fd1bcf1acd84337a0c796493b7db3f1",
+  "role": "翻新后基准图",
+  "stage": 1,
+  "model": "bytedance/seedream-v4.5",
+  "tier": {
+    "size": "2048*2048"
+  },
+  "source_count": 0,
+  "prompt_sha256": "a059e40c521897627c180a31c89e298ad43f41a5d61351f86003c260489045c6",
+  "official_quote_sha256": "8744df0e69efb35b1250b5b9f821c48ecd128db0452618184f862a6256e5ba15",
+  "supplier_usd": "0.04",
+  "expires_at": 1796686602.2316005
+}
