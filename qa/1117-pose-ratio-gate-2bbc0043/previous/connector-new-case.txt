@@ -1,0 +1,18 @@
+_____________ test_unrelated_skills_asks_and_size_locks_unchanged ______________
+[gw2] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+run = ([{'id': 'start', 'role': 'user', 'blocks': [{'type': 'skill', 'name': 'pose-fission'}]}], [])
+
+    def test_unrelated_skills_asks_and_size_locks_unchanged(run):
+        rows, _ = run
+        rows[0]["blocks"] = [{"type": "skill", "name": "pose-fission"}]
+        raw = {"skill": "pose-fission", "prompt": "pose"}
+        assert ma.prepare(raw) == (raw, None)
+        spec = {"prompt": "unrelated", "options": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]}
+        assert ma.normalize_card(spec) == spec
+        locked = apply_generate(raw)
+>       assert (locked["width"], locked["height"], locked["count"]) == (1536, 2048, 1)
+                ^^^^^^^^^^^^^^^
+E       KeyError: 'width'
+
+tests/test_multi_angle_stages_911.py:313: KeyError

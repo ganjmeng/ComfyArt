@@ -1,0 +1,158 @@
+{
+  "pin": {
+    "head": "2bbc00435c570cbb50542eca401768be681fff94",
+    "tree": "9e078a4752951fb11b9eddd00c1f7e40d3083eb9",
+    "dist": "e9e871a0d0a012f5b330fc81fa8dc6f68115a2a6"
+  },
+  "mode": "replay",
+  "planner": "frozen_local",
+  "brief": "用这张模特原照生成 1 张图，只补拍第 03 镜头。保持相同人物、服装、白墙和光线，微俯拍捕捉向前行走。只取头顶到大腿下段，画面下缘在双膝上方。",
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "quotes": [
+    [
+      {
+        "slot": "03",
+        "prompt": "Strict 3:4 fashion portrait, cropped from the top of the head to the lower thighs. The lower edge of the image crosses both thighs several inches above the knees. Keep the crop at that height throughout the step. Leave a small margin above the hair. Use a slightly elevated camera angled gently down, capturing the model walking forward naturally with relaxed shoulders and a subtle arm swing. Match the attached photo's adult model, face, hair, black sleeveless knit vest over white long sleeves, khaki wide-leg fabric visible within the crop, olive patterned shoulder bag on the same shoulder and visible pendant. Preserve the same white plaster wall, visible portions of the fluted white column, soft natural daylight and realistic texture. Keep the frame as one realistic fashion photograph. Do not add typography. Do not add another person, graphics, collage or inset.",
+        "model": "google/nano-banana-pro/edit",
+        "resolution": "2k",
+        "ratio": "3:4",
+        "refs": 1,
+        "price_usd": 0.126,
+        "source": "quote",
+        "units": 1
+      }
+    ]
+  ],
+  "relay_calls": [
+    {
+      "edit_model": "google/nano-banana-pro/edit",
+      "edit_resolution": "2k",
+      "ratio": "3:4",
+      "refs": [
+        "shape:Qou7rEr_g9mE9xY4XV9Xr"
+      ],
+      "model_choice": {
+        "model": "google/nano-banana-pro/edit",
+        "auto": true,
+        "category": "skill",
+        "skill": "pose-fission",
+        "resolution": "2k",
+        "ratio": "3:4",
+        "reason": {
+          "zh": "pose-fission 技能固定模型",
+          "en": "pose-fission skill pinned model"
+        },
+        "edit_model": "google/nano-banana-pro/edit",
+        "note": "用了 google/nano-banana-pro/edit，因为pose-fission 技能固定模型。/ Used google/nano-banana-pro/edit because pose-fission skill pinned model."
+      }
+    }
+  ],
+  "routed_prices": [
+    {
+      "model": "google/nano-banana-pro/edit",
+      "resolution": "2k",
+      "ratio": "3:4",
+      "refs": 1
+    }
+  ],
+  "prompt_revision": {
+    "replacement_slot": "03",
+    "prior_original_sha256": "12d838c3608366c87e77ec0b7508328c1000134a98bdb4601e200b90de243145",
+    "prior_original_pixels": [
+      1792,
+      2400
+    ],
+    "reason": "Make the crop an explicit first requirement and remove full-length context from the identity prompt."
+  },
+  "slots": [
+    "03"
+  ],
+  "paid_original_pin": {
+    "head": "8cde3ad3bc8aa12be8ceb4c7b8cf2fe487d54353",
+    "tree": "b12720d00fbaac2e432c99121393ac35ae9ffdcf",
+    "dist": "884ffb492d25867ae03596f87d8277328f8f7e60"
+  },
+  "plan_answer": {
+    "initial_selection_counts": [
+      0
+    ],
+    "answer": {
+      "selected": [
+        "A"
+      ]
+    },
+    "http": 202
+  },
+  "paid_start": {
+    "http": 202,
+    "answer": [
+      "start"
+    ]
+  },
+  "placements": [
+    {
+      "slot": "03",
+      "shape": "shape:7NpbCgkwDNJb9DUJVKgPU",
+      "sha256": "093c42f2da8f13bc8e307f02f8a76fa14ef3d31bf8b15f94fdd83c153b316e13",
+      "pixels": [
+        1792,
+        2400
+      ],
+      "bytes": 4292127
+    }
+  ],
+  "terminal": {
+    "status": "done",
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 1,
+      "placed": 1,
+      "missing": 0,
+      "placed_ids": [
+        "shape:7NpbCgkwDNJb9DUJVKgPU"
+      ]
+    }
+  },
+  "tool_calls": [
+    "skill",
+    "ask_user",
+    "quote_plan",
+    "generate_image",
+    "wait_generation"
+  ],
+  "passed": true,
+  "submits": [
+    [
+      "google/nano-banana-pro/edit",
+      {
+        "images": [
+          "http://127.0.0.1:36179/cdn/upload-1.png"
+        ],
+        "aspect_ratio": "3:4",
+        "resolution": "2k",
+        "prompt": "Strict 3:4 fashion portrait, cropped from the top of the head to the lower thighs. The lower edge of the image crosses both thighs several inches above the knees. Keep the crop at that height throughout the step. Leave a small margin above the hair. Use a slightly elevated camera angled gently down, capturing the model walking forward naturally with relaxed shoulders and a subtle arm swing. Match the attached photo's adult model, face, hair, black sleeveless knit vest over white long sleeves, khaki wide-leg fabric visible within the crop, olive patterned shoulder bag on the same shoulder and visible pendant. Preserve the same white plaster wall, visible portions of the fluted white column, soft natural daylight and realistic texture. Keep the frame as one realistic fashion photograph. Do not add typography. Do not add another person, graphics, collage or inset."
+      }
+    ]
+  ],
+  "uploads": [
+    {
+      "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "bytes": 1795055
+    }
+  ],
+  "price_requests": [
+    {
+      "model_id": "google/nano-banana-pro/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "3:4",
+        "images": [
+          "ref-1"
+        ]
+      }
+    }
+  ],
+  "provider_spend_usd": 0
+}

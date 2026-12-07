@@ -1,0 +1,46 @@
+{
+  "candidate": "0e14067f3d357359627e4413536af35430d63c37",
+  "candidate_tree": "860da26fd6d2b6822405ff748f0972faa4e52fbe",
+  "candidate_dist": "e9e871a0d0a012f5b330fc81fa8dc6f68115a2a6",
+  "runtime_lines": [
+    "0e14067f3d357359627e4413536af35430d63c37 860da26fd6d2b6822405ff748f0972faa4e52fbe Keep legacy pose fixture attachment handling unambiguous",
+    "6.8.0-1073-azure",
+    "v24.22.3",
+    "Python 3.12.16",
+    "Version 1.62.0",
+    "Google Chrome 158.0.8127.88 ",
+    "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+  ],
+  "workflow_run": 47793427323,
+  "job": 146541121726,
+  "artifact": 16049316481,
+  "artifact_access": "GitHub workflow artifact connector, then its returned File Service copy",
+  "artifact_sha256_matches_official": true,
+  "artifact_full_zip_crc_verified": true,
+  "failed_count": 18,
+  "inherited_count": 17,
+  "missing_count": 0,
+  "new_failures_by_stage": {
+    "UNIT": 1,
+    "E2E": 0
+  },
+  "new_nodeid": "tests/test_multi_angle_stages_911.py::test_unrelated_skills_asks_and_size_locks_unchanged",
+  "files": {
+    "connector-exact-16049316481.zip": {
+      "bytes": 314614,
+      "sha256": "c663261e3d0bbc113699465fa4b299363c6550d7ab256457668b6213476a24f9"
+    },
+    "connector-comparison.json": {
+      "bytes": 2335,
+      "sha256": "f3ac55a4e51e15e34fab57be7e3607c17dc80819b3ce715d0f45542c7dba5920"
+    },
+    "connector-new-case.txt": {
+      "bytes": 916,
+      "sha256": "21204b3f6a5e1ac83c8e86418d38e3b640241f9763a5d5b80ef0d85d77a6edf3"
+    },
+    "connector-stage-summary.txt": {
+      "bytes": 444,
+      "sha256": "52b81977ab765db11c93915f25a5e37009a476e8d846a3cf83572661c2795689"
+    }
+  }
+}
