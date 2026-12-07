@@ -1,0 +1,17 @@
+{
+  "A": {
+    "samples": 1187,
+    "median_luminance_step": 4.86,
+    "p90_luminance_step": 20.22
+  },
+  "B": {
+    "samples": 1636,
+    "median_luminance_step": 1.97,
+    "p90_luminance_step": 6.61
+  },
+  "C": {
+    "samples": 1233,
+    "median_luminance_step": 7.72,
+    "p90_luminance_step": 31.64
+  }
+}

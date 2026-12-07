@@ -1,0 +1,14 @@
+{
+  "pins": {
+    "head": "b0d10906119358a977a044d1f130b6bfb05d8dcc",
+    "tree": "6ed6747749979bc55aad8dd145c932d0a3d63340",
+    "dist": "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+  },
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "tier": {"resolution": "2k", "aspect_ratio": "16:9"},
+  "rows": [
+    {"role": "方向A · 路线档案", "prompt_sha256": "e5613eb2e73ac84b6442bd78d2ed1c8109e8ae6adaa2e552197ae261799f5a23"},
+    {"role": "方向B · 暗房田野", "prompt_sha256": "edbbf40548a28811cd510b92e77162eff9c7faaf45e94d7b89f14741eb0703b8"},
+    {"role": "方向C · 田野笔记白", "prompt_sha256": "c1b6f31b0f2a500b0149de9852a6f2805de11dd5ceae59d84ef2d49e03f08129"}
+  ]
+}

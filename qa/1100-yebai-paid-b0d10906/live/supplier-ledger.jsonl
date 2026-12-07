@@ -1,0 +1,16 @@
+{"event": "price", "prestart": true, "usd": "0.09"}
+{"event": "native_quote_armed", "pins": {"head": "b0d10906119358a977a044d1f130b6bfb05d8dcc", "tree": "6ed6747749979bc55aad8dd145c932d0a3d63340", "dist": "6ff1e99614677786a2638de4f9c19b5ac4ffb541"}, "model": "openai/gpt-image-2.6-flare/text-to-image", "tier": {"resolution": "2k", "aspect_ratio": "16:9"}, "unit_usd": "0.09", "total_usd": "0.27", "prompts": ["e5613eb2e73ac84b6442bd78d2ed1c8109e8ae6adaa2e552197ae261799f5a23", "edbbf40548a28811cd510b92e77162eff9c7faaf45e94d7b89f14741eb0703b8", "c1b6f31b0f2a500b0149de9852a6f2805de11dd5ceae59d84ef2d49e03f08129"]}
+{"event": "release_accepted", "approval_sha256": "cf0a5777b27a4d04b4d1bc401f87907eb8a4c7d6b885421d31d862f7db145d30"}
+{"event": "price", "prestart": false, "usd": "0.09"}
+{"event": "submission_attempt", "row": 1, "prompt_sha256": "e5613eb2e73ac84b6442bd78d2ed1c8109e8ae6adaa2e552197ae261799f5a23", "source_count": 0}
+{"event": "submission_accepted", "row": 1, "task": "cca1fbbe9a414c2f880f849eca83e937"}
+{"event": "price", "prestart": false, "usd": "0.09"}
+{"event": "submission_attempt", "row": 2, "prompt_sha256": "edbbf40548a28811cd510b92e77162eff9c7faaf45e94d7b89f14741eb0703b8", "source_count": 0}
+{"event": "submission_accepted", "row": 2, "task": "dcf65252841d4fe99c5fcdae0c08761a"}
+{"event": "price", "prestart": false, "usd": "0.09"}
+{"event": "submission_attempt", "row": 3, "prompt_sha256": "c1b6f31b0f2a500b0149de9852a6f2805de11dd5ceae59d84ef2d49e03f08129", "source_count": 0}
+{"event": "submission_accepted", "row": 3, "task": "fbf09a3c1a004aba8e329a835d39936d"}
+{"event": "original", "row": 3, "task": "fbf09a3c1a004aba8e329a835d39936d", "file": "board-03.png", "pixels": [2560, 1440], "sha256": "de801e8d131a439071ccbb3fdb8c6781e5cb0fd0f404b3d564338e59724ee4cc", "bytes": 4850095}
+{"event": "original", "row": 2, "task": "dcf65252841d4fe99c5fcdae0c08761a", "file": "board-02.png", "pixels": [2560, 1440], "sha256": "1fce573119be6df81e1065633a4d8d8b84f3b3a9b0783d44ee4b480d9ee25621", "bytes": 5805437}
+{"event": "original", "row": 1, "task": "cca1fbbe9a414c2f880f849eca83e937", "file": "board-01.png", "pixels": [2560, 1440], "sha256": "7e796b96302f76a6877673f79e0830bad15c1dd1916f656bd32e0d237c683994", "bytes": 5354002}
+{"event": "wallet_and_usage", "wallet_delta_usd": "0.27000", "usage_rows": 3, "usage_total_usd": "0.27"}

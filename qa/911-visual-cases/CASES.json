@@ -8468,9 +8468,10 @@
           878
         ],
         "rightPaidRealOriginals": 0,
-        "currentPaidRealOriginals": 2
+        "currentPaidRealOriginals": 2,
+        "currentPaidLabelEdits": 1
       },
-      "observed": "The true Lovart board compares three ocean-side product compositions. Current Chromium replay preserves the same formal stop with synthetic media. A separate fixture confirms one approved 21:9 edit from the actual board content, including upload hash, plus guarded continuation behavior. Independent candidate a2f90b66 generated and placed one paid original without selecting a direction. The left and right are matched through the unanswered direction card. Both reviewers held visual acceptance because only the middle panel contains the full copy and only the outside panels contain the product. The targeted second paid board delivered all 12 copy groups and one consistent bottle across the three directions. Reviewers found an extra icon and unsupported 330 mL on the labels. Both paid originals replay with identical bytes. Full visual acceptance remains on hold.",
+      "observed": "The true Lovart board compares three ocean-side product compositions. Current Chromium replay preserves the same formal stop with synthetic media. A separate fixture confirms one approved 21:9 edit from the actual board content, including upload hash, plus guarded continuation behavior. Independent candidate a2f90b66 generated and placed one paid original without selecting a direction. The left and right are matched through the unanswered direction card. Both reviewers held visual acceptance because only the middle panel contains the full copy and only the outside panels contain the product. The targeted second paid board delivered all 12 copy groups and one consistent bottle across the three directions. Reviewers found an extra icon and unsupported 330 mL on the labels. Both paid originals replay with identical bytes. Full visual acceptance remains on hold. The paid native label-only edit cleared unapproved label ink with zero changes outside the browser mask. The canvas replay reproduces the same provider-crop bytes for zero spend. Paper seams preserve the full visual hold, including in an inward-feather replay.",
       "acceptance": [
         "Keep a 2:3 multi-direction board separate from a final 21:9 banner and verify that the first direction card has no preselection.",
         "For an approved final, preserve board identity, explicit ratio and independently approved quote. Resume once with the original source, and fail without submissions when the chosen reference or stored user intent changes.",
@@ -8725,6 +8726,51 @@
                 "selected": []
               }
             }
+          },
+          {
+            "path": "../1096-morning-isle-label-inpaint-a2f90b66/live/live-inpaint-receipt.json",
+            "checks": {
+              "verified": true,
+              "pins": {
+                "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+                "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+                "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+              },
+              "native_confirm_http": 200,
+              "supplier_submits": 1,
+              "supplier_uploads": 1,
+              "usage_usd": "0.1755",
+              "wallet_delta_usd": "0.17550",
+              "source_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+              "canvas_paste_sha256": "df0070925f0af39fd4eb1c3ed3403fa271ea40a76a0b3f81ec54b3d972f5179b",
+              "provider_crop": {
+                "sha256": "bc465a221435ae4f23490157d73ab96f96adbc2ea655b659f6d149518b717edd",
+                "pixels": [
+                  2160,
+                  3840
+                ],
+                "bytes": 10209355,
+                "file": "supplier-crop-result.png"
+              }
+            }
+          },
+          {
+            "path": "../1096-morning-isle-label-inpaint-a2f90b66/live/pixel-invariants.json",
+            "checks": {
+              "selected_pixels_outside_approved_regions": 0,
+              "changed_pixels_outside_mask": 0,
+              "changed_pixels_outside_approved_regions": 0,
+              "pixel_invariants_pass": true
+            }
+          },
+          {
+            "path": "../1096-morning-isle-label-inpaint-a2f90b66/replay/replay-evidence.json",
+            "checks": {
+              "matches_paid_native_canvas_byte_for_byte": true,
+              "real_spend_usd": "0",
+              "replayed_canvas_sha256": "df0070925f0af39fd4eb1c3ed3403fa271ea40a76a0b3f81ec54b3d972f5179b",
+              "credentialed_requests": 0
+            }
           }
         ],
         "files": [
@@ -8782,6 +8828,22 @@
             "pngPixels": [
               1568,
               2352
+            ]
+          },
+          {
+            "path": "../1096-morning-isle-label-inpaint-a2f90b66/live/canvas-paste-final.png",
+            "sha256": "df0070925f0af39fd4eb1c3ed3403fa271ea40a76a0b3f81ec54b3d972f5179b",
+            "pngPixels": [
+              1568,
+              2352
+            ]
+          },
+          {
+            "path": "../1096-morning-isle-label-inpaint-a2f90b66/live/supplier-crop-result.png",
+            "sha256": "bc465a221435ae4f23490157d73ab96f96adbc2ea655b659f6d149518b717edd",
+            "pngPixels": [
+              2160,
+              3840
             ]
           }
         ]
@@ -8990,7 +9052,7 @@
         }
       ],
       "leftScope": "Three actual paid Lovart direction board PNGs with an unanswered chooser. No historical independent final.",
-      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend.",
+      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review.",
       "expected": {
         "leftPaidDirectionBoards": 3,
         "leftDirectionBoardPixels": [
@@ -9002,7 +9064,8 @@
           1536,
           2048
         ],
-        "rightRealProviderCalls": 0
+        "rightRealProviderCalls": 0,
+        "currentPaidRealOriginals": 3
       },
       "acceptance": [
         "Verify paid PNGs by content and match direction ordering A=02, B=03, C=01.",
@@ -9115,6 +9178,54 @@
               "uploads": 1,
               "external_cost_usd": 0
             }
+          },
+          {
+            "path": "../1100-yebai-paid-b0d10906/live/evidence.json",
+            "checks": {
+              "verified": true,
+              "pins": [
+                "b0d10906119358a977a044d1f130b6bfb05d8dcc",
+                "6ed6747749979bc55aad8dd145c932d0a3d63340",
+                "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+              ],
+              "effects.confirmation_cards": 1,
+              "effects.supplier_submits": 3,
+              "effects.uploads": 0,
+              "stopped_at": "unselected_direction",
+              "pending_direction.selected": [],
+              "guarded_transport.native_starts": 1,
+              "guarded_transport.counts": [
+                4,
+                3,
+                0
+              ],
+              "guarded_transport.wallet_delta_usd": "0.27000",
+              "guarded_transport.usage_rows": 3,
+              "guarded_transport.usage_total_usd": "0.27",
+              "boards.0.sha256": "7e796b96302f76a6877673f79e0830bad15c1dd1916f656bd32e0d237c683994",
+              "boards.1.sha256": "1fce573119be6df81e1065633a4d8d8b84f3b3a9b0783d44ee4b480d9ee25621",
+              "boards.2.sha256": "de801e8d131a439071ccbb3fdb8c6781e5cb0fd0f404b3d564338e59724ee4cc"
+            }
+          },
+          {
+            "path": "../1100-yebai-paid-b0d10906/replay/evidence.json",
+            "checks": {
+              "verified": true,
+              "pins": [
+                "b0d10906119358a977a044d1f130b6bfb05d8dcc",
+                "6ed6747749979bc55aad8dd145c932d0a3d63340",
+                "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+              ],
+              "effects.confirmation_cards": 1,
+              "effects.supplier_submits": 3,
+              "effects.uploads": 0,
+              "stopped_at": "unselected_direction",
+              "pending_direction.selected": [],
+              "external_cost_usd": 0,
+              "boards.0.sha256": "7e796b96302f76a6877673f79e0830bad15c1dd1916f656bd32e0d237c683994",
+              "boards.1.sha256": "1fce573119be6df81e1065633a4d8d8b84f3b3a9b0783d44ee4b480d9ee25621",
+              "boards.2.sha256": "de801e8d131a439071ccbb3fdb8c6781e5cb0fd0f404b3d564338e59724ee4cc"
+            }
           }
         ],
         "files": [
@@ -9212,6 +9323,30 @@
             "pngPixels": [
               1440,
               900
+            ]
+          },
+          {
+            "path": "../1100-yebai-paid-b0d10906/live/board-03.png",
+            "sha256": "de801e8d131a439071ccbb3fdb8c6781e5cb0fd0f404b3d564338e59724ee4cc",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../1100-yebai-paid-b0d10906/live/board-02.png",
+            "sha256": "1fce573119be6df81e1065633a4d8d8b84f3b3a9b0783d44ee4b480d9ee25621",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../1100-yebai-paid-b0d10906/live/board-01.png",
+            "sha256": "7e796b96302f76a6877673f79e0830bad15c1dd1916f656bd32e0d237c683994",
+            "pngPixels": [
+              2560,
+              1440
             ]
           }
         ]

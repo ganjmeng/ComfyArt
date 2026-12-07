@@ -1,0 +1,24 @@
+{
+  "pins": {
+    "head": "b0d10906119358a977a044d1f130b6bfb05d8dcc",
+    "tree": "6ed6747749979bc55aad8dd145c932d0a3d63340",
+    "dist": "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+  },
+  "ask_id": "1cdbc91dfc0f4b84b5d10bda30e9a7f5",
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "tier": {
+    "resolution": "2k",
+    "aspect_ratio": "16:9"
+  },
+  "prompt_sha256": [
+    "e5613eb2e73ac84b6442bd78d2ed1c8109e8ae6adaa2e552197ae261799f5a23",
+    "edbbf40548a28811cd510b92e77162eff9c7faaf45e94d7b89f14741eb0703b8",
+    "c1b6f31b0f2a500b0149de9852a6f2805de11dd5ceae59d84ef2d49e03f08129"
+  ],
+  "outputs": 3,
+  "references": 0,
+  "price_before_start_usd": "0.09",
+  "total_usd": "0.27",
+  "canceled_official_receipt_sha256": "a155b49ed9c9bb112bd0edeef217a2a62e4f4fac98d5ac5cec1289c5e35c340a",
+  "live": true
+}

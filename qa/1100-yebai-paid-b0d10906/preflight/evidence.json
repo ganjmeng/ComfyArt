@@ -1,0 +1,873 @@
+{
+  "frozen_lovart_sha": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+  "mode": "quote-official",
+  "external_cost_usd": 0,
+  "fixture": "Scripted planner, native Chromium and MCP, strict provider quote-and-cancel",
+  "pins": [
+    "b0d10906119358a977a044d1f130b6bfb05d8dcc",
+    "6ed6747749979bc55aad8dd145c932d0a3d63340",
+    "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+  ],
+  "requested_count": 0,
+  "official_price": true,
+  "exact_send": {
+    "text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "skill": "创作者视觉识别系统",
+    "memory": "",
+    "context": "空画布",
+    "lang": "zh"
+  },
+  "intake_answers": [
+    {
+      "path": "/api/comfyart/bot/chats/034e053a8eed4b1486c099635470f18a/asks/14309c7fe3ea43f48152aa76991d7780/answer",
+      "status": 202,
+      "body": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "wordmark": {
+            "selected": [
+              "B"
+            ]
+          },
+          "persona": {
+            "selected": [
+              "A"
+            ]
+          },
+          "portrait": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/034e053a8eed4b1486c099635470f18a/asks/81bd216ef64548bea6126d59938d45bf/answer",
+      "status": 202,
+      "body": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "columns": {
+            "selected": [
+              "A",
+              "B",
+              "C"
+            ]
+          },
+          "scope": {
+            "selected": [
+              "B"
+            ]
+          },
+          "headline": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "verified": true,
+  "stopped_at": "native_quote_cancelled",
+  "cancel": {
+    "path": "/api/comfyart/bot/chats/034e053a8eed4b1486c099635470f18a/asks/7da7a6506f9e4788ace52c686c519045/answer",
+    "status": 202,
+    "body": {
+      "selected": [
+        "cancel"
+      ],
+      "other_text": ""
+    }
+  },
+  "quote_total_usd": "0.27",
+  "quote_unit_usd": "0.09",
+  "prompt_sha256": [
+    "e5613eb2e73ac84b6442bd78d2ed1c8109e8ae6adaa2e552197ae261799f5a23",
+    "edbbf40548a28811cd510b92e77162eff9c7faaf45e94d7b89f14741eb0703b8",
+    "c1b6f31b0f2a500b0149de9852a6f2805de11dd5ceae59d84ef2d49e03f08129"
+  ],
+  "canvas_images": 0,
+  "wallet_delta_usd": "0",
+  "browser_http": [
+    {
+      "path": "/api/comfyart/bot/chats/034e053a8eed4b1486c099635470f18a/send",
+      "status": 200,
+      "body": {
+        "text": "为原创播客与视频创作者「野白电台 YEBAI LAB」设计一套个人创作者视觉识别系统：主打城市微徒步与轻量户外装备测评，覆盖 YouTube、小红书与播客频道，整体克制干净带胶片户外质感，需要统一头像、频道横幅与内容封面视觉体系，暂无现成标志或头像照片。",
+        "refs": [],
+        "docs": [],
+        "kits": [],
+        "skill": "创作者视觉识别系统",
+        "memory": "",
+        "context": "空画布",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/034e053a8eed4b1486c099635470f18a/asks/14309c7fe3ea43f48152aa76991d7780/answer",
+      "status": 202,
+      "body": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "wordmark": {
+            "selected": [
+              "B"
+            ]
+          },
+          "persona": {
+            "selected": [
+              "A"
+            ]
+          },
+          "portrait": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/034e053a8eed4b1486c099635470f18a/asks/81bd216ef64548bea6126d59938d45bf/answer",
+      "status": 202,
+      "body": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "columns": {
+            "selected": [
+              "A",
+              "B",
+              "C"
+            ]
+          },
+          "scope": {
+            "selected": [
+              "B"
+            ]
+          },
+          "headline": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/034e053a8eed4b1486c099635470f18a/asks/7da7a6506f9e4788ace52c686c519045/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "cancel"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "mcp": [
+    {
+      "name": "ask_user",
+      "args": {
+        "questions": [
+          {
+            "id": "wordmark",
+            "prompt": "「野白电台 YEBAI LAB」在画面里以什么形式出现？",
+            "options": [
+              {
+                "id": "A",
+                "label": "中英文并列：野白电台 + YEBAI LAB"
+              },
+              {
+                "id": "B",
+                "label": "中文为主、英文小字辅助"
+              },
+              {
+                "id": "C",
+                "label": "只用英文 YEBAI LAB 做主标识"
+              }
+            ],
+            "preselect": false,
+            "allow_other": true,
+            "min_selections": 1,
+            "max_selections": 1
+          },
+          {
+            "id": "persona",
+            "prompt": "目前没有现成照片，创作者形象用什么方式承载？",
+            "options": [
+              {
+                "id": "A",
+                "label": "生成一位固定虚拟出镜人设"
+              },
+              {
+                "id": "B",
+                "label": "局部出镜：手、背影、脚步、装备特写"
+              },
+              {
+                "id": "C",
+                "label": "纯图形无人物：地形符号 + 文字标识"
+              }
+            ],
+            "preselect": false,
+            "allow_other": true,
+            "min_selections": 1,
+            "max_selections": 1
+          },
+          {
+            "id": "portrait",
+            "prompt": "如果采用出镜人像，人物设定偏向哪一种？",
+            "options": [
+              {
+                "id": "A",
+                "label": "男性 · 30 岁上下 · 城市机能户外"
+              },
+              {
+                "id": "B",
+                "label": "女性 · 28 岁上下 · 清爽轻量户外"
+              },
+              {
+                "id": "C",
+                "label": "中性气质 · 不强调五官辨识度"
+              }
+            ],
+            "preselect": false,
+            "allow_other": true,
+            "min_selections": 1,
+            "max_selections": 1
+          }
+        ]
+      },
+      "result": "{\"status\": \"answered\", \"selected\": [], \"other_text\": \"\", \"answers\": {\"wordmark\": {\"selected\": [\"B\"]}, \"persona\": {\"selected\": [\"A\"]}, \"portrait\": {\"selected\": [\"A\"]}}, \"note\": \"user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivered, restate their selection in the completion intro and invite adjustments. Only if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn\"}",
+      "guard_before": {
+        "cap": 4,
+        "user_count": 0,
+        "active_item": "",
+        "used": {}
+      },
+      "posts": 0
+    },
+    {
+      "name": "ask_user",
+      "args": {
+        "questions": [
+          {
+            "id": "columns",
+            "prompt": "这套系统需要覆盖哪些重复出现的内容栏目？",
+            "options": [
+              {
+                "id": "A",
+                "label": "城市微徒步路线记录"
+              },
+              {
+                "id": "B",
+                "label": "轻量户外装备测评"
+              },
+              {
+                "id": "C",
+                "label": "播客单集封面"
+              }
+            ],
+            "preselect": false,
+            "allow_other": true,
+            "min_selections": 1,
+            "max_selections": 3
+          },
+          {
+            "id": "scope",
+            "prompt": "首轮交付范围到哪里？",
+            "options": [
+              {
+                "id": "A",
+                "label": "全平台一套（推荐）"
+              },
+              {
+                "id": "B",
+                "label": "先做核心三件"
+              },
+              {
+                "id": "C",
+                "label": "先定体系，少量实物"
+              }
+            ],
+            "preselect": false,
+            "allow_other": true,
+            "min_selections": 1,
+            "max_selections": 1
+          },
+          {
+            "id": "headline",
+            "prompt": "用哪个示例标题预览内容封面？",
+            "options": [
+              {
+                "id": "A",
+                "label": "城市微徒步 · 下班后的三公里"
+              },
+              {
+                "id": "B",
+                "label": "轻量户外装备测评"
+              },
+              {
+                "id": "C",
+                "label": "野白电台 · 播客单集"
+              }
+            ],
+            "preselect": false,
+            "allow_other": true,
+            "min_selections": 1,
+            "max_selections": 1
+          }
+        ]
+      },
+      "result": "{\"status\": \"answered\", \"selected\": [], \"other_text\": \"\", \"answers\": {\"columns\": {\"selected\": [\"A\", \"B\", \"C\"]}, \"scope\": {\"selected\": [\"B\"]}, \"headline\": {\"selected\": [\"A\"]}}, \"note\": \"user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivered, restate their selection in the completion intro and invite adjustments. Only if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn\"}",
+      "guard_before": {
+        "cap": 4,
+        "user_count": 0,
+        "active_item": "",
+        "used": {}
+      },
+      "posts": 0
+    },
+    {
+      "name": "update_plan",
+      "args": {
+        "steps": [
+          {
+            "text": "创作者视觉识别方向板",
+            "status": "active"
+          },
+          {
+            "text": "按获选方向制作独立平台物料",
+            "status": "pending"
+          }
+        ]
+      },
+      "result": "{\"ok\": true}",
+      "guard_before": {
+        "cap": 4,
+        "user_count": 0,
+        "active_item": "",
+        "used": {}
+      },
+      "posts": 0
+    }
+  ],
+  "provider": {
+    "status": "completed",
+    "submits": [],
+    "quotes": [],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "openai/gpt-image-2.6-flare/text-to-image": 0.04,
+      "openai/gpt-image-2.6-flare/edit": 0.07,
+      "openai/gpt-image-2.6-sunburst/edit": 0.07,
+      "google/nano-banana-pro/text-to-image": 0.04,
+      "google/nano-banana-pro/edit": 0.07
+    },
+    "uploads": {},
+    "wire": [],
+    "fixture_sha256": [
+      "4ac56577f223952636160071ffa99bb7e17be89d1295b11ec44cc6a23ecba99f",
+      "275beee07000008b37d4174be7d43bb30a0d66129e58e100aa3446b88e32283f",
+      "3c3bef59d90fd919dc43410e06f26c98e4b7a93465b11fa669485a1cc3606fa4",
+      "a0be68c40da1aecc1973c342628c30cafea2ccdf33362fa8d6502e671f59a8db"
+    ],
+    "simulated_price_drift": []
+  },
+  "turn_done": [
+    {
+      "chat_id": "034e053a8eed4b1486c099635470f18a",
+      "message_id": "5573a1ec8b6a4cb785e207e978c068a9",
+      "status": "aborted",
+      "error": "",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "skip"
+      },
+      "run": {
+        "run_id": "run-e5f2fdc024ab4cc5",
+        "status": "paused",
+        "stop": {
+          "reason": "user_stop",
+          "sub": "quote_declined",
+          "code": "user_stop:quote_declined",
+          "dimension": "",
+          "step": 3,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "model_fixture": [
+    {
+      "step": 0,
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "wordmark",
+            "prompt": "「野白电台 YEBAI LAB」在画面里以什么形式出现？",
+            "options": [
+              {
+                "id": "A",
+                "label": "中英文并列：野白电台 + YEBAI LAB"
+              },
+              {
+                "id": "B",
+                "label": "中文为主、英文小字辅助"
+              },
+              {
+                "id": "C",
+                "label": "只用英文 YEBAI LAB 做主标识"
+              }
+            ],
+            "preselect": false,
+            "allow_other": true,
+            "min_selections": 1,
+            "max_selections": 1
+          },
+          {
+            "id": "persona",
+            "prompt": "目前没有现成照片，创作者形象用什么方式承载？",
+            "options": [
+              {
+                "id": "A",
+                "label": "生成一位固定虚拟出镜人设"
+              },
+              {
+                "id": "B",
+                "label": "局部出镜：手、背影、脚步、装备特写"
+              },
+              {
+                "id": "C",
+                "label": "纯图形无人物：地形符号 + 文字标识"
+              }
+            ],
+            "preselect": false,
+            "allow_other": true,
+            "min_selections": 1,
+            "max_selections": 1
+          },
+          {
+            "id": "portrait",
+            "prompt": "如果采用出镜人像，人物设定偏向哪一种？",
+            "options": [
+              {
+                "id": "A",
+                "label": "男性 · 30 岁上下 · 城市机能户外"
+              },
+              {
+                "id": "B",
+                "label": "女性 · 28 岁上下 · 清爽轻量户外"
+              },
+              {
+                "id": "C",
+                "label": "中性气质 · 不强调五官辨识度"
+              }
+            ],
+            "preselect": false,
+            "allow_other": true,
+            "min_selections": 1,
+            "max_selections": 1
+          }
+        ]
+      }
+    },
+    {
+      "step": 1,
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "columns",
+            "prompt": "这套系统需要覆盖哪些重复出现的内容栏目？",
+            "options": [
+              {
+                "id": "A",
+                "label": "城市微徒步路线记录"
+              },
+              {
+                "id": "B",
+                "label": "轻量户外装备测评"
+              },
+              {
+                "id": "C",
+                "label": "播客单集封面"
+              }
+            ],
+            "preselect": false,
+            "allow_other": true,
+            "min_selections": 1,
+            "max_selections": 3
+          },
+          {
+            "id": "scope",
+            "prompt": "首轮交付范围到哪里？",
+            "options": [
+              {
+                "id": "A",
+                "label": "全平台一套（推荐）"
+              },
+              {
+                "id": "B",
+                "label": "先做核心三件"
+              },
+              {
+                "id": "C",
+                "label": "先定体系，少量实物"
+              }
+            ],
+            "preselect": false,
+            "allow_other": true,
+            "min_selections": 1,
+            "max_selections": 1
+          },
+          {
+            "id": "headline",
+            "prompt": "用哪个示例标题预览内容封面？",
+            "options": [
+              {
+                "id": "A",
+                "label": "城市微徒步 · 下班后的三公里"
+              },
+              {
+                "id": "B",
+                "label": "轻量户外装备测评"
+              },
+              {
+                "id": "C",
+                "label": "野白电台 · 播客单集"
+              }
+            ],
+            "preselect": false,
+            "allow_other": true,
+            "min_selections": 1,
+            "max_selections": 1
+          }
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "创作者视觉识别方向板",
+            "status": "active"
+          },
+          {
+            "text": "按获选方向制作独立平台物料",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "方向A · 路线档案",
+            "arguments": {
+              "skill": "creator-identity",
+              "stage": 1,
+              "ratio": "16:9",
+              "count": 1,
+              "prompt": "只制作一张 16:9 创作者视觉识别方向板 方向A · 路线档案。以米白纸底与蓝色路线线条呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。"
+            }
+          },
+          {
+            "tool": "generate_image",
+            "text": "方向B · 暗房田野",
+            "arguments": {
+              "skill": "creator-identity",
+              "stage": 1,
+              "ratio": "16:9",
+              "count": 1,
+              "prompt": "只制作一张 16:9 创作者视觉识别方向板 方向B · 暗房田野。以青蓝夜色与琥珀光源、胶片边框呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。"
+            }
+          },
+          {
+            "tool": "generate_image",
+            "text": "方向C · 田野笔记白",
+            "arguments": {
+              "skill": "creator-identity",
+              "stage": 1,
+              "ratio": "16:9",
+              "count": 1,
+              "prompt": "只制作一张 16:9 创作者视觉识别方向板 方向C · 田野笔记白。以大面积留白、证据小图与编辑裁切线呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "confirmations": [
+    {
+      "spec": {
+        "prompt": "这次生成 27 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "方向A · 路线档案 · Auto · GPT Image 2.6 Flare（海报/带字）",
+            "price": "9 积分",
+            "source": "quote"
+          },
+          {
+            "text": "方向B · 暗房田野 · Auto · GPT Image 2.6 Flare（海报/带字）",
+            "price": "9 积分",
+            "source": "quote"
+          },
+          {
+            "text": "方向C · 田野笔记白 · Auto · GPT Image 2.6 Flare（海报/带字）",
+            "price": "9 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "27 积分",
+        "price_state": "quote",
+        "created_at": 1796652751.3070908,
+        "expires_at": 1796653351.3070908
+      },
+      "posts_at_open": 0,
+      "active_item": "创作者视觉识别方向板",
+      "result": "cancel",
+      "confirmation_id": null
+    }
+  ],
+  "starts": [],
+  "quote_routes": [
+    {
+      "name": "generate_image",
+      "args": {
+        "skill": "creator-identity",
+        "stage": 1,
+        "ratio": "16:9",
+        "count": 1,
+        "prompt": "只制作一张 16:9 创作者视觉识别方向板 方向A · 路线档案。以米白纸底与蓝色路线线条呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。",
+        "width": 2048,
+        "height": 1152,
+        "size_lock": true
+      },
+      "route": [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        {
+          "skill": "creator-identity",
+          "stage": 1,
+          "ratio": "16:9",
+          "count": 1,
+          "prompt": "只制作一张 16:9 创作者视觉识别方向板 方向A · 路线档案。以米白纸底与蓝色路线线条呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。",
+          "width": 2048,
+          "height": 1152,
+          "size_lock": true,
+          "resolution": "2k",
+          "_model_choice": {
+            "model": "openai/gpt-image-2.6-flare/text-to-image",
+            "auto": true,
+            "category": "poster_text",
+            "reason": {
+              "zh": "海报/带字",
+              "en": "poster / text"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "generate_image",
+      "args": {
+        "skill": "creator-identity",
+        "stage": 1,
+        "ratio": "16:9",
+        "count": 1,
+        "prompt": "只制作一张 16:9 创作者视觉识别方向板 方向B · 暗房田野。以青蓝夜色与琥珀光源、胶片边框呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。",
+        "width": 2048,
+        "height": 1152,
+        "size_lock": true
+      },
+      "route": [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        {
+          "skill": "creator-identity",
+          "stage": 1,
+          "ratio": "16:9",
+          "count": 1,
+          "prompt": "只制作一张 16:9 创作者视觉识别方向板 方向B · 暗房田野。以青蓝夜色与琥珀光源、胶片边框呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。",
+          "width": 2048,
+          "height": 1152,
+          "size_lock": true,
+          "resolution": "2k",
+          "_model_choice": {
+            "model": "openai/gpt-image-2.6-flare/text-to-image",
+            "auto": true,
+            "category": "poster_text",
+            "reason": {
+              "zh": "海报/带字",
+              "en": "poster / text"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "generate_image",
+      "args": {
+        "skill": "creator-identity",
+        "stage": 1,
+        "ratio": "16:9",
+        "count": 1,
+        "prompt": "只制作一张 16:9 创作者视觉识别方向板 方向C · 田野笔记白。以大面积留白、证据小图与编辑裁切线呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。",
+        "width": 2048,
+        "height": 1152,
+        "size_lock": true
+      },
+      "route": [
+        "openai/gpt-image-2.6-flare/text-to-image",
+        {
+          "skill": "creator-identity",
+          "stage": 1,
+          "ratio": "16:9",
+          "count": 1,
+          "prompt": "只制作一张 16:9 创作者视觉识别方向板 方向C · 田野笔记白。以大面积留白、证据小图与编辑裁切线呈现固定虚拟出镜人设、中文主字标「野白电台」与英文小字 YEBAI LAB、配色分层、头像、YouTube 横幅与「城市微徒步 · 下班后的三公里」封面小样。所有小样都嵌入方向板。",
+          "width": 2048,
+          "height": 1152,
+          "size_lock": true,
+          "resolution": "2k",
+          "_model_choice": {
+            "model": "openai/gpt-image-2.6-flare/text-to-image",
+            "auto": true,
+            "category": "poster_text",
+            "reason": {
+              "zh": "海报/带字",
+              "en": "poster / text"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "ws_commands": [],
+  "other_commands": [],
+  "price_calls": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "args": {
+        "ratio": "16:9",
+        "width": 2048,
+        "height": 1152,
+        "resolution": "2k"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "args": {
+        "ratio": "16:9",
+        "width": 2048,
+        "height": 1152,
+        "resolution": "2k"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "args": {
+        "ratio": "16:9",
+        "width": 2048,
+        "height": 1152,
+        "resolution": "2k"
+      }
+    }
+  ],
+  "raw_usage": [
+    {
+      "run_id": "run-e5f2fdc024ab4cc5",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.157288,
+      "tokens": 18124,
+      "reason": "turn user_stop:quote_declined (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796652751.913627,
+      "status": "done",
+      "call_id": "",
+      "id": 1
+    }
+  ],
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "ask_user",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "ask_user",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "is_error": false,
+      "rpc_error": null
+    }
+  ],
+  "supplier_prices": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "parameters": {
+        "resolution": "2k",
+        "aspect_ratio": "16:9"
+      },
+      "amount_usd": "0.09",
+      "http": 200
+    }
+  ],
+  "price_attempts": 1,
+  "supplier_blocked": [],
+  "browser_job_blocks": [],
+  "effects": {
+    "routes": 3,
+    "price_calls": 3,
+    "supplier_prices": 0,
+    "confirmation_cards": 1,
+    "uploads": 0,
+    "supplier_submits": 0,
+    "generation_commands": 0
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "source_path": "/workspace/scratch/comfyart-1096-paid-design-review/live-structured-a2f90b66/supplier-original.png",
+  "source_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+  "source_pixels": [
+    1568,
+    2352
+  ],
+  "approved_selection_sha256": "b07ce687851edf6219e9fee4ec4b6329eb86500c370a353b665f845435d12067",
+  "raster_tolerance_px": 3,
+  "regions": [
+    {
+      "id": "A",
+      "points": [
+        [
+          1086,
+          370
+        ],
+        [
+          1230,
+          370
+        ],
+        [
+          1230,
+          608
+        ],
+        [
+          1086,
+          608
+        ]
+      ]
+    },
+    {
+      "id": "B",
+      "points": [
+        [
+          1141,
+          1096
+        ],
+        [
+          1301,
+          1159
+        ],
+        [
+          1197,
+          1377
+        ],
+        [
+          1034,
+          1321
+        ]
+      ]
+    },
+    {
+      "id": "C",
+      "points": [
+        [
+          393,
+          1900
+        ],
+        [
+          551,
+          1900
+        ],
+        [
+          551,
+          2142
+        ],
+        [
+          393,
+          2142
+        ]
+      ]
+    }
+  ],
+  "prompt": "只去掉三个瓶标选区内的山海图形、附加中英文品名、净含量数字和两侧短线，用与周围明暗和纸纹一致的米白标签纸补齐。每个瓶标上方原有的「晨屿咖啡」「MORNING ISLE」两行字保持原位和原样，选区内留白，不加入任何新文字、图形或标志。保留瓶标边缘、瓶身、画面构图、A/B/C 标识、主标、副标和按钮",
+  "prompt_sha256": "8350d941eb2d319d9677a86599d8194a5f114f24877309f3aa1f823d4b8eb58a",
+  "edit_model": "openai/gpt-image-2.6-sunburst/edit",
+  "price_input": {
+    "resolution": "4k",
+    "aspect_ratio": "9:16",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "native_crop": {
+    "x": 163,
+    "y": 0,
+    "w": 1368,
+    "h": 2352
+  }
+}

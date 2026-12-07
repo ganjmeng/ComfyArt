@@ -1,0 +1,59 @@
+[
+  {
+    "direction": "A",
+    "lovart": {
+      "file": "turn2-02.png",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "sha256": "bbe834eec3d91d3d15c67dba1f6ff50353eec8ae507f3a9a4ba305d0b32aef13"
+    },
+    "comfyart": {
+      "file": "board-01.png",
+      "pixels": [
+        2560,
+        1440
+      ],
+      "sha256": "7e796b96302f76a6877673f79e0830bad15c1dd1916f656bd32e0d237c683994"
+    }
+  },
+  {
+    "direction": "B",
+    "lovart": {
+      "file": "turn2-03.png",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "sha256": "0b3c4e51f9d93905c2154a27ab7edf0dd0871745733a2d84fa1b42fa0ff32d1e"
+    },
+    "comfyart": {
+      "file": "board-02.png",
+      "pixels": [
+        2560,
+        1440
+      ],
+      "sha256": "1fce573119be6df81e1065633a4d8d8b84f3b3a9b0783d44ee4b480d9ee25621"
+    }
+  },
+  {
+    "direction": "C",
+    "lovart": {
+      "file": "turn2-01.png",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "sha256": "9936418e7e1335aaedc4e80d59275477478b3ea04193cae02a1311ef60d76696"
+    },
+    "comfyart": {
+      "file": "board-03.png",
+      "pixels": [
+        2560,
+        1440
+      ],
+      "sha256": "de801e8d131a439071ccbb3fdb8c6781e5cb0fd0f404b3d564338e59724ee4cc"
+    }
+  }
+]

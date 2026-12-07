@@ -13,3 +13,5 @@
 三条 Chromium 进程全部退出 0。每条都是一次原生 Start、一次回环供应商上传及一次回环生成 POST，新增供应商费用为零。「替换」另上传一份到应用自己的本地文件服务。同期 163 项定向测试全部通过，原始四张历史付费 PNG 的 1+3 浏览器原字节回放也通过。 [修复前截图](legacy-r2/evidence/03-final-canvas.png) · [修复后截图](replacement/evidence/03-final-canvas.png) · [无替换对照](control/evidence/evidence.json) · [1+3 原字节回放](anchored-paid-originals/evidence.json)
 
 复跑使用相邻 `same-shape-fixture/run-case.sh`，参数依次为精确 checkout、全新输出目录和 `legacy`、`replacement` 或 `control`。环境变量 `SONA_ANCHOR_PNG` 和 `SONA_LOVART_PNG` 分别指向历史已付锚图和冻结 Lovart PNG。`SONA_REPAIR_MANIFEST` 指向规格原件 manifest，`SONA_OFFICIAL_CANCELLED_RECEIPT` 指向历史正式取消报价。运行器隔离并清空浏览器与测试子进程环境，将历史账务仅作为回环夹具输入。无新正式报价、对外媒体请求或远端变更。
+
+GitHub 原版 Gate 在独立证据分支跑过精确候选。6,589 项 UNIT 与 202 项 E2E 通过，26 项跳过。失败含主干既有 17 项及一个新增测试断言，它仍把跳过二次确认固定为三个调用参数，候选实际保留原第三位并添加参数。正式 Draft 保持原分支，测试断言已隔离修正并发起同产物复跑。 [精确托管运行](https://github.com/ganjmeng/ComfyArt/actions/runs/47837895553) · [官方制品校验](1109-exact-47837895553.json)
