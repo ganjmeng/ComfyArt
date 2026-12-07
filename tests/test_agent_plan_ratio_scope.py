@@ -662,3 +662,74 @@ def test_u6_direction_word_does_not_preselect_the_first_card():
         question = cleaned["questions"][0]
         assert "defaults" not in question
         assert "recommended" not in question["options"][0]
+
+
+_ORDERED_RATIOS = ("4:5", "1:1", "16:9", "9:16")
+_ORDERED_BRIEFS = (
+    "四张依次为 4:5 温控壶主图、1:1 磨豆机刀盘及滚花细节、16:9 手冲注水场景和 9:16 磨豆机竖图。",
+    "四张的比例依次为 4:5、1:1、16:9、9:16。",
+    "Make a hero, detail, pour-over scene and vertical packshot in 4:5, 1:1, 16:9 and 9:16, respectively.",
+    "Use these aspect ratios in order: 4:5, 1:1, 16:9, and 9:16.",
+)
+
+
+@pytest.mark.parametrize("sid", ["premium-website", "restaurant-website"])
+@pytest.mark.parametrize("text", _ORDERED_BRIEFS)
+@pytest.mark.parametrize("confirmed_images", [None, 1, 4])
+def test_ordered_ratios_do_not_collapse_to_the_first_image(sid, text, confirmed_images):
+    hint = run_hint(sid, text)
+    assert ", ".join(_ORDERED_RATIOS) in hint
+    assert "on every image" not in hint
+    for ratio in _ORDERED_RATIOS:
+        args = {"skill": sid, "prompt": "planned frame", "ratio": ratio, "refs": ["shape:anchor"]}
+        prepared = apply_generate(args, sid, user_text=text, confirmed_images=confirmed_images)
+        assert (prepared["width"], prepared["height"], prepared["ratio"]) == _frame_pixels(sid, ratio) + (ratio,)
+        assert prepared["refs"] == args["refs"]
+        assert apply_generate(prepared, sid) == prepared
+
+
+def test_ordered_ratios_keep_repeat_positions_without_filling_missing_ratio():
+    sid = "premium-website"
+    text = "三帧依次用 4:5、4:5、16:9。"
+    hint = run_hint(sid, text)
+    assert "4:5, 4:5, 16:9" in hint
+    out = apply_generate({"skill": sid, "prompt": "unspecified frame"}, user_text=text)
+    assert "ratio" not in out and "width" not in out and "height" not in out
+
+
+@pytest.mark.parametrize("text", [
+    "这三张都用 4:5 或 1:1，先商量。",
+    "Use either 4:5 or 1:1 for every image.",
+])
+def test_ratio_alternatives_do_not_apply_the_first_to_every_image(text):
+    sid = "premium-website"
+    assert "on every image" not in run_hint(sid, text)
+    out = apply_generate({"skill": sid, "ratio": "1:1"}, user_text=text, confirmed_images=1)
+    assert out["ratio"] == "1:1"
+
+
+def test_single_ratio_keeps_its_lock_with_pixels_and_negated_alternative():
+    sid = "premium-website"
+    text = "Use 4:5, not 16:9. A 1920x1080 source is already attached."
+    out = apply_generate({"skill": sid, "ratio": "1:1"}, user_text=text)
+    assert out["ratio"] == "4:5"
+    assert "ratio=4:5 on every image" in run_hint(sid, text)
+
+
+def test_ordered_ratios_keep_labels_distinct_from_selected_cards():
+    sid = "premium-website"
+    text = "四张依次为 4:5 · 主图、1:1 · 细节、16:9 · 场景、9:16 · 竖图。"
+    hint = run_hint(sid, text)
+    assert ", ".join(_ORDERED_RATIOS) in hint
+    assert "on every image" not in hint
+    out = apply_generate({"skill": sid, "ratio": "1:1"}, user_text=text, confirmed_images=1)
+    assert out["ratio"] == "1:1"
+
+
+def test_ordered_ratio_request_retains_values_outside_the_catalog_for_clarification():
+    sid = "premium-website"
+    text = "Set the three frame ratios in order: 4:5, 7:5, 1:1."
+    hint = run_hint(sid, text)
+    assert "4:5, 7:5, 1:1" in hint and "Ask if any ratio is unavailable" in hint
+    out = apply_generate({"skill": sid, "prompt": "unresolved frame"}, user_text=text)
+    assert "ratio" not in out
