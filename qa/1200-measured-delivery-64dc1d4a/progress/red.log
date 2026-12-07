@@ -1,0 +1,230 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_confirmed_reference_edit_uses_only_its_approved_model[1-model_changed] __
+
+bot_client = <aiohttp.test_utils.TestClient object at 0x7f9b40a0fad0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f9b409fb2f0>
+count = 1, interruption = 'model_changed'
+
+    @pytest.mark.parametrize(
+        ("count", "interruption"),
+        [(1, ""), (2, ""), (1, "old_checkpoint"), (1, "model_changed"), (1, "price_changed"), (1, "row_model")],
+    )
+    async def test_confirmed_reference_edit_uses_only_its_approved_model(bot_client, monkeypatch, count, interruption):
+        run, turn, handle, _ = await _run(bot_client, monkeypatch, project="reference-edit")
+        provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
+        gate = _PlanGate(turn.chat_id)
+        model = "fixture/quoted-edit"
+        confirmations = []
+        attempts = []
+        events = []
+        known_zero = interruption in ("model_changed", "price_changed")
+
+        async def price(_model, _inputs):
+            return 0.03
+
+        async def price_call(_name, _arguments):
+            return 0.03
+
+        async def confirm(spec, _turn, _handle, **_kwargs):
+            spec["confirmation_id"] = f"start-{len(confirmations) + 1}"
+            confirmations.append(spec["confirmation_id"])
+            return "start"
+
+        async def mcp(_session, _endpoint, name, arguments):
+            assert name == "generate_image"
+            admission = take_image_admission(turn.chat_id, turn.project_id, arguments["_approved_image"])
+            assert admission is not None and admission.active()
+            assert arguments["refs"] == ["shape:original"]
+            assert arguments["count"] == count
+            assert arguments["model"] == admission.model
+            attempts.append((admission.model, admission.max_usd))
+            if known_zero and len(attempts) == 1:
+                return json.dumps(approved_image_refusal(f"approved_{interruption}")), []
+            return json.dumps({"ids": ["shape:output"], "submitted": True}), []
+
+        async def emit(event):
+            events.append(event)
+
+        monkeypatch.setattr(provider, "_price_one", price)
+        monkeypatch.setattr(provider, "_threshold", lambda: 0.0)
+        def route(_tool, arguments, *_position):
+            if interruption == "row_model":
+                assert arguments["model"] == "fixture/quoted-edit"
+            return model, {}
+
+        monkeypatch.setattr(provider, "_quote_route", route)
+        monkeypatch.setattr(provider, "_confirm_plan", confirm)
+        monkeypatch.setattr(provider, "_mcp_call_tool", mcp)
+        run.pricer = price_call
+
+        args = {"prompt": "Keep the same person in warm gray studio lighting.", "count": count,
+                "refs": ["shape:original"], "ref_modes": ["content"]}
+        steps = [{"text": "Studio portrait", "tool": "generate_image", "arguments": args}]
+        if interruption == "row_model":
+            steps[0]["model"] = "fixture/quoted-edit"
+
+        async def dispatch(name, arguments, call_id, progress=None):
+            messages = []
+            await provider._dispatch_tools(
+                [{"id": call_id, "function": {"name": name, "arguments": json.dumps(arguments)}}],
+                session=None, turn=turn, emit=emit, handle=handle, messages=messages,
+                done=progress if progress is not None else [], lang="en",
+                skill_cache={}, loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+                gate=gate, usage=None, llm_model="fixture",
+            )
+            return messages
+
+        await dispatch("quote_plan", {"steps": steps}, "quote-original")
+        [row] = run.confirmed_image_rows
+        assert row["routed_model"] == "fixture/quoted-edit"
+        assert row["unit_price"] == 0.03
+
+        state = run.state()
+        if interruption == "old_checkpoint":
+            [saved_row] = state["confirmed_image_rows"]
+            saved_row.pop("routed_model")
+            saved_row.pop("unit_price")
+        run.store.release_lease(run.run_id, run.lease_owner)
+        run = replace(run, lease_owner="restored-owner")
+        assert run.store.acquire_lease(run.run_id, run.lease_owner, 60)
+        run.load_persisted_counters(state)
+        gate = _PlanGate(turn.chat_id, run.confirmed_plan_scope)
+
+        model = "fixture/new-catalog-default"
+        progress = ["Read skill: fixture"]
+        result = await dispatch("generate_image", args, "generation-original", progress)
+        if interruption in ("", "row_model"):
+            assert attempts == [("fixture/quoted-edit", 0.03)]
+            assert run.count_table_sent == {"start-1": count}
+            assert confirmations == ["start-1"]
+            assert progress == ["Read skill: fixture", "Generate image"]
+            return
+
+        assert "Request a new quote" in result[-1]["content"]
+        assert attempts == ([("fixture/quoted-edit", 0.03)] if known_zero else [])
+        assert any(event.t == "tool_result" and event.id == "generation-original" and event.is_error for event in events)
+        assert run.count_table_sent.get("start-1", 0) == 0
+>       assert progress == ["Read skill: fixture"]
+E       AssertionError: assert ['Read skill:...nerate image'] == ['Read skill: fixture']
+E
+E         Left contains one more item: 'Generate image'
+E         Use -v to get more diff
+
+tests/test_quote_model_binding_1198.py:114: AssertionError
+_ test_confirmed_reference_edit_uses_only_its_approved_model[1-price_changed] __
+
+bot_client = <aiohttp.test_utils.TestClient object at 0x7f9b4083b590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f9b409faa20>
+count = 1, interruption = 'price_changed'
+
+    @pytest.mark.parametrize(
+        ("count", "interruption"),
+        [(1, ""), (2, ""), (1, "old_checkpoint"), (1, "model_changed"), (1, "price_changed"), (1, "row_model")],
+    )
+    async def test_confirmed_reference_edit_uses_only_its_approved_model(bot_client, monkeypatch, count, interruption):
+        run, turn, handle, _ = await _run(bot_client, monkeypatch, project="reference-edit")
+        provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
+        gate = _PlanGate(turn.chat_id)
+        model = "fixture/quoted-edit"
+        confirmations = []
+        attempts = []
+        events = []
+        known_zero = interruption in ("model_changed", "price_changed")
+
+        async def price(_model, _inputs):
+            return 0.03
+
+        async def price_call(_name, _arguments):
+            return 0.03
+
+        async def confirm(spec, _turn, _handle, **_kwargs):
+            spec["confirmation_id"] = f"start-{len(confirmations) + 1}"
+            confirmations.append(spec["confirmation_id"])
+            return "start"
+
+        async def mcp(_session, _endpoint, name, arguments):
+            assert name == "generate_image"
+            admission = take_image_admission(turn.chat_id, turn.project_id, arguments["_approved_image"])
+            assert admission is not None and admission.active()
+            assert arguments["refs"] == ["shape:original"]
+            assert arguments["count"] == count
+            assert arguments["model"] == admission.model
+            attempts.append((admission.model, admission.max_usd))
+            if known_zero and len(attempts) == 1:
+                return json.dumps(approved_image_refusal(f"approved_{interruption}")), []
+            return json.dumps({"ids": ["shape:output"], "submitted": True}), []
+
+        async def emit(event):
+            events.append(event)
+
+        monkeypatch.setattr(provider, "_price_one", price)
+        monkeypatch.setattr(provider, "_threshold", lambda: 0.0)
+        def route(_tool, arguments, *_position):
+            if interruption == "row_model":
+                assert arguments["model"] == "fixture/quoted-edit"
+            return model, {}
+
+        monkeypatch.setattr(provider, "_quote_route", route)
+        monkeypatch.setattr(provider, "_confirm_plan", confirm)
+        monkeypatch.setattr(provider, "_mcp_call_tool", mcp)
+        run.pricer = price_call
+
+        args = {"prompt": "Keep the same person in warm gray studio lighting.", "count": count,
+                "refs": ["shape:original"], "ref_modes": ["content"]}
+        steps = [{"text": "Studio portrait", "tool": "generate_image", "arguments": args}]
+        if interruption == "row_model":
+            steps[0]["model"] = "fixture/quoted-edit"
+
+        async def dispatch(name, arguments, call_id, progress=None):
+            messages = []
+            await provider._dispatch_tools(
+                [{"id": call_id, "function": {"name": name, "arguments": json.dumps(arguments)}}],
+                session=None, turn=turn, emit=emit, handle=handle, messages=messages,
+                done=progress if progress is not None else [], lang="en",
+                skill_cache={}, loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+                gate=gate, usage=None, llm_model="fixture",
+            )
+            return messages
+
+        await dispatch("quote_plan", {"steps": steps}, "quote-original")
+        [row] = run.confirmed_image_rows
+        assert row["routed_model"] == "fixture/quoted-edit"
+        assert row["unit_price"] == 0.03
+
+        state = run.state()
+        if interruption == "old_checkpoint":
+            [saved_row] = state["confirmed_image_rows"]
+            saved_row.pop("routed_model")
+            saved_row.pop("unit_price")
+        run.store.release_lease(run.run_id, run.lease_owner)
+        run = replace(run, lease_owner="restored-owner")
+        assert run.store.acquire_lease(run.run_id, run.lease_owner, 60)
+        run.load_persisted_counters(state)
+        gate = _PlanGate(turn.chat_id, run.confirmed_plan_scope)
+
+        model = "fixture/new-catalog-default"
+        progress = ["Read skill: fixture"]
+        result = await dispatch("generate_image", args, "generation-original", progress)
+        if interruption in ("", "row_model"):
+            assert attempts == [("fixture/quoted-edit", 0.03)]
+            assert run.count_table_sent == {"start-1": count}
+            assert confirmations == ["start-1"]
+            assert progress == ["Read skill: fixture", "Generate image"]
+            return
+
+        assert "Request a new quote" in result[-1]["content"]
+        assert attempts == ([("fixture/quoted-edit", 0.03)] if known_zero else [])
+        assert any(event.t == "tool_result" and event.id == "generation-original" and event.is_error for event in events)
+        assert run.count_table_sent.get("start-1", 0) == 0
+>       assert progress == ["Read skill: fixture"]
+E       AssertionError: assert ['Read skill:...nerate image'] == ['Read skill: fixture']
+E
+E         Left contains one more item: 'Generate image'
+E         Use -v to get more diff
+
+tests/test_quote_model_binding_1198.py:114: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_quote_model_binding_1198.py::test_confirmed_reference_edit_uses_only_its_approved_model[1-model_changed]
+FAILED tests/test_quote_model_binding_1198.py::test_confirmed_reference_edit_uses_only_its_approved_model[1-price_changed]
+2 failed, 6 deselected in 0.55s

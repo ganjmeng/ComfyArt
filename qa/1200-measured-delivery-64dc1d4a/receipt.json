@@ -1,0 +1,56 @@
+{
+  "schema": "comfyart-31-measured-delivery-and-progress/v1",
+  "countAsVisualPass": false,
+  "candidate": {
+    "head": "64dc1d4ad8f340e28003e06ba04e0939908a8071",
+    "tree": "b89128c3eb7aec216d8013555c960f0dc1d2ed05",
+    "dist": "4268f209ddceedee519f6e6b474af5cb3c0cfaa3"
+  },
+  "paidOriginalSha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38",
+  "requestedPixels": [
+    3072,
+    4096
+  ],
+  "requestedAspect": "3:4",
+  "providerTier": "4k",
+  "deliveredPixels": [
+    2480,
+    3312
+  ],
+  "deliveredPixelsFromWait": {
+    "width": 2480,
+    "height": 3312
+  },
+  "doneLine": "已生成完成：全身棚拍原片（3:4，2480×3312）。",
+  "followupRequest": "下一轮请求仍可沿用 3072×4096。",
+  "externalRequestAttempts": 0,
+  "externalProviderSpendUsd": 0,
+  "targetedPassed": 298,
+  "chromiumPassed": 3,
+  "zeroSubmitProgress": {
+    "head": "b65ece6e722208fe64b4d79e316868c291203ea8",
+    "baselineModelAndPriceFailures": 2,
+    "focusedPassed": 138,
+    "baselineLoopGuardExcludedFromFocusedSweep": true,
+    "draftCI": "https://github.com/ganjmeng/ComfyArt/actions/runs/47765848188"
+  },
+  "disabledModel": {
+    "uploads": 0,
+    "supplierPosts": 0,
+    "status": "error",
+    "generated": 0,
+    "placed": 0,
+    "applicationRunStatus": null,
+    "visibleRefusalCopy": "[tool error] 这次图片编辑未提交，也未扣费。请重新报价并确认开始。"
+  },
+  "priceRise": {
+    "uploads": 0,
+    "supplierPosts": 0,
+    "status": "error",
+    "generated": 0,
+    "placed": 0,
+    "applicationRunStatus": 409,
+    "visibleRefusalCopy": "[tool error] 这次图片编辑未提交，也未扣费。请重新报价并确认开始。"
+  },
+  "hostedRun": "https://github.com/ganjmeng/ComfyArt/actions/runs/47765913467"
+}

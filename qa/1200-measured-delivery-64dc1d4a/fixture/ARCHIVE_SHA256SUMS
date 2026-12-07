@@ -1,0 +1,6 @@
+1d349befe7b43d5629f153cbdd966780bde1268f2538e8bb5f378affc3f5a60d  qa/1198-approved-reference-edit/fixture/CASE.json
+af0da6c0e92ac7c29e1c802c5ef874c49785d348c4412df4d6a6acde7400dff2  qa/1198-approved-reference-edit/fixture/replay.py
+6f53fc2a7137699d62f7b75e054164a3e9cdd4c6ba872a341e1167c0efaf4ef8  qa/1108-paid-full-capture-5eb2cd61/receipt.json
+5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38  qa/1108-paid-full-capture-5eb2cd61/full-capture-original.png
+0ba8969e984a42629e0b0d2a0122a566946554aa9df3ec5ebe1a4ee05a039ef0  qa/product-packaging-native-befc01b/fixture/loopback.c
+8bfb0baf34cbdf07e0bea9fe34025be978af789aedc2022497d69129b6db44a1  qa/product-packaging-native-befc01b/fixture/loopback_fixture.py

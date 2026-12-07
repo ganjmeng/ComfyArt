@@ -497,7 +497,8 @@
       "paidFullCaptureReceipt": "qa/1108-paid-full-capture-5eb2cd61/receipt.json",
       "fullCapturePreflightReceipt": "qa/1108-full-capture-4k-preflight/receipt.json",
       "confirmedModelReplayReceipt": "qa/1198-approved-reference-edit/receipt.json",
-      "measuredDeliveryReplayReceipt": "qa/1200-measured-delivery-070928f4/receipt.json"
+      "measuredDeliveryReplayReceipt": "qa/1200-measured-delivery-070928f4/receipt.json",
+      "measuredDeliveryAndProgressReplayReceipt": "qa/1200-measured-delivery-64dc1d4a/receipt.json"
     },
     {
       "rank": 32,

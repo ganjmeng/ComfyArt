@@ -858,6 +858,65 @@
               "chromiumPassed": 1,
               "hostedRun": "https://github.com/ganjmeng/ComfyArt/actions/runs/47764946896"
             }
+          },
+          {
+            "path": "../1200-measured-delivery-64dc1d4a/receipt.json",
+            "checks": {
+              "schema": "comfyart-31-measured-delivery-and-progress/v1",
+              "countAsVisualPass": false,
+              "candidate": {
+                "head": "64dc1d4ad8f340e28003e06ba04e0939908a8071",
+                "tree": "b89128c3eb7aec216d8013555c960f0dc1d2ed05",
+                "dist": "4268f209ddceedee519f6e6b474af5cb3c0cfaa3"
+              },
+              "paidOriginalSha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38",
+              "requestedPixels": [
+                3072,
+                4096
+              ],
+              "requestedAspect": "3:4",
+              "providerTier": "4k",
+              "deliveredPixels": [
+                2480,
+                3312
+              ],
+              "deliveredPixelsFromWait": {
+                "width": 2480,
+                "height": 3312
+              },
+              "doneLine": "已生成完成：全身棚拍原片（3:4，2480×3312）。",
+              "followupRequest": "下一轮请求仍可沿用 3072×4096。",
+              "externalRequestAttempts": 0,
+              "externalProviderSpendUsd": 0,
+              "targetedPassed": 298,
+              "chromiumPassed": 3,
+              "zeroSubmitProgress": {
+                "head": "b65ece6e722208fe64b4d79e316868c291203ea8",
+                "baselineModelAndPriceFailures": 2,
+                "focusedPassed": 138,
+                "baselineLoopGuardExcludedFromFocusedSweep": true,
+                "draftCI": "https://github.com/ganjmeng/ComfyArt/actions/runs/47765848188"
+              },
+              "disabledModel": {
+                "uploads": 0,
+                "supplierPosts": 0,
+                "status": "error",
+                "generated": 0,
+                "placed": 0,
+                "applicationRunStatus": null,
+                "visibleRefusalCopy": "[tool error] 这次图片编辑未提交，也未扣费。请重新报价并确认开始。"
+              },
+              "priceRise": {
+                "uploads": 0,
+                "supplierPosts": 0,
+                "status": "error",
+                "generated": 0,
+                "placed": 0,
+                "applicationRunStatus": 409,
+                "visibleRefusalCopy": "[tool error] 这次图片编辑未提交，也未扣费。请重新报价并确认开始。"
+              },
+              "hostedRun": "https://github.com/ganjmeng/ComfyArt/actions/runs/47765913467"
+            }
           }
         ],
         "files": [
@@ -987,6 +1046,30 @@
             "pngPixels": [
               372,
               248
+            ]
+          },
+          {
+            "path": "../1200-measured-delivery-64dc1d4a/dimensions/03-canvas-actual-pixels.png",
+            "sha256": "521efce5c4a7241bd2ebb6b08d4a351ef5b417b6c1b75c3770f22c4c14396f20",
+            "pngPixels": [
+              1520,
+              960
+            ]
+          },
+          {
+            "path": "../1200-measured-delivery-64dc1d4a/unavailable/03-approved_model_changed.png",
+            "sha256": "5453277acf5e5a01b711a9cc712b0c2948f252ef35c32f4b2578e2816e3e6f25",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../1200-measured-delivery-64dc1d4a/price-rise/03-approved_price_changed.png",
+            "sha256": "a4f9ab3123aad3c9254f37a37d379ec0364dd671877862d61e94cee67f97490d",
+            "pngPixels": [
+              1440,
+              900
             ]
           }
         ]
