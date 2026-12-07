@@ -63,7 +63,10 @@ export function ExportDialog({ editor, onError }: { editor: Editor; onError: (ms
         const { blob, width, height } = await exportImage(editor, ids, { format: 'jpeg', scale, background: true })
         download(pdfFromJpeg(new Uint8Array(await blob.arrayBuffer()), Math.round(width), Math.round(height)), `${name}.pdf`)
       } else {
-        const { blob } = await exportImage(editor, ids, { format, scale, background: background || format === 'jpeg' })
+        const { blob } = await exportImage(editor, ids, {
+          format, scale, background: background || format === 'jpeg',
+          ...(format === 'png' || format === 'jpeg' ? { pixelRatio: 1 } : {}),
+        })
         download(blob, `${name}.${format === 'jpeg' ? 'jpg' : format}`)
       }
       close()
