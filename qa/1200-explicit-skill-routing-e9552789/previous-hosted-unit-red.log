@@ -1,0 +1,10 @@
+__________________________ test_other_calls_unchanged __________________________
+[gw2] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+    def test_other_calls_unchanged():
+        assert canvas._auto_choice("generate_image", {"prompt": "x", "refs": ["shape:a"]})["model"] != PRO
+        # a user-named model still wins over the pin
+>       assert canvas._auto_choice("generate_image", {**ARGS, "model": NANO})["category"] != "skill"
+E       AssertionError: assert 'skill' != 'skill'
+
+tests/test_posefission_pro.py:38: AssertionError

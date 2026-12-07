@@ -498,7 +498,8 @@
       "fullCapturePreflightReceipt": "qa/1108-full-capture-4k-preflight/receipt.json",
       "confirmedModelReplayReceipt": "qa/1198-approved-reference-edit/receipt.json",
       "measuredDeliveryReplayReceipt": "qa/1200-measured-delivery-070928f4/receipt.json",
-      "measuredDeliveryAndProgressReplayReceipt": "qa/1200-measured-delivery-64dc1d4a/receipt.json"
+      "measuredDeliveryAndProgressReplayReceipt": "qa/1200-measured-delivery-64dc1d4a/receipt.json",
+      "resolvedExplicitEditRoutingReceipt": "qa/1200-explicit-skill-routing-e9552789/receipt.json"
     },
     {
       "rank": 32,

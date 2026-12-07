@@ -1,0 +1,25 @@
+{
+  "schema": "comfyart-31-approved-edit-routing-and-delivery/v1",
+  "countAsVisualPass": false,
+  "candidate": {
+    "head": "e955278984d0d2c6d0a2b4e24199f8f2d857852c",
+    "tree": "8d9bf1fa8444322e64af614408ef10c9224799ed",
+    "dist": "4268f209ddceedee519f6e6b474af5cb3c0cfaa3"
+  },
+  "draftHead": "e8580be4c1e505fca04ff9d008ddf30afe109365",
+  "draftTargetedPassed": 365,
+  "integratedTargetedPassed": 580,
+  "chromiumPassed": 3,
+  "receiptsMatchBeforeExceptSource": true,
+  "externalRequestAttempts": 0,
+  "externalProviderSpendUsd": 0,
+  "priorGate": {
+    "run": "https://github.com/ganjmeng/ComfyArt/actions/runs/47764946896",
+    "failedTest": "tests/test_posefission_pro.py::test_other_calls_unchanged",
+    "unitFailures": 1,
+    "e2ePassed": 268,
+    "nodePassed": 462
+  },
+  "draftCI": "https://github.com/ganjmeng/ComfyArt/actions/runs/47767389316",
+  "hostedRun": "https://github.com/ganjmeng/ComfyArt/actions/runs/47767433255"
+}

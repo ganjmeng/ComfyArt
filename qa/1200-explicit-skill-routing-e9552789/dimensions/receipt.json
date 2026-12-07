@@ -1,0 +1,139 @@
+{
+  "pin": {
+    "head": "e955278984d0d2c6d0a2b4e24199f8f2d857852c",
+    "tree": "8d9bf1fa8444322e64af614408ef10c9224799ed",
+    "dist": "4268f209ddceedee519f6e6b474af5cb3c0cfaa3"
+  },
+  "archive_snapshot": "7f779a84aaddf7d414a13f0a76239c9df971e040",
+  "reference_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "archived_png_sha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38",
+  "scripted_done_line": "已生成完成：全身棚拍原片（3:4，3072×4096）。\n\n下一轮请求仍可沿用 3072×4096。",
+  "requested_pixels": [
+    3072,
+    4096
+  ],
+  "external_provider_spend_usd": 0,
+  "relays": [
+    {
+      "model": null,
+      "edit_model": "openai/gpt-image-2.6-sunburst/edit",
+      "approved_model": "openai/gpt-image-2.6-sunburst/edit",
+      "auto_model": false,
+      "ref_modes": [
+        "content"
+      ],
+      "width": 3072,
+      "height": 4096,
+      "response": {
+        "kind": null,
+        "status": null,
+        "submitted": true,
+        "generation_succeeded": null,
+        "charged": null
+      }
+    }
+  ],
+  "resolved_edits": [
+    {
+      "provided": "openai/gpt-image-2.6-sunburst/edit",
+      "approved": "openai/gpt-image-2.6-sunburst/edit",
+      "selected": "openai/gpt-image-2.6-sunburst/edit",
+      "auto": null
+    }
+  ],
+  "native_http": [
+    {
+      "endpoint": "send",
+      "status": 200
+    },
+    {
+      "endpoint": "answer",
+      "status": 202
+    },
+    {
+      "endpoint": "run",
+      "status": 200
+    }
+  ],
+  "quote": {
+    "label": "完整站姿高像素原片 · 请求 3072×4096 · 3:4 · 4K 档 · GPT Image 2.6 Sunburst",
+    "before_start_price": {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "resolution": "4k",
+      "aspect_ratio": "3:4",
+      "ref_count": 1,
+      "quality": null
+    }
+  },
+  "approved_wait": {
+    "status": "done",
+    "delivered": 1,
+    "delivered_size": {
+      "width": 2480,
+      "height": 3312
+    },
+    "size_info": null,
+    "placed_output_binding": false,
+    "placed_task_marker": false,
+    "placed_url_matches_asset": true
+  },
+  "delivery": {
+    "actual_pixels": [
+      2480,
+      3312
+    ],
+    "decoded_pixels": [
+      2480,
+      3312
+    ],
+    "selection_label": "2480 × 3312",
+    "png_sha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38",
+    "same_as_archive": true
+  },
+  "visible_done_claim": "已生成完成：全身棚拍原片（3:4，2480×3312）。",
+  "visible_future_request": "下一轮请求仍可沿用 3072×4096。",
+  "passed": true,
+  "terminal": [
+    {
+      "status": "done",
+      "self_check": {
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0
+      }
+    }
+  ],
+  "price_probes": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "resolution": "4k",
+      "aspect_ratio": "3:4",
+      "ref_count": 1,
+      "quality": null
+    },
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "resolution": "4k",
+      "aspect_ratio": "3:4",
+      "ref_count": 1,
+      "quality": null
+    }
+  ],
+  "supplier_uploads": [
+    {
+      "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "bytes": 1795055
+    }
+  ],
+  "supplier_posts": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "resolution": "4k",
+      "aspect_ratio": "3:4",
+      "size": null,
+      "references": 1
+    }
+  ],
+  "external_request_attempts": 0
+}

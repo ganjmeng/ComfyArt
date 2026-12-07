@@ -1,0 +1,39 @@
+{
+  "screenshots_retained_from_head": "64dc1d4ad8f340e28003e06ba04e0939908a8071",
+  "current_receipt_head": "e955278984d0d2c6d0a2b4e24199f8f2d857852c",
+  "dist_on_both_heads": "4268f209ddceedee519f6e6b474af5cb3c0cfaa3",
+  "comparisons": {
+    "dimensions/01-requested-3072x4096.png": {
+      "equal_pixel_values": true,
+      "share_of_pixels_with_difference_at_least_8": 0.0
+    },
+    "dimensions/02-chat-completion.png": {
+      "equal_pixel_values": true,
+      "share_of_pixels_with_difference_at_least_8": 0.0
+    },
+    "dimensions/03-canvas-actual-pixels.png": {
+      "equal_pixel_values": true,
+      "share_of_pixels_with_difference_at_least_8": 0.0
+    },
+    "unavailable/01-approved-sunburst-quote.png": {
+      "equal_pixel_values": true,
+      "share_of_pixels_with_difference_at_least_8": 0.0
+    },
+    "unavailable/02-sunburst-disabled-before-start.png": {
+      "equal_pixel_values": false,
+      "share_of_pixels_with_difference_at_least_8": 2.932098765432099e-05
+    },
+    "unavailable/03-approved_model_changed.png": {
+      "equal_pixel_values": false,
+      "share_of_pixels_with_difference_at_least_8": 8.487654320987654e-05
+    },
+    "price-rise/01-approved-sunburst-quote.png": {
+      "equal_pixel_values": true,
+      "share_of_pixels_with_difference_at_least_8": 0.0
+    },
+    "price-rise/03-approved_price_changed.png": {
+      "equal_pixel_values": false,
+      "share_of_pixels_with_difference_at_least_8": 7.79320987654321e-05
+    }
+  }
+}

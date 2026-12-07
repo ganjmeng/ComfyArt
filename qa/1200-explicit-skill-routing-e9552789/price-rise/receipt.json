@@ -1,0 +1,119 @@
+{
+  "pin": {
+    "head": "e955278984d0d2c6d0a2b4e24199f8f2d857852c",
+    "tree": "8d9bf1fa8444322e64af614408ef10c9224799ed",
+    "dist": "4268f209ddceedee519f6e6b474af5cb3c0cfaa3"
+  },
+  "mode": "price-rise",
+  "edit_default": "openai/gpt-image-2.6-flare/edit",
+  "fixture": "scripted loopback planner and supplier using archived historical paid PNG",
+  "historical_input_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "historical_output_sha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38",
+  "native_http": [
+    {
+      "endpoint": "send",
+      "status": 200
+    },
+    {
+      "endpoint": "answer",
+      "status": 202
+    },
+    {
+      "endpoint": "run",
+      "status": 409
+    }
+  ],
+  "relays": [
+    {
+      "model": null,
+      "edit_model": "openai/gpt-image-2.6-sunburst/edit",
+      "approved_model": "openai/gpt-image-2.6-sunburst/edit",
+      "auto_model": false,
+      "ref_modes": [
+        "content"
+      ],
+      "width": 3072,
+      "height": 4096,
+      "response": {
+        "kind": "approved_price_changed",
+        "status": "price_changed",
+        "submitted": false,
+        "generation_succeeded": false,
+        "charged": false
+      }
+    }
+  ],
+  "resolved_edits": [
+    {
+      "provided": "openai/gpt-image-2.6-sunburst/edit",
+      "approved": "openai/gpt-image-2.6-sunburst/edit",
+      "selected": "openai/gpt-image-2.6-sunburst/edit",
+      "auto": null
+    }
+  ],
+  "external_provider_spend_usd": 0,
+  "quote": {
+    "text": "完整站姿高像素原片 · 3:4 · 4K · GPT Image 2.6 Sunburst",
+    "source": "quote",
+    "total": "18 积分",
+    "before_start_price_probes": [
+      {
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "resolution": "4k",
+        "aspect_ratio": "3:4",
+        "ref_count": 1,
+        "quality": null
+      }
+    ]
+  },
+  "fixture_prices_usd": {
+    "before_start": 0.1755,
+    "fresh_post_approval": 0.2
+  },
+  "start": {
+    "native_http": 202,
+    "selected": [
+      "start"
+    ]
+  },
+  "stored_tool_reply": "[tool error] 这次图片编辑未提交，也未扣费。请重新报价并确认开始。",
+  "passed": true,
+  "terminal": [
+    {
+      "status": "error",
+      "self_check": {
+        "self_check": "fail",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 1,
+        "placed_ids": []
+      }
+    }
+  ],
+  "planner_calls": [
+    "quote_plan",
+    "generate_image"
+  ],
+  "planner_model_location": "quote-and-generate-arguments",
+  "price_requests": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "resolution": "4k",
+      "aspect_ratio": "3:4",
+      "ref_count": 1,
+      "quality": null
+    },
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "resolution": "4k",
+      "aspect_ratio": "3:4",
+      "ref_count": 1,
+      "quality": null
+    }
+  ],
+  "supplier_uploads": [],
+  "supplier_generation_posts": [],
+  "external_request_attempts": 0
+}
