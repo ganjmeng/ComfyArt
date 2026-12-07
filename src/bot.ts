@@ -442,7 +442,7 @@ export function outputsOf(blocks: BotBlock[]): string[] {
   return [...new Set(urls)]
 }
 
-async function refreshRecoveredDelivery(chatId: string, messageId: string, isStale: () => boolean) {
+async function refreshRecoveredDelivery(chatId: string, messageId: string, isDisposed: () => boolean) {
   const open = currentChat()
   if (open?.id !== chatId || open.project !== project || open.user !== me) return
   const { chat, messages } = await json<{ chat: BotChat; messages: BotMessage[] }>(`/comfyart/bot/chats/${encodeURIComponent(chatId)}`)
@@ -451,7 +451,7 @@ async function refreshRecoveredDelivery(chatId: string, messageId: string, isSta
   if (!saved) return
   // A history read already in flight may predate the receipt. Patch after it hydrates.
   await openingChat?.catch(() => {})
-  if (isStale() || chatIdAtom.get() !== chatId || project !== open.project || me !== open.user) return
+  if (isDisposed() || chatIdAtom.get() !== chatId || project !== open.project || me !== open.user) return
   patchMessages(chatId, messageId, (m) => {
     const recovered = new Map(saved.blocks.filter((b) => b.type === 'recovered_delivery' && b.id).map((b) => [b.id, b]))
     let changed = false
@@ -472,7 +472,7 @@ async function refreshRecoveredDelivery(chatId: string, messageId: string, isSta
   })
 }
 
-const reducers: Record<string, (e: any, isStale: () => boolean) => void> = {
+const reducers: Record<string, (e: any, isDisposed: () => boolean) => void> = {
   chat_created: (e) => upsertChat(e.chat),
   chat_updated: (e) => upsertChat(e.chat),
   chat_deleted: (e) => {
@@ -482,9 +482,9 @@ const reducers: Record<string, (e: any, isStale: () => boolean) => void> = {
   messages_logged: (e) => {
     if (chatIdAtom.get() === e.chat_id) messagesAtom.set([...messagesAtom.get(), ...e.messages])
   },
-  delivery_recovered: (e, isStale) => {
+  delivery_recovered: (e, isDisposed) => {
     if (typeof e.chat_id === 'string' && typeof e.message_id === 'string') {
-      void refreshRecoveredDelivery(e.chat_id, e.message_id, isStale).catch(() => {})
+      void refreshRecoveredDelivery(e.chat_id, e.message_id, isDisposed).catch(() => {})
     }
   },
   message_queued: (e) => {
@@ -580,10 +580,13 @@ export async function refreshBot(opts?: { refresh?: boolean }) {
 
 export function startBot(projectId: string, isStale: () => boolean) {
   project = projectId
+  let disposed = false
+  const isDisposed = () => disposed
   void refreshBot().catch(() => {})  // #294: a failed first load is kept in providersStateAtom and shown on send
   const stops = [
     onComfyEvent('comfyart-bot', (e: { event: string }) => {
-      if (!isStale()) reducers[e.event]?.(e, isStale)
+      // A stale canvas cannot save or handle commands, but its open history can read the server receipt.
+      if (!isStale() || e.event === 'delivery_recovered') reducers[e.event]?.(e, isDisposed)
     }),
     watchDirectTasks(),
     onReconnect(() => {
@@ -591,5 +594,8 @@ export function startBot(projectId: string, isStale: () => boolean) {
       void loadChats().then(() => openChat(chatIdAtom.get()))
     }),
   ]
-  return () => stops.forEach((stop) => stop())
+  return () => {
+    disposed = true
+    stops.forEach((stop) => stop())
+  }
 }
