@@ -2294,7 +2294,7 @@ def region_inputs(inputs: dict, clipped: dict | None = None) -> dict:
     box = paste_box(inputs)
     if not box or not inputs.get("image") or not inputs.get("mask"):
         raise WaveSpeedError("region edit: the selection box is empty", 400)
-    sub = {k: v for k, v in inputs.items() if k not in ("paste", "mask")}
+    sub = {k: v for k, v in inputs.items() if k not in ("paste", "mask", "harmonize_paste")}
     size = clipped or box
     sub["width"], sub["height"] = size["w"], size["h"]
     if not sub.get("model") and not sub.get("custom"):
@@ -2327,6 +2327,8 @@ async def _submit_paste(inputs: dict) -> str:
     task = await submit(sub)
     group = f"pb-{task}"
     _jobs[group] = {"paste": task, "orig": orig, "mask": mask, "box": box, "started": time.time(), "next_poll": 0.0, "done": False}
+    if inputs.get("harmonize_paste") is True:
+        _jobs[group]["harmonize_paste"] = True
     return group
 
 
@@ -2351,11 +2353,18 @@ async def _submit_move(inputs: dict) -> str:
     return group
 
 
-def paste_result(orig: bytes, mask: bytes, box: dict, result: bytes) -> bytes:
+def paste_result(orig: bytes, mask: bytes, box: dict, result: bytes, *, harmonization_report: dict | None = None) -> bytes:
     """touchGraph: ImageScale(result -> crop size, bicubic) + ImageCompositeMasked(original, at crop, crop mask)."""
+    x, y, w, h = (box[key] for key in ("x", "y", "w", "h"))
     dest = _rgb(orig)
-    src = _rgb(result, (box["w"], box["h"]))
-    return _png(composite(dest, src, box["x"], box["y"], mask_array(mask, (box["w"], box["h"]))))
+    src = _rgb(result, (w, h))
+    weights = mask_array(mask, (w, h))
+    if harmonization_report is not None:
+        from .paste_harmonize import match_surroundings
+
+        src, status = match_surroundings(dest[y:y + h, x:x + w], src, weights > 0)
+        harmonization_report["status"] = status
+    return _png(composite(dest, src, x, y, weights))
 
 
 def move_result(orig: bytes, m, grown, box: dict, src_box: dict, to: dict, erased: bytes) -> bytes:
@@ -2385,16 +2394,24 @@ async def _poll_wrapped(group: str, job: dict) -> dict:
     if img is None:
         return _fail(group, "region edit finished without output")
     out = {"filename": f"ws_{group[:15]}_{'paste' if job.get('paste') else 'move'}.png", "subfolder": SUBFOLDER, "type": "output"}
+    harmonization_report = None
     try:
         result = _read(_ref_path(img))
-        data = (paste_result(job["orig"], job["mask"], job["box"], result) if job.get("paste")
-                else move_result(job["orig"], job["m"], job["grown"], job["box"], job["from"], job["to"], result))
+        if job.get("paste"):
+            if job.get("harmonize_paste") is True:
+                harmonization_report = {}
+            data = paste_result(job["orig"], job["mask"], job["box"], result,
+                                harmonization_report=harmonization_report)
+        else:
+            data = move_result(job["orig"], job["m"], job["grown"], job["box"], job["from"], job["to"], result)
         os.makedirs(os.path.dirname(_ref_path(out)), exist_ok=True)
         _write(_ref_path(out), data)
     except (OSError, ValueError) as e:
         return _fail(group, f"paste back failed: {e}")
     job["done"] = True
     job["result"] = _history(group, "completed", [], {"ws": {"images": [out]}})
+    if harmonization_report is not None:
+        job["result"][f"ws:{group}"]["paste_harmonization"] = harmonization_report
     return job["result"]
 
 async def _submit_scenes(inputs: dict) -> str:

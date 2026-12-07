@@ -142,6 +142,10 @@ def test_dialog_and_click_entry_identical_to_main():
 
 def test_locales_only_add_memory_retrieved_430():
     """#430 A + #436 Arti memory entry copy; chat memory strings stay."""
+    blend_edges = {
+        "src/locales/zh.json": ("融合边缘", "在支持的选区中，让编辑区域的明暗与周围一致。"),
+        "src/locales/en.json": ("Blend edges", "Match the edited area's lighting to its surroundings in supported selections."),
+    }
     # keys #436 intentionally changes / adds on Arti page
     allow = {
         "arti.levelStatus", "arti.levelHint",
@@ -245,6 +249,7 @@ def test_locales_only_add_memory_retrieved_430():
         assert cur.pop("chatMessage.memoryRetrieved") == v
         cur.pop("chatMessage.memoryUpdated")  # #441: › moved to an svg
         cur.pop("chatMessage.memoryUpdating", None)
+        assert (cur.pop("inpaintPanel.blendEdges"), cur.pop("inpaintPanel.blendEdgesHint")) == blend_edges[p]
         for k in allow:
             cur.pop(k, None)
         # #463 skill import copy is its own namespace, not memory copy

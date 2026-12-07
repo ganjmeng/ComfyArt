@@ -874,6 +874,8 @@
   "inpaintPanel.eraser": "Eraser",
   "inpaintPanel.face": "Face",
   "inpaintPanel.feather": "Feather",
+  "inpaintPanel.blendEdges": "Blend edges",
+  "inpaintPanel.blendEdgesHint": "Match the edited area's lighting to its surroundings in supported selections.",
   "inpaintPanel.firstCircleTheObjectTo": "First circle the object to move, then switch to \"Drag\"",
   "inpaintPanel.gameConceptArt": "Game Concept Art",
   "inpaintPanel.hair": "Hair",

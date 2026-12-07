@@ -154,7 +154,7 @@ export function cropAround(region: Crop, w: number, h: number): Crop {
   return { x: clamp(region.x + region.w / 2 - cw / 2, cw, w), y: clamp(region.y + region.h / 2 - ch / 2, ch, h), w: cw, h: ch }
 }
 
-export function inpaint(e: Editor, shape: TLImageShape, mask: HTMLCanvasElement, feather: number, prompt: string, err: ErrorSink) {
+export function inpaint(e: Editor, shape: TLImageShape, mask: HTMLCanvasElement, feather: number, prompt: string, err: ErrorSink, blendEdges = false) {
   const src = source(e, shape)
   if (!src) return
   const bounds = maskBounds(mask)
@@ -167,15 +167,15 @@ export function inpaint(e: Editor, shape: TLImageShape, mask: HTMLCanvasElement,
       ctx.filter = `blur(${feather}px)`
       ctx.drawImage(mask, crop.x / k, crop.y / k, crop.w / k, crop.h / k, 0, 0, crop.w, crop.h)
     })
-    return regionGraph(src.image, crop, file, prompt)
+    return regionGraph(src.image, crop, file, prompt, blendEdges)
   })(), { name: t('actions.inpaint', src.name) }, err)
   return holder
 }
 
 /** #45 like the original touchGraph: only the crop goes to the edit model (masked edits default to
  * gpt-image-2.6-sunburst/edit, backend), its result is pasted back with the mask, so pixels outside stay as they were. */
-export function regionGraph(image: string, crop: Crop, mask: string, prompt: string): Built {
-  return wsBuilt({ feature: 'image_edit', custom: 'inpaint', image, mask, paste: crop, prompt: `${prompt}. ${keep}` })
+export function regionGraph(image: string, crop: Crop, mask: string, prompt: string, blendEdges = false): Built {
+  return wsBuilt({ feature: 'image_edit', custom: 'inpaint', image, mask, paste: crop, harmonize_paste: blendEdges || undefined, prompt: `${prompt}. ${keep}` })
 }
 
 export function editRegion(e: Editor, shape: TLImageShape, region: Crop, prompt: string, err: ErrorSink) {
