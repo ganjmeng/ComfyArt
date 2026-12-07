@@ -230,14 +230,19 @@ def test_hidden_size_allowlist_only_covers_qwen_image_20():
     assert provider_submit(visible, 1584, 396, other) == {"size": "1584*396"}
 
 
+# #1121: game-art is agent_plan; the agent picks a ratio from ratio_pixels (here 9:16 -> 1152x2048).
+_AGENT_RATIO_1121 = {"game-art": {"ratio": "9:16"}}
+
+
 @pytest.mark.parametrize("skill,w,h", [
     ("linkedin-banner", 1584, 396),
     ("before-after", 1920, 1080),
-    ("game-art", 1024, 1824),
+    ("game-art", 1152, 2048),
 ])
 def test_relay_exact_skills_with_refs_submit_qwen_edit_size(relay, skill, w, h):
     """#828 exact-size skills with a reference image go through generate_image and submit W*H on the edit model."""
-    out = _run("generate_image", prompt="skill canvas with a reference", skill=skill, refs=["shape:face"])
+    out = _run("generate_image", prompt="skill canvas with a reference", skill=skill, refs=["shape:face"],
+               **_AGENT_RATIO_1121.get(skill, {}))
     assert SENT and SENT[-1][0] == "generate_image"
     sent = SENT[-1][1]
     assert sent["edit_model"] == QWEN_EDIT
@@ -296,13 +301,22 @@ NANO_EDIT = "google/nano-banana-2.1/edit"
 
 
 def test_relay_game_art_uses_exact_size_not_flare(relay):
-    out = _run("generate_image", prompt="skill canvas", skill="game-art")
+    # #1121: agent_plan; the planned ratio maps through ratio_pixels to an exact size.
+    out = _run("generate_image", prompt="skill canvas", skill="game-art", ratio="9:16")
     sent = SENT[-1][1]
     assert sent["model"] == QWEN and sent.get("model") != FLARE
     assert sent["size_lock"] is True and sent["size_candidates"] == [QWEN]
-    assert sent["width"] == 1024 and sent["height"] == 1824
+    assert sent["width"] == 1152 and sent["height"] == 2048
     assert out["model_choice"]["model"] == QWEN
-    assert out["provider_submit"] == {"size": "1024*1824"}
+    assert out["provider_submit"] == {"size": "1152*2048"}
+    SENT.clear()
+    wide = _run("generate_image", prompt="skill canvas", skill="game-art", ratio="16:9")
+    assert SENT[-1][1]["width"] == 2048 and SENT[-1][1]["height"] == 1152
+    assert wide["provider_submit"] == {"size": "2048*1152"}
+    SENT.clear()
+    # No planned ratio: no placeholder pixels are invented; nothing is submitted ($0).
+    bare = _run("generate_image", prompt="skill canvas", skill="game-art")
+    assert not SENT and bare.get("status") == "failed"
 
 
 def test_relay_pose_fission_without_refs_refuses_before_submit(relay):
@@ -429,11 +443,12 @@ def test_relay_every_auto_models_pin_is_honoured_with_refs(relay, monkeypatch):
 
 @pytest.mark.parametrize("skill,w,h,size", [
     ("before-after", 1920, 1080, "1920*1080"),
-    ("game-art", 1024, 1824, "1024*1824"),
+    ("game-art", 1152, 2048, "1152*2048"),
     ("linkedin-banner", 1584, 396, "1584*396"),
 ])
 def test_relay_unpinned_exact_skills_with_refs_still_qwen(relay, skill, w, h, size):
-    out = _run("generate_image", prompt="skill canvas", skill=skill, refs=["shape:ref1"])
+    out = _run("generate_image", prompt="skill canvas", skill=skill, refs=["shape:ref1"],
+               **_AGENT_RATIO_1121.get(skill, {}))
     sent = SENT[-1][1]
     assert sent["edit_model"] == QWEN_EDIT
     assert sent.get("model") not in {FLARE, PRO_EDIT, NANO_EDIT}
@@ -489,13 +504,10 @@ def test_relay_and_price_survive_when_catalog_raises(relay, monkeypatch):
     assert SENT and SENT[-1][0] == "generate_image"
     assert (out.get("model_choice") or {}).get("model")
     SENT.clear()
-    # An unpinned exact-size skill without a catalog falls through to Auto, not a block.
+    # Official #911: unspecified-ratio game-art must not invent 1152x2048 / 9:16
+    # or submit, even if the catalog is down.
     out = _run("generate_image", prompt="skill canvas", skill="game-art")
-    assert SENT, out
-    assert out.get("submitted") is not False
-    assert "block" not in (out or {})
-    priced = str((out.get("model_choice") or {}).get("model") or "")
-    assert priced and priced != QWEN
+    assert not SENT and out.get("status") == "failed", out
 
 
 def test_relay_before_after_uses_exact_size_not_flare(relay):

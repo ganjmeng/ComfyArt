@@ -195,6 +195,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         ratio_unverified = False
         if action == "generate_image" and args.get("skill") in EXACT_SKILLS:
             from .. import wavespeed
+            from ..skill_size import linkedin_decision, pixels_of
             try:
                 catalog = await wavespeed.catalog()
             except Exception as e:  # catalog down must not block Auto / pin
@@ -202,6 +203,12 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
                 catalog = None
                 if args.get("size_lock"):
                     ratio_unverified = True
+            # An agent-planned exact skill may omit the placeholder canvas. A
+            # catalog outage must not turn that into a sizeless Auto submission.
+            if catalog is None and pixels_of(args) is None:
+                decision = linkedin_decision(args, {}, load_config())
+                if decision.get("block"):
+                    return decision["block"]
         elif action == "generate_image" and args.get("size_lock"):
             # #1148: same load as the exact-size branch, so a cold cache is warmed
             # before choose() and before resolve_model_choice reads cached_models().
@@ -911,7 +918,7 @@ SPECS: dict[str, dict] = {
         "prompt: detailed English description (put exact text to render in quotes). "
         + IMAGE_PROMPT_RULES + " ratio like 1:1, "
         "3:4, 16:9. width and height are pixels when a skill declares an exact canvas "
-        "(linkedin-banner 1584x396, before-after 1920x1080, game-art 1024x1824, pose-fission 1536x2048); "
+        "(linkedin-banner 1584x396, before-after 1920x1080, pose-fission 1536x2048); "
         "pass them so the result is not the skill's type default. Known unpinned skills carry a typed "
         "default (16:9 1824x1024, 3:4 1024x1360, 1024x1024, ...); a custom/unknown skill with no "
         "canvas gets a neutral 1024x1024 (1:1) floor by the server. Never submit a skill run with no size. "
