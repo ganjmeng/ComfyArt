@@ -1,0 +1,19 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________________ test_long_call_over_60s_keeps_the_lease ____________________
+tests/test_agent_budget_391_el.py:109: in test_long_call_over_60s_keeps_the_lease
+    assert stolen and not any(stolen)
+E   assert ([False, False, False, False, False, False, ...] and not True)
+E    +  where True = any([False, False, False, False, False, False, ...])
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_agent_budget_391_el.py::test_long_call_over_60s_keeps_the_lease
+1 failed, 1 warning in 0.91s

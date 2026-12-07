@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.918" timestamp="2026-12-07T12:44:45.198813+00:00" hostname="798e1f4cea24"><testcase classname="tests.test_agent_budget_391_el" name="test_long_call_over_60s_keeps_the_lease" time="0.594"><failure message="assert ([False, False, False, False, False, False, ...] and not True)&#10; +  where True = any([False, False, False, False, False, False, ...])">tests/test_agent_budget_391_el.py:109: in test_long_call_over_60s_keeps_the_lease
+    assert stolen and not any(stolen)
+E   assert ([False, False, False, False, False, False, ...] and not True)
+E    +  where True = any([False, False, False, False, False, False, ...])</failure></testcase></testsuite></testsuites>
