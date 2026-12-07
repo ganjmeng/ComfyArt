@@ -1,0 +1,189 @@
+{
+  "issue": 1104,
+  "run": 47822190051,
+  "job": 146639251224,
+  "artifact": 16061577710,
+  "variant": "support",
+  "artifact_name": "hosted1104aimodelcombo-gate-evidence",
+  "candidate": "de482824be2828c27ffe49f7500fdd70cd314f6e",
+  "tree": "c822a337bee237898db2835d468cd1b149451f03",
+  "dist": "d2488ea759e30229cef65159c7ead0b3e43a9843",
+  "wrapper": "0cdd84bd21a2362a89bbf5f463f901677aa49e1f",
+  "official_sha256_verified": "aeda670ebfb792775db240b3bdd868f9528273971ec7552ba6c61b6e40b9a692",
+  "zip_crc_verified": true,
+  "bytes": 290720,
+  "gate_exit": 0,
+  "counts": {
+    "UNIT": {
+      "passed": 6579,
+      "failed": 0,
+      "skipped": 26
+    },
+    "E2E": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "bucket_counts": {
+    "UNIT.pure.log": {
+      "passed": 6426,
+      "skipped": 20
+    },
+    "UNIT.pw.log": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial.log": {
+      "passed": 44,
+      "deselected": 1
+    },
+    "E2E.pure.log": {
+      "passed": 214
+    },
+    "E2E.serial.log": {
+      "passed": 1,
+      "deselected": 44
+    }
+  },
+  "failures": [],
+  "expected_main_baseline": 17,
+  "baseline_run": 47589009523,
+  "baseline_artifact": 15962646015,
+  "prior_portrait_run": 47818380525,
+  "prior_portrait_artifact": 16059193436,
+  "runtime": [
+    "de482824be2828c27ffe49f7500fdd70cd314f6e c822a337bee237898db2835d468cd1b149451f03 Apply portrait test expectation updates to the same-dist gate baseline",
+    "6.8.0-1073-azure",
+    "v24.22.3",
+    "Python 3.12.16",
+    "Version 1.62.0",
+    "Google Chrome 158.0.8127.88 ",
+    "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+  ],
+  "stage_summary": [
+    "hosted1104aimodelcombo TSC_OK",
+    "hosted1104aimodelcombo UNIT: collected=6605 collect_exit=0",
+    "hosted1104aimodelcombo UNIT node-unit: 462 tests (node v24.22.3)",
+    "hosted1104aimodelcombo UNIT: 6426 passed, 20 skipped in 355.06s (0:05:55)",
+    "hosted1104aimodelcombo UNIT: 109 passed, 6 skipped in 78.44s (0:01:18)",
+    "hosted1104aimodelcombo UNIT: exit=0",
+    "hosted1104aimodelcombo BUILD_OK(local, not committed)",
+    "hosted1104aimodelcombo E2E: collected=215 collect_exit=0",
+    "hosted1104aimodelcombo E2E: 214 passed in 356.28s (0:05:56)",
+    "hosted1104aimodelcombo E2E: exit=0",
+    "hosted1104aimodelcombo GATE_EXIT=0"
+  ],
+  "additional_failure_trace": [],
+  "historical_remaining": [],
+  "historical_missing": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_example_stage_contain_no_crop[yingzao-True]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[zh-light]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "TestLoopGuard.test_identical_call_three_times_stops"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_only_add_memory_retrieved_430"
+    ],
+    [
+      "UNIT",
+      "serial",
+      "FAILURES",
+      "test_three_product_states_are_local_fixtures"
+    ]
+  ],
+  "prior_s8_recurrence": [],
+  "prior_portrait_fixtures_remaining": [],
+  "new_vs_main": [],
+  "new_vs_main_and_prior_s8": [],
+  "failure_count_consistent": true,
+  "official_artifact_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47822190051/artifacts/16061577710"
+}
