@@ -263,8 +263,9 @@ async def test_refunded_image_needs_a_new_start_to_retry(monkeypatch, budget):
             return json.dumps({"ids": [f"g-{state['gens']}"]})
         rows = []
         for gid in args.get("ids", []):
+            # Successful native waits include the placed shape IDs used by delivery verification.
             rows.append({"id": gid, "status": "error", "error": "生成失败，已退款", "charged": True, "refunded": True}
-                        if gid == "g-1" else {"id": gid, "status": "done", "placed": True})
+                        if gid == "g-1" else {"id": gid, "status": "done", "placed": True, "shapes": [f"shape:{gid}"]})
         return json.dumps(_wait(rows))
 
     rig_mcp_calls = rig.mcp
