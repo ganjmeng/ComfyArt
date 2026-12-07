@@ -1,0 +1,99 @@
+{
+  "skill": "promo-ecommerce",
+  "scope": "historically_signed_single_square_618_promotion_kv",
+  "review_assets_base": "0cc3235042c909fabbd0455611daea840265cd67",
+  "historical_paid_head": "95970f8538221d10c05115af695b8b99cb94a7e9",
+  "accepted_head": "95970f8538221d10c05115af695b8b99cb94a7e9",
+  "merged_commit": "a24e8d7b9b4d0cf1989b589c10c7eac0ad4a19ec",
+  "left_archive": "032ff8366bbefdbdaea50aa4816fd96a859943e3",
+  "paid_archive": "af7681fad3afd44c7795106a8261bd632d8924b7",
+  "brief": {
+    "locked": "请为原创护肤品牌 SOLVÉA 的柑橘雪松洁颜油（150ml 琥珀色磨砂玻璃泵头瓶）设计「618 夏日净肤季」电商大促主视觉：核心促销钩子为「限时直降 ¥60 · 买正装赠 30ml 旅行装」，辅助卖点「一泵乳化 · 敏感肌可用」，用于电商旗舰店大促首屏与主图投放，要求中文促销文案层级清晰、商业氛围强且产品主体醒目。暂无现成产品图。",
+    "left_manifest": "911/promo-ecommerce/lovart/manifest.json",
+    "shared_input_record": "https://github.com/ganjmeng/ComfyArt/issues/1086",
+    "right_run_confirmation": "https://github.com/ganjmeng/ComfyArt/pull/1087#issuecomment-7392326710",
+    "right_exact_user_text_export_present": false,
+    "provided_product_photos": 0
+  },
+  "lovart": {
+    "answers": {
+      "Q1": "A 柑橘雪松 一泵乳化",
+      "Q2": "A 暖琥珀净澈",
+      "Q3": "B 仅 1:1 方形主图",
+      "Q4": "A 静物＋原料"
+    },
+    "model": "GPT Image Sunburst",
+    "credits_before": 1304,
+    "credits_after": 1285,
+    "credits_spent": 19,
+    "original": {
+      "path": "911/promo-ecommerce/lovart/turn2-raw-1.png",
+      "sha256": "30efffbcc01efd9cd175dc7bb253800ebb46835ad4fe301a83146f73168ab2a9",
+      "pixels": [
+        2048,
+        2048
+      ]
+    },
+    "travel_bottle_visually_present": true
+  },
+  "comfyart": {
+    "answers": {
+      "Q1": {
+        "id": "C",
+        "label": "柑橘雪松 净颜之夏"
+      },
+      "Q2": {
+        "id": "B",
+        "label": "雪松墨绿 + 琥珀金"
+      },
+      "Q3": {
+        "id": "A",
+        "label": "1:1 主图"
+      },
+      "Q4": {
+        "id": "A",
+        "label": "产品 + 柑橘雪松原料"
+      }
+    },
+    "preselected": [],
+    "editable_other_questions": 4,
+    "quote_credits": 9,
+    "approved_still_count": 1,
+    "task_id": "cb7ab49725a848f899fbfcf1742f0bdd",
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "quoted_usd": 0.09,
+    "actual_spend_usd": 0.09,
+    "task_status": "completed",
+    "task_outputs": 1,
+    "wallet_before_usd": 10.481008,
+    "wallet_after_usd": 10.391008,
+    "wallet_task_source": "https://github.com/ganjmeng/ComfyArt/pull/1087#issuecomment-7392386672",
+    "wallet_provenance": "Independent engineering and QA comments reconcile isolated wallet, database, generation run and PNG. The archive contains their conclusions rather than raw wallet and database exports.",
+    "provider_original": {
+      "path": "qa/pr1087-95970f85/ws_cb7ab49725a8_0.png",
+      "sha256": "89b6a593b16143ea450260a07afcd00ae1dd4cbc6c09eb9a67f27af8b1ad73bc",
+      "pixels": [
+        1920,
+        1920
+      ]
+    },
+    "provider_original_bytes": 5073401,
+    "canvas_capture": "qa/pr1087-95970f85/07-turn2-bottom.png",
+    "independent_landing_download_sha256": null,
+    "travel_bottle_visually_present": false,
+    "gift_described_in_offer_copy": true,
+    "actual_product_photography_verification_pending": true
+  },
+  "variants": {
+    "archived_square_kv_per_side": 1,
+    "other_ratio_crop_archived": false,
+    "flagship_hero_variant_archived": false
+  },
+  "signoff": {
+    "product": "https://github.com/ganjmeng/ComfyArt/pull/1087#issuecomment-7392405527",
+    "design": "https://github.com/ganjmeng/ComfyArt/pull/1087#issuecomment-7392396427",
+    "qa": "https://github.com/ganjmeng/ComfyArt/pull/1087#issuecomment-7392326710",
+    "engineering_accounting": "https://github.com/ganjmeng/ComfyArt/pull/1087#issuecomment-7392386672",
+    "final_gate_and_merge": "https://github.com/ganjmeng/ComfyArt/pull/1087#issuecomment-7392444135"
+  }
+}

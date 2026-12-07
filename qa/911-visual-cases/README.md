@@ -16,3 +16,5 @@ python qa/911-visual-cases/check_replays.py taobao-product interior-architectura
 TaktFlow 方向板与三图换人补录历史签收原件。TaktFlow 保留问询差异和最终选向卡中资产的实际语义顺序。换人分开记录正式单张交付与诊断费用。照片对半海报补验完成历史的同任务回执，以及第二标签页实时更新。 [TaktFlow](../1079-web-product-originals/README.md) · [换人](../1082-person-swap-originals/README.md) · [双标签页恢复](../1194-realtime-history-cc4c874c/REPORT.md)
 
 MORA 手冲壶另核对同一简报下单张产品锚、待答锁定卡及历史诊断账项。 [两侧原件与回执](../1083-commerce-strategist-originals/README.md)
+
+出租屋改造封面和 SOLVÉA 促销主视觉补录已签收的历史真图。封面保留实际分割构图、原件尺寸与两轮账务，单独记录此前误触发的视频。促销图保留两侧文案与配色答项，以及右图仅用文案表达赠品的差异。 [封面](../1065-cover-design-originals/README.md) · [促销主视觉](../1087-promo-ecommerce-originals/README.md)

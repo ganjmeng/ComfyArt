@@ -121,7 +121,8 @@
       "exactHead": "50d6e6e23143b70667c596541f07f1870421f91a",
       "mergeCommit": "6f844b16fd6889b107336e41950b33219b898fea",
       "proof": "p1065#issuecomment-7355089603",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1065-cover-design-originals/receipt.json"
     },
     {
       "rank": 10,
@@ -257,7 +258,8 @@
       "exactHead": "95970f8538221d10c05115af695b8b99cb94a7e9",
       "mergeCommit": "a24e8d7b9b4d0cf1989b589c10c7eac0ad4a19ec",
       "proof": "p1087#issuecomment-7392444135",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1087-promo-ecommerce-originals/receipt.json"
     },
     {
       "rank": 20,

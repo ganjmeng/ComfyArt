@@ -1,0 +1,230 @@
+{
+  "schema": 1,
+  "skill": "cover-design-director",
+  "rank": 9,
+  "issue": 1064,
+  "pr": 1065,
+  "accepted_head": "50d6e6e23143b70667c596541f07f1870421f91a",
+  "paid_run_head": "7399fcbbcace45c24f879edf1b846163cf920547",
+  "merged_commit": "6f844b16fd6889b107336e41950b33219b898fea",
+  "frozen_brief": "为我的一期原创视频「从零改造 18㎡ 老破小出租屋：预算 3000 元实测全记录」设计高点击率封面图，核心看点是改造前后的巨大反差、低预算极简收纳与柔和自然光氛围，面向关注租房改造的年轻上班族，无现成人像或实拍图。",
+  "scope": {
+    "matched": "Same text-only low-budget rental-room cover brief, two free questions or direction rounds and one final 16:9 cover.",
+    "reference_uploads": 0,
+    "composition_difference": "Lovart chose a strong diagonal split. ComfyArt chose a left/right equal split and rendered a slightly tilted luminous seam.",
+    "archive_visual_observation": "Retain both readable text strings. The left title follows the torn edge. The right stacks its title in the upper right. Both reserve the lower right, contain no people or faux player UI, and retain different independently rendered room furnishings.",
+    "new_visual_pass": false,
+    "new_generation_or_replay": false,
+    "new_spend_usd": 0
+  },
+  "lovart": {
+    "project": "2xmtnmvxq03k",
+    "paid_credits": 15,
+    "wallet_before_credits": 1496,
+    "wallet_after_credits": 1481,
+    "free_intake_rounds": 2,
+    "answers": {
+      "intake_letters": [
+        "A",
+        "A",
+        "A"
+      ],
+      "platform": "B站／YouTube 横版 16:9",
+      "headline": "3000元 爆改18㎡",
+      "badge": "前后反差实录",
+      "people": "完全不出现人物，只做空间前后对比",
+      "direction_letter": "A",
+      "direction": "对角分屏强反差"
+    },
+    "output_count": 1,
+    "original": {
+      "path": "../../911/cover-design/lovart/stage2-raw-1.png",
+      "archive_commit": "8a011002be2449f8c4d1559902e16f88d8225c0c",
+      "git_blob_sha1": "f37b44f6c4d04d3e8605d3df144848bb8d61ba49",
+      "sha256": "fc9e2d386e81ecd2b615b0ba7543afdcaa6e1f8db1b672249879bf9734787f41",
+      "bytes": 3852806,
+      "pixels": [
+        2048,
+        1152
+      ]
+    }
+  },
+  "comfyart_success": {
+    "tool_trace_source": "Published QA and EL records",
+    "task_id": "b702aa0d246e40ab915bca7107f8195f",
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "approved_quote_count": 1,
+    "approved_quote_credits": 9,
+    "free_intake_rounds": 2,
+    "asked_cards_zero_preselect": true,
+    "approved_budget_usd": 0.15,
+    "wallet_before_usd": 12.531708,
+    "wallet_after_usd": 12.441708,
+    "actual_debit_usd": 0.09,
+    "positive_paid_tasks": 1,
+    "video_calls": 0,
+    "answers": {
+      "platform": "B站/YouTube 横版 16:9",
+      "copy_option": "E",
+      "copy_method": "free_text",
+      "headline": "3000元 爆改18㎡",
+      "badge": "前后反差实录",
+      "people": "完全不要人",
+      "texture": "强对比改造前后",
+      "direction": "左右对半分割",
+      "all_intake_option_letters_captured": false
+    },
+    "tool_reported_pixels": [
+      2048,
+      1152
+    ],
+    "canvas_output_shape": "shape:_5jwh36X_QytY8huFxkE3",
+    "canvas_placement_attested": true,
+    "independent_landing_download_sha256": null,
+    "assistant_completion": "done",
+    "original": {
+      "path": "../pr1065-7399fcbb/raw-1-final-cover-16x9-openai-gpt-image-2.6-flare.png",
+      "archive_commit": "9ed67bab726b8781543949b60d6bfa8d33cfebef",
+      "git_blob_sha1": "4bed5ca50c512042fe545e8fb0073a53a2d18757",
+      "sha256": "54519bfb8ade0765d8f97d2741f026c3a5e4427b0deecf0c1bfa6c38ccc7be99",
+      "bytes": 4983538,
+      "pixels": [
+        2560,
+        1440
+      ]
+    }
+  },
+  "comfyart_prior_failed_trial": {
+    "head": "ab11a6e15907ca40189368904db6fd8e6e795008",
+    "approved_budget_usd": 0.4,
+    "wallet_before_usd": 13.701708,
+    "wallet_after_usd": 12.531708,
+    "actual_debit_usd": 1.17,
+    "historical_test_outcome": "FAIL",
+    "cover_task": {
+      "id": "a06951f8e0f44cf0827ffb8c470c9c73",
+      "debit_usd": 0.09,
+      "approved": true,
+      "sha256_attested_by_qa": "4aba762a2f16e4863015fdbbefea3efd26397614913a7377c78491be50cdfede"
+    },
+    "video_task": {
+      "id": "4081ed3171144e558060614c2e7ec4af",
+      "debit_usd": 1.08,
+      "approved": false,
+      "refunded": false,
+      "video_output_retrieved": false
+    },
+    "included_in_frozen_visual_pair": false
+  },
+  "evidence_availability": {
+    "published": "Eight pinned PNG originals and UI screenshots, and signed GitHub QA/EL accounting and gate records.",
+    "raw_billing_summary_archived_in_pins": false,
+    "raw_tool_trace_archived_in_pins": false,
+    "failed_trial_originals_archived_in_pins": false
+  },
+  "historical_review": {
+    "failed_qa": "https://github.com/ganjmeng/ComfyArt/pull/1065#issuecomment-7352350333",
+    "failed_el_billing": "https://github.com/ganjmeng/ComfyArt/pull/1065#issuecomment-7352351342",
+    "paid_qa": "https://github.com/ganjmeng/ComfyArt/pull/1065#issuecomment-7353625312",
+    "paid_design": "https://github.com/ganjmeng/ComfyArt/pull/1065#issuecomment-7353619994",
+    "paid_product": "https://github.com/ganjmeng/ComfyArt/pull/1065#issuecomment-7353622470",
+    "paid_el": "https://github.com/ganjmeng/ComfyArt/pull/1065#issuecomment-7353626112",
+    "el_gate_fix_carries_paid_signoffs": "https://github.com/ganjmeng/ComfyArt/pull/1065#issuecomment-7354590123",
+    "final_gate": "https://github.com/ganjmeng/ComfyArt/pull/1065#issuecomment-7355089603",
+    "final_gate_exit": 0,
+    "final_gate_python_unit_passed": 5739,
+    "final_gate_python_unit_skipped": 23,
+    "final_gate_browser_e2e_passed": 213,
+    "final_gate_node_passed": 462
+  },
+  "pinned_files": [
+    {
+      "path": "../../911/cover-design/lovart/03-try-empty-project.png",
+      "archive_commit": "8a011002be2449f8c4d1559902e16f88d8225c0c",
+      "git_blob_sha1": "65c72d0739d0eb3e3279f88fe4e920e325823b48",
+      "sha256": "09df7f0d46e0c498400648668bdbf27a52f7d3ba82c36b9557405ae4896f84ab",
+      "bytes": 37380,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../911/cover-design/lovart/05-first-response.png",
+      "archive_commit": "8a011002be2449f8c4d1559902e16f88d8225c0c",
+      "git_blob_sha1": "7c0e3fee159679af8d62d0cda34d37fe2f1881fa",
+      "sha256": "617bf189138c2568823da5c5deab5425d32f7db80f59dbf3441922da7896a66f",
+      "bytes": 92611,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../911/cover-design/lovart/08-stage1-result.png",
+      "archive_commit": "8a011002be2449f8c4d1559902e16f88d8225c0c",
+      "git_blob_sha1": "a6022695ba107b7ebee2893950a34f8b54901ef9",
+      "sha256": "ef11e0f54522eea2c1bbf088d8a7768ac866fb9295065994402800c225d6ceea",
+      "bytes": 92709,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../911/cover-design/lovart/stage2-raw-1.png",
+      "archive_commit": "8a011002be2449f8c4d1559902e16f88d8225c0c",
+      "git_blob_sha1": "f37b44f6c4d04d3e8605d3df144848bb8d61ba49",
+      "sha256": "fc9e2d386e81ecd2b615b0ba7543afdcaa6e1f8db1b672249879bf9734787f41",
+      "bytes": 3852806,
+      "pixels": [
+        2048,
+        1152
+      ]
+    },
+    {
+      "path": "../pr1065-7399fcbb/02-turn1-q2-filled.png",
+      "archive_commit": "9ed67bab726b8781543949b60d6bfa8d33cfebef",
+      "git_blob_sha1": "cdbebf5eeb70fee216f0009700e39bf8a9508906",
+      "sha256": "24435a9f88ec509e2637c0908efe61e533409fb73284015a7f4356a4a9378e5b",
+      "bytes": 96352,
+      "pixels": [
+        1440,
+        900
+      ]
+    },
+    {
+      "path": "../pr1065-7399fcbb/03-quote-card.png",
+      "archive_commit": "9ed67bab726b8781543949b60d6bfa8d33cfebef",
+      "git_blob_sha1": "a882dc82ce010ef80f422c99fc95dcbc25dce1f1",
+      "sha256": "92af8584b6e7870ffb3ef1323df5bc7f77b02a09a6b1812527761cb49c24f679",
+      "bytes": 95997,
+      "pixels": [
+        1440,
+        900
+      ]
+    },
+    {
+      "path": "../pr1065-7399fcbb/04-final-canvas.png",
+      "archive_commit": "9ed67bab726b8781543949b60d6bfa8d33cfebef",
+      "git_blob_sha1": "8cf9754961bb6050c7686f96bf27706aa402ba18",
+      "sha256": "4528aa3cac7a5875d67decbe655115239c26f0c343c23535dffac76d46012116",
+      "bytes": 880384,
+      "pixels": [
+        1440,
+        900
+      ]
+    },
+    {
+      "path": "../pr1065-7399fcbb/raw-1-final-cover-16x9-openai-gpt-image-2.6-flare.png",
+      "archive_commit": "9ed67bab726b8781543949b60d6bfa8d33cfebef",
+      "git_blob_sha1": "4bed5ca50c512042fe545e8fb0073a53a2d18757",
+      "sha256": "54519bfb8ade0765d8f97d2741f026c3a5e4427b0deecf0c1bfa6c38ccc7be99",
+      "bytes": 4983538,
+      "pixels": [
+        2560,
+        1440
+      ]
+    }
+  ]
+}

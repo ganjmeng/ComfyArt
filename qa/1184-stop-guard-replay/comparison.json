@@ -1,0 +1,109 @@
+{
+  "ordinary": {
+    "rounds": [
+      {
+        "round": "ordinary-01",
+        "target_languages": [
+          "zh",
+          "en"
+        ],
+        "adjacent_passed": 56
+      },
+      {
+        "round": "ordinary-02",
+        "target_languages": [
+          "zh",
+          "en"
+        ],
+        "adjacent_passed": 56
+      },
+      {
+        "round": "ordinary-03",
+        "target_languages": [
+          "zh",
+          "en"
+        ],
+        "adjacent_passed": 56
+      },
+      {
+        "round": "ordinary-04",
+        "target_languages": [
+          "zh",
+          "en"
+        ],
+        "adjacent_passed": 56
+      },
+      {
+        "round": "ordinary-05",
+        "target_languages": [
+          "zh",
+          "en"
+        ],
+        "adjacent_passed": 56
+      },
+      {
+        "round": "ordinary-06",
+        "target_languages": [
+          "zh",
+          "en"
+        ],
+        "adjacent_passed": 56
+      },
+      {
+        "round": "ordinary-07",
+        "target_languages": [
+          "zh",
+          "en"
+        ],
+        "adjacent_passed": 56
+      },
+      {
+        "round": "ordinary-08",
+        "target_languages": [
+          "zh",
+          "en"
+        ],
+        "adjacent_passed": 56
+      },
+      {
+        "round": "ordinary-09",
+        "target_languages": [
+          "zh",
+          "en"
+        ],
+        "adjacent_passed": 56
+      },
+      {
+        "round": "ordinary-10",
+        "target_languages": [
+          "zh",
+          "en"
+        ],
+        "adjacent_passed": 56
+      }
+    ],
+    "target_passes": {
+      "zh": 10,
+      "en": 10
+    },
+    "adjacent_passes": 560,
+    "workers": 4,
+    "distribution": "loadfile"
+  },
+  "controlled": {
+    "controlled-baseline": {
+      "bilingual_cases": 2,
+      "mock_submissions_per_case": 5,
+      "late_holder_issued": true,
+      "trace_file": "controlled-baseline.jsonl"
+    },
+    "controlled-exact": {
+      "bilingual_cases": 2,
+      "mock_submissions_per_case": 4,
+      "late_holder_issued": false,
+      "trace_file": "controlled-exact.jsonl"
+    }
+  },
+  "temp_directories_removed": 12,
+  "credential_scan": "no recognized patterns"
+}

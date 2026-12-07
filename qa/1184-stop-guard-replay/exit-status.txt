@@ -1,0 +1,12 @@
+ordinary-01 0
+ordinary-02 0
+ordinary-03 0
+ordinary-04 0
+ordinary-05 0
+ordinary-06 0
+ordinary-07 0
+ordinary-08 0
+ordinary-09 0
+ordinary-10 0
+controlled-baseline 1
+controlled-exact 0

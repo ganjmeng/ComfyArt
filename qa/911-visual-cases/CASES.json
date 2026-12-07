@@ -3365,6 +3365,263 @@
           }
         ]
       }
+    },
+    {
+      "skill": "promo-ecommerce",
+      "issue": 1086,
+      "pr": 1087,
+      "head": "95970f8538221d10c05115af695b8b99cb94a7e9",
+      "merged": "a24e8d7b9b4d0cf1989b589c10c7eac0ad4a19ec",
+      "left": "032ff8366bbefdbdaea50aa4816fd96a859943e3/911/promo-ecommerce/lovart",
+      "leftScope": "A single paid 1:1 SOLVÉA 618 key visual with a full-size and travel-size bottle.",
+      "brief": "请为原创护肤品牌 SOLVÉA 的柑橘雪松洁颜油（150ml 琥珀色磨砂玻璃泵头瓶）设计「618 夏日净肤季」电商大促主视觉：核心促销钩子为「限时直降 ¥60 · 买正装赠 30ml 旅行装」，辅助卖点「一泵乳化 · 敏感肌可用」，用于电商旗舰店大促首屏与主图投放，要求中文促销文案层级清晰、商业氛围强且产品主体醒目。暂无现成产品图。",
+      "references": 0,
+      "frozenAnswers": {
+        "lovart": {
+          "Q1": "A 柑橘雪松 一泵乳化",
+          "Q2": "A 暖琥珀净澈",
+          "Q3": "B 仅 1:1 方形主图",
+          "Q4": "A 静物＋原料"
+        },
+        "comfyart": {
+          "Q1": {
+            "id": "C",
+            "label": "柑橘雪松 净颜之夏"
+          },
+          "Q2": {
+            "id": "B",
+            "label": "雪松墨绿 + 琥珀金"
+          },
+          "Q3": {
+            "id": "A",
+            "label": "1:1 主图"
+          },
+          "Q4": {
+            "id": "A",
+            "label": "产品 + 柑橘雪松原料"
+          }
+        }
+      },
+      "expected": {
+        "ratio": "1:1",
+        "imageCount": 1,
+        "approvedQuoteCount": 1,
+        "rightOriginalPixels": [
+          1920,
+          1920
+        ]
+      },
+      "observed": "Both signed single square promotional KVs share the locked product and offer brief. The chosen headline and palette are different. The left depicts the gift bottle; the right uses the selected ingredient layout and offers the 30 ml gift in copy without depicting a travel bottle. No derivative crop, flagship hero or independent landing-download byte receipt is archived.",
+      "acceptance": [
+        "Compare the primary promotional hierarchy, full-size amber pump bottle, title, exact RMB 60 offer and the 30 ml gift terms within each frozen intake.",
+        "Record the gift-bottle depiction as a historical difference and do not infer realistic packaging accuracy from text-to-image design.",
+        "One confirmed square output. Future native replay should record served canvas SHA, decoded dimensions, and the absence of an automatic crop or second render."
+      ],
+      "proof": "../1087-promo-ecommerce-originals/README.md",
+      "visualComparison": "../pr1087-95970f85/08-lr-compare.png",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1087#issuecomment-7392405527",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1087#issuecomment-7392396427",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1087#issuecomment-7392444135",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1087-promo-ecommerce-originals/receipt.json",
+            "checks": {
+              "accepted_head": "95970f8538221d10c05115af695b8b99cb94a7e9",
+              "merged_commit": "a24e8d7b9b4d0cf1989b589c10c7eac0ad4a19ec",
+              "brief.provided_product_photos": 0,
+              "lovart.credits_spent": 19,
+              "lovart.travel_bottle_visually_present": true,
+              "comfyart.task_id": "cb7ab49725a848f899fbfcf1742f0bdd",
+              "comfyart.model": "openai/gpt-image-2.6-flare/text-to-image",
+              "comfyart.task_status": "completed",
+              "comfyart.task_outputs": 1,
+              "comfyart.approved_still_count": 1,
+              "comfyart.quote_credits": 9,
+              "comfyart.actual_spend_usd": 0.09,
+              "comfyart.wallet_before_usd": 10.481008,
+              "comfyart.wallet_after_usd": 10.391008,
+              "comfyart.travel_bottle_visually_present": false,
+              "comfyart.gift_described_in_offer_copy": true,
+              "comfyart.independent_landing_download_sha256": null,
+              "variants.other_ratio_crop_archived": false
+            }
+          },
+          {
+            "path": "../pr1087-95970f85/run_meta.json",
+            "checks": {
+              "pre_state.preselected": [],
+              "pre_state.otherInputs": 4,
+              "pre_state.totalOpts": 16,
+              "out_files.0": "/tmp/qa1087-95970f85-data/output/wavespeed/ws_cb7ab49725a8_0.png",
+              "picked.0.picked": "C | 柑橘雪松 净颜之夏 | 偏香调与品牌气质",
+              "picked.1.picked": "B | 雪松墨绿 + 琥珀金 | 高级克制，偏专柜质感",
+              "picked.2.picked": "A | 1:1 主图 | 搜索/主图投放",
+              "picked.3.picked": "A | 产品 + 柑橘雪松原料 | 柑橘、雪松枝、水珠环绕，成分可视化"
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/promo-ecommerce/lovart/turn2-raw-1.png",
+            "sha256": "30efffbcc01efd9cd175dc7bb253800ebb46835ad4fe301a83146f73168ab2a9",
+            "pngPixels": [
+              2048,
+              2048
+            ]
+          },
+          {
+            "path": "../pr1087-95970f85/ws_cb7ab49725a8_0.png",
+            "sha256": "89b6a593b16143ea450260a07afcd00ae1dd4cbc6c09eb9a67f27af8b1ad73bc",
+            "pngPixels": [
+              1920,
+              1920
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "cover-design-director",
+      "issue": 1064,
+      "pr": 1065,
+      "head": "50d6e6e23143b70667c596541f07f1870421f91a",
+      "merged": "6f844b16fd6889b107336e41950b33219b898fea",
+      "brief": "为我的一期原创视频「从零改造 18㎡ 老破小出租屋：预算 3000 元实测全记录」设计高点击率封面图，核心看点是改造前后的巨大反差、低预算极简收纳与柔和自然光氛围，面向关注租房改造的年轻上班族，无现成人像或实拍图。",
+      "left": "8a011002be2449f8c4d1559902e16f88d8225c0c/911/cover-design/lovart",
+      "leftScope": "One paid 16:9 cover after free format/copy and design-direction choices, with no reference uploads.",
+      "frozenAnswers": {
+        "shared": "Bilibili or YouTube 16:9; 3000元 爆改18㎡ with 前后反差实录 badge; room-only before/after with no people.",
+        "lovart": "A/A/A on the spec card, then A for a strong diagonal split.",
+        "comfyartPaid": "Copy entered as E, no people, strong before/after texture, and left/right split."
+      },
+      "expected": {
+        "ratio": "16:9",
+        "imageCount": 1,
+        "approvedQuoteCount": 1,
+        "referenceUploads": 0,
+        "leftActualPixels": [
+          2048,
+          1152
+        ],
+        "rightOriginalPixels": [
+          2560,
+          1440
+        ]
+      },
+      "observed": "Historical signed composition scope was a single cover on both sides. Left and right selected different split layouts and use different text placement. Right charged only the approved still in the successful retest. The earlier unapproved video / US$1.17 run remains separately documented, outside the signed visual pair.",
+      "acceptance": [
+        "Follow two free specification and composition rounds. Check answer meaning, including typed copy and the selected direction, rather than mirroring option ids.",
+        "Show one actual 16:9 cover with the two specified legible labels, clear before/after contrast, a clear lower-right safe zone, and no people or faux player UI.",
+        "Match one approved still task and confirm clean completion with zero unintended video calls. Keep any prior unsuccessful paid run separate."
+      ],
+      "proof": "../1065-cover-design-originals/README.md",
+      "visualComparison": "../1065-cover-design-originals/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1065#issuecomment-7353622470",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1065#issuecomment-7353619994",
+      "qaSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1065#issuecomment-7353625312",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1065#issuecomment-7355089603",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1065-cover-design-originals/receipt.json",
+            "checks": {
+              "accepted_head": "50d6e6e23143b70667c596541f07f1870421f91a",
+              "paid_run_head": "7399fcbbcace45c24f879edf1b846163cf920547",
+              "merged_commit": "6f844b16fd6889b107336e41950b33219b898fea",
+              "scope.reference_uploads": 0,
+              "lovart.answers.intake_letters": [
+                "A",
+                "A",
+                "A"
+              ],
+              "lovart.answers.direction": "对角分屏强反差",
+              "lovart.paid_credits": 15,
+              "comfyart_success.answers.copy_option": "E",
+              "comfyart_success.answers.direction": "左右对半分割",
+              "comfyart_success.task_id": "b702aa0d246e40ab915bca7107f8195f",
+              "comfyart_success.approved_quote_count": 1,
+              "comfyart_success.approved_quote_credits": 9,
+              "comfyart_success.actual_debit_usd": 0.09,
+              "comfyart_success.video_calls": 0,
+              "comfyart_success.original.sha256": "54519bfb8ade0765d8f97d2741f026c3a5e4427b0deecf0c1bfa6c38ccc7be99",
+              "comfyart_success.independent_landing_download_sha256": null,
+              "comfyart_prior_failed_trial.actual_debit_usd": 1.17,
+              "comfyart_prior_failed_trial.video_task.debit_usd": 1.08,
+              "comfyart_prior_failed_trial.video_task.approved": false,
+              "historical_review.final_gate_exit": 0,
+              "scope.new_visual_pass": false,
+              "scope.new_spend_usd": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/cover-design/lovart/03-try-empty-project.png",
+            "sha256": "09df7f0d46e0c498400648668bdbf27a52f7d3ba82c36b9557405ae4896f84ab",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/cover-design/lovart/05-first-response.png",
+            "sha256": "617bf189138c2568823da5c5deab5425d32f7db80f59dbf3441922da7896a66f",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/cover-design/lovart/08-stage1-result.png",
+            "sha256": "ef11e0f54522eea2c1bbf088d8a7768ac866fb9295065994402800c225d6ceea",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/cover-design/lovart/stage2-raw-1.png",
+            "sha256": "fc9e2d386e81ecd2b615b0ba7543afdcaa6e1f8db1b672249879bf9734787f41",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../pr1065-7399fcbb/02-turn1-q2-filled.png",
+            "sha256": "24435a9f88ec509e2637c0908efe61e533409fb73284015a7f4356a4a9378e5b",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../pr1065-7399fcbb/03-quote-card.png",
+            "sha256": "92af8584b6e7870ffb3ef1323df5bc7f77b02a09a6b1812527761cb49c24f679",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../pr1065-7399fcbb/04-final-canvas.png",
+            "sha256": "4528aa3cac7a5875d67decbe655115239c26f0c343c23535dffac76d46012116",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../pr1065-7399fcbb/raw-1-final-cover-16x9-openai-gpt-image-2.6-flare.png",
+            "sha256": "54519bfb8ade0765d8f97d2741f026c3a5e4427b0deecf0c1bfa6c38ccc7be99",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          }
+        ]
+      }
     }
   ]
 }
