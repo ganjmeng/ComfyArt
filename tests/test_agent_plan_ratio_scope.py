@@ -733,3 +733,65 @@ def test_ordered_ratio_request_retains_values_outside_the_catalog_for_clarificat
     assert "4:5, 7:5, 1:1" in hint and "Ask if any ratio is unavailable" in hint
     out = apply_generate({"skill": sid, "prompt": "unresolved frame"}, user_text=text)
     assert "ratio" not in out
+
+
+@pytest.mark.parametrize("text", [
+    "原图参考比例为 1:1。全部用 4:5。",
+    "Reference is 1:1. Use 4:5 for every image.",
+    "第一张找参考图；每张 4:5。",
+])
+def test_explicit_global_ratio_stays_locked_after_a_source_description(text):
+    sid = "premium-website"
+    assert "ratio=4:5 on every image" in run_hint(sid, text)
+    out = apply_generate({"skill": sid, "ratio": "1:1"}, user_text=text, confirmed_images=4)
+    assert out["ratio"] == "4:5"
+
+
+def test_standalone_card_selection_remains_authoritative_after_ordered_list():
+    sid = "premium-website"
+    text = "四张依次为 4:5、1:1、16:9、9:16。\n画幅：3:4 · 竖版"
+    assert "ratio=3:4 on every image" in run_hint(sid, text)
+    out = apply_generate({"skill": sid, "ratio": "1:1"}, user_text=text, confirmed_images=4)
+    assert out["ratio"] == "3:4"
+
+
+@pytest.mark.parametrize("text", [
+    "全部用 4:5；所有图用 1:1。",
+    "Use 4:5, or 7:5 for every image.",
+])
+def test_unresolved_global_ratios_do_not_fill_missing_frames(text):
+    sid = "premium-website"
+    assert "on every image" not in run_hint(sid, text)
+    out = apply_generate({"skill": sid, "prompt": "unresolved frame"}, user_text=text)
+    assert "ratio" not in out
+
+
+def test_reference_ratio_after_an_ordered_list_does_not_add_a_frame():
+    sid = "premium-website"
+    text = "做主图、细节和场景，依次用 4:5、1:1 和 16:9，参考图为 3:2。"
+    hint = run_hint(sid, text)
+    assert "in order: 4:5, 1:1, 16:9." in hint
+
+
+def test_english_purpose_clause_is_not_an_ordered_list():
+    sid = "premium-website"
+    text = "Use 4:5 to crop the 1:1 reference in order to sharpen the product."
+    assert "specified the image ratios in order" not in run_hint(sid, text)
+
+
+def test_negated_ordered_list_does_not_override_an_explicit_global_ratio():
+    sid = "premium-website"
+    text = "不要用 4:5、1:1 依次出图。全部用 16:9。"
+    hint = run_hint(sid, text)
+    assert "ratio=16:9 on every image" in hint
+    out = apply_generate({"skill": sid, "ratio": "1:1"}, user_text=text, confirmed_images=2)
+    assert out["ratio"] == "16:9"
+
+
+def test_named_frames_with_inline_dots_are_not_ratio_card_selections():
+    sid = "premium-website"
+    text = "第一张 4:5 · 主图；第二张 1:1 · 细节。"
+    assert "on every image" not in run_hint(sid, text)
+    first = apply_generate({"skill": sid, "ratio": "4:5"}, user_text=text)
+    second = apply_generate({"skill": sid, "ratio": "1:1"}, user_text=text)
+    assert (first["ratio"], second["ratio"]) == ("4:5", "1:1")

@@ -913,7 +913,7 @@ def ratio_refusal_994(ratio: str) -> dict:
 
 
 _RATIO_WORDS = {"横版": "16:9", "竖版": "9:16", "方图": "1:1", "正方形": "1:1"}
-_RATIO_RE = re.compile(r"(?<![\d.])(\d{1,2})\s*[:：]\s*(\d{1,2})(?![\d.])")
+_RATIO_RE = re.compile(r"(?<![\d.])(\d{1,2})\s*[:：]\s*(\d{1,2})(?!\d|\.\d)")
 # Text the app adds to the user turn (skill start hint, output lock); never the user's own words.
 _INJECTED_RE = re.compile(r"Use the ComfyArt skill [\s\S]*?then follow those instructions\.|Output lock:[^\n]*")
 # #978 HOLD: the selected template prompt is also app-added text, not the user's words. Size/ratio parsing
@@ -995,7 +995,13 @@ def user_ratio(sid: str, user_text: object) -> str | None:
 # A scope word counts only when it modifies the ratio in the same clause.
 _CLAUSE_SPLIT = re.compile(r"[，,。；;！!？?\n]|(?<!\d)\.(?!\d)")
 _RATIO_LIST_BOUNDARY = re.compile(r"[。；;！!？?\n]|\.(?!\d)")
-_RATIO_LIST_ORDER = re.compile(r"依次|分别|顺序为|\bin (?:this |that )?order\b|\brespectively\b", re.I)
+_RATIO_LIST_ORDER = re.compile(r"依次|分别|顺序为|\bin (?:this |that )?order\b(?!\s+to\b)|\brespectively\b", re.I)
+_RATIO_LIST_NEGATION = re.compile(r"不要|别用|\b(?:don't|do not|avoid|never)\b", re.I)
+_RATIO_SOURCE_CLAUSE = re.compile(
+    r"[,，]\s*(?:参考图|原图)(?:的)?(?:比例|画幅|为|是|[：:])"
+    r"|[,，]\s*(?:the\s+)?(?:source|reference)(?:\s+image)?\s+(?:ratio|is|at)\b",
+    re.I,
+)
 _RATIO_ALTERNATIVE = re.compile(r"\bor\b|或者|或|还是|/", re.I)
 _SCOPE_BEFORE = re.compile(
     r"(?:全部|所有|每张)(?:都|用|要|按|成|是)*\s*(?:图|图片|帧|画面)?(?:都|用|要|按|成|是)*\s*$"
@@ -1093,13 +1099,14 @@ def _ratios_in_text(text: str) -> list[tuple[str, int, int]]:
 
 
 def _bound_to_frame(text: str, start: int, end: int) -> bool:
-    window = text[max(0, start - _FRAME_BIND_WINDOW):end + _FRAME_BIND_WINDOW]
+    left, right = _clause_bounds(text, start, end, _RATIO_LIST_BOUNDARY)
+    window = text[max(left, start - _FRAME_BIND_WINDOW):min(right, end + _FRAME_BIND_WINDOW)]
     return bool(_FRAME_BIND_RE.search(window))
 
 
-def _clause_bounds(text: str, start: int, end: int) -> tuple[int, int]:
+def _clause_bounds(text: str, start: int, end: int, separator: re.Pattern = _CLAUSE_SPLIT) -> tuple[int, int]:
     left, right = 0, len(text)
-    for match in _CLAUSE_SPLIT.finditer(text):
+    for match in separator.finditer(text):
         if match.start() < start:
             left = match.end()
         elif match.start() >= end:
@@ -1108,7 +1115,7 @@ def _clause_bounds(text: str, start: int, end: int) -> tuple[int, int]:
     return left, right
 
 
-def _ratio_is_label(text: str, start: int, end: int) -> bool:
+def _ratio_is_label(text: str, start: int, end: int, *, standalone: bool = False) -> bool:
     """A first-card option, not a ratio written inside a sentence.
 
     ``4:5 · 约8秒`` stays a label (middle dot, then a duration or other note).
@@ -1116,7 +1123,7 @@ def _ratio_is_label(text: str, start: int, end: int) -> bool:
     the ratio, a separator (space, ·, ｜, |), then 横版/竖版/方图, then the
     line ends.
     """
-    if _CARD_LABEL_RE.match(text[end:end + 8]):
+    if not standalone and _CARD_LABEL_RE.match(text[end:end + 8]):
         return True
     line_start = text.rfind("\n", 0, start) + 1
     line_end = text.find("\n", end)
@@ -1126,7 +1133,7 @@ def _ratio_is_label(text: str, start: int, end: int) -> bool:
     after = text[end:line_end]
     if before.strip() and not _LABEL_HEADER_RE.fullmatch(before):
         return False
-    return _LABEL_TAIL_RE.fullmatch(after) is not None
+    return bool(_LABEL_TAIL_RE.fullmatch(after) or (_CARD_LABEL_RE.match(after) and not _RATIO_RE.search(after)))
 
 
 def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
@@ -1150,11 +1157,23 @@ def _ordered_agent_plan_ratios(text: str) -> tuple[str, ...]:
         order = _RATIO_LIST_ORDER.search(sentence)
         if not order:
             continue
-        for segment in (sentence[order.end():], sentence[:order.start()]):
+        for start, end in ((order.end(), len(sentence)), (0, order.start())):
+            segment = _RATIO_SOURCE_CLAUSE.split(sentence[start:end], maxsplit=1)[0]
             found = _ratios_in_text(segment)
-            if len(found) >= 2 and not _RATIO_ALTERNATIVE.search(segment, found[0][2], found[-1][1]):
+            if len(found) < 2 or _RATIO_LIST_NEGATION.search(sentence, 0, start + found[0][1]):
+                continue
+            if not _RATIO_ALTERNATIVE.search(segment, found[0][2], found[-1][1]):
                 return tuple(ratio for ratio, _, _ in found)
     return ()
+
+
+def _alternative_ratio_positions(text: str, found: list[tuple[str, int, int]]) -> set[int]:
+    positions = set()
+    for (_, start, end), (_, next_start, _) in zip(found, found[1:]):
+        between = text[end:next_start]
+        if _RATIO_ALTERNATIVE.search(between) and not _RATIO_LIST_BOUNDARY.search(between):
+            positions.update((start, next_start))
+    return positions
 
 
 def _agent_plan_ratio(sid: str, user_text: object) -> _AgentPlanRatio:
@@ -1162,22 +1181,27 @@ def _agent_plan_ratio(sid: str, user_text: object) -> _AgentPlanRatio:
     table = _agent_plan_pixels(sid)
     text = own_user_text(user_text)
     ordered = _ordered_agent_plan_ratios(text) if _RATIO_LIST_ORDER.search(text) else ()
+    mentioned = _ratios_in_text(text)
+    found = [item for item in mentioned if item[0] in table]
+    distinct = {ratio for ratio, _, _ in found}
+    for ratio, start, end in reversed(found):
+        if _ratio_is_label(text, start, end, standalone=bool(ordered) or len(distinct) > 1):
+            return _AgentPlanRatio(picked=ratio, enforce=True)
     if ordered:
         # Each prepared quote and tool call keeps its own declared aspect ratio.
         return _AgentPlanRatio(ordered=ordered)
-    found = [item for item in _ratios_in_text(text) if item[0] in table]
-    for ratio, start, end in reversed(found):
-        if _ratio_is_label(text, start, end):
-            return _AgentPlanRatio(picked=ratio, enforce=True)
-    if len({ratio for ratio, _, _ in found}) > 1:
-        # Alternatives cannot supply a batch-wide fallback.
-        return _AgentPlanRatio()
-    if not found:
+    alternatives = _alternative_ratio_positions(text, mentioned)
+    scoped = {
+        ratio for ratio, start, end in found
+        if start not in alternatives and _scope_modifies_ratio(text, start, end)
+        and not _bound_to_frame(text, start, end)
+    }
+    if len(scoped) == 1:
+        return _AgentPlanRatio(picked=scoped.pop(), enforce=True)
+    if not found or len(distinct) > 1 or any(start in alternatives for _, start, _ in found):
         return _AgentPlanRatio()
     ratio, start, end = found[0]
-    frame_only = _bound_to_frame(text, start, end)
-    scoped = not frame_only and _scope_modifies_ratio(text, start, end)
-    return _AgentPlanRatio(picked=ratio, enforce=scoped, frame_only=frame_only)
+    return _AgentPlanRatio(picked=ratio, frame_only=_bound_to_frame(text, start, end))
 
 
 def follows_ref(name: object) -> bool:
