@@ -643,6 +643,23 @@
                 }
               ]
             }
+          },
+          {
+            "path": "../1108-portrait-closeout-5eb2cd61/receipt.json",
+            "checks": {
+              "state": "offline_replay_done_from_previously_paid_original",
+              "countAsVisualPass": false,
+              "head": "5eb2cd6185545cba77ed103a15293c5b8d96d3be",
+              "media_paid_submissions": 0,
+              "official_planner_posts": 0,
+              "local_mock_provider_submissions": 1,
+              "terminal": "done",
+              "native_start_status": 202,
+              "exact_historical_blocked_preview_sha256": "c469570aaaeeac4b629408c2e069b147dd2397e1aee2a3fad7497128c40715d2",
+              "old_allowlist_rejects": true,
+              "scoped_allowlist_accepts": true,
+              "same_sha_as_purchased_original": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7"
+            }
           }
         ],
         "files": [
@@ -684,6 +701,14 @@
             "pngPixels": [
               1664,
               2224
+            ]
+          },
+          {
+            "path": "../1108-portrait-closeout-5eb2cd61/verified-closeout.png",
+            "sha256": "e9b19b98d642bfd5da115d7a8e3591c7d4ac2b1b21c783b2c685d67b291ad1c2",
+            "pngPixels": [
+              1440,
+              900
             ]
           }
         ]

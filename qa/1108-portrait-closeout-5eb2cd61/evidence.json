@@ -1,0 +1,484 @@
+{
+  "pins": {
+    "head": "5eb2cd6185545cba77ed103a15293c5b8d96d3be",
+    "tree": "651248836169117e3b98b52bbdb0e17fd68fcce0",
+    "dist": "7e5f477c05f87cb55f96e24d9cc36a1879f8e52e"
+  },
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "provider_original_sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
+  "paid_submissions": 0,
+  "native_plans": [
+    {
+      "shots_argument": "three_quarter",
+      "status": "planned",
+      "slots": [
+        {
+          "slot": 1,
+          "shot": "three_quarter"
+        }
+      ],
+      "submitted": false,
+      "charged": false
+    }
+  ],
+  "priced_plans": [
+    {
+      "steps": [
+        {
+          "text": "七分身专业形象照",
+          "tool": "generate_image",
+          "arguments": {
+            "skill": "portrait-studio",
+            "shot": "three_quarter",
+            "count": 1,
+            "refs": [
+              "shape:orPzp5O2OzKO2csOJ3bEM"
+            ],
+            "ref_modes": [
+              "content"
+            ],
+            "ratio": "3:4",
+            "prompt": "Natural studio lighting, original olive patterned bag and left strap, both knees visible, mid-calf framing.",
+            "width": 1536,
+            "height": 2048,
+            "_user_ratio": "3:4",
+            "size_lock": true
+          },
+          "_raw_key": [
+            "generate_image",
+            "",
+            "{\"count\": 1, \"prompt\": \"Natural studio lighting, original olive patterned bag and left strap, both knees visible, mid-calf framing.\", \"ratio\": \"3:4\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:orPzp5O2OzKO2csOJ3bEM\"], \"shot\": \"three_quarter\", \"skill\": \"portrait-studio\"}"
+          ]
+        }
+      ],
+      "currency": "USD",
+      "total": 0.1035,
+      "lines": [
+        {
+          "text": "七分身专业形象照 · Auto · GPT Image 2.6 Sunburst（portrait-studio 技能固定模型）",
+          "units": 1,
+          "usd": 0.1035,
+          "source": "quote"
+        }
+      ]
+    }
+  ],
+  "resolved_price_inputs": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "shot": "three_quarter",
+      "ratio": "3:4",
+      "resolution": "2k",
+      "width": 1536,
+      "height": 2048,
+      "images": [
+        "ref-1"
+      ],
+      "effective_prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\nNatural studio lighting, original olive patterned bag and left strap, both knees visible, mid-calf framing.\nShot size: three-quarter body. Include the whole head and both knees. Put the waist near mid-frame so the upper calves remain clearly visible below both knees, with the lower edge through mid-calf. Ankles and shoes stay outside the image.\nPose: a relaxed S-curve through the hips and knees, one shoulder slightly higher, chin gently forward and down. Rest both hands naturally in the pockets.\nOutfit: keep the original outfit and visible accessories from the reference photo. Preserve the actual jewelry, belt and bag with its strap when those parts of the body fall within the requested crop. Keep their original design and position.\nBackground: seamless solid-color studio backdrop.\nLight: loop lighting, a large softbox high from camera-left at 30 degrees, a soft hair light for rim separation.\nLens: 85mm portrait lens at f/4.0.\nFormat: 3:4 vertical portrait."
+    }
+  ],
+  "placement_receipts": [
+    {
+      "id": "shape:9YbXnkb0aOt0F4ogYt6fc",
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "urls": [
+        "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+      ],
+      "shapes": [
+        "shape:_238QgmRjghqoIVuzNN9U"
+      ],
+      "placed_output": {
+        "shape_id": "shape:_238QgmRjghqoIVuzNN9U",
+        "asset_id": "asset:zONwqkU_fWKtTpBK3GXWv",
+        "kind": "image",
+        "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+      },
+      "job_id": "shape:9YbXnkb0aOt0F4ogYt6fc",
+      "prompt": "Natural studio lighting, original olive patterned bag and left strap, both knees visible, mid-calf framing.",
+      "label": "七分身专业形象照",
+      "shape_id": "shape:_238QgmRjghqoIVuzNN9U"
+    }
+  ],
+  "uses_scripted_planner_and_archived_paid_image": true,
+  "quote": {
+    "type": "ask",
+    "ask_id": "2a724d1bec06479fb7b47065eaf64fc6",
+    "status": "pending",
+    "prompt": "这次生成 11 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "七分身专业形象照 · Auto · GPT Image 2.6 Sunburst（portrait-studio 技能固定模型）",
+        "price": "11 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "11 积分",
+    "price_state": "quote",
+    "created_at": 1796622325.9683204,
+    "expires_at": 1796622925.9683204
+  },
+  "native_start": {
+    "ask_id": "2a724d1bec06479fb7b47065eaf64fc6",
+    "status": 202,
+    "body": {
+      "selected": [
+        "start"
+      ],
+      "other_text": ""
+    }
+  },
+  "downloaded_canvas_original": {
+    "sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
+    "task": "task1",
+    "bytes": 3734263
+  },
+  "generated_inline_sha256": [
+    "c469570aaaeeac4b629408c2e069b147dd2397e1aee2a3fad7497128c40715d2"
+  ],
+  "preview_shape": "shape:_238QgmRjghqoIVuzNN9U",
+  "passed": true,
+  "checked_old_allowlist_rejects_result_preview": true,
+  "reproduced_live_403_preview_sha256": "c469570aaaeeac4b629408c2e069b147dd2397e1aee2a3fad7497128c40715d2",
+  "script": [
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "name": "portrait-studio"
+      }
+    },
+    {
+      "tool": "portrait_studio_plan",
+      "arguments": {
+        "refs": [
+          "shape:orPzp5O2OzKO2csOJ3bEM"
+        ],
+        "shots": "three_quarter",
+        "outfit": "A",
+        "scene": "A",
+        "locked": [
+          "原发型",
+          "原脸部",
+          "原肤色"
+        ],
+        "outfit_desc": "黑色针织背心、白色长袖、卡其裤和原橄榄色肩包"
+      }
+    },
+    {
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "七分身专业形象照",
+            "tool": "generate_image",
+            "arguments": {
+              "skill": "portrait-studio",
+              "shot": "three_quarter",
+              "count": 1,
+              "refs": [
+                "shape:orPzp5O2OzKO2csOJ3bEM"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "ratio": "3:4",
+              "prompt": "Natural studio lighting, original olive patterned bag and left strap, both knees visible, mid-calf framing."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "portrait-studio",
+        "shot": "three_quarter",
+        "count": 1,
+        "refs": [
+          "shape:orPzp5O2OzKO2csOJ3bEM"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "ratio": "3:4",
+        "prompt": "Natural studio lighting, original olive patterned bag and left strap, both knees visible, mid-calf framing."
+      }
+    },
+    {
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:9YbXnkb0aOt0F4ogYt6fc"
+        ]
+      }
+    },
+    {
+      "tool": "view_canvas",
+      "arguments": {
+        "ids": [
+          "shape:_238QgmRjghqoIVuzNN9U"
+        ],
+        "max_px": 1024
+      }
+    }
+  ],
+  "scripted_requests": [
+    {
+      "phase": "skill",
+      "image_digests": [
+        "52c3b6fe74bfae3257c45c18281fb7a55306b0b00436c9ba26729f4949a821d9"
+      ],
+      "authorized": true
+    },
+    {
+      "phase": "plan",
+      "image_digests": [
+        "52c3b6fe74bfae3257c45c18281fb7a55306b0b00436c9ba26729f4949a821d9"
+      ],
+      "authorized": true
+    },
+    {
+      "phase": "quote",
+      "image_digests": [
+        "52c3b6fe74bfae3257c45c18281fb7a55306b0b00436c9ba26729f4949a821d9"
+      ],
+      "authorized": true
+    },
+    {
+      "phase": "generate",
+      "image_digests": [
+        "52c3b6fe74bfae3257c45c18281fb7a55306b0b00436c9ba26729f4949a821d9"
+      ],
+      "authorized": true
+    },
+    {
+      "phase": "collect",
+      "image_digests": [
+        "52c3b6fe74bfae3257c45c18281fb7a55306b0b00436c9ba26729f4949a821d9"
+      ],
+      "authorized": true
+    },
+    {
+      "phase": "wait",
+      "image_digests": [
+        "52c3b6fe74bfae3257c45c18281fb7a55306b0b00436c9ba26729f4949a821d9"
+      ],
+      "authorized": true
+    },
+    {
+      "phase": "finish",
+      "image_digests": [
+        "52c3b6fe74bfae3257c45c18281fb7a55306b0b00436c9ba26729f4949a821d9",
+        "c469570aaaeeac4b629408c2e069b147dd2397e1aee2a3fad7497128c40715d2"
+      ],
+      "authorized": true
+    }
+  ],
+  "response_calls": [
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "skill"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "plan"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "quote"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "generate"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "collect"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "wait"
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": "finish"
+    }
+  ],
+  "terminal": [
+    {
+      "chat_id": "6069d0063aa946a7aa4b1ff56f498e6d",
+      "message_id": "a02e1f03b2c541af8cf7a66d97d20ff6",
+      "status": "done",
+      "error": "",
+      "title": "用我刚上传的这张照片，只生成1张七分身专业形象照。3:4竖版，2K。保留原照略带自然波浪的发型和",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:_238QgmRjghqoIVuzNN9U"
+        ]
+      },
+      "run": {
+        "run_id": "run-5753c2cf1c8b4d9b",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 7,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "external_request_attempts": [],
+  "mock_supplier": {
+    "status": "completed",
+    "submits": [
+      [
+        "openai/gpt-image-2.6-sunburst/edit",
+        {
+          "images": [
+            "http://127.0.0.1:33005/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "3:4",
+          "resolution": "2k",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\nNatural studio lighting, original olive patterned bag and left strap, both knees visible, mid-calf framing.\nShot size: three-quarter body. Include the whole head and both knees. Put the waist near mid-frame so the upper calves remain clearly visible below both knees, with the lower edge through mid-calf. Ankles and shoes stay outside the image.\nPose: a relaxed S-curve through the hips and knees, one shoulder slightly higher, chin gently forward and down. Rest both hands naturally in the pockets.\nOutfit: keep the original outfit and visible accessories from the reference photo. Preserve the actual jewelry, belt and bag with its strap when those parts of the body fall within the requested crop. Keep their original design and position.\nBackground: seamless solid-color studio backdrop.\nLight: loop lighting, a large softbox high from camera-left at 30 degrees, a soft hair light for rim separation.\nLens: 85mm portrait lens at f/4.0.\nFormat: 3:4 vertical portrait."
+        }
+      ]
+    ],
+    "quotes": [
+      {
+        "model_id": "openai/gpt-image-2.6-sunburst/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "3:4",
+          "images": [
+            "ref-1"
+          ]
+        }
+      },
+      {
+        "model_id": "openai/gpt-image-2.6-sunburst/edit",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "3:4",
+          "images": [
+            "ref-1"
+          ]
+        }
+      }
+    ],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "openai/gpt-image-2.6-sunburst/text-to-image": 0.09,
+      "openai/gpt-image-2.6-sunburst/edit": 0.1035
+    },
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-sunburst/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "3:4",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "openai/gpt-image-2.6-sunburst/edit",
+          "input": {
+            "resolution": "2k",
+            "aspect_ratio": "3:4",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:33005/cdn/upload-1.png",
+        "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+        "bytes": 1795055
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/openai/gpt-image-2.6-sunburst/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:33005/cdn/upload-1.png"
+          ],
+          "aspect_ratio": "3:4",
+          "resolution": "2k",
+          "prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\nNatural studio lighting, original olive patterned bag and left strap, both knees visible, mid-calf framing.\nShot size: three-quarter body. Include the whole head and both knees. Put the waist near mid-frame so the upper calves remain clearly visible below both knees, with the lower edge through mid-calf. Ankles and shoes stay outside the image.\nPose: a relaxed S-curve through the hips and knees, one shoulder slightly higher, chin gently forward and down. Rest both hands naturally in the pockets.\nOutfit: keep the original outfit and visible accessories from the reference photo. Preserve the actual jewelry, belt and bag with its strap when those parts of the body fall within the requested crop. Keep their original design and position.\nBackground: seamless solid-color studio backdrop.\nLight: loop lighting, a large softbox high from camera-left at 30 degrees, a soft hair light for rim separation.\nLens: 85mm portrait lens at f/4.0.\nFormat: 3:4 vertical portrait."
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
+        "pixels": [
+          1664,
+          2224
+        ],
+        "archived_provider_task": "6e41aebbb2fd47cdbbde17129d4d38b1"
+      }
+    ],
+    "uploads": {
+      "http://127.0.0.1:33005/cdn/upload-1.png": {
+        "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+        "bytes": 1795055
+      }
+    },
+    "outputs": {
+      "task1": {
+        "sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
+        "pixels": [
+          1664,
+          2224
+        ],
+        "archived_provider_task": "6e41aebbb2fd47cdbbde17129d4d38b1"
+      }
+    }
+  }
+}
