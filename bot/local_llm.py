@@ -3537,7 +3537,7 @@ class LocalLlmProvider(AgentProvider):
                 viewed_canvas.add(view_key)
             elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
                 viewed_canvas.clear()
-        if not cached:
+        if not cached and not item.get("approval_refused"):
             done.append(_step_label(display_name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)
         model_failed = bool(model_call_failed(name, args, result_text))
