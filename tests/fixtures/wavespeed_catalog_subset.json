@@ -1582,15 +1582,40 @@
 "api_schemas": [
 {
 "request_schema": {
+"additionalProperties": false,
 "properties": {
-"enable_base64_output": {},
-"enable_sync_mode": {},
 "images": {
-"maxItems": 10
+"description": "The images to edit. A maximum of 10 reference images can be uploaded.",
+"items": {
+"type": "string"
 },
-"prompt": {},
-"size": {}
+"maxItems": 10,
+"type": "array",
+"x-accept": "image/*",
+"x-ui-component": "uploaders"
+},
+"prompt": {
+"description": "The positive prompt for the generation.",
+"type": "string"
+},
+"size": {
+"description": "The size of the generated image in pixels (width*height).",
+"maximum": 16384,
+"minimum": 64,
+"type": "string",
+"x-hidden": true
 }
+},
+"required": [
+"prompt",
+"images"
+],
+"type": "object",
+"x-order-properties": [
+"prompt",
+"images",
+"size"
+]
 }
 }
 ]

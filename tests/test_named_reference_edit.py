@@ -21,11 +21,13 @@ def test_exact_named_edit_quote_and_relay_share_model_pixels_and_source(relay, m
     args = {"model": EDIT, "prompt": "Restore the desk", "width": 2048, "height": 2048, **reference}
     model, quote = canvas.quote_route("generate_image", args, catalog=CATALOG)
     schema = wavespeed._schema(CATALOG[EDIT])
-    assert model == EDIT
-    assert quote["images"] == ["ref-1"]
-    assert wavespeed._submitted_tier(schema["properties"], quote, wavespeed._price_inputs(quote, model)) == {
-        "size": "2048*2048"
+    assert schema["properties"]["size"] == {
+        "description": "The size of the generated image in pixels (width*height).",
+        "minimum": 64, "maximum": 16384, "type": "string", "x-hidden": True,
     }
+    assert schema["required"] == ["prompt", "images"]
+    assert model == EDIT
+    assert asyncio.run(wavespeed.priced_inputs(model, quote)) == {"size": "2048*2048", "images": ["ref-1"]}
 
     result = _run("generate_image", **args)
     [(action, sent)] = SENT

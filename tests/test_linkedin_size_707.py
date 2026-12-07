@@ -29,6 +29,7 @@ FLARE = "openai/gpt-image-2.5-flare/text-to-image"
 DEFAULT_T2I = "openai/gpt-image-2.6-flare/text-to-image"
 QWEN = VERIFIED["text_to_image"]
 QWEN_EDIT = VERIFIED["image_edit"]
+SEEDREAM_EDIT = "bytedance/seedream-v4.5/edit"
 SENT: list[tuple[str, dict]] = []
 # Recorded from a read-only GET of the live WaveSpeed catalog. Unit tests never
 # fetch that endpoint; re-check with scripts/check_wavespeed_fixture.py (not CI).
@@ -202,21 +203,19 @@ def test_fixture_qwen20_size_keeps_live_x_hidden():
 
     Does not call WaveSpeed. `wavespeed-ai/qwen-image-2.0/edit` size must stay x-hidden, matching live.
     """
-    assert set(LIVE_QWEN20_SIZE) == set(wavespeed.HIDDEN_SIZE_ALLOWLIST) == {QWEN_EDIT, QWEN}
     for mid, expected in LIVE_QWEN20_SIZE.items():
         got = _schema(FIXTURE[mid])["properties"]["size"]
         assert got == expected, f"{mid} fixture size drifted from the recorded live shape"
     assert _schema(FIXTURE[QWEN_EDIT])["properties"]["size"].get("x-hidden") is True
 
 
-def test_hidden_size_allowlist_only_covers_qwen_image_20():
-    """Live catalog marks qwen-image-2.0/edit size as x-hidden. Only the two allowlisted ids may submit it."""
+def test_hidden_size_allowlist_only_covers_verified_model_ids():
     hidden = {"properties": {"size": {
         "type": "string", "minimum": 256, "maximum": 4096, "x-hidden": True,
         "description": "Image dimensions in width*height format (e.g., 1024*1024, 1280*720)",
     }}}
     other = "bytedance/seedream-v5.0-pro/edit"
-    assert wavespeed.HIDDEN_SIZE_ALLOWLIST == frozenset({QWEN_EDIT, QWEN})
+    assert wavespeed.HIDDEN_SIZE_ALLOWLIST == frozenset({QWEN_EDIT, QWEN, SEEDREAM_EDIT})
     assert provider_submit(hidden, 1584, 396) == {}
     assert accepts_exact_pixels(hidden, 1584, 396) is False
     assert provider_submit(hidden, 1584, 396, other) == {}
@@ -225,6 +224,8 @@ def test_hidden_size_allowlist_only_covers_qwen_image_20():
     assert accepts_exact_pixels(hidden, 1584, 396, QWEN_EDIT) is True
     assert provider_submit(hidden, 1024, 1280, QWEN) == {"size": "1024*1280"}
     assert accepts_exact_pixels(hidden, 1024, 1824, QWEN) is True
+    assert provider_submit(hidden, 2048, 2048, SEEDREAM_EDIT) == {"size": "2048*2048"}
+    assert provider_submit(hidden, 2048, 2048, "bytedance/seedream-v4.5") == {}
     # Visible size still submits without being on the allowlist.
     visible = {"properties": {"size": {"type": "string", "minimum": 256, "maximum": 4096}}}
     assert provider_submit(visible, 1584, 396, other) == {"size": "1584*396"}
@@ -277,11 +278,13 @@ def test_build_payload_sends_allowlisted_hidden_size_only():
         "size": hidden_size,
         "foo": {"type": "string", "x-hidden": True},
     }}
-    inputs = {"prompt": "banner", "width": 1584, "height": 396}
+    inputs = {"prompt": "banner", "width": 1584, "height": 396, "foo": "never auto-map"}
     allowed = asyncio.run(wavespeed.build_payload(None, schema, inputs, QWEN_EDIT))
     assert allowed["size"] == "1584*396"
     assert allowed["prompt"] == "banner"
     assert "foo" not in allowed  # allowlist is only for size, not every hidden field
+    seedream = asyncio.run(wavespeed.build_payload(None, schema, inputs, SEEDREAM_EDIT))
+    assert seedream == {"size": "1584*396", "prompt": "banner"}
     blocked = asyncio.run(wavespeed.build_payload(None, schema, inputs, "bytedance/seedream-v5.0-pro/edit"))
     assert "size" not in blocked
     assert "foo" not in blocked
