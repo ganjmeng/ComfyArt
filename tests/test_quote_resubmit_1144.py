@@ -26,6 +26,7 @@ from ComfyArt.bot.local_llm import (
 )
 from ComfyArt.bot.providers import TurnHandle, TurnRequest
 from ComfyArt.bot.skill_output import apply_generate, single_image_skip
+from test_shot_plan_710 import legacy_pose_fission  # noqa: F401
 
 PPT = "ppt-visual"
 SINGLE = "yingzao"
@@ -453,7 +454,7 @@ async def test_strict_quote_scope_refusal_is_not_counted_as_completed(monkeypatc
     pytest.param("pending-shot-plan", shot_plan.SKILL_ID, shot_plan.REFUSE, id="pending-shot-plan"),
     pytest.param("failed-quote", PPT, "offline quote failure", id="failed-quote"),
 ])
-async def test_pre_submit_error_does_not_add_a_completed_step(monkeypatch, case, skill, copy):
+async def test_pre_submit_error_does_not_add_a_completed_step(monkeypatch, request, case, skill, copy):
     provider = _provider()
     turn, run = _run(provider, "c-1160-pre-submit", skill)
     submits = []
@@ -463,6 +464,7 @@ async def test_pre_submit_error_does_not_add_a_completed_step(monkeypatch, case,
     if case == "unsupported-ratio":
         turn.user_text = "Use 7:5"
     elif case == "pending-shot-plan":
+        request.getfixturevalue("legacy_pose_fission")
         run.plan_gate_active = True
     else:
         async def failed_quote(steps, lang, **options):
