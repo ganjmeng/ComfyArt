@@ -135,13 +135,26 @@ def test_registered_edit_selection_is_the_same_in_quote_and_relay(source):
     assert not choice["auto"] and "model" not in relayed
 
 
-def test_pinned_skill_still_owns_the_edit_model():
-    args = {"prompt": "Change the garment.", "model": "openai/gpt-image-2.6-flare/edit",
-            "skill": "clothing-swap", "refs": ["shape:person", "shape:garment"]}
+def test_auto_skill_still_uses_its_pinned_edit_model():
+    args = {"prompt": "Change the garment.", "model": "auto", "skill": "clothing-swap",
+            "refs": ["shape:person", "shape:garment"]}
     priced, _ = canvas.quote_route("generate_image", args)
     choice = run("generate_image", **args)["model_choice"]
     assert choice["category"] == "skill"
     assert priced == choice["model"] == SENT[-1][1]["edit_model"] == "openai/gpt-image-2.6-sunburst/edit"
+
+
+@pytest.mark.parametrize("skill, model", [
+    ("pose-fission", "google/nano-banana-2.1/edit"),
+    ("clothing-swap", "openai/gpt-image-2.6-flare/edit"),
+])
+def test_explicit_skill_edit_uses_the_same_model_in_quote_and_relay(skill, model):
+    args = {"prompt": "Keep the same person.", "model": model, "skill": skill, "refs": ["shape:person"]}
+    priced, _ = canvas.quote_route("generate_image", args)
+    choice = run("generate_image", **args)["model_choice"]
+    assert choice["category"] == "references" and not choice["auto"]
+    assert priced == choice["model"] == SENT[-1][1]["edit_model"] == model
+    assert "model" not in SENT[-1][1]
 
 
 @pytest.mark.parametrize("mode", ["canny", "depth", "color"])
