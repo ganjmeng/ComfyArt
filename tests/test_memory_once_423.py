@@ -119,8 +119,8 @@ def test_block_carries_no_undo_payload():
 # #935: the origin/main locale bytes are pinned as a canonical-JSON sha256 per file.
 # The test still compares every non-memory key; only the source of the baseline changed.
 LOCALE_NORMALIZED_SHA256 = {
-    "src/locales/zh.json": "4ea1305062a8db5807c75bb065582ad5c22f9bd3ae00f736dcc77727d27e6344",
-    "src/locales/en.json": "61cc971feaf4010ee5a8249446a63681128a48ad045bfdab55ef4f3bf0cad030",
+    "src/locales/zh.json": "a17f617e3b40e0c91fe4723fc344851054916c7314cc2a98a37347389e55c03d",
+    "src/locales/en.json": "2f4ba7994a7446c43cace92e5c344f12060e943ddda13c673f062afb610b8e20",
 }
 
 
@@ -233,6 +233,8 @@ def test_locales_only_add_memory_retrieved_430():
         # #1019: no-template brand dialog names the default workflow. The pin below
         # stays the previous normalized hash; this key is an additive locale line.
         "skillRun.defaultWorkflow",
+        # #911: photo-split supports several layouts and an optional source.
+        "skills.desc.photo-split-poster",
         # confirmed multi-angle progress card (not memory copy)
         "bot.angleSummary", "bot.angleGenerating", "bot.angleInterrupted",
         "bot.anglePreview", "bot.angleFinal",

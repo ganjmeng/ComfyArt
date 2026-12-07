@@ -119,6 +119,13 @@ def test_final_aspect_does_not_replace_a_source_default_or_block_another_stage()
     assert apply_generate(source_args, user_text='Make the poster 3:4.', confirmed_images=1)['ratio'] == '9:16'
 
 
+@pytest.mark.parametrize('refs', [[], ['shape:source']])
+def test_aspect_applies_to_both_stages_when_the_user_names_every_image(refs):
+    args = {'skill': 'photo-split-poster', 'refs': refs, 'ratio': '9:16'}
+    out = apply_generate(args, user_text='每张图都用 4:5。', confirmed_images=1)
+    assert out[STRICT_RATIO_994] == out['ratio'] == '4:5'
+
+
 def test_typed_explicit_ratio_beats_reference_but_default_still_follows_it():
     import io
     from PIL import Image

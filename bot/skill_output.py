@@ -917,7 +917,7 @@ def _image_aspect_text(user_text: object, source_stage: bool | None = None) -> s
         before, after = text[left:start], text[end:right]
         if _LAYOUT_RATIO_BEFORE.search(before) or _LAYOUT_RATIO_AFTER.match(after):
             return " " * len(match.group())
-        if source_stage is not None:
+        if source_stage is not None and not _scope_modifies_ratio(text, start, end):
             source_ratio = bool(_SOURCE_RATIO_BEFORE.search(before) or _SOURCE_RATIO_AFTER.match(after))
             if source_ratio != source_stage:
                 return " " * len(match.group())
