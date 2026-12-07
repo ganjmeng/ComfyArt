@@ -428,6 +428,11 @@ OUTPUTS: dict[str, dict] = {
         "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
         "always_confirm": True,
         "confirm_ttl_s": 600,
+        "visual_guidance": (
+            "For an e-commerce head-and-shoulders base portrait, honor any subject placement or copy area specified by the user. "
+            "When placement is open, place the subject in the lower-left of the frame and keep the full head inside the image. "
+            "Use a scale that leaves broad, uninterrupted background across the top and right for copy added later."
+        ),
         "names": ("ai-model", "AI模特定制生成", "AI Model Custom Generator"),
     },
     # #979: five templates, five plans (collection entry).
@@ -1495,7 +1500,11 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         args = pin_exact_size(args, agent, user_text)
     if args.get("prompt"):
         # Internal lock labels never reach an image prompt, for any skill.
-        args["prompt"] = scrub_internal_marks(str(args.get("prompt") or ""))
+        prompt = scrub_internal_marks(str(args["prompt"]))
+        guidance = row.get("visual_guidance")
+        if guidance and not prompt.endswith(guidance):
+            prompt = f"{prompt}\n{guidance}".strip()
+        args["prompt"] = prompt
     return args
 
 
@@ -1699,6 +1708,7 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, frame_only: boo
         "the number of images and each image's ratio follow that plan. "
         f"Every generate_image passes skill={sid!r}, count=1 and one ratio from this table: {sizes}. "
         "Quote each paid step with quote_plan before it runs and wait for Start." + override
+        + (f" {row['visual_guidance']}" if row.get("visual_guidance") else "")
     )
 
 

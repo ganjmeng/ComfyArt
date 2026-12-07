@@ -230,3 +230,21 @@ def test_run_hint_is_agent_plan_without_placeholder_pixels():
 
     hint_34 = run_hint(SID, user_text="帮我做一张电商详情页用的模特头肩底图，3:4竖版。")
     assert "ratio=3:4" in hint_34
+
+
+def test_portrait_copy_space_uses_shared_guidance_once_and_preserves_user_position():
+    guidance = OUTPUTS[SID]["visual_guidance"]
+    assert "honor any subject placement or copy area specified by the user" in guidance
+    assert "When placement is open" in guidance
+    assert "lower-left" in guidance and "full head" in guidance and "across the top and right" in guidance
+
+    chosen_position = "让模特站在画面右侧，左边留白。"
+    hint = run_hint(SID, chosen_position)
+    assert hint.count(guidance) == 1
+
+    first = apply_generate({"skill": SID, "prompt": chosen_position, "ratio": "3:4"}, SID, chosen_position)
+    assert first["prompt"] == f"{chosen_position}\n{guidance}"
+    assert apply_generate(first, SID) == first
+
+    other = apply_generate({"skill": "premium-website", "prompt": "One hero photo", "ratio": "3:4"})
+    assert other["prompt"] == "One hero photo"
