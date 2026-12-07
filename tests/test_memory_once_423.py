@@ -245,12 +245,13 @@ def test_locales_only_add_memory_retrieved_430():
         "bot.angleSlotFailed", "bot.angleSlotWaiting",
         "bot.angleRetry", "bot.angleRetryFinal", "bot.angleRetryPreview",
     }
-    for p, v, billing_unknown in (
-        ("src/locales/zh.json", "记忆已读取", "扣费情况未知"),
-        ("src/locales/en.json", "Memory retrieved", "Billing unknown"),
+    for p, v, billing_unknown, draft_position in (
+        ("src/locales/zh.json", "记忆已读取", "扣费情况未知", "草稿附件第 {0} 项"),
+        ("src/locales/en.json", "Memory retrieved", "Billing unknown", "Draft attachment {0}"),
     ):
         cur = json.loads(_src(p))
         assert cur.pop("chatMessage.memoryRetrieved") == v
+        assert cur.pop("referencePanel.draftPosition") == draft_position
         # #1144 added a separate Usage label; keep its copy and the memory pin exact.
         assert cur.pop("settings.usageUnknownCost") == billing_unknown
         cur.pop("chatMessage.memoryUpdated")  # #441: › moved to an svg
