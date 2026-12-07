@@ -1,14 +1,14 @@
-name: '#30 exact packaging hosted gate'
+name: '#1122 game art exact original hosted gate'
 
 on:
   push:
-    branches: [codex/1106-preserved-model-gate]
+    branches: [codex/1122-game-art-original-gate]
 
 permissions:
   contents: read
 
 env:
-  GATE_SOURCE: 4213e6cc77f8319733de75ae732fdc6886bfe58a
+  GATE_SOURCE: 33e470db444740599e24b03d94db38f1d298da3d
 
 jobs:
   gate:
@@ -48,8 +48,8 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright
         run: |
           test "$(git rev-parse HEAD)" = "$GATE_SOURCE"
-          test "$(git rev-parse HEAD^{tree})" = bba5c3eef353aa6645c51b3f49324d3ab1b28f91
-          test "$(git rev-parse HEAD:dist)" = 102cf29e943472a146125fcc3a3c654b358bda6e
+          test "$(git rev-parse HEAD^{tree})" = deb6868dbd37bfffd93cbd35811a99365b8e3e85
+          test "$(git rev-parse HEAD:dist)" = 1af67652808be7b446acbcbbe001a85ff8e4beff
           mkdir -p "$RUNNER_TEMP/qa" "$RUNNER_TEMP/gate-home" "$RUNNER_TEMP/gate-evidence"
           git worktree add --detach "$RUNNER_TEMP/qa/ComfyArt" "$GATE_SOURCE"
           {
