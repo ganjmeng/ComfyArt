@@ -169,11 +169,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         refs="uploaded refs; pass every one",
         calls=[_call(2048, 1152, "16:9", "cover"), _call(2048, 1152, "16:9", "section"),
                _call(2048, 1152, "16:9", "comparison")]),
-    "product-website": _out(2048, 1152, "16:9", 3,
-        ("product-website", "产品网站设计师", "Product Website Designer"),
-        refs="uploaded refs; pass every one",
-        calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "spec grid"),
-               _call(2048, 1152, "16:9", "supporting section")]),
     # --- portrait 3:4 (product: 1024x1360 / 2k) ---
     # PROVISIONAL 982: 4:5 vs 3:4 pending visual review; current 4:5.
     "photo-split-poster": _out(1638, 2048, "4:5", 1,
@@ -418,6 +413,20 @@ OUTPUTS: dict[str, dict] = {
         "names": ("cover-design-director", "封面设计", "Cover Design Director",
                   "YouTube 缩略图", "YouTube Thumbnail"),
     },
+    # #1103 (#911 #26): plaza default path. 0-cost inquiry -> product anchor (when no upload)
+    # -> section visuals that pass the anchor shape id in refs; default 16:9 via the ratio table.
+    "product-website": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "product anchor or uploaded product photo shape id (ref_modes content)",
+        "single_image_source_stage": 1,
+        "names": ("product-website", "产品网站设计师", "Product Website Designer"),
+    },
     # #979: five templates, five plans (collection entry).
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
@@ -590,7 +599,6 @@ OUTPUTS.update(TYPE_OUTPUTS_982)
 PROVISIONAL_982: dict[str, str] = {
     "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
     "ppt-visual": "page count pending visual review; current 3",
-    "product-website": "page count pending visual review; current 3",
     "motion-poster-generator": "still ratio pending visual review; current 3:4",
     "anim-2d": "still ratio pending visual review; current 16:9",
     "animated-poster": "still ratio pending visual review; current 3:4",
@@ -873,6 +881,7 @@ USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["product-website"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
@@ -1833,12 +1842,27 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
     )
 
 
+def single_image_source_stage(skill: str, preset: str = "") -> int | None:
+    """Producer stage for a plan that depends on one verified content image."""
+    row = _agent_plan_row(resolve(skill) or "", {"preset": preset})
+    return row.get("single_image_source_stage") if row else None
+
+
 def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
              preset_id: str = "") -> str:
     """Declared Output lock, plus an explicit PROVISIONAL note when design has not
     finished visual review (#982 design 6874380577)."""
     hint = _run_hint_declared(name, user_text, ref_image, preset_id)
     sid = resolve(name)
+    source_stage = single_image_source_stage(sid or "", preset_id)
+    if source_stage is not None:
+        hint += (f" This plan uses one verified image source. If no image was attached to this Send, "
+                 f"quote one standalone generate_image at stage={source_stage}, count=1, without references. "
+                 "After Start and wait_generation, use only the verified placed shape ID as the content source. "
+                 "When this Send includes one source image, use that attachment ID and skip generating a source. "
+                 "If it includes multiple image attachments, ask the user to resend with the single primary image. "
+                 f"Quote the next stage separately at stage={source_stage + 1} and set refs to the one source "
+                 "ID and ref_modes to [content] for each dependent output.")
     note = str((OUTPUTS.get(sid) or {}).get("provisional") or "") if sid else ""
     if hint and note:
         hint += f" PROVISIONAL: {note}; visual review pending, do not treat it as final."

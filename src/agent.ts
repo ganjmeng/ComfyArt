@@ -118,7 +118,9 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     if (!src) return []
     const kind = refKindOf(r)
     const transcript = kind === 'audio' ? await transcribeFile(src).catch(() => '') : ''
-    return [{ id: r.id, src, name: mediaName(editor, r), kind, ...(transcript ? { transcript } : {}) }]
+    const assetId = r.type === 'image' ? r.props.assetId : undefined
+    return [{ id: r.id, src, name: mediaName(editor, r), kind, ...(transcript ? { transcript } : {}),
+      ...(assetId ? { asset_id: assetId } : {}) }]
   }))).flat()
   const loose = (opts?.loose ?? []).map((l, i) => ({ id: `loose:${i}` as TLShapeId, src: l.src, name: l.name, kind: 'image' as const }))
   // #911-A2/#971: composer-only (loose) refs are numbered image-1..N before canvas refs (refChipLabel),

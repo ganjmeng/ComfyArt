@@ -5,7 +5,7 @@ import json
 import time
 from typing import Optional
 
-from sqlalchemy import Float, Index, Integer, String, Text, or_, select, update
+from sqlalchemy import Float, Index, Integer, String, Text, and_, or_, select, update
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..bot.run_budget import LOCAL_OWNER_ID, LOCAL_PROJECT_ID, LOCAL_WORKSPACE_ID
@@ -80,6 +80,16 @@ def _row(r: AgentRun) -> dict:
             "created_at": r.created_at, "updated_at": r.updated_at}
 
 
+def _active_lease(run_id: str, lease_owner: str, now: float):
+    return and_(AgentRun.id == run_id, AgentRun.lease_owner == lease_owner, AgentRun.lease_expires_at > now)
+
+
+def _owned_lease(run_id, lease_owner, now, *, owner_id, workspace_id, chat_id, project_id):
+    return and_(_active_lease(run_id, lease_owner, now), AgentRun.owner_id == owner_id,
+                AgentRun.workspace_id == workspace_id, AgentRun.chat_id == chat_id,
+                AgentRun.project_id == project_id)
+
+
 class SqliteRunStore(RunStore):
     def __init__(self, clock=time.time) -> None:
         self._clock = clock
@@ -122,16 +132,23 @@ class SqliteRunStore(RunStore):
             values["stop"] = json.dumps(stop, ensure_ascii=False)
             values["stop_reason"] = stop.get("code", "")
         with db.session() as s, s.begin():
-            res = s.execute(update(AgentRun).where(AgentRun.id == run_id, AgentRun.lease_owner == lease_owner)
+            res = s.execute(update(AgentRun).where(_active_lease(run_id, lease_owner, now))
                             .values(**values))
             return res.rowcount == 1
+
+    def owns_lease(self, run_id, lease_owner, *, owner_id, workspace_id, chat_id, project_id):
+        scope = _owned_lease(run_id, lease_owner, self._clock(), owner_id=owner_id,
+                             workspace_id=workspace_id, chat_id=chat_id, project_id=project_id)
+        with db.session() as s:
+            return s.scalar(select(AgentRun.id).where(scope)) is not None
+
 
     def acquire_lease(self, run_id, lease_owner, ttl_s):
         now = self._clock()
         with db.session() as s, s.begin():
             res = s.execute(update(AgentRun).where(
                 AgentRun.id == run_id,
-                or_(AgentRun.lease_owner.is_(None), AgentRun.lease_expires_at < now,
+                or_(AgentRun.lease_owner.is_(None), AgentRun.lease_expires_at <= now,
                     AgentRun.lease_owner == lease_owner))
                 .values(lease_owner=lease_owner, lease_expires_at=now + ttl_s))
             return res.rowcount == 1
@@ -139,7 +156,7 @@ class SqliteRunStore(RunStore):
     def renew_lease(self, run_id, lease_owner, ttl_s):
         now = self._clock()
         with db.session() as s, s.begin():
-            res = s.execute(update(AgentRun).where(AgentRun.id == run_id, AgentRun.lease_owner == lease_owner)
+            res = s.execute(update(AgentRun).where(_active_lease(run_id, lease_owner, now))
                             .values(lease_expires_at=now + ttl_s))
             return res.rowcount == 1
 
@@ -153,9 +170,9 @@ class SqliteRunStore(RunStore):
         with db.session() as s, s.begin():
             res = s.execute(update(AgentRun).where(
                 AgentRun.status == "running",
-                or_(AgentRun.lease_owner.is_(None), AgentRun.lease_expires_at < now)).values(
+                or_(AgentRun.lease_owner.is_(None), AgentRun.lease_expires_at <= now)).values(
                 status="paused", status_detail="interrupted", lease_owner=None, lease_expires_at=0.0,
-                updated_at=self._clock()))
+                updated_at=now))
             return res.rowcount or 0
 
     def _usage_row(self, *, run_id, kind, reason, tool="", amount_usd=0.0, tokens=0, artifact_ids=None,
@@ -172,7 +189,7 @@ class SqliteRunStore(RunStore):
     def save_checkpoint_with_usage(self, run_id, lease_owner, *, status, step, state, usage, status_detail=""):
         now = self._clock()
         with db.session() as s, s.begin():
-            res = s.execute(update(AgentRun).where(AgentRun.id == run_id, AgentRun.lease_owner == lease_owner)
+            res = s.execute(update(AgentRun).where(_active_lease(run_id, lease_owner, now))
                             .values(status=status, status_detail=status_detail, step=step, updated_at=now,
                                     state=json.dumps(state, ensure_ascii=False, default=str)))
             if res.rowcount != 1:

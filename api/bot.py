@@ -1,3 +1,6 @@
+import asyncio
+import time
+
 from aiohttp import web
 
 from ..bot import get_provider, list_providers
@@ -212,8 +215,17 @@ async def bot_send(request: web.Request) -> web.Response:
     skill_name = str(body.get("skill") or "").strip()
     lang = str(body.get("lang") or "")
     notice_lang = lang if lang in ("zh", "en") else "zh"
+    preset_id = send_core.parse_preset_id(body.get("preset"))
     try:
         attachments, lines = await send_core.prepare_attachments(refs, kits, docs, page_images=can_see)
+        input_image_source = None
+        if refs and chat["provider"] == "local-llm":
+            from ..bot.agent_loop import current_skill_from_chat
+            from ..bot.skill_output import single_image_source_stage
+            stage = single_image_source_stage(skill_name or current_skill_from_chat(chat["id"]), preset_id)
+            if stage is not None:
+                input_image_source = await asyncio.to_thread(send_core.freeze_input_image_source,
+                                                             chat, refs, stage, notice_lang)
     except send_core.PlannerPixelOverflow:
         from ..bot.llm_usd_gate import user_notice
         return error(user_notice("image_too_large", notice_lang), 400)
@@ -242,7 +254,7 @@ async def bot_send(request: web.Request) -> web.Response:
         lines=[*lines, *([context] if context else [])], review=review_on,
         ref_image=first_image_bytes(attachments) if skill_name else None,
         preset_prompt=send_core.parse_preset(body.get("preset")),
-        preset_id=send_core.parse_preset_id(body.get("preset")))
+        preset_id=preset_id)
     # #388: turn run_mode (interactive|unattended) — distinct from chat auto|ask
     turn_run_mode = str(body.get("run_mode") or "interactive")
     if turn_run_mode not in ("interactive", "unattended"):
@@ -251,7 +263,7 @@ async def bot_send(request: web.Request) -> web.Response:
         chat, text=text, provider_text=provider_text,
         attachments=attachments, display_blocks=display_blocks,
         lang=lang if lang in ("zh", "en") else "",
-        run_mode=turn_run_mode)
+        run_mode=turn_run_mode, input_image_source=input_image_source)
     if assistant_msg is None:
         return web.json_response({"queued": True, "user_message": user_msg})
     return web.json_response({"user_message": user_msg, "assistant_message": assistant_msg})
@@ -501,22 +513,30 @@ async def bot_run_continue(request: web.Request) -> web.Response:
     lang = str(body.get("lang") or "")
     lang = lang if lang in ("zh", "en") else "zh"
     store = ensure_run_store()
+    if store is None:
+        return error("run store unavailable", 503)
     run = store.get_run(request.match_info["rid"], owner_id=request_owner_id(request))
     if run is None:
         return error("run not found", 404)
+    chat = chat_store.get_chat(run["chat_id"])
+    if (chat is None or chat["user"] != request_user(request)
+            or (run.get("project_id") or "local") != (chat.get("project") or "local")):
+        return error("run not found", 404)
     if run["status"] != "paused":
         return error(f"run is {run['status']}, not paused", 409)
-    chat = chat_store.get_chat(run["chat_id"])
-    if chat is None:
-        return error("chat not found", 404)
     if chat["id"] in ACTIVE_TURNS:
         return error("this chat is busy", 409)
     lease_owner = f"lease-{uuid.uuid4().hex}"
     ttl = resolve_policy(user=user_policy_layer())["lease_s"]
     if not store.acquire_lease(run["id"], lease_owner, ttl):
         return error("this run is already being continued", 409)
-    user_msg = chat_store.create_message(chat_id=chat["id"], role="user",
-                                         blocks=[{"type": "text", "text": _CONTINUE_TEXT[lang]}])
-    assistant_msg = begin_turn(chat, text="", provider_text="", attachments=[], user_msg=user_msg,
-                               lang=lang, resume_run_id=run["id"], lease_owner=lease_owner)
+    try:
+        user_msg = chat_store.create_message(chat_id=chat["id"], role="user",
+                                             blocks=[{"type": "text", "text": _CONTINUE_TEXT[lang]}])
+        assistant_msg = begin_turn(chat, text="", provider_text="", attachments=[], user_msg=user_msg,
+                                   lang=lang, resume_run_id=run["id"], lease_owner=lease_owner,
+                                   owner_id=run["owner_id"], workspace_id=run["workspace_id"])
+    except Exception:
+        store.release_lease(run["id"], lease_owner)
+        raise
     return web.json_response({"run_id": run["id"], "user_message": user_msg, "assistant_message": assistant_msg})
