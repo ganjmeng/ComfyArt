@@ -1809,6 +1809,7 @@
   "settings.usageDetail": "Details",
   "settings.usageDate": "Date",
   "settings.usageCost": "Cost (submit quote)",
+  "settings.usageUnknownCost": "Billing unknown",
   "settings.usageFootnote": "WaveSpeed balance is authoritative",
   "settings.usageEmpty": "No spend records yet",
   "settings.waveSpeedTaskHistory": "WaveSpeed task history",
