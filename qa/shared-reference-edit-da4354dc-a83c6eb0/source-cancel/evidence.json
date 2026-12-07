@@ -1,0 +1,511 @@
+{
+  "baseline": {
+    "issue": "https://github.com/ganjmeng/ComfyArt/issues/1091",
+    "case": "supplementary photo-input branch",
+    "upload_role": "After, right"
+  },
+  "external_cost_usd": 0,
+  "fixture": "scripted LLM, real imported After JPEG, synthetic Before output",
+  "pins": [
+    "a83c6eb0b864d139f5c7b2d795b6836da7feb331",
+    "7a0aec3533e52e6df3131cb3346ed31d8f030dc2",
+    "a64edaa36018cba320c26d7f124f320f32354ef5"
+  ],
+  "stage": 2,
+  "role": "翻新前派生图",
+  "source_provenance": "fresh_session_imported_real_supplier_after_jpeg",
+  "native_action": "cancel",
+  "stage_one_receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69",
+  "supplier_output_is_synthetic": true,
+  "before_requested_pixels": [
+    2048,
+    2048
+  ],
+  "requested_user_count": 1,
+  "input": {
+    "shape": "shape:LATgJONz7hoPmSxx43dCN",
+    "asset": "asset:44W55fqFoUSiD-lWFTkx2",
+    "pixels": [
+      2048,
+      2048
+    ],
+    "src": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input",
+    "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+    "filename": "supplier-original.jpg",
+    "role": "After / right",
+    "canvas_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+    "chooser_and_canvas_bytes_equal": true
+  },
+  "exact_send": {
+    "text": "请为原创家居木器养护品牌 木语工坊（KIGU） 制作一张老旧白橡木书桌台面翻新前后对比视觉图（静态图片型，暂不做滑动视频）：左侧 Before 为使用 8 年的旧白橡木桌面，表面暗沉泛黄、有明显水渍环印与细密划痕；右侧 After 为经打磨与哑光木蜡油养护后的同一张书桌台面，表面均匀温润哑光、水渍与划痕消失。要求左右严格保持同一机位、同一窗边自然侧光、同一木纹走向与同一陶瓷笔筒摆位，对比真实公平、无夸张滤镜，附克制中文「翻新前 / 翻新后」标注。暂无现成实拍图。附图是上一步生成的翻新后基准图，是效果示意。以它为唯一内容参考，只派生一张对应的翻新前单态图，等待检查后再合成终稿。",
+    "refs": [
+      {
+        "id": "shape:LATgJONz7hoPmSxx43dCN",
+        "src": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input",
+        "name": "supplier-original.jpg",
+        "kind": "image"
+      }
+    ],
+    "docs": [],
+    "kits": [],
+    "skill": "前后对比视觉",
+    "memory": "",
+    "context": "Canvas snapshot: 1 nodes (1 image); selected: (none)\n- shape:LATgJONz7hoPmSxx43dCN [image]",
+    "lang": "zh"
+  },
+  "answers": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "ratio": {
+        "selected": [
+          "B"
+        ]
+      },
+      "copy": {
+        "selected": [
+          "B"
+        ]
+      },
+      "disclosure": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  },
+  "verified": true,
+  "final_quotes": 0,
+  "native_stage_two_starts": 0,
+  "native_stage_two_cancels": 1,
+  "source_original_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+  "normalized_source_count": 1,
+  "browser_http": [
+    {
+      "path": "/api/comfyart/bot/chats/14e2bb2401344605acfd2d9cc8642959/send",
+      "status": 200,
+      "body": {
+        "text": "请为原创家居木器养护品牌 木语工坊（KIGU） 制作一张老旧白橡木书桌台面翻新前后对比视觉图（静态图片型，暂不做滑动视频）：左侧 Before 为使用 8 年的旧白橡木桌面，表面暗沉泛黄、有明显水渍环印与细密划痕；右侧 After 为经打磨与哑光木蜡油养护后的同一张书桌台面，表面均匀温润哑光、水渍与划痕消失。要求左右严格保持同一机位、同一窗边自然侧光、同一木纹走向与同一陶瓷笔筒摆位，对比真实公平、无夸张滤镜，附克制中文「翻新前 / 翻新后」标注。暂无现成实拍图。附图是上一步生成的翻新后基准图，是效果示意。以它为唯一内容参考，只派生一张对应的翻新前单态图，等待检查后再合成终稿。",
+        "refs": [
+          {
+            "id": "shape:LATgJONz7hoPmSxx43dCN",
+            "src": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input",
+            "name": "supplier-original.jpg",
+            "kind": "image"
+          }
+        ],
+        "docs": [],
+        "kits": [],
+        "skill": "前后对比视觉",
+        "memory": "",
+        "context": "Canvas snapshot: 1 nodes (1 image); selected: (none)\n- shape:LATgJONz7hoPmSxx43dCN [image]",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/14e2bb2401344605acfd2d9cc8642959/asks/1eecc9f2248a4310823dd9fdb619dc82/answer",
+      "status": 202,
+      "body": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "ratio": {
+            "selected": [
+              "B"
+            ]
+          },
+          "copy": {
+            "selected": [
+              "B"
+            ]
+          },
+          "disclosure": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/14e2bb2401344605acfd2d9cc8642959/asks/da461ccc54d04e37b3da591ae04f763e/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "cancel"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "mcp": [
+    {
+      "name": "ask_user",
+      "args": {
+        "questions": [
+          {
+            "id": "ratio",
+            "prompt": "这张前后对比视觉用哪种输出画幅？",
+            "options": [
+              {
+                "id": "A",
+                "label": "3:2 横版"
+              },
+              {
+                "id": "B",
+                "label": "16:9 横版"
+              },
+              {
+                "id": "C",
+                "label": "1:1 方版"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "copy",
+            "prompt": "除「翻新前 / 翻新后」之外，图上还需要出现哪些文字？",
+            "options": [
+              {
+                "id": "A",
+                "label": "只保留两个状态标注"
+              },
+              {
+                "id": "B",
+                "label": "加品牌名「木语工坊 KIGU」"
+              },
+              {
+                "id": "C",
+                "label": "品牌名 + 工艺说明"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "disclosure",
+            "prompt": "目前没有实拍图，这张属于效果示意。图上是否加一行极小的说明？",
+            "options": [
+              {
+                "id": "A",
+                "label": "加「效果示意 · 非实拍」"
+              },
+              {
+                "id": "B",
+                "label": "不加任何说明"
+              },
+              {
+                "id": "C",
+                "label": "加「模拟效果图，仅供参考」"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      },
+      "result": "{\"status\": \"answered\", \"selected\": [], \"other_text\": \"\", \"answers\": {\"ratio\": {\"selected\": [\"B\"]}, \"copy\": {\"selected\": [\"B\"]}, \"disclosure\": {\"selected\": [\"A\"]}}, \"note\": \"user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivered, restate their selection in the completion intro and invite adjustments. Only if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn\"}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {}
+      },
+      "posts_after": 0
+    },
+    {
+      "name": "update_plan",
+      "args": {
+        "steps": [
+          {
+            "text": "翻新前派生图",
+            "status": "active"
+          }
+        ]
+      },
+      "result": "{\"ok\": true}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {}
+      },
+      "posts_after": 0
+    }
+  ],
+  "asks": [
+    {
+      "card": {
+        "type": "ask",
+        "ask_id": "da461ccc54d04e37b3da591ae04f763e",
+        "status": "pending",
+        "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "翻新前派生图 · Auto · Seedream V4.5（before-after 需要 2048×2048，bytedance/seedream-v4.5/edit 的 size 字段能按这个宽高提交）",
+            "price": "4 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "4 积分",
+        "price_state": "quote",
+        "created_at": 1796686840.2828712,
+        "expires_at": 1796687440.2828712
+      },
+      "prior_submits": 0,
+      "prior_canvas": [
+        {
+          "shape": "shape:LATgJONz7hoPmSxx43dCN",
+          "asset": "asset:44W55fqFoUSiD-lWFTkx2",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "src": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input"
+        }
+      ],
+      "start": null,
+      "cancel": {
+        "selected": [
+          "cancel"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "provider": {
+    "status": "completed",
+    "submits": [],
+    "quotes": [
+      {
+        "model_id": "bytedance/seedream-v4.5/edit",
+        "input": {
+          "size": "2048*2048",
+          "images": [
+            "ref-1"
+          ]
+        }
+      }
+    ],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "bytedance/seedream-v4.5/edit": 0.04,
+      "openai/gpt-image-2.6-flare/text-to-image": 0.04,
+      "openai/gpt-image-2.6-flare/edit": 0.07,
+      "openai/gpt-image-2.6-sunburst/edit": 0.07,
+      "google/nano-banana-pro/text-to-image": 0.04,
+      "google/nano-banana-pro/edit": 0.07
+    },
+    "uploads": {},
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "bytedance/seedream-v4.5/edit",
+          "input": {
+            "size": "2048*2048",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      }
+    ],
+    "fixture_sha256": [
+      "76f1e3d2e6a4f8843600f096a3890c64da83d35dd72baab8c51eca92c60bfbb2"
+    ]
+  },
+  "turn_done": [
+    {
+      "chat_id": "14e2bb2401344605acfd2d9cc8642959",
+      "message_id": "f9cb1b10ec5e4bc1a52ce62854d92296",
+      "status": "aborted",
+      "error": "",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "skip"
+      },
+      "run": {
+        "run_id": "run-253f1939bd304cef",
+        "status": "paused",
+        "stop": {
+          "reason": "user_stop",
+          "sub": "quote_declined",
+          "code": "user_stop:quote_declined",
+          "dimension": "",
+          "step": 2,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "model_fixture": [
+    {
+      "model_step": 0,
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "ratio",
+            "prompt": "这张前后对比视觉用哪种输出画幅？",
+            "options": [
+              {
+                "id": "A",
+                "label": "3:2 横版"
+              },
+              {
+                "id": "B",
+                "label": "16:9 横版"
+              },
+              {
+                "id": "C",
+                "label": "1:1 方版"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "copy",
+            "prompt": "除「翻新前 / 翻新后」之外，图上还需要出现哪些文字？",
+            "options": [
+              {
+                "id": "A",
+                "label": "只保留两个状态标注"
+              },
+              {
+                "id": "B",
+                "label": "加品牌名「木语工坊 KIGU」"
+              },
+              {
+                "id": "C",
+                "label": "品牌名 + 工艺说明"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "disclosure",
+            "prompt": "目前没有实拍图，这张属于效果示意。图上是否加一行极小的说明？",
+            "options": [
+              {
+                "id": "A",
+                "label": "加「效果示意 · 非实拍」"
+              },
+              {
+                "id": "B",
+                "label": "不加任何说明"
+              },
+              {
+                "id": "C",
+                "label": "加「模拟效果图，仅供参考」"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 1,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新前派生图",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 2,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新前派生图",
+            "tool": "generate_image",
+            "arguments": {
+              "prompt": "以翻新后为唯一内容参考，保留机位、窗边自然侧光、木纹方向、陶瓷笔筒摆位和背景。仅将同一桌面改为使用 8 年的暗沉泛黄状态，有水渍环印与细密划痕。单张无标注。",
+              "skill": "before-after",
+              "count": 1,
+              "ratio": "1:1",
+              "refs": [
+                "shape:LATgJONz7hoPmSxx43dCN"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "model": "bytedance/seedream-v4.5/edit",
+              "width": 2048,
+              "height": 2048
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "placed": [
+    {
+      "shape_id": "shape:LATgJONz7hoPmSxx43dCN",
+      "src": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input"
+    }
+  ],
+  "raw_usage": [
+    {
+      "run_id": "run-253f1939bd304cef",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.117966,
+      "tokens": 17237,
+      "reason": "turn user_stop:quote_declined (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796686840.5553954,
+      "status": "done",
+      "call_id": "",
+      "id": 1
+    }
+  ],
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "ask_user",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "is_error": false,
+      "rpc_error": null
+    }
+  ]
+}

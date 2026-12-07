@@ -1,0 +1,41 @@
+{
+  "stage": 2,
+  "role": "翻新前派生图",
+  "benchmark_scope": "Native fresh-session import of the accepted real KIGU After JPEG, isolated one-image Before replay",
+  "pins": {
+    "head": "a83c6eb0b864d139f5c7b2d795b6836da7feb331",
+    "tree": "7a0aec3533e52e6df3131cb3346ed31d8f030dc2",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "model": "bytedance/seedream-v4.5/edit",
+  "tier": {
+    "size": "2048*2048",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "stage_one_receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69",
+  "after_source_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+  "after_actual_pixels": [
+    2048,
+    2048
+  ],
+  "before_requested_pixels": [
+    2048,
+    2048
+  ],
+  "source_path": "supplier-original.jpg",
+  "approved_scoped_comparison": "no comparison composition; Before is synthetic",
+  "source_format": "JPEG",
+  "source_mime": "image/jpeg",
+  "source_provider_task_provenance": "previous After first-party receipt; this replay imports its file into a new native project",
+  "source_provenance": "fresh_session_imported_real_supplier_after_jpeg",
+  "provider_payload": {
+    "size": "2048*2048"
+  },
+  "generation_options": {
+    "model": "bytedance/seedream-v4.5/edit",
+    "width": 2048,
+    "height": 2048
+  }
+}

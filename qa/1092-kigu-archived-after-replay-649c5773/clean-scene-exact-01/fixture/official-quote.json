@@ -1,0 +1,269 @@
+{
+  "verified": true,
+  "mode": "cancel-official",
+  "pins": {
+    "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+    "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "stage": 1,
+  "role": "翻新后基准图",
+  "scenario_sha256": "2f67f344e516959522f5f75fbb3462685b6ba048d374857cceadffc01f42b350",
+  "model": "bytedance/seedream-v4.5",
+  "tier": {
+    "size": "2048*2048"
+  },
+  "prompt_sha256": "a8f47573b104499d9c074ed7bcaf280bf8700b31e5dd735bcd88426f8c335f68",
+  "brief_sha256": "2599cf914948d443aecd7b00efe6830601a8ae79e5a402fe34dd4ea484d7275e",
+  "actual_external_cost_usd": 0,
+  "payable_amount_usd": null,
+  "external_requests": null,
+  "intake_answers": {
+    "ratio": {
+      "selected": [
+        "B"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "B"
+      ]
+    },
+    "disclosure": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "source_count": 0,
+  "supplier_mode": "official",
+  "official_price": true,
+  "expected_model": "bytedance/seedream-v4.5",
+  "expected_price_input": {
+    "size": "2048*2048"
+  },
+  "quote_total_usd": "0.04",
+  "uploaded_refs": 0,
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "7ecc5b497a3b4dabb72584f455f392c4",
+    "status": "pending",
+    "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "翻新后基准图 · Auto · Bytedance（before-after 技能固定模型）",
+        "price": "4 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "4 积分",
+    "price_state": "quote",
+    "created_at": 1796686540.4996345,
+    "expires_at": 1796687140.4996345
+  },
+  "native_action": "cancel",
+  "native_action_http": 202,
+  "stage_two_quotes": 0,
+  "wallet_delta_usd": "0",
+  "cancel": {
+    "ask_id": "7ecc5b497a3b4dabb72584f455f392c4",
+    "http": 202,
+    "selected": [
+      "cancel"
+    ]
+  },
+  "supplier_submits": 0,
+  "supplier_uploads": 0,
+  "canvas_images": 0,
+  "native_starts": 0,
+  "confirmed_job_posts": 0,
+  "prices": [
+    {
+      "model": "bytedance/seedream-v4.5",
+      "parameters": {
+        "size": "2048*2048"
+      },
+      "amount_usd": "0.04",
+      "http": 200
+    }
+  ],
+  "price_attempts": 1,
+  "browser_jobs": [],
+  "supplier_blocked": [],
+  "fallback_blocks": [],
+  "mcp": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "ask_user",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "error": false
+    }
+  ],
+  "planner_trace": [
+    {
+      "model_step": 0,
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "ratio",
+            "prompt": "这张前后对比视觉用哪种输出画幅？",
+            "options": [
+              {
+                "id": "A",
+                "label": "3:2 横版"
+              },
+              {
+                "id": "B",
+                "label": "16:9 横版"
+              },
+              {
+                "id": "C",
+                "label": "1:1 方版"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "copy",
+            "prompt": "除「翻新前 / 翻新后」之外，图上还需要出现哪些文字？",
+            "options": [
+              {
+                "id": "A",
+                "label": "只保留两个状态标注"
+              },
+              {
+                "id": "B",
+                "label": "加品牌名「木语工坊 KIGU」"
+              },
+              {
+                "id": "C",
+                "label": "品牌名 + 工艺说明"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "disclosure",
+            "prompt": "目前没有实拍图，这张属于效果示意。图上是否加一行极小的说明？",
+            "options": [
+              {
+                "id": "A",
+                "label": "加「效果示意 · 非实拍」"
+              },
+              {
+                "id": "B",
+                "label": "不加任何说明"
+              },
+              {
+                "id": "C",
+                "label": "加「模拟效果图，仅供参考」"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 1,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 2,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "tool": "generate_image",
+            "arguments": {
+              "prompt": "暖白橡木书桌翻新后的方幅写实摄影。摄影机在桌前左侧，近距离向下斜拍。温润的哑光木桌面填满构图下方四分之三，细密清晰的纵向橡木纹贯穿桌面。简洁的平直实木前沿从左向右下斜穿画面，下缘露出直方桌腿和干净木地板。画面左侧窄窄一段黑窗框，透进柔和日光，几道淡淡斜影横跨桌面，桌面亮部与暗部都留有木纹。背景仅为一面平滑连续的暖灰色灰泥墙。桌面右后角只有一个小巧的单件米白陶瓷圆柱笔筒，约占画面高度六分之一，筒内三支铅笔，陶瓷筒身从口到平底连成一体，平底直接贴住木面，接触点有细窄真实阴影。场景元素只有书桌、窗、墙、地板与笔筒。无字单图。",
+              "skill": "before-after",
+              "count": 1,
+              "ratio": "1:1",
+              "model": "bytedance/seedream-v4.5"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "native_terminal": [
+    {
+      "chat_id": "175e5b9ff59b4ce19097ae64c7f58009",
+      "message_id": "cb5c3273e1ee4ff09e2c92087536f155",
+      "status": "aborted",
+      "error": "",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "skip"
+      },
+      "run": {
+        "run_id": "run-14a411cabf4a4b18",
+        "status": "paused",
+        "stop": {
+          "reason": "user_stop",
+          "sub": "quote_declined",
+          "code": "user_stop:quote_declined",
+          "dimension": "",
+          "step": 2,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "local_usage": [
+    {
+      "run_id": "run-14a411cabf4a4b18",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.117966,
+      "tokens": 12604,
+      "reason": "turn user_stop:quote_declined (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796686540.6681676,
+      "status": "done",
+      "call_id": "",
+      "id": 1
+    }
+  ]
+}

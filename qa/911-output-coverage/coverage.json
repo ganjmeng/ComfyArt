@@ -371,6 +371,13 @@
           "visual_scope": "Scoped dual visual PASS for After anchor only. Before and Final open.",
           "native_jpeg_replay": "1092-kigu-archived-after-replay-649c5773/clean-scene-exact-01/raw-replay-evidence.json"
         }
+      },
+      "beforeSourceBinding": {
+        "replay": "shared-reference-edit-da4354dc-a83c6eb0/source-start/evidence.json",
+        "cancel": "shared-reference-edit-da4354dc-a83c6eb0/source-cancel/evidence.json",
+        "production_head": "da4354dcede224f3cf259ef8d8131fe224c33309",
+        "kigu_head": "a83c6eb0b864d139f5c7b2d795b6836da7feb331",
+        "scope": "Single actual approved After JPEG plus synthetic Before and loopback quote. No supplier spend."
       }
     },
     {

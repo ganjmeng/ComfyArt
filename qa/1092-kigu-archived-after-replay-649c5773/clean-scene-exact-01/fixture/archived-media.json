@@ -1,0 +1,20 @@
+{
+  "model": "bytedance/seedream-v4.5",
+  "stage": 1,
+  "scenario_sha256": "2f67f344e516959522f5f75fbb3462685b6ba048d374857cceadffc01f42b350",
+  "official_quote_sha256": "8666a991ac2c7f253b8cfd01dcf5fcbad01a6e982b93ec16499efd09dac9180c",
+  "source_archive": "/workspace/scratch/comfyart-1092-kigu-after-clean-scene/live-after-01",
+  "original_release_fixture_sha256": "98ead6caeca58546dba65130982460b686e4fb145926f0f2ed7ca176ce4d33e5",
+  "supplier": {
+    "pixels": [
+      2048,
+      2048
+    ],
+    "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+    "bytes": 747245,
+    "filename": "supplier-original.jpg",
+    "format": "JPEG",
+    "content_type": "image/jpeg",
+    "upstream_content_type": "image/jpeg"
+  }
+}
