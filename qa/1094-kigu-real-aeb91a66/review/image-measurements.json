@@ -1,0 +1,46 @@
+{
+  "method": "Full original RGB, no crop or recolor. Border is outer 5% on each side. Fractions are diagnostics, not pass thresholds.",
+  "input": {
+    "file": "turn2-01-after-state.png",
+    "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+    "format": "PNG",
+    "pixels": [
+      2048,
+      2048
+    ]
+  },
+  "lovart": {
+    "file": "turn1-01.png",
+    "sha256": "544e0493d26e282b578ffeb1c27d249f1200cfe10b3cea51a8a867fc3c7d95d8",
+    "format": "PNG",
+    "pixels": [
+      2048,
+      2048
+    ],
+    "opaque_fraction": 1.0,
+    "dark_area_rgb_max_at_most_64_fraction": 0.180845,
+    "neutral_rgb_range_at_most_3_fraction": 0.999907,
+    "border_5pct_pure_white_fraction": 0.139297,
+    "border_5pct_near_white_all_channels_at_least_247_fraction": 1.0
+  },
+  "comfyart": {
+    "file": "04-kigu-logo.png",
+    "sha256": "db4509357eecb1c98316ed56d099bb801f4eef5adade056c9be50517b1c93177",
+    "format": "PNG",
+    "pixels": [
+      1920,
+      1920
+    ],
+    "opaque_fraction": 1.0,
+    "dark_area_rgb_max_at_most_64_fraction": 0.558419,
+    "neutral_rgb_range_at_most_3_fraction": 0.998303,
+    "border_5pct_pure_white_fraction": 0.005855,
+    "border_5pct_near_white_all_channels_at_least_247_fraction": 0.659322
+  },
+  "thumbnail_sizes": [
+    128,
+    64,
+    32,
+    24
+  ]
+}

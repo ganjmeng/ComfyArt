@@ -1,0 +1,257 @@
+{
+  "baseline": {
+    "issue": "https://github.com/ganjmeng/ComfyArt/issues/1093",
+    "lovart_revision": "b1216744c54e213d80b9fd7e252c20f56f7a12da",
+    "source_revision": "79aacfe4d43ae68f94a0772d852c7850c7779ccf",
+    "source_git_blob": "0c77aaa617d698055330574ea5d145adb966ca9d",
+    "source_sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+    "source_pixels": [
+      2048,
+      2048
+    ]
+  },
+  "source_attached": true,
+  "mode": "quote",
+  "pins": [
+    "aeb91a6678623fcecfd8976daae32b6205482a8b",
+    "250e63c4d3efa25b0598ca2855afe4900bd4cf4e",
+    "18f2e3790ab501a9063e87b897fddda5fb7b6a28"
+  ],
+  "expected_output_pixels": [
+    2048,
+    2048
+  ],
+  "planner": "scripted frozen planner; model route resolved in product",
+  "source": {
+    "shape": "shape:izNm5E4UBMTlshjJV9ltW",
+    "pixels": [
+      2048,
+      2048
+    ],
+    "src": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+    "filename": "turn2-01-after-state.png",
+    "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1"
+  },
+  "exact_send": {
+    "text": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用于原创家居工作室 木语工坊（KIGU） 品牌标识；保留窗框、桌角斜线与圆柱笔筒的核心空间几何关系，去掉写实纹理与阴影，先只出纯图形不加文字。",
+    "refs": [
+      {
+        "id": "shape:izNm5E4UBMTlshjJV9ltW",
+        "src": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+        "name": "turn2-01-after-state.png",
+        "kind": "image"
+      }
+    ],
+    "docs": [],
+    "kits": [],
+    "skill": "极简几何抽象 Logo",
+    "memory": "",
+    "context": "Canvas snapshot: 1 nodes (1 image); selected: (none)\n- shape:izNm5E4UBMTlshjJV9ltW [image]",
+    "lang": "zh"
+  },
+  "quote_ask_id": "5f352b93a0c44c9f9b1f4e2fd082472f",
+  "quote": {
+    "prompt": "这次生成 11 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "照片提炼几何极简标志 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "11 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "11 积分",
+    "price_state": "quote",
+    "created_at": 1796642946.2397552,
+    "expires_at": 1796643546.2397552
+  },
+  "pre_start_provider_posts": 0,
+  "question_card_count": 0,
+  "wallet_delta_usd": 0.0,
+  "verified": true,
+  "disposition": "cancelled_native_quote",
+  "supplier_model": "openai/gpt-image-2.6-flare/edit",
+  "supplier_quote_usd": 0.1035,
+  "supplier_uploads": 0,
+  "supplier_attempts": [],
+  "supplier_tasks": {},
+  "supplier_originals": {},
+  "browser_http": [
+    {
+      "path": "/api/comfyart/bot/chats/b94a20b9085d45db9a6bd62b18bd4015/send",
+      "status": 200,
+      "body": {
+        "text": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用于原创家居工作室 木语工坊（KIGU） 品牌标识；保留窗框、桌角斜线与圆柱笔筒的核心空间几何关系，去掉写实纹理与阴影，先只出纯图形不加文字。",
+        "refs": [
+          {
+            "id": "shape:izNm5E4UBMTlshjJV9ltW",
+            "src": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+            "name": "turn2-01-after-state.png",
+            "kind": "image"
+          }
+        ],
+        "docs": [],
+        "kits": [],
+        "skill": "极简几何抽象 Logo",
+        "memory": "",
+        "context": "Canvas snapshot: 1 nodes (1 image); selected: (none)\n- shape:izNm5E4UBMTlshjJV9ltW [image]",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/b94a20b9085d45db9a6bd62b18bd4015/asks/5f352b93a0c44c9f9b1f4e2fd082472f/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "cancel"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "mcp": [],
+  "provider": {
+    "status": "completed",
+    "submits": [],
+    "quotes": [],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "openai/gpt-image-2.6-flare/text-to-image": 0.04,
+      "openai/gpt-image-2.6-flare/edit": 0.07,
+      "openai/gpt-image-2.6-sunburst/edit": 0.07,
+      "google/nano-banana-pro/text-to-image": 0.04,
+      "google/nano-banana-pro/edit": 0.07
+    },
+    "uploads": {},
+    "wire": [],
+    "fixture_sha256": "47521bb78d2cbff3f89a97d5b024417446c86a1b5090b714742347649de8000c"
+  },
+  "turn_done": [
+    {
+      "chat_id": "b94a20b9085d45db9a6bd62b18bd4015",
+      "message_id": "7b055ec75740445a86d23c39ad880953",
+      "status": "aborted",
+      "error": "",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "skip"
+      },
+      "run": {
+        "run_id": "run-9a1fbccf12324a0b",
+        "status": "paused",
+        "stop": {
+          "reason": "user_stop",
+          "sub": "quote_declined",
+          "code": "user_stop:quote_declined",
+          "dimension": "",
+          "step": 0,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "model_fixture": [
+    {
+      "step": 0,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "照片提炼几何极简标志",
+            "arguments": {
+              "skill": "logo-abstract",
+              "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。",
+              "ratio": "1:1",
+              "count": 1,
+              "refs": [
+                "shape:izNm5E4UBMTlshjJV9ltW"
+              ],
+              "ref_modes": [
+                "content"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "placed": null,
+  "raw_usage": [
+    {
+      "run_id": "run-9a1fbccf12324a0b",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.039322,
+      "tokens": 5285,
+      "reason": "turn user_stop:quote_declined (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796642947.1226013,
+      "status": "done",
+      "call_id": "",
+      "id": 1
+    }
+  ],
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    }
+  ],
+  "confirmations": [
+    {
+      "spec": {
+        "prompt": "这次生成 11 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "照片提炼几何极简标志 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+            "price": "11 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "11 积分",
+        "price_state": "quote",
+        "created_at": 1796642946.2397552,
+        "expires_at": 1796643546.2397552
+      },
+      "chat_id": "b94a20b9085d45db9a6bd62b18bd4015",
+      "result": "cancel",
+      "confirmation_id": null
+    }
+  ]
+}

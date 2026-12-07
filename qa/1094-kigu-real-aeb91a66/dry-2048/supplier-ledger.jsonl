@@ -1,0 +1,7 @@
+{"kind": "price", "ratio": "1:1", "amount_usd": "0.07", "http": 200}
+{"kind": "quote", "ask": "c6dafd6f315c44c68ae81e7738fff56a", "exact_total_usd": "0.07", "rows": {"1:1": {"prompt_sha256": "d1762d32ee315048d212ad299d14ccd299995d8568310118654476b828ec6772", "usd": "0.07", "role": "照片提炼几何极简标志"}}, "source_sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1"}
+{"kind": "upload_attempt", "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1", "bytes": 4945219}
+{"kind": "upload_accepted", "http": 200, "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1"}
+{"kind": "generation_attempt", "ratio": "1:1", "prompt_sha256": "d1762d32ee315048d212ad299d14ccd299995d8568310118654476b828ec6772", "usd": "0.07", "role": "照片提炼几何极简标志"}
+{"kind": "generation_accepted", "ratio": "1:1", "task": "task1", "http": 200}
+{"kind": "original", "task": "task1", "ratio": "1:1", "sha256": "47521bb78d2cbff3f89a97d5b024417446c86a1b5090b714742347649de8000c", "bytes": 29775, "supplier_file": "supplier-original.png", "supplier_pixels": [2048, 2048]}

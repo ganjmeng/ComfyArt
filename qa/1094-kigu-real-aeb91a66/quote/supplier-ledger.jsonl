@@ -1,0 +1,2 @@
+{"kind": "price", "ratio": "1:1", "amount_usd": "0.1035", "http": 200}
+{"kind": "quote", "ask": "5f352b93a0c44c9f9b1f4e2fd082472f", "exact_total_usd": "0.1035", "rows": {"1:1": {"prompt_sha256": "d1762d32ee315048d212ad299d14ccd299995d8568310118654476b828ec6772", "usd": "0.1035", "role": "照片提炼几何极简标志"}}, "source_sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1"}

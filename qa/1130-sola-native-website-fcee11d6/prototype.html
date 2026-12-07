@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src __SOLA_ORIGIN__; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; connect-src 'none'">
+<title>SOLA Hearth · 上海安福路</title>
+<style>
+  :root { color-scheme: dark; --charcoal:#15110e; --panel:#211912; --cream:#f5e9d7; --muted:#dcc5a9; --amber:#f1b776; --line:#67472e; --display:"Noto Serif CJK SC", Georgia, serif; --body:"Noto Sans CJK SC", system-ui, sans-serif }
+  *, *::before, *::after { box-sizing:border-box }
+  html { scroll-behavior:smooth }
+  body { margin:0; background:var(--charcoal); color:var(--cream); font:1rem/1.7 var(--body) }
+  a { color:inherit; text-decoration:none }
+  button, input, select { font:inherit }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--amber); outline-offset:4px }
+  [hidden] { display:none !important }
+  .shell { width:min(100% - 7vw, 76rem); margin-inline:auto }
+  .site-header { position:absolute; z-index:3; inset:0 0 auto; background:linear-gradient(#140e0be6,transparent) }
+  .site-header .shell { min-height:5.4rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; border-bottom:1px solid #d9b28d44 }
+  .mark { font:500 1.5rem/1.3 Georgia, serif; white-space:nowrap; letter-spacing:.035em }
+  .links { display:flex; align-items:center; gap:2.2rem }
+  .links a { color:var(--cream); font-size:.88rem; padding-block:.55rem }
+  .links a span, .dual span { font-size:.78em; color:var(--muted); margin-inline-start:.45rem }
+  .links a:hover { color:var(--amber) }
+  .menu-toggle { display:none; background:#1c140fd9; border:1px solid var(--line); border-radius:0; color:var(--cream); padding:.5rem .85rem }
+  .hero { min-height:max(42rem, 100svh); display:grid; align-items:center; isolation:isolate; position:relative; overflow:hidden; background:#1e1510 }
+  .hero-image, .hero-scrim { position:absolute; inset:0; width:100%; height:100% }
+  .hero-image { z-index:-2; object-fit:cover; object-position:62% 54% }
+  .hero-scrim { z-index:-1; background:linear-gradient(90deg,#100c0af2 0%,#150e0caa 30%,#130b0740 52%,transparent 75%),linear-gradient(0deg,#15110e99,transparent 23%) }
+  .hero-copy { padding-block:8rem 4rem; position:relative }
+  .eyebrow { color:var(--amber); font-size:.8rem; letter-spacing:.13em; margin:0 0 1.15rem }
+  .eyebrow span { margin-inline-start:.6rem }
+  .hero h1 { font:400 clamp(4.8rem,10.8vw,9.6rem)/.79 Georgia, serif; letter-spacing:-.045em; max-width:9ch; margin:0 0 2.05rem }
+  .hero h1 span { display:block; font-style:italic; margin-left:.1em }
+  .hero h2 { margin:0; font:500 clamp(1.3rem,2.3vw,2rem)/1.5 var(--display); letter-spacing:.03em }
+  .hero-description { color:var(--muted); margin:.35rem 0 1.85rem; font-size:1rem }
+  .cta { display:inline-flex; align-items:center; gap:.85rem; min-height:2.9rem; padding:.6rem 1.05rem; background:var(--amber); color:#231404; border:1px solid var(--amber); font-weight:700 }
+  .cta:hover { background:#ffcc94 }
+  .cta span { color:#57310e; font-size:.86rem }
+  .cta i { font:400 1.1rem/1 var(--body); font-style:normal; margin-inline-start:.06rem }
+  .section { padding-block:clamp(3.5rem,8vw,7rem); border-top:1px solid var(--line) }
+  .section:focus { outline:none }
+  .section h2 { font:500 clamp(2.15rem,5vw,4rem)/1.16 var(--display); letter-spacing:-.03em; margin:0 0 .3rem }
+  .section-lead { color:var(--amber); font:italic clamp(1.15rem,2.8vw,2rem)/1.35 Georgia, serif; margin:0 }
+  .story, .reservation { display:grid; grid-template-columns:minmax(15rem, .95fr) minmax(18rem, 1.05fr); align-items:start; gap:clamp(2rem,9vw,8rem) }
+  .story-text { max-width:42rem }
+  .story-text p { margin:0 0 1rem }
+  .story-text p:last-child { color:var(--muted); margin:0 }
+  .menu-section { background:var(--panel) }
+  .menu-intro { display:flex; justify-content:space-between; align-items:end; gap:2rem; margin-bottom:2.25rem }
+  .menu-intro > p { max-width:28rem; color:var(--muted); margin:0 }
+  .tabs { display:grid; grid-template-columns:repeat(3,1fr); border-block:1px solid var(--line) }
+  .tab { min-height:4.8rem; width:100%; background:none; color:var(--cream); padding:.65rem .8rem; text-align:left; border:0; border-bottom:2px solid transparent; cursor:pointer }
+  .tab + .tab { border-left:1px solid var(--line) }
+  .tab span { display:block; margin-top:.1rem; font-size:.82rem; color:var(--muted) }
+  .tab[aria-selected="true"] { color:var(--amber); background:#311f13; border-bottom-color:var(--amber) }
+  .menu-panel { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:1rem; padding:1.6rem .85rem; border-bottom:1px solid var(--line) }
+  .menu-panel h3 { margin:0; font:500 clamp(1.2rem,3vw,1.85rem)/1.5 var(--display) }
+  .menu-panel p { margin:0; color:var(--muted) }
+  .demo-note { color:var(--muted); max-width:31rem; font-size:.91rem }
+  form { border:1px solid var(--line); background:var(--panel); padding:1.2rem; min-width:0 }
+  .fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem }
+  label { display:block; min-width:0; font-size:.9rem }
+  label span { display:block; color:var(--muted); font-size:.82rem; margin-bottom:.35rem }
+  input, select { min-width:0; width:100%; color:var(--cream); background:#170f0b; border:1px solid var(--line); min-height:2.8rem; border-radius:0; padding:.38rem .45rem }
+  form .cta { margin-top:1.15rem; cursor:pointer }
+  .form-status { border-left:2px solid var(--amber); color:var(--cream); margin:1.1rem 0 0; padding-left:.75rem }
+  .visit { background:var(--panel) }
+  .visit p { margin:.6rem 0 0; color:var(--muted) }
+  .site-footer { border-top:1px solid var(--line); color:var(--muted); padding:1.25rem 0; font-size:.88rem }
+  .site-footer .shell { display:flex; justify-content:space-between; gap:1rem }
+  @media (max-width:700px) {
+    .shell { width:calc(100% - 2.9rem) }
+    .site-header .shell { min-height:4.1rem }
+    .site-header .mark { font-size:1.2rem }
+    .menu-toggle { display:block }
+    .links { display:none; position:absolute; inset:4.1rem 1.45rem auto; flex-direction:column; gap:0; align-items:stretch; background:#1e150ffa; border:1px solid var(--line); padding:.45rem .85rem }
+    .links[data-open] { display:flex }
+    .links a + a { border-top:1px solid var(--line) }
+    .hero { min-height:100svh; align-items:start }
+    .hero-scrim { background:linear-gradient(180deg,#140d0cd8 0%,#100b09b0 43%,#160d0855 65%,#15110e77 100%) }
+    .hero-image { object-position:60% 63% }
+    .hero-copy { padding-block:8.5rem 3rem }
+    .hero h1 { font-size:clamp(4rem,16vw,5.6rem); margin-bottom:1.65rem }
+    .eyebrow { font-size:.71rem; letter-spacing:.075em; margin-bottom:1.3rem }
+    .eyebrow span { margin-inline-start:.35rem }
+    .hero-description { font-size:.92rem }
+    .story, .reservation { grid-template-columns:1fr; gap:1.4rem }
+    .menu-intro { display:block; margin-bottom:1.45rem }
+    .menu-intro p:last-child { margin-top:.75rem; font-size:.95rem }
+    .tab { padding:.5rem .3rem; font-size:.86rem }
+    .tab span { font-size:.7rem; line-height:1.35 }
+    .menu-panel { grid-template-columns:1fr; gap:.35rem }
+    .fields { grid-template-columns:1fr }
+    .site-footer .shell { flex-wrap:wrap; gap:.45rem }
+  }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto } }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="shell">
+    <a class="mark" href="#top" aria-label="SOLA Hearth 首页 / Home">SOLA Hearth</a>
+    <button type="button" id="nav-toggle" class="menu-toggle" aria-controls="site-links" aria-expanded="false">导航 <span lang="en">Nav</span></button>
+    <nav id="site-links" class="links" aria-label="网页导航 / Main navigation">
+      <a href="#story">品牌故事 <span lang="en">Story</span></a>
+      <a href="#seasonal">季节菜单 <span lang="en">Menu</span></a>
+      <a href="#visit">到店 <span lang="en">Visit</span></a>
+    </nav>
+  </div>
+</header>
+<main id="top" tabindex="-1">
+  <section class="hero" aria-labelledby="brand">
+    <img id="hero-image" class="hero-image" src="__SOLA_IMAGE__" width="2560" height="1440" alt="炭火烤架上的鱼虾，旁边是酸种面包和一杯酒">
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="hero-copy shell">
+      <p class="eyebrow">上海安福路 <span lang="en">ANFU ROAD, SHANGHAI</span></p>
+      <h1 id="brand" lang="en">SOLA <span>Hearth</span></h1>
+      <h2>地中海柴火小酒馆</h2>
+      <p class="hero-description" lang="en">A Mediterranean wood-fire bistro</p>
+      <a class="cta" href="#reserve">在线订座 <span lang="en">Reserve</span><i aria-hidden="true">↗</i></a>
+    </div>
+  </section>
+  <section class="section" id="story" tabindex="-1">
+    <div class="shell story">
+      <div><h2>从火炉到餐桌</h2><p class="section-lead" lang="en">From hearth to table</p></div>
+      <div class="story-text">
+        <p>SOLA Hearth 是位于上海安福路的现代地中海柴火小酒馆，主打炭烤海鲜、手工酸种面包与自然酒。</p>
+        <p lang="en">SOLA Hearth is a modern Mediterranean wood-fire bistro on Anfu Road in Shanghai, with fire-grilled seafood, handmade sourdough and natural wine.</p>
+      </div>
+    </div>
+  </section>
+  <section class="section menu-section" id="seasonal" tabindex="-1">
+    <div class="shell">
+      <div class="menu-intro">
+        <div><h2>季节菜单</h2><p class="section-lead" lang="en">Seasonal menu</p></div>
+        <p>先浏览菜单分类。具体菜品与价格待确认。<br><span lang="en">Browse the categories. Dishes and prices are pending.</span></p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="季节菜单分类 / Menu categories">
+        <button type="button" class="tab" role="tab" id="tab-seafood" aria-controls="panel-seafood" aria-selected="true">炭烤海鲜 <span lang="en">Fire-grilled seafood</span></button>
+        <button type="button" class="tab" role="tab" id="tab-bread" aria-controls="panel-bread" aria-selected="false" tabindex="-1">手工酸种 <span lang="en">Sourdough</span></button>
+        <button type="button" class="tab" role="tab" id="tab-wine" aria-controls="panel-wine" aria-selected="false" tabindex="-1">自然酒 <span lang="en">Natural wine</span></button>
+      </div>
+      <div class="menu-panel" role="tabpanel" id="panel-seafood" aria-labelledby="tab-seafood"><h3>柴火炭烤海鲜</h3><p lang="en">Seafood from the wood-fired grill</p></div>
+      <div class="menu-panel" role="tabpanel" id="panel-bread" aria-labelledby="tab-bread" hidden><h3>手工酸种面包</h3><p lang="en">Handmade sourdough bread</p></div>
+      <div class="menu-panel" role="tabpanel" id="panel-wine" aria-labelledby="tab-wine" hidden><h3>自然酒</h3><p lang="en">Natural wine</p></div>
+    </div>
+  </section>
+  <section class="section" id="reserve" tabindex="-1">
+    <div class="shell reservation">
+      <div><h2>在线订座</h2><p class="section-lead" lang="en">Reserve a table</p>
+      <p class="demo-note">选择日期、时间与人数以预览订座。此表单只在本页演示。<br><span lang="en">Choose a date, time and party size for a local preview.</span></p></div>
+      <form id="reservation">
+        <div class="fields">
+          <label for="date">日期 <span lang="en">Date</span><input id="date" name="date" type="date" required></label>
+          <label for="time">时间 <span lang="en">Time</span><input id="time" name="time" type="time" required></label>
+          <label for="party">人数 <span lang="en">Guests</span><select id="party" name="party" required>
+            <option value="">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
+          </select></label>
+        </div>
+        <button class="cta" id="reservation-preview" type="button">预览订座 <span lang="en">Preview</span></button>
+        <p class="form-status" id="reservation-status" role="status" hidden></p>
+      </form>
+    </div>
+  </section>
+  <section class="section visit" id="visit" tabindex="-1">
+    <div class="shell">
+      <h2>到店</h2><p class="section-lead" lang="en">Visit SOLA Hearth</p>
+      <p>上海安福路 <span lang="en">· Anfu Road, Shanghai</span></p>
+    </div>
+  </section>
+</main>
+<footer class="site-footer"><div class="shell"><span lang="en">SOLA Hearth</span><a href="#top">返回顶部 <span lang="en">↑ Back to top</span></a></div></footer>
+<script>
+  const nav = document.querySelector("#site-links");
+  const menuButton = document.querySelector("#nav-toggle");
+  function setNav(open) {
+    nav.toggleAttribute("data-open", open);
+    menuButton.setAttribute("aria-expanded", String(open));
+  }
+  menuButton.addEventListener("click", () => setNav(menuButton.getAttribute("aria-expanded") !== "true"));
+
+  for (const link of document.querySelectorAll('a[href^="#"]')) {
+    link.addEventListener("click", (event) => {
+      const target = document.querySelector(link.getAttribute("href"));
+      if (!target) return;
+      event.preventDefault();
+      setNav(false);
+      target.focus({ preventScroll: true });
+      target.scrollIntoView();
+    });
+  }
+
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function selectTab(tab) {
+    for (const item of tabs) {
+      const chosen = item === tab;
+      item.setAttribute("aria-selected", String(chosen));
+      item.tabIndex = chosen ? 0 : -1;
+      document.getElementById(item.getAttribute("aria-controls")).hidden = !chosen;
+    }
+  }
+  for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (event) => {
+      const targets = { ArrowLeft: (index + tabs.length - 1) % tabs.length,
+                        ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 };
+      if (!Object.hasOwn(targets, event.key)) return;
+      event.preventDefault();
+      const next = tabs[targets[event.key]];
+      selectTab(next);
+      next.focus();
+    });
+  }
+
+  const reservation = document.querySelector("#reservation");
+  const status = document.querySelector("#reservation-status");
+  function previewReservation() {
+    if (!reservation.reportValidity()) return;
+    const values = new FormData(reservation);
+    const detail = [values.get("date"), values.get("time")].join(" · ");
+    const guests = Number(values.get("party"));
+    status.replaceChildren(
+      document.createTextNode(`本地订座预览：${detail} · ${guests} 人。未发送订座。`),
+      document.createElement("br"),
+    );
+    const english = document.createElement("span");
+    english.lang = "en";
+    english.textContent = `Local preview: ${detail} · ${guests} ${guests === 1 ? "guest" : "guests"}. No booking was sent.`;
+    status.append(english);
+    status.hidden = false;
+  }
+  document.querySelector("#reservation-preview").addEventListener("click", previewReservation);
+  reservation.addEventListener("submit", (event) => {
+    event.preventDefault();
+    previewReservation();
+  });
+</script>
+</body>
+</html>

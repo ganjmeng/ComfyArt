@@ -1,0 +1,70 @@
+{
+  "pin": {
+    "head": "fcee11d612f474a4b8d862c7b3c6b27e6d2f5c95",
+    "tree": "a82cf0f4c94a5c49f0f20e86d8dd33afb4f45b95",
+    "dist": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6"
+  },
+  "source_sha256": "d934e7320f10ecd628fdf99ab32ca3887d601ddc8bf597f2554948ef7ecc1309",
+  "source_pixels": [
+    2560,
+    1440
+  ],
+  "viewports": {
+    "desktop": {
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "image": [
+        2560,
+        1440
+      ],
+      "heroTop": 0,
+      "heroBottom": 900,
+      "menuTop": 1249.75,
+      "heroReserveCount": 1,
+      "noMenuItemInHero": true,
+      "langs": [
+        "zh-CN",
+        "en"
+      ],
+      "section_navigation": true,
+      "keyboard_menu_tabs": true,
+      "reservation_shows_local_preview": true
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "image": [
+        2560,
+        1440
+      ],
+      "heroTop": 0,
+      "heroBottom": 844,
+      "menuTop": 1255.25,
+      "heroReserveCount": 1,
+      "noMenuItemInHero": true,
+      "langs": [
+        "zh-CN",
+        "en"
+      ],
+      "navigation_opens_and_closes": true,
+      "reservation_shows_local_preview": true,
+      "opened_from_desktop_preview_toolbar": true
+    }
+  },
+  "project_reopened": true,
+  "preview_sandbox": "allow-scripts",
+  "tool_calls": [
+    "get_canvas",
+    "place_html",
+    "focus",
+    "focus",
+    "focus"
+  ],
+  "reservation_network_posts": 0,
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "new_provider_spend_usd": 0,
+  "hero_same_origin": true
+}
