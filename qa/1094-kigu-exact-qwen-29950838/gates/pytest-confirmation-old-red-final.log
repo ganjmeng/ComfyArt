@@ -1,0 +1,35 @@
+2 tests collected
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+____ test_cold_exact_canvas_quote_waits_for_start_or_refuses_dispatch[True] ____
+../../red-confirm-fixture/test_exact_canvas_confirmation.py:78: in test_cold_exact_canvas_quote_waits_for_start_or_refuses_dispatch
+    await offered.wait()
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/locks.py:212: in wait
+    await fut
+E   asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+../../red-confirm-fixture/test_exact_canvas_confirmation.py:74: in test_cold_exact_canvas_quote_waits_for_start_or_refuses_dispatch
+    async with asyncio.timeout(5):
+               ^^^^^^^^^^^^^^^^^^
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/timeouts.py:115: in __aexit__
+    raise TimeoutError from exc_val
+E   TimeoutError
+___ test_cold_exact_canvas_quote_waits_for_start_or_refuses_dispatch[False] ____
+../../red-confirm-fixture/test_exact_canvas_confirmation.py:88: in test_cold_exact_canvas_quote_waits_for_start_or_refuses_dispatch
+    assert result.error and "2048" in result.error
+E   AssertionError: assert ('')
+E    +  where '' = TurnResult(resume_token=None, error='', aborted=False, usage=None, run={'run_id': 'run-d1620351c36d4b6f', 'status': 'd...66, 'llm_unknown_calls': 3, 'llm_prompt_tokens': 0, 'llm_completion_tokens': 0, 'llm_reasoning_tokens': 0}}, action='').error
+=============================== warnings summary ===============================
+../../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_cold_exact_canvas_quote_waits_for_start_or_refuses_dispatch[True]
+FAILED ::test_cold_exact_canvas_quote_waits_for_start_or_refuses_dispatch[False]
+2 failed, 1 warning in 5.50s

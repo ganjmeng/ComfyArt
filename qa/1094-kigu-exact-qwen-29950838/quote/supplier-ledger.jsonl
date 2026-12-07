@@ -1,0 +1,7 @@
+{"kind": "balance_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "native_quote_entered", "cached_models": 0}
+{"kind": "catalog_get", "http": 200}
+{"kind": "price", "model": "wavespeed-ai/qwen-image-2.0/edit", "size": "2048*2048", "ratio": "1:1", "source_count": 1, "amount_usd": "0.03", "http": 200}
+{"kind": "quote", "ask": "9c2a80299efa431ba29299dae3790209", "exact_total_usd": "0.03", "rows": {"1:1": {"prompt_sha256": "03273fdec54d1491f9bf6d0375206c6e484e01a9b55a8f03922df9eb28a6c4ea", "usd": "0.03", "role": "照片提炼几何极简标志", "size": "2048*2048"}}, "source_sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1"}
+{"kind": "balance_get", "http": 200}

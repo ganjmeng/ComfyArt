@@ -1,0 +1,722 @@
+{
+  "baseline": {
+    "issue": "https://github.com/ganjmeng/ComfyArt/issues/1093",
+    "lovart_revision": "b1216744c54e213d80b9fd7e252c20f56f7a12da",
+    "source_revision": "79aacfe4d43ae68f94a0772d852c7850c7779ccf",
+    "source_git_blob": "0c77aaa617d698055330574ea5d145adb966ca9d",
+    "source_sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1",
+    "source_pixels": [
+      2048,
+      2048
+    ]
+  },
+  "source_attached": true,
+  "mode": "live",
+  "pins": [
+    "299508385d9dde272258ecd516e830a89b6ab95b",
+    "cedbce63a7449864550fc64b2b7bb3025b20eb03",
+    "18f2e3790ab501a9063e87b897fddda5fb7b6a28"
+  ],
+  "expected_output_pixels": [
+    2048,
+    2048
+  ],
+  "expected_supplier_size": "2048*2048",
+  "planner": "scripted frozen planner; model route resolved in product",
+  "catalog_probe": {
+    "browser_requests_delayed": 1,
+    "cached_models_at_send": 0,
+    "cached_models_at_quote_entry": 0,
+    "backend_model_get_statuses": [
+      200
+    ],
+    "qwen_available_before_card": true
+  },
+  "source": {
+    "shape": "shape:Mp6UTV0QSLnPVAys1pFdA",
+    "pixels": [
+      2048,
+      2048
+    ],
+    "src": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+    "filename": "turn2-01-after-state.png",
+    "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1"
+  },
+  "exact_send": {
+    "text": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用于原创家居工作室 木语工坊（KIGU） 品牌标识；保留窗框、桌角斜线与圆柱笔筒的核心空间几何关系，去掉写实纹理与阴影，先只出纯图形不加文字。",
+    "refs": [
+      {
+        "id": "shape:Mp6UTV0QSLnPVAys1pFdA",
+        "src": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+        "name": "turn2-01-after-state.png",
+        "kind": "image"
+      }
+    ],
+    "docs": [],
+    "kits": [],
+    "skill": "极简几何抽象 Logo",
+    "memory": "",
+    "context": "Canvas snapshot: 1 nodes (1 image); selected: (none)\n- shape:Mp6UTV0QSLnPVAys1pFdA [image]",
+    "lang": "zh"
+  },
+  "quote_ask_id": "404be9e1e14c4cb898817d1abbc6324f",
+  "effective_prompt_sha256": "03273fdec54d1491f9bf6d0375206c6e484e01a9b55a8f03922df9eb28a6c4ea",
+  "quote": {
+    "prompt": "这次生成 3 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "照片提炼几何极简标志 · Auto · Qwen Image 2.0（logo-abstract 需要 2048×2048，wavespeed-ai/qwen-image-2.0/edit 的 size 字段能按这个宽高提交）",
+        "price": "3 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "3 积分",
+    "price_state": "quote",
+    "created_at": 1796644493.7465472,
+    "expires_at": 1796645093.7465472
+  },
+  "pre_start_provider_posts": 0,
+  "question_card_count": 0,
+  "start": {
+    "selected": [
+      "start"
+    ],
+    "other_text": ""
+  },
+  "actual_output_pixels": [
+    2048,
+    2048
+  ],
+  "output_size_matches_requested": true,
+  "wallet_delta_usd": 0.03,
+  "canvas": [
+    {
+      "shape": "shape:Mp6UTV0QSLnPVAys1pFdA",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input"
+    },
+    {
+      "shape": "shape:Kuw2eRMmnYnaA2Trc9Ue-",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=ws_9bfbb97ae1ba_0.png&subfolder=wavespeed&type=output"
+    }
+  ],
+  "decoded_canvas": [
+    {
+      "src": "http://127.0.0.1:42627/comfyart/thumb?url=%2Fapi%2Fview%3Ffilename%3Dturn2-01-after-state.png%26subfolder%3Dcomfyart%26type%3Dinput&max=1024",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "bounds": {
+        "x": 465.0754699707031,
+        "y": 296.7286376953125,
+        "width": 98.50875854492188,
+        "height": 98.5087890625,
+        "top": 296.7286376953125,
+        "right": 563.584228515625,
+        "bottom": 395.2374267578125,
+        "left": 465.0754699707031
+      }
+    },
+    {
+      "src": "http://127.0.0.1:42627/api/view?filename=ws_9bfbb97ae1ba_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "bounds": {
+        "x": 977.6290283203125,
+        "y": 273.640625,
+        "width": 394.0352783203125,
+        "height": 394.03521728515625,
+        "top": 273.640625,
+        "right": 1371.664306640625,
+        "bottom": 667.6758422851562,
+        "left": 977.6290283203125
+      }
+    }
+  ],
+  "downloaded_originals": [
+    {
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1"
+    },
+    {
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "15b666cef76311b8cb49b958e7c85c6157e49b343c6d549a0c7fc4f7bb52c21a"
+    }
+  ],
+  "verified": true,
+  "supplier_model": "wavespeed-ai/qwen-image-2.0/edit",
+  "supplier_quote_usd": 0.03,
+  "supplier_uploads": 1,
+  "supplier_attempts": [
+    "1:1"
+  ],
+  "supplier_tasks": {
+    "1:1": "9bfbb97ae1ba486693a00c9ef5e188e6"
+  },
+  "supplier_originals": {
+    "9bfbb97ae1ba486693a00c9ef5e188e6": {
+      "ratio": "1:1",
+      "sha256": "15b666cef76311b8cb49b958e7c85c6157e49b343c6d549a0c7fc4f7bb52c21a",
+      "bytes": 5411209,
+      "supplier_file": "supplier-original.png",
+      "supplier_pixels": [
+        2048,
+        2048
+      ],
+      "native_file": "04-kigu-logo.png",
+      "canvas_metadata_pixels": [
+        2048,
+        2048
+      ]
+    }
+  },
+  "browser_http": [
+    {
+      "path": "/api/comfyart/bot/chats/38821951d3924f32a79cdca5830a3baa/send",
+      "status": 200,
+      "body": {
+        "text": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用于原创家居工作室 木语工坊（KIGU） 品牌标识；保留窗框、桌角斜线与圆柱笔筒的核心空间几何关系，去掉写实纹理与阴影，先只出纯图形不加文字。",
+        "refs": [
+          {
+            "id": "shape:Mp6UTV0QSLnPVAys1pFdA",
+            "src": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+            "name": "turn2-01-after-state.png",
+            "kind": "image"
+          }
+        ],
+        "docs": [],
+        "kits": [],
+        "skill": "极简几何抽象 Logo",
+        "memory": "",
+        "context": "Canvas snapshot: 1 nodes (1 image); selected: (none)\n- shape:Mp6UTV0QSLnPVAys1pFdA [image]",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/38821951d3924f32a79cdca5830a3baa/asks/404be9e1e14c4cb898817d1abbc6324f/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "image_edit",
+          "model": "wavespeed-ai/qwen-image-2.0/edit",
+          "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。\nCompose one complete standalone mark with uninterrupted background around its entire silhouette. Leave generous outer margins on all four sides unless the brief specifies a different framing. Reduce the required source relationships to a few bold geometric shapes. Omit secondary objects and repeated trim unless requested. Keep the main shapes and negative spaces legible at icon size.",
+          "images": [
+            "comfyart/turn2-01-after-state.png [input]"
+          ],
+          "width": 2048,
+          "height": 2048,
+          "png": false,
+          "size_lock": true,
+          "model_choice": {
+            "model": "wavespeed-ai/qwen-image-2.0/edit",
+            "auto": true,
+            "category": "skill_size",
+            "skill": "logo-abstract",
+            "reason": {
+              "zh": "logo-abstract 需要 2048×2048，wavespeed-ai/qwen-image-2.0/edit 的 size 字段能按这个宽高提交",
+              "en": "logo-abstract needs 2048×2048, and wavespeed-ai/qwen-image-2.0/edit accepts that exact size"
+            },
+            "requested_size": {
+              "width": 2048,
+              "height": 2048
+            },
+            "provider_submit": {
+              "size": "2048*2048"
+            },
+            "edit_model": "wavespeed-ai/qwen-image-2.0/edit",
+            "note": "用了 wavespeed-ai/qwen-image-2.0/edit，因为logo-abstract 需要 2048×2048，wavespeed-ai/qwen-image-2.0/edit 的 size 字段能按这个宽高提交。/ Used wavespeed-ai/qwen-image-2.0/edit because logo-abstract needs 2048×2048, and wavespeed-ai/qwen-image-2.0/edit accepts that exact size."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "2c783dfc83c549b6aca2d3ae5183d833",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:ps99P06K0-CuO514-cZvh"
+          ],
+          "model": "wavespeed-ai/qwen-image-2.0/edit",
+          "width": 2048,
+          "height": 2048,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "8a41be5d263941f599dc1d6e45916718",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:ps99P06K0-CuO514-cZvh",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_9bfbb97ae1ba_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:Kuw2eRMmnYnaA2Trc9Ue-"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "b1cb89ba0fd24bd7bbb5792bbc43e02b",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:Mp6UTV0QSLnPVAys1pFdA",
+              "type": "image",
+              "name": "turn2-01-after-state.png",
+              "x": 264,
+              "y": 174,
+              "width": 512,
+              "height": 512,
+              "url": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+              "pixels": "2048x2048"
+            },
+            {
+              "id": "shape:BtbAUWBCJ8nTNK9cwwRap",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 2904,
+              "y": 30,
+              "width": 2096,
+              "height": 2096
+            },
+            {
+              "id": "shape:Kuw2eRMmnYnaA2Trc9Ue-",
+              "type": "image",
+              "name": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简",
+              "x": 2928,
+              "y": 54,
+              "width": 2048,
+              "height": 2048,
+              "frame": "shape:BtbAUWBCJ8nTNK9cwwRap",
+              "url": "/api/view?filename=ws_9bfbb97ae1ba_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x2048",
+              "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。\nCompose one complete standalone mark with uninterrupted background around its entire silhouette. Leave generous outer margins on all four sides unless the brief specifies a different framing. Redu"
+            }
+          ],
+          "selection": [
+            "shape:Kuw2eRMmnYnaA2Trc9Ue-"
+          ],
+          "brand_kit": null
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "7480edeb3efc44d1971b043b529f71f8",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:Mp6UTV0QSLnPVAys1pFdA",
+              "type": "image",
+              "name": "turn2-01-after-state.png",
+              "x": 264,
+              "y": 174,
+              "width": 512,
+              "height": 512,
+              "url": "/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input",
+              "pixels": "2048x2048"
+            },
+            {
+              "id": "shape:BtbAUWBCJ8nTNK9cwwRap",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 2904,
+              "y": 30,
+              "width": 2096,
+              "height": 2096
+            },
+            {
+              "id": "shape:Kuw2eRMmnYnaA2Trc9Ue-",
+              "type": "image",
+              "name": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简",
+              "x": 2928,
+              "y": 54,
+              "width": 2048,
+              "height": 2048,
+              "frame": "shape:BtbAUWBCJ8nTNK9cwwRap",
+              "url": "/api/view?filename=ws_9bfbb97ae1ba_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x2048",
+              "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。\nCompose one complete standalone mark with uninterrupted background around its entire silhouette. Leave generous outer margins on all four sides unless the brief specifies a different framing. Redu"
+            }
+          ],
+          "selection": [
+            "shape:Kuw2eRMmnYnaA2Trc9Ue-"
+          ],
+          "brand_kit": null
+        }
+      }
+    }
+  ],
+  "mcp": [
+    {
+      "name": "generate_image",
+      "args": {
+        "skill": "logo-abstract",
+        "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。\nCompose one complete standalone mark with uninterrupted background around its entire silhouette. Leave generous outer margins on all four sides unless the brief specifies a different framing. Reduce the required source relationships to a few bold geometric shapes. Omit secondary objects and repeated trim unless requested. Keep the main shapes and negative spaces legible at icon size.",
+        "ratio": "1:1",
+        "count": 1,
+        "refs": [
+          "shape:Mp6UTV0QSLnPVAys1pFdA"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "width": 2048,
+        "height": 2048,
+        "size_lock": true
+      },
+      "result": "{\"ids\": [\"shape:ps99P06K0-CuO514-cZvh\"], \"model\": \"wavespeed-ai/qwen-image-2.0/edit\", \"width\": 2048, \"height\": 2048, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"wavespeed-ai/qwen-image-2.0/edit\", \"auto\": true, \"category\": \"skill_size\", \"skill\": \"logo-abstract\", \"reason\": {\"zh\": \"logo-abstract 需要 2048×2048，wavespeed-ai/qwen-image-2.0/edit 的 size 字段能按这个宽高提交\", \"en\": \"logo-abstract needs 2048×2048, and wavespeed-ai/qwen-image-2.0/edit accepts that exact size\"}, \"requested_size\": {\"width\": 2048, \"height\": 2048}, \"provider_submit\": {\"size\": \"2048*2048\"}, \"edit_model\": \"wavespeed-ai/qwen-image-2.0/edit\", \"note\": \"用了 wavespeed-ai/qwen-image-2.0/edit，因为logo-abstract 需要 2048×2048，wavespeed-ai/qwen-image-2.0/edit 的 size 字段能按这个宽高提交。/ Used wavespeed-ai/qwen-image-2.0/edit because logo-abstract needs 2048×2048, and wavespeed-ai/qwen-image-2.0/edit accepts that exact size.\"}, \"requested_size\": {\"width\": 2048, \"height\": 2048}, \"provider_submit\": {\"size\": \"2048*2048\"}, \"provider_output\": null, \"delivered_size\": null}",
+      "prior_guard": {
+        "cap": 4,
+        "user_count": 0,
+        "used": {}
+      },
+      "provider_posts": 0
+    },
+    {
+      "name": "wait_generation",
+      "args": {
+        "ids": [
+          "shape:ps99P06K0-CuO514-cZvh"
+        ],
+        "timeout_s": 170
+      },
+      "result": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:ps99P06K0-CuO514-cZvh\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_9bfbb97ae1ba_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:Kuw2eRMmnYnaA2Trc9Ue-\"], \"job_id\": \"shape:ps99P06K0-CuO514-cZvh\", \"prompt\": \"参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。\\nCompose one complete standalone mark with uninterrupted background around its entire silhouette. Leave generous outer margins on all four sides unless the brief specifies a different framing. Reduce the required source relationships to a few bold geometric shapes. Omit secondary objects and repeated trim unless requested. Keep the main shapes and negative spaces legible at icon size.\", \"shape_id\": \"shape:Kuw2eRMmnYnaA2Trc9Ue-\"}]}",
+      "prior_guard": {
+        "cap": 4,
+        "user_count": 0,
+        "used": {
+          "": 1
+        }
+      },
+      "provider_posts": 0
+    },
+    {
+      "name": "get_canvas",
+      "args": {},
+      "result": "{\"pages\": [{\"id\": \"page:page\", \"name\": \"页面 1\", \"current\": true}], \"page\": \"page:page\", \"shapes\": [{\"id\": \"shape:Mp6UTV0QSLnPVAys1pFdA\", \"type\": \"image\", \"name\": \"turn2-01-after-state.png\", \"x\": 264, \"y\": 174, \"width\": 512, \"height\": 512, \"url\": \"/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input\", \"pixels\": \"2048x2048\"}, {\"id\": \"shape:BtbAUWBCJ8nTNK9cwwRap\", \"type\": \"frame\", \"name\": \"Agent 对话\", \"x\": 2904, \"y\": 30, \"width\": 2096, \"height\": 2096}, {\"id\": \"shape:Kuw2eRMmnYnaA2Trc9Ue-\", \"type\": \"image\", \"name\": \"参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简\", \"x\": 2928, \"y\": 54, \"width\": 2048, \"height\": 2048, \"frame\": \"shape:BtbAUWBCJ8nTNK9cwwRap\", \"url\": \"/api/view?filename=ws_9bfbb97ae1ba_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x2048\", \"prompt\": \"参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。\\nCompose one complete standalone mark with uninterrupted background around its entire silhouette. Leave generous outer margins on all four sides unless the brief specifies a different framing. Redu\"}], \"selection\": [\"shape:Kuw2eRMmnYnaA2Trc9Ue-\"], \"brand_kit\": null}",
+      "prior_guard": {
+        "cap": 4,
+        "user_count": 0,
+        "used": {
+          "": 1
+        }
+      },
+      "provider_posts": 0
+    },
+    {
+      "name": "get_canvas",
+      "args": {},
+      "result": "{\"pages\": [{\"id\": \"page:page\", \"name\": \"页面 1\", \"current\": true}], \"page\": \"page:page\", \"shapes\": [{\"id\": \"shape:Mp6UTV0QSLnPVAys1pFdA\", \"type\": \"image\", \"name\": \"turn2-01-after-state.png\", \"x\": 264, \"y\": 174, \"width\": 512, \"height\": 512, \"url\": \"/api/view?filename=turn2-01-after-state.png&subfolder=comfyart&type=input\", \"pixels\": \"2048x2048\"}, {\"id\": \"shape:BtbAUWBCJ8nTNK9cwwRap\", \"type\": \"frame\", \"name\": \"Agent 对话\", \"x\": 2904, \"y\": 30, \"width\": 2096, \"height\": 2096}, {\"id\": \"shape:Kuw2eRMmnYnaA2Trc9Ue-\", \"type\": \"image\", \"name\": \"参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简\", \"x\": 2928, \"y\": 54, \"width\": 2048, \"height\": 2048, \"frame\": \"shape:BtbAUWBCJ8nTNK9cwwRap\", \"url\": \"/api/view?filename=ws_9bfbb97ae1ba_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x2048\", \"prompt\": \"参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。\\nCompose one complete standalone mark with uninterrupted background around its entire silhouette. Leave generous outer margins on all four sides unless the brief specifies a different framing. Redu\"}], \"selection\": [\"shape:Kuw2eRMmnYnaA2Trc9Ue-\"], \"brand_kit\": null}",
+      "prior_guard": {
+        "cap": 4,
+        "user_count": 0,
+        "used": {
+          "": 1
+        }
+      },
+      "provider_posts": 0
+    }
+  ],
+  "provider": {
+    "status": "completed",
+    "submits": [],
+    "quotes": [],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "wavespeed-ai/qwen-image-2.0/edit": 0.03
+    },
+    "uploads": {},
+    "wire": [],
+    "fixture_sha256": "47521bb78d2cbff3f89a97d5b024417446c86a1b5090b714742347649de8000c"
+  },
+  "turn_done": [
+    {
+      "chat_id": "38821951d3924f32a79cdca5830a3baa",
+      "message_id": "344ad412a0e0496d95d0683d15b1efa7",
+      "status": "done",
+      "error": "",
+      "title": "请将这张窗边白橡木书桌与陶瓷笔筒的照片，提炼为纯白底色、黑白单色的几何极简抽象图形 LOGO，用",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:Kuw2eRMmnYnaA2Trc9Ue-"
+        ]
+      },
+      "run": {
+        "run_id": "run-a4a096a4308a495b",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 4,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "model_fixture": [
+    {
+      "step": 0,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "照片提炼几何极简标志",
+            "arguments": {
+              "skill": "logo-abstract",
+              "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。",
+              "ratio": "1:1",
+              "count": 1,
+              "refs": [
+                "shape:Mp6UTV0QSLnPVAys1pFdA"
+              ],
+              "ref_modes": [
+                "content"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "step": 1,
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "logo-abstract",
+        "prompt": "参照已上传的窗边白橡木书桌与陶瓷笔筒照片。纯白底，黑白单色，极简扁平几何。保留左上窗框、桌角斜线、右侧圆柱笔筒三者的空间关系，以负空间隔开。去掉木纹、写实光影、渐变和多余细节。只画图形，禁止出现文字与字标。",
+        "ratio": "1:1",
+        "count": 1,
+        "refs": [
+          "shape:Mp6UTV0QSLnPVAys1pFdA"
+        ],
+        "ref_modes": [
+          "content"
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:ps99P06K0-CuO514-cZvh"
+        ]
+      }
+    }
+  ],
+  "placed": {
+    "shape": "shape:Kuw2eRMmnYnaA2Trc9Ue-",
+    "src": "/api/view?filename=ws_9bfbb97ae1ba_0.png&subfolder=wavespeed&type=output"
+  },
+  "raw_usage": [
+    {
+      "run_id": "run-a4a096a4308a495b",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.0,
+      "tokens": 0,
+      "reason": "generate_image at step 2",
+      "artifact_ids": [
+        "shape:ps99P06K0-CuO514-cZvh"
+      ],
+      "created_at": 1796644506.7416902,
+      "status": "done",
+      "call_id": "s1:logo-abstract-1",
+      "id": 1
+    },
+    {
+      "run_id": "ws:9bfbb97ae1ba486693a00c9ef5e188e6",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "image_edit",
+      "amount_usd": 0.03,
+      "tokens": 0,
+      "reason": "wavespeed-ai/qwen-image-2.0/edit",
+      "artifact_ids": [],
+      "created_at": 1796644510.8011525,
+      "status": "done",
+      "call_id": "ws:9bfbb97ae1ba486693a00c9ef5e188e6",
+      "id": 2
+    },
+    {
+      "run_id": "run-a4a096a4308a495b",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.157288,
+      "tokens": 23103,
+      "reason": "turn done (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796644532.8284047,
+      "status": "done",
+      "call_id": "",
+      "id": 3
+    }
+  ],
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_image",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "wait_generation",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false,
+      "rpc_error": null
+    }
+  ],
+  "confirmations": [
+    {
+      "spec": {
+        "prompt": "这次生成 3 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "照片提炼几何极简标志 · Auto · Qwen Image 2.0（logo-abstract 需要 2048×2048，wavespeed-ai/qwen-image-2.0/edit 的 size 字段能按这个宽高提交）",
+            "price": "3 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "3 积分",
+        "price_state": "quote",
+        "created_at": 1796644493.7465472,
+        "expires_at": 1796645093.7465472
+      },
+      "chat_id": "38821951d3924f32a79cdca5830a3baa",
+      "result": "start",
+      "confirmation_id": "404be9e1e14c4cb898817d1abbc6324f"
+    }
+  ]
+}
