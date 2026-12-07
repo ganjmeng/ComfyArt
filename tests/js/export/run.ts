@@ -16,7 +16,7 @@ g.fetch = async (u: string) => { net.push(String(u)); throw new Error('network d
 g.FileReader = class { result: string | null = null; onload: (() => void) | null = null
   readAsDataURL(b: Blob) { void b.arrayBuffer().then((a) => { this.result = `data:${b.type};base64,${Buffer.from(a).toString('base64')}`; this.onload?.() }) } }
 
-// Two frames 800x600 and 400x300 (page units); toImage returns fixture images sized w*scale x h*scale.
+// Two frames 800x600 and 400x300 (page units). Match tldraw's raster pixelRatio default of 2.
 const shapes: Record<string, { type: string; x: number; y: number; w: number; h: number }> = {
   'shape:f1': { type: 'frame', x: 0, y: 0, w: 800, h: 600 },
   'shape:f2': { type: 'frame', x: 0, y: 700, w: 400, h: 300 },
@@ -41,14 +41,15 @@ const editor = {
   getSelectedShapeIds: () => [],
   getDocumentSettings: () => ({ name: 'Export: test/1' }),
   getSortedChildIdsForParent: (id: string) => (id === 'shape:f3' ? ['shape:t1', 'shape:r1'] : []),
-  toImage: async (ids: string[], o: { format: string; scale: number }) => {
+  toImage: async (ids: string[], o: { format: string; scale: number; pixelRatio?: number }) => {
     toImageCalls.push({ ids, ...o })
     const s = shapes[ids[0]]
     if (o.format === 'svg') return { blob: new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${s.w}" height="${s.h}" viewBox="0 0 ${s.w} ${s.h}"><rect width="${s.w}" height="${s.h}" fill="#1e3cc8"/></svg>`], { type: 'image/svg+xml' }), width: s.w, height: s.h }
-    const [w, h] = [s.w * o.scale, s.h * o.scale]
+    const [width, height] = [s.w * o.scale, s.h * o.scale]
+    const pixelRatio = o.pixelRatio ?? 2
     const ext = o.format === 'jpeg' ? 'jpg' : 'png'
-    const bytes = readFileSync(path.join(fix, `${w}x${h}.${ext}`))
-    return { blob: new Blob([bytes], { type: `image/${o.format}` }), width: w, height: h }
+    const bytes = readFileSync(path.join(fix, `${width * pixelRatio}x${height * pixelRatio}.${ext}`))
+    return { blob: new Blob([bytes], { type: `image/${o.format}` }), width, height }
   },
 }
 
@@ -97,20 +98,24 @@ const result: Record<string, unknown> = {}
 exportAtom.set(['shape:f1'] as never)
 resetHooks([])
 const defaults = findChips(ExportDialog({ editor: editor as never, onError: () => {} }))
-for (const [fmt, ids, scale] of [['png', ['shape:f1'], 2], ['pdf', ['shape:f1'], 1], ['jpeg', ['shape:f1'], 2], ['svg', ['shape:f1'], 2]] as const) {
+for (const [name, fmt, scale] of [
+  ['png', 'png', 2], ['png-1x', 'png', 1], ['jpeg', 'jpeg', 2], ['jpeg-1x', 'jpeg', 1],
+  ['pdf', 'pdf', 1], ['svg', 'svg', 2],
+] as const) {
   const before = downloads.length
-  const r = await exportAs(fmt, [...ids], scale)
+  const r = await exportAs(fmt, ['shape:f1'], scale)
   const files = downloads.slice(before).map((d) => d.name)
-  for (const d of downloads.slice(before)) writeFileSync(path.join(out, `${fmt}-${d.name}`), Buffer.from(await d.blob.arrayBuffer()))
-  result[fmt] = { ...r, files }
+  for (const d of downloads.slice(before)) writeFileSync(path.join(out, `${name}-${d.name}`), Buffer.from(await d.blob.arrayBuffer()))
+  result[name] = { ...r, files }
 }
 // #176: pptx now goes through download() too (written, then each paragraph's duplicate <a:pPr> stripped).
 for (const [fmt, ids, scale] of [['pptx', ['shape:f1', 'shape:f2'], 1], ['pptx-text', ['shape:f3'], 2]] as const) {
   const before = downloads.length
+  const beforeImages = toImageCalls.length
   const r = await exportAs(fmt, [...ids], scale)
   const files = downloads.slice(before).map((d) => d.name)
   for (const d of downloads.slice(before)) writeFileSync(path.join(out, `${fmt}-${d.name}`), Buffer.from(await d.blob.arrayBuffer()))
-  result[fmt] = { ...r, files }
+  result[fmt] = { ...r, files, calls: toImageCalls.slice(beforeImages) }
 }
 // #169: clicking Export with untouched defaults uses 2x
 const before = toImageCalls.length

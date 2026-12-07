@@ -64,7 +64,10 @@ export function ExportDialog({ editor, onError }: { editor: Editor; onError: (ms
         download(pdfFromJpeg(new Uint8Array(await blob.arrayBuffer()), Math.round(width), Math.round(height)), `${name}.pdf`)
       } else {
         const { blob } = await exportImage(editor, ids, {
-          format, scale, background: background || format === 'jpeg',
+          format,
+          scale,
+          background: background || format === 'jpeg',
+          // The selected scale already sets the pixel dimensions. tldraw defaults to 2x for rasters.
           ...(format === 'png' || format === 'jpeg' ? { pixelRatio: 1 } : {}),
         })
         download(blob, `${name}.${format === 'jpeg' ? 'jpg' : format}`)
