@@ -1,0 +1,246 @@
+{
+  "pins": {
+    "head": "b53bd57bace00add57b20f75f9b6a733c3fc2f0a",
+    "tree": "ea5809049a1071a4964142681daaa6ec21540b4f",
+    "dist": "5a0fff1c51f562aeedb9defa76956fdfd3f614c5"
+  },
+  "official_price": true,
+  "lane": "uploaded",
+  "brief": "用附件中的声屿 SONA Mini 2 产品锚图，只做一张 16:9、2K 的独立官网规格对比板。双语，冷灰克制的工业设计。把当前已确认的三项完整写在 SONA Mini 2 一栏：铝镁合金 / Al-Mg alloy、360° 全向 / Omnidirectional、24 小时 / 24 hours。左侧 SONA Mini 上一代数据未知，三项都用 ‘—’。保留可读脚注‘概念示例数据 / Concept data’。不增补其他规格，不生成新锚点、首屏或卖点板。",
+  "planner": "one fully specified section",
+  "browser_job_posts": [
+    "wavespeed/run"
+  ],
+  "confirmed_current_cells": [
+    "铝镁合金 / Al-Mg alloy",
+    "360° 全向 / Omnidirectional",
+    "24 小时 / 24 hours"
+  ],
+  "footnote": "概念示例数据 / Concept data",
+  "reference": {
+    "sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+    "canvas_shape": "shape:oXq8Vd52mjFtmpRPYNci6",
+    "pixels": [
+      2224,
+      1664
+    ]
+  },
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "57aeee685bc74656a88b2215d9cc9dc4",
+    "status": "pending",
+    "prompt": "这次生成 11 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "规格对比 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "11 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "11 积分",
+    "price_state": "quote",
+    "created_at": 1796649188.5494084,
+    "expires_at": 1796649788.5494084
+  },
+  "planned_rows": [
+    {
+      "role": "规格对比",
+      "prompt_sha256": "9315e61e71038900463bf119af9d22bf83ac069dd7ea37a3cd6db24351c117e2",
+      "row_usd": 0.1035,
+      "ratio": "16:9"
+    }
+  ],
+  "model": "openai/gpt-image-2.6-flare/edit",
+  "confirmed_quote_usd": 0.1035,
+  "wallet_covers_quote": true,
+  "start": [
+    {
+      "ask_id": "57aeee685bc74656a88b2215d9cc9dc4",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "verified": true,
+  "disposition": "placed_one_specification",
+  "wallet_delta_usd": 0.1035,
+  "supplier_uploads": 1,
+  "supplier_submits": 1,
+  "delivered": {
+    "file": "supplier-specifications.png",
+    "pixels": [
+      2560,
+      1440
+    ],
+    "sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5",
+    "bytes": 3297624,
+    "shape": "shape:zKM6hSzm47oh85uQlpzxB",
+    "usage_usd": 0.1035
+  },
+  "traffic": [
+    {
+      "event": "read",
+      "path": "/api/v3/balance",
+      "status": 200
+    },
+    {
+      "event": "read",
+      "path": "/api/v3/models",
+      "status": 200
+    },
+    {
+      "event": "read",
+      "path": "/api/v3/balance",
+      "status": 200
+    },
+    {
+      "event": "read",
+      "path": "/api/v3/balance",
+      "status": 200
+    },
+    {
+      "event": "price",
+      "usd": "0.1035",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "16:9",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    {
+      "event": "native_quote",
+      "pins": {
+        "head": "b53bd57bace00add57b20f75f9b6a733c3fc2f0a",
+        "tree": "ea5809049a1071a4964142681daaa6ec21540b4f",
+        "dist": "5a0fff1c51f562aeedb9defa76956fdfd3f614c5"
+      },
+      "ask": "57aeee685bc74656a88b2215d9cc9dc4",
+      "supplier_usd": "0.1035",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "tier": {
+        "resolution": "2k",
+        "aspect_ratio": "16:9",
+        "images": [
+          "ref-1"
+        ]
+      },
+      "reference_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "prompt_sha256": "9315e61e71038900463bf119af9d22bf83ac069dd7ea37a3cd6db24351c117e2",
+      "official_quote_sha256": "0824974d06cc8d84041d7be7203ac0d805d61d6a07343881feaf2b43c200ffd3"
+    },
+    {
+      "event": "price",
+      "usd": "0.1035",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "16:9",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    {
+      "event": "upload_attempt",
+      "sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "bytes": 4564630
+    },
+    {
+      "event": "upload_accepted",
+      "sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "http": 200
+    },
+    {
+      "event": "generation_attempt",
+      "ask": "57aeee685bc74656a88b2215d9cc9dc4",
+      "prompt_sha256": "9315e61e71038900463bf119af9d22bf83ac069dd7ea37a3cd6db24351c117e2"
+    },
+    {
+      "event": "generation_accepted",
+      "task": "f9ebe56bdb7144328b96ca830d6254eb",
+      "http": 200
+    },
+    {
+      "event": "original",
+      "file": "supplier-specifications.png",
+      "pixels": [
+        2560,
+        1440
+      ],
+      "sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5",
+      "bytes": 3297624
+    },
+    {
+      "event": "read",
+      "path": "/api/v3/balance",
+      "status": 200
+    },
+    {
+      "event": "read",
+      "path": "/api/v3/balance",
+      "status": 200
+    }
+  ],
+  "wire_counts": [
+    2,
+    1,
+    1
+  ],
+  "supplier_task": "f9ebe56bdb7144328b96ca830d6254eb",
+  "terminal": [
+    {
+      "chat_id": "92651940b1934342a06b73a828edec1c",
+      "message_id": "4d90c06c677741c386a6a0a945c2e83d",
+      "status": "done",
+      "error": "",
+      "title": "用附件中的声屿 SONA Mini 2 产品锚图，只做一张 16:9、2K 的独立官网规格对比板",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:zKM6hSzm47oh85uQlpzxB"
+        ]
+      },
+      "run": {
+        "run_id": "run-649a216ed6f84e4d",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 5,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "fallback_blocked_hosts": []
+}

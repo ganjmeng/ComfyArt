@@ -1,0 +1,6 @@
+{"kind": "balance_get", "http": 200}
+{"kind": "catalog_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "price", "model": "openai/gpt-image-2.6-flare/edit", "parameters": {"resolution": "2k", "aspect_ratio": "16:9", "images": ["ref-1"]}, "amount_usd": "0.1035", "http": 200}
+{"kind": "balance_get", "http": 200}

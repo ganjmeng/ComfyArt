@@ -1,0 +1,66 @@
+{
+  "Product anchor": {
+    "reference": {
+      "file": "turn2-01.png",
+      "width": 2048,
+      "height": 1536,
+      "encoding": "PNG",
+      "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2"
+    },
+    "candidate": {
+      "file": "supplier-anchor.png",
+      "width": 2224,
+      "height": 1664,
+      "encoding": "PNG",
+      "sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5"
+    }
+  },
+  "Hero": {
+    "reference": {
+      "file": "turn2-02.png",
+      "width": 2048,
+      "height": 1152,
+      "encoding": "PNG",
+      "sha256": "63e2e299432b9d299f192470df04f86674babc3465ea7482d6dc4e70ac3e257e"
+    },
+    "candidate": {
+      "file": "supplier-hero.png",
+      "width": 2560,
+      "height": 1440,
+      "encoding": "PNG",
+      "sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e"
+    }
+  },
+  "Core benefits": {
+    "reference": {
+      "file": "turn2-03.png",
+      "width": 2048,
+      "height": 1152,
+      "encoding": "PNG",
+      "sha256": "d10e1fa36e2298e016d957337c0bf956985200ed363045d3b3bb9534034e8d6a"
+    },
+    "candidate": {
+      "file": "supplier-benefits.png",
+      "width": 2560,
+      "height": 1440,
+      "encoding": "PNG",
+      "sha256": "fe91c4b178b5fa6b65c9255c31f88a395794338819a0ec4fff5d751e5007c58f"
+    }
+  },
+  "Specifications": {
+    "reference": {
+      "file": "turn2-04.png",
+      "width": 2048,
+      "height": 1152,
+      "encoding": "PNG",
+      "sha256": "616cd2e067bed30166836c9d91da6441ac41dbe6eba946f28fdf9bef4f406b06"
+    },
+    "candidate": {
+      "file": "supplier-specifications.png",
+      "width": 2560,
+      "height": 1440,
+      "encoding": "PNG",
+      "sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5"
+    }
+  }
+}

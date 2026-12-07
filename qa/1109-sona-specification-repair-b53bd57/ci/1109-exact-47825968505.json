@@ -1,0 +1,297 @@
+{
+  "issue": 1109,
+  "run": 47825968505,
+  "job": 146652270859,
+  "artifact": 16063117186,
+  "variant": "exact",
+  "artifact_name": "hosted1109sonaexact-gate-evidence",
+  "candidate": "b53bd57bace00add57b20f75f9b6a733c3fc2f0a",
+  "tree": "ea5809049a1071a4964142681daaa6ec21540b4f",
+  "dist": "5a0fff1c51f562aeedb9defa76956fdfd3f614c5",
+  "wrapper": "5acf0ef28de2e404ac96255f6fb55514d5c306a0",
+  "official_sha256_verified": "aececfaefd279b3646a0ec51b4b0911c1ffa3a1d9aa8eac6f89fda267ff3f0b5",
+  "zip_crc_verified": true,
+  "bytes": 315755,
+  "gate_exit": 1,
+  "counts": {
+    "UNIT": {
+      "passed": 6724,
+      "failed": 5,
+      "skipped": 26
+    },
+    "E2E": {
+      "passed": 252,
+      "failed": 12,
+      "skipped": 0
+    }
+  },
+  "bucket_counts": {
+    "UNIT.pure.log": {
+      "failed": 4,
+      "passed": 6572,
+      "skipped": 20
+    },
+    "UNIT.pw.log": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial.log": {
+      "failed": 1,
+      "passed": 43,
+      "deselected": 1
+    },
+    "E2E.pure.log": {
+      "failed": 12,
+      "passed": 251
+    },
+    "E2E.serial.log": {
+      "passed": 1,
+      "deselected": 44
+    }
+  },
+  "failures": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_example_stage_contain_no_crop[yingzao-True]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[zh-light]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "TestLoopGuard.test_identical_call_three_times_stops"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_only_add_memory_retrieved_430"
+    ],
+    [
+      "UNIT",
+      "serial",
+      "FAILURES",
+      "test_three_product_states_are_local_fixtures"
+    ]
+  ],
+  "expected_main_baseline": 17,
+  "baseline_run": 47589009523,
+  "baseline_artifact": 15962646015,
+  "prior_portrait_run": 47818380525,
+  "prior_portrait_artifact": 16059193436,
+  "prior_heartbeat_run": 47823543085,
+  "prior_heartbeat_artifact": 16062306760,
+  "runtime": [
+    "b53bd57bace00add57b20f75f9b6a733c3fc2f0a ea5809049a1071a4964142681daaa6ec21540b4f Verify SONA with shared heartbeat for long image generation",
+    "6.8.0-1073-azure",
+    "v24.22.3",
+    "Python 3.12.16",
+    "Version 1.62.0",
+    "Google Chrome 158.0.8127.88 ",
+    "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+  ],
+  "stage_summary": [
+    "hosted1109sonaexact TSC_OK",
+    "hosted1109sonaexact UNIT: collected=6755 collect_exit=0",
+    "hosted1109sonaexact UNIT node-unit: 462 tests (node v24.22.3)",
+    "hosted1109sonaexact UNIT: 4 failed, 6572 passed, 20 skipped in 360.70s (0:06:00)",
+    "hosted1109sonaexact UNIT: 109 passed, 6 skipped in 74.78s (0:01:14)",
+    "hosted1109sonaexact UNIT: exit=1",
+    "hosted1109sonaexact BUILD_OK(local, not committed)",
+    "hosted1109sonaexact E2E: collected=264 collect_exit=0",
+    "hosted1109sonaexact E2E: 12 failed, 251 passed in 394.23s (0:06:34)",
+    "hosted1109sonaexact E2E: exit=1",
+    "hosted1109sonaexact GATE_EXIT=1"
+  ],
+  "additional_failure_trace": [],
+  "historical_remaining": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_example_stage_contain_no_crop[yingzao-True]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[zh-light]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "TestLoopGuard.test_identical_call_three_times_stops"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_only_add_memory_retrieved_430"
+    ],
+    [
+      "UNIT",
+      "serial",
+      "FAILURES",
+      "test_three_product_states_are_local_fixtures"
+    ]
+  ],
+  "historical_missing": [],
+  "prior_s8_recurrence": [],
+  "prior_portrait_fixtures_remaining": [],
+  "new_vs_main": [],
+  "new_vs_main_and_prior_s8": [],
+  "failure_count_consistent": true,
+  "official_artifact_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47825968505/artifacts/16063117186"
+}

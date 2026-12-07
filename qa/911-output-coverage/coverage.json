@@ -386,14 +386,20 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1109-sona-originals-and-replay/receipt.json",
-      "lovartComparison": "Four original Lovart PNGs; independent current native benchmark delivered four own WaveSpeed PNGs with identical on-canvas downloads. Specification values and formal release pending.",
+      "lovartComparison": "Four Lovart originals compared with the current four-role paid ComfyArt set. Independent visual reviewers accepted the selectively repaired specifications board. Formal release remains pending.",
       "latestPaidBenchmark": {
         "source": "b53bd57bace00add57b20f75f9b6a733c3fc2f0a",
-        "real_provider_outputs": 4,
-        "confirmed_usd": 0.4005,
-        "visual_scope": "anchor, hero and benefits pass independent preview; specification still misses confirmed current values",
+        "real_provider_outputs": 5,
+        "confirmed_usd": 0.504,
+        "visual_scope": "independent review accepts anchor, hero, benefits, and the repaired static specifications board",
         "receipt": "qa/1109-sona-native-b53bd57/paid/evidence.json",
-        "raw_replay": "qa/1109-sona-native-b53bd57/replay/evidence.json"
+        "raw_replay": "qa/1109-sona-native-b53bd57/replay/evidence.json",
+        "accepted_set_size": 4,
+        "specification_repair": {
+          "receipt": "qa/1109-sona-specification-repair-b53bd57/paid/evidence.json",
+          "raw_replay": "qa/1109-sona-specification-repair-b53bd57/replay/evidence.json",
+          "sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5"
+        }
       }
     },
     {
