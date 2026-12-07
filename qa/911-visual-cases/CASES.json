@@ -6964,13 +6964,15 @@
         "rightSameByteSourceReplays": 1,
         "rightLoopbackSectionPlaceholders": 3,
         "rightPaidRealOriginals": 0,
-        "workingWebsiteDelivered": false
+        "workingWebsiteDelivered": false,
+        "currentPaidRealOriginals": 5,
+        "currentStaticComparisonImages": 4
       },
-      "observed": "Lovart delivered a coherent gray machined speaker anchored across Hero, feature and comparison sheets. On the right, Chromium delivered the same left anchor bytes and three neutral local service placeholders; source anchoring, Continue and delivery self-check were exercised. The open #1109 Draft has no exact-head paid creative evidence or billing ledger in the checked archive.",
+      "observed": "The historical replay retained the Lovart product bytes and sent three neutral local placeholders. The separate b53bd57 paid benchmark generated a new anchor and three real sections. Independent reviewers accepted the anchor, hero and features. Its original specification image omitted the three approved current values, so one separately approved paid repair replaced only that board. All five exact originals replayed locally without supplier spend. The official 1109 Draft and the default planner have separate release evidence.",
       "acceptance": [
         "Keep the 4:3 product source distinct from three 16:9 final screen concepts. Preserve its cylinder, upper knurled knob, mesh and wordmark across Hero, features and comparison.",
         "Check original-source identity in all three requests and after Continue. Missing source must stop before quote. A product anchor alone must not satisfy a requested final section.",
-        "For future creative acceptance, verify both languages, platform-usable layout, legible specifications and concept-data disclosure on actual generated originals. Check the approved spend and exact-head signoff separately."
+        "For static visual acceptance, verify bilingual text, layout, the three confirmed current specifications, unknown prior-generation values and concept-data disclosure. Preserve the rejected first board and verify the original paid spend and exact-head signoff separately."
       ],
       "proof": "../1109-sona-originals-and-replay/README.md",
       "visualComparison": "../1109-sona-originals-and-replay/README.md",
@@ -7166,6 +7168,81 @@
               "provider.uploads": {},
               "quote_results.0.status": "error"
             }
+          },
+          {
+            "path": "../1109-sona-native-b53bd57/paid/evidence.json",
+            "checks": {
+              "head": "b53bd57bace00add57b20f75f9b6a733c3fc2f0a",
+              "dist": "5a0fff1c51f562aeedb9defa76956fdfd3f614c5",
+              "wire_counts": [
+                6,
+                4,
+                3
+              ],
+              "start.0.status": 202,
+              "start.1.status": 202,
+              "wallet_delta_usd": 0.4005,
+              "delivered.anchor.sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+              "delivered.hero.sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+              "delivered.benefits.sha256": "fe91c4b178b5fa6b65c9255c31f88a395794338819a0ec4fff5d751e5007c58f",
+              "delivered.specifications.sha256": "e60837d44132cc6bb8b7019e5250e328c1cdf949f8dabbd64c0540f3cc2fe36c"
+            }
+          },
+          {
+            "path": "../1109-sona-native-b53bd57/replay/evidence.json",
+            "checks": {
+              "head": "b53bd57bace00add57b20f75f9b6a733c3fc2f0a",
+              "dist": "5a0fff1c51f562aeedb9defa76956fdfd3f614c5",
+              "external_request_attempts": [],
+              "verified_supplier_upload_count": 3,
+              "verified_assets.anchor.sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+              "verified_assets.hero.sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+              "verified_assets.benefits.sha256": "fe91c4b178b5fa6b65c9255c31f88a395794338819a0ec4fff5d751e5007c58f",
+              "verified_assets.specifications.sha256": "e60837d44132cc6bb8b7019e5250e328c1cdf949f8dabbd64c0540f3cc2fe36c"
+            }
+          },
+          {
+            "path": "../1109-sona-specification-repair-b53bd57/paid/evidence.json",
+            "checks": {
+              "pins.head": "b53bd57bace00add57b20f75f9b6a733c3fc2f0a",
+              "pins.dist": "5a0fff1c51f562aeedb9defa76956fdfd3f614c5",
+              "verified": true,
+              "wire_counts": [
+                2,
+                1,
+                1
+              ],
+              "start.0.status": 202,
+              "wallet_delta_usd": 0.1035,
+              "delivered.sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5",
+              "confirmed_current_cells": [
+                "铝镁合金 / Al-Mg alloy",
+                "360° 全向 / Omnidirectional",
+                "24 小时 / 24 hours"
+              ]
+            }
+          },
+          {
+            "path": "../1109-sona-specification-repair-b53bd57/replay/evidence.json",
+            "checks": {
+              "pins.head": "b53bd57bace00add57b20f75f9b6a733c3fc2f0a",
+              "pins.dist": "5a0fff1c51f562aeedb9defa76956fdfd3f614c5",
+              "verified": true,
+              "wire_counts": [
+                2,
+                1,
+                1
+              ],
+              "start.0.status": 202,
+              "wallet_delta_usd": 0.0,
+              "delivered.sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5",
+              "confirmed_current_cells": [
+                "铝镁合金 / Al-Mg alloy",
+                "360° 全向 / Omnidirectional",
+                "24 小时 / 24 hours"
+              ],
+              "fallback_blocked_hosts": []
+            }
           }
         ],
         "files": [
@@ -7223,6 +7300,46 @@
             "pngPixels": [
               1440,
               900
+            ]
+          },
+          {
+            "path": "../1109-sona-native-b53bd57/paid/supplier-anchor.png",
+            "sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+            "pngPixels": [
+              2224,
+              1664
+            ]
+          },
+          {
+            "path": "../1109-sona-native-b53bd57/paid/supplier-hero.png",
+            "sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../1109-sona-native-b53bd57/paid/supplier-benefits.png",
+            "sha256": "fe91c4b178b5fa6b65c9255c31f88a395794338819a0ec4fff5d751e5007c58f",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../1109-sona-native-b53bd57/paid/supplier-specifications.png",
+            "sha256": "e60837d44132cc6bb8b7019e5250e328c1cdf949f8dabbd64c0540f3cc2fe36c",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../1109-sona-specification-repair-b53bd57/paid/supplier-specifications.png",
+            "sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5",
+            "pngPixels": [
+              2560,
+              1440
             ]
           }
         ]
