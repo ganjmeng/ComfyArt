@@ -1,0 +1,1 @@
+{"provider": "deepseek", "method": "POST", "path": "/chat/completions", "reason": "planner model, image or call-count mismatch", "image_sha256": ["52c3b6fe74bfae3257c45c18281fb7a55306b0b00436c9ba26729f4949a821d9", "26b6fba246a5a29b1d5f87bb4fe445482a99399b9f8dc980c147a6a88461709a"]}

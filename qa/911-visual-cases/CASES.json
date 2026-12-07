@@ -490,7 +490,7 @@
           {
             "path": "../1108-single-three-quarter-acceptance/receipt.json",
             "checks": {
-              "state": "pending_actual_single_role",
+              "state": "paid_originals_strict_crop_hold",
               "normal_product_path": {
                 "existing_run": "Use the one-shot redo only when the active registered plan, original authorized source, and prior three-quarter placement are verified.",
                 "fresh_scope": "With the same original attachment and no authorized active plan, explicitly request one three-quarter image and use the normal product quote for that single role.",
@@ -557,8 +557,91 @@
                   "visible": "Head and shoulders, heart pendant, belt and clothing layers visible. Bag and strap missing, near-knee crop, cooler gray studio background."
                 }
               },
-              "actual_followup.provider_task": null,
-              "actual_followup.canvas_sha256": null
+              "actual_followup.provider_task": "6e41aebbb2fd47cdbbde17129d4d38b1",
+              "actual_followup.canvas_sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
+              "actual_followup.visual_review": "hold_strict_knee_and_mid_calf"
+            }
+          },
+          {
+            "path": "../1108-paid-single-three-quarter/receipt.json",
+            "checks": {
+              "countAsVisualPass": false,
+              "media_total_usd": "0.2070",
+              "previous_scalar_pre_start": {
+                "plans": 3,
+                "quote_lines": 1,
+                "approved_starts": 0,
+                "provider_generation_posts": 0
+              },
+              "fixed_scalar_targeted_tests": 428,
+              "runs": [
+                {
+                  "case": "first",
+                  "head": "57d9fb066a41ba61161f0e94cee0c977d250b7bb",
+                  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+                  "task": "07ec94ee603d4fc18a68d9452957a26f",
+                  "original": "first/three-quarter-original.png",
+                  "original_sha256": "5b1332b3ae2b12006d7364209665b00506e63f8719e03a7d6d8afe793ec3af00",
+                  "pixels": [
+                    1664,
+                    2224
+                  ],
+                  "native_quote_lines": 1,
+                  "native_plan_slots": 1,
+                  "approved_starts": 1,
+                  "provider_generation_posts": 1,
+                  "canvas_shape": "shape:3QNpvNjQ-h8GDfE5E5Jv9",
+                  "canvas_sha256": null,
+                  "self_check": {
+                    "expected": 1,
+                    "generated": 1,
+                    "placed": 1,
+                    "missing": 0
+                  },
+                  "wallet": {
+                    "balance_after_usd": 9.90534,
+                    "balance_before_usd": 10.00884,
+                    "wallet_delta_usd": 0.1035
+                  },
+                  "terminal_status": "error",
+                  "terminal_scope": "After placement, the fixture blocked a following DeepSeek image payload.",
+                  "strict_crop": "hold",
+                  "review": "Bag and matching strap restored. Reviewers disagreed about knees and mid-calf. Strict crop held."
+                },
+                {
+                  "case": "reframed",
+                  "head": "5eb2cd6185545cba77ed103a15293c5b8d96d3be",
+                  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+                  "task": "6e41aebbb2fd47cdbbde17129d4d38b1",
+                  "original": "reframed/three-quarter-original.png",
+                  "original_sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
+                  "pixels": [
+                    1664,
+                    2224
+                  ],
+                  "native_quote_lines": 1,
+                  "native_plan_slots": 1,
+                  "approved_starts": 1,
+                  "provider_generation_posts": 1,
+                  "canvas_shape": "shape:EFyFRlYnjPGQjxVsTHGJw",
+                  "canvas_sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
+                  "self_check": {
+                    "expected": 1,
+                    "generated": 1,
+                    "placed": 1,
+                    "missing": 0
+                  },
+                  "wallet": {
+                    "balance_before_usd": 9.90534,
+                    "balance_after_usd": 9.80184,
+                    "wallet_delta_usd": 0.1035
+                  },
+                  "terminal_status": "error",
+                  "terminal_scope": "After placement, the fixture blocked a following DeepSeek image payload.",
+                  "strict_crop": "hold",
+                  "review": "Both reviewers verified bag, same-side strap and wardrobe. Both held strict knee and mid-calf framing."
+                }
+              ]
             }
           }
         ],
@@ -582,6 +665,22 @@
           {
             "path": "../1108-real-portraits-3cecf086/three_quarter-original.png",
             "sha256": "69e788474ddb7b7d5a353844aa19b2386aef71e2469a370861ae370c8c0556b9",
+            "pngPixels": [
+              1664,
+              2224
+            ]
+          },
+          {
+            "path": "../1108-paid-single-three-quarter/first/three-quarter-original.png",
+            "sha256": "5b1332b3ae2b12006d7364209665b00506e63f8719e03a7d6d8afe793ec3af00",
+            "pngPixels": [
+              1664,
+              2224
+            ]
+          },
+          {
+            "path": "../1108-paid-single-three-quarter/reframed/three-quarter-original.png",
+            "sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
             "pngPixels": [
               1664,
               2224

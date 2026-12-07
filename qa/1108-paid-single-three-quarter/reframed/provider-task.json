@@ -1,0 +1,13 @@
+{
+  "provider": "wavespeed",
+  "method": "POST",
+  "path": "/api/v3/openai/gpt-image-2.6-sunburst/edit",
+  "kind": "generation_submit",
+  "model": "openai/gpt-image-2.6-sunburst/edit",
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "prompt_sha256": "0505e50f2d0b2c0c29222eda88bbf79cf8634d7bde12f674897560db4a3afc50",
+  "aspect_ratio": "3:4",
+  "resolution": "2k",
+  "http": 200,
+  "task": "6e41aebbb2fd47cdbbde17129d4d38b1"
+}

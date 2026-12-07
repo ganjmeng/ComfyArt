@@ -2,7 +2,7 @@
   "schema": "comfyart-portrait-single-role-acceptance/v1",
   "issue": 1108,
   "role": "three_quarter",
-  "state": "pending_actual_single_role",
+  "state": "paid_originals_strict_crop_hold",
   "archive_base": "35694193a5991b8c4085e83cb00a3dd30880cb52",
   "path_base": "this receipt directory",
   "brief": "帮我用这张照片做一组专业形象照。",
@@ -10,7 +10,10 @@
   "images": {
     "source": {
       "path": "../../911/lovart-ai/portrait-studio/person-input.png",
-      "pixels": [1776, 2368],
+      "pixels": [
+        1776,
+        2368
+      ],
       "format": "PNG RGB",
       "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
       "git_blob_sha": "07b9b9942f098c38348368f4a0eed5dec375e716",
@@ -18,7 +21,10 @@
     },
     "lovart_three_quarter": {
       "path": "../../911/lovart-ai/portrait-studio/result-02.png",
-      "pixels": [1536, 2048],
+      "pixels": [
+        1536,
+        2048
+      ],
       "format": "PNG RGB",
       "sha256": "c2e6d2f54e74c1b96fca23c4f1cad8e394411627d3fee410f43fbb22d583df23",
       "git_blob_sha": "8bbfe9d2abd44c7ad7a7506c89a0862787d35bae",
@@ -26,7 +32,10 @@
     },
     "comfyart_paid_previous_three_quarter": {
       "path": "../1108-real-portraits-3cecf086/three_quarter-original.png",
-      "pixels": [1664, 2224],
+      "pixels": [
+        1664,
+        2224
+      ],
       "format": "PNG RGB",
       "head": "3cecf08612bbed2d7a8e3ef7e04a49a651e4886f",
       "provider_task": "3a3457adae9044d1a2bc0a3906a5acab",
@@ -38,9 +47,21 @@
   },
   "color_observation": {
     "method": "Read decoded RGB; combine left x=10%-18% and right x=82%-90% rectangular patches from y=14%-32%; take the per-channel median and round to the nearest integer. Relative observation, no numeric gate.",
-    "source_median_rgb": [209, 208, 208],
-    "lovart_median_rgb": [182, 172, 168],
-    "comfyart_median_rgb": [197, 196, 199]
+    "source_median_rgb": [
+      209,
+      208,
+      208
+    ],
+    "lovart_median_rgb": [
+      182,
+      172,
+      168
+    ],
+    "comfyart_median_rgb": [
+      197,
+      196,
+      199
+    ]
   },
   "normal_product_path": {
     "existing_run": "Use the one-shot redo only when the active registered plan, original authorized source, and prior three-quarter placement are verified.",
@@ -83,11 +104,12 @@
     "historic_one_media_row_usd": "0.1035",
     "historic_three_media_rows_usd": "0.3105",
     "historic_three_row_planning_usd": "0.059213",
-    "current_quote_usd": null,
-    "latest_read_only_wavespeed_balance_usd": "0.00884",
-    "gap_to_historic_one_media_row_usd": "0.09466",
+    "current_quote_usd": "0.1035",
+    "latest_read_only_wavespeed_balance_usd": "9.80184",
     "replicate_read_only_status": 403,
-    "new_spend_in_this_audit_usd": "0"
+    "new_spend_in_this_audit_usd": "0",
+    "pre_recharge_gap_to_historic_one_media_row_usd": "0.09466",
+    "current_followup_media_spend_usd": "0.2070"
   },
   "related_evidence": {
     "historical_paid": "../1108-real-portraits-3cecf086/receipt.json",
@@ -95,11 +117,23 @@
     "same_source_one_row_replay": "../1108-portrait-revision-663690b1/REPORT.md"
   },
   "actual_followup": {
-    "candidate_head": null,
-    "provider_task": null,
-    "provider_original_sha256": null,
-    "canvas_sha256": null,
-    "counts": null,
-    "visual_review": null
+    "candidate_head": "5eb2cd6185545cba77ed103a15293c5b8d96d3be",
+    "provider_task": "6e41aebbb2fd47cdbbde17129d4d38b1",
+    "provider_original_sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
+    "canvas_sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
+    "counts": {
+      "approved_start": 1,
+      "provider_generation_posts": 1,
+      "verified_canvas_placements": 1,
+      "self_check": {
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0
+      }
+    },
+    "visual_review": "hold_strict_knee_and_mid_calf",
+    "scope": "Latest of two separate single-image approvals",
+    "receipt": "../1108-paid-single-three-quarter/receipt.json"
   }
 }

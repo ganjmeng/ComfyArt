@@ -1,0 +1,32 @@
+{
+  "pins": {
+    "head": "57d9fb066a41ba61161f0e94cee0c977d250b7bb",
+    "tree": "48b858741d0fa3e20c7e2b8e265e1487b8680bc9",
+    "dist": "7e5f477c05f87cb55f96e24d9cc36a1879f8e52e"
+  },
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "native_plans": [
+    {
+      "shots_argument": "three_quarter",
+      "status": "planned",
+      "slots": [
+        {
+          "slot": 1,
+          "shot": "closeup"
+        },
+        {
+          "slot": 2,
+          "shot": "half"
+        },
+        {
+          "slot": 3,
+          "shot": "three_quarter"
+        }
+      ],
+      "submitted": false,
+      "charged": false
+    }
+  ],
+  "quote_line_count": 1,
+  "native_start": null
+}

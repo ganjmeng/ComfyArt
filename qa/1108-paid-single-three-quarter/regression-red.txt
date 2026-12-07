@@ -1,0 +1,8 @@
+
+tests/test_portrait_studio_redo_one.py:228: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_portrait_studio_redo_one.py::test_plan_tool_preserves_a_single_canonical_shot_key[closeup]
+FAILED tests/test_portrait_studio_redo_one.py::test_plan_tool_preserves_a_single_canonical_shot_key[half]
+FAILED tests/test_portrait_studio_redo_one.py::test_plan_tool_preserves_a_single_canonical_shot_key[three_quarter]
+FAILED tests/test_portrait_studio_redo_one.py::test_plan_tool_preserves_a_single_canonical_shot_key[full]
+4 failed, 82 deselected in 0.53s

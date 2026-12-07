@@ -485,12 +485,14 @@
       "validationOutstanding": [
         "typed crop instructions without a shot question and redo/follow-up",
         "formal PR integration and release checks",
-        "paid final quality and accounting"
+        "strict knees-to-mid-calf framing versus frozen Lovart",
+        "complete planner closeout after a real delivery"
       ],
       "partialIntakeHead": "4e6c3b446c8203ea7fceea72aa51e80264f3048c",
       "integratedReplayHead": "0c41062be1f411b066632575b993ed2845b7b2ab",
       "continuedReplayHead": "cbc092252f10eb866d6df45a27de64b129a8d992",
-      "oneRoleAcceptanceReceipt": "qa/1108-single-three-quarter-acceptance/receipt.json"
+      "oneRoleAcceptanceReceipt": "qa/1108-single-three-quarter-acceptance/receipt.json",
+      "paidSingleRoleReceipt": "qa/1108-paid-single-three-quarter/receipt.json"
     },
     {
       "rank": 32,

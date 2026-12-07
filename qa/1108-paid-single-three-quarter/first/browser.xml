@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="85.039" timestamp="2026-12-07T05:19:24.302165+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_fresh_single_role_official_quote" time="84.216"><failure message="AssertionError: {'status': 'error', 'error': 'HTTP 403: &lt;!DOCTYPE HTML&gt;&#10;  &lt;html lang=&quot;en&quot;&gt;&#10;      &lt;head&gt;&#10;          &lt;meta charset=&quot;utf-8&quot;&gt;\...idden -- auth', 'run': None, 'self_check': {'self_check': 'pass', 'kind': 'image', 'expected': 1, 'generated': 1, ...}}&#10;assert 'error' == 'done'&#10;  &#10;  - done&#10;  + error">../fixture/probe.py:290: in test_fresh_single_role_official_quote
+    await deliver_one(page, chat, quote, pending, routed, original, line, read_only_transport, evidence)
+../fixture/probe.py:345: in deliver_one
+    assert terminal["status"] == "done", terminal
+E   AssertionError: {'status': 'error', 'error': 'HTTP 403: &lt;!DOCTYPE HTML&gt;
+E     &lt;html lang="en"&gt;
+E         &lt;head&gt;
+E             &lt;meta charset="utf-8"&gt;\...idden -- auth', 'run': None, 'self_check': {'self_check': 'pass', 'kind': 'image', 'expected': 1, 'generated': 1, ...}}
+E   assert 'error' == 'done'
+E
+E     - done
+E     + error</failure></testcase></testsuite></testsuites>

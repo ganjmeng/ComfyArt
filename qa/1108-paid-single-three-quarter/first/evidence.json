@@ -1,0 +1,204 @@
+{
+  "pins": {
+    "head": "57d9fb066a41ba61161f0e94cee0c977d250b7bb",
+    "tree": "48b858741d0fa3e20c7e2b8e265e1487b8680bc9",
+    "dist": "7e5f477c05f87cb55f96e24d9cc36a1879f8e52e"
+  },
+  "brief": "用我刚上传的这张照片，只生成1张七分身专业形象照。3:4竖版，2K。原服饰、原黑针织背心与白色圆领长袖内搭、卡其裤、腰带和心形吊坠都保留。原橄榄色花纹肩包的包身和包带都要可见，包带从人物左肩延续到同侧包身。双膝完整入画，画面下缘到小腿中段，脚踝和鞋留在画外。纯色暖中性灰棚景，柔和棚灯。先给我这1张的报价，等我确认再生成。",
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "browser_posts": [
+    {
+      "path": "image",
+      "status": 200
+    },
+    {
+      "path": "send",
+      "status": 200
+    },
+    {
+      "path": "answer",
+      "status": 202
+    },
+    {
+      "path": "run",
+      "status": 200
+    }
+  ],
+  "native_plans": [
+    {
+      "shots_argument": [
+        "three_quarter"
+      ],
+      "status": "planned",
+      "slots": [
+        {
+          "slot": 1,
+          "shot": "three_quarter"
+        }
+      ],
+      "submitted": false,
+      "charged": false
+    }
+  ],
+  "priced_plans": [
+    {
+      "steps": [
+        {
+          "text": "七分身专业形象照 1 张（3:4 竖版）",
+          "tool": "generate_image",
+          "arguments": {
+            "prompt": "A young East Asian woman with shoulder-length dark wavy hair, natural skin texture, wearing a black knit vest over a white crew-neck long-sleeve top, khaki wide-leg trousers, a slim belt, and a heart pendant necklace; an olive patterned shoulder bag hangs from her left shoulder with the strap running down to the bag body on the same side. Plain warm neutral gray studio backdrop, soft studio lighting, professional corporate portrait, authentic skin texture, no text.",
+            "skill": "portrait-studio",
+            "count": 1,
+            "ratio": "3:4",
+            "shot": "three_quarter",
+            "refs": [
+              "shape:ncs1XvCQzYTTSLkJZsFF-"
+            ],
+            "ref_modes": [
+              "content"
+            ],
+            "width": 1536,
+            "height": 2048,
+            "_user_ratio": "3:4",
+            "size_lock": true
+          },
+          "_raw_key": [
+            "generate_image",
+            "",
+            "{\"count\": 1, \"prompt\": \"A young East Asian woman with shoulder-length dark wavy hair, natural skin texture, wearing a black knit vest over a white crew-neck long-sleeve top, khaki wide-leg trousers, a slim belt, and a heart pendant necklace; an olive patterned shoulder bag hangs from her left shoulder with the strap running down to the bag body on the same side. Plain warm neutral gray studio backdrop, soft studio lighting, professional corporate portrait, authentic skin texture, no text.\", \"ratio\": \"3:4\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:ncs1XvCQzYTTSLkJZsFF-\"], \"shot\": \"three_quarter\", \"skill\": \"portrait-studio\"}"
+          ]
+        }
+      ],
+      "currency": "USD",
+      "total": 0.1035,
+      "lines": [
+        {
+          "text": "七分身专业形象照 1 张（3:4 竖版） · Auto · GPT Image 2.6 Sunburst（portrait-studio 技能固定模型）",
+          "units": 1,
+          "usd": 0.1035,
+          "source": "quote"
+        }
+      ]
+    }
+  ],
+  "resolved_price_inputs": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "shot": "three_quarter",
+      "ratio": "3:4",
+      "resolution": "2k",
+      "width": 1536,
+      "height": 2048,
+      "images": [
+        "ref-1"
+      ],
+      "effective_prompt": "Same person as the reference photo: face, facial features, hairstyle and body proportions exactly as in the reference; do not change them.\nA young East Asian woman with shoulder-length dark wavy hair, natural skin texture, wearing a black knit vest over a white crew-neck long-sleeve top, khaki wide-leg trousers, a slim belt, and a heart pendant necklace; an olive patterned shoulder bag hangs from her left shoulder with the strap running down to the bag body on the same side. Plain warm neutral gray studio backdrop, soft studio lighting, professional corporate portrait, authentic skin texture, no text.\nShot size: three-quarter body. Include the whole head and both knees. Put the waist near mid-frame so the upper calves remain clearly visible below both knees, with the lower edge through mid-calf. Ankles and shoes stay outside the image.\nPose: a relaxed S-curve through the hips and knees, one shoulder slightly higher, chin gently forward and down. Rest both hands naturally in the pockets.\nOutfit: 保留原服饰：黑色针织背心 + 白色圆领长袖内搭 + 卡其裤 + 腰带 + 心形吊坠项链；橄榄色花纹肩包包身与包带均可见，包带从人物左肩延续到同侧包身.\nBackground: 纯色暖中性灰棚景，柔和棚灯.\nLight: loop lighting, a large softbox high from camera-left at 30 degrees, a soft hair light for rim separation.\nLens: 85mm portrait lens at f/4.0.\nFormat: 3:4 vertical portrait."
+    }
+  ],
+  "placement_receipts": [
+    {
+      "id": "shape:a0pMKSSIofm7625IQPJUC",
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "urls": [
+        "/api/view?filename=ws_07ec94ee603d_0.png&subfolder=wavespeed&type=output"
+      ],
+      "shapes": [
+        "shape:3QNpvNjQ-h8GDfE5E5Jv9"
+      ],
+      "placed_output": {
+        "shape_id": "shape:3QNpvNjQ-h8GDfE5E5Jv9",
+        "asset_id": "asset:i9B9Irda1rZ8xtiTQRi2p",
+        "kind": "image",
+        "src": "/api/view?filename=ws_07ec94ee603d_0.png&subfolder=wavespeed&type=output"
+      },
+      "job_id": "shape:a0pMKSSIofm7625IQPJUC",
+      "prompt": "A young East Asian woman with shoulder-length dark wavy hair, natural skin texture, wearing a black knit vest over a white crew-neck long-sleeve top, khaki wide-leg trousers, a slim belt, and a heart pendant necklace; an olive patterned shoulder bag hangs from her left shoulder with the strap running down to the bag body on the same side. Plain warm neutral gray studio backdrop, soft studio lighting, professional corporate portrait, authentic skin texture, no text.",
+      "label": "七分身专业形象照 1 张（3:4 竖版）",
+      "shape_id": "shape:3QNpvNjQ-h8GDfE5E5Jv9"
+    }
+  ],
+  "mode": "one_approved_paid_role",
+  "source": {
+    "id": "shape:ncs1XvCQzYTTSLkJZsFF-",
+    "pixels": [
+      1776,
+      2368
+    ],
+    "bytes": 1795055
+  },
+  "send_reference_ids": [
+    "shape:ncs1XvCQzYTTSLkJZsFF-"
+  ],
+  "native_quote": {
+    "price_state": "quote",
+    "lines": [
+      {
+        "text": "七分身专业形象照 1 张（3:4 竖版） · Auto · GPT Image 2.6 Sunburst（portrait-studio 技能固定模型）",
+        "price": "11 积分",
+        "source": "quote"
+      }
+    ]
+  },
+  "visible_line_count": 1,
+  "visual_prompt_checks": {
+    "both_knees": true,
+    "mid_calf": true,
+    "excludes_shoes": true,
+    "left_shoulder": true,
+    "bag_and_strap": true,
+    "olive_pattern": true,
+    "warm_neutral": true,
+    "retains_original_layers": true
+  },
+  "balance_usd": 10.00884,
+  "wallet_before_usd": 10.00884,
+  "native_start": {
+    "ask_id": "af491690fc2b454aa773979b4bb058d0",
+    "status": 202,
+    "selected": [
+      "start"
+    ]
+  },
+  "terminal": {
+    "status": "error",
+    "error": "HTTP 403: <!DOCTYPE HTML>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <title>Error response</title>\n    </head>\n    <body>\n        <h1>Error response</h1>\n        <p>Error code: 403</p>\n        <p>Message: Forbidden.</p>\n        <p>Error code explanation: 403 - Request forbidden -- auth",
+    "run": null,
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 1,
+      "placed": 1,
+      "missing": 0,
+      "placed_ids": [
+        "shape:3QNpvNjQ-h8GDfE5E5Jv9"
+      ]
+    }
+  },
+  "blocked_requests": [
+    {
+      "method": "GET",
+      "host": "llm.wavespeed.ai",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "host": "llm.wavespeed.ai",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "host": "llm.wavespeed.ai",
+      "path": "/v1/models"
+    }
+  ],
+  "mock_supplier_counts": {
+    "quotes": 0,
+    "uploads": 0,
+    "submits": 0
+  }
+}

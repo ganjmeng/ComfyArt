@@ -1,0 +1,88 @@
+{
+  "schema": "comfyart-portrait-paid-single-role/v1",
+  "issue": 1108,
+  "pr": 1188,
+  "role": "three_quarter",
+  "state": "paid_originals_strict_crop_hold",
+  "countAsVisualPass": false,
+  "date_utc": "2026-12-07",
+  "provider_model": "openai/gpt-image-2.6-sunburst/edit",
+  "media_total_usd": "0.2070",
+  "deepseek_usage_estimate_usd": "0.017232456",
+  "deepseek_successful_usage_calls": 26,
+  "previous_scalar_pre_start": {
+    "plans": 3,
+    "quote_lines": 1,
+    "approved_starts": 0,
+    "provider_generation_posts": 0
+  },
+  "fixed_scalar_targeted_tests": 428,
+  "runs": [
+    {
+      "case": "first",
+      "head": "57d9fb066a41ba61161f0e94cee0c977d250b7bb",
+      "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "task": "07ec94ee603d4fc18a68d9452957a26f",
+      "original": "first/three-quarter-original.png",
+      "original_sha256": "5b1332b3ae2b12006d7364209665b00506e63f8719e03a7d6d8afe793ec3af00",
+      "pixels": [
+        1664,
+        2224
+      ],
+      "native_quote_lines": 1,
+      "native_plan_slots": 1,
+      "approved_starts": 1,
+      "provider_generation_posts": 1,
+      "canvas_shape": "shape:3QNpvNjQ-h8GDfE5E5Jv9",
+      "canvas_sha256": null,
+      "self_check": {
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0
+      },
+      "wallet": {
+        "balance_after_usd": 9.90534,
+        "balance_before_usd": 10.00884,
+        "wallet_delta_usd": 0.1035
+      },
+      "terminal_status": "error",
+      "terminal_scope": "After placement, the fixture blocked a following DeepSeek image payload.",
+      "strict_crop": "hold",
+      "review": "Bag and matching strap restored. Reviewers disagreed about knees and mid-calf. Strict crop held."
+    },
+    {
+      "case": "reframed",
+      "head": "5eb2cd6185545cba77ed103a15293c5b8d96d3be",
+      "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "task": "6e41aebbb2fd47cdbbde17129d4d38b1",
+      "original": "reframed/three-quarter-original.png",
+      "original_sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
+      "pixels": [
+        1664,
+        2224
+      ],
+      "native_quote_lines": 1,
+      "native_plan_slots": 1,
+      "approved_starts": 1,
+      "provider_generation_posts": 1,
+      "canvas_shape": "shape:EFyFRlYnjPGQjxVsTHGJw",
+      "canvas_sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
+      "self_check": {
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0
+      },
+      "wallet": {
+        "balance_before_usd": 9.90534,
+        "balance_after_usd": 9.80184,
+        "wallet_delta_usd": 0.1035
+      },
+      "terminal_status": "error",
+      "terminal_scope": "After placement, the fixture blocked a following DeepSeek image payload.",
+      "strict_crop": "hold",
+      "review": "Both reviewers verified bag, same-side strap and wardrobe. Both held strict knee and mid-calf framing."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "provider": "wavespeed",
+  "method": "GET",
+  "path": "/approved-output",
+  "kind": "original_download",
+  "task": "6e41aebbb2fd47cdbbde17129d4d38b1",
+  "http": 200,
+  "sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
+  "bytes": 3734263
+}
