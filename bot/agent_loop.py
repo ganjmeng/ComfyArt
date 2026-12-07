@@ -297,10 +297,8 @@ class RunContext:
     # Keys and remaining units for each paid image line on that approval.
     confirmed_image_rows: list[dict] | None = None
     confirmed_plan_scope: dict | None = None
-    # Confirmed-quote id -> generate_image units already dispatched. A new quote id
-    # starts at 0. A failed submit still counts; skip and refuse never reach this.
-    # #1144: every skill, not only a COUNT_TABLE skill. #1136 (unmerged) reads the
-    # same dict; its note_dispatched_generate must not increment a second time.
+    # Image units reserved by the shared admission gate, keyed by confirmed quote id.
+    # Failed submits count; skipped and refused calls do not reserve units.
     count_table_sent: dict = field(default_factory=dict)
     single_image_gens: int = 0
     # Quote id or unquoted attempts -> frame outcomes, including pending transfers.

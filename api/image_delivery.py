@@ -8,6 +8,7 @@ full-frame random static is reported as a charged failure instead of placed.
 from __future__ import annotations
 
 import io
+import math
 
 # Native pixels, every 8th one. Shrinking to 48px averages real static into a mild texture.
 # On the full paid sheets (stride 8): noise flat 0.30–0.31, corr 0.59–0.60, neighbor mean ~45.
@@ -108,3 +109,61 @@ def flatten_opaque(data: bytes) -> bytes:
     base.save(buf, format="PNG")
     return buf.getvalue()
 
+
+RATIO_COVER = "ratio_cover"
+STILL_DELIVERY_POLICIES = {"crt-interface": RATIO_COVER}
+
+
+def audit_cover_file(data: bytes, requested: tuple[int, int], *, save_format: str = "PNG") -> dict:
+    """Fit an opted-in image after the shared ratio and minimum-size checks."""
+    from PIL import Image
+    from .skill_size import RATIO_MODE, audit_file, size_notice
+
+    result = audit_file(data, requested, RATIO_MODE)
+    result["mode"] = RATIO_COVER
+    if not result["match"]:
+        return result
+    raw = result["provider_output"]
+    w, h = raw["width"], raw["height"]
+    target_w, target_h = requested
+    if (w, h) == requested:
+        return {**result, "crop_px": {"width": 0, "height": 0}}
+    if w < target_w or h < target_h:
+        notice = {
+            "kind": "size",
+            "zh": f"原图 {w}×{h} 不足以无放大地裁为 {target_w}×{target_h}，已按原图交付。",
+            "en": f"The {w}×{h} image is too small to fit {target_w}×{target_h} without upscaling. Delivered as generated.",
+        }
+        return {**result, "match": False, "notice": notice, "error": f"{notice['zh']} / {notice['en']}"}
+
+    scale = max(target_w / w, target_h / h)
+    scaled_w = max(target_w, math.ceil(w * scale - 1e-9))
+    scaled_h = max(target_h, math.ceil(h * scale - 1e-9))
+    left, top = (scaled_w - target_w) // 2, (scaled_h - target_h) // 2
+    output = io.BytesIO()
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            if getattr(image, "is_animated", False):
+                notice = {
+                    "kind": "size",
+                    "zh": "尺寸适配仅支持静态图，已按原图交付动画。",
+                    "en": "Size fitting is available for still images. The animation was delivered as generated.",
+                }
+                return {**result, "match": False, "notice": notice, "error": f"{notice['zh']} / {notice['en']}"}
+            scaled = image if (scaled_w, scaled_h) == image.size else image.resize(
+                (scaled_w, scaled_h), Image.Resampling.LANCZOS
+            )
+            fitted = scaled.crop((left, top, left + target_w, top + target_h))
+            if save_format == "JPEG" and fitted.mode not in ("RGB", "L"):
+                fitted = fitted.convert("RGB")
+            fitted.save(output, format=save_format)
+    except (OSError, ValueError):
+        notice = size_notice(requested, None)
+        return {**result, "match": False, "read_error": True, "notice": notice,
+                "error": f"{notice['zh']} / {notice['en']}"}
+    return {
+        **result,
+        "delivered": {"width": target_w, "height": target_h},
+        "crop_px": {"width": scaled_w - target_w, "height": scaled_h - target_h},
+        "fitted": output.getvalue(),
+    }
