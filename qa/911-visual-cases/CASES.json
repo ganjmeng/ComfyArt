@@ -2023,7 +2023,7 @@
       "skill": "photo-split-poster",
       "issue": 1192,
       "pr": 1193,
-      "head": "c7c115b3e6179a02b1cab107f70d185669aa28b5",
+      "head": "9cf4b30f8ab1055493c9485647d37834630a13d6",
       "dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad",
       "brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
       "left": "898ed4556a8e42519add0bbcc9f147b41de8dcb4/911/lovart-ai/photo-split-poster",
@@ -2061,13 +2061,13 @@
         "Record the two original hashes, one task per approval, the exact source upload, and task-specific charges. Cancel the second quote without submitting its job.",
         "Require current ComfyArt paid artwork, matching scope, design review and release approval for visual parity."
       ],
-      "proof": "../1192-photo-split-native-c7c115b3/README.md",
+      "proof": "../1192-photo-split-native-9cf4b30f/README.md",
       "livePlanner": "../photo-split-poster-c7c115b3-planner/REPORT.md",
-      "previousProof": "../1192-photo-split-native-66b4b414/README.md",
+      "previousProof": "../1192-photo-split-native-c7c115b3/README.md",
       "evidence": {
         "receipts": [
           {
-            "path": "../1192-photo-split-native-c7c115b3/receipt.json",
+            "path": "../1192-photo-split-native-9cf4b30f/receipt.json",
             "checks": {
               "frozen_case.brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
               "frozen_case.custom": "纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款",
@@ -2098,7 +2098,7 @@
               "independent_ratios_baseline.loopback_generation_posts": 1,
               "native_branches.3.source_price_probes.0.ratio": "9:16",
               "native_branches.3.poster_price_probes_before_approval.0.ratio": "3:4",
-              "native_branches.0.pin.head": "c7c115b3e6179a02b1cab107f70d185669aa28b5",
+              "native_branches.0.pin.head": "9cf4b30f8ab1055493c9485647d37834630a13d6",
               "native_branches.0.pin.dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad",
               "native_branches.0.passed": true,
               "native_branches.0.loopback_generation_posts": 2,
@@ -2117,7 +2117,7 @@
                 1200,
                 1600
               ],
-              "native_branches.1.pin.head": "c7c115b3e6179a02b1cab107f70d185669aa28b5",
+              "native_branches.1.pin.head": "9cf4b30f8ab1055493c9485647d37834630a13d6",
               "native_branches.1.pin.dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad",
               "native_branches.1.passed": true,
               "native_branches.1.loopback_generation_posts": 1,
@@ -2131,7 +2131,7 @@
                 1152,
                 2048
               ],
-              "native_branches.2.pin.head": "c7c115b3e6179a02b1cab107f70d185669aa28b5",
+              "native_branches.2.pin.head": "9cf4b30f8ab1055493c9485647d37834630a13d6",
               "native_branches.2.pin.dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad",
               "native_branches.2.passed": true,
               "native_branches.2.loopback_generation_posts": 2,
@@ -2150,7 +2150,7 @@
                 1200,
                 1600
               ],
-              "native_branches.3.pin.head": "c7c115b3e6179a02b1cab107f70d185669aa28b5",
+              "native_branches.3.pin.head": "9cf4b30f8ab1055493c9485647d37834630a13d6",
               "native_branches.3.pin.dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad",
               "native_branches.3.passed": true,
               "native_branches.3.loopback_generation_posts": 2,
@@ -2278,7 +2278,7 @@
         "approvedQuoteCount": 1,
         "referenceUploads": 1
       },
-      "observed": "Paid single-shot morning scene accepted and merged. The right selected ceramic as its main detail and delivered at 1664×2224. Isolated current browser replay is pending.",
+      "observed": "Paid single-shot morning scene accepted and merged. The right selected ceramic as its main detail and delivered 1664×2224. Original and reloaded canvas bytes matched the paid PNG on public main in Chromium, with one approval and zero external requests.",
       "acceptance": [
         "Retain source product silhouette, proportion, matte ceramic, pale wood ring and warm underglow.",
         "Compare the morning light, believable bedside scene, mist visibility and material texture. Do not add typography or watermarks.",
@@ -2318,6 +2318,47 @@
               "originals.0.width": 1664,
               "originals.0.height": 2224
             }
+          },
+          {
+            "path": "../lifestyle-scene-native-9db92755/EVIDENCE.json",
+            "checks": {
+              "pins.head": "9db927553255a86a232e4efd698da977db7cac9e",
+              "pins.dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+              "intake.initial_selections": [
+                0,
+                0,
+                0
+              ],
+              "intake.custom_editable": [
+                true,
+                true,
+                true
+              ],
+              "intake.answered_letters": [
+                "A",
+                "A",
+                "A"
+              ],
+              "approval.start_clicks": 1,
+              "approval.http": 202,
+              "approval.planned.ref_mode": "content",
+              "wire.local_receipts.submits": 1,
+              "wire.local_receipts.uploads": 1,
+              "wire.reference.sha256": "42337a08ce01708f84f615a7445fc7249b06ea2527340c23833995fe2159e157",
+              "wire.provider_prompt_sha256": "484b91a3844258910663b8747c4345f031cd6da734dd216f08a53c2d42adaa46",
+              "wire.external_requests": 0,
+              "wire.new_cost_usd": 0,
+              "wait_generation.placed": true,
+              "wait_generation.delivered": 1,
+              "canvas.sha256": "62e60ea6e2aca3e05e13ddd1fae5353271180c75d46b163c8afbc0933319e34c",
+              "canvas.pixels": [
+                1664,
+                2224
+              ],
+              "reloaded_canvas.sha256": "62e60ea6e2aca3e05e13ddd1fae5353271180c75d46b163c8afbc0933319e34c",
+              "reloaded_canvas.native_image_decoded": true,
+              "verification.passed": true
+            }
           }
         ],
         "files": [
@@ -2346,7 +2387,9 @@
             ]
           }
         ]
-      }
+      },
+      "currentHead": "9db927553255a86a232e4efd698da977db7cac9e",
+      "currentProof": "../lifestyle-scene-native-9db92755/REPORT.md"
     }
   ]
 }

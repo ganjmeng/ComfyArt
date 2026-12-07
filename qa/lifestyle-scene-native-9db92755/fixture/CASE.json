@@ -1,0 +1,179 @@
+{
+  "brief": "请为这款原创「KAIRO Studio」奶油白哑光陶瓷超声波香薰加湿器（圆润鹅卵石造型 + 浅原木出雾环 + 隐藏暖黄底灯）打造电商生活场景视觉：面向注重居家氛围感的都市年轻人群，用于小红书与电商详情页种草，希望突出真实自然的清晨卧室床头或午后原木茶几使用氛围，保持产品本体造型与比例不变、画面纯视觉无文字无水印。",
+  "skill": "lifestyle-scene",
+  "source_sha256": "42337a08ce01708f84f615a7445fc7249b06ea2527340c23833995fe2159e157",
+  "historical_source": "66ab777e",
+  "original_bytes_sha256": "62e60ea6e2aca3e05e13ddd1fae5353271180c75d46b163c8afbc0933319e34c",
+  "original_pixels": [
+    1664,
+    2224
+  ],
+  "historical_cost_usd": 0.1035,
+  "choices": {
+    "moment": {
+      "selected": [
+        "A"
+      ]
+    },
+    "cue": {
+      "selected": [
+        "A"
+      ]
+    },
+    "pace": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "analysis": "我先锁定这款产品的不可变特征，再和你确认场景方向。\n\n**产品身份锁定（生成时必须 1:1 保持）**\n- **轮廓与比例**：圆润鹅卵石/水滴形，上窄下宽，高宽比约 1:1.05，底部微收、无把手无按键外露，整体矮胖敦实。\n- **表面材质**：奶油白哑光陶瓷，细腻微颗粒釉面，柔和的漫反射高光，无镜面反光、无釉面亮斑。\n- **标志性结构**：顶部浅原木色圆环出雾口（木纹清晰、环宽均匀），环内为白色内凹雾腔与中央深色出雾孔；木环与陶瓷体齐平嵌入，无凸起。\n- **隐藏光效**：底部一圈暖黄色底灯光晕，光从底部缝隙向外扩散，在台面上形成柔和暖光晕，灯带本身不可见。",
+  "questions": [
+    {
+      "id": "moment",
+      "prompt": "想先落地哪个使用时刻？",
+      "options": [
+        {
+          "id": "A",
+          "label": "清晨卧室床头",
+          "description": "晨光透过纱帘，床头柜、亚麻床品、一杯水，安静起床氛围"
+        },
+        {
+          "id": "B",
+          "label": "午后原木茶几",
+          "description": "午后斜阳、原木茶几、翻开的书与陶杯，慢生活下午"
+        },
+        {
+          "id": "C",
+          "label": "两个都要",
+          "description": "先出清晨卧室，再出午后茶几，各一张"
+        },
+        {
+          "id": "D",
+          "label": "夜晚助眠氛围",
+          "description": "关灯房间，底灯暖光成为主光源，雾气在暗处可见"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": true,
+      "page": 1,
+      "placeholder": "也可以直接描述你想要的场景"
+    },
+    {
+      "id": "cue",
+      "prompt": "最想强调哪种质感/光线细节？",
+      "options": [
+        {
+          "id": "A",
+          "label": "哑光陶瓷微颗粒",
+          "description": "侧逆光扫过釉面，突出细腻颗粒与柔和过渡"
+        },
+        {
+          "id": "B",
+          "label": "原木环与出雾",
+          "description": "浅景深特写木纹环口，细雾缓缓升起"
+        },
+        {
+          "id": "C",
+          "label": "底部暖黄光晕",
+          "description": "底灯在木质台面上晕开，成为画面情绪点"
+        },
+        {
+          "id": "D",
+          "label": "三者均衡",
+          "description": "整体氛围优先，材质、木环、光晕自然兼顾"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": true,
+      "page": 1,
+      "placeholder": "也可以补充你想要的质感重点"
+    },
+    {
+      "id": "pace",
+      "prompt": "交付节奏？",
+      "options": [
+        {
+          "id": "A",
+          "label": "直接出最终成片",
+          "description": "按确认的场景一次生成 1 张 3:4 竖版成片"
+        },
+        {
+          "id": "B",
+          "label": "先探索多个方向",
+          "description": "先出 3 个不同构图/光线方向，再挑一张深化"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": true,
+      "page": 1,
+      "placeholder": "也可以说明张数与比例偏好"
+    }
+  ],
+  "quote_step": {
+    "text": "清晨卧室床头生活场景成片（3:4 竖版，产品 1:1 锁定）",
+    "tool": "generate_image",
+    "arguments": {
+      "prompt": "Photorealistic lifestyle product photograph, vertical 3:4. A cream-white matte ceramic ultrasonic aroma diffuser humidifier shaped like a smooth rounded pebble, wider at the bottom and narrowing toward the top, standing on a light oak bedside table in a quiet bedroom at early morning. The product must match the reference exactly: same silhouette and proportions, same cream-white matte ceramic with a fine subtle speckled grain and soft diffuse sheen, same flush light-oak wooden ring around the top mist opening with visible wood grain, same white recessed mist cavity with a small dark central mist hole, and the same hidden warm amber underglow ring at the base casting a soft warm halo onto the oak surface. A thin wisp of fine cool mist rises gently from the wooden ring. Soft morning sunlight filters through sheer linen curtains from the left, raking across the ceramic body at a low grazing angle to reveal the fine matte grain and gentle tonal transitions, with soft long shadows. Restrained authentic props: crumpled off-white linen bedding and a soft pillow in the blurred background, a small clear glass of water, a folded linen cloth, one dried branch in a simple ceramic vase far in the background. Shallow depth of field, 50mm lens look, natural color grading, warm neutral palette, calm and airy mood, high-end e-commerce editorial quality. Pure visual, absolutely no text, no letters, no logos, no badges, no watermarks, no UI elements.",
+      "skill": "lifestyle-scene",
+      "count": 1,
+      "ratio": "3:4",
+      "ref_modes": [
+        "content"
+      ]
+    }
+  },
+  "generate_args": {
+    "prompt": "Photorealistic lifestyle product photograph, vertical 3:4. A cream-white matte ceramic ultrasonic aroma diffuser humidifier shaped like a smooth rounded pebble, wider at the bottom and narrowing toward the top, standing on a light oak bedside table in a quiet bedroom at early morning. The product must match the reference exactly: same silhouette and proportions, same cream-white matte ceramic with a fine subtle speckled grain and soft diffuse sheen, same flush light-oak wooden ring around the top mist opening with visible wood grain, same white recessed mist cavity with a small dark central mist hole, and the same hidden warm amber underglow ring at the base casting a soft warm halo onto the oak surface. A thin wisp of fine cool mist rises gently from the wooden ring. Soft morning sunlight filters through sheer linen curtains from the left, raking across the ceramic body at a low grazing angle to reveal the fine matte grain and gentle tonal transitions, with soft long shadows. Restrained authentic props: crumpled off-white linen bedding and a soft pillow in the blurred background, a small clear glass of water, a folded linen cloth, one dried branch in a simple ceramic vase far in the background. Shallow depth of field, 50mm lens look, natural color grading, warm neutral palette, calm and airy mood, high-end e-commerce editorial quality. Pure visual, absolutely no text, no letters, no logos, no badges, no watermarks, no UI elements.",
+    "skill": "lifestyle-scene",
+    "count": 1,
+    "ratio": "3:4",
+    "ref_modes": [
+      "content"
+    ],
+    "width": 1536,
+    "height": 2048,
+    "size_lock": true
+  },
+  "plans": [
+    [
+      {
+        "text": "锁定产品身份特征（轮廓/材质/木环/底灯）",
+        "status": "done"
+      },
+      {
+        "text": "确认场景方向：清晨卧室床头 + 哑光陶瓷微颗粒质感 + 直接出成片",
+        "status": "done"
+      },
+      {
+        "text": "报价并生成 3:4 竖版生活场景成片（refs 锁定产品）",
+        "status": "active"
+      },
+      {
+        "text": "审图并交付，给出微调建议",
+        "status": "pending"
+      }
+    ],
+    [
+      {
+        "status": "done",
+        "text": "锁定产品身份特征（轮廓/材质/木环/底灯）"
+      },
+      {
+        "status": "done",
+        "text": "确认场景方向：清晨卧室床头 + 哑光陶瓷微颗粒质感 + 直接出成片"
+      },
+      {
+        "status": "done",
+        "text": "报价并生成 3:4 竖版生活场景成片（refs 锁定产品）"
+      },
+      {
+        "status": "done",
+        "text": "审图并交付，给出微调建议"
+      }
+    ]
+  ],
+  "prompt_sha256": "484b91a3844258910663b8747c4345f031cd6da734dd216f08a53c2d42adaa46"
+}

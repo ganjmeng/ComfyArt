@@ -6,4 +6,4 @@
 
 Lovart 用较大的水雾和床头小景强化生活感，ComfyArt 用较亮的掠射晨光突出陶瓷颗粒，水雾较薄。两张保留鹅卵石轮廓、浅木环和底部暖光，画面无额外文字。历史设计已签收单张床头图，档案不覆盖午后茶几变体。 [设计签收](https://github.com/ganjmeng/ComfyArt/pull/1085#issuecomment-7390908859) · [合入签收](https://github.com/ganjmeng/ComfyArt/pull/1085#issuecomment-7394966368)
 
-历史原生记录一次报价批准、一个已完成任务和一张实际落板图。批准时显示 1536×2048，保存的实际 ComfyArt 文件为 1664×2224，原件校验以文件为准。等待回执的下载文件名与保存的供应商原件一致，当前浏览器还需重新取回画布资产并按 SHA 独立核对。本轮只冻结旧真图、实答、提示词指纹及账务，新增费用 US$0。 [源图与 Lovart 原件](../../911/lifestyle-scene) · [ComfyArt 原件与审计](../pr1085-66ab777e) · [机器回执](receipt.json)
+历史原生记录一次报价批准、一个已完成任务和一张实际落板图。批准时显示 1536×2048，保存的实际 ComfyArt 文件为 1664×2224，原件校验以文件为准。等待回执的下载文件名与保存的供应商原件一致，当前主干已复跑，落位后和刷新后两次下载均与历史实付 PNG 同字节。新增费用 US$0。 [浏览器回放与机读回执](../lifestyle-scene-native-9db92755/REPORT.md) [源图与 Lovart 原件](../../911/lifestyle-scene) · [ComfyArt 原件与审计](../pr1085-66ab777e) · [机器回执](receipt.json)

@@ -1,0 +1,118 @@
+{
+  "scenario": "#18 KAIRO Studio historical lifestyle scene re-delivery",
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "historical_source": {
+    "archived_qa_head_prefix": "66ab777e",
+    "media_spend_usd": 0.1035,
+    "raster_pixels": [
+      1664,
+      2224
+    ],
+    "sha256": "62e60ea6e2aca3e05e13ddd1fae5353271180c75d46b163c8afbc0933319e34c"
+  },
+  "brief": "请为这款原创「KAIRO Studio」奶油白哑光陶瓷超声波香薰加湿器（圆润鹅卵石造型 + 浅原木出雾环 + 隐藏暖黄底灯）打造电商生活场景视觉：面向注重居家氛围感的都市年轻人群，用于小红书与电商详情页种草，希望突出真实自然的清晨卧室床头或午后原木茶几使用氛围，保持产品本体造型与比例不变、画面纯视觉无文字无水印。",
+  "intake": {
+    "http": 202,
+    "prompts": [
+      "想先落地哪个使用时刻？",
+      "最想强调哪种质感/光线细节？",
+      "交付节奏？"
+    ],
+    "initial_selections": [
+      0,
+      0,
+      0
+    ],
+    "custom_editable": [
+      true,
+      true,
+      true
+    ],
+    "answered_labels": [
+      "清晨卧室床头",
+      "哑光陶瓷微颗粒",
+      "直接出最终成片"
+    ],
+    "answered_letters": [
+      "A",
+      "A",
+      "A"
+    ]
+  },
+  "approval": {
+    "quote_lines": 1,
+    "start_clicks": 1,
+    "http": 202,
+    "planned": {
+      "width": 1536,
+      "height": 2048,
+      "ratio": "3:4",
+      "count": 1,
+      "ref_mode": "content",
+      "ref_count": 1
+    }
+  },
+  "wire": {
+    "model": "openai/gpt-image-2.6-flare/edit",
+    "local_receipts": {
+      "price_queries": 1,
+      "uploads": 1,
+      "submits": 1
+    },
+    "requested_ratio": "3:4",
+    "requested_tier": "2k",
+    "reference": {
+      "sha256": "42337a08ce01708f84f615a7445fc7249b06ea2527340c23833995fe2159e157",
+      "bytes": 603233
+    },
+    "provider_prompt_sha256": "484b91a3844258910663b8747c4345f031cd6da734dd216f08a53c2d42adaa46",
+    "new_cost_usd": 0,
+    "external_requests": 0,
+    "continue_posts": 0
+  },
+  "wait_generation": {
+    "status": "done",
+    "placed": true,
+    "generation_succeeded": true,
+    "delivered": 1
+  },
+  "done": {
+    "label": "已完成",
+    "self_check_status": "skip"
+  },
+  "canvas": {
+    "pixels": [
+      1664,
+      2224
+    ],
+    "display_pixels": [
+      1536,
+      2052.923076923077
+    ],
+    "sha256": "62e60ea6e2aca3e05e13ddd1fae5353271180c75d46b163c8afbc0933319e34c",
+    "mime": "image/png",
+    "same_bytes": true
+  },
+  "reloaded_canvas": {
+    "pixels": [
+      1664,
+      2224
+    ],
+    "display_pixels": [
+      1536,
+      2052.923076923077
+    ],
+    "sha256": "62e60ea6e2aca3e05e13ddd1fae5353271180c75d46b163c8afbc0933319e34c",
+    "mime": "image/png",
+    "same_bytes": true,
+    "native_image_decoded": true
+  },
+  "verification": {
+    "passed": true,
+    "elapsed_seconds": 11.73
+  }
+}
