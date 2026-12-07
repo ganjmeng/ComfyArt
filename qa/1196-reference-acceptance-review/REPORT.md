@@ -15,3 +15,7 @@
 | 最终组合 | `d483ced6` 额外纳入生成恢复、照片对半及共享付费入口，完整门禁 6,619 项单测通过、26 跳过、E2E 215/215。两个独立 Chromium 回放无外部请求。 [组合回执](../reference-recovery-combined-d483ced6/REPORT.md) · [组合官方门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47742253344) |
 
 本次复核使用冻结 Lovart 完成态截图。键盘、拖放、触屏和刷新回执来自 ComfyArt；当前范围也不包含跨账号文件权限、系统剪贴板权限或 ACP 实模型。Draft 的 QA、设计、工程、产品发布签收仍无公开记录。共享依赖合入后的主干放行待验。 [精确 Draft](https://github.com/ganjmeng/ComfyArt/pull/1196)
+
+## 普通项目原生剪贴板补验
+
+精确 Candidate `5c85bbb9` 另验真实 Ctrl+V。应用仅上传一次，保存字节与粘贴事件原件一致。刷新后参考与用途仍在，普通草稿附件归零，`@` 重新引用原图，无重复上传。普通文本沿用原生粘贴。 [原生证据](../project-reference-native-clipboard-5c85bbb9/README.md)

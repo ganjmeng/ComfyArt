@@ -36,3 +36,5 @@ BrewNote 移动应用视觉从 Lovart 原画布取回三个方向的 PNG，从 W
 #21 到 #25 补录木语工坊前后对比和几何标志、晨屿横幅方向板、M21 同源视频报价、野白创作者方向板。真实历史原件与本机替身分别记录，保留三阶段选图、尺寸覆盖、先报价后提交、选向停手及双页恢复。M21 左侧止于未批准报价，未生成视频。 [翻新对比](../1092-kigu-before-after/README.md) · [几何标志](../1094-kigu-logo-original-and-replay/README.md) · [晨屿横幅](../1096-morning-isle-board-and-replay/README.md) · [2D 动画](../1098-anim-2d-originals/README.md) · [野白电台](../1100-creator-identity-originals/README.md)
 
 新增五个有实际 Lovart 原件的用例，并为 CRT 规格补齐原件与工作流回执。姿势裂变、游戏美术和 LinkedIn 的历史 ComfyArt 实付原图单独保留异简报范围。营造、布艺和稚拙插画收录于身份核验档，待同范围成片对照。 [全部索引](../911-output-coverage/REPORT.md) · [身份复核](../unranked-skill-identity-88237e6b/README.md)
+
+蜡笔人像原照另用于普通 Agent 项目真实 Ctrl+V。核对粘贴事件、浏览器重编码前后像素、实际保存文件 SHA-256、刷新用途与 `@` 复用。人像七分身另锁定只重做一张的原片、报价行、构图和肩包验收。 [剪贴板回测](../project-reference-native-clipboard-5c85bbb9/README.md) · [七分身验收](../1108-single-three-quarter-acceptance/README.md)

@@ -489,7 +489,8 @@
       ],
       "partialIntakeHead": "4e6c3b446c8203ea7fceea72aa51e80264f3048c",
       "integratedReplayHead": "0c41062be1f411b066632575b993ed2845b7b2ab",
-      "continuedReplayHead": "cbc092252f10eb866d6df45a27de64b129a8d992"
+      "continuedReplayHead": "cbc092252f10eb866d6df45a27de64b129a8d992",
+      "oneRoleAcceptanceReceipt": "qa/1108-single-three-quarter-acceptance/receipt.json"
     },
     {
       "rank": 32,
@@ -643,7 +644,8 @@
         "latestNativeHead": "5c85bbb9d6dd6eb23ae21efac69ed712351bf614",
         "latestNativeReport": "qa/project-reference-preparation-5c85bbb9/README.md",
         "latestNativeReceipt": "qa/project-reference-preparation-5c85bbb9/EVIDENCE.json"
-      }
+      },
+      "nativeClipboardReceipt": "qa/project-reference-native-clipboard-5c85bbb9/evidence.json"
     },
     {
       "rank": 42,

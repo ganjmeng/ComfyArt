@@ -1,0 +1,63 @@
+{
+  "pins": {
+    "head": "5c85bbb9d6dd6eb23ae21efac69ed712351bf614",
+    "tree": "3016f2642f99938105c87a32abcdc87c07ad58eb",
+    "dist": "b6054dd78485c72025f73d800a164dc00e3fa741"
+  },
+  "entry": "ordinary Agent project opened from Home rail in a fresh Chromium context",
+  "source_png_sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+  "source_png_bytes": 1061953,
+  "application_posts": [
+    "/api/upload/image"
+  ],
+  "plain_text_paste": {
+    "trusted": true,
+    "input_value_matches": true,
+    "image_posts": 0
+  },
+  "clipboard": {
+    "inputPixels": {
+      "width": 864,
+      "height": 1152,
+      "sha256": "8a88c1281e57e915f9bffc513d7ec6f4c2781095fa5ad8a597c192082a36cfe0"
+    },
+    "nativeClipboardPixels": {
+      "width": 864,
+      "height": 1152,
+      "sha256": "8a88c1281e57e915f9bffc513d7ec6f4c2781095fa5ad8a597c192082a36cfe0"
+    },
+    "pngSha256": "750eaa98468938828aea895aa728bf4d3734fd31061e87ba62d150448b9c2975",
+    "bytes": 1191616
+  },
+  "paste": {
+    "trusted": true,
+    "defaultPrevented": true,
+    "composerTarget": true,
+    "files": [
+      {
+        "name": "image.png",
+        "size": 1191616,
+        "mime": "image/png",
+        "sha256": "750eaa98468938828aea895aa728bf4d3734fd31061e87ba62d150448b9c2975"
+      }
+    ]
+  },
+  "stored": {
+    "sha256": "750eaa98468938828aea895aa728bf4d3734fd31061e87ba62d150448b9c2975",
+    "bytes": 1191616,
+    "note": "项目 A 人物身份参考，保留眼镜。",
+    "loose_chips": 1
+  },
+  "reload": {
+    "note_matches": true,
+    "source_unchanged": true,
+    "loose_chips_before_at": 0,
+    "loose_chips_after_at": 1
+  },
+  "passed": true,
+  "supplier_counts": {
+    "quotes": 0,
+    "submits": 0,
+    "uploads": 0
+  }
+}
