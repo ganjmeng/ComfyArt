@@ -1,0 +1,17 @@
+gate	Verify checkout and run the original gate offline	2026-12-07T08:03:25.6012493Z [36;1m  bash "$RUNNER_TEMP/qa/ComfyArt/scripts/gate.sh" hosted911 --require-node \[0m
+gate	Verify checkout and run the original gate offline	2026-12-07T08:03:26.9402309Z 8d905030c9112d792ab6bcd4de1a42d111041144 b7c056bc34d0dc0f6906d95befb88a9c612d94ff Deliver the paid original if fitting cannot be saved
+gate	Verify checkout and run the original gate offline	2026-12-07T08:03:30.8518144Z hosted911 TSC_OK
+gate	Verify checkout and run the original gate offline	2026-12-07T08:07:57.0145649Z hosted911 UNIT: collected=6613 collect_exit=0
+gate	Verify checkout and run the original gate offline	2026-12-07T08:07:57.0249018Z hosted911 UNIT node-unit: 464 tests (node v24.22.3)
+gate	Verify checkout and run the original gate offline	2026-12-07T08:07:57.0249300Z hosted911 UNIT: duration=267s
+gate	Verify checkout and run the original gate offline	2026-12-07T08:07:57.0255611Z hosted911 UNIT: 6434 passed, 20 skipped in 206.40s (0:03:26)
+gate	Verify checkout and run the original gate offline	2026-12-07T08:07:57.0255924Z hosted911 UNIT: 109 passed, 6 skipped in 41.35s
+gate	Verify checkout and run the original gate offline	2026-12-07T08:07:57.0256249Z hosted911 UNIT: 44 passed, 1 deselected in 14.04s
+gate	Verify checkout and run the original gate offline	2026-12-07T08:07:57.0256462Z hosted911 UNIT: exit=0
+gate	Verify checkout and run the original gate offline	2026-12-07T08:07:58.1679390Z hosted911 BUILD_OK(local, not committed)
+gate	Verify checkout and run the original gate offline	2026-12-07T08:12:44.2362034Z hosted911 E2E: collected=216 collect_exit=0
+gate	Verify checkout and run the original gate offline	2026-12-07T08:12:44.2362691Z hosted911 E2E: duration=286s
+gate	Verify checkout and run the original gate offline	2026-12-07T08:12:44.2369466Z hosted911 E2E: 215 passed in 280.40s (0:04:40)
+gate	Verify checkout and run the original gate offline	2026-12-07T08:12:44.2369896Z hosted911 E2E: 1 passed, 44 deselected in 3.60s
+gate	Verify checkout and run the original gate offline	2026-12-07T08:12:44.2370428Z hosted911 E2E: exit=0
+gate	Verify checkout and run the original gate offline	2026-12-07T08:12:44.4149860Z hosted911 GATE_EXIT=0

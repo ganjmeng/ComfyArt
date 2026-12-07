@@ -1,0 +1,23 @@
+{
+  "pin": {
+    "head": "8d905030c9112d792ab6bcd4de1a42d111041144",
+    "dist": "358cb003c301d305aee258a3427014c6806ecdab"
+  },
+  "source_sha256": "0fefe71c9b170448ed8d1091f39bad5502343454d3a8b536cd26431352b5f5a7",
+  "png": {
+    "sha256": "448c2dff3e2b2b822b47581d441a5965d1a38308d618b0e74eaa2b35547501f1",
+    "bytes": 1374897,
+    "pixels": [
+      1024,
+      768
+    ],
+    "format": "PNG"
+  },
+  "bounds": {
+    "x": 264,
+    "y": 238,
+    "width": 512,
+    "height": 384
+  },
+  "shape_id": "shape:Ckl2_X2ZVkVDrpIyh_RRx"
+}

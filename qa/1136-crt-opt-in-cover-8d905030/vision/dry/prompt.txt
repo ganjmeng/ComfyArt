@@ -1,0 +1,1 @@
+Locate only the rectangular cell matrix of the step sequencer in this image. Include its outer grid rails. Exclude the title bar, numeric heading strip, and transport controls below. Return exactly one JSON object with key "bbox" and four numbers in [left, top, right, bottom] order, normalized to the full supplied image from 0 to 1. Return no other fields or text.

@@ -1,0 +1,19 @@
+{
+  "mode": "live",
+  "model": "deepseek-flash",
+  "vision_posts": 0,
+  "wave_speed_requests": 0,
+  "blocked_non_loopback_attempts": 0,
+  "available_tools": 0,
+  "official_transport": {},
+  "jpeg": {
+    "sha256": "d6f5786ff195513c9cde7c7904ea218531ab664289f4f471edfca2515270eff8",
+    "bytes": 187771,
+    "pixels": [
+      1024,
+      768
+    ],
+    "format": "JPEG"
+  },
+  "prompt_sha256": "7483184eeeb670c6cc43fe706f0115d86e89935e16b3316f595e0f220e23fdb0"
+}

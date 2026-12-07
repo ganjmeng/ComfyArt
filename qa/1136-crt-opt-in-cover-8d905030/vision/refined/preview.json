@@ -1,0 +1,65 @@
+{
+  "pin": {
+    "head": "8d905030c9112d792ab6bcd4de1a42d111041144",
+    "dist": "358cb003c301d305aee258a3427014c6806ecdab"
+  },
+  "source_sha256": "0fefe71c9b170448ed8d1091f39bad5502343454d3a8b536cd26431352b5f5a7",
+  "png": {
+    "sha256": "448c2dff3e2b2b822b47581d441a5965d1a38308d618b0e74eaa2b35547501f1",
+    "bytes": 1374897,
+    "pixels": [
+      1024,
+      768
+    ],
+    "format": "PNG"
+  },
+  "bounds": {
+    "x": 264,
+    "y": 238,
+    "width": 512,
+    "height": 384
+  },
+  "shape_id": "shape:CWkgi6pVputHrqjz07h0y",
+  "crop": {
+    "full_png": {
+      "sha256": "448c2dff3e2b2b822b47581d441a5965d1a38308d618b0e74eaa2b35547501f1",
+      "bytes": 1374897,
+      "pixels": [
+        1024,
+        768
+      ],
+      "format": "PNG"
+    },
+    "cropped_png": {
+      "sha256": "268662bcd0d2701e91cd64ca4b8823d531e19facc9f193d897abd7bc87924868",
+      "bytes": 225301,
+      "pixels": [
+        696,
+        253
+      ],
+      "format": "PNG"
+    },
+    "prior_response_sha256": "bfa2802fe971b103378c9edea62b5c2a07cf347e841951c9827c7625fac29e81",
+    "prior_preview_receipt_sha256": "c983c26849d085e3a904a076790d9e53b7bc3d5c2332e3d0ba11eef0c5a30019",
+    "coarse_bbox": [
+      0.038,
+      0.625,
+      0.634,
+      0.818
+    ],
+    "coarse_iou": 0.7447445442460066,
+    "crop_px": [
+      0,
+      422,
+      696,
+      675
+    ],
+    "padding_basis": "fraction_of_full_native_preview",
+    "padding": [
+      0.045,
+      0.075,
+      0.045,
+      0.06
+    ]
+  }
+}

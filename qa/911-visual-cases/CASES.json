@@ -1681,7 +1681,16 @@
               "externalProviderRequests": 0,
               "terminal": "done",
               "newSpendUsd": 0,
-              "countAsVisualPass": false
+              "countAsVisualPass": false,
+              "fullGateStatus": "success",
+              "fullGate.exitCode": 0,
+              "fullGate.e2ePassed": 216,
+              "officialPr.pin.head": "d3eebe3fdc090c5c8a2c76ec163b9cbd2cb53e1f",
+              "visionCoarse.officialHttp": 200,
+              "visionCoarse.pass": false,
+              "visionRefinement.officialHttp": 200,
+              "visionRefinement.pass": true,
+              "officialPr.standardCiStatus": "success"
             }
           }
         ],

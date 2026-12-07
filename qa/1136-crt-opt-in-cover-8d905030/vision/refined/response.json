@@ -1,0 +1,41 @@
+{
+  "http": 200,
+  "model": "deepseek-flash",
+  "usage": {
+    "prompt_tokens": 303,
+    "completion_tokens": 22,
+    "prompt_cache_hit_tokens": 0,
+    "total_tokens": 325
+  },
+  "response_sha256": "3b22740f1855a27759becacd35998d73dd86ea95a2f1bbe6885f0e14c57ff05f",
+  "json_valid": true,
+  "crop_bbox": [
+    0.039,
+    0.236,
+    0.958,
+    0.721
+  ],
+  "bbox": [
+    0.0265078125,
+    0.6272239583333333,
+    0.651140625,
+    0.78699609375
+  ],
+  "reference_bbox": [
+    0.04345703125,
+    0.6328125,
+    0.63818359375,
+    0.7786458333333334
+  ],
+  "iou": 0.8690570850344426,
+  "coarse_iou": 0.7447445442460066,
+  "iou_delta": 0.12431254078843601,
+  "absolute_edge_errors": [
+    0.01694921875,
+    0.005588541666666669,
+    0.012957031250000028,
+    0.008350260416666644
+  ],
+  "iou_minimum": 0.8,
+  "pass": true
+}

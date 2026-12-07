@@ -1,0 +1,67 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______________________________ test_vision_smoke _______________________________
+../vision-proxy-fixture/test_vision.py:261: in test_vision_smoke
+    reply = await res.json()
+            ^^^^^^^^^^^^^^^^
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/async_api/_generated.py:20780: in json
+    return mapping.from_maybe_impl(await self._impl_obj.json())
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_fetch.py:579: in json
+    return json.loads(content)
+           ^^^^^^^^^^^^^^^^^^^
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/json/decoder.py:341: in decode
+    raise JSONDecodeError("Extra data", s, end)
+E   json.decoder.JSONDecodeError: Extra data: line 1 column 5 (char 4)
+------------------------------ Captured log call -------------------------------
+ERROR    aiohttp.server:web_protocol.py:548 Error handling request from 127.0.0.1
+Traceback (most recent call last):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/aiohttp/web_protocol.py", line 577, in _handle_request
+    resp = await request_handler(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/aiohttp/web_app.py", line 563, in _handle
+    return await handler(request)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-crt-final-verification.l14NI1/ComfyArt/api/bot_complete.py", line 256, in llm_complete
+    reply = await gated_llm_http(
+            ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-crt-final-verification.l14NI1/ComfyArt/api/provider_admin.py", line 1514, in gated_llm_http
+    return await dispatch(body, route=route, url=str(url), send=send,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-crt-final-verification.l14NI1/ComfyArt/bot/llm_usd_gate.py", line 2089, in dispatch
+    result = await send_frozen(pre["body_bytes"]) if context_contract else await send()
+                                                                           ^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-crt-final-verification.l14NI1/ComfyArt/api/provider_admin.py", line 1507, in send
+    return await transport(session, method, url, headers=headers, json_body=body, timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-crt-final-verification.l14NI1/vision-proxy-fixture/test_vision.py", line 244, in one_transport
+    data = await remote_transport(session, method, url, headers=headers, json_body=json_body, timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-crt-final-verification.l14NI1/ComfyArt/api/bot_complete.py", line 169, in _completion_transport
+    status, text = await exchange_with_send_proof(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-crt-final-verification.l14NI1/ComfyArt/bot/llm_usd_gate.py", line 1847, in exchange_with_send_proof
+    async with session.request(method, url, headers=headers, timeout=limit, **payload) as res:
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/aiohttp/client.py", line 1756, in __aenter__
+    self._resp: _RetType_co = await self._coro
+                              ^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-crt-final-verification.l14NI1/vision-proxy-fixture/test_vision.py", line 214, in restrict_http
+    proxy = getproxies().get("https")
+            ^^^^^^^^^^
+NameError: name 'getproxies' is not defined
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_vision_smoke - json.decoder.JSONDecodeError: Extra data: line 1...
+1 failed, 1 warning in 4.81s

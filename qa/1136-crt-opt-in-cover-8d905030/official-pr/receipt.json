@@ -1,0 +1,13 @@
+{
+  "schema": "comfyart-1136-standalone-delivery-v1",
+  "pin": {
+    "head": "d3eebe3fdc090c5c8a2c76ec163b9cbd2cb53e1f",
+    "tree": "e1817d260d35c056ac509ab07b5340627d3d5168",
+    "dist": "b6ee40298446c8c62b4fe129a6d69aa0b9a6e174"
+  },
+  "targetedPassed": 265,
+  "nativePaidOriginalReplayPassed": true,
+  "editedGridIntegrationSource": "8d905030c9112d792ab6bcd4de1a42d111041144",
+  "independentExportPR": 1202,
+  "spendUsd": 0
+}

@@ -1,0 +1,26 @@
+{
+  "mode": "dry",
+  "model": "deepseek-flash",
+  "vision_posts": 0,
+  "wave_speed_requests": 0,
+  "blocked_non_loopback_attempts": 0,
+  "available_tools": 0,
+  "official_transport": {},
+  "jpeg": {
+    "sha256": "a54d52c3d4266c6f64e12e87c88a73dbfb9f6d539031af48a6f15af9ddcb0fcc",
+    "bytes": 45487,
+    "pixels": [
+      696,
+      253
+    ],
+    "format": "JPEG"
+  },
+  "prompt_sha256": "0b5522a7c80bf4e949ed2f760effbde4fbf8288db46e8653434e84ef068e2a7a",
+  "crop_px": [
+    0,
+    422,
+    696,
+    675
+  ],
+  "prior_response_sha256": "bfa2802fe971b103378c9edea62b5c2a07cf347e841951c9827c7625fac29e81"
+}
