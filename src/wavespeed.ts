@@ -64,6 +64,8 @@ export interface WsInputs {
   custom?: string
   /** #45 region edit: crop box in image pixels; only this crop is edited, then pasted back with `mask` (crop-sized). */
   paste?: { x: number; y: number; w: number; h: number }
+  /** Match the lighting locally when compositing an eligible masked crop. */
+  harmonize_paste?: true
   /** #45 move object offset in image pixels (feature move_object). */
   dx?: number
   dy?: number

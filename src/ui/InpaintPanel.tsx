@@ -45,6 +45,7 @@ export function InpaintPanel({ onError }: { onError: (msg: string) => void }) {
   const [brush, setBrush] = useState(40)
   const [cursor, setCursor] = useState<[number, number] | null>(null)
   const [feather, setFeather] = useState(8)
+  const [blendEdges, setBlendEdges] = useState(false)
   const [prompt, setPrompt] = useState('')
   const [style, setStyle] = useState('')
   const [version, setVersion] = useState(0)
@@ -65,6 +66,7 @@ export function InpaintPanel({ onError }: { onError: (msg: string) => void }) {
     mask.current = c
     undo.current = []
     setPrompt('')
+    setBlendEdges(false)
     setOffset([0, 0])
     setTool(mode === 'move' ? 'lasso' : 'brush')
     setVersion((v) => v + 1)
@@ -215,7 +217,7 @@ export function InpaintPanel({ onError }: { onError: (msg: string) => void }) {
   }
   const run = () => {
     if (move) void actions.moveObject(editor, shape, m, offset[0], offset[1], onError)
-    else void actions.inpaint(editor, shape, m, feather, style ? `${prompt.trim()}, ${style} style` : prompt.trim(), onError)
+    else void actions.inpaint(editor, shape, m, feather, style ? `${prompt.trim()}, ${style} style` : prompt.trim(), onError, blendEdges)
     exitMode()
   }
   const tools = move ? [...TOOLS, ['drag', t('inpaintPanel.drag')] as [Tool, string]] : TOOLS
@@ -259,6 +261,12 @@ export function InpaintPanel({ onError }: { onError: (msg: string) => void }) {
         </div>
         {move && <div className="ca-chat__hint">{tool === 'drag' ? t('inpaintPanel.dragTheSelectionToThe') : t('inpaintPanel.firstCircleTheObjectTo')}</div>}
         {!move && <label className="ca-panel__row"><span>{t('inpaintPanel.feather')}</span><input type="range" min={0} max={40} value={feather} onChange={(e) => setFeather(Number(e.target.value))} /><span className="ca-panel__val">{feather}</span></label>}
+        {!move && (
+          <label className="ca-panel__row ca-gen__toggle" title={t('inpaintPanel.blendEdgesHint')}>
+            <span>{t('inpaintPanel.blendEdges')}</span>
+            <input type="checkbox" checked={blendEdges} onChange={(e) => setBlendEdges(e.target.checked)} />
+          </label>
+        )}
         {!move && (
           <Chips value={style} options={INPAINT_STYLES.map(([label, value]) => [value, label] as const)} onPick={setStyle} />
         )}

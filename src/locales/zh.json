@@ -874,6 +874,8 @@
   "inpaintPanel.eraser": "橡皮",
   "inpaintPanel.face": "人脸",
   "inpaintPanel.feather": "羽化",
+  "inpaintPanel.blendEdges": "融合边缘",
+  "inpaintPanel.blendEdgesHint": "在支持的选区中，让编辑区域的明暗与周围一致。",
   "inpaintPanel.firstCircleTheObjectTo": "先圈出要移动的对象，再切换到“拖动”",
   "inpaintPanel.gameConceptArt": "游戏原画",
   "inpaintPanel.hair": "头发",
