@@ -1,0 +1,50 @@
+{
+  "source_path": "/workspace/scratch/comfyart-1096-paid-design-review/live-structured-a2f90b66/supplier-original.png",
+  "source_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+  "source_pixels": [
+    1568,
+    2352
+  ],
+  "approved_selection_sha256": "523811bf05f94235be7b5b7e6d7e3f88ca3f52c6165a14b4bd9e2e4e8416c18d",
+  "raster_tolerance_px": 3,
+  "regions": [
+    {
+      "id": "C",
+      "points": [
+        [
+          393,
+          1900
+        ],
+        [
+          551,
+          1900
+        ],
+        [
+          551,
+          2142
+        ],
+        [
+          393,
+          2142
+        ]
+      ]
+    }
+  ],
+  "prompt": "Retouch the photographed creamy paper label on the amber bottle. Keep the two existing brand lines at the top, “晨屿咖啡” and “MORNING ISLE”, exactly as printed and in the same position. Erase the mountain-and-wave emblem, the faint divider below it, “海盐柚子”, “冷萃咖啡”, “SEA SALT”, “POMELO COLD BREW”, and “净含量: 330ml” with both short horizontal strokes. Leave the paper below the brand blank. Match the surrounding creamy paper, continuing its original light-to-dark gradient, illumination, and fine grain seamlessly across every erased area, without adding a white patch. Preserve the label edge, bottle, and surrounding photograph",
+  "prompt_sha256": "bb1aa2bae06e7330bfacc27faa27e63253f40dc36b7fec1893fe02945135c3cb",
+  "edit_model": "openai/gpt-image-2.6-sunburst/edit",
+  "price_input": {
+    "resolution": "1k",
+    "aspect_ratio": "1:1",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "native_crop": {
+    "x": 280,
+    "y": 1828,
+    "w": 384,
+    "h": 384
+  },
+  "native_mask_sha256": "81ceb5078bff443c6638f3f81931c64f1626fefb0295d86f9819ca04b30b9477"
+}

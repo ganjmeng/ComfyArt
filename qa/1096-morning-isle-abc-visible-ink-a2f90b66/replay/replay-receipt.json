@@ -1,0 +1,61 @@
+{
+  "pins": {
+    "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+    "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  },
+  "source_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+  "merged_sha256": "6a9e987715b679c538a0fac9469d6cb76e984dc90cb90eb40dbbcb6efb97d6d8",
+  "pixels": [
+    1568,
+    2352
+  ],
+  "roles": [
+    {
+      "role": "A",
+      "paid_provider_sha256": "01b3c109bf52a2203bb6141c2b9bb8769fc2d04d0a85060f50297e2479d92457",
+      "exact_isolated_canvas_sha256": "8e0bd88cfe9d340372bac49d4ea2c1351eec93bfe9018a7519c0700a63f51759",
+      "browser_mask_sha256": "dc5f047dd2a1cea50658ad5aca4b69c3d0c808be2d1a31501dadf8d17376cf58",
+      "box": {
+        "x": 966,
+        "y": 296,
+        "w": 384,
+        "h": 384
+      },
+      "supplier_task": "c37b6eb7b2a84c04938ce3a371ad446d",
+      "supplier_priced_usd": "0.0585"
+    },
+    {
+      "role": "B",
+      "paid_provider_sha256": "646d63ec152d8fd5f6a091d19484ec58d4476112785a5c9714f461bf52767316",
+      "exact_isolated_canvas_sha256": "e12730dcba5cbfa061e4c0a1ff30657d15e108651e78628ac821a46b548536f3",
+      "browser_mask_sha256": "654739b7bbe7cfb13e1286b477a64f915c6eafc6c7395bae7b3caec568bd6488",
+      "box": {
+        "x": 968,
+        "y": 1024,
+        "w": 400,
+        "h": 424
+      },
+      "supplier_task": "ad4c8ccfc7e04368be920835c2f42230",
+      "supplier_priced_usd": "0.0585"
+    },
+    {
+      "role": "C",
+      "paid_provider_sha256": "565be2b96b52cd9b2e84e734232b1d9e01a2236936f972d41463d7fc7190eb7f",
+      "exact_isolated_canvas_sha256": "8b08c4374806b1ddd62a37234ccdf847e1f9c01d8eb92079803f17dc2be9f653",
+      "browser_mask_sha256": "81ceb5078bff443c6638f3f81931c64f1626fefb0295d86f9819ca04b30b9477",
+      "box": {
+        "x": 280,
+        "y": 1828,
+        "w": 384,
+        "h": 384
+      },
+      "supplier_task": "8d82f64042d245e58a8425400dbccf70",
+      "supplier_priced_usd": "0.0585"
+    }
+  ],
+  "scope_complete": true,
+  "changed_pixels_outside_union": 0,
+  "new_supplier_calls": 0,
+  "new_supplier_fees_usd": "0"
+}

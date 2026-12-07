@@ -1,0 +1,83 @@
+{
+  "issue": 1109,
+  "dist": "7871bfec83e536ec99f25704637a137af12ca9c7",
+  "main_baseline_run": 47589009523,
+  "main_baseline_artifact": 15962646015,
+  "main_inherited_failures_in_both": 17,
+  "before": {
+    "run": 47837895553,
+    "job": 146693545164,
+    "candidate": "b6a293ae037b12502f1fd3cc21da180e5b2541fc",
+    "tree": "43b278e4eed4b8048da320e8625669e3968ad8b7",
+    "gate_exit": 1,
+    "counts": {
+      "UNIT": {
+        "passed": 6589,
+        "failed": 6,
+        "skipped": 26
+      },
+      "E2E": {
+        "passed": 202,
+        "failed": 12,
+        "skipped": 0
+      }
+    },
+    "new_vs_main": [
+      [
+        "UNIT",
+        "pure",
+        "FAILURES",
+        "test_card_reuses_the_confirm_component_and_skips_the_second_dialog"
+      ]
+    ],
+    "artifact": 16067639076,
+    "artifact_bytes": 316596,
+    "artifact_sha256": "6760c3aebcbe39916079115c146ce2efa7bf6f58b6832d84eca008d6fef10cc7",
+    "zip_crc_verified": true,
+    "receipt": "hosted-exact/1109-exact-47837895553.json",
+    "receipt_sha256": "4a064954cb86945a351f3a5417924739446e2220431e5d2ef5e4531b6872844d"
+  },
+  "after": {
+    "run": 47842022851,
+    "job": 146707880053,
+    "candidate": "d56d766adaf32e94821457ab6b750aa6892de266",
+    "tree": "d4a1029cdab81d1128f8ab2ebfa87f03a3cccfb9",
+    "gate_exit": 1,
+    "counts": {
+      "UNIT": {
+        "passed": 6590,
+        "failed": 5,
+        "skipped": 26
+      },
+      "E2E": {
+        "passed": 202,
+        "failed": 12,
+        "skipped": 0
+      }
+    },
+    "new_vs_main": [],
+    "artifact": 16070541804,
+    "artifact_bytes": 315538,
+    "artifact_sha256": "e9b08a469a4f7a42aafbe7c95a85cf657a0265c6a9d7bb2a36a1901a20fb74da",
+    "zip_crc_verified": true,
+    "receipt": "confirm-assertion-followup/1109-exact-47842022851.json",
+    "receipt_sha256": "8c09877151f27c57f3c30b6c2d343078f6078306d189c909ecf59737a9a31b44"
+  },
+  "resolved": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_card_reuses_the_confirm_component_and_skips_the_second_dialog"
+    ]
+  ],
+  "focused_tests_passed": 41,
+  "focused_junit": {
+    "path": "confirm-assertion-followup/green.xml",
+    "sha256": "0ef03ecf5146766641af45374a15878224c65574f9402129d5a8a663888e04b6"
+  },
+  "test_only_patch": {
+    "path": "confirm-assertion-followup/test-only.patch",
+    "sha256": "ec503d417a29f2d8f72a02758328e21833d2b9600e771533a26856185cac760c"
+  }
+}

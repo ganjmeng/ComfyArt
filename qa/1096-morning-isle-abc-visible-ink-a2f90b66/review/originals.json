@@ -1,0 +1,20 @@
+{
+  "Lovart · frozen original": {
+    "filename": "turn2-01.png",
+    "pixels": [
+      1344,
+      2016
+    ],
+    "format": "PNG",
+    "sha256": "43a16eb69de0bafd7f24553b6b5eb79cee3b005951e00fd4bdfeee729ef7e035"
+  },
+  "ComfyArt · native replay": {
+    "filename": "native-paste-merged.png",
+    "pixels": [
+      1568,
+      2352
+    ],
+    "format": "PNG",
+    "sha256": "6a9e987715b679c538a0fac9469d6cb76e984dc90cb90eb40dbbcb6efb97d6d8"
+  }
+}

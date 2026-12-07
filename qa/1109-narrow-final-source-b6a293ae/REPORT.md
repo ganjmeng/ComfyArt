@@ -15,3 +15,7 @@
 复跑使用相邻 `same-shape-fixture/run-case.sh`，参数依次为精确 checkout、全新输出目录和 `legacy`、`replacement` 或 `control`。环境变量 `SONA_ANCHOR_PNG` 和 `SONA_LOVART_PNG` 分别指向历史已付锚图和冻结 Lovart PNG。`SONA_REPAIR_MANIFEST` 指向规格原件 manifest，`SONA_OFFICIAL_CANCELLED_RECEIPT` 指向历史正式取消报价。运行器隔离并清空浏览器与测试子进程环境，将历史账务仅作为回环夹具输入。无新正式报价、对外媒体请求或远端变更。
 
 GitHub 原版 Gate 在独立证据分支跑过精确候选。6,589 项 UNIT 与 202 项 E2E 通过，26 项跳过。失败含主干既有 17 项及一个新增测试断言，它仍把跳过二次确认固定为三个调用参数，候选实际保留原第三位并添加参数。正式 Draft 保持原分支，测试断言已隔离修正并发起同产物复跑。 [精确托管运行](https://github.com/ganjmeng/ComfyArt/actions/runs/47837895553) · [官方制品校验](1109-exact-47837895553.json)
+
+测试专用后继 `d56d766a` 的定向 41/41，前端产物与 b6a 相同。原版精确 Gate 复验通过 6,590 项 UNIT、202 项 E2E，26 跳过，保留主干的 17 项失败，新增 0。此前队列参数断言已解决。官方制品校验 SHA 和 ZIP CRC 都通过。 [两轮对照](confirm-assertion-followup/both-runs.json) · [独立 Gate](https://github.com/ganjmeng/ComfyArt/actions/runs/47842022851)
+
+正式 #1109 已从 `58719544` 快进至 `d56d766a`。现为无冲突 Draft，主干仍 `9db92755`，目标提交的供应商设置 CI 通过。实际合并待主干门禁和角色签收。 [正式 Draft](https://github.com/ganjmeng/ComfyArt/pull/1109) · [目标提交 CI](https://github.com/ganjmeng/ComfyArt/actions/runs/47845616640)

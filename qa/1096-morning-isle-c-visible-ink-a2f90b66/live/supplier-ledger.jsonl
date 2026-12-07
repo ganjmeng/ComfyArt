@@ -1,0 +1,29 @@
+{"event": "native_price", "amount_usd": "0.0585", "model": "openai/gpt-image-2.6-sunburst/edit", "tier": {"resolution": "1k", "aspect_ratio": "1:1", "images": ["ref-1"]}, "http": 200}
+{"event": "release", "nonce": "e2756f5d4bdb4d829a7f7c73030f7d82", "supplier_usd": "0.0585"}
+{"event": "native_confirmed"}
+{"event": "post_confirm_price_recheck", "amount_usd": "0.0585", "model": "openai/gpt-image-2.6-sunburst/edit", "tier": {"resolution": "1k", "aspect_ratio": "1:1", "images": ["ref-1"]}, "http": 200}
+{"event": "one_crop_upload_attempt", "sha256": "bea88123a13df5797d0084bf58bb22889dcd8710b5845828126ac5308ec5b7b2", "bytes": 241465}
+{"event": "crop_upload_accepted", "http": 200}
+{"event": "one_generation_attempt", "sku": "openai/gpt-image-2.6-sunburst/edit", "provider_prompt_sha256": "4beca93675cce023fb41259f6d12a4ee7c5fbf74a8fc1847e510a6d06e10df15"}
+{"event": "generation_accepted", "task": "8d82f64042d245e58a8425400dbccf70", "http": 200}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "processing"}
+{"event": "task_status", "task": "8d82f64042d245e58a8425400dbccf70", "status": "completed"}
+{"event": "supplier_original", "sha256": "565be2b96b52cd9b2e84e734232b1d9e01a2236936f972d41463d7fc7190eb7f", "pixels": [1024, 1024], "bytes": 1757964, "file": "supplier-crop-result.png"}

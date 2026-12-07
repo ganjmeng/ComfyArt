@@ -366,6 +366,32 @@
           "receipt": "1096-morning-isle-c-label-a2f90b66/live/live-inpaint-receipt.json",
           "raw_replay": "1096-morning-isle-c-label-a2f90b66/replay/negative-replay-evidence.json",
           "visual_scope": "Native isolated C edit preserves outside pixels. Unapproved ink remained visible; HOLD."
+        },
+        "visible_ink_removal": {
+          "confirmed_total_board_and_label_usd": 0.5895,
+          "cases": {
+            "A": {
+              "receipt": "1096-morning-isle-abc-visible-ink-a2f90b66/A/live/live-inpaint-receipt.json",
+              "raw_replay": "1096-morning-isle-abc-visible-ink-a2f90b66/A/replay/exact-replay-evidence.json",
+              "clean_paper_p90": 8.42,
+              "label_visual_review": "HOLD"
+            },
+            "B": {
+              "receipt": "1096-morning-isle-abc-visible-ink-a2f90b66/B/live/live-inpaint-receipt.json",
+              "raw_replay": "1096-morning-isle-abc-visible-ink-a2f90b66/B/replay/exact-replay-evidence.json",
+              "clean_paper_p90": 3.35,
+              "label_visual_review": "PASS"
+            },
+            "C": {
+              "receipt": "1096-morning-isle-c-visible-ink-a2f90b66/live/live-inpaint-receipt.json",
+              "raw_replay": "1096-morning-isle-c-visible-ink-a2f90b66/replay/successful-c-replay-evidence.json",
+              "clean_paper_p90": 4.79,
+              "label_visual_review": "PASS"
+            }
+          },
+          "combined_native_replay": "1096-morning-isle-abc-visible-ink-a2f90b66/replay/replay-receipt.json",
+          "changed_pixels_outside_union": 0,
+          "visual_scope": "Three scoped removals retained approved copy. B/C paper continuity passed. Visible A paper seam holds the board."
         }
       }
     },
@@ -408,6 +434,10 @@
         "corrected": {
           "receipt": "1100-yebai-grounded-b0d10906/live/evidence.json",
           "raw_replay": "1100-yebai-grounded-b0d10906/replay/evidence.json"
+        },
+        "editable_palette_prototype": {
+          "receipt": "1100-yebai-editable-palettes-b0d10906/native-02/receipt.json",
+          "visual_scope": "B/C footer prototypes passed against real paid boards, pending live workflow integration."
         }
       }
     },
@@ -437,6 +467,14 @@
           "receipt": "qa/1109-sona-specification-repair-b53bd57/paid/evidence.json",
           "raw_replay": "qa/1109-sona-specification-repair-b53bd57/replay/evidence.json",
           "sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5"
+        },
+        "latest_candidate_exact_gate": {
+          "candidate": "d56d766adaf32e94821457ab6b750aa6892de266",
+          "run": 47842022851,
+          "receipt": "1109-narrow-final-source-b6a293ae/confirm-assertion-followup/1109-exact-47842022851.json",
+          "draft": true,
+          "new_failures": 0,
+          "historical_failures": 17
         }
       }
     },

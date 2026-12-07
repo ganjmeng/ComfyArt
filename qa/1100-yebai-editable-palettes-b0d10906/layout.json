@@ -1,0 +1,30 @@
+{
+  "pixels": [2560, 1440],
+  "footer": {"left": 364, "top": 1364, "right": 2320, "bottom": 1428},
+  "boards": [
+    {
+      "direction": "B", "label": "暗房田野", "file": "board-02.png",
+      "sha256": "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+      "text_color": "#D3B690", "stroke": "#A69176", "footer_sample": [2226, 1398],
+      "swatches": [
+        {"name": "炭黑", "sample": [506, 61], "hex": "#070E12"},
+        {"name": "夜蓝", "sample": [1027, 208], "hex": "#0F2232"},
+        {"name": "苔灰", "sample": [615, 1145], "hex": "#423F35"},
+        {"name": "琥珀", "sample": [122, 1357], "hex": "#C97714"},
+        {"name": "纸金", "sample": [359, 428], "hex": "#D3B690"}
+      ]
+    },
+    {
+      "direction": "C", "label": "田野笔记白", "file": "board-03.png",
+      "sha256": "8d6664cb8425ac08738dec23a77692b4946d539697b608e686bf92798ab336a2",
+      "text_color": "#284266", "stroke": "#64798D", "footer_sample": [1305, 1393],
+      "swatches": [
+        {"name": "纸白", "sample": [61, 1170], "hex": "#F0E9DF"},
+        {"name": "海军蓝", "sample": [61, 1104], "hex": "#284266"},
+        {"name": "天空蓝", "sample": [2081, 108], "hex": "#CBE1F4"},
+        {"name": "橄榄绿", "sample": [2234, 823], "hex": "#716E54"},
+        {"name": "地图灰", "sample": [2137, 1065], "hex": "#D0D1C5"}
+      ]
+    }
+  ]
+}

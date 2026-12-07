@@ -1,0 +1,5 @@
+{"kind": "balance_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "catalog_get", "http": 200}
+{"kind": "price", "model": "openai/gpt-image-2.6-sunburst/edit", "parameters": {"resolution": "1k", "aspect_ratio": "1:1", "images": ["ref-1"]}, "amount_usd": "0.0585", "http": 200}
+{"kind": "balance_get", "http": 200}

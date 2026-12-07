@@ -1,0 +1,31 @@
+{
+  "source_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+  "source_pixels": [
+    1568,
+    2352
+  ],
+  "coordinate_space": "source image pixels, origin at top left",
+  "raster_tolerance_px": 3,
+  "polygons": {
+    "B": [
+      [
+        1141,
+        1096
+      ],
+      [
+        1301,
+        1159
+      ],
+      [
+        1197,
+        1377
+      ],
+      [
+        1034,
+        1321
+      ]
+    ]
+  },
+  "required": "Only the approved slanted interior of the photographed bottle label. Preserve both original brand lines, label edges, campaign copy and every pixel outside the authorized paper mask.",
+  "parent_selection_sha256": "b07ce687851edf6219e9fee4ec4b6329eb86500c370a353b665f845435d12067"
+}

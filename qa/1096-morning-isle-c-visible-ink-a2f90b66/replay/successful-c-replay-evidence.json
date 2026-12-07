@@ -1,0 +1,24 @@
+{
+  "pins": {
+    "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+    "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  },
+  "mode": "credential_free_native_replay",
+  "supplier_crop_sha256": "565be2b96b52cd9b2e84e734232b1d9e01a2236936f972d41463d7fc7190eb7f",
+  "native_paste_sha256": "8b08c4374806b1ddd62a37234ccdf847e1f9c01d8eb92079803f17dc2be9f653",
+  "native_mask_sha256": "81ceb5078bff443c6638f3f81931c64f1626fefb0295d86f9819ca04b30b9477",
+  "native_crop": {
+    "x": 280,
+    "y": 1828,
+    "w": 384,
+    "h": 384
+  },
+  "matches_paid_artifacts_byte_for_byte": true,
+  "physical_pixel_guard_pass": true,
+  "accepted_paid_crop_visual": "unwanted lower ink removed; original cream tone blends with the photographed label",
+  "visual_acceptance": "pass_from_paid_review",
+  "paid_clean_boundary_p90": 4.79,
+  "provider_calls": 0,
+  "real_spend_usd": "0"
+}
