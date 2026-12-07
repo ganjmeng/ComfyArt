@@ -1,0 +1,134 @@
+{
+  "pin": "fcee11d612f474a4b8d862c7b3c6b27e6d2f5c95",
+  "source_tree": "a82cf0f4c94a5c49f0f20e86d8dd33afb4f45b95",
+  "dist_tree": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6",
+  "brief": "为高端精品咖啡器具品牌「KuroBrew」设计一套官方网站核心页面视觉（主打手冲温控壶与磨豆机系列），整体极简暗调工业质感，面向注重生活美学的城市精品咖啡爱好者。\n已附上上一轮已完成的 KuroBrew 双产品原图。以这张现有画布图片作为唯一内容参考，只续做四张；不要重新生成锚点。四张依次为 4:5 温控壶主图、1:1 磨豆机刀盘及滚花细节、16:9 手冲注水场景和 9:16 磨豆机竖图。保持同一温控壶和磨豆机的产品形态、材质，以及 KuroBrew 品牌字标。",
+  "expected_ratios": [
+    "4:5",
+    "1:1",
+    "16:9",
+    "9:16"
+  ],
+  "quote_rows": [
+    {
+      "label": "单品英雄帧：温控壶（4:5） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+      "amount_usd": 0.1035,
+      "source": "quote",
+      "approval_ratio": "4:5"
+    },
+    {
+      "label": "细节特写帧：磨豆机刀盘与滚花（1:1） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+      "amount_usd": 0.1035,
+      "source": "quote",
+      "approval_ratio": "1:1"
+    },
+    {
+      "label": "使用场景帧：手冲注水（16:9） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+      "amount_usd": 0.1035,
+      "source": "quote",
+      "approval_ratio": "16:9"
+    },
+    {
+      "label": "竖版单品帧：磨豆机（9:16） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+      "amount_usd": 0.1035,
+      "source": "quote",
+      "approval_ratio": "9:16"
+    }
+  ],
+  "free_price_wire_before_start": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "ratio": "4:5",
+      "resolution": "2k",
+      "references": [
+        "ref-1"
+      ]
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "ratio": "1:1",
+      "resolution": "2k",
+      "references": [
+        "ref-1"
+      ]
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "ratio": "16:9",
+      "resolution": "2k",
+      "references": [
+        "ref-1"
+      ]
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "ratio": "9:16",
+      "resolution": "2k",
+      "references": [
+        "ref-1"
+      ]
+    }
+  ],
+  "external_request_attempts": 0,
+  "native_start": {
+    "status": 202,
+    "selected": [
+      "start"
+    ]
+  },
+  "single_reference_sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25",
+  "media_uploads": 1,
+  "generation_posts": 4,
+  "provider_ratio_order": [
+    "4:5",
+    "1:1",
+    "16:9",
+    "9:16"
+  ],
+  "terminal": "done",
+  "mock_quote_total_usd": 0.414,
+  "external_media_spend_usd": 0.0,
+  "archived_source_evidence_sha256": "a81e1fdbcbd93d9c6e1dbe8a269698d89dba2c0155887bdd0b74a8f66c0a0538",
+  "deliveries": [
+    {
+      "file": "01-kettle-hero.png",
+      "pixels": [
+        1712,
+        2144
+      ],
+      "sha256": "74374ce1aa2d9c30052d95be8598389fc71456c1b044457f54934a9b32db65ca",
+      "bytes": 4378413,
+      "ratio": "4:5"
+    },
+    {
+      "file": "02-grinder-detail.png",
+      "pixels": [
+        1920,
+        1920
+      ],
+      "sha256": "589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb",
+      "bytes": 4547998,
+      "ratio": "1:1"
+    },
+    {
+      "file": "03-pour-over.png",
+      "pixels": [
+        2560,
+        1440
+      ],
+      "sha256": "faf605b3bb87d254c044fff04fdc98558d9548327a6ff893114034c6d85a1e2a",
+      "bytes": 4376842,
+      "ratio": "16:9"
+    },
+    {
+      "file": "04-grinder-vertical.png",
+      "pixels": [
+        1440,
+        2560
+      ],
+      "sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15",
+      "bytes": 4030800,
+      "ratio": "9:16"
+    }
+  ]
+}

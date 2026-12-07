@@ -1,0 +1,11 @@
+hosted870main TSC_OK
+hosted870main UNIT: collected=6547 collect_exit=0
+hosted870main UNIT node-unit: 462 tests (node v24.22.3)
+hosted870main UNIT: 4 failed, 6364 passed, 20 skipped in 359.12s (0:05:59)
+hosted870main UNIT: 109 passed, 6 skipped in 70.91s (0:01:10)
+hosted870main UNIT: exit=1
+hosted870main BUILD_OK(local, not committed)
+hosted870main E2E: collected=214 collect_exit=0
+hosted870main E2E: 12 failed, 201 passed in 387.59s (0:06:27)
+hosted870main E2E: exit=1
+hosted870main GATE_EXIT=1

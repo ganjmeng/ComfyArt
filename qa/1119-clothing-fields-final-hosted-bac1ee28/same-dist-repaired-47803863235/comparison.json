@@ -1,0 +1,187 @@
+{
+  "run": 47803863235,
+  "job": 146576580236,
+  "artifact": 16051934063,
+  "variant": "same-dist-repaired",
+  "candidate": "d380010473d8605fa1beb538a997f566d09696e9",
+  "tree": "a1382b9d0479b98ae465c2eefd17ceb5c1085e0b",
+  "dist": "6f2e4a1d2b6e27b4fa31f18a016f00dc2cbc5319",
+  "official_sha256_verified": "2b2e5fb2488ac0280e867f0afe293381f7174f69cc933c92a7cb49378bdfe9b0",
+  "zip_crc_verified": true,
+  "bytes": 290101,
+  "gate_exit": 0,
+  "counts": {
+    "UNIT": {
+      "passed": 6575,
+      "failed": 0,
+      "skipped": 26
+    },
+    "E2E": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "bucket_counts": {
+    "UNIT.pure.log": {
+      "passed": 6422,
+      "skipped": 20
+    },
+    "UNIT.pw.log": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial.log": {
+      "passed": 44,
+      "deselected": 1
+    },
+    "E2E.pure.log": {
+      "passed": 214
+    },
+    "E2E.serial.log": {
+      "passed": 1,
+      "deselected": 44
+    }
+  },
+  "failures": [],
+  "expected_main_baseline": 17,
+  "historical_remaining": [],
+  "historical_missing": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_example_stage_contain_no_crop[yingzao-True]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[zh-light]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "TestLoopGuard.test_identical_call_three_times_stops"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_only_add_memory_retrieved_430"
+    ],
+    [
+      "UNIT",
+      "serial",
+      "FAILURES",
+      "test_three_product_states_are_local_fixtures"
+    ]
+  ],
+  "new_failure_identities": [],
+  "failure_count_consistent": true,
+  "baseline_run": 47589009523,
+  "prior_variant_run": 47801213102,
+  "previous_extra_resolved": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skill_dialog_fields_match_lovart_687[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skill_dialog_fields_match_lovart_687[zh-light]"
+    ]
+  ],
+  "previous_extra_remaining": [],
+  "additional_vs_previous": [],
+  "files": {
+    "runtime.txt": {
+      "bytes": 321,
+      "sha256": "49b2027cb12e2e32fb78aaeff901fcbe01e0744977289ea187bce0f76b1b6ae4"
+    },
+    "stage-summary.txt": {
+      "bytes": 423,
+      "sha256": "d034e6b55fb9b9d781877445c9d43724a94b31ef707d7fa4b36b624cf9ddbd8e"
+    },
+    "official-artifact-16051934063.zip": {
+      "bytes": 290101,
+      "sha256": "2b2e5fb2488ac0280e867f0afe293381f7174f69cc933c92a7cb49378bdfe9b0"
+    }
+  }
+}

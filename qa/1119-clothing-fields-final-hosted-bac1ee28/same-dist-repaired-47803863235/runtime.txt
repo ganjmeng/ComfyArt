@@ -1,0 +1,7 @@
+d380010473d8605fa1beb538a997f566d09696e9 a1382b9d0479b98ae465c2eefd17ceb5c1085e0b Carry the bilingual field test repair into the same-dist #870 overlay
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers

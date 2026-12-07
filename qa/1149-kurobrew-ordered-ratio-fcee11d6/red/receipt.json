@@ -1,0 +1,53 @@
+{
+  "pin": "74cbd378a97faa655e626afdac1e5283ae80e7d4",
+  "source_tree": "96ab0ffda25de7f1b81bf30b17c39bc8e33cd146",
+  "dist_tree": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6",
+  "brief": "为高端精品咖啡器具品牌「KuroBrew」设计一套官方网站核心页面视觉（主打手冲温控壶与磨豆机系列），整体极简暗调工业质感，面向注重生活美学的城市精品咖啡爱好者。\n已附上上一轮已完成的 KuroBrew 双产品原图。以这张现有画布图片作为唯一内容参考，只续做四张；不要重新生成锚点。四张依次为 4:5 温控壶主图、1:1 磨豆机刀盘及滚花细节、16:9 手冲注水场景和 9:16 磨豆机竖图。保持同一温控壶和磨豆机的产品形态、材质，以及 KuroBrew 品牌字标。",
+  "expected_ratios": [
+    "4:5",
+    "1:1",
+    "16:9",
+    "9:16"
+  ],
+  "quote_rows": [
+    {
+      "label": "单品英雄帧：温控壶（4:5） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+      "amount_usd": 0.1035,
+      "source": "quote",
+      "approval_ratio": "4:5"
+    },
+    {
+      "label": "细节特写帧：磨豆机刀盘与滚花（1:1） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+      "amount_usd": 0.1035,
+      "source": "quote",
+      "approval_ratio": "4:5"
+    },
+    {
+      "label": "使用场景帧：手冲注水（16:9） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+      "amount_usd": 0.1035,
+      "source": "quote",
+      "approval_ratio": "4:5"
+    },
+    {
+      "label": "竖版单品帧：磨豆机（9:16） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+      "amount_usd": 0.1035,
+      "source": "quote",
+      "approval_ratio": "4:5"
+    }
+  ],
+  "free_price_wire_before_start": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "ratio": "4:5",
+      "resolution": "2k",
+      "references": [
+        "ref-1"
+      ]
+    }
+  ],
+  "external_request_attempts": 0,
+  "native_start_clicked": false,
+  "media_uploads": 0,
+  "generation_posts": 0,
+  "role_swap_guard_passed": true
+}

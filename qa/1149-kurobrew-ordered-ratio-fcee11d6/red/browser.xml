@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="8.513" timestamp="2026-12-07T10:57:14.478387+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_archived_role_swap_refused" time="0.071" /><testcase classname="" name="test_kurobrew_original_four_images" time="7.684"><failure message="AssertionError: ('Compact ordered ratios changed before native Start', [{'model': 'openai/gpt-image-2.6-flare/edit', 'ratio': '4:5', 'resolution': '2k', 'references': ['ref-1']}])">../../comfyart-1149-ordered-ratio-replay/fixture/replay_paid.py:41: in test_kurobrew_original_four_images
+    await baseline.test_imported_kurobrew_four_extensions(local_app, mock_ws, scripted_llm, ws_forward, monkeypatch)
+../../comfyart-1149-ordered-ratio-replay/fixture/replay.py:196: in test_imported_kurobrew_four_extensions
+    assert receipt["free_price_wire_before_start"] == expected_wire, (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: ('Compact ordered ratios changed before native Start', [{'model': 'openai/gpt-image-2.6-flare/edit', 'ratio': '4:5', 'resolution': '2k', 'references': ['ref-1']}])</failure></testcase></testsuite></testsuites>

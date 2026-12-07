@@ -1,0 +1,61 @@
+........................................................................ [  6%]
+........................................................................ [ 13%]
+........................................................................ [ 19%]
+........................................................................ [ 26%]
+........................................................................ [ 33%]
+........................................................................ [ 39%]
+........................................................................ [ 46%]
+........................................................................ [ 53%]
+........................................................................ [ 59%]
+........................................................................ [ 66%]
+........................................................................ [ 73%]
+........................................................................ [ 79%]
+........................................................................ [ 86%]
+........................................................................ [ 93%]
+...................................................................FF... [ 99%]
+.                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_agent_planned_stages_each_confirm_and_all_run[agent_loop] ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f5ae8f25190>
+budget = True
+
+    @pytest.mark.parametrize("budget", [True, False], ids=["agent_loop", "local_llm"])
+    async def test_agent_planned_stages_each_confirm_and_all_run(monkeypatch, budget):
+        """1 + 3 + 4 images in three steps: one card per step, every image submitted.
+        The confirmed card raises the run's image budget; no skill-specific budget hook."""
+        batches = [[_call("16:9")], [_call("1:1") for _ in range(3)],
+                   [_call("3:4"), _call("3:4"), _call("3:4"), _call("16:9")]]
+        rig, seen = _rig(monkeypatch, batches, budget=budget)
+        _res, _events = await rig.send("做一个品牌", goal="")
+>       assert len(rig.paid_mcp()) == 8
+E       AssertionError: assert 4 == 8
+E        +  where 4 = len([('generate_image', {'prompt': 'image 0 16:9', 'skill': 'brand-identity-director', 'ratio': '16:9', 'width': 2048, ...... ('generate_image', {'prompt': 'image 3 1:1', 'skill': 'brand-identity-director', 'ratio': '1:1', 'width': 2048, ...})])
+E        +    where [('generate_image', {'prompt': 'image 0 16:9', 'skill': 'brand-identity-director', 'ratio': '16:9', 'width': 2048, ...... ('generate_image', {'prompt': 'image 3 1:1', 'skill': 'brand-identity-director', 'ratio': '1:1', 'width': 2048, ...})] = paid_mcp()
+E        +      where paid_mcp = <test_agent_budget_391.Rig object at 0x7f5ae8f33530>.paid_mcp
+
+tests/test_brand_identity_1019.py:378: AssertionError
+________ test_agent_planned_stages_each_confirm_and_all_run[local_llm] _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f5aea11c890>
+budget = False
+
+    @pytest.mark.parametrize("budget", [True, False], ids=["agent_loop", "local_llm"])
+    async def test_agent_planned_stages_each_confirm_and_all_run(monkeypatch, budget):
+        """1 + 3 + 4 images in three steps: one card per step, every image submitted.
+        The confirmed card raises the run's image budget; no skill-specific budget hook."""
+        batches = [[_call("16:9")], [_call("1:1") for _ in range(3)],
+                   [_call("3:4"), _call("3:4"), _call("3:4"), _call("16:9")]]
+        rig, seen = _rig(monkeypatch, batches, budget=budget)
+        _res, _events = await rig.send("做一个品牌", goal="")
+>       assert len(rig.paid_mcp()) == 8
+E       AssertionError: assert 4 == 8
+E        +  where 4 = len([('generate_image', {'prompt': 'image 8 16:9', 'skill': 'brand-identity-director', 'ratio': '16:9', 'width': 2048, ......('generate_image', {'prompt': 'image 11 1:1', 'skill': 'brand-identity-director', 'ratio': '1:1', 'width': 2048, ...})])
+E        +    where [('generate_image', {'prompt': 'image 8 16:9', 'skill': 'brand-identity-director', 'ratio': '16:9', 'width': 2048, ......('generate_image', {'prompt': 'image 11 1:1', 'skill': 'brand-identity-director', 'ratio': '1:1', 'width': 2048, ...})] = paid_mcp()
+E        +      where paid_mcp = <test_agent_budget_391.Rig object at 0x7f5ae8f726c0>.paid_mcp
+
+tests/test_brand_identity_1019.py:378: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_brand_identity_1019.py::test_agent_planned_stages_each_confirm_and_all_run[agent_loop]
+FAILED tests/test_brand_identity_1019.py::test_agent_planned_stages_each_confirm_and_all_run[local_llm]
+2 failed, 1079 passed in 11.53s
