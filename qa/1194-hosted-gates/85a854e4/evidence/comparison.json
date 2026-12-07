@@ -1,0 +1,186 @@
+{
+  "known_baseline_failures": 17,
+  "exact": {
+    "artifact_sha256": "cc7840d8a0095cb1533d7f1f98ec0bfd8ba858afcdfcba251ea2c602913ec06b",
+    "runtime": [
+      "85a854e497610251bfe1fcb8322223fc4781b6b8 b15ccb2eb47eda43cad916ffe110d760d98d1f73 Verify recovered delivery ownership and build client assets",
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ],
+    "summary": [
+      "hosted911 TSC_OK",
+      "hosted911 UNIT: collected=6586 collect_exit=0",
+      "hosted911 UNIT node-unit: 462 tests (node v24.22.3)",
+      "hosted911 UNIT: 6 failed, 6401 passed, 20 skipped in 278.13s (0:04:38)",
+      "hosted911 UNIT: 109 passed, 6 skipped in 47.31s",
+      "hosted911 UNIT: exit=1",
+      "hosted911 BUILD_OK(local, not committed)",
+      "hosted911 E2E: collected=214 collect_exit=0",
+      "hosted911 E2E: 12 failed, 201 passed in 387.56s (0:06:27)",
+      "hosted911 E2E: exit=1",
+      "hosted911 GATE_EXIT=1"
+    ]
+  },
+  "integration": {
+    "artifact_sha256": "2c32834f9220f877241e4d89088572b18284b093c2f1d698b4228663e4e2958a",
+    "runtime": [
+      "d6979eaf893a92909426ba45d59921633c1775c7 6ffbe378c25ace9dee985cbca46869650b603650 Validate recovered delivery reconciliation candidate with the three shared gate repairs",
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ],
+    "summary": [
+      "hosted911 TSC_OK",
+      "hosted911 UNIT: collected=6602 collect_exit=0",
+      "hosted911 UNIT node-unit: 462 tests (node v24.22.3)",
+      "hosted911 UNIT: 2 failed, 6421 passed, 20 skipped in 358.96s (0:05:58)",
+      "hosted911 UNIT: 109 passed, 6 skipped in 74.67s (0:01:14)",
+      "hosted911 UNIT: exit=1",
+      "hosted911 BUILD_OK(local, not committed)",
+      "hosted911 E2E: collected=215 collect_exit=0",
+      "hosted911 E2E: 214 passed in 352.89s (0:05:52)",
+      "hosted911 E2E: exit=0",
+      "hosted911 GATE_EXIT=1"
+    ]
+  },
+  "exact_inherited": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_example_stage_contain_no_crop[yingzao-True]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[zh-light]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "TestLoopGuard.test_identical_call_three_times_stops"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_only_add_memory_retrieved_430"
+    ],
+    [
+      "UNIT",
+      "serial",
+      "FAILURES",
+      "test_three_product_states_are_local_fixtures"
+    ]
+  ],
+  "exact_new": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_match_pinned_sha256_except_allowed_extras[src/locales/en.json-en]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_match_pinned_sha256_except_allowed_extras[src/locales/zh.json-zh]"
+    ]
+  ],
+  "exact_baseline_missing": [],
+  "integration_failures": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_match_pinned_sha256_except_allowed_extras[src/locales/en.json-en]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_match_pinned_sha256_except_allowed_extras[src/locales/zh.json-zh]"
+    ]
+  ]
+}

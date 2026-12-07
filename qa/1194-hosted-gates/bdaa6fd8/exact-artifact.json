@@ -1,0 +1,9 @@
+{
+  "run_id": 47732131023,
+  "artifact": {
+    "id": 16022397689,
+    "name": "hosted911-gate-evidence-exact-candidate",
+    "digest": "sha256:17102a3282d2daffb7f09675f2bb87d3d217e875e0772a69a49a62a163f1b222",
+    "variant": "exact"
+  }
+}

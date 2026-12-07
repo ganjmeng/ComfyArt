@@ -1,0 +1,14 @@
+{
+  "candidate": "85a854e497610251bfe1fcb8322223fc4781b6b8",
+  "candidate_tree": "b15ccb2eb47eda43cad916ffe110d760d98d1f73",
+  "integration": "d6979eaf893a92909426ba45d59921633c1775c7",
+  "integration_tree": "6ffbe378c25ace9dee985cbca46869650b603650",
+  "dist": "79cf7fb244216ecd8a4cd8557146669f5bcf57bb",
+  "shared_support": "8b25a9675431bec62c420cb8263806a193969558",
+  "base": "9db927553255a86a232e4efd698da977db7cac9e",
+  "workflow_commit": "e3b4b8693e552f8e020e68a6fd4db2dfaa0cbf69",
+  "workflow_tree": "ff08a0a45412407639a7e204f3a536faeec48020",
+  "workflow_path": ".github/workflows/recovered-delivery-hosted-gate.yml",
+  "workflow_branch": "codex/1194-recovered-delivery-85a854e4-original-gate",
+  "reference_gate_run": "47714288960"
+}

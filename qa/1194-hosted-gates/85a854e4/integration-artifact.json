@@ -1,0 +1,9 @@
+{
+  "run_id": 47730865093,
+  "artifact": {
+    "id": 16022610692,
+    "name": "hosted911-gate-evidence-shared-integration",
+    "digest": "sha256:2c32834f9220f877241e4d89088572b18284b093c2f1d698b4228663e4e2958a",
+    "variant": "integration"
+  }
+}
