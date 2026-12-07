@@ -301,17 +301,26 @@ async def audit_placed_images(chat: str, project: str, receipts: ImageReceipts, 
             or any(not isinstance(shape, dict) or not isinstance(shape.get("id"), str) or not shape["id"]
                    for shape in shapes)):
         return True, None
-    return True, {shape["id"] for shape in shapes}
+    proven_sources = {proof.placement.shape_id: _view_source_fields(proof.placement.src) for proof in proofs.values()}
+    # Replace Image keeps the shape ID. A previously verified delivery must still point to its task output.
+    return True, {shape["id"] for shape in shapes
+                  if shape["id"] not in proven_sources
+                  or (shape.get("type") == "image" and proven_sources[shape["id"]] is not None
+                      and _view_source_fields(shape.get("url")) == proven_sources[shape["id"]])}
 
 
-def _source_matches(src: str, ref: dict) -> bool:
+def _view_source_fields(src: object) -> dict[str, str] | None:
+    if not isinstance(src, str):
+        return None
     try:
         url = urlsplit(src)
         fields = parse_qsl(url.query, keep_blank_values=True, strict_parsing=True)
     except ValueError:
-        return False
-    return (not url.scheme and not url.netloc and not url.fragment and url.path == "/api/view"
-            and len(fields) == len(ref) and dict(fields) == ref)
+        return None
+    if url.scheme or url.netloc or url.fragment or url.path != "/api/view" or not fields:
+        return None
+    ref = dict(fields)
+    return ref if len(ref) == len(fields) else None
 
 
 async def _record_placements(origin: _ReceiptOrigin, rows: list[dict]) -> None:
@@ -334,7 +343,7 @@ async def _record_placements(origin: _ReceiptOrigin, rows: list[dict]) -> None:
             shape, asset, src = (placed.get(field) for field in ("shape_id", "asset_id", "src"))
             if (isinstance(shape, str) and shape.startswith("shape:") and shape != row["id"]
                     and isinstance(asset, str) and asset.startswith("asset:") and isinstance(src, str)
-                    and row.get("shapes") == [shape] and row.get("urls") == [src] and _source_matches(src, source[0])):
+                    and row.get("shapes") == [shape] and row.get("urls") == [src] and _view_source_fields(src) == source[0]):
                 proof = ImagePlacement(shape, asset, src, source[1])
         if (proof is not None and accepted.placement in (None, proof) and await image_source_matches_digest(proof)
                 and receipts is _live_image_receipts(origin.chat) and receipts.get(key) is accepted

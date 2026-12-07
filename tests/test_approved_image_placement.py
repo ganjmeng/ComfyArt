@@ -336,7 +336,8 @@ async def test_approved_placement_is_bound_to_the_accepted_task_and_turn(bot_cli
         paid_guard.end_turn(chat)
 
 
-@pytest.mark.parametrize("case", ["current", "empty", "unknown", "mixed", "gone", "stopped", "replaced",
+@pytest.mark.parametrize("case", ["current", "image-replaced", "missing-url", "ambiguous-url", "different-type",
+                                  "empty", "unknown", "mixed", "gone", "stopped", "replaced",
                                   "lost-lease", "changed-receipt", "malformed"])
 async def test_internal_canvas_audit_reads_only_the_proven_live_page(bot_client, monkeypatch, case):
     project, original, newer = "audit-project", "audit-original", "audit-newer"
@@ -352,7 +353,7 @@ async def test_internal_canvas_audit_reads_only_the_proven_live_page(bot_client,
 
     def receipt(client, shape):
         return mcp_commands.ApprovedImageReceipt(client, f"ws:{shape}", mcp_commands.ImagePlacement(
-            shape, f"asset:{shape}", f"/api/view?filename={shape}.png", "fixture-digest"))
+            shape, f"asset:{shape}", f"/api/view?filename={shape}.png&type=output&subfolder=", "fixture-digest"))
 
     receipts[first_holder] = receipt(original, primary)
     receipts[(project, "shape:second-holder")] = receipt(newer, other)
@@ -385,7 +386,9 @@ async def test_internal_canvas_audit_reads_only_the_proven_live_page(bot_client,
                 "ok": True, "client_id": client, "result": result,
             }, headers={"Comfy-User": user})
 
-        shaped = {"shapes": [{"id": primary}, {"id": "shape:other-content"}]}
+        current = {"id": primary, "type": "image", "url": f"/api/view?type=output&subfolder=&filename={primary}.png"}
+        unrelated = {"id": "shape:other-content"}
+        shaped = {"shapes": [current, unrelated]}
         assert (await reply(newer, {"shapes": []})).status == 403
         assert (await reply(original, {"shapes": []}, user="alice")).status == 403
         assert not waiting.done()
@@ -397,14 +400,29 @@ async def test_internal_canvas_audit_reads_only_the_proven_live_page(bot_client,
             active = False
         elif case == "changed-receipt":
             receipts[first_holder] = replace(receipts[first_holder], task_id="ws:other-task")
+        elif case == "image-replaced":
+            current["url"] = "/api/view?type=input&subfolder=&filename=replacement.png"
+        elif case == "missing-url":
+            current.pop("url")
+        elif case == "ambiguous-url":
+            current["url"] += "&filename=replacement.png"
+        elif case == "different-type":
+            current["type"] = "video"
         elif case == "empty":
             shaped = {"shapes": []}
         elif case == "malformed":
-            shaped = {"shapes": [{"id": primary}, {"type": "image"}]}
-        accepted = case in ("current", "empty", "malformed")
+            shaped = {"shapes": [current, {"type": "image"}]}
+        mismatches = {"image-replaced", "missing-url", "ambiguous-url", "different-type"}
+        accepted = case in {"current", "empty", "malformed"} | mismatches
         response = await reply(original, shaped)
         assert response.status == (200 if accepted else 409)
-        expected = {primary, "shape:other-content"} if case == "current" else set() if case == "empty" else None
+        expected = None
+        if case == "current":
+            expected = {primary, unrelated["id"]}
+        elif case == "empty":
+            expected = set()
+        elif case in mismatches:
+            expected = {unrelated["id"]}
         assert await asyncio.wait_for(waiting, 1) == (True, expected)
     finally:
         if not waiting.done():
