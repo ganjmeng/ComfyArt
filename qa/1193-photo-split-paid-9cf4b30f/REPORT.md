@@ -25,3 +25,5 @@
 [门禁原始摘要](gate/original-gate.log) · [可运行的回放入口](replay-fixture/README.md)
 
 原版门禁实跑 215/215 项 E2E，单测仅退款重试夹具失败。夹具的成功等待结果漏传形状 ID，与原生 wait_generation 回执不一致。已在 f8c838f9 补齐形状 ID，保留原退款、重试、计次和防重复扣费断言。原问题单测重现后，52 项相关离线测试通过。生产源码和前端产物与 6ef34f3d 相同。 [失败重现](gate/fixture-contract-red.xml) · [修正后回归](gate/fixture-contract-green.xml) · [原版全量重跑](https://github.com/ganjmeng/ComfyArt/actions/runs/47784496748)
+
+修正后的原版门禁退出 0，单测 6,522 通过、26 跳过，串行补项 44，E2E 215/215，Node 462。 [修正后原版门禁摘要](gate/rerun-original-gate.log)

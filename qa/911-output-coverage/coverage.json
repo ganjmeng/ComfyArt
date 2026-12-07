@@ -781,7 +781,14 @@
           "head": "f8c838f958c34a9a9a52287bcf746c60b0df2a7d",
           "targetedTests": 52,
           "run": 47784496748,
-          "status": "in_progress"
+          "status": "success",
+          "exitCode": 0,
+          "unitPassed": 6522,
+          "unitSkipped": 26,
+          "serialSupplementPassed": 44,
+          "e2ePassed": 215,
+          "e2eCollected": 215,
+          "nodeTests": 462
         }
       }
     },

@@ -558,7 +558,16 @@
       "redFailures": 1,
       "greenPassed": 52,
       "gateRun": 47784496748,
-      "gateStatus": "in_progress"
+      "gateStatus": "success",
+      "gate": {
+        "exitCode": 0,
+        "unitPassed": 6522,
+        "unitSkipped": 26,
+        "serialSupplementPassed": 44,
+        "e2ePassed": 215,
+        "e2eCollected": 215,
+        "nodeTests": 462
+      }
     }
   }
 }

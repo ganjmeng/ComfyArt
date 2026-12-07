@@ -3469,7 +3469,9 @@
               "approvedDeliveryReplay.hostedGateStatus": "failure",
               "approvedDeliveryReplay.hostedGate.exitCode": 1,
               "approvedDeliveryReplay.hostedGate.e2ePassed": 215,
-              "approvedDeliveryReplay.fixtureCorrection.greenPassed": 52
+              "approvedDeliveryReplay.fixtureCorrection.greenPassed": 52,
+              "approvedDeliveryReplay.fixtureCorrection.gateStatus": "success",
+              "approvedDeliveryReplay.fixtureCorrection.gate.exitCode": 0
             }
           }
         ],
