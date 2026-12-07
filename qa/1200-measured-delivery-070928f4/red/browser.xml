@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="7.351" timestamp="2026-12-07T06:33:14.195719+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_native_approved_edit_closeout_uses_original_pixels" time="6.530"><failure message="AssertionError: Actual original [2480, 3312], approved wait delivered_size None, visible Done '已生成完成：全身棚拍原片（3:4，3072×4096）。'&#10;assert (None == {'width': 2480, 'height': 3312})">../fixture/dimension_replay.py:178: in test_native_approved_edit_closeout_uses_original_pixels
+    assert checked == {'width': ACTUAL[0], 'height': ACTUAL[1]} and first_line == EXPECTED_DONE, (
+E   AssertionError: Actual original [2480, 3312], approved wait delivered_size None, visible Done '已生成完成：全身棚拍原片（3:4，3072×4096）。'
+E   assert (None == {'width': 2480, 'height': 3312})</failure></testcase></testsuite></testsuites>
