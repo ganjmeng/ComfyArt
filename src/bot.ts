@@ -56,6 +56,10 @@ export interface BotBlock {
   label?: string
   holder?: string
   srcs?: string[]
+  shapes?: string[]
+  /** The original update_plan tool call and zero-based step for a recovered delivery. */
+  plan?: { id: string; step: number }
+  charged?: number | null
   error?: string
   detail?: Record<string, any>
   // #382 memory-updated row
@@ -293,9 +297,22 @@ function mergePendingAsks(messages: BotMessage[], asks: Array<BotBlock & { messa
   })
 }
 
+let openingChat: Promise<void> | undefined
+
 export async function openChat(id: string | null) {
   chatIdAtom.set(id)
+  openingChat = undefined
   if (!id) return messagesAtom.set([])
+  const opening = loadOpenChat(id)
+  openingChat = opening
+  try {
+    await opening
+  } finally {
+    if (openingChat === opening) openingChat = undefined
+  }
+}
+
+async function loadOpenChat(id: string) {
   const { chat, messages } = await json<{ chat: BotChat; messages: BotMessage[] }>(`/comfyart/bot/chats/${id}`)
   if (chatIdAtom.get() !== id) return
   upsertChat(chat)
@@ -419,13 +436,43 @@ function appendBlock(m: BotMessage, block: BotBlock): BotMessage {
 export function outputsOf(blocks: BotBlock[]): string[] {
   const urls: string[] = []
   for (const b of blocks) {
-    if (b.type === 'task') urls.push(...(b.srcs ?? []))
+    if (b.type === 'task' || b.type === 'recovered_delivery') urls.push(...(b.srcs ?? []))
     if (b.type === 'tool_result' && toolName(b.name) === 'wait_generation') urls.push(...(b.text?.match(/\/api\/view\?[^"\s\\]*type=\w+/g) ?? []))
   }
   return [...new Set(urls)]
 }
 
-const reducers: Record<string, (e: any) => void> = {
+async function refreshRecoveredDelivery(chatId: string, messageId: string, isStale: () => boolean) {
+  const open = currentChat()
+  if (open?.id !== chatId || open.project !== project || open.user !== me) return
+  const { chat, messages } = await json<{ chat: BotChat; messages: BotMessage[] }>(`/comfyart/bot/chats/${encodeURIComponent(chatId)}`)
+  if (chat.id !== chatId || chat.project !== open.project || chat.user !== open.user) return
+  const saved = messages.find((m) => m.id === messageId && m.chat_id === chatId && m.role === 'assistant')
+  if (!saved) return
+  // A history read already in flight may predate the receipt. Patch after it hydrates.
+  await openingChat?.catch(() => {})
+  if (isStale() || chatIdAtom.get() !== chatId || project !== open.project || me !== open.user) return
+  patchMessages(chatId, messageId, (m) => {
+    const recovered = new Map(saved.blocks.filter((b) => b.type === 'recovered_delivery' && b.id).map((b) => [b.id, b]))
+    let changed = false
+    const blocks = m.blocks.map((b) => {
+      if (b.type !== 'recovered_delivery') return b
+      const next = recovered.get(b.id)
+      if (!next) return b
+      recovered.delete(b.id)
+      // Concurrent refreshes may return in reverse order. A partial receipt cannot erase known outputs or a proven plan step.
+      const currentSrcs = b.srcs ?? []
+      const nextSrcs = next.srcs ?? []
+      if (currentSrcs.some((src) => !nextSrcs.includes(src))) return b
+      if (nextSrcs.length === currentSrcs.length && (b.plan || !next.plan)) return b
+      changed = true
+      return { ...next, plan: b.plan ?? next.plan }
+    })
+    return changed || recovered.size ? { ...m, blocks: [...blocks, ...recovered.values()] } : m
+  })
+}
+
+const reducers: Record<string, (e: any, isStale: () => boolean) => void> = {
   chat_created: (e) => upsertChat(e.chat),
   chat_updated: (e) => upsertChat(e.chat),
   chat_deleted: (e) => {
@@ -434,6 +481,11 @@ const reducers: Record<string, (e: any) => void> = {
   },
   messages_logged: (e) => {
     if (chatIdAtom.get() === e.chat_id) messagesAtom.set([...messagesAtom.get(), ...e.messages])
+  },
+  delivery_recovered: (e, isStale) => {
+    if (typeof e.chat_id === 'string' && typeof e.message_id === 'string') {
+      void refreshRecoveredDelivery(e.chat_id, e.message_id, isStale).catch(() => {})
+    }
   },
   message_queued: (e) => {
     if (chatIdAtom.get() === e.chat_id) messagesAtom.set([...messagesAtom.get(), e.user_message])
@@ -531,7 +583,7 @@ export function startBot(projectId: string, isStale: () => boolean) {
   void refreshBot().catch(() => {})  // #294: a failed first load is kept in providersStateAtom and shown on send
   const stops = [
     onComfyEvent('comfyart-bot', (e: { event: string }) => {
-      if (!isStale()) reducers[e.event]?.(e)
+      if (!isStale()) reducers[e.event]?.(e, isStale)
     }),
     watchDirectTasks(),
     onReconnect(() => {

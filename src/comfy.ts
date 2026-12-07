@@ -205,7 +205,12 @@ export function askCost(price: number | null, segSplits?: number, segCapped?: bo
   }))
 }
 
-export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false): Promise<string> {
+type DeliveryBinding = { command: string; holder: string }
+type BoundPrompt = { id: string; deliveryBound: boolean }
+
+export function queuePrompt(prompt: PromptGraph, runOn?: string, confirmed?: boolean): Promise<string>
+export function queuePrompt(prompt: PromptGraph, runOn: string | undefined, confirmed: boolean, delivery: DeliveryBinding): Promise<BoundPrompt>
+export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false, delivery?: DeliveryBinding): Promise<string | BoundPrompt> {
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
   if (isWsGraph(prompt)) {
     let key = keyStatusAtom.get()
@@ -215,7 +220,11 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
     const inputs = await wsHook(Object.values(prompt)[0].inputs as Record<string, unknown>)
     // #235: the plan card already approved these agent steps, so the server must not 409
     if (confirmed) inputs.confirmed = true
-    let ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify({ inputs }) })
+    const binding = inputs.feature === 'text_to_image' || inputs.feature === 'image_edit' ? delivery : undefined
+    const post = (data: Record<string, unknown>) => api('/comfyart/wavespeed/run', {
+      ...init, body: JSON.stringify({ inputs: data, ...(binding ? { delivery: binding } : {}) }),
+    })
+    let ws = await post(inputs)
     let wsBody = await ws.json().catch(() => null)
     const price = wsBody?.error?.confirm_usd
     const confirmToken = typeof wsBody?.error?.confirm_token === 'string' ? wsBody.error.confirm_token : ''
@@ -240,7 +249,7 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
         detail.openEnded || detail.unpriced || detail.estimate || detail.live || gif ? detail : undefined,
         async () => {
           const next = { ...inputs, confirmed: true, ...(confirmToken ? { confirm_token: confirmToken } : {}) }
-          ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify({ inputs: next }) })
+          ws = await post(next)
           wsBody = await ws.json().catch(() => null)
           // Without a task id, do not claim the submission failed or permit a second request.
           if (!ws.ok || typeof wsBody?.prompt_id !== 'string' || !wsBody.prompt_id) throw new Error(t('jobs.submissionUncertain'))
@@ -249,7 +258,8 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
     }
     if (!ws.ok) throw new Error(promptError(wsBody, ws.status))
     if (typeof wsBody?.prompt_id !== 'string' || !wsBody.prompt_id) throw new UncertainResultError(t('jobs.resultPendingHint'))
-    return String(wsBody.prompt_id)
+    const id = wsBody.prompt_id
+    return delivery ? { id, deliveryBound: !!binding && wsBody.delivery_bound === true } : id
   }
   // Only WaveSpeed graphs can run; tools not yet ported fail clearly.
   throw new Error(t('jobs.notInCloud'))

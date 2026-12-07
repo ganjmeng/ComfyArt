@@ -26,8 +26,8 @@ import aiohttp
 import folder_paths
 from aiohttp import web
 
-from . import gen_ledger, gif_image, refprep, svg_image
-from ._common import app_path, error, json_body, routes
+from . import gen_ledger, gif_image, recovered_delivery, refprep, svg_image
+from ._common import app_path, error, json_body, request_user, routes
 
 log = logging.getLogger("comfyart.wavespeed")
 
@@ -2831,6 +2831,8 @@ async def _poll_once(task: str, job: dict, now: float) -> dict:
     audit = _audit_locked_files(job, refs)
     job["done"] = True
     job["result"] = _history(task, "completed", [], {"ws": {"images": refs}})
+    if data.get("refunded") is True:
+        job["result"][f"ws:{task}"]["refunded"] = True
     if audit is not None:
         entry = job["result"][f"ws:{task}"]
         entry["requested_size"] = audit.get("requested")
@@ -3058,12 +3060,19 @@ async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict
 
 @routes.post("/comfyart/wavespeed/run")
 async def wavespeed_run(request: web.Request) -> web.Response:
-    inputs = (await json_body(request)).get("inputs")
+    body = await json_body(request)
+    inputs = body.get("inputs")
     if not isinstance(inputs, dict):
         return error("inputs must be an object", 400)
-    from ._common import request_user
+    from .mcp_commands import delivery_origin, finish_delivery_command
     from .provider_admin import bind_confirm_user, reset_confirm_user
-    user_token = bind_confirm_user(request_user(request))
+    user = request_user(request)
+    delivery = body.get("delivery")
+    command, origin = None, None
+    if isinstance(delivery, dict) and inputs.get("feature") in ("text_to_image", "image_edit"):
+        command = delivery.get("command")
+        origin = delivery_origin(command, user)
+    user_token = bind_confirm_user(user)
     try:
         task = await submit(inputs)
     except WaveSpeedError as e:
@@ -3072,7 +3081,15 @@ async def wavespeed_run(request: web.Request) -> web.Response:
         return _respond_error(WaveSpeedError(f"could not reach WaveSpeed: {e}", kind="network"))
     finally:
         reset_confirm_user(user_token)
-    return web.json_response({"prompt_id": f"ws:{task}"})
+    reply = {"prompt_id": f"ws:{task}"}
+    if origin is not None and delivery_origin(command, user) is origin:
+        finish_delivery_command(command)
+        try:
+            if recovered_delivery.bind(task, origin, delivery.get("holder")):
+                reply["delivery_bound"] = True
+        except Exception:  # noqa: BLE001 - a paid submission has already been accepted
+            log.exception("Could not bind accepted image task %s to its chat", task)
+    return web.json_response(reply)
 
 
 @routes.post("/comfyart/wavespeed/control_preview")
@@ -3137,12 +3154,39 @@ async def wavespeed_confirm_put(request: web.Request) -> web.Response:
 
 @routes.get("/comfyart/wavespeed/history/{task}")
 async def wavespeed_history(request: web.Request) -> web.Response:
+    task = request.match_info["task"]
+    state = recovered_delivery.task_state(task)
+    if state is not None:
+        owner, status = state
+        if owner != request_user(request):
+            return error("task not found", 404)
+        if status == "stopped":
+            return _stopped_history(task)
     try:
-        return web.json_response(await poll(request.match_info["task"]))
+        result = await poll(task)
+        entry = result.get(f"ws:{task}") or {}
+        if state and state[1] == "pending" and (entry.get("status") or {}).get("completed"):
+            refs = [ref for node in (entry.get("outputs") or {}).values()
+                    for ref in node.get("images", []) if isinstance(ref, dict)]
+            try:
+                saved = recovered_delivery.provider_result(
+                    task, refs, failed=entry.get("generation_succeeded") is not True or entry.get("refunded") is True,
+                )
+                if not saved and (latest := recovered_delivery.task_state(task)) and latest[1] == "stopped":
+                    return _stopped_history(task)
+            except Exception:  # noqa: BLE001 - keep ordinary canvas delivery available
+                log.exception("Could not save the recovery result for image task %s", task)
+        return web.json_response(result)
     except WaveSpeedError as e:
         return _respond_error(e)
     except (TimeoutError, aiohttp.ClientError):
         return web.json_response(_history(request.match_info["task"], "processing", [], {}))
+
+
+def _stopped_history(task: str) -> web.Response:
+    return web.json_response(_history(task, "failed", [
+        ["execution_interrupted", {"exception_message": "WaveSpeed task stopped"}],
+    ], {}))
 
 
 @routes.post("/comfyart/wavespeed/cancel/{task}")
@@ -3150,6 +3194,12 @@ async def wavespeed_cancel(request: web.Request) -> web.Response:
     """#408: WaveSpeed has no cancel API — stop tracking so the slot frees, record an interrupted
     history (with quoted fee when known) so resume/wait settle as 「已停止」 instead of hanging."""
     task = request.match_info["task"]
+    state = recovered_delivery.task_state(task)
+    if state is not None:
+        if state[0] != request_user(request):
+            return error("task not found", 404)
+        if state[1] in ("pending", "ready"):
+            recovered_delivery.stop(task)
     job = _jobs.get(task)
     charged = None
     if job and not job.get("result"):

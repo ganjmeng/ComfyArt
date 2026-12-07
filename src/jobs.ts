@@ -28,6 +28,8 @@ export interface Job {
   stoppedCharged?: number
   /** Refresh recovery: querying while authority is unknown; running once the task is confirmed live. */
   phase?: 'querying' | 'running'
+  /** The server bound this accepted image job to its agent delivery. */
+  deliveryBound?: true
   /** Result could not be confirmed — keep card, no retry, no fail-red. */
   uncertain?: boolean
 }
@@ -99,7 +101,7 @@ function logJobResponse(jobId: string, kind: string) {
 }
 const placers: Record<string, Placer> = {}
 
-export interface JobResult { srcs: string[]; error?: string; pending?: boolean; /** P1 #911: zh/en size notice for a delivered image */ notice?: string }
+export interface JobResult { srcs: string[]; error?: string; pending?: boolean; submitted?: true; /** P1 #911: zh/en size notice for a delivered image */ notice?: string }
 export const resultsAtom = atom<Record<string, JobResult>>('job results', {})
 // #282/#408: e2e tip shoots set the card banner without a live waiter
 if (typeof window !== 'undefined') (window as unknown as { __caResultsAtom?: typeof resultsAtom }).__caResultsAtom = resultsAtom
@@ -239,7 +241,7 @@ export function rowSpots(editor: Editor, holder: TLShape, sizes: [number, number
   })
 }
 
-const defaultPlacer: Placer = async (editor, holder, media, job) => {
+async function defaultPlacer(editor: Editor, holder: TLShape, media: Media[], job: Job, recovered: boolean) {
   const w = (holder.props as { w: number }).w
   const gen = infoOf(holder, job)
   const b = editor.getShapePageBounds(holder)!
@@ -248,7 +250,8 @@ const defaultPlacer: Placer = async (editor, holder, media, job) => {
     editor.deleteShape(holder.id)
     rowSpots(editor, holder, media.map((m) => [w, w * m.h / m.w]), [b.minX, b.minY]).forEach((p, i) => {
       const id = placeMedia(editor, media[i], job.name, p.x, p.y, w, holder.parentId)
-      editor.updateShape({ id, type: editor.getShape(id)!.type, meta: { gen: gen as any } })
+      const type = editor.getShape(id)!.type
+      editor.updateShape({ id, type, meta: { gen: gen as any, ...(recovered && type === 'image' ? { recoveredTask: job.id } : {}) } })
       ids.push(id)
     })
   }, { history: 'ignore' })
@@ -297,10 +300,11 @@ function sizeNoticeCopy(sized: { got: { width: number; height: number } | null }
   return t('jobs.sizeNotice', String(sized.got.width), String(sized.got.height))
 }
 
-async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: ErrorSink) {
+async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: ErrorSink, resuming = false) {
   if (!job.id) return
   if (active.has(job.id)) return
   active.add(job.id)
+  const boundImage = job.kind === 'image' && !job.placer && job.deliveryBound === true
   try {
     const refs = await Promise.race([
       waitForImages(job.id, job.node, (status) => markJobPhase(editor, holderId, status)),
@@ -321,7 +325,9 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
     // #707 + P1 hotfix (#911): a size-locked file is checked, but it is already charged, so it is
     // ALWAYS placed as returned (no resize, no crop). A failed check is logged and shown as a notice.
     const sized = lockedDeliveryNotice(holder.meta, media)
-    await (placers[job.placer ?? ''] ?? defaultPlacer)(editor, holder, media, job, onError)
+    const placer = placers[job.placer ?? '']
+    if (placer) await placer(editor, holder, media, job, onError)
+    else await defaultPlacer(editor, holder, media, job, resuming && boundImage)
     // Neutral copy in the UI language only; the image is delivered, so this is info, not a failure.
     const notice = sized ? sizeNoticeCopy(sized) : ''
     if (sized) {
@@ -360,6 +366,7 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
         srcs: [],
         error: `${t('jobs.resultPendingShort')}\n${t('jobs.resultPendingHint')}`,
         pending: true,
+        ...(boundImage ? { submitted: true } : {}),
       })
       return
     }
@@ -429,7 +436,7 @@ export async function startJob(
   editor: Editor,
   holderId: TLShapeId,
   build: Promise<Built>,
-  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string },
+  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; delivery?: string },
   onError: ErrorSink,
 ) {
   // Snapshot before any await: queuePrompt runs after build, and the command depth may already have popped.
@@ -440,8 +447,12 @@ export async function startJob(
   try {
     const { graph, result, partial } = await build
     withModel(graph, model)
+    const queued = opts.delivery && opts.kind === 'image' && !opts.placer
+      ? await queuePrompt(graph, opts.runOn, skipConfirm, { command: opts.delivery, holder: holderId })
+      : { id: await queuePrompt(graph, opts.runOn, skipConfirm), deliveryBound: false }
     const job: Job = {
-      id: await queuePrompt(graph, opts.runOn, skipConfirm),
+      id: queued.id,
+      ...(queued.deliveryBound ? { deliveryBound: true } : {}),
       node: result,
       ...(partial ? { partial } : {}),
       name: opts.name,
@@ -524,7 +535,7 @@ export function resumeJobs(editor: Editor, onError: ErrorSink) {
     // R02: show querying copy on the original card until authority answers.
     const phased: Job = { ...job, phase: job.phase ?? 'querying', uncertain: false }
     editor.updateShape({ id: shape.id, type: shape.type, meta: { ...shape.meta, job: phased as any } })
-    void finish(editor, shape.id, phased, onError)
+    void finish(editor, shape.id, phased, onError, true)
   }
   return editor.sideEffects.registerAfterDeleteHandler('shape', (shape) => {
     const job = jobOf(shape)
