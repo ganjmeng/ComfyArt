@@ -8468,9 +8468,9 @@
           878
         ],
         "rightPaidRealOriginals": 0,
-        "currentPaidRealOriginals": 1
+        "currentPaidRealOriginals": 2
       },
-      "observed": "The true Lovart board compares three ocean-side product compositions. Current Chromium replay preserves the same formal stop with synthetic media. A separate fixture confirms one approved 21:9 edit from the actual board content, including upload hash, plus guarded continuation behavior. Independent candidate a2f90b66 generated and placed one paid original without selecting a direction. The left and right are matched through the unanswered direction card. Both reviewers held visual acceptance because only the middle panel contains the full copy and only the outside panels contain the product.",
+      "observed": "The true Lovart board compares three ocean-side product compositions. Current Chromium replay preserves the same formal stop with synthetic media. A separate fixture confirms one approved 21:9 edit from the actual board content, including upload hash, plus guarded continuation behavior. Independent candidate a2f90b66 generated and placed one paid original without selecting a direction. The left and right are matched through the unanswered direction card. Both reviewers held visual acceptance because only the middle panel contains the full copy and only the outside panels contain the product. The targeted second paid board delivered all 12 copy groups and one consistent bottle across the three directions. Reviewers found an extra icon and unsupported 330 mL on the labels. Both paid originals replay with identical bytes. Full visual acceptance remains on hold.",
       "acceptance": [
         "Keep a 2:3 multi-direction board separate from a final 21:9 banner and verify that the first direction card has no preselection.",
         "For an approved final, preserve board identity, explicit ratio and independently approved quote. Resume once with the original source, and fail without submissions when the chosen reference or stored user intent changes.",
@@ -8682,6 +8682,49 @@
                 "selected": []
               }
             }
+          },
+          {
+            "path": "../1096-morning-isle-paid-structured-a2f90b66/paid/live-receipt.json",
+            "checks": {
+              "verified": true,
+              "pins.head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+              "native_start_http": 202,
+              "supplier_submits": 1,
+              "supplier_uploads": 0,
+              "usage_usd": "0.09",
+              "wallet_delta_usd": "0.09000",
+              "original.sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+              "canvas_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+              "direction_ids": [
+                "A",
+                "B",
+                "C",
+                "D"
+              ],
+              "selected_direction_ids": [],
+              "second_quote": false,
+              "prompt_sha256": "fc41a90430a449b64435a7b1ff5acaac5cefce2ac6e848a4e8c69ea48e6d3c9f"
+            }
+          },
+          {
+            "path": "../1096-morning-isle-paid-structured-a2f90b66/replay/one-image-receipt.json",
+            "checks": {
+              "canvas_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+              "native_start_status": 202,
+              "real_spend_usd": 0,
+              "supplier_posts": 1,
+              "supplier_uploads": 0,
+              "second_quote": false,
+              "direction": {
+                "ids": [
+                  "A",
+                  "B",
+                  "C",
+                  "D"
+                ],
+                "selected": []
+              }
+            }
           }
         ],
         "files": [
@@ -8728,6 +8771,14 @@
           {
             "path": "../1096-morning-isle-paid-a2f90b66/paid/supplier-original.png",
             "sha256": "ee9f6ed74c9c2bccc0d70cef4845dc64b350058779d37ceca60cb1acc86bcd18",
+            "pngPixels": [
+              1568,
+              2352
+            ]
+          },
+          {
+            "path": "../1096-morning-isle-paid-structured-a2f90b66/paid/supplier-original.png",
+            "sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
             "pngPixels": [
               1568,
               2352

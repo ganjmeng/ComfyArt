@@ -1,0 +1,77 @@
+{
+  "mode": "loopback_only",
+  "scenario": "morning-isle-direction-board",
+  "pins": {
+    "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+    "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  },
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "tier": {
+    "resolution": "2k",
+    "aspect_ratio": "2:3"
+  },
+  "native_start_status": 202,
+  "supplier_posts": 1,
+  "supplier_uploads": 0,
+  "price_requests": 1,
+  "payable_amount_usd": null,
+  "official_quote": {
+    "sha256": "16e434434cbce14b64d278acc296777a517bf201c58c64b0969649ac7c556c81",
+    "amount_usd": "0.09",
+    "native_total_label": "9 积分",
+    "expires_at": 1796652323.508151
+  },
+  "fresh_official_quote_required_for_live": true,
+  "real_spend_usd": 0,
+  "direction": {
+    "ids": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "selected": []
+  },
+  "second_quote": false,
+  "supplier_original": {
+    "bytes": 5365291,
+    "pixels": [
+      1568,
+      2352
+    ],
+    "sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781"
+  },
+  "canvas_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+  "artifact_origin": "archived_paid_original",
+  "source_count": 0,
+  "raw_url_input_count": 0,
+  "literal_hash_input_count": 0,
+  "marker_sha256": "b0e7b51affbb9d9bf962ce1aebfb7b924328abb2c187a3759cdfab4f5ce66567",
+  "duplicate_reservation_blocked": true,
+  "audit": [
+    {
+      "event": "loopback_price",
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "tier": {
+        "resolution": "2k",
+        "aspect_ratio": "2:3"
+      }
+    },
+    {
+      "event": "native_start",
+      "ask_id": "b1f6a9a03c8b46c3aa7ac6711037fc59"
+    },
+    {
+      "event": "loopback_attempt",
+      "source_count": 0,
+      "raw_url_input_count": 0,
+      "literal_hash_input_count": 0,
+      "ask_id": "b1f6a9a03c8b46c3aa7ac6711037fc59"
+    },
+    {
+      "event": "loopback_accepted",
+      "task": "task1"
+    }
+  ]
+}

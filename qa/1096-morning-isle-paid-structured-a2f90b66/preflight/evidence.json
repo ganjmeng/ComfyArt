@@ -1,0 +1,131 @@
+{
+  "pins": {
+    "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+    "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  },
+  "supplier_mode": "official",
+  "planner": "frozen three-step A/C/A tool script",
+  "stage": 1,
+  "role": "画幅与创意方向方案板",
+  "brief_sha256": "709a2d923acc9a3dd20a0f269590cd87bf69ae74f4b0fcae6210d206744910d2",
+  "official_price": true,
+  "expected_model": "openai/gpt-image-2.6-flare/text-to-image",
+  "expected_price_input": {
+    "aspect_ratio": "2:3",
+    "resolution": "2k"
+  },
+  "native_delayed_proof": {
+    "observation_sha256": "2862e5abf0d8ce306c3f756e9de5fca404a57b19930b05138f2d4d6d3e99d190",
+    "placement_receipt_sha256": "16f7c2ed8c3f4a5b719b729ef05d6e935af512060033be5c5ed95c80678935ac",
+    "lease_ttl_seconds": 60,
+    "wait_seconds_observed": 105.007,
+    "lease_renewals": 6,
+    "last_renewal_seconds": 100.15
+  },
+  "intake_answers": {
+    "placement": {
+      "selected": [
+        "A"
+      ]
+    },
+    "brand_mark": {
+      "selected": [
+        "C"
+      ]
+    },
+    "cta": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "uploaded_refs": 0,
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "860fe6b6c6b74414a18fb106f948774d",
+    "status": "pending",
+    "prompt": "这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "画幅与创意方向方案板 · Auto · GPT Image 2.6 Flare（海报/带字）",
+        "price": "9 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "9 积分",
+    "price_state": "quote",
+    "created_at": 1796651723.508151,
+    "expires_at": 1796652323.508151
+  },
+  "quote_total_usd": 0.09,
+  "prompt_sha256": "fc41a90430a449b64435a7b1ff5acaac5cefce2ac6e848a4e8c69ea48e6d3c9f",
+  "cancel": {
+    "ask_id": "860fe6b6c6b74414a18fb106f948774d",
+    "http": 202,
+    "selected": [
+      "cancel"
+    ]
+  },
+  "verified": true,
+  "wallet_delta_usd": "0",
+  "supplier_uploads": 0,
+  "supplier_submits": 0,
+  "canvas_images": 0,
+  "stage_two_quotes": 0,
+  "terminal": [
+    {
+      "chat_id": "ae18284826174f74ab44fb10f5ca75ad",
+      "message_id": "bd6f465f78a84a1881e483b82be529b6",
+      "status": "aborted",
+      "error": "",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "skip"
+      },
+      "run": {
+        "run_id": "run-edda04bdf9af4f2f",
+        "status": "paused",
+        "stop": {
+          "reason": "user_stop",
+          "sub": "quote_declined",
+          "code": "user_stop:quote_declined",
+          "dimension": "",
+          "step": 2,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "prices": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "parameters": {
+        "resolution": "2k",
+        "aspect_ratio": "2:3"
+      },
+      "amount_usd": "0.09",
+      "http": 200
+    }
+  ],
+  "price_attempts": 1,
+  "supplier_blocked": [],
+  "fallback_blocks": [],
+  "browser_jobs": []
+}

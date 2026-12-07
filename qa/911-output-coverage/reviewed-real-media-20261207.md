@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 1 | 四张真实媒体，脚本工具链的产品复核为 HOLD | [实付原件](https://github.com/ganjmeng/ComfyArt/blob/73918e6f1e60390c7e7e10a78887c9ed12c2bca8/911/wavespeed/20261117-0f0e9328-scripted-failure/README.md) |
 | 22 | KIGU 同源两张真实输出，尺寸通过，部分视觉细节待验 | [首轮和补图](https://github.com/ganjmeng/ComfyArt/blob/7705fde167cd24b344d0790c9aa794379d5ac6dc/qa/1094-kigu-exact-qwen-29950838/README.md) |
-| 23 | 晨屿咖啡一张实付方向板，选向未提交。文案和产品完整性 HOLD | [双侧原件与画布回执](../1096-morning-isle-paid-a2f90b66/README.md) |
+| 23 | 晨屿咖啡两张实付方向板。补测图文通过方向比较，瓶标待修 | [修正版与回执](../1096-morning-isle-paid-structured-a2f90b66/README.md) · [首轮失败原件](../1096-morning-isle-paid-a2f90b66/README.md) |
 | 26 | SONA 锚点与三个静态分区，补画规格板后双审通过，正式签收待 | [最新成套对照和原件](../1109-sona-specification-repair-b53bd57/README.md) |
 | 30 | 四张包装图双审，瓶标改进，盒面容量等仍有差距 | [实付与设计复核](https://github.com/ganjmeng/ComfyArt/blob/91c7fb6fd16ba73cd12e373293746a97919e31f2/qa/1106-real-packaging-58d82ac9/REPORT.md) |
 | 31 | 三张人像双审，最宽景别及配饰留下缺项 | [实付与逐图复核](https://github.com/ganjmeng/ComfyArt/blob/91c7fb6fd16ba73cd12e373293746a97919e31f2/qa/1108-real-portraits-3cecf086/REPORT.md) |

@@ -15,3 +15,5 @@
 零费回放用实际供应商 PNG 作为固定响应，在同一源码走一次原生 Start。显示原始尺寸和同一 SHA，方向仍保持零预选。首次未达标视觉证据可随每次发布回归重用。 [回放回执](replay/one-image-receipt.json) · [按三方向审图](replay/negative-visual-review.json) · [本地回放脚本](fixture/run.sh)
 
 回放输入时设置 `BOARD_ORIGINAL_FILE` 指向付费 PNG，给脚本依次传入精确工作树、冻结浏览器夹具目录、新输出目录与 `scenario-heartbeat-archived-original.json`。提供已安装项目测试依赖和 Chromium 的环境。 [冻结夹具](../offline1096-3a03-banner/REPORT.md)
+
+第二轮把产品和四组文案补齐到每个方向，三案图文经复核。瓶标仍有未经确认的图形和容量。 [修正版双侧真图](../1096-morning-isle-paid-structured-a2f90b66/README.md)

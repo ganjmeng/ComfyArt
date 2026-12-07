@@ -1,0 +1,20 @@
+{
+  "Lovart · frozen original": {
+    "filename": "turn2-01.png",
+    "pixels": [
+      1344,
+      2016
+    ],
+    "format": "PNG",
+    "sha256": "43a16eb69de0bafd7f24553b6b5eb79cee3b005951e00fd4bdfeee729ef7e035"
+  },
+  "ComfyArt · paid original": {
+    "filename": "supplier-original.png",
+    "pixels": [
+      1568,
+      2352
+    ],
+    "format": "PNG",
+    "sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781"
+  }
+}

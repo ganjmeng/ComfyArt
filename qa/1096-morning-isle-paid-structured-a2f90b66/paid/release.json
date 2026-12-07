@@ -1,0 +1,19 @@
+{
+  "pins": {
+    "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+    "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  },
+  "ask_id": "636b10df9f0542b78a0cf28b8341a8b5",
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "tier": {
+    "resolution": "2k",
+    "aspect_ratio": "2:3"
+  },
+  "role": "画幅与创意方向方案板",
+  "source_count": 0,
+  "prompt_sha256": "fc41a90430a449b64435a7b1ff5acaac5cefce2ac6e848a4e8c69ea48e6d3c9f",
+  "official_quote_sha256": "16e434434cbce14b64d278acc296777a517bf201c58c64b0969649ac7c556c81",
+  "supplier_usd": "0.09",
+  "expires_at": 1796652323.508151
+}
