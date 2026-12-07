@@ -1,0 +1,45 @@
+{
+  "skill": "pose-fission",
+  "brief": "用这张模特图，同一场景做一组不同姿势的电商图。",
+  "continue": "模特图已上传，请继续。",
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "source_pixels": [
+    1776,
+    2368
+  ],
+  "model": "google/nano-banana-pro/edit",
+  "ratio": "3:4",
+  "resolution": "2k",
+  "shared_prompt": "Edit the attached photograph into one single portrait 3:4 ecommerce fashion photo. Preserve the same adult model's facial identity and hairstyle; black sleeveless knit vest over white long sleeves, khaki wide-leg trousers, dark shoes, olive patterned shoulder bag on the same shoulder and pendant wherever visible. Keep the same clean white plaster wall, fluted white column when in frame, pale concrete ground, and soft natural daylight direction. Keep realistic fabric texture and body proportions. Do not add typography. Do not add another person, graphics, collage or inset. ",
+  "shots": [
+    {
+      "slot": "01",
+      "label": "01 全身正面",
+      "plan": "全身正面平视，放松站立，双手自然插兜；双鞋完整可见。",
+      "prompt": "Shot 01, eye-level frontal relaxed standing, both hands in trouser pockets. Full body from head to both complete shoes, with a little floor beneath; clean balanced framing."
+    },
+    {
+      "slot": "02",
+      "label": "02 七分侧身倚靠",
+      "plan": "七分景，约 45° 侧身倚靠，双手在身前自然交叠，人物偏右，朝画外看；裁至小腿中段。",
+      "prompt": "Shot 02, approximately 45-degree side angle at eye level, leaning lightly against the white wall or fluted column, both hands loosely overlapped in front, head looking off-frame. Subject on the right with negative space left. Crop distinctly at mid-calf: both shoes and ankles are entirely outside the picture."
+    },
+    {
+      "slot": "03",
+      "label": "03 膝盖以上行走",
+      "plan": "膝盖以上，微俯拍，向前一步，双肩放松、双臂自然摆动；画面下缘在膝盖上方。",
+      "prompt": "Shot 03, slightly high camera angle, walking forward in a caught stride, shoulders relaxed, arms swinging naturally. Clearly frame from head to lower thighs, ending just above both knees. Knees, lower legs and shoes are entirely outside the picture; keep the shoulder bag visible."
+    },
+    {
+      "slot": "04",
+      "label": "04 全身侧面回眸",
+      "plan": "全身侧身回望，面朝镜头回眸，一手轻抬，双脚保持入画。",
+      "prompt": "Shot 04, full-length side profile stance with her head turned back over her shoulder toward the camera, one hand slightly lifted near her hair, natural crossed stance. Keep both shoes fully in the frame. Distinct profile body orientation, white-wall setting and soft light."
+    }
+  ],
+  "prompt_revision": {
+    "original_clause": "No additional person, graphics, typography, collage or inset.",
+    "rendered_clause": "Do not add typography. Do not add another person, graphics, collage or inset.",
+    "reason": "Equivalent wording follows existing negation detection; retain original clause for shared routing regression."
+  }
+}

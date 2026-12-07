@@ -1,0 +1,77 @@
+{"event": "price", "model": "google/nano-banana-pro/edit", "ratio": "3:4", "resolution": "2k", "refs": 1, "output_format": "png", "price_usd": 0.126, "http": 200}
+{"event": "approved", "price_usd": 0.504, "rows": 4}
+{"event": "upload_response", "ordinal": 1, "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4", "bytes": 1795055, "http": 200}
+{"event": "submit", "slot": "01", "ordinal": 1, "model": "google/nano-banana-pro/edit", "ratio": "3:4", "resolution": "2k", "price_usd": 0.126, "output_format": "png", "refs": 1, "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4", "prompt_sha256": "0e38c03bf1205a00b94cbd938db93a45f6c75152b4e01a62aaabfa42c1ee197f", "http": 200, "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e"}
+{"event": "submit", "slot": "02", "ordinal": 2, "model": "google/nano-banana-pro/edit", "ratio": "3:4", "resolution": "2k", "price_usd": 0.126, "output_format": "png", "refs": 1, "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4", "prompt_sha256": "b27a8aec97ce7a419cc4cfce8599eb24c2869c0243ae39763d246fc091bfee9f", "http": 200, "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610"}
+{"event": "submit", "slot": "03", "ordinal": 3, "model": "google/nano-banana-pro/edit", "ratio": "3:4", "resolution": "2k", "price_usd": 0.126, "output_format": "png", "refs": 1, "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4", "prompt_sha256": "53ac11aad8931f281d472d640a2002f1faa40ec2171e4f309413778da14dc241", "http": 200, "task_id": "941a812f0215432895824bc5c1688214"}
+{"event": "submit", "slot": "04", "ordinal": 4, "model": "google/nano-banana-pro/edit", "ratio": "3:4", "resolution": "2k", "price_usd": 0.126, "output_format": "png", "refs": 1, "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4", "prompt_sha256": "4ad36c520ae70603c058cb9f419ddcb9212d7525c43d2ec83f99eda5af26dac2", "http": 200, "task_id": "7d821eead311469585228242abe30bda"}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "02", "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "02", "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "result", "slot": "02", "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "02", "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "result", "slot": "02", "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "02", "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "02", "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610", "http": 200, "completed": false}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "02", "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610", "http": 200, "completed": false}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "02", "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "02", "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "result", "slot": "02", "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "02", "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610", "http": 200, "completed": false}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "02", "task_id": "bcc44c4358a64ef8bf383ca9fb0d1610", "http": 200, "completed": true}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "original", "slot": "02", "file": "shot-2-original.png", "sha256": "c85dedecc93925933bd2f8de6e9c0252ab4c02fdb50910893698ffa7d0506bfd", "bytes": 4342762, "format": "PNG", "pixels": [1792, 2400]}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "result", "slot": "03", "task_id": "941a812f0215432895824bc5c1688214", "http": 200, "completed": true}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": false}
+{"event": "result", "slot": "01", "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e", "http": 200, "completed": true}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": false}
+{"event": "original", "slot": "03", "file": "shot-3-original.png", "sha256": "12d838c3608366c87e77ec0b7508328c1000134a98bdb4601e200b90de243145", "bytes": 4238426, "format": "PNG", "pixels": [1792, 2400]}
+{"event": "original", "slot": "01", "file": "shot-1-original.png", "sha256": "40360237343320d34cf80c787995cb681d2109b6484a8f567a9a40bd5854ad39", "bytes": 4308993, "format": "PNG", "pixels": [1792, 2400]}
+{"event": "result", "slot": "04", "task_id": "7d821eead311469585228242abe30bda", "http": 200, "completed": true}
+{"event": "original", "slot": "04", "file": "shot-4-original.png", "sha256": "5069dc194db2e582027981b8ddb45e8bd7e5e7733a2096315d763350e6992e41", "bytes": 4223654, "format": "PNG", "pixels": [1792, 2400]}
+{"event": "canvas", "slot": "01", "sha256": "40360237343320d34cf80c787995cb681d2109b6484a8f567a9a40bd5854ad39", "matches_original": true}
+{"event": "canvas", "slot": "02", "sha256": "c85dedecc93925933bd2f8de6e9c0252ab4c02fdb50910893698ffa7d0506bfd", "matches_original": true}
+{"event": "canvas", "slot": "03", "sha256": "12d838c3608366c87e77ec0b7508328c1000134a98bdb4601e200b90de243145", "matches_original": true}
+{"event": "canvas", "slot": "04", "sha256": "5069dc194db2e582027981b8ddb45e8bd7e5e7733a2096315d763350e6992e41", "matches_original": true}

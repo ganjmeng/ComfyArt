@@ -1,0 +1,14 @@
+{
+  "slot": "01",
+  "ordinal": 1,
+  "model": "google/nano-banana-pro/edit",
+  "ratio": "3:4",
+  "resolution": "2k",
+  "price_usd": 0.126,
+  "output_format": "png",
+  "refs": 1,
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "prompt_sha256": "0e38c03bf1205a00b94cbd938db93a45f6c75152b4e01a62aaabfa42c1ee197f",
+  "http": 200,
+  "task_id": "ff6ff05590724acaa5f2e0c7503a8f8e"
+}

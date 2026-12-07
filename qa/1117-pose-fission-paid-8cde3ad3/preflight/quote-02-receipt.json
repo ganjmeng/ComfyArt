@@ -1,0 +1,129 @@
+{
+  "pin": {
+    "head": "8cde3ad3bc8aa12be8ceb4c7b8cf2fe487d54353",
+    "tree": "b12720d00fbaac2e432c99121393ac35ae9ffdcf",
+    "dist": "884ffb492d25867ae03596f87d8277328f8f7e60"
+  },
+  "mode": "quote",
+  "planner": "frozen_local",
+  "brief": "用这张模特图，同一场景做一组不同姿势的电商图。",
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "quotes": [
+    [
+      {
+        "slot": "01",
+        "prompt": "Edit the attached photograph into one single portrait 3:4 ecommerce fashion photo. Preserve the same adult model's facial identity and hairstyle; black sleeveless knit vest over white long sleeves, khaki wide-leg trousers, dark shoes, olive patterned shoulder bag on the same shoulder and pendant wherever visible. Keep the same clean white plaster wall, fluted white column when in frame, pale concrete ground, and soft natural daylight direction. Keep realistic fabric texture and body proportions. Do not add typography. Do not add another person, graphics, collage or inset. Shot 01, eye-level frontal relaxed standing, both hands in trouser pockets. Full body from head to both complete shoes, with a little floor beneath; clean balanced framing.",
+        "model": "google/nano-banana-pro/edit",
+        "resolution": "2k",
+        "ratio": "3:4",
+        "refs": 1,
+        "price_usd": 0.126,
+        "source": "quote",
+        "units": 1
+      },
+      {
+        "slot": "02",
+        "prompt": "Edit the attached photograph into one single portrait 3:4 ecommerce fashion photo. Preserve the same adult model's facial identity and hairstyle; black sleeveless knit vest over white long sleeves, khaki wide-leg trousers, dark shoes, olive patterned shoulder bag on the same shoulder and pendant wherever visible. Keep the same clean white plaster wall, fluted white column when in frame, pale concrete ground, and soft natural daylight direction. Keep realistic fabric texture and body proportions. Do not add typography. Do not add another person, graphics, collage or inset. Shot 02, approximately 45-degree side angle at eye level, leaning lightly against the white wall or fluted column, both hands loosely overlapped in front, head looking off-frame. Subject on the right with negative space left. Crop distinctly at mid-calf: both shoes and ankles are entirely outside the picture.",
+        "model": "google/nano-banana-pro/edit",
+        "resolution": "2k",
+        "ratio": "3:4",
+        "refs": 1,
+        "price_usd": 0.126,
+        "source": "quote",
+        "units": 1
+      },
+      {
+        "slot": "03",
+        "prompt": "Edit the attached photograph into one single portrait 3:4 ecommerce fashion photo. Preserve the same adult model's facial identity and hairstyle; black sleeveless knit vest over white long sleeves, khaki wide-leg trousers, dark shoes, olive patterned shoulder bag on the same shoulder and pendant wherever visible. Keep the same clean white plaster wall, fluted white column when in frame, pale concrete ground, and soft natural daylight direction. Keep realistic fabric texture and body proportions. Do not add typography. Do not add another person, graphics, collage or inset. Shot 03, slightly high camera angle, walking forward in a caught stride, shoulders relaxed, arms swinging naturally. Clearly frame from head to lower thighs, ending just above both knees. Knees, lower legs and shoes are entirely outside the picture; keep the shoulder bag visible.",
+        "model": "google/nano-banana-pro/edit",
+        "resolution": "2k",
+        "ratio": "3:4",
+        "refs": 1,
+        "price_usd": 0.126,
+        "source": "quote",
+        "units": 1
+      },
+      {
+        "slot": "04",
+        "prompt": "Edit the attached photograph into one single portrait 3:4 ecommerce fashion photo. Preserve the same adult model's facial identity and hairstyle; black sleeveless knit vest over white long sleeves, khaki wide-leg trousers, dark shoes, olive patterned shoulder bag on the same shoulder and pendant wherever visible. Keep the same clean white plaster wall, fluted white column when in frame, pale concrete ground, and soft natural daylight direction. Keep realistic fabric texture and body proportions. Do not add typography. Do not add another person, graphics, collage or inset. Shot 04, full-length side profile stance with her head turned back over her shoulder toward the camera, one hand slightly lifted near her hair, natural crossed stance. Keep both shoes fully in the frame. Distinct profile body orientation, white-wall setting and soft light.",
+        "model": "google/nano-banana-pro/edit",
+        "resolution": "2k",
+        "ratio": "3:4",
+        "refs": 1,
+        "price_usd": 0.126,
+        "source": "quote",
+        "units": 1
+      }
+    ]
+  ],
+  "relay_calls": [],
+  "routed_prices": [
+    {
+      "model": "google/nano-banana-pro/edit",
+      "resolution": "2k",
+      "ratio": "3:4",
+      "refs": 1
+    },
+    {
+      "model": "google/nano-banana-pro/edit",
+      "resolution": "2k",
+      "ratio": "3:4",
+      "refs": 1
+    },
+    {
+      "model": "google/nano-banana-pro/edit",
+      "resolution": "2k",
+      "ratio": "3:4",
+      "refs": 1
+    },
+    {
+      "model": "google/nano-banana-pro/edit",
+      "resolution": "2k",
+      "ratio": "3:4",
+      "refs": 1
+    }
+  ],
+  "prompt_revision": {
+    "original_clause": "No additional person, graphics, typography, collage or inset.",
+    "rendered_clause": "Do not add typography. Do not add another person, graphics, collage or inset.",
+    "reason": "Equivalent wording follows existing negation detection; retain original clause for shared routing regression."
+  },
+  "plan_answer": {
+    "initial_selection_counts": [
+      0
+    ],
+    "answer": {
+      "selected": [
+        "A"
+      ]
+    },
+    "http": 202
+  },
+  "passed": true,
+  "submits": [],
+  "uploads": [],
+  "originals": {},
+  "price_rows": [
+    {
+      "model": "google/nano-banana-pro/edit",
+      "ratio": "3:4",
+      "resolution": "2k",
+      "refs": 1,
+      "output_format": "png",
+      "price_usd": 0.126,
+      "http": 200
+    }
+  ],
+  "events": [
+    {
+      "event": "price",
+      "model": "google/nano-banana-pro/edit",
+      "ratio": "3:4",
+      "resolution": "2k",
+      "refs": 1,
+      "output_format": "png",
+      "price_usd": 0.126,
+      "http": 200
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "price_usd": 0.504,
+  "rows": [
+    {
+      "slot": "01",
+      "ordinal": 1,
+      "model": "google/nano-banana-pro/edit",
+      "ratio": "3:4",
+      "resolution": "2k",
+      "price_usd": 0.126,
+      "output_format": "png",
+      "refs": 1,
+      "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "prompt_sha256": "0e38c03bf1205a00b94cbd938db93a45f6c75152b4e01a62aaabfa42c1ee197f"
+    },
+    {
+      "slot": "02",
+      "ordinal": 2,
+      "model": "google/nano-banana-pro/edit",
+      "ratio": "3:4",
+      "resolution": "2k",
+      "price_usd": 0.126,
+      "output_format": "png",
+      "refs": 1,
+      "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "prompt_sha256": "b27a8aec97ce7a419cc4cfce8599eb24c2869c0243ae39763d246fc091bfee9f"
+    },
+    {
+      "slot": "03",
+      "ordinal": 3,
+      "model": "google/nano-banana-pro/edit",
+      "ratio": "3:4",
+      "resolution": "2k",
+      "price_usd": 0.126,
+      "output_format": "png",
+      "refs": 1,
+      "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "prompt_sha256": "53ac11aad8931f281d472d640a2002f1faa40ec2171e4f309413778da14dc241"
+    },
+    {
+      "slot": "04",
+      "ordinal": 4,
+      "model": "google/nano-banana-pro/edit",
+      "ratio": "3:4",
+      "resolution": "2k",
+      "price_usd": 0.126,
+      "output_format": "png",
+      "refs": 1,
+      "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "prompt_sha256": "4ad36c520ae70603c058cb9f419ddcb9212d7525c43d2ec83f99eda5af26dac2"
+    }
+  ]
+}
