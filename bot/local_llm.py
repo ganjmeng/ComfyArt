@@ -19,7 +19,7 @@ from .assistant_history import assistant_history_message, hide_unanswered_ask_ch
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
-from .plan_quote import CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, canon_key, normalize_steps, units_of
+from .plan_quote import CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, UnsupportedAgentImageQuality, canon_key, normalize_steps, units_of
 from .skill_output import ImageSourcePolicy, TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START
 from .llm_call_guard import chat_timeout_s as _chat_timeout_s
 from .ratio_display import ratio_refusal_display
@@ -884,6 +884,8 @@ _PLAN_QUOTE_RULE = (
     "generate_image uses the same refs. A staged task is quoted one segment at a time: "
     "quote only the paid steps you will run now (for example a moodboard), and "
     "quote the next segment after the user answers the card that depends on it. "
+    "Omit quality and params.quality in ordinary Agent image quotes and calls. "
+    "If the user requires a specific quality tier, offer the Studio quality setting. "
     "A single paid generation does not use quote_plan. "
     "Do not tell the user a per-step or running cost; the confirm card is the "
     "only cost display, and only when the total reaches the threshold."
@@ -3490,6 +3492,7 @@ class LocalLlmProvider(AgentProvider):
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
         from ..api import portrait_studio as portrait
+        from ..api.skill_param_guard import ordinary_image_quality_refusal
 
         active_skill = _resolve_active_skill(run_for_plan, messages, chat_id)
         has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
@@ -3588,6 +3591,10 @@ class LocalLlmProvider(AgentProvider):
                 from ..api.mcp_tools.canvas import approved_image_refusal
 
                 reject = json.dumps(approved_image_refusal("approved_source_changed", lang), ensure_ascii=False)
+            if not reject and _tool_base(name) == "generate_image":
+                refusal = ordinary_image_quality_refusal(args, active_skill=active_skill, lang=lang)
+                if refusal is not None:
+                    reject = json.dumps(refusal, ensure_ascii=False)
             if not _known_tool(name):
                 from .run_budget import unknown_tool_message
                 reject = "[tool error] " + unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang)
@@ -3813,6 +3820,8 @@ class LocalLlmProvider(AgentProvider):
             except _MissingResumeImageSize:
                 quote_error = _RESUME_IMAGE_SIZE_REFUSE["zh" if lang == "zh" else "en"]
                 decision = "error"
+            except UnsupportedAgentImageQuality as e:
+                quote_error, decision = f"[tool error] {e}", "error"
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
                 quote_error = f"[error] {type(e).__name__}: {e}"

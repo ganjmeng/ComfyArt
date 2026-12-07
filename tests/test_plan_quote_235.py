@@ -8,6 +8,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 from ComfyArt.bot.guide import AGENT_GUIDE
 from ComfyArt.bot.local_llm import (
     LocalLlmProvider, _CANCEL_RE, _PLAN_QUOTE_RULE, _SYSTEM_PROMPT,
@@ -186,6 +188,64 @@ async def test_one_paid_step_is_not_a_plan_quote():
     assert quote is None
 
 
+@pytest.mark.parametrize(("override", "active_skill"), [
+    pytest.param({"quality": "max"}, "", id="top-level"),
+    pytest.param({"params": {"quality": "max"}}, "", id="nested"),
+    pytest.param({"quality": None, "params": {"quality": "max"}}, "", id="non-null-nested"),
+    pytest.param({"quality": "max", "skill": "unregistered"}, "", id="unknown-row-skill"),
+    pytest.param({"quality": "max"}, "unregistered", id="unknown-active-skill"),
+])
+async def test_ordinary_image_quality_refuses_the_entire_plan_before_pricing(monkeypatch, override, active_skill):
+    from copy import deepcopy
+
+    from ComfyArt.api.mcp_tools import canvas
+
+    model = "openai/gpt-image-2.6-sunburst/edit"
+    config = deepcopy(canvas.load_config())
+    config["features"]["image_edit"]["default"] = model
+    monkeypatch.setattr(canvas, "load_config", lambda: config)
+    args = {
+        "prompt": "An original photograph of the subject in business attire.",
+        "model": model,
+        "refs": ["shape:photo"],
+        "ref_modes": ["content"],
+        "ratio": "3:4",
+        "width": 3072,
+        "height": 4096,
+        "count": 1,
+    }
+    calls = []
+
+    async def price_one(model_id, inputs):
+        calls.append((model_id, inputs))
+        return 0.7785 if inputs.get("quality") == "max" else 0.1755
+
+    async def quote(steps):
+        return await build_quote(steps, "en", threshold=0.0, pricer=price_one,
+                                 models_for=_models({}), router=canvas.quote_route, active_skill=active_skill)
+
+    default_row = {"text": "Portrait", "tool": "generate_image", "model": model, "arguments": args}
+    bad_row = {**default_row, "arguments": {**args, **override}}
+    with pytest.raises(ValueError, match="quality"):
+        await quote([default_row, bad_row])
+    assert calls == []
+
+    corrected = await quote([default_row])
+    assert corrected is not None and corrected.total == 0.1755
+    assert len(calls) == 1
+    routed_model, inputs = calls[0]
+    assert routed_model == model
+    assert inputs["resolution"] == "4k" and inputs["images"] == ["ref-1"]
+    assert "quality" not in inputs
+
+
+async def test_null_ordinary_image_quality_uses_the_model_default():
+    step = _step("Portrait", "generate_image", POSTER, prompt="p", quality=None, params={"quality": None})
+    quote, seen = await _quote([step], threshold=0.0)
+    assert quote is not None and quote.total == 0.04
+    assert seen == [(POSTER, {})]
+
+
 def _tc(i, name, args):
     return {"id": f"t{i}", "function": {"name": name, "arguments": json.dumps(args, ensure_ascii=False)}}
 
@@ -194,7 +254,7 @@ def _provider():
     return LocalLlmProvider(base_url=lambda: "http://x/v1")
 
 
-async def _run(monkeypatch, responses, *, lang="zh", quote=None, confirm="start", user_text="做两张"):
+async def _run(monkeypatch, responses, *, lang="zh", quote=None, confirm="start", user_text="做两张", price_one=None):
     provider = _provider()
     mcp = []
     quoted = []
@@ -209,8 +269,12 @@ async def _run(monkeypatch, responses, *, lang="zh", quote=None, confirm="start"
         mcp.append((name, dict(arguments)))
         return f"ok {name}", []
 
+    quote_steps = provider._quote_steps
+
     async def fake_quote(steps, lang_, *, active_skill=None):
         quoted.append(steps)
+        if price_one is not None:
+            return await quote_steps(steps, lang_, active_skill=active_skill)
         return quote
 
     async def fake_confirm(spec, turn, handle, **_kw):
@@ -224,7 +288,9 @@ async def _run(monkeypatch, responses, *, lang="zh", quote=None, confirm="start"
     async def free_price(model, inputs):  # #732: per-call pricing now fails closed; no WaveSpeed key here
         return 0.0
 
-    monkeypatch.setattr(provider, "_price_one", free_price)
+    monkeypatch.setattr(provider, "_price_one", price_one or free_price)
+    if price_one is not None:
+        monkeypatch.setattr(provider, "_models_for", _models({}))
     monkeypatch.setattr(provider, "_confirm_plan", fake_confirm)
     events = []
 
@@ -320,6 +386,69 @@ async def test_one_paid_call_is_unchanged(monkeypatch):
     assert len(quoted) == 1 and confirms == []  # #418: quoted, but under the line -> no card
     assert mcp == [("generate_image", {"prompt": "a"})]
     assert result.error == "" and events[-1].text == "done"
+
+
+@pytest.mark.parametrize(("override", "user_text"), [
+    pytest.param({"quality": "max"}, "Make one image", id="top-level"),
+    pytest.param({"params": {"quality": "max"}}, "Make one image", id="nested"),
+    pytest.param({"quality": "max", "skill": "unregistered"}, "Make one image", id="unknown-tool-skill"),
+    pytest.param({"quality": "max"}, 'Use the ComfyArt skill "unregistered" for this task', id="unknown-active-skill"),
+])
+async def test_ordinary_image_execution_refuses_quality_before_quote_or_mcp(monkeypatch, override, user_text):
+    responses = [
+        {"choices": [{"message": {"content": "", "tool_calls": [
+            _tc(1, "generate_image", {"prompt": "Business portrait", **override}),
+        ]}}]},
+        {"choices": [{"message": {"content": "Done", "tool_calls": []}}]},
+    ]
+    _, events, mcp, quoted, confirms = await _run(monkeypatch, responses, lang="en", user_text=user_text)
+    refusal = next(e for e in events if e.t == "tool_result" and e.name == "generate_image")
+    assert refusal.is_error and "quality" in refusal.text
+    assert mcp == quoted == confirms == []
+
+
+async def test_ordinary_image_quality_blocks_every_paid_call_in_explicit_plan(monkeypatch):
+    model = "openai/gpt-image-2.6-flare/text-to-image"
+    valid = {"prompt": "Business portrait", "model": model}
+    steps = [
+        {"text": "Portrait", "tool": "generate_image", "model": model, "arguments": valid},
+        {"text": "Second portrait", "tool": "generate_image", "model": model,
+         "arguments": {**valid, "prompt": "Another portrait", "quality": "max", "skill": "unregistered"}},
+    ]
+    responses = [
+        {"choices": [{"message": {"content": "", "tool_calls": [
+            _tc(1, "quote_plan", {"steps": steps}),
+            _tc(2, "generate_image", valid),
+        ]}}]},
+        {"choices": [{"message": {"content": "Please use Studio for that tier.", "tool_calls": []}}]},
+    ]
+
+    async def no_price(_model, _inputs):
+        pytest.fail("An invalid plan reached supplier pricing")
+
+    _, events, mcp, quoted, confirms = await _run(monkeypatch, responses, lang="en", price_one=no_price)
+    assert len(quoted) == 1 and mcp == confirms == []
+    refusals = {event.name: event.text for event in events if event.t == "tool_result" and event.is_error}
+    assert refusals.keys() == {"quote_plan", "generate_image"}
+    assert all("quality" in text for text in refusals.values())
+
+
+async def test_mcp_rejects_ordinary_image_quality_before_run_approval(monkeypatch):
+    from ComfyArt.api import mcp
+    from ComfyArt.api.mcp_tools import canvas
+
+    async def no_approval(*_args, **_kwargs):
+        pytest.fail("Invalid quality reached Run approval")
+
+    monkeypatch.setattr(canvas, "maybe_ask_run_approval", no_approval)
+    result = await mcp._tools_call({
+        "name": "generate_image",
+        "arguments": {"prompt": "A studio portrait", "params": {"quality": "max"}, "skill": "unregistered"},
+    })
+    assert result is not None
+    refusal = json.loads(result["content"][0]["text"])
+    assert refusal["kind"] == "unsupportedAgentImageQuality"
+    assert refusal["submitted"] is False and refusal["charged"] is False
 
 
 async def test_a_plan_without_quote_plan_still_runs_each_step(monkeypatch):

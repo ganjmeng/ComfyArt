@@ -38,6 +38,11 @@ Router = Callable[..., Optional[tuple[str, dict]]]
 
 QUOTE_TOOL = "quote_plan"
 
+
+class UnsupportedAgentImageQuality(ValueError):
+    """An ordinary Agent image quote carries a quality override the browser cannot submit."""
+
+
 # #968: the three-state price contract (api/wavespeed.py::quote_detail). `quote` is exact, `estimate`
 # must be labelled 「约」 and `unpriced` shows no number and always asks.
 SOURCE_QUOTE = "quote"
@@ -700,10 +705,17 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
     (unknown price, threshold 0, or spend >= threshold); otherwise None (no card, run as before).
     #904: a known 0-credit plan never asks, and a blocked step makes no paid call."""
     lang = _lang(lang)
+    from ..api.skill_param_guard import ordinary_image_quality_refusal
     from .run_budget import ui_credits
     prepared = normalize_steps(steps)
     if not prepared:
         return None
+    # Check every row before looking up any prices so a refused plan cannot show a partial quote.
+    for step in prepared:
+        if step["tool"] == "generate_image":
+            refusal = ordinary_image_quality_refusal(step["arguments"], active_skill=active_skill or "", lang=lang)
+            if refusal is not None:
+                raise UnsupportedAgentImageQuality(refusal["error"])
     lines: list[Line] = []
     quoted_plan = None
     quoted_snapshot = None

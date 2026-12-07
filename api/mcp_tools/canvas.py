@@ -1012,8 +1012,8 @@ SPECS: dict[str, dict] = {
         "SVG / 矢量 / 可编辑路径: set output_format to svg and count to 1. SVG explicitly uses GPT Image 2.6 text-to-image and does not change the global default. "
         "Do not pass refs, base, or an edit model, and do not use edit_image to make an SVG. "
         "complexity is optional "
-        "(low, medium, high) and does not change the price; omit it to leave the schema default. Do not set quality "
-        "unless the user picked a tier.",
+        "(low, medium, high) and does not change the price; omit it to leave the schema default. "
+        "Ordinary Agent images use the model's default quality. To select a quality tier, use Studio.",
         {"prompt": {"type": "string"}, "model": _MODEL_AUTO, "ratio": {"type": "string"},
          "width": {"type": "integer"}, "height": {"type": "integer"},
          "count": {"type": "integer"}, "refs": _IDS, "ref_modes": {"type": "array", "items": {"type": "string"}}, "base": {"type": "string"},
