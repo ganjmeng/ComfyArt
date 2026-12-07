@@ -22,6 +22,8 @@ from ComfyArt.api.skill_size import (
     VERIFIED, accepts_exact_pixels, audit_file, linkedin_decision, provider_submit, reconcile,
 )
 from ComfyArt.api.wavespeed import _schema
+from ComfyArt.bot.plan_quote import build_quote
+from ComfyArt.bot.skill_output import apply_generate
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = json.loads((ROOT / "tests/fixtures/wavespeed_catalog_subset.json").read_text(encoding="utf-8"))
@@ -520,6 +522,42 @@ def test_relay_before_after_uses_exact_size_not_flare(relay):
     assert out["model_choice"]["model"] == QWEN
     assert out["model_choice"]["category"] == "skill_size"
     assert out["provider_submit"] == {"size": "1920*1080"}
+
+
+@pytest.mark.parametrize("skill", ["game-art", "linkedin-banner"])
+def test_exact_size_refusal_is_not_quoted_as_a_paid_tier(relay, skill):
+    model = "openai/gpt-image-2.6-sunburst/text-to-image"
+    raw = {"skill": skill, "prompt": "An isolated full-length character", "model": model,
+           "ratio": "2:3", "width": 1366, "height": 2048}
+    args = apply_generate(raw)
+    result = _run("generate_image", **args)
+    assert result["status"] == "failed" and result["submitted"] is False
+    assert result["model"] == model and result["requested_size"] == {
+        "width": args["width"], "height": args["height"]
+    }
+    assert not SENT
+
+    priced = []
+
+    async def pricer(model_id, inputs):
+        props = _schema(FIXTURE[model_id])["properties"]
+        tier = wavespeed._submitted_tier(props, inputs, wavespeed._price_inputs(inputs, model_id))
+        priced.append((model_id, tier))
+        return 0.09
+
+    async def models_for(feature):
+        pytest.fail(f"blocked step tried to price another {feature} model")
+
+    def route(tool, step, position=0):
+        return canvas.quote_route(tool, step, catalog=FIXTURE, position=position)
+
+    quote = asyncio.run(build_quote([{"tool": "generate_image", "arguments": args}], "zh",
+                                    threshold=0.01, pricer=pricer, models_for=models_for, router=route))
+    assert priced == []
+    assert route("generate_image", args) == ("", {"param_blocked": result})
+    assert quote is not None and quote.total == 0 and quote.units == 0 and quote.ask is False
+    [line] = quote.lines
+    assert line.reason == "param_blocked" and line.unpriced and line.text == result["error"]
 
 
 def test_size_lock_model_submits_without_joining_the_dropdown():

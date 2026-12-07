@@ -749,7 +749,8 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     prices the routed model (not the dearest model of the feature). Same pick as the tool: an unregistered model
     falls back to Auto (#734), refs/base run on image_edit, a skill pin brings its resolution/ratio. The references
     are counted as `images` (base first, then refs, as src/generate.ts sends them): WaveSpeed prices every input
-    image of a 2.6 edit (+$0.015 each). None when the call is refused or no model can be picked.
+    image of a 2.6 edit (+$0.015 each). Return a parameter block when the routed request cannot run
+    at its required size, so the quote cannot treat it as an unresolved model and price another tier.
 
     #959 `position`: the step's 0-based place in a quoted multi-image plan. The validated preview then carries
     that image's virtual number (ratio/role like the real submit) instead of always previewing image 1.
@@ -795,7 +796,10 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         catalog = cached_models() or None
     text = user_text if user_text is not None else _current_user_text()
     choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
-    if choice.get("block") or choice.get("svg_error"):
+    blocked = choice.get("block")
+    if blocked and choice.get("category") == "skill_size_block":
+        return "", {"param_blocked": blocked}
+    if blocked or choice.get("svg_error"):
         return None
     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
             and str(clean.get("skill") or "") in _QUOTE_PIN_POSTPROCESS_SKILLS):
