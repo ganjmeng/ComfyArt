@@ -2642,7 +2642,26 @@ class LocalLlmProvider(AgentProvider):
 
     async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None,
                            force_confirm: bool = False):
+        from ..api import wavespeed
+        from ..api.mcp_tools.canvas import _schema_exact_default_args, _schema_exact_default_refusal
         from .plan_quote import build_quote
+
+        if isinstance(steps, list) and not wavespeed.cached_models():
+            for step in steps:
+                if not isinstance(step, dict) or step.get("fallback") is True:
+                    continue
+                args = step.get("arguments")
+                if not isinstance(args, dict):
+                    continue
+                exact = _schema_exact_default_args(str(step.get("tool") or ""), args)
+                if exact is None or _schema_exact_default_refusal(exact):
+                    continue
+                try:
+                    await wavespeed.catalog()
+                except (wavespeed.WaveSpeedError, aiohttp.ClientError, asyncio.TimeoutError) as error:
+                    # The router returns a blocked line if the schema is still unavailable.
+                    _log.warning("Could not load the exact-size quote catalog: %s", error)
+                break
         return await build_quote(steps, lang, threshold=self._threshold(),
                                  pricer=self._price_one, models_for=self._models_for, router=self._quote_route,
                                  active_skill=active_skill, force_confirm=force_confirm)
@@ -3099,7 +3118,9 @@ class LocalLlmProvider(AgentProvider):
                 quote_error = f"[error] {type(e).__name__}: {e}"
                 decision = "error"
             else:
-                if requires_start and (quote is None or not quote.ask):
+                if refusal := getattr(quote, "refusal_reason", ""):
+                    quote_error, decision = refusal, "error"
+                elif requires_start and (quote is None or not quote.ask):
                     quote_error = confirmation_required
                     decision = "error"
                 elif quote is None:
@@ -3157,6 +3178,9 @@ class LocalLlmProvider(AgentProvider):
                                 _log.exception("[ComfyArt/local-llm] plan requote failed")
                                 quote_error = f"[error] {type(e).__name__}: {e}"
                                 decision = "error"
+                                break
+                            if refusal := getattr(fresh, "refusal_reason", ""):
+                                quote_error, decision = refusal, "error"
                                 break
                             if requires_start and (fresh is None or not fresh.ask):
                                 quote_error = confirmation_required
@@ -3437,6 +3461,8 @@ class LocalLlmProvider(AgentProvider):
             quote = await self._quote_steps([step], lang, active_skill=active_skill)
         except Exception:
             _log.exception("[ComfyArt/local-llm] fallback quote failed")
+            return False
+        if getattr(quote, "refusal_reason", ""):
             return False
         if quote is None or not quote.ask:
             return True

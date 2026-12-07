@@ -379,6 +379,13 @@ class Quote:
     confirm_ttl_s: float = 0.0
 
     @property
+    def refusal_reason(self) -> str:
+        if self.lines and all(line.units == 0 and line.reason in {"param_blocked", "svg_blocked"}
+                              for line in self.lines):
+            return self.lines[0].text or "[error] quote blocked"
+        return ""
+
+    @property
     def image_units(self) -> int:
         return sum(line.units for line in self.lines if line.key[0] == "generate_image")
 

@@ -163,6 +163,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     use_pin = _exact_skill_pin(args) if action == "generate_image" else None
     user_text = _current_user_text()
     exact_default = _schema_exact_default_args(action, args, user_text)
+    if exact_default is not None and (refusal := _schema_exact_default_refusal(exact_default)):
+        return refusal
     if fallback_for and (exact_default is not None or (
         action == "generate_image" and args.get("skill") in EXACT_SKILLS and not use_pin
     )):
@@ -690,6 +692,25 @@ def _schema_exact_default_args(action: str, args: dict, user_text: str | None = 
     return exact
 
 
+def _schema_exact_default_refusal(args: dict) -> dict | None:
+    """With no base, a structure guide changes the browser's image-edit route."""
+    from ..refprep import CLOUD_MAP, EXTRACTED, FILTERED
+    from ..skill_size import _block
+
+    if args.get("base"):
+        return None
+    structural_modes = FILTERED | CLOUD_MAP.keys() | EXTRACTED.keys()
+    refs, modes = args.get("refs"), args.get("ref_modes")
+    if not isinstance(refs, list) or not isinstance(modes, list):
+        return None
+    if not any(isinstance(ref, str) and ref.strip() and str(mode) in structural_modes
+               for ref, mode in zip(refs, modes)):
+        return None
+    reason = ("没有提交：精确尺寸不支持会切换到结构控制模型的参考模式。请使用内容参考。"
+              " / Not submitted: the structure guide switches away from exact-size editing. Use a content reference.")
+    return _block("", args["width"], args["height"], {}, why=reason)
+
+
 def _schema_exact_choice(args: dict, catalog: dict, cfg: dict | None, text: str, *, require_edit: bool = False) -> dict:
     from ..skill_size import _block, linkedin_decision, pixels_of, running_feature
     from ..wavespeed import _schema
@@ -727,6 +748,8 @@ def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dic
                   user_text: str | None = None) -> dict | None:
     text = user_text if user_text is not None else _current_user_text()
     if (exact_default := _schema_exact_default_args(action, args, text)) is not None:
+        if refusal := _schema_exact_default_refusal(exact_default):
+            return {"block": refusal, "category": "skill_size_block", "auto": True}
         # A missing catalog is a refusal for an exact default, never an Auto pick.
         return _schema_exact_choice(exact_default, catalog or {}, cfg, text, require_edit=True)
     if action == "generate_image" and args.get("exact_size_pin"):

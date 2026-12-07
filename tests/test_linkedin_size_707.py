@@ -705,3 +705,30 @@ async def test_declared_exact_default_validates_the_named_edit_before_pricing_or
     else:
         assert model == "" and inputs["param_blocked"]["model"] == named_edit
         assert out["submitted"] is False and SENT == []
+
+
+@pytest.mark.asyncio
+async def test_declared_exact_default_refuses_route_changing_structure_without_supplier(relay, monkeypatch):
+    args = {"skill": "logo-abstract", "prompt": "a minimal mark", "ratio": "1:1",
+            "refs": ["shape:source"], "ref_modes": ["canny"]}
+
+    async def no_catalog(*_args, **_kwargs):
+        pytest.fail("A structure refusal must precede provider metadata and dispatch")
+
+    monkeypatch.setattr(wavespeed, "catalog", no_catalog)
+    model, inputs = canvas.quote_route("generate_image", args, catalog={})
+    result = await canvas._relay_run("generate_image", args, "", 20)
+    assert model == "" and inputs["param_blocked"] == result
+    assert result["submitted"] is False and SENT == []
+
+
+@pytest.mark.asyncio
+async def test_structure_guards_do_not_change_other_ratios_or_base_editing(relay):
+    args = {"skill": "logo-abstract", "prompt": "a minimal mark", "refs": ["shape:source"], "ref_modes": ["canny"]}
+    model, _ = canvas.quote_route("generate_image", {**args, "ratio": "4:5"}, catalog=FIXTURE)
+    assert model == wavespeed.load_config()["features"]["image_edit"]["default"]
+    await canvas._relay_run("generate_image", {**args, "ratio": "4:5"}, "", 20)
+    [(_, portrait)] = SENT
+    assert portrait["ratio"] == "4:5" and portrait["ref_modes"] == ["canny"]
+    model, inputs = canvas.quote_route("generate_image", {**args, "ratio": "1:1", "base": "shape:base"}, catalog=FIXTURE)
+    assert model == QWEN_EDIT and inputs["size"] == "2048*2048"
