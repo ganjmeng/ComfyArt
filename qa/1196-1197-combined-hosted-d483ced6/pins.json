@@ -1,0 +1,10 @@
+{
+  "candidate": "d483ced6824cdd2ffb8c4bbe37e6b4e963fe68af",
+  "candidate_tree": "3fc8fcc8ba57a706e3677f50ce85fdadbc3b3537",
+  "dist": "c1896d7d6819d2e6b4058d8f40a98142ce508bd3",
+  "workflow_commit": "bdf8d2aad6cdf5b813f8024cd7e7c12198a27139",
+  "workflow_tree": "158b6380467c360676a588f4826a6d072d50db66",
+  "workflow_path": ".github/workflows/reference-recovery-combined-hosted-gate.yml",
+  "workflow_branch": "codex/qa-reference-recovery-d483ced6-original-gate",
+  "template_run": 47737440457
+}

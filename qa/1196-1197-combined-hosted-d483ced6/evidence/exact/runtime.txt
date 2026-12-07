@@ -1,0 +1,7 @@
+d483ced6824cdd2ffb8c4bbe37e6b4e963fe68af 3fc8fcc8ba57a706e3677f50ce85fdadbc3b3537 Build the combined reference and recovery QA frontend
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers

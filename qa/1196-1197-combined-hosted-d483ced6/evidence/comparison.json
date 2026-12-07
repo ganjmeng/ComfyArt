@@ -1,0 +1,54 @@
+{
+  "run_id": 47742253344,
+  "source": "d483ced6824cdd2ffb8c4bbe37e6b4e963fe68af",
+  "source_tree": "3fc8fcc8ba57a706e3677f50ce85fdadbc3b3537",
+  "dist": "c1896d7d6819d2e6b4058d8f40a98142ce508bd3",
+  "artifact": {
+    "id": 16026734004,
+    "name": "hosted911-gate-evidence-exact-candidate",
+    "digest": "sha256:9919cd43512801f7d98f57267a3a8e19381306ff9df8d1f4ddecfa5267a643a1",
+    "variant": "exact"
+  },
+  "exact": {
+    "artifact_sha256": "9919cd43512801f7d98f57267a3a8e19381306ff9df8d1f4ddecfa5267a643a1",
+    "runtime": [
+      "d483ced6824cdd2ffb8c4bbe37e6b4e963fe68af 3fc8fcc8ba57a706e3677f50ce85fdadbc3b3537 Build the combined reference and recovery QA frontend",
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ],
+    "summary": [
+      "hosted911 TSC_OK",
+      "hosted911 UNIT: collected=6645 collect_exit=0",
+      "hosted911 UNIT node-unit: 462 tests (node v24.22.3)",
+      "hosted911 UNIT: 6466 passed, 20 skipped in 284.25s (0:04:44)",
+      "hosted911 UNIT: 109 passed, 6 skipped in 49.69s",
+      "hosted911 UNIT: exit=0",
+      "hosted911 BUILD_OK(local, not committed)",
+      "hosted911 E2E: collected=215 collect_exit=0",
+      "hosted911 E2E: 214 passed in 319.26s (0:05:19)",
+      "hosted911 E2E: exit=0",
+      "hosted911 GATE_EXIT=0"
+    ]
+  },
+  "fixed_baseline_failures_count": 17,
+  "matching_fixed_baseline_failure_count": 0,
+  "additional_failure_count": 0,
+  "exact_failures": [],
+  "unit": {
+    "collected": 6645,
+    "passed": 6619,
+    "skipped": 26,
+    "failed": 0,
+    "node": 462
+  },
+  "e2e": {
+    "collected": 215,
+    "passed": 215,
+    "failed": 0
+  },
+  "gate_exit": 0
+}
