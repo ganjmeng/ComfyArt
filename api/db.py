@@ -57,6 +57,20 @@ class Message(Base):
     created_at:         Mapped[float] = mapped_column(Float)
 
 
+class GenerationDelivery(Base):
+    __tablename__ = "comfyart_generation_deliveries"
+    __table_args__ = (Index("ix_comfyart_generation_deliveries_owner_project", "user", "project"),)
+
+    task:       Mapped[str] = mapped_column(String, primary_key=True)
+    user:       Mapped[str] = mapped_column(String)
+    project:    Mapped[str] = mapped_column(String)
+    chat_id:    Mapped[str] = mapped_column(String, ForeignKey("comfyart_chats.id", ondelete="CASCADE"))
+    message_id: Mapped[str] = mapped_column(String, ForeignKey("comfyart_messages.id", ondelete="CASCADE"))
+    holder:     Mapped[str] = mapped_column(String)
+    status:     Mapped[str] = mapped_column(String, default="pending")
+    outputs:    Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+
 class Project(Base):
     __tablename__ = "comfyart_projects"
 
