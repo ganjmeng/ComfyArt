@@ -22,4 +22,4 @@ ComfyArt #1122 仍为 Draft，记录时精确提交 `e2b1b9e0` 的 provider-sett
 
 ## 旧合并的门禁修复
 
-精确候选现为 `33e470db`。旧门禁的两项失败是循环内过早校验总数及全零摘要占位。修复后 46 项定向测试通过，前端产物与父提交一致。本轮完整原版门禁运行中。 [测试修复](https://github.com/ganjmeng/ComfyArt/commit/33e470db444740599e24b03d94db38f1d298da3d) · [完整门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47750131876)
+精确候选现为 `33e470db`。旧门禁的两项失败是循环内过早校验总数及全零摘要占位。修复后 46 项定向测试通过，前端产物与父提交一致。正式原版门禁退出 1，5,800 项单测通过、26 项跳过、E2E 202/214。TypeScript 和前端构建通过。全部 13 条剩余失败与裸主干旧失败的测试名逐项一致，新增 0 条。 归档的源码、前端树、回执 SHA-256 和 ZIP CRC 已核对。 [测试修复](https://github.com/ganjmeng/ComfyArt/commit/33e470db444740599e24b03d94db38f1d298da3d) · [完整门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47750131876)

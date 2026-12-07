@@ -1,0 +1,100 @@
+{
+  "run_id": 47750131876,
+  "job_status": "failure",
+  "exact_head": "33e470db444740599e24b03d94db38f1d298da3d",
+  "source_tree": "deb6868dbd37bfffd93cbd35811a99365b8e3e85",
+  "frontend_dist_tree": "1af67652808be7b446acbcbbe001a85ff8e4beff",
+  "artifact_id": 16030189621,
+  "artifact_sha256": "6ab7bcb36fde3dfd013cb7d85d68946ead2d2fb7a774e87d104985ff0c535935",
+  "verification_run_id": 47752400369,
+  "verified_crc": true,
+  "gate_exit": 1,
+  "unit_passed": 5800,
+  "unit_skipped": 26,
+  "unit_failed": 1,
+  "e2e_passed": 202,
+  "e2e_total": 214,
+  "e2e_failed": 12,
+  "node_tests_in_unit": 462,
+  "failures": [
+    {
+      "bucket": "E2E.pure.log",
+      "test": "test_thumbnail_upgrade_skill_regression[zh-light]",
+      "trace": "tests/test_e2e_regression_644.py:232: AssertionError"
+    },
+    {
+      "bucket": "E2E.pure.log",
+      "test": "test_thumbnail_upgrade_skill_regression[en-dark]",
+      "trace": "tests/test_e2e_regression_644.py:232: AssertionError"
+    },
+    {
+      "bucket": "E2E.pure.log",
+      "test": "test_skillrun_748[motion-poster-generator-zh-light]",
+      "trace": "tests/test_e2e_skillrun_748.py:100: AssertionError"
+    },
+    {
+      "bucket": "E2E.pure.log",
+      "test": "test_skillrun_748[motion-poster-generator-en-light]",
+      "trace": "tests/test_e2e_skillrun_748.py:100: AssertionError"
+    },
+    {
+      "bucket": "E2E.pure.log",
+      "test": "test_skillrun_748[motion-poster-generator-zh-dark]",
+      "trace": "tests/test_e2e_skillrun_748.py:100: AssertionError"
+    },
+    {
+      "bucket": "E2E.pure.log",
+      "test": "test_skillrun_748[motion-poster-generator-en-dark]",
+      "trace": "tests/test_e2e_skillrun_748.py:100: AssertionError"
+    },
+    {
+      "bucket": "E2E.pure.log",
+      "test": "test_cards_chips_bookmark[zh-light]",
+      "trace": "tests/test_e2e_skill_cards_494.py:81: AssertionError"
+    },
+    {
+      "bucket": "E2E.pure.log",
+      "test": "test_cards_chips_bookmark[zh-dark]",
+      "trace": "tests/test_e2e_skill_cards_494.py:81: AssertionError"
+    },
+    {
+      "bucket": "E2E.pure.log",
+      "test": "test_cards_chips_bookmark[en-light]",
+      "trace": "tests/test_e2e_skill_cards_494.py:81: AssertionError"
+    },
+    {
+      "bucket": "E2E.pure.log",
+      "test": "test_cards_chips_bookmark[en-dark]",
+      "trace": "tests/test_e2e_skill_cards_494.py:81: AssertionError"
+    },
+    {
+      "bucket": "E2E.pure.log",
+      "test": "test_example_stage_contain_no_crop[yingzao-True]",
+      "trace": "tests/test_e2e_skill_modal_541.py:108: "
+    },
+    {
+      "bucket": "E2E.pure.log",
+      "test": "test_fullapp_940_cross_question_ink_and_native_thumb[en]",
+      "trace": "tests/test_skill_e2e_940_geometry.py:151:  | tests/test_skill_e2e_940_geometry.py:87: AssertionError"
+    },
+    {
+      "bucket": "UNIT.serial.log",
+      "test": "test_three_product_states_are_local_fixtures",
+      "trace": "tests/test_svg826_canvas_tip.py:163: AssertionError"
+    }
+  ],
+  "baseline_run_id": 47589009523,
+  "baseline_failure_count": 17,
+  "inherited_failure_count": 13,
+  "baseline_failures_absent": [
+    "TestLoopGuard.test_identical_call_three_times_stops",
+    "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]",
+    "test_agent_planned_stages_each_confirm_and_all_run[local_llm]",
+    "test_locales_only_add_memory_retrieved_430"
+  ],
+  "additional_failure_count": 0,
+  "corrected_assertions_absent": true,
+  "typecheck": "pass",
+  "build": "pass",
+  "new_provider_requests": 0
+}
