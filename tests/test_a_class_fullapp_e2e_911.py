@@ -72,6 +72,21 @@ def no_paid_keys(monkeypatch):
         monkeypatch.delenv(key, raising=False)
 
 
+@pytest.fixture
+def legacy_pose_browser(legacy_pose_fission, monkeypatch):
+    """Feed the legacy plan scanner the composer attachments without its canvas snapshot."""
+    from ComfyArt.api import bot_send
+
+    compose = bot_send.compose_provider_text
+
+    def compose_without_snapshot(text, *, lines=(), **kwargs):
+        # The canvas snapshot repeats the attachment shape ID in contextual metadata.
+        retained = [line for line in lines if not line.startswith("Canvas snapshot:")]
+        return compose(text, lines=retained, **kwargs)
+
+    monkeypatch.setattr(bot_send, "compose_provider_text", compose_without_snapshot)
+
+
 def _tc(i, name, args):
     return {"id": f"t{i}", "function": {"name": name, "arguments": json.dumps(args)}}
 
@@ -754,7 +769,7 @@ async def test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_f
             await browser.close()
 
 
-@pytest.mark.usefixtures("legacy_pose_fission")
+@pytest.mark.usefixtures("legacy_pose_browser")
 async def test_fullapp_pose_fission_plan_card_ui_submit_starts_generation(
         app_url, mock_ws, local_agent, ws_forward):  # noqa: F811
     """Click 开始生成 on the real plan card: the real Submit confirms the plan and starts 4 jobs."""
@@ -796,7 +811,7 @@ async def test_fullapp_pose_fission_plan_card_ui_submit_starts_generation(
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])
-@pytest.mark.usefixtures("legacy_pose_fission")
+@pytest.mark.usefixtures("legacy_pose_browser")
 async def test_fullapp_pose_fission_plan_confirmed_four_bound_nano_pro_submits(
         app_url, mock_ws, local_agent, ws_forward, lang):  # noqa: F811
     """Plan card → click A + real Submit → 4 bound Nano Banana Pro submits (sha256 = plan) → 4 canvas images."""
@@ -913,7 +928,7 @@ async def test_fullapp_pose_fission_plan_confirmed_four_bound_nano_pro_submits(
             await browser.close()
 
 
-@pytest.mark.usefixtures("legacy_pose_fission")
+@pytest.mark.usefixtures("legacy_pose_browser")
 async def test_fullapp_pose_fission_plan_skip_is_explicit_and_runs_the_shown_plan(
         app_url, mock_ws, local_agent, ws_forward):  # noqa: F811
     """跳过: 202 (no 422), recorded as a skip (empty answers), and the shown plan still runs."""
@@ -990,7 +1005,7 @@ async def test_fullapp_pose_fission_plan_skip_is_explicit_and_runs_the_shown_pla
             await browser.close()
 
 
-@pytest.mark.usefixtures("legacy_pose_fission")
+@pytest.mark.usefixtures("legacy_pose_browser")
 async def test_fullapp_pose_fission_plan_regenerate_then_start_uses_the_new_plan(
         app_url, mock_ws, local_agent, ws_forward):  # noqa: F811
     """换一组方案: 202 (no 422), a new four-line plan, then A → four prompts bound to the new plan."""
