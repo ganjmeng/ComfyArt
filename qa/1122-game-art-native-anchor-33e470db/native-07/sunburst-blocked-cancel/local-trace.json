@@ -1,0 +1,46 @@
+{
+  "planner_tool_results": [],
+  "quote_route": [
+    {
+      "tool": "generate_image",
+      "args": {
+        "skill": "game-art",
+        "stage": 1,
+        "ratio": "2:3",
+        "count": 1,
+        "width": 1366,
+        "height": 2048,
+        "output_format": "png",
+        "prompt": "Create one original full-body anime fantasy RPG character standee for the new limited character 星穹剑姬. Single adult heroine in a calm weight-shifted stance, framed head to toe, both feet and full sword inside the frame with generous transparent space on every edge. In the Starlight Sanctuary direction use a porcelain-white armored dress with satin platinum trim, narrow amethyst lining, silver-violet hair tied with a short star-knot at the nape, and a long sword with a distinctive asymmetrical three-point guard and a subtle soft violet edge. Carry the sword comfortably at her side pointing diagonally down, separated from her silhouette for a crisp readable cutout. Clean premium Japanese animation line art, restrained violet shadows, pale metal highlights, coherent costume panels and high-quality finish. Render the standee as a PNG with a genuinely transparent alpha background, including spaces between limbs and equipment. Isolated figure only. No environment or drop shadow, no letters, numbers, rarity badges or graphics.",
+        "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+        "size_lock": true
+      },
+      "resolved": null
+    }
+  ],
+  "price_input": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+      "inputs": {
+        "ratio": "2:3",
+        "output_format": "png"
+      }
+    }
+  ],
+  "browser_run": [],
+  "price_wire": [
+    {
+      "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+      "input": {
+        "output_format": "png",
+        "aspect_ratio": "2:3",
+        "resolution": "1k"
+      }
+    }
+  ],
+  "supplier_submits": [],
+  "native_submit_route_count": 0,
+  "developer_decision": "cancel",
+  "poll_media": false,
+  "new_provider_cost_usd": 0
+}

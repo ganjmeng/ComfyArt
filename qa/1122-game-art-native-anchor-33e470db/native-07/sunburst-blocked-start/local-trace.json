@@ -1,0 +1,71 @@
+{
+  "planner_tool_results": [
+    "[tool error] 生成图像没有提交，未扣费。原因：没有提交：openai/gpt-image-2.6-sunburst/text-to-image 不能输出 1366×2048。它只会改成比例 2:3、分辨率 2k，不是目标像素。没有换模型，也没有拉伸。 / Not submitted: openai/gpt-image-2.6-sunburst/text-to-image cannot output 1366×2048. No model was substituted and the image was not stre…。请把这个原因原文告诉用户，不要用相同参数再次调用 generate_image。"
+  ],
+  "quote_route": [
+    {
+      "tool": "generate_image",
+      "args": {
+        "skill": "game-art",
+        "stage": 1,
+        "ratio": "2:3",
+        "count": 1,
+        "width": 1366,
+        "height": 2048,
+        "output_format": "png",
+        "prompt": "Create one original full-body anime fantasy RPG character standee for the new limited character 星穹剑姬. Single adult heroine in a calm weight-shifted stance, framed head to toe, both feet and full sword inside the frame with generous transparent space on every edge. In the Starlight Sanctuary direction use a porcelain-white armored dress with satin platinum trim, narrow amethyst lining, silver-violet hair tied with a short star-knot at the nape, and a long sword with a distinctive asymmetrical three-point guard and a subtle soft violet edge. Carry the sword comfortably at her side pointing diagonally down, separated from her silhouette for a crisp readable cutout. Clean premium Japanese animation line art, restrained violet shadows, pale metal highlights, coherent costume panels and high-quality finish. Render the standee as a PNG with a genuinely transparent alpha background, including spaces between limbs and equipment. Isolated figure only. No environment or drop shadow, no letters, numbers, rarity badges or graphics.",
+        "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+        "size_lock": true
+      },
+      "resolved": null
+    }
+  ],
+  "price_input": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+      "inputs": {
+        "ratio": "2:3",
+        "output_format": "png"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+      "inputs": {
+        "skill": "game-art",
+        "stage": 1,
+        "ratio": "2:3",
+        "count": 1,
+        "width": 1366,
+        "height": 2048,
+        "output_format": "png",
+        "prompt": "Create one original full-body anime fantasy RPG character standee for the new limited character 星穹剑姬. Single adult heroine in a calm weight-shifted stance, framed head to toe, both feet and full sword inside the frame with generous transparent space on every edge. In the Starlight Sanctuary direction use a porcelain-white armored dress with satin platinum trim, narrow amethyst lining, silver-violet hair tied with a short star-knot at the nape, and a long sword with a distinctive asymmetrical three-point guard and a subtle soft violet edge. Carry the sword comfortably at her side pointing diagonally down, separated from her silhouette for a crisp readable cutout. Clean premium Japanese animation line art, restrained violet shadows, pale metal highlights, coherent costume panels and high-quality finish. Render the standee as a PNG with a genuinely transparent alpha background, including spaces between limbs and equipment. Isolated figure only. No environment or drop shadow, no letters, numbers, rarity badges or graphics.",
+        "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+        "size_lock": true
+      }
+    }
+  ],
+  "browser_run": [],
+  "price_wire": [
+    {
+      "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+      "input": {
+        "output_format": "png",
+        "aspect_ratio": "2:3",
+        "resolution": "1k"
+      }
+    },
+    {
+      "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+      "input": {
+        "output_format": "png",
+        "aspect_ratio": "2:3",
+        "resolution": "2k"
+      }
+    }
+  ],
+  "supplier_submits": [],
+  "native_submit_route_count": 0,
+  "developer_decision": "start",
+  "poll_media": false,
+  "new_provider_cost_usd": 0
+}

@@ -1,0 +1,121 @@
+{
+  "planner_tool_results": [],
+  "quote_route": [
+    {
+      "tool": "generate_image",
+      "args": {
+        "skill": "game-art",
+        "stage": 1,
+        "ratio": "2:3",
+        "count": 1,
+        "width": 1366,
+        "height": 2048,
+        "output_format": "png",
+        "prompt": "Create one original full-body anime fantasy RPG character standee for the new limited character 星穹剑姬. Single adult heroine in a calm weight-shifted stance, framed head to toe, both feet and full sword inside the frame with generous transparent space on every edge. In the Starlight Sanctuary direction use a porcelain-white armored dress with satin platinum trim, narrow amethyst lining, silver-violet hair tied with a short star-knot at the nape, and a long sword with a distinctive asymmetrical three-point guard and a subtle soft violet edge. Carry the sword comfortably at her side pointing diagonally down, separated from her silhouette for a crisp readable cutout. Clean premium Japanese animation line art, restrained violet shadows, pale metal highlights, coherent costume panels and high-quality finish. Render the standee as a PNG with a genuinely transparent alpha background, including spaces between limbs and equipment. Isolated figure only. No environment or drop shadow, no letters, numbers, rarity badges or graphics.",
+        "size_lock": true
+      },
+      "resolved": [
+        "wavespeed-ai/qwen-image-2.0/text-to-image",
+        {
+          "skill": "game-art",
+          "stage": 1,
+          "ratio": "2:3",
+          "count": 1,
+          "width": 1366,
+          "height": 2048,
+          "output_format": "png",
+          "prompt": "Create one original full-body anime fantasy RPG character standee for the new limited character 星穹剑姬. Single adult heroine in a calm weight-shifted stance, framed head to toe, both feet and full sword inside the frame with generous transparent space on every edge. In the Starlight Sanctuary direction use a porcelain-white armored dress with satin platinum trim, narrow amethyst lining, silver-violet hair tied with a short star-knot at the nape, and a long sword with a distinctive asymmetrical three-point guard and a subtle soft violet edge. Carry the sword comfortably at her side pointing diagonally down, separated from her silhouette for a crisp readable cutout. Clean premium Japanese animation line art, restrained violet shadows, pale metal highlights, coherent costume panels and high-quality finish. Render the standee as a PNG with a genuinely transparent alpha background, including spaces between limbs and equipment. Isolated figure only. No environment or drop shadow, no letters, numbers, rarity badges or graphics.",
+          "size_lock": true,
+          "_model_choice": {
+            "model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+            "auto": true,
+            "category": "skill_size",
+            "skill": "game-art",
+            "reason": {
+              "zh": "game-art 需要 1366×2048，wavespeed-ai/qwen-image-2.0/text-to-image 的 size 字段能按这个宽高提交",
+              "en": "game-art needs 1366×2048, and wavespeed-ai/qwen-image-2.0/text-to-image accepts that exact size"
+            },
+            "requested_size": {
+              "width": 1366,
+              "height": 2048
+            },
+            "provider_submit": {
+              "size": "1366*2048"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "price_input": [
+    {
+      "model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+      "inputs": {
+        "ratio": "2:3",
+        "output_format": "png",
+        "width": 1366,
+        "height": 2048
+      }
+    }
+  ],
+  "browser_run": [
+    {
+      "payload": {
+        "inputs": {
+          "feature": "text_to_image",
+          "model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+          "prompt": "Create one original full-body anime fantasy RPG character standee for the new limited character 星穹剑姬. Single adult heroine in a calm weight-shifted stance, framed head to toe, both feet and full sword inside the frame with generous transparent space on every edge. In the Starlight Sanctuary direction use a porcelain-white armored dress with satin platinum trim, narrow amethyst lining, silver-violet hair tied with a short star-knot at the nape, and a long sword with a distinctive asymmetrical three-point guard and a subtle soft violet edge. Carry the sword comfortably at her side pointing diagonally down, separated from her silhouette for a crisp readable cutout. Clean premium Japanese animation line art, restrained violet shadows, pale metal highlights, coherent costume panels and high-quality finish. Render the standee as a PNG with a genuinely transparent alpha background, including spaces between limbs and equipment. Isolated figure only. No environment or drop shadow, no letters, numbers, rarity badges or graphics.",
+          "width": 1366,
+          "height": 2048,
+          "png": false,
+          "size_lock": true,
+          "model_choice": {
+            "model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+            "auto": true,
+            "category": "skill_size",
+            "skill": "game-art",
+            "reason": {
+              "zh": "game-art 需要 1366×2048，wavespeed-ai/qwen-image-2.0/text-to-image 的 size 字段能按这个宽高提交",
+              "en": "game-art needs 1366×2048, and wavespeed-ai/qwen-image-2.0/text-to-image accepts that exact size"
+            },
+            "requested_size": {
+              "width": 1366,
+              "height": 2048
+            },
+            "provider_submit": {
+              "size": "1366*2048"
+            },
+            "note": "用了 wavespeed-ai/qwen-image-2.0/text-to-image，因为game-art 需要 1366×2048，wavespeed-ai/qwen-image-2.0/text-to-image 的 size 字段能按这个宽高提交。/ Used wavespeed-ai/qwen-image-2.0/text-to-image because game-art needs 1366×2048, and wavespeed-ai/qwen-image-2.0/text-to-image accepts that exact size."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      },
+      "status": 200,
+      "result": {
+        "prompt_id": "ws:task1"
+      }
+    }
+  ],
+  "price_wire": [
+    {
+      "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+      "input": {
+        "size": "1366*2048"
+      }
+    }
+  ],
+  "supplier_submits": [
+    [
+      "wavespeed-ai/qwen-image-2.0/text-to-image",
+      {
+        "size": "1366*2048",
+        "prompt": "Create one original full-body anime fantasy RPG character standee for the new limited character 星穹剑姬. Single adult heroine in a calm weight-shifted stance, framed head to toe, both feet and full sword inside the frame with generous transparent space on every edge. In the Starlight Sanctuary direction use a porcelain-white armored dress with satin platinum trim, narrow amethyst lining, silver-violet hair tied with a short star-knot at the nape, and a long sword with a distinctive asymmetrical three-point guard and a subtle soft violet edge. Carry the sword comfortably at her side pointing diagonally down, separated from her silhouette for a crisp readable cutout. Clean premium Japanese animation line art, restrained violet shadows, pale metal highlights, coherent costume panels and high-quality finish. Render the standee as a PNG with a genuinely transparent alpha background, including spaces between limbs and equipment. Isolated figure only. No environment or drop shadow, no letters, numbers, rarity badges or graphics."
+      }
+    ]
+  ],
+  "native_submit_route_count": 1,
+  "developer_decision": "start",
+  "poll_media": true,
+  "new_provider_cost_usd": 0
+}

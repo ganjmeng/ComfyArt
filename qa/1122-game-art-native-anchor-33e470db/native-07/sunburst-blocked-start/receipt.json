@@ -1,0 +1,64 @@
+{
+  "pins": {
+    "head": "33e470db444740599e24b03d94db38f1d298da3d",
+    "tree": "deb6868dbd37bfffd93cbd35811a99365b8e3e85",
+    "dist": "1af67652808be7b446acbcbbe001a85ff8e4beff"
+  },
+  "mode": "start",
+  "variant": "sunburst-blocked",
+  "sunburst_price_drift_reproduced": true,
+  "brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+  "answers": {
+    "style": {
+      "selected": [
+        "A"
+      ]
+    },
+    "materials": {
+      "selected": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "quote_rows": 1,
+  "quote_model": "openai/gpt-image-2.6-sunburst/text-to-image",
+  "mock_unit_price_usd": 0.09,
+  "anchor_prompt_sha256": "af2aaaa30e75888018d958c5cd601511003ed41d9bb4c02fd56589336aa37063",
+  "price_requests": [
+    {
+      "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+      "input": {
+        "output_format": "png",
+        "aspect_ratio": "2:3",
+        "resolution": "1k"
+      }
+    },
+    {
+      "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+      "input": {
+        "output_format": "png",
+        "aspect_ratio": "2:3",
+        "resolution": "2k"
+      }
+    }
+  ],
+  "browser_run_requests": 0,
+  "supplier_mock_submits": 0,
+  "uploads": 0,
+  "public_mcp_calls": {
+    "ask_user": 1,
+    "update_plan": 1,
+    "generate_image": 1
+  },
+  "synthetic_placement": null,
+  "later_stage_quotes": 0,
+  "external_requests": 0,
+  "new_cost_usd": 0
+}

@@ -7864,7 +7864,7 @@
         "countAsVisualPass": false,
         "currentPaidRealOriginals": 4
       },
-      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation. One actual paid After was dual-reviewed at $0.09. Real supplier and canvas bytes match but are 1920 square instead of 2048; tighter composition and physical size remain HOLD. Zero Stage 2 quote. A zero-fee native Chromium replay faithfully reproduces the same paid PNG and undersize HOLD. A second true After recovered from its already accepted Seedream job is physically 2048² JPEG. An over-literal cup position instruction produced a wall-mounted object and leaves first-stage aesthetic review HOLD. The archived Seedream JPEG replays byte-identically through native browser placement at 2048×2048 with no external cost; the incorrect wall-mounted cup remains held. Third After through exact Seedream v4.5 delivered verified 2048² JPEG natively at USD 0.04. Two reviewers confirmed the cup now stands at tabletop and the window light crosses the wood. Added saucer, bracket and curtain keep the anchor at HOLD. Fourth actual After delivered a byte-identical 2048² JPEG natively at USD 0.04. Two reviewers passed the sole Before source scope: flat-base freestanding cup, side-lit continuous grain, plain wall and clean straight desk. The darker cup-foot mark and tighter harder light remain visible deltas. Before and Final still open. Third and fourth true JPEGs have identical supplier-to-canvas byte replays with no external spend or stage-two quote. A generic selected-edit routing candidate passed exact Seedream Edit quote/native start and zero-submit cancel. The only imported source is the approved real After JPEG, independently bound byte-for-byte to the synthetic Before replay.",
+      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation. One actual paid After was dual-reviewed at $0.09. Real supplier and canvas bytes match but are 1920 square instead of 2048; tighter composition and physical size remain HOLD. Zero Stage 2 quote. A zero-fee native Chromium replay faithfully reproduces the same paid PNG and undersize HOLD. A second true After recovered from its already accepted Seedream job is physically 2048² JPEG. An over-literal cup position instruction produced a wall-mounted object and leaves first-stage aesthetic review HOLD. The archived Seedream JPEG replays byte-identically through native browser placement at 2048×2048 with no external cost; the incorrect wall-mounted cup remains held. Third After through exact Seedream v4.5 delivered verified 2048² JPEG natively at USD 0.04. Two reviewers confirmed the cup now stands at tabletop and the window light crosses the wood. Added saucer, bracket and curtain keep the anchor at HOLD. Fourth actual After delivered a byte-identical 2048² JPEG natively at USD 0.04. Two reviewers passed the sole Before source scope: flat-base freestanding cup, side-lit continuous grain, plain wall and clean straight desk. The darker cup-foot mark and tighter harder light remain visible deltas. Before and Final still open. Third and fourth true JPEGs have identical supplier-to-canvas byte replays with no external spend or stage-two quote. A generic selected-edit routing candidate passed exact Seedream Edit quote/native start and zero-submit cancel. The only imported source is the approved real After JPEG, independently bound byte-for-byte to the synthetic Before replay. The actual provider catalog marks Seedream Edit size hidden. The first official Before attempt stopped before pricing or source upload; keep the guard and the exact live schema as negative proof.",
       "acceptance": [
         "Keep the 1:1 original After and Before states and the 16:9 equal-split output traceable without introducing extra media.",
         "Confirm matching camera, grain orientation, pot location and side lighting. Read both panel labels and the disclosure in downsized review.",
@@ -8714,6 +8714,17 @@
               "source_original_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
               "supplier_output_is_synthetic": true,
               "final_quotes": 0
+            }
+          },
+          {
+            "path": "../shared-reference-edit-da4354dc-a83c6eb0/official-block/evidence.json",
+            "checks": {
+              "price_attempts": 0,
+              "source_count": 1,
+              "after_source_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+              "supplier_blocked": [],
+              "browser_jobs": [],
+              "fallback_blocks": []
             }
           }
         ],
@@ -11668,7 +11679,7 @@
         "rightSameCaseCanvasReplayIndexed": false,
         "workingGameDelivered": false
       },
-      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off.",
+      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open.",
       "acceptance": [
         "Use the approved white-gold/violet Star Hall style, transparent full-body anchor, 9:16 splash and 16:9 banner, named copy only.",
         "Track the source anchor identity, distinct quote and actual output bytes for each promotional variant. Verify that the same armor, hairstyle and weapon read across the two crops.",
@@ -11876,6 +11887,256 @@
                   "new_provider_requests": 0
                 }
               }
+            }
+          },
+          {
+            "path": "../1122-game-art-native-anchor-33e470db/native-07/sunburst-blocked-start/receipt.json",
+            "checks": {
+              "pins": {
+                "head": "33e470db444740599e24b03d94db38f1d298da3d",
+                "tree": "deb6868dbd37bfffd93cbd35811a99365b8e3e85",
+                "dist": "1af67652808be7b446acbcbbe001a85ff8e4beff"
+              },
+              "mode": "start",
+              "variant": "sunburst-blocked",
+              "sunburst_price_drift_reproduced": true,
+              "brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+              "answers": {
+                "style": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "materials": {
+                  "selected": [
+                    "A",
+                    "B",
+                    "C"
+                  ]
+                },
+                "copy": {
+                  "selected": [
+                    "A"
+                  ]
+                }
+              },
+              "quote_rows": 1,
+              "quote_model": "openai/gpt-image-2.6-sunburst/text-to-image",
+              "mock_unit_price_usd": 0.09,
+              "anchor_prompt_sha256": "af2aaaa30e75888018d958c5cd601511003ed41d9bb4c02fd56589336aa37063",
+              "price_requests": [
+                {
+                  "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+                  "input": {
+                    "output_format": "png",
+                    "aspect_ratio": "2:3",
+                    "resolution": "1k"
+                  }
+                },
+                {
+                  "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+                  "input": {
+                    "output_format": "png",
+                    "aspect_ratio": "2:3",
+                    "resolution": "2k"
+                  }
+                }
+              ],
+              "browser_run_requests": 0,
+              "supplier_mock_submits": 0,
+              "uploads": 0,
+              "public_mcp_calls": {
+                "ask_user": 1,
+                "update_plan": 1,
+                "generate_image": 1
+              },
+              "synthetic_placement": null,
+              "later_stage_quotes": 0,
+              "external_requests": 0,
+              "new_cost_usd": 0
+            }
+          },
+          {
+            "path": "../1122-game-art-native-anchor-33e470db/native-07/sunburst-blocked-cancel/receipt.json",
+            "checks": {
+              "pins": {
+                "head": "33e470db444740599e24b03d94db38f1d298da3d",
+                "tree": "deb6868dbd37bfffd93cbd35811a99365b8e3e85",
+                "dist": "1af67652808be7b446acbcbbe001a85ff8e4beff"
+              },
+              "mode": "cancel",
+              "variant": "sunburst-blocked",
+              "sunburst_price_drift_reproduced": true,
+              "brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+              "answers": {
+                "style": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "materials": {
+                  "selected": [
+                    "A",
+                    "B",
+                    "C"
+                  ]
+                },
+                "copy": {
+                  "selected": [
+                    "A"
+                  ]
+                }
+              },
+              "quote_rows": 1,
+              "quote_model": "openai/gpt-image-2.6-sunburst/text-to-image",
+              "mock_unit_price_usd": 0.09,
+              "anchor_prompt_sha256": "af2aaaa30e75888018d958c5cd601511003ed41d9bb4c02fd56589336aa37063",
+              "price_requests": [
+                {
+                  "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+                  "input": {
+                    "output_format": "png",
+                    "aspect_ratio": "2:3",
+                    "resolution": "1k"
+                  }
+                }
+              ],
+              "browser_run_requests": 0,
+              "supplier_mock_submits": 0,
+              "uploads": 0,
+              "public_mcp_calls": {
+                "ask_user": 1,
+                "update_plan": 1
+              },
+              "synthetic_placement": null,
+              "later_stage_quotes": 0,
+              "external_requests": 0,
+              "new_cost_usd": 0
+            }
+          },
+          {
+            "path": "../1122-game-art-native-anchor-33e470db/native-07/auto-exact-start/receipt.json",
+            "checks": {
+              "pins": {
+                "head": "33e470db444740599e24b03d94db38f1d298da3d",
+                "tree": "deb6868dbd37bfffd93cbd35811a99365b8e3e85",
+                "dist": "1af67652808be7b446acbcbbe001a85ff8e4beff"
+              },
+              "mode": "start",
+              "variant": "auto-exact",
+              "sunburst_price_drift_reproduced": false,
+              "brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+              "answers": {
+                "style": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "materials": {
+                  "selected": [
+                    "A",
+                    "B",
+                    "C"
+                  ]
+                },
+                "copy": {
+                  "selected": [
+                    "A"
+                  ]
+                }
+              },
+              "quote_rows": 1,
+              "quote_model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+              "mock_unit_price_usd": 0.09,
+              "anchor_prompt_sha256": "af2aaaa30e75888018d958c5cd601511003ed41d9bb4c02fd56589336aa37063",
+              "price_requests": [
+                {
+                  "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+                  "input": {
+                    "size": "1366*2048"
+                  }
+                }
+              ],
+              "browser_run_requests": 1,
+              "supplier_mock_submits": 1,
+              "uploads": 0,
+              "public_mcp_calls": {
+                "ask_user": 1,
+                "update_plan": 2,
+                "generate_image": 1,
+                "wait_generation": 1
+              },
+              "synthetic_placement": {
+                "sha256": "b442f9ec2107738046f13dcfdfcf9acf03a93d24e2a1f9ee8a018e1c46614168",
+                "pixels": [
+                  1366,
+                  2048
+                ],
+                "mode": "RGBA",
+                "alpha_extrema": [
+                  0,
+                  255
+                ]
+              },
+              "later_stage_quotes": 0,
+              "external_requests": 0,
+              "new_cost_usd": 0
+            }
+          },
+          {
+            "path": "../1122-game-art-native-anchor-33e470db/native-07/auto-exact-cancel/receipt.json",
+            "checks": {
+              "pins": {
+                "head": "33e470db444740599e24b03d94db38f1d298da3d",
+                "tree": "deb6868dbd37bfffd93cbd35811a99365b8e3e85",
+                "dist": "1af67652808be7b446acbcbbe001a85ff8e4beff"
+              },
+              "mode": "cancel",
+              "variant": "auto-exact",
+              "sunburst_price_drift_reproduced": false,
+              "brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+              "answers": {
+                "style": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "materials": {
+                  "selected": [
+                    "A",
+                    "B",
+                    "C"
+                  ]
+                },
+                "copy": {
+                  "selected": [
+                    "A"
+                  ]
+                }
+              },
+              "quote_rows": 1,
+              "quote_model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+              "mock_unit_price_usd": 0.09,
+              "anchor_prompt_sha256": "af2aaaa30e75888018d958c5cd601511003ed41d9bb4c02fd56589336aa37063",
+              "price_requests": [
+                {
+                  "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+                  "input": {
+                    "size": "1366*2048"
+                  }
+                }
+              ],
+              "browser_run_requests": 0,
+              "supplier_mock_submits": 0,
+              "uploads": 0,
+              "public_mcp_calls": {
+                "ask_user": 1,
+                "update_plan": 1
+              },
+              "synthetic_placement": null,
+              "later_stage_quotes": 0,
+              "external_requests": 0,
+              "new_cost_usd": 0
             }
           }
         ],

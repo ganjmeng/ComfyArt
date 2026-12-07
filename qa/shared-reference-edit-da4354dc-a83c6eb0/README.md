@@ -7,3 +7,5 @@
 ![已通过审图的 JPEG 和 Seedream Edit 原生回环报价](source-cancel/02-quote-1.png)
 
 ![取消后原生画布保留同一 JPEG](source-cancel/03-cancel-kept-only-after.png)
+
+正式 Before 取消探测复现了本机归档 schema 与供应商当前目录的差异。官方 Seedream v4.5 Edit 的自由尺寸字段标有 `x-hidden:true`，应用当时只对已验证的 Qwen 适配该字段，故在发出正式价格前拒绝。供应商账本只有目录及余额读取，价格、上传、生成均为零。该轮浏览器等待报价后测试退出，保留失败记录和精确目录片段。 [官方目录差异](official-block/selected-catalog-schema.json) · [停止回执](official-block/evidence.json) · [完整定向结果](unit-fenced-v2.xml) · [补充定向](additional-gates-fenced-v2.xml)

@@ -1,0 +1,22 @@
+{
+  "head": "33e470db444740599e24b03d94db38f1d298da3d",
+  "tree": "deb6868dbd37bfffd93cbd35811a99365b8e3e85",
+  "dist": "1af67652808be7b446acbcbbe001a85ff8e4beff",
+  "brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+  "questions": [
+    {"id": "style", "prompt": "「星穹剑姬」这套上线物料的视觉基调走哪个方向？（决定色板、材质与光影）", "options": ["星辉圣殿·白金紫", "深渊星海·蓝银", "赤霄陨火·暖金"], "answer": ["A"]},
+    {"id": "materials", "prompt": "这一组「版本上线主视觉与宣传资产」要交付哪些物料？", "options": ["角色立绘锚点（全身·透明底）", "开屏主视觉 9:16（1080×1920）", "横版宣传 Banner 16:9", "社媒方图 1:1"], "answer": ["A", "B", "C"]},
+    {"id": "copy", "prompt": "主视觉上必须出现的文字信息有哪些？（活动名、日期、slogan 我不会替你编）", "options": ["仅角色名「星穹剑姬」+「全新限定 即将上线」", "角色名 + 稀有度标识 + 上线日期", "只出角色名，其余文字留空位"], "answer": ["A"]}
+  ],
+  "anchor": {
+    "label": "角色立绘锚点（全身·透明底）",
+    "ratio": "2:3",
+    "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+    "quote_dimensions": [1366, 2048],
+    "png_dimensions": [1344, 2016],
+    "prompt": "Create one original full-body anime fantasy RPG character standee for the new limited character 星穹剑姬. Single adult heroine in a calm weight-shifted stance, framed head to toe, both feet and full sword inside the frame with generous transparent space on every edge. In the Starlight Sanctuary direction use a porcelain-white armored dress with satin platinum trim, narrow amethyst lining, silver-violet hair tied with a short star-knot at the nape, and a long sword with a distinctive asymmetrical three-point guard and a subtle soft violet edge. Carry the sword comfortably at her side pointing diagonally down, separated from her silhouette for a crisp readable cutout. Clean premium Japanese animation line art, restrained violet shadows, pale metal highlights, coherent costume panels and high-quality finish. Render the standee as a PNG with a genuinely transparent alpha background, including spaces between limbs and equipment. Isolated figure only. No environment or drop shadow, no letters, numbers, rarity badges or graphics."
+  },
+  "deferred_roles": ["9:16 开屏主视觉 1080×1920", "16:9 横版宣传 Banner"],
+  "deferred_exact_copy": ["星穹剑姬", "全新限定 即将上线"],
+  "frozen_lovart_anchor_sha256": "365e8ab3fc1f8f5d4056d9c642516f1848930ec766254d2d839c33ccdbdee7d4"
+}

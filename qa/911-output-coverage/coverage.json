@@ -377,7 +377,8 @@
         "cancel": "shared-reference-edit-da4354dc-a83c6eb0/source-cancel/evidence.json",
         "production_head": "da4354dcede224f3cf259ef8d8131fe224c33309",
         "kigu_head": "a83c6eb0b864d139f5c7b2d795b6836da7feb331",
-        "scope": "Single actual approved After JPEG plus synthetic Before and loopback quote. No supplier spend."
+        "scope": "Single actual approved After JPEG plus synthetic Before and loopback quote. No supplier spend.",
+        "official_catalog_rejection": "shared-reference-edit-da4354dc-a83c6eb0/official-block/evidence.json"
       }
     },
     {
@@ -695,7 +696,16 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1122-xingqiong-game-art-originals/receipt.json",
-      "lovartComparison": "Three Lovart originals from the same hero design, 49 credits. Older unrelated ComfyArt game UI was paid, while current character art awaits same-brief delivery. Test-only repair 33e470db."
+      "lovartComparison": "Three Lovart originals from the same hero design, 49 credits. Older unrelated ComfyArt game UI was paid, while current character art awaits same-brief delivery. Test-only repair 33e470db.",
+      "rightNativeAnchorReplay": {
+        "receipts": {
+          "sunburst-blocked-start": "1122-game-art-native-anchor-33e470db/native-07/sunburst-blocked-start/receipt.json",
+          "sunburst-blocked-cancel": "1122-game-art-native-anchor-33e470db/native-07/sunburst-blocked-cancel/receipt.json",
+          "auto-exact-start": "1122-game-art-native-anchor-33e470db/native-07/auto-exact-start/receipt.json",
+          "auto-exact-cancel": "1122-game-art-native-anchor-33e470db/native-07/auto-exact-cancel/receipt.json"
+        },
+        "scope": "Synthetic native anchor only. Shows exact sizing, refusal, and valid Auto quote. No actual supplier media."
+      }
     },
     {
       "rank": 33,

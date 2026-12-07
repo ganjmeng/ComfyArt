@@ -1,0 +1,100 @@
+{
+  "bytedance/seedream-v4.5/edit": {
+    "model_id": "bytedance/seedream-v4.5/edit",
+    "name": "bytedance/seedream-v4.5/edit",
+    "base_price": 0.04,
+    "description": "ByteDance Seedream 4.5 Edit preserves facial features, lighting, and color tone from reference images, delivering professional, high-fidelity edits up to 4K with strong prompt adherence. Ready-to-use REST inference API, best performance, no cold starts, affordable pricing.",
+    "type": "image-to-image",
+    "sort_order": 9200,
+    "api_schema": {
+      "api_schemas": [
+        {
+          "type": "model_run",
+          "method": "POST",
+          "server": "https://api.wavespeed.ai",
+          "api_path": "/api/v3/bytedance/seedream-v4.5/edit",
+          "request_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "images": {
+                "description": "The images to edit. A maximum of 10 reference images can be uploaded.",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array",
+                "x-accept": "image/*",
+                "x-ui-component": "uploaders"
+              },
+              "prompt": {
+                "description": "The positive prompt for the generation.",
+                "type": "string"
+              },
+              "size": {
+                "description": "The size of the generated image in pixels (width*height).",
+                "maximum": 16384,
+                "minimum": 64,
+                "type": "string",
+                "x-hidden": true
+              }
+            },
+            "required": [
+              "prompt",
+              "images"
+            ],
+            "type": "object",
+            "x-order-properties": [
+              "prompt",
+              "images",
+              "size"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "bytedance/seedream-v4.5": {
+    "model_id": "bytedance/seedream-v4.5",
+    "name": "bytedance/seedream-v4.5",
+    "base_price": 0.04,
+    "description": "ByteDance Seedream 4.5 is a next-gen text-to-image model optimized for typography—crisper text rendering, stronger prompt adherence, and up to 4K output for posters and brand visuals. Ready-to-use REST inference API, best performance, no cold starts, affordable pricing.",
+    "type": "text-to-image",
+    "sort_order": 3700,
+    "api_schema": {
+      "api_schemas": [
+        {
+          "type": "model_run",
+          "method": "POST",
+          "server": "https://api.wavespeed.ai",
+          "api_path": "/api/v3/bytedance/seedream-v4.5",
+          "request_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "prompt": {
+                "description": "The positive prompt for the generation.",
+                "type": "string",
+                "x-rows": 10,
+                "x-ui-component": "textarea"
+              },
+              "size": {
+                "default": "2048*2048",
+                "description": "The size of the generated image in pixels (width*height).",
+                "maximum": 16384,
+                "minimum": 64,
+                "type": "string"
+              }
+            },
+            "required": [
+              "prompt"
+            ],
+            "type": "object",
+            "x-order-properties": [
+              "prompt",
+              "size"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
