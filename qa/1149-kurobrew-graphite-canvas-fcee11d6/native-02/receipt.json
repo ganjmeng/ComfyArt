@@ -1,0 +1,88 @@
+{
+  "pin": {
+    "head": "fcee11d612f474a4b8d862c7b3c6b27e6d2f5c95",
+    "tree": "a82cf0f4c94a5c49f0f20e86d8dd33afb4f45b95",
+    "dist": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6"
+  },
+  "scope": "editable bilingual graphite canvas layout prototype",
+  "frame": [
+    1120,
+    2300
+  ],
+  "images": [
+    {
+      "name": "Kettle hero",
+      "file": "01-kettle-hero.png",
+      "source_sha256": "74374ce1aa2d9c30052d95be8598389fc71456c1b044457f54934a9b32db65ca",
+      "canvas_sha256": "74374ce1aa2d9c30052d95be8598389fc71456c1b044457f54934a9b32db65ca",
+      "pixels": [
+        1712,
+        2144
+      ],
+      "reopened_canvas_sha256": "74374ce1aa2d9c30052d95be8598389fc71456c1b044457f54934a9b32db65ca"
+    },
+    {
+      "name": "Pour-over setup",
+      "file": "03-pour-over.png",
+      "source_sha256": "faf605b3bb87d254c044fff04fdc98558d9548327a6ff893114034c6d85a1e2a",
+      "canvas_sha256": "faf605b3bb87d254c044fff04fdc98558d9548327a6ff893114034c6d85a1e2a",
+      "pixels": [
+        2560,
+        1440
+      ],
+      "reopened_canvas_sha256": "faf605b3bb87d254c044fff04fdc98558d9548327a6ff893114034c6d85a1e2a"
+    },
+    {
+      "name": "Grinder detail",
+      "file": "02-grinder-detail.png",
+      "source_sha256": "589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb",
+      "canvas_sha256": "589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb",
+      "pixels": [
+        1920,
+        1920
+      ],
+      "reopened_canvas_sha256": "589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb"
+    },
+    {
+      "name": "Grinder portrait",
+      "file": "04-grinder-vertical.png",
+      "source_sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15",
+      "canvas_sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15",
+      "pixels": [
+        1440,
+        2560
+      ],
+      "reopened_canvas_sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15"
+    }
+  ],
+  "editable_text_shapes": 14,
+  "project_reopens": 2,
+  "saved_and_reopened_bilingual_edits": {
+    "products_zh": "温控壶与磨豆机",
+    "products_en": "Kettle and grinder"
+  },
+  "native_commands": [
+    "add_shape",
+    "add_text",
+    "create_frame",
+    "focus",
+    "get_canvas",
+    "update_shapes"
+  ],
+  "palette": {
+    "graphite": "#20252A",
+    "ink": "#F2F4F5",
+    "oxide": "#DB936C",
+    "steel_text": "#B8C5D0",
+    "steel_rule": "#48555F",
+    "steel_edge": "#677987"
+  },
+  "text_contrast_against_graphite": {
+    "ink": 14.0,
+    "oxide": 6.18,
+    "steel_text": 8.78
+  },
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "new_provider_spend_usd": 0
+}
