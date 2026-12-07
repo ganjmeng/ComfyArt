@@ -81,6 +81,51 @@ def test_unsupported_numeric_ratio_has_explicit_bilingual_refusal(text):
     assert RATIO_REFUSAL_994 not in apply_generate(out, user_text='Use 4:5')
 
 
+def test_typed_agent_plan_refuses_an_unsupported_ratio_before_pricing():
+    from ComfyArt.api.mcp_tools.canvas import quote_route
+
+    sid = 'photo-split-poster'
+    text = 'Use 7:5 for the poster.'
+    args = apply_generate({'skill': sid, 'prompt': 'Poster', 'refs': ['shape:photo']}, user_text=text)
+    refusal = args[RATIO_REFUSAL_994]
+    assert not refusal['submitted'] and refusal['kind'] == 'userRatioUnsupported'
+    assert 'Do not generate' in run_hint(sid, text)
+    assert quote_route('generate_image', args) == ('', {'param_blocked': refusal})
+
+
+@pytest.mark.parametrize('layout', ['左实景右抽象按 7:5 分割', '左实景右抽象按 3:2 分割',
+                                   '明确分割时可采用 7:5，但是这次选左右对半'])
+def test_separate_source_and_poster_aspects_ignore_the_composition_split(layout):
+    sid = 'photo-split-poster'
+    refs = ['shape:source']
+    text = f'{layout}，整张海报竖版 3:4。先生成 9:16 的江岸源图。'
+    source = apply_generate({'skill': sid, 'ratio': '3:4'}, user_text=text, confirmed_images=1)
+    poster = apply_generate({'skill': sid, 'refs': refs, 'ratio': '3:2'}, user_text=text, confirmed_images=1)
+    assert source[STRICT_RATIO_994] == source['ratio'] == '9:16'
+    assert poster[STRICT_RATIO_994] == poster['ratio'] == '3:4'
+    assert poster['refs'] == refs
+    assert apply_generate(source) == source and apply_generate(poster) == poster
+    assert 'ratio 3:4' in run_hint(sid, text)
+
+
+def test_final_aspect_does_not_replace_a_source_default_or_block_another_stage():
+    sid = 'photo-split-poster'
+    text = 'Make the poster 3:4. Generate a 7:5 source photo first.'
+    source_args = {'skill': sid, 'ratio': '9:16'}
+    source = apply_generate(source_args, user_text=text, confirmed_images=1)
+    poster = apply_generate({'skill': sid, 'refs': ['shape:source']}, user_text=text, confirmed_images=1)
+    assert source[RATIO_REFUSAL_994]['kind'] == 'userRatioUnsupported'
+    assert poster['ratio'] == '3:4' and RATIO_REFUSAL_994 not in poster
+    assert apply_generate(source_args, user_text='Make the poster 3:4.', confirmed_images=1)['ratio'] == '9:16'
+
+
+@pytest.mark.parametrize('refs', [[], ['shape:source']])
+def test_aspect_applies_to_both_stages_when_the_user_names_every_image(refs):
+    args = {'skill': 'photo-split-poster', 'refs': refs, 'ratio': '9:16'}
+    out = apply_generate(args, user_text='每张图都用 4:5。', confirmed_images=1)
+    assert out[STRICT_RATIO_994] == out['ratio'] == '4:5'
+
+
 def test_typed_explicit_ratio_beats_reference_but_default_still_follows_it():
     import io
     from PIL import Image
