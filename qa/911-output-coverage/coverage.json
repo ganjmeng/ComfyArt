@@ -10,8 +10,9 @@
     "skills": 49,
     "verified_scoped_visual_pass_and_merge_minimum": 22,
     "verified_scoped_paid_visual_pass_minimum": 25,
-    "frozen_evidence_cases": 40,
-    "frozen_cases": 41
+    "frozen_evidence_cases": 46,
+    "frozen_cases": 46,
+    "archive_identity_review_cases": 3
   },
   "rows": [
     {
@@ -497,11 +498,13 @@
       "pr": 1122,
       "lovart": "角色视觉三张",
       "lovartArchive": "911/lovart-ai/game-art",
-      "exactHead": "e2b1b9e0695736f6e130984dba9a3ff49a649101",
+      "exactHead": "33e470db444740599e24b03d94db38f1d298da3d",
       "proof": [
         "p1122#issuecomment-7407628357"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "historicalOriginalsReceipt": "qa/1122-xingqiong-game-art-originals/receipt.json",
+      "lovartComparison": "Three Lovart originals from the same hero design, 49 credits. Older unrelated ComfyArt game UI was paid, while current character art awaits same-brief delivery. Test-only repair 33e470db."
     },
     {
       "rank": 33,
@@ -528,7 +531,9 @@
       "proof": [
         "p1126#issuecomment-7404971816"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "historicalOriginalsReceipt": "qa/1126-pulse09-static-original/receipt.json",
+      "lovartComparison": "One 9:16 Lovart static poster, 15 credits. Motion card left unanswered. Current loop and provider charges unverified."
     },
     {
       "rank": 35,
@@ -542,7 +547,9 @@
         "i911#issuecomment-6811686392",
         "p1117"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "historicalOriginalsReceipt": "qa/1117-pose-originals/receipt.json",
+      "lovartComparison": "Four 4K Lovart white-wall photos, 159 credits. Four older paid ComfyArt street-scene photos retained as a different source and scope. Current same-source four-slot delivery unverified."
     },
     {
       "rank": 36,
@@ -556,7 +563,9 @@
         "i911#issuecomment-6811838993",
         "p1120"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "historicalOriginalsReceipt": "qa/1120-live-promo-decor-originals/receipt.json",
+      "lovartComparison": "Six Lovart assets including three overlays with alpha. Wallet delta 86 is not fully attributable. Current right full flow and creative stage unverified."
     },
     {
       "rank": 37,
@@ -570,7 +579,9 @@
         "i911#issuecomment-6796737238",
         "p1118"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "historicalOriginalsReceipt": "qa/1118-linkedin-banner-originals/receipt.json",
+      "lovartComparison": "A Lovart board and real 4128×1024 JPEG, two separate spend windows. Older ComfyArt different-brief paid 1584×396 retained. Current right exact two-stage delivery unverified."
     },
     {
       "rank": 38,
@@ -666,7 +677,9 @@
       "proof": [
         "i1135#issuecomment-7445903730"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "lovartComparison": "One real Lovart 2048×1536 image, 15 credits. Exact candidate mock showed one approval and request. Integrated same-dist gate passed; current real right art and spend unverified.",
+      "historicalOriginalsReceipt": "qa/1136-crt-offline-verified-e2bfeb6/receipt.json"
     },
     {
       "rank": 44,
@@ -750,7 +763,8 @@
         "i994",
         "i733"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "identityEvidenceReceipt": "qa/unranked-skill-identity-88237e6b/receipt.json"
     },
     {
       "rank": null,
@@ -762,7 +776,8 @@
       "proof": [
         "i812#issuecomment-6706453157"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "identityEvidenceReceipt": "qa/unranked-skill-identity-88237e6b/receipt.json"
     },
     {
       "rank": null,
@@ -774,7 +789,8 @@
       "proof": [
         "i812#issuecomment-6706453157"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "identityEvidenceReceipt": "qa/unranked-skill-identity-88237e6b/receipt.json"
     }
   ],
   "visualAcceptance": {

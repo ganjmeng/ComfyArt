@@ -1,0 +1,381 @@
+{
+  "review_assets_base": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+  "issue": 1114,
+  "pr": 1120,
+  "brief": "帮我做一套直播间大促装饰素材。店铺 Loomi 服饰，主推这款宝蓝T恤，双11大促。",
+  "frozen_answers": [
+    {
+      "choices": [
+        "A",
+        "A",
+        "A"
+      ],
+      "meaning": [
+        "整套直播间视觉",
+        "抖音",
+        "无尺寸文件，按通用尺寸"
+      ]
+    },
+    {
+      "choices": [
+        "A",
+        "A",
+        "A"
+      ],
+      "meaning": [
+        "无人纯产品陈列",
+        "到手价机制，数字待填",
+        "Loomi 英文字标"
+      ]
+    },
+    {
+      "choices": [
+        "A",
+        "A",
+        "A"
+      ],
+      "meaning": [
+        "不提供价格数字",
+        "侧贴到手价标签",
+        "底贴只写七天无理由退换"
+      ]
+    },
+    {
+      "choices": [
+        "A"
+      ],
+      "meaning": [
+        "确认无金额文案"
+      ]
+    },
+    {
+      "choices": [
+        "A"
+      ],
+      "meaning": [
+        "红调爆点展台"
+      ]
+    },
+    {
+      "choices": [
+        "A"
+      ],
+      "meaning": [
+        "确认整版母版"
+      ]
+    },
+    {
+      "choices": [
+        "A"
+      ],
+      "meaning": [
+        "顶贴槽位太宽，改按 3:1 制作"
+      ]
+    }
+  ],
+  "new_provider_spend_usd": 0,
+  "bilateral_paid_visual_pass": false,
+  "right": {
+    "branch": "feat/1114-live-promo-decor",
+    "exact_head": "2d723ddc8e536ddbe1dd233b2dc6b4829499675f",
+    "state": "open",
+    "draft": true,
+    "same_brief_full_canvas_replay_verified": false,
+    "same_head_paid_visual_acceptance_verified": false,
+    "same_head_full_original_gate_verified": false,
+    "formal_github_reviews": [],
+    "standard_ci": {
+      "workflow_run": 47303551815,
+      "job_id": 144940788711,
+      "job_name": "test",
+      "conclusion": "success",
+      "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47303551815/job/144940788711"
+    },
+    "most_recent_verified_original_gate": {
+      "head": "8ee8aae425bb5cdd3e08ef22094f0953780eb3db",
+      "exit": 0,
+      "note": "https://github.com/ganjmeng/ComfyArt/pull/1120#issuecomment-7404722224"
+    },
+    "issue_prespecified_budget_usd": 0.55,
+    "prior_static_role_notes": {
+      "Product": "https://github.com/ganjmeng/ComfyArt/pull/1120#issuecomment-7404968280",
+      "Design": "https://github.com/ganjmeng/ComfyArt/pull/1120#issuecomment-7404902272"
+    },
+    "expected_scope": [
+      "Zero-cost request for missing product reference",
+      "Zero-preselect intake with no invented numerical promotion",
+      "Quote then confirm 9:16 master",
+      "Separate clean 9:16 background and three overlays with live product and selected master refs",
+      "Plain-text close"
+    ]
+  },
+  "left": {
+    "project_id": "2vok1gsgf9xc",
+    "skill_id": "2q1uj6xonwg0",
+    "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+    "input_attachment": {
+      "path": "911/lovart-ai/live-promo-decor/product-input.png",
+      "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+      "git_blob": "19853d37290da7e842a4b022cdc411b6a1c14f0a",
+      "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+      "pngPixels": [
+        960,
+        970
+      ],
+      "image_mode": "RGB"
+    },
+    "notes": {
+      "path": "911/lovart-ai/live-promo-decor/notes.txt",
+      "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+      "git_blob": "abb66a97ebf69d68a3dfdfd66ffd63a9a1df8a7c",
+      "sha256": "4403a040e5ea4d719f2d2983f73de1a51d28df714231cf5d665edb3b7c1995c0"
+    },
+    "received_originals": [
+      {
+        "stage": "direction board",
+        "model": "GPT Image 2.6 Sunburst",
+        "original_url": "https://a.lovart.ai/artifacts/agent/wD0hqlO5ZzHIBYFo.png",
+        "path": "911/lovart-ai/live-promo-decor/result-01.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "dc298965ddc71ea3195161359383439ea3d3d16e",
+        "sha256": "643d2fac00918188a68f8a764fcf776167231d5f3c5e1dbca8611ae05d1fd090",
+        "pngPixels": [
+          2048,
+          1152
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "stage": "confirmed composite master",
+        "model": "GPT Image 2.6 Sunburst",
+        "original_url": "https://a.lovart.ai/artifacts/agent/laT4MqEGuf7zG0Mz.png",
+        "path": "911/lovart-ai/live-promo-decor/result-02.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "59f077f716447ba10afad0798594f3c190f20a2d",
+        "sha256": "1a6e6ecab7ee07d53c3e9cf668d0f9c0d9e45546c9b06e63e64ac4dc82241c15",
+        "pngPixels": [
+          1080,
+          1920
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "stage": "text-free background",
+        "model": "GPT Image 2.6 Sunburst",
+        "original_url": "https://a.lovart.ai/artifacts/agent/WKP7KcLEUJ89MQAN.png",
+        "path": "911/lovart-ai/live-promo-decor/result-03.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "50446fc4685f670cc74c7c20d98cfda35917a712",
+        "sha256": "28bab383ce7bd3a1d60824585fba1680c46c71f13c851439cd31a861f9dd3edb",
+        "pngPixels": [
+          1080,
+          1920
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "stage": "top sticker",
+        "model": "GPT Image Flare",
+        "original_url": "https://a.lovart.ai/artifacts/agent/sNJhjNeowkC9AbWA.png",
+        "path": "911/lovart-ai/live-promo-decor/result-04.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "f5d65d00e026d081113cb7608480348b9c0153e1",
+        "sha256": "c270f3241f69347f6bc9e875f7d4e6993111ac15850e724c3ed64a7d4dff25df",
+        "pngPixels": [
+          2048,
+          688
+        ],
+        "image_mode": "RGBA",
+        "alpha": {
+          "zero": 645212,
+          "partial": 763812,
+          "opaque": 0,
+          "min": 0,
+          "max": 254
+        }
+      },
+      {
+        "stage": "bottom sticker",
+        "model": "GPT Image Flare",
+        "original_url": "https://a.lovart.ai/artifacts/agent/PvzVPFspvMKlty81.png",
+        "path": "911/lovart-ai/live-promo-decor/result-05.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "46916edf9da54bc2f4c5f26e4f385e913440e313",
+        "sha256": "43d5c096491d2638b904e05de4dabafdbea2d779fa68a542be7bca6f5f09431f",
+        "pngPixels": [
+          2048,
+          688
+        ],
+        "image_mode": "RGBA",
+        "alpha": {
+          "zero": 749302,
+          "partial": 659722,
+          "opaque": 0,
+          "min": 0,
+          "max": 254
+        }
+      },
+      {
+        "stage": "side sticker",
+        "model": "GPT Image Flare",
+        "original_url": "https://a.lovart.ai/artifacts/agent/C7KX6axyV4GS9aTN.png",
+        "path": "911/lovart-ai/live-promo-decor/result-06.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "9c6005a0f4148a4475bfaa746aaade9ca7e1b6e0",
+        "sha256": "69fe37487934fb7e29b372b8187d2d430e2f2be5fa36645e6206749b1aac8207",
+        "pngPixels": [
+          1024,
+          2048
+        ],
+        "image_mode": "RGBA",
+        "alpha": {
+          "zero": 1154204,
+          "partial": 942948,
+          "opaque": 0,
+          "min": 0,
+          "max": 254
+        }
+      }
+    ],
+    "screenshots": [
+      {
+        "path": "911/lovart-ai/live-promo-decor/card-1.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "0f13eaafae71bcc1fd19d00158ac2eac4e15fa8c",
+        "sha256": "d1cb3b103fa83caa8ce828d5157235c331fa6957eeae4a646f2da62eb60c5322",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "path": "911/lovart-ai/live-promo-decor/card-2.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "f37357734e4b974c25ebd5a69b0bc46d660573ed",
+        "sha256": "1941acae240afe32738cfec9664ece66d7c2aa9dd3b6d04315eb1de89b4bfbca",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "path": "911/lovart-ai/live-promo-decor/card-3.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "7a37fa460bb65de18f86b454912ee77f37d917fc",
+        "sha256": "022b886de1ff6fabf1205625d20c75617c46a72bf73050c6b03dfdeaee14a18e",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "path": "911/lovart-ai/live-promo-decor/card-4.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "96225f8a99e4a2eceb0062f55075d59fc88ce1d1",
+        "sha256": "c306c6743f8995c2481d7b46f4c431961c758d38ad74ed04a4cac52fc02e43ba",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "path": "911/lovart-ai/live-promo-decor/card-5.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "46bc1f54fe8cac8ba0f091c8479c8c6ec3344961",
+        "sha256": "a792e851367167bd906c19ef0b31b407aab441cf8dcbbc076bc5ba55b411e5ee",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "path": "911/lovart-ai/live-promo-decor/card-6.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "758a3b1c326f34fabe1aa71940a917a0db2a778a",
+        "sha256": "9ad88ffdce958e8350b5975f4c69fb3903d8bf0617433f465d966ff03dfc8a9b",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "path": "911/lovart-ai/live-promo-decor/card-7.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "659dbc8f8b9563b6e9712ca598c5aebc2f46ea49",
+        "sha256": "0340b12ecce9f327623b5d6d544378a94961e7b2af84d15377261e47666b3827",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "path": "911/lovart-ai/live-promo-decor/result-page.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "063f81786bf40b120f4d6835aac22b727c25753f",
+        "sha256": "3a01064dc8d2d9bf67506562b74af98304a75fe6e62c4b75653bb38062dd56f7",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      }
+    ],
+    "terminal_stage": "all_six_originals_delivered_after_ratio_retry",
+    "billing": {
+      "scope": "shared Lovart account with another concurrent consumer",
+      "before": 1741,
+      "after": 1655,
+      "balance_checkpoints": [
+        1741,
+        1724,
+        1707,
+        1688,
+        1688,
+        1655
+      ],
+      "observed_step_drops": [
+        17,
+        17,
+        19,
+        0,
+        33
+      ],
+      "observed_balance_drop_credits": 86,
+      "exact_attributable_cost_credits": null,
+      "historical_stop_limit_credits": 80,
+      "no_further_actions_after_detected_overage": true
+    },
+    "layout_slots_master_xywh": {
+      "top": [
+        229,
+        292,
+        622,
+        183
+      ],
+      "bottom": [
+        95,
+        1614,
+        890,
+        305
+      ],
+      "side": [
+        794,
+        506,
+        180,
+        407
+      ]
+    },
+    "failed_top_sticker_attempt": {
+      "requested_slot_ratio_approx": 3.4,
+      "generation_max_ratio": 3,
+      "observed_balance_drop": 0
+    }
+  }
+}

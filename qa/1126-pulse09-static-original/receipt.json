@@ -1,0 +1,123 @@
+{
+  "schema": "comfyart-historical-visual-receipt/v1",
+  "skill": "motion-poster-generator",
+  "acceptance_type": "historical_lovart_static_original_with_comfyart_static_gate_evidence",
+  "archive_base": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+  "frozen_brief": "为独立电子音乐厂牌「PULSE 09」冬季演出季制作一张动态海报，主标题「PULSE 09 · WINTER LIVE」，副标题「2026.12.20 SHANGHAI」，冷调金属液态光影与高对比排版，适配竖版社媒宣发。",
+  "user_source_image_provided": false,
+  "frozen_answers": {
+    "source": "A 我来先出静态主视觉",
+    "format_duration": "A 9:16 · 约6秒",
+    "audio": "A 静音版本"
+  },
+  "lovart": {
+    "project": "2xry4fc3ilfk",
+    "archive": "da7ca8f7e3e7d1f766e1f832cf41ed4a2b217c2e",
+    "model": "GPT Image Sunburst",
+    "turn1_preselection_count": 0,
+    "turn1_credits": 0,
+    "first_submit_transport_failed_before_spend": true,
+    "successful_static_output_count": 1,
+    "wallet_before_credits": 1002,
+    "wallet_after_credits": 987,
+    "credits_spent": 15,
+    "budget_cap_credits": 50,
+    "original": {
+      "path": "911/lovart-ai/motion-poster-generator/originals/turn2-01.png",
+      "kind": "lovart_true_static_poster",
+      "bytes": 3793223,
+      "sha256": "b50b83c166188001a96cb404f1085ab1092d755327a52a2371526224dc21c612",
+      "git_blob_sha": "cfa34e8fa3ddbe79e5b3d244170b6f38c382f917",
+      "pixels": [
+        1152,
+        2048
+      ],
+      "mode": "RGB"
+    },
+    "captures": {
+      "intake": {
+        "path": "911/lovart-ai/motion-poster-generator/05-turn1-top.png",
+        "kind": "historical_intake_capture",
+        "bytes": 124878,
+        "sha256": "33b2148dafc784816a607f6f4a6fe22537305739fa9c6f076c466ca73898c305",
+        "git_blob_sha": "1d4c28ad09193ccb92f0598c4538cf1dd5e1ef21",
+        "pixels": [
+          1920,
+          1072
+        ],
+        "mode": "RGB"
+      },
+      "motion_boundary": {
+        "path": "911/lovart-ai/motion-poster-generator/06-turn2-confirm-card.png",
+        "kind": "historical_motion_control_capture",
+        "bytes": 1055844,
+        "sha256": "ecdba57b812d30ca9e6260c540b5c57ed8e0d0b53c36b3ec9d5643f39ecb07cb",
+        "git_blob_sha": "053927251b6d7ccd3ed4e1aae086ef65108cd388",
+        "pixels": [
+          1920,
+          1072
+        ],
+        "mode": "RGB"
+      },
+      "still_canvas": {
+        "path": "911/lovart-ai/motion-poster-generator/07-turn2-canvas-overview.png",
+        "kind": "historical_static_canvas_capture",
+        "bytes": 571572,
+        "sha256": "0dc730475b5c6fe2478b623112a93722cab0552ebd7acc521a06389bd938bf29",
+        "git_blob_sha": "6a40fe97b863f14079f3f05c77bcaed9768afdb5",
+        "pixels": [
+          1920,
+          1072
+        ],
+        "mode": "RGB"
+      }
+    },
+    "notes": {
+      "path": "911/lovart-ai/motion-poster-generator/notes.txt",
+      "kind": "historical_operator_notes",
+      "bytes": 5283,
+      "sha256": "68fb684ad27a099583b7b8ed0adc18232911e397e4b5751e8e771ede7918f2aa",
+      "git_blob_sha": "7da379e20f4de09ee2582188d746fd65f0c99922"
+    },
+    "motion_control_questions": [
+      "标题遮挡",
+      "液态金属主体运动幅度",
+      "冷雾、扫描线与胶片颗粒是否运动"
+    ],
+    "motion_control_answers_submitted": false,
+    "stage2_paid_video_jobs": 0,
+    "actual_video_archived": false,
+    "requested_duration_seconds": 6
+  },
+  "comfyart": {
+    "head": "a415ccff8a4f50045bbb6e9ab94e809e6b73d3f0",
+    "open": true,
+    "draft": false,
+    "merged": false,
+    "merged_commit": null,
+    "ci_workflow_run": 47465860658,
+    "ci_workflow_conclusion": "success",
+    "actual_result_archive_indexed": false,
+    "same_case_browser_output_archive_indexed": false,
+    "real_supplier_cost_usd": null,
+    "paid_effect_signoff_indexed": false,
+    "earlier_static_and_gate": {
+      "head": "8e1fb616fb54ee77851500b5536d5a9504f06052",
+      "exit_code": 0,
+      "design_static": true,
+      "product_static": true,
+      "fee_usd": 0
+    },
+    "official_gate_exact_current_head_evidence_indexed": false,
+    "preapproved_wave_speed_cap_usd": 0.35,
+    "required_paid_scope": "One 9:16 static image at 1152×2048 after confirmation, then stop on an unanswered motion-control card."
+  },
+  "sources": {
+    "brief": "https://github.com/ganjmeng/ComfyArt/issues/1125",
+    "current_pr": "https://github.com/ganjmeng/ComfyArt/pull/1126",
+    "earlier_gate": "https://github.com/ganjmeng/ComfyArt/pull/1126#issuecomment-7404672805",
+    "earlier_design": "https://github.com/ganjmeng/ComfyArt/pull/1126#issuecomment-7404811293",
+    "earlier_product": "https://github.com/ganjmeng/ComfyArt/pull/1126#issuecomment-7404971816",
+    "ci": "https://github.com/ganjmeng/ComfyArt/actions/runs/47465860658"
+  }
+}

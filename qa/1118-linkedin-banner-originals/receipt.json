@@ -1,0 +1,247 @@
+{
+  "review_assets_base": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+  "issue": 1116,
+  "pr": 1118,
+  "brief": "帮我做一张 LinkedIn 个人主页横幅。姓名 Alex Chen，职位 Product Lead · AI Creative Tools，关键词：AI 设计、产品增长、创意工作流。风格专业简洁，科技蓝。",
+  "frozen_answers": [
+    {
+      "choices": [
+        "A",
+        "A",
+        "A"
+      ],
+      "meaning": [
+        "姓名职位加一句价值主张",
+        "无肖像，采用抽象科技图形",
+        "面向求职和招聘方"
+      ]
+    },
+    {
+      "choices": [],
+      "meaning": [
+        "方向卡未预选，首段停留等选择"
+      ]
+    },
+    {
+      "choices": [
+        "A"
+      ],
+      "meaning": [
+        "续跑选显示为方向 C 的差异化信号"
+      ]
+    }
+  ],
+  "new_provider_spend_usd": 0,
+  "bilateral_paid_visual_pass": false,
+  "right": {
+    "branch": "feat/1116-linkedin-banner",
+    "exact_head": "28708062d0f874d536748c7693918a3a50d3975a",
+    "state": "open",
+    "draft": true,
+    "same_brief_full_canvas_replay_verified": false,
+    "same_head_paid_visual_acceptance_verified": false,
+    "same_head_full_original_gate_verified": false,
+    "formal_github_reviews": [],
+    "standard_ci": {
+      "workflow_run": 47306166897,
+      "job_id": 144949605745,
+      "job_name": "test",
+      "conclusion": "success",
+      "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47306166897/job/144949605745"
+    },
+    "most_recent_verified_original_gate": {
+      "head": "dcc46a9f333a6c628992cf333af3a8e5cc11b0e8",
+      "exit": 1,
+      "note": "https://github.com/ganjmeng/ComfyArt/pull/1118#issuecomment-7406665021"
+    },
+    "issue_prespecified_budget_usd": 0.3,
+    "prior_static_product_note": "https://github.com/ganjmeng/ComfyArt/pull/1118#issuecomment-7357283703",
+    "prior_static_head": "38029110df3f904f54ece005ff824e994334e524",
+    "target_final_pixels": [
+      1584,
+      396
+    ],
+    "selected_head_patch_scope": [
+      "Tests explicitly approve real confirmation path",
+      "Verify composer entry in place of legacy skill dialog",
+      "Keep 1584×396 size documented on built-in skill entry"
+    ],
+    "expected_scope": [
+      "Text-only frozen brief",
+      "No-preselect direction board stop",
+      "Explicit direction and final quote confirmation",
+      "Single 4:1 final with lower-left avatar safe area and no LinkedIn chrome",
+      "Safe copy readable at platform size"
+    ]
+  },
+  "left": {
+    "project_id": "2vocy7hlcohs",
+    "skill_id": "pjkAQhZ0ys",
+    "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+    "notes": {
+      "path": "911/lovart-ai/linkedin-banner/notes-run.txt",
+      "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+      "git_blob": "613527b4cbee617203c698e46942ea30f96f225b",
+      "sha256": "4bd221232de1fbe896a7039a4df978557d0235e02ac80b355da617ad56dcce74"
+    },
+    "screenshots": [
+      {
+        "path": "911/lovart-ai/linkedin-banner/question-card-1.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "6ae5918b888b00a2057cbc05ab273d5c2adcd993",
+        "sha256": "bcbbcce32d7f480368b258797ee67a459c2513bb129e5d741c7b9ba26ecd6942",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "path": "911/lovart-ai/linkedin-banner/question-card-1-bottom.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "18b4e4d22a908b146fd403894103ebd82c44b5cc",
+        "sha256": "3453d759715cf8d0cee07245f4e9a9aca2c06bfac17215d6a077e530fc05199b",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "path": "911/lovart-ai/linkedin-banner/question-card-2.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "63ecf6ce9f63633522bd9df2ab7b4088f4d55bbe",
+        "sha256": "31a6552b65fbcf9c93a7ee72118b25bc3129b154b99baeb3a129900942b1eeba",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "path": "911/lovart-ai/linkedin-banner/question-card-2-selected.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "c66960c7f29f6ed7ce754b95d15029683273062f",
+        "sha256": "9a9ed3096748ddcd6c7064f21fa4cf9ff4d89b35322f55661fe2f328a4e00545",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "path": "911/lovart-ai/linkedin-banner/result-page.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "20a1809c5259ec2e82639a28a7aa2857af0ea497",
+        "sha256": "d699cfc34f0747219a6d1a3fa4cec12c1db5c3ea32612e8977f634dffaa88b2e",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "path": "911/lovart-ai/linkedin-banner/final-page.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "c7a0a8fbc4476032e419bc4f26af4c7748ca61a3",
+        "sha256": "55a8df52561d8e10a4642243a45ed24e8cad9bb5adec8e27772054d322b21cbd",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      }
+    ],
+    "initial_unsent_upsell": {
+      "brief_sent": false,
+      "generation_started": false,
+      "screenshot": {
+        "path": "911/lovart-ai-backfill/linkedin-banner/lovart-ai/stop-condition.png",
+        "archive_commit": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+        "git_blob": "23f1dcc6a8d38ac46022ef07f879eb491ee4cee6",
+        "sha256": "61e3aacb762555a7f8c41d4f2e0c15a1df61910d3f2fdf53a737681da87f1a6a",
+        "pngPixels": [
+          1920,
+          1072
+        ],
+        "image_mode": "RGB"
+      },
+      "notes": {
+        "path": "911/lovart-ai-backfill/linkedin-banner/lovart-ai/notes.txt",
+        "archive_commit": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+        "git_blob": "ff18a712df31379a8b4e35b5a742ceb0ad91a20f",
+        "sha256": "a2c1517b17fb7ffe884b77c818126a8d47d93d09df198868ea4ff6451f21ebfc"
+      }
+    },
+    "input_attachments": [],
+    "direction_card_initial_selected": [],
+    "selected_direction": {
+      "option": "A",
+      "direction": "C",
+      "label": "差异化信号"
+    },
+    "received_originals": [
+      {
+        "stage": "direction board with three previews",
+        "model": "GPT Image 2.6 Sunburst",
+        "original_url": "https://a.lovart.ai/artifacts/agent/oIZ0Hey9VoCUjbjA.png",
+        "path": "911/lovart-ai/linkedin-banner/result-original.png",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "cb7ab1b9bd3abc5a1164917c0e378108530cb78f",
+        "sha256": "78faeb4bb001ec53ae618367b5c134ddf27dc2206533fe730091fb7551a48f01",
+        "pngPixels": [
+          2048,
+          1536
+        ],
+        "image_mode": "RGB"
+      },
+      {
+        "stage": "selected C final",
+        "model": "Nano Banana 2 / Wide",
+        "original_url": "https://a.lovart.ai/artifacts/agent/5AThAOnp866nwztO.jpeg",
+        "path": "911/lovart-ai/linkedin-banner/final-original.jpeg",
+        "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "d939c329135d3ba46f9ada82f670872947cb2b04",
+        "sha256": "09864ada95a068f99f078902960033a1b975f8b9e68d0c9d6c7d2f8b0c4fc6bb",
+        "jpegPixels": [
+          4128,
+          1024
+        ],
+        "image_mode": "RGB"
+      }
+    ],
+    "terminal_stage": "finished_selected_c_jpeg_delivered",
+    "actual_final_width_height_ratio": 4.03125,
+    "png_derivative_rgb_equals_raw_jpeg_decode": true,
+    "billing": {
+      "direction_board_observed": [
+        2049,
+        1979
+      ],
+      "direction_board_observed_drop_credits": 70,
+      "final_observed": [
+        1960,
+        1945
+      ],
+      "final_observed_drop_credits": 15,
+      "unattributed_between_windows_credits": 19,
+      "sum_in_two_active_windows_credits": 85,
+      "do_not_attribute_full_wallet_difference": true
+    }
+  },
+  "legacy_different_brief_paid_original": {
+    "scope": "different_brief_historical_paid",
+    "brief_scope": "Shaping Signals Into Action / Analytics Lead，异于 Alex Chen 求职简报",
+    "archive_commit": "9db927553255a86a232e4efd698da977db7cac9e",
+    "archive_path": "docs/qa/707-pilot/linkedin-banner.png",
+    "ledger_path": "docs/qa/707-pilot/spend.json",
+    "provider_task_id": "45781033a4074f10b4cb207db2cceeac",
+    "model": "wavespeed-ai/qwen-image-2.0/edit",
+    "actual_usd": 0.03,
+    "pixels": [
+      1584,
+      396
+    ],
+    "sha256": "99c0418ae268fbbd6d468da80d67b565a006fb1e70fc503151fd0ff125746a8b"
+  }
+}

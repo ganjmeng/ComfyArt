@@ -793,9 +793,120 @@
         "Review title, waveform, and hierarchy at a 512-pixel thumbnail, then check glyphs and grid integrity at full size. Keep the display language consistent and omit stray tool signatures.",
         "Require one scoped approval, one paid provider original, a matching on-canvas placement with decoded pixels, and a task-linked usage record."
       ],
-      "observed": "Lovart has a complete original. ComfyArt's exact candidate validates zero-preselected intake, one approved 4:3 placeholder and normal completion. The exact full gate has 17 failures; the same-dist shared integration passed. Right real visual output, provider charge and formal release acceptance are pending.",
+      "observed": "The archived Lovart run delivered one 2048×1536 paid PNG for 15 credits. The exact ComfyArt candidate replay demonstrates a single three-question, zero-preselected intake, one scoped mock quote, one real UI Start with HTTP 202, and one loopback Midjourney request that places a synthetic 2048×1536 canvas image. The archived official US$0.10 WaveSpeed quote is pricing-only. Exact full-gate failures match the 17-case main baseline and the same-dist shared gate passes. Real right artwork, a task-linked real charge, visual acceptance and release signoff remain pending.",
       "proof": "../offline1136-fullapp-aggregate-f8f18d4/REVIEW.md",
-      "releaseGate": "../1136-crt-original-gate/REPORT.md"
+      "releaseGate": "../1136-crt-original-gate/REPORT.md",
+      "dist": "0d1975644a8b1aef41d647eecd92fda4b1ddef46",
+      "workflowProof": "../1136-crt-offline-verified-e2bfeb6/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1136-crt-offline-verified-e2bfeb6/receipt.json",
+            "checks": {
+              "sourceArchiveParent": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+              "frozenBrief": "为复古音乐合成器品牌「PULSE-84」设计一套 CRT 复古界面像素插画，呈现早期计算机终端与音频波形面板，请先和我确认磷光配色、画幅比例和界面信息模块再开始画",
+              "lovart.modelLabel": "GPT Image Sunburst",
+              "lovart.questionRounds": 2,
+              "lovart.creditsBeforeFirstSubmit": 830,
+              "lovart.creditsAfterFirstSubmit": 830,
+              "lovart.creditsAfterImage": 815,
+              "lovart.creditsSpent": 15,
+              "lovart.original.pixels": [
+                2048,
+                1536
+              ],
+              "lovart.original.sha256": "7cc5d66e5e32824dc8969cf01c0e0c7bc0b7f702092792b81b656a592507ee6a",
+              "comfyArt.exactHead": "e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e",
+              "comfyArt.mockOnly": true,
+              "comfyArt.nativeStartHttp": 202,
+              "comfyArt.loopbackGenerationPosts": 1,
+              "comfyArt.externalProviderRequests": 0,
+              "comfyArt.syntheticCanvasPixels": [
+                2048,
+                1536
+              ],
+              "comfyArt.nativeProofFileSha256": "66a84ad3dfcd12f20710de1d21e230fae6ea9221334a1889348541cb319a6b65",
+              "readOnlyQuote.provider": "WaveSpeed",
+              "readOnlyQuote.model": "midjourney/text-to-image",
+              "readOnlyQuote.aspectRatio": "4:3",
+              "readOnlyQuote.quotedUsd": 0.1,
+              "readOnlyQuote.quotedOn": "2026-12-06",
+              "readOnlyQuote.rawResponseArchivedHere": false,
+              "readOnlyQuote.pricingOnly": true,
+              "gates.exact.fixedBaselineFailures": 17,
+              "gates.exact.additionalFailures": 0,
+              "gates.exact.gateExit": 1,
+              "gates.shared.sameDist": true,
+              "gates.shared.e2ePassed": 216,
+              "gates.shared.gateExit": 0,
+              "verdict.realRightArtwork": "unverified",
+              "verdict.visualSignoff": "pending",
+              "verdict.realRightProviderCharge": "unverified"
+            }
+          },
+          {
+            "path": "../offline1136-fullapp-aggregate-f8f18d4/crt-exact-evidence.json",
+            "checks": {
+              "tested_commit": "e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e",
+              "brief": "为复古音乐合成器品牌「PULSE-84」设计一套 CRT 复古界面像素插画，呈现早期计算机终端与音频波形面板，请先和我确认磷光配色、画幅比例和界面信息模块再开始画",
+              "mock_only": true,
+              "question.block_count": 3,
+              "question.selected": [
+                0,
+                0,
+                0
+              ],
+              "question.placeholders": [
+                "其他（输入你的答案）…",
+                "其他（输入你的答案）…",
+                "其他（输入你的答案）…"
+              ],
+              "quote_rows": [
+                "PULSE-84 主视觉（4:3） · Auto · Midjourney（这是动漫 / 插画 / 艺术风格任务）\n1 积分"
+              ],
+              "start_status": 202,
+              "flow": [
+                "ask_user",
+                "quote_plan",
+                "generate_image",
+                "wait_generation",
+                "done"
+              ],
+              "scripted_count": 5,
+              "scripted_image_steps": 2,
+              "provider_model": "midjourney/text-to-image",
+              "provider_post.aspect_ratio": "4:3",
+              "normalized_mcp": {
+                "width": 2048,
+                "height": 1536,
+                "ratio": "4:3",
+                "count": 1
+              },
+              "canvas_pixels": "2048x1536",
+              "mock_submissions": 1,
+              "actual_provider_calls": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/crt-interface/originals/final-01.png",
+            "sha256": "7cc5d66e5e32824dc8969cf01c0e0c7bc0b7f702092792b81b656a592507ee6a",
+            "pngPixels": [
+              2048,
+              1536
+            ]
+          },
+          {
+            "path": "../offline1136-fullapp-aggregate-f8f18d4/crt-exact-mock-canvas.png",
+            "sha256": "ab9f684acda0aef37abd8802484245d318fc5f6f85182a1eadc330f7b0b0bf40",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          }
+        ]
+      }
     },
     {
       "skill": "interior-architectural-visualization",
@@ -7914,6 +8025,998 @@
               1440,
               900
             ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "pose-fission",
+      "issue": 1113,
+      "pr": 1117,
+      "head": "8cde3ad3bc8aa12be8ceb4c7b8cf2fe487d54353",
+      "merged": null,
+      "brief": "用这张模特图，同一场景做一组不同姿势的电商图。",
+      "left": "51e91f96a4464e2cbd7f406d73d4c6a6050e2172/911/lovart-ai/pose-fission",
+      "leftScope": "Four actual 4K images from the same photo in a white-walled setting, paid as a single follow-up batch.",
+      "frozenAnswers": {
+        "photo": "uploaded through chat after the initial source card",
+        "shot_plan": "A 开始生图"
+      },
+      "expected": {
+        "leftPaidOriginals": 4,
+        "rightLegacyAlternativeSourcePaidOriginals": 4,
+        "rightSameSourcePaidOriginals": 0,
+        "countAsVisualPass": false
+      },
+      "observed": "White-wall subject/outfit and architecture stay recognizable across four distinct poses. The frames labeled seven-tenths and half-size each include shoes. Four legacy right JPGs are true paid street scenes with a different subject and source. The current right same-source four-slot delivery and exact-head review remain open.",
+      "acceptance": [
+        "Send and verify the frozen source bytes, confirm one itemized four-shot quote and preserve four distinct on-canvas slot receipts.",
+        "Across all four shoots preserve facial identity, top, pants, bag, necklace, white wall, fluted column and light direction.",
+        "Verify actual approved output ratio and separate viewing crops; review foot visibility, pose distinctness, and blur at download resolution.",
+        "Review true same-source outputs and ledger before visual acceptance; historical street scenes cover earlier implementation only."
+      ],
+      "proof": "../1117-pose-originals/README.md",
+      "visualComparison": "../1117-pose-originals/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1117-pose-originals/receipt.json",
+            "checks": {
+              "scope": {
+                "right_same_source_originals": 0,
+                "right_legacy_uses_alternative_input": true,
+                "count_as_visual_pass": false
+              },
+              "lovart.exact_input": {
+                "path": "../../911/lovart-ai/pose-fission/input/person-input.png",
+                "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+                "pngPixels": [
+                  1776,
+                  2368
+                ]
+              },
+              "lovart.originals": [
+                {
+                  "path": "../../911/lovart-ai/pose-fission/result-01.png",
+                  "sha256": "62778d4fd73bedd9e189b9e8f71d67554713c125d1e1040daec28a867a6eabcc",
+                  "pngPixels": [
+                    3584,
+                    4800
+                  ]
+                },
+                {
+                  "path": "../../911/lovart-ai/pose-fission/result-02.png",
+                  "sha256": "1eb79fe50bfaa66280c38f0898ce4cee1d406679198b9df89ab33a506d8efd60",
+                  "pngPixels": [
+                    3584,
+                    4800
+                  ]
+                },
+                {
+                  "path": "../../911/lovart-ai/pose-fission/result-03.png",
+                  "sha256": "62c790f0b127d5fbfa518ffe0a93d14afc582de943f0f6f1fffa4e30b59f42a2",
+                  "pngPixels": [
+                    3584,
+                    4800
+                  ]
+                },
+                {
+                  "path": "../../911/lovart-ai/pose-fission/result-04.png",
+                  "sha256": "cfbb8d0f968cbc012d2bf02f2b4803e83528b5b614e0f6a57dad4b7298ad337b",
+                  "pngPixels": [
+                    3584,
+                    4800
+                  ]
+                }
+              ],
+              "lovart.credits_before": 1900,
+              "lovart.credits_after": 1741,
+              "lovart.credits_used": 159,
+              "lovart.model": "Nano Banana Pro",
+              "lovart.followup_answer": "A 开始生图",
+              "comfyart.pr_head": "8cde3ad3bc8aa12be8ceb4c7b8cf2fe487d54353",
+              "comfyart.formal_review_count": 0,
+              "comfyart.historical_716.actual_usd": 0.504,
+              "comfyart.historical_716.deliveries": 4,
+              "comfyart.historical_716.originals": [
+                {
+                  "path": "../../716/r1/pro_01.jpg",
+                  "sha256": "b53fa86597dee739712660ca5aa812727e888b5b7b02f542591f235ddee8475e",
+                  "jpegPixels": [
+                    1792,
+                    2400
+                  ]
+                },
+                {
+                  "path": "../../716/r1/pro_02.jpg",
+                  "sha256": "7b83525f3112689d74b254d8ef440e7c6838f52153aa99af41cf2c7d45a21988",
+                  "jpegPixels": [
+                    1792,
+                    2400
+                  ]
+                },
+                {
+                  "path": "../../716/r1/pro_03.jpg",
+                  "sha256": "39668d0d04d973aad4063467e3c578147081fd74494338796294a7c5bd2d97fb",
+                  "jpegPixels": [
+                    1792,
+                    2400
+                  ]
+                },
+                {
+                  "path": "../../716/r1/pro_04.jpg",
+                  "sha256": "70d44acc7984ce7af41203943cbca072db52c30e58365ee8127482e21ce88aee",
+                  "jpegPixels": [
+                    1792,
+                    2400
+                  ]
+                }
+              ],
+              "comfyart.historical_889.actual_usd": 0.252,
+              "comfyart.historical_889.deliveries": 2
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/pose-fission/input/person-input.png",
+            "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+            "pngPixels": [
+              1776,
+              2368
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/pose-fission/result-01.png",
+            "sha256": "62778d4fd73bedd9e189b9e8f71d67554713c125d1e1040daec28a867a6eabcc",
+            "pngPixels": [
+              3584,
+              4800
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/pose-fission/result-02.png",
+            "sha256": "1eb79fe50bfaa66280c38f0898ce4cee1d406679198b9df89ab33a506d8efd60",
+            "pngPixels": [
+              3584,
+              4800
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/pose-fission/result-03.png",
+            "sha256": "62c790f0b127d5fbfa518ffe0a93d14afc582de943f0f6f1fffa4e30b59f42a2",
+            "pngPixels": [
+              3584,
+              4800
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/pose-fission/result-04.png",
+            "sha256": "cfbb8d0f968cbc012d2bf02f2b4803e83528b5b614e0f6a57dad4b7298ad337b",
+            "pngPixels": [
+              3584,
+              4800
+            ]
+          },
+          {
+            "path": "../../716/r1/pro_01.jpg",
+            "sha256": "b53fa86597dee739712660ca5aa812727e888b5b7b02f542591f235ddee8475e",
+            "jpegPixels": [
+              1792,
+              2400
+            ]
+          },
+          {
+            "path": "../../716/r1/pro_02.jpg",
+            "sha256": "7b83525f3112689d74b254d8ef440e7c6838f52153aa99af41cf2c7d45a21988",
+            "jpegPixels": [
+              1792,
+              2400
+            ]
+          },
+          {
+            "path": "../../716/r1/pro_03.jpg",
+            "sha256": "39668d0d04d973aad4063467e3c578147081fd74494338796294a7c5bd2d97fb",
+            "jpegPixels": [
+              1792,
+              2400
+            ]
+          },
+          {
+            "path": "../../716/r1/pro_04.jpg",
+            "sha256": "70d44acc7984ce7af41203943cbca072db52c30e58365ee8127482e21ce88aee",
+            "jpegPixels": [
+              1792,
+              2400
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/pose-fission/contact-input-plus-4.jpg",
+            "sha256": "71fdb9e4d7baa1d1c02e80dc50a04c1444cf8ab82daa5e6547fd44b455b5bf4b",
+            "jpegPixels": [
+              2240,
+              600
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/pose-fission/follow-up-card-01.png",
+            "sha256": "697847726e40f388328dd1112ceeeddfd3378d93f11bd65f32c8d78a2f856048",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../716/r1/ref_single.jpg",
+            "sha256": "9b44ba5d17285d01b4b0585973b60b9399791d2e477e3eebdcb5554d4d482107",
+            "jpegPixels": [
+              700,
+              1200
+            ]
+          },
+          {
+            "path": "../../716/r1/compare_posepro.jpg",
+            "sha256": "7c98789b5ce1486804dfa169cdf78be3415c0e660c48b4eaa244d84c5b032497",
+            "jpegPixels": [
+              3684,
+              640
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/pose-fission/notes.txt",
+            "sha256": "7564423b8c86d32f9fcf938adb7a571f736586afdbf1264f0fc63794943be71b"
+          }
+        ]
+      }
+    },
+    {
+      "skill": "motion-poster-generator",
+      "issue": 1125,
+      "pr": 1126,
+      "head": "a415ccff8a4f50045bbb6e9ab94e809e6b73d3f0",
+      "merged": null,
+      "brief": "为独立电子音乐厂牌「PULSE 09」冬季演出季制作一张动态海报，主标题「PULSE 09 · WINTER LIVE」，副标题「2026.12.20 SHANGHAI」，冷调金属液态光影与高对比排版，适配竖版社媒宣发。",
+      "left": "da7ca8f7e3e7d1f766e1f832cf41ed4a2b217c2e/911/lovart-ai/motion-poster-generator",
+      "leftScope": "One authentic 1152×2048 PULSE 09 static PNG, with a captured unsubmitted motion-control card. No phase-two video.",
+      "frozenAnswers": {
+        "source": "A 我来先出静态主视觉",
+        "format_duration": "A 9:16 · 约6秒",
+        "audio": "A 静音版本"
+      },
+      "expected": {
+        "leftStaticOriginalImages": 1,
+        "leftVideos": 0,
+        "rightActualOriginalsIndexed": 0,
+        "rightSameCaseCanvasReplayIndexed": false,
+        "motionControlsSubmitted": false
+      },
+      "observed": "Lovart used 15 credits to produce a cold metallic poster with a compact high-contrast title, then stopped with motion bounds unselected. Current ComfyArt Ready PR has CI evidence; the gate and static review on the older SHA cannot establish any matching output, charges or motion quality.",
+      "acceptance": [
+        "Validate the exact static file or the same approved brief. Check metallic body legibility, title and date at mobile scale, and exact 9:16.",
+        "Confirm one separately approved still and stop on a zero-prefill card covering title overlap, object movement and background effects. Keep video disabled in Stage 1.",
+        "If separately scoped, test motion artifacts, duration and soundtrack in the newly approved Stage 2."
+      ],
+      "proof": "../1126-pulse09-static-original/README.md",
+      "visualComparison": "../1126-pulse09-static-original/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1126-pulse09-static-original/receipt.json",
+            "checks": {
+              "archive_base": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+              "frozen_brief": "为独立电子音乐厂牌「PULSE 09」冬季演出季制作一张动态海报，主标题「PULSE 09 · WINTER LIVE」，副标题「2026.12.20 SHANGHAI」，冷调金属液态光影与高对比排版，适配竖版社媒宣发。",
+              "frozen_answers": {
+                "source": "A 我来先出静态主视觉",
+                "format_duration": "A 9:16 · 约6秒",
+                "audio": "A 静音版本"
+              },
+              "user_source_image_provided": false,
+              "lovart.turn1_preselection_count": 0,
+              "lovart.turn1_credits": 0,
+              "lovart.first_submit_transport_failed_before_spend": true,
+              "lovart.successful_static_output_count": 1,
+              "lovart.wallet_before_credits": 1002,
+              "lovart.wallet_after_credits": 987,
+              "lovart.credits_spent": 15,
+              "lovart.original.pixels": [
+                1152,
+                2048
+              ],
+              "lovart.motion_control_questions": [
+                "标题遮挡",
+                "液态金属主体运动幅度",
+                "冷雾、扫描线与胶片颗粒是否运动"
+              ],
+              "lovart.motion_control_answers_submitted": false,
+              "lovart.stage2_paid_video_jobs": 0,
+              "lovart.actual_video_archived": false,
+              "lovart.requested_duration_seconds": 6,
+              "comfyart.head": "a415ccff8a4f50045bbb6e9ab94e809e6b73d3f0",
+              "comfyart.open": true,
+              "comfyart.draft": false,
+              "comfyart.merged": false,
+              "comfyart.ci_workflow_run": 47465860658,
+              "comfyart.ci_workflow_conclusion": "success",
+              "comfyart.actual_result_archive_indexed": false,
+              "comfyart.same_case_browser_output_archive_indexed": false,
+              "comfyart.real_supplier_cost_usd": null,
+              "comfyart.paid_effect_signoff_indexed": false,
+              "comfyart.earlier_static_and_gate.head": "8e1fb616fb54ee77851500b5536d5a9504f06052",
+              "comfyart.earlier_static_and_gate.exit_code": 0,
+              "comfyart.preapproved_wave_speed_cap_usd": 0.35,
+              "comfyart.official_gate_exact_current_head_evidence_indexed": false
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/motion-poster-generator/originals/turn2-01.png",
+            "sha256": "b50b83c166188001a96cb404f1085ab1092d755327a52a2371526224dc21c612",
+            "pngPixels": [
+              1152,
+              2048
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/motion-poster-generator/05-turn1-top.png",
+            "sha256": "33b2148dafc784816a607f6f4a6fe22537305739fa9c6f076c466ca73898c305",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/motion-poster-generator/06-turn2-confirm-card.png",
+            "sha256": "ecdba57b812d30ca9e6260c540b5c57ed8e0d0b53c36b3ec9d5643f39ecb07cb",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/motion-poster-generator/07-turn2-canvas-overview.png",
+            "sha256": "0dc730475b5c6fe2478b623112a93722cab0552ebd7acc521a06389bd938bf29",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/motion-poster-generator/notes.txt",
+            "sha256": "68fb684ad27a099583b7b8ed0adc18232911e397e4b5751e8e771ede7918f2aa"
+          }
+        ]
+      }
+    },
+    {
+      "skill": "live-promo-decor",
+      "issue": 1114,
+      "pr": 1120,
+      "head": "2d723ddc8e536ddbe1dd233b2dc6b4829499675f",
+      "draft": true,
+      "brief": "帮我做一套直播间大促装饰素材。店铺 Loomi 服饰，主推这款宝蓝T恤，双11大促。",
+      "left": "c16b4c56898fff161ef2c2657dd96c46656fdac5/911/lovart-ai/live-promo-decor",
+      "frozenAnswers": [
+        {
+          "choices": [
+            "A",
+            "A",
+            "A"
+          ],
+          "meaning": [
+            "整套直播间视觉",
+            "抖音",
+            "无尺寸文件，按通用尺寸"
+          ]
+        },
+        {
+          "choices": [
+            "A",
+            "A",
+            "A"
+          ],
+          "meaning": [
+            "无人纯产品陈列",
+            "到手价机制，数字待填",
+            "Loomi 英文字标"
+          ]
+        },
+        {
+          "choices": [
+            "A",
+            "A",
+            "A"
+          ],
+          "meaning": [
+            "不提供价格数字",
+            "侧贴到手价标签",
+            "底贴只写七天无理由退换"
+          ]
+        },
+        {
+          "choices": [
+            "A"
+          ],
+          "meaning": [
+            "确认无金额文案"
+          ]
+        },
+        {
+          "choices": [
+            "A"
+          ],
+          "meaning": [
+            "红调爆点展台"
+          ]
+        },
+        {
+          "choices": [
+            "A"
+          ],
+          "meaning": [
+            "确认整版母版"
+          ]
+        },
+        {
+          "choices": [
+            "A"
+          ],
+          "meaning": [
+            "顶贴槽位太宽，改按 3:1 制作"
+          ]
+        }
+      ],
+      "countAsVisualPass": false,
+      "leftScope": "Six historical original outputs. Shared Lovart account balance dropped 86; exact single-run debit cannot be attributed.",
+      "observed": "Original files contain three independent RGBA stickers. Exact open Draft passed standard CI; no exact full gate, full workflow replay or paid effect is verified.",
+      "expected": {
+        "leftOriginalCount": 6,
+        "leftTransparentStickerCount": 3,
+        "leftObservedBalanceDropCredits": 86,
+        "leftPreciselyAttributableCredits": null,
+        "rightFullReplayVerified": false
+      },
+      "acceptance": [
+        "Reuse the exact shirt input and seven frozen choices.",
+        "Verify the layout master and separate background, then audit RGBA stickers and the historical balance boundary.",
+        "Track the planned ComfyArt master approval and product+master reference handoff as future same-head acceptance."
+      ],
+      "proof": "../1120-live-promo-decor-originals/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1120-live-promo-decor-originals/receipt.json",
+            "checks": {
+              "review_assets_base": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+              "new_provider_spend_usd": 0,
+              "bilateral_paid_visual_pass": false,
+              "right.exact_head": "2d723ddc8e536ddbe1dd233b2dc6b4829499675f",
+              "right.draft": true,
+              "right.standard_ci.job_name": "test",
+              "right.standard_ci.conclusion": "success",
+              "right.same_brief_full_canvas_replay_verified": false,
+              "right.same_head_full_original_gate_verified": false,
+              "left.billing.observed_balance_drop_credits": 86,
+              "left.billing.exact_attributable_cost_credits": null,
+              "left.failed_top_sticker_attempt.observed_balance_drop": 0,
+              "left.terminal_stage": "all_six_originals_delivered_after_ratio_retry",
+              "left.received_originals.0.pngPixels": [
+                2048,
+                1152
+              ],
+              "left.received_originals.1.pngPixels": [
+                1080,
+                1920
+              ],
+              "left.received_originals.2.pngPixels": [
+                1080,
+                1920
+              ],
+              "left.received_originals.3.alpha.zero": 645212,
+              "left.received_originals.4.alpha.zero": 749302,
+              "left.received_originals.5.alpha.zero": 1154204,
+              "right.most_recent_verified_original_gate.head": "8ee8aae425bb5cdd3e08ef22094f0953780eb3db",
+              "right.most_recent_verified_original_gate.exit": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/product-input.png",
+            "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+            "pngPixels": [
+              960,
+              970
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/result-01.png",
+            "sha256": "643d2fac00918188a68f8a764fcf776167231d5f3c5e1dbca8611ae05d1fd090",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/result-02.png",
+            "sha256": "1a6e6ecab7ee07d53c3e9cf668d0f9c0d9e45546c9b06e63e64ac4dc82241c15",
+            "pngPixels": [
+              1080,
+              1920
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/result-03.png",
+            "sha256": "28bab383ce7bd3a1d60824585fba1680c46c71f13c851439cd31a861f9dd3edb",
+            "pngPixels": [
+              1080,
+              1920
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/result-04.png",
+            "sha256": "c270f3241f69347f6bc9e875f7d4e6993111ac15850e724c3ed64a7d4dff25df",
+            "pngPixels": [
+              2048,
+              688
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/result-05.png",
+            "sha256": "43d5c096491d2638b904e05de4dabafdbea2d779fa68a542be7bca6f5f09431f",
+            "pngPixels": [
+              2048,
+              688
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/result-06.png",
+            "sha256": "69fe37487934fb7e29b372b8187d2d430e2f2be5fa36645e6206749b1aac8207",
+            "pngPixels": [
+              1024,
+              2048
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/card-1.png",
+            "sha256": "d1cb3b103fa83caa8ce828d5157235c331fa6957eeae4a646f2da62eb60c5322",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/card-2.png",
+            "sha256": "1941acae240afe32738cfec9664ece66d7c2aa9dd3b6d04315eb1de89b4bfbca",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/card-3.png",
+            "sha256": "022b886de1ff6fabf1205625d20c75617c46a72bf73050c6b03dfdeaee14a18e",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/card-4.png",
+            "sha256": "c306c6743f8995c2481d7b46f4c431961c758d38ad74ed04a4cac52fc02e43ba",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/card-5.png",
+            "sha256": "a792e851367167bd906c19ef0b31b407aab441cf8dcbbc076bc5ba55b411e5ee",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/card-6.png",
+            "sha256": "9ad88ffdce958e8350b5975f4c69fb3903d8bf0617433f465d966ff03dfc8a9b",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/card-7.png",
+            "sha256": "0340b12ecce9f327623b5d6d544378a94961e7b2af84d15377261e47666b3827",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/live-promo-decor/result-page.png",
+            "sha256": "3a01064dc8d2d9bf67506562b74af98304a75fe6e62c4b75653bb38062dd56f7",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "linkedin-banner",
+      "issue": 1116,
+      "pr": 1118,
+      "head": "28708062d0f874d536748c7693918a3a50d3975a",
+      "draft": true,
+      "brief": "帮我做一张 LinkedIn 个人主页横幅。姓名 Alex Chen，职位 Product Lead · AI Creative Tools，关键词：AI 设计、产品增长、创意工作流。风格专业简洁，科技蓝。",
+      "left": "c16b4c56898fff161ef2c2657dd96c46656fdac5/911/lovart-ai/linkedin-banner",
+      "frozenAnswers": [
+        {
+          "choices": [
+            "A",
+            "A",
+            "A"
+          ],
+          "meaning": [
+            "姓名职位加一句价值主张",
+            "无肖像，采用抽象科技图形",
+            "面向求职和招聘方"
+          ]
+        },
+        {
+          "choices": [],
+          "meaning": [
+            "方向卡未预选，首段停留等选择"
+          ]
+        },
+        {
+          "choices": [
+            "A"
+          ],
+          "meaning": [
+            "续跑选显示为方向 C 的差异化信号"
+          ]
+        }
+      ],
+      "countAsVisualPass": false,
+      "leftScope": "One historical paid board with three previews and one subsequent confirmed C final in raw JPEG. Separate unsent upsell checkpoint produced no media.",
+      "expected": {
+        "leftOriginalCount": 2,
+        "leftOriginalBoardPixels": [
+          2048,
+          1536
+        ],
+        "leftActualFinalPixels": [
+          4128,
+          1024
+        ],
+        "leftObservedActiveWindowCredits": 85,
+        "leftUnattributedBetweenWindowsCredits": 19,
+        "rightPlannedFinalPixels": [
+          1584,
+          396
+        ]
+      },
+      "observed": "The two stages show 70 and 15 credits; 19 between observations is unassigned. Exact Draft standard CI verified. Last referenced full gate failed on a predecessor; no current complete two-stage replay verified.",
+      "acceptance": [
+        "Freeze raw JPEG and direction-board PNG with exact pixel dimensions.",
+        "Preserve initial empty chooser, actual C selection and distinct billing windows.",
+        "Keep the 1584×396 final, avatar-safe composition and text legibility as current same-head acceptance work."
+      ],
+      "proof": "../1118-linkedin-banner-originals/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1118-linkedin-banner-originals/receipt.json",
+            "checks": {
+              "review_assets_base": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+              "new_provider_spend_usd": 0,
+              "bilateral_paid_visual_pass": false,
+              "right.exact_head": "28708062d0f874d536748c7693918a3a50d3975a",
+              "right.draft": true,
+              "right.standard_ci.job_name": "test",
+              "right.standard_ci.conclusion": "success",
+              "right.same_brief_full_canvas_replay_verified": false,
+              "right.same_head_full_original_gate_verified": false,
+              "left.input_attachments": [],
+              "left.initial_unsent_upsell.brief_sent": false,
+              "left.direction_card_initial_selected": [],
+              "left.selected_direction.option": "A",
+              "left.selected_direction.direction": "C",
+              "left.received_originals.0.pngPixels": [
+                2048,
+                1536
+              ],
+              "left.received_originals.1.jpegPixels": [
+                4128,
+                1024
+              ],
+              "left.billing.direction_board_observed_drop_credits": 70,
+              "left.billing.final_observed_drop_credits": 15,
+              "left.billing.unattributed_between_windows_credits": 19,
+              "left.billing.sum_in_two_active_windows_credits": 85,
+              "right.target_final_pixels": [
+                1584,
+                396
+              ],
+              "right.most_recent_verified_original_gate.head": "dcc46a9f333a6c628992cf333af3a8e5cc11b0e8",
+              "right.most_recent_verified_original_gate.exit": 1,
+              "legacy_different_brief_paid_original": {
+                "scope": "different_brief_historical_paid",
+                "brief_scope": "Shaping Signals Into Action / Analytics Lead，异于 Alex Chen 求职简报",
+                "archive_commit": "9db927553255a86a232e4efd698da977db7cac9e",
+                "archive_path": "docs/qa/707-pilot/linkedin-banner.png",
+                "ledger_path": "docs/qa/707-pilot/spend.json",
+                "provider_task_id": "45781033a4074f10b4cb207db2cceeac",
+                "model": "wavespeed-ai/qwen-image-2.0/edit",
+                "actual_usd": 0.03,
+                "pixels": [
+                  1584,
+                  396
+                ],
+                "sha256": "99c0418ae268fbbd6d468da80d67b565a006fb1e70fc503151fd0ff125746a8b"
+              }
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/linkedin-banner/result-original.png",
+            "sha256": "78faeb4bb001ec53ae618367b5c134ddf27dc2206533fe730091fb7551a48f01",
+            "pngPixels": [
+              2048,
+              1536
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/linkedin-banner/final-original.jpeg",
+            "sha256": "09864ada95a068f99f078902960033a1b975f8b9e68d0c9d6c7d2f8b0c4fc6bb",
+            "jpegPixels": [
+              4128,
+              1024
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai-backfill/linkedin-banner/lovart-ai/stop-condition.png",
+            "sha256": "61e3aacb762555a7f8c41d4f2e0c15a1df61910d3f2fdf53a737681da87f1a6a",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/linkedin-banner/question-card-1.png",
+            "sha256": "bcbbcce32d7f480368b258797ee67a459c2513bb129e5d741c7b9ba26ecd6942",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/linkedin-banner/question-card-1-bottom.png",
+            "sha256": "3453d759715cf8d0cee07245f4e9a9aca2c06bfac17215d6a077e530fc05199b",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/linkedin-banner/question-card-2.png",
+            "sha256": "31a6552b65fbcf9c93a7ee72118b25bc3129b154b99baeb3a129900942b1eeba",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/linkedin-banner/question-card-2-selected.png",
+            "sha256": "9a9ed3096748ddcd6c7064f21fa4cf9ff4d89b35322f55661fe2f328a4e00545",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/linkedin-banner/result-page.png",
+            "sha256": "d699cfc34f0747219a6d1a3fa4cec12c1db5c3ea32612e8977f634dffaa88b2e",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/linkedin-banner/final-page.png",
+            "sha256": "55a8df52561d8e10a4642243a45ed24e8cad9bb5adec8e27772054d322b21cbd",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "game-art",
+      "issue": 1121,
+      "pr": 1122,
+      "head": "33e470db444740599e24b03d94db38f1d298da3d",
+      "merged": null,
+      "brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+      "left": "7f4d6a897846ec62f4e9ca5d675b8b8a728b3477/911/lovart-ai/game-art",
+      "leftScope": "One transparent-background full-body anchor, plus one 9:16 splash and one 16:9 banner. Only three historical Lovart originals, anchored design direction and operator receipts.",
+      "frozenAnswers": {
+        "style": "A 星辉圣殿·白金紫",
+        "materials": [
+          "A 角色立绘锚点（全身·透明底）",
+          "B 开屏主视觉 9:16（1080×1920）",
+          "C 横版宣传 Banner 16:9"
+        ],
+        "text": "A 仅角色名「星穹剑姬」+「全新限定 即将上线」"
+      },
+      "expected": {
+        "leftOriginalImages": 3,
+        "rightActualOriginalsIndexed": 0,
+        "rightSameCaseCanvasReplayIndexed": false,
+        "workingGameDelivered": false
+      },
+      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, original hosted re-gate in progress, no matching real images or creative sign-off.",
+      "acceptance": [
+        "Use the approved white-gold/violet Star Hall style, transparent full-body anchor, 9:16 splash and 16:9 banner, named copy only.",
+        "Track the source anchor identity, distinct quote and actual output bytes for each promotional variant. Verify that the same armor, hairstyle and weapon read across the two crops.",
+        "Use the exact-head gate and genuine supplier output for later visual signoff."
+      ],
+      "proof": "../1122-xingqiong-game-art-originals/README.md",
+      "visualComparison": "../1122-xingqiong-game-art-originals/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1122-xingqiong-game-art-originals/receipt.json",
+            "checks": {
+              "archive_base": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+              "frozen_brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+              "frozen_answers": {
+                "style": "A 星辉圣殿·白金紫",
+                "materials": [
+                  "A 角色立绘锚点（全身·透明底）",
+                  "B 开屏主视觉 9:16（1080×1920）",
+                  "C 横版宣传 Banner 16:9"
+                ],
+                "text": "A 仅角色名「星穹剑姬」+「全新限定 即将上线」"
+              },
+              "user_source_image_provided": false,
+              "lovart.turn1_paid_generation": 0,
+              "lovart.turn1_initial_preselection_count": 0,
+              "lovart.anchor_reference_observed_in_operator_notes": true,
+              "lovart.exact_reference_payload_archived": false,
+              "lovart.balances": [
+                1034,
+                1019,
+                1002,
+                985
+              ],
+              "lovart.billed_in_order": [
+                {
+                  "role": "character_anchor",
+                  "credits": 15
+                },
+                {
+                  "role": "splash",
+                  "credits": 17
+                },
+                {
+                  "role": "banner",
+                  "credits": 17
+                }
+              ],
+              "lovart.credits_total": 49,
+              "lovart.originals.character_anchor.pixels": [
+                1344,
+                2016
+              ],
+              "lovart.originals.character_anchor.mode": "RGBA",
+              "lovart.originals.character_anchor.alpha_range": [
+                0,
+                254
+              ],
+              "lovart.originals.banner.pixels": [
+                2048,
+                1152
+              ],
+              "lovart.originals.splash.pixels": [
+                1080,
+                1920
+              ],
+              "lovart.extra_outputs_submitted": 0,
+              "lovart.working_game_delivered": false,
+              "comfyart.head": "33e470db444740599e24b03d94db38f1d298da3d",
+              "comfyart.open": true,
+              "comfyart.draft": true,
+              "comfyart.merged": false,
+              "comfyart.ci_workflow_run": 47303500396,
+              "comfyart.ci_workflow_conclusion": "success",
+              "comfyart.actual_result_archive_indexed": false,
+              "comfyart.same_case_browser_output_archive_indexed": false,
+              "comfyart.real_supplier_cost_usd": null,
+              "comfyart.paid_effect_signoff_indexed": false,
+              "comfyart.earlier_static_and_gate.head": "d1cb8a2e51a151457c413be560cf6d44177a4a1b",
+              "comfyart.earlier_static_and_gate.exit_code": 0,
+              "comfyart.preapproved_wave_speed_cap_usd": 0.45,
+              "comfyart.current_recorded_exact_gate.exit_code": 1,
+              "comfyart.current_recorded_exact_gate.unit_failures": 2,
+              "comfyart.current_recorded_exact_gate.e2e_failures": 0,
+              "legacy_different_brief_paid_original": {
+                "scope": "different_brief_historical_paid",
+                "brief_scope": "听潮弈社围棋应用 UI，异于星穹剑姬角色物料",
+                "archive_commit": "9db927553255a86a232e4efd698da977db7cac9e",
+                "archive_path": "docs/qa/707-pilot/game-art.png",
+                "ledger_path": "docs/qa/707-pilot/spend.json",
+                "provider_task_id": "16f615d83d814b3cb0da8936dc154a44",
+                "model": "openai/gpt-image-2.6-flare/edit",
+                "actual_usd": 0.0585,
+                "pixels": [
+                  768,
+                  1360
+                ],
+                "sha256": "15635ad09cafb5c86c6c0ad039d9a0f65962ddd8ca44474dfc9926437fe1f465"
+              },
+              "comfyart.targeted_repair_verification": {
+                "baseline_head": "e2b1b9e0695736f6e130984dba9a3ff49a649101",
+                "targeted_passes": 46,
+                "two_failed_assertions_reproduced": true,
+                "frontend_dist_tree": "1af67652808be7b446acbcbbe001a85ff8e4beff",
+                "production_files_changed": false,
+                "official_gate_run_id": 47750131876,
+                "official_gate_result": null
+              }
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/game-art/originals/turn2-01.png",
+            "sha256": "365e8ab3fc1f8f5d4056d9c642516f1848930ec766254d2d839c33ccdbdee7d4",
+            "pngPixels": [
+              1344,
+              2016
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/game-art/originals/turn2-03.png",
+            "sha256": "7cfc0435a623c07d5f8454c230c284c192d3cf048e2fb939bbf8923597b448fc",
+            "pngPixels": [
+              1080,
+              1920
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/game-art/originals/turn2-02.png",
+            "sha256": "9344f24691552e652cbf7feba5ab50d809df6df1f680587d59dc7455ca05e167",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/game-art/05b-turn2-answers-before-submit.png",
+            "sha256": "6a5d7400e12ad855dd7a7cf6456698a41f4e1aed6cb872b063a873ab5a2bb692",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/game-art/05-turn2-canvas-overview.png",
+            "sha256": "42d4f0a5e524df66bf4f057924e70095e7b1bc02818b4e35a470a315917ca274",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/game-art/notes.txt",
+            "sha256": "ca3eb670c318d9ad7a4f684f9718c529772dd26f8c46cbfab8e2d0e1dc5e4298"
           }
         ]
       }

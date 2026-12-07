@@ -1,0 +1,41 @@
+{
+  "caseId": "unranked-skill-identity-88237e6b",
+  "type": "archive_identity_audit",
+  "countsAsFrozenVisualCase": false,
+  "reviewAssets": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+  "productSource": "9db927553255a86a232e4efd698da977db7cac9e",
+  "lovartPlaza": {
+    "captureDate": "2026-11-05",
+    "cardCount": 671,
+    "index": "lovart-raw/2026-11-05/INDEX.md#no-ai-match--source-comfyart-3"
+  },
+  "skills": [
+    {
+      "id": "naive-illustration",
+      "name": "稚拙手绘插画",
+      "currentContract": "巨物与小人互动，黑白线稿或浅色平涂，默认方图一张",
+      "archivedLovartCard": {
+        "itemId": "2qapfgd34fsw",
+        "name": "Naive Editorial Character Generator",
+        "skillKeyPrefix": "naive-editorial-character",
+        "relationship": "historical_gallery_near_match_only"
+      },
+      "exactLovartCurrentWorkflow": null,
+      "archivedComfyArtEvidence": "付费重绘素材展陈、真实 Agent 失败冒烟、离线比例替身"
+    },
+    {
+      "id": "yingzao",
+      "name": "营造·在地编辑海报",
+      "currentContract": "以用户真实在地照片为源，配中文展示字体，默认 3:4 海报一张",
+      "exactLovartCurrentWorkflow": null,
+      "archivedComfyArtEvidence": "自造金标、付费展陈素材及解藏验收、离线图像解码"
+    },
+    {
+      "id": "fabric-collage",
+      "name": "布艺拼贴画",
+      "currentContract": "至少五种纺织材料、可辨针脚与毛边，默认方图一张",
+      "exactLovartCurrentWorkflow": null,
+      "archivedComfyArtEvidence": "自造金标、付费展陈素材及解藏验收"
+    }
+  ]
+}

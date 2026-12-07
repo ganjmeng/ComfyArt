@@ -1,0 +1,114 @@
+{
+  "scope": "Recorded source identities and verified static gallery evidence",
+  "newSupplierCalls": 0,
+  "newSpendUsd": 0,
+  "frozenVisualCasesAdded": 0,
+  "sources": {
+    "lovartIndexAt88237e6bGitBlob": "bd9e7ccc55e846090987dae037e54320232faa48",
+    "localLovart671CardFeedSha256": "429105ab9399535394b31013759c8e5e5683f6da647d62b2ccdb856b5ff40b24",
+    "naiveOldMappingAt9db92755GitBlob": "2167b73382696851879473138f3a77b8a192db0e",
+    "naiveOldSourceGalleryGoldRevision": "05fe53d677039cae477b2f6cf2e5479ee0cc4a81",
+    "naiveOldGoldCoverGitBlob": "f1166da81e052fdde1a6f4a8c050a6547ba99f70",
+    "naiveOldGoldPilotCatGitBlob": "39f0e83ecceea60ff24d3de33d0e8c8d41177dc0",
+    "naiveLiveSmokeRevision": "66611e19f8a3a6af69cae7c035a62afcbc802652",
+    "naiveLiveSmokeImageTaskAccepted": false,
+    "naiveLiveSmokeImageDelivered": false,
+    "naiveLiveSmokeOutcome": "unregistered image model under historical route, fallback question cancelled, assistant aborted",
+    "naiveGalleryWashBatchUsd": 0.9828,
+    "naiveGalleryWashBatchAttribution": "C-group aggregate archive, not a skill-level or in-app case charge",
+    "yingzaoFabricGalleryWashBatchUsdApprox": 3.15,
+    "yingzaoFabricGalleryWashAttribution": "D-group aggregate archive, not a skill-level or in-app case charge"
+  },
+  "assets": [
+    {
+      "revision": "728a78f49739834a5b8e3cd914be5f61de6f4bcf",
+      "path": "673/r1/LR-naive-cover.jpg",
+      "pixels": [
+        2132,
+        800
+      ],
+      "gitBlob": "535268d49e849daa77dba268d0da6c43549d4ccd",
+      "sha256": "4753aa2ad73ea10aa16ad74cb271228914440413c2f5d21eaf49cff4e09ed91e"
+    },
+    {
+      "revision": "15e9bdad271dc2cb0ac1a1c8621927c161ca9299",
+      "path": "673/wash/naive-illustration/cover.webp",
+      "pixels": [
+        2048,
+        1536
+      ],
+      "gitBlob": "ccf4b9ff394fad653ed881a61621ad49f755b8e0",
+      "sha256": "1cdb8f0fa26db18dbc0c8cc5b1ef5dc7cb8949cdf28913b1869471eae3b3b792"
+    },
+    {
+      "revision": "b84ab51b402b2e2ef0102c5b97d7bca8f41ea0a1",
+      "path": "812/gold/yingzao.webp",
+      "pixels": [
+        2048,
+        1536
+      ],
+      "gitBlob": "97cd88a70deb36d7383742a050f8ec38c34e7035",
+      "sha256": "2fc00d89d288cae4b1f0d5fa3077a75526131b69749f3d690b442bcecadbe055"
+    },
+    {
+      "revision": "b84ab51b402b2e2ef0102c5b97d7bca8f41ea0a1",
+      "path": "812/wash/yingzao/cover.webp",
+      "pixels": [
+        2048,
+        1536
+      ],
+      "gitBlob": "a23a9d749ab888e75833f64f4cbd771bc71a9064",
+      "sha256": "8ba8c5afee7261223d630ed2866c7735d74e9ba8e8658cbffcf6ee081e40046a"
+    },
+    {
+      "revision": "b84ab51b402b2e2ef0102c5b97d7bca8f41ea0a1",
+      "path": "812/gold/fabric-collage.webp",
+      "pixels": [
+        2048,
+        1536
+      ],
+      "gitBlob": "878f1a64982d33e46dbe156aad8c0ad51b3de4e7",
+      "sha256": "19884e7726350099ebd8480f97c771ae228b6e4047afaf724c2004e536829683"
+    },
+    {
+      "revision": "b84ab51b402b2e2ef0102c5b97d7bca8f41ea0a1",
+      "path": "812/wash/fabric-collage/cover.webp",
+      "pixels": [
+        2048,
+        1536
+      ],
+      "gitBlob": "396907ccc40d10e85ce9c15f62312e8d838f36e2",
+      "sha256": "c56860aeab97cdf6e7e44f2aa5242403d719f32369ddea2a74b2aedeeb2b2889"
+    }
+  ],
+  "live_lovart_explore_check": {
+    "observed_utc_day": "2026-12-07",
+    "surface": "Lovart Explore search and direct verified old card details",
+    "queries": {
+      "Naive Illustration": {
+        "nearby_card_count": 4,
+        "exact_historical_source_id": "2qapfgd34fsw",
+        "title": "Naive Editorial Character Generator",
+        "author": "graphic design park",
+        "examples_visible": 4,
+        "scope_matches_current_comfyart_skill": false
+      },
+      "Yingzao": {
+        "visible_matches": 0
+      },
+      "营造": {
+        "visible_matches": 1,
+        "title": "Atmospheric Anime Wallpaper for Girls",
+        "scope_matches_current_comfyart_skill": false
+      },
+      "Fabric Collage": {
+        "visible_matches": 0
+      },
+      "布艺拼贴": {
+        "visible_matches": 0
+      }
+    },
+    "new_generations": 0,
+    "new_spend": 0
+  }
+}

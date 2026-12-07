@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "skill": "crt-interface",
+  "sourceArchiveParent": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+  "sourceArchiveManifestBlob": "968e1cdf49a7d43a60b1a1c84ad50ef84352b0ab",
+  "frozenBrief": "为复古音乐合成器品牌「PULSE-84」设计一套 CRT 复古界面像素插画，呈现早期计算机终端与音频波形面板，请先和我确认磷光配色、画幅比例和界面信息模块再开始画",
+  "lovart": {
+    "phase": "historical-paid-original",
+    "modelLabel": "GPT Image Sunburst",
+    "questionRounds": 2,
+    "answerChoices": {
+      "palette": "Classic green phosphor",
+      "modules": [
+        "Waveform oscilloscope and oscillator controls",
+        "16-step sequencer grid"
+      ],
+      "ratio": "4:3",
+      "count": 1
+    },
+    "creditsBeforeFirstSubmit": 830,
+    "creditsAfterFirstSubmit": 830,
+    "creditsAfterImage": 815,
+    "creditsSpent": 15,
+    "materialNote": "The early UI balance refreshed from 730 to 830 before the captured intake approvals. The spend calculation starts at the stable 830 balance.",
+    "original": {
+      "path": "911/lovart-ai/crt-interface/originals/final-01.png",
+      "pixels": [
+        2048,
+        1536
+      ],
+      "bytes": 3995427,
+      "sha256": "7cc5d66e5e32824dc8969cf01c0e0c7bc0b7f702092792b81b656a592507ee6a",
+      "gitBlob": "75710e6aebc5bd1a1369a1aa345fafffa15ff36e"
+    },
+    "sourceNotes": {
+      "path": "911/lovart-ai/crt-interface/notes.txt",
+      "gitBlob": "9beffbde62b4adb7b3136fea84bb9363fbd7adfa",
+      "sha256": "0527266bbfdf234039a2bb1f5c8583fa93cab44a9d1db66c18938dd620f7c615"
+    }
+  },
+  "comfyArt": {
+    "phase": "historical-loopback-workflow",
+    "pr": 1136,
+    "issue": 1135,
+    "exactHead": "e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e",
+    "sourceTree": "06f3d62fba325edfee4063e0356fdf9a8fa3a97e",
+    "dist": "0d1975644a8b1aef41d647eecd92fda4b1ddef46",
+    "nativeProofPath": "qa/offline1136-fullapp-aggregate-f8f18d4/crt-exact-evidence.json",
+    "nativeProofGitBlob": "0fc32134de19d94d369eecd09bbfc710961ba154",
+    "nativeProofFileSha256": "66a84ad3dfcd12f20710de1d21e230fae6ea9221334a1889348541cb319a6b65",
+    "mockOnly": true,
+    "questionGroups": 3,
+    "initialSelections": [
+      0,
+      0,
+      0
+    ],
+    "freeTextPlaceholders": [
+      "其他（输入你的答案）…",
+      "其他（输入你的答案）…",
+      "其他（输入你的答案）…"
+    ],
+    "scriptedImageSteps": 2,
+    "scriptedCountPerStep": 5,
+    "quoteRows": 1,
+    "fixtureDisplayedCharge": "1 积分",
+    "nativeStartHttp": 202,
+    "flow": [
+      "ask_user",
+      "quote_plan",
+      "generate_image",
+      "wait_generation",
+      "done"
+    ],
+    "loopbackModel": "midjourney/text-to-image",
+    "loopbackAspectRatio": "4:3",
+    "normalizedMcp": {
+      "width": 2048,
+      "height": 1536,
+      "ratio": "4:3",
+      "count": 1
+    },
+    "loopbackGenerationPosts": 1,
+    "externalProviderRequests": 0,
+    "syntheticCanvasPixels": [
+      2048,
+      1536
+    ],
+    "archivedMockScreenshot": {
+      "path": "qa/offline1136-fullapp-aggregate-f8f18d4/crt-exact-mock-canvas.png",
+      "pixels": [
+        1440,
+        900
+      ],
+      "sha256": "ab9f684acda0aef37abd8802484245d318fc5f6f85182a1eadc330f7b0b0bf40",
+      "gitBlob": "e4d63e67cbd806de9b174ee3439e79df5752eec9"
+    }
+  },
+  "readOnlyQuote": {
+    "provider": "WaveSpeed",
+    "model": "midjourney/text-to-image",
+    "aspectRatio": "4:3",
+    "quotedUsd": 0.1,
+    "quotedOn": "2026-12-06",
+    "pricingOnly": true,
+    "observationType": "Archived provider pricing observation",
+    "rawResponseArchivedHere": false,
+    "sources": [
+      {
+        "path": "qa/911-visual-cases/CASES.json",
+        "gitBlob": "968e1cdf49a7d43a60b1a1c84ad50ef84352b0ab",
+        "ref": "88237e6bde8418712ef8e83b720c899bd3b0e110"
+      },
+      {
+        "path": "qa/1136-crt-original-gate/REPORT.md",
+        "gitBlob": "afad60c205628794c15fec9ca3a1905ac3be0ab3",
+        "ref": "88237e6bde8418712ef8e83b720c899bd3b0e110"
+      }
+    ],
+    "relationship": "Read-only unit quote, independent of native mock price and any real provider charge"
+  },
+  "gates": {
+    "exact": {
+      "source": "e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e",
+      "tree": "06f3d62fba325edfee4063e0356fdf9a8fa3a97e",
+      "dist": "0d1975644a8b1aef41d647eecd92fda4b1ddef46",
+      "runId": 47702959551,
+      "jobId": 146250959426,
+      "artifactId": 16010792381,
+      "artifactSha256": "4ae0d8f771f3593e478fb4d5dfede7a74f2be8e11acfd2aee38205107c863e81",
+      "unitPassed": 6556,
+      "unitSkipped": 26,
+      "unitFailed": 5,
+      "e2ePassed": 203,
+      "e2eFailed": 12,
+      "fixedBaselineFailures": 17,
+      "additionalFailures": 0,
+      "gateExit": 1
+    },
+    "shared": {
+      "source": "fadd861a76b2e9e4a4023e780c16c7a1c5a6529c",
+      "tree": "e1672687efc6f71d42735279f5e97dfa5fdb30de",
+      "dist": "0d1975644a8b1aef41d647eecd92fda4b1ddef46",
+      "sameDist": true,
+      "compareStatus": "ahead",
+      "compareAhead": 12,
+      "compareBehind": 0,
+      "compareChangedFiles": [
+        "bot/local_llm.py",
+        "tests/fixtures/skill_media/README.md",
+        "tests/fixtures/skill_media/frame-transition.mp4",
+        "tests/fixtures/skill_media/frame-transition.webp",
+        "tests/fixtures/skill_media/poster-motion.mp4",
+        "tests/fixtures/skill_media/poster-motion.webp",
+        "tests/fixtures/skill_media/style-transfer.webp",
+        "tests/js/svg826/main.tsx",
+        "tests/js/svg826/vite.config.ts",
+        "tests/skill_media_fixture.py",
+        "tests/test_994_refusal_display.py",
+        "tests/test_bot_local_llm.py",
+        "tests/test_brand_identity_1019.py",
+        "tests/test_e2e_regression_644.py",
+        "tests/test_e2e_skill_cards_494.py",
+        "tests/test_e2e_skill_modal_541.py",
+        "tests/test_e2e_skillrun_748.py",
+        "tests/test_memory_once_423.py",
+        "tests/test_quote_resubmit_1144.py",
+        "tests/test_requote_and_void_1027.py",
+        "tests/test_skill_e2e_940_geometry.py",
+        "tests/test_skill_gate_precheck.py",
+        "tests/test_svg826_canvas_tip.py"
+      ],
+      "runId": 47703083417,
+      "jobId": 146251345584,
+      "artifactId": 16010478421,
+      "artifactSha256": "2b2c0785a30023cabd16ca6c40616414309db6b92c9150851a6e51b49892359c",
+      "unitPassed": 6577,
+      "unitSkipped": 26,
+      "e2ePassed": 216,
+      "e2eFailed": 0,
+      "gateExit": 0
+    }
+  },
+  "verdict": {
+    "scope": "historical paid Lovart original and synthetic ComfyArt workflow",
+    "realRightArtwork": "unverified",
+    "visualSignoff": "pending",
+    "realRightProviderCharge": "unverified"
+  }
+}

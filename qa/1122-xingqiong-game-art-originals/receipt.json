@@ -1,0 +1,186 @@
+{
+  "schema": "comfyart-historical-visual-receipt/v1",
+  "skill": "game-art",
+  "acceptance_type": "historical_lovart_three_originals_with_comfyart_static_gate_evidence",
+  "archive_base": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+  "frozen_brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+  "user_source_image_provided": false,
+  "frozen_answers": {
+    "style": "A 星辉圣殿·白金紫",
+    "materials": [
+      "A 角色立绘锚点（全身·透明底）",
+      "B 开屏主视觉 9:16（1080×1920）",
+      "C 横版宣传 Banner 16:9"
+    ],
+    "text": "A 仅角色名「星穹剑姬」+「全新限定 即将上线」"
+  },
+  "lovart": {
+    "project": "2xqo0fwlojy8",
+    "archive": "7f4d6a897846ec62f4e9ca5d675b8b8a728b3477",
+    "turn1_paid_generation": 0,
+    "turn1_initial_preselection_count": 0,
+    "source_method": "Pure text first. Generate full-body anchor, then reuse it as content reference.",
+    "anchor_reference_observed_in_operator_notes": true,
+    "exact_reference_payload_archived": false,
+    "stage_model_for_anchor": "GPT Image Sunburst",
+    "balances": [
+      1034,
+      1019,
+      1002,
+      985
+    ],
+    "billed_in_order": [
+      {
+        "role": "character_anchor",
+        "credits": 15
+      },
+      {
+        "role": "splash",
+        "credits": 17
+      },
+      {
+        "role": "banner",
+        "credits": 17
+      }
+    ],
+    "credits_total": 49,
+    "historical_cap": 80,
+    "originals": {
+      "character_anchor": {
+        "path": "911/lovart-ai/game-art/originals/turn2-01.png",
+        "kind": "lovart_true_character_anchor",
+        "bytes": 3455570,
+        "sha256": "365e8ab3fc1f8f5d4056d9c642516f1848930ec766254d2d839c33ccdbdee7d4",
+        "git_blob_sha": "aa80320edc62844b4b6256fcc4ed15565eb42081",
+        "pixels": [
+          1344,
+          2016
+        ],
+        "mode": "RGBA",
+        "alpha_range": [
+          0,
+          254
+        ]
+      },
+      "splash": {
+        "path": "911/lovart-ai/game-art/originals/turn2-03.png",
+        "kind": "lovart_true_splash",
+        "bytes": 3656140,
+        "sha256": "7cfc0435a623c07d5f8454c230c284c192d3cf048e2fb939bbf8923597b448fc",
+        "git_blob_sha": "080f071bfcd9392b03fd365bc526e53eee195530",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "mode": "RGB"
+      },
+      "banner": {
+        "path": "911/lovart-ai/game-art/originals/turn2-02.png",
+        "kind": "lovart_true_banner",
+        "bytes": 4313051,
+        "sha256": "9344f24691552e652cbf7feba5ab50d809df6df1f680587d59dc7455ca05e167",
+        "git_blob_sha": "b2d6bca3459c81584a28e2d646c8dd246cfd7653",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "mode": "RGB"
+      }
+    },
+    "captures": {
+      "submitted_choices": {
+        "path": "911/lovart-ai/game-art/05b-turn2-answers-before-submit.png",
+        "kind": "historical_choices_capture",
+        "bytes": 109928,
+        "sha256": "6a5d7400e12ad855dd7a7cf6456698a41f4e1aed6cb872b063a873ab5a2bb692",
+        "git_blob_sha": "aaed5a05ad0e1ec3f29031383e88ae041766fc20",
+        "pixels": [
+          1920,
+          1072
+        ],
+        "mode": "RGB"
+      },
+      "landed_three_images": {
+        "path": "911/lovart-ai/game-art/05-turn2-canvas-overview.png",
+        "kind": "historical_canvas_capture",
+        "bytes": 796062,
+        "sha256": "42d4f0a5e524df66bf4f057924e70095e7b1bc02818b4e35a470a315917ca274",
+        "git_blob_sha": "b941ef06d58c0749a4e0f311a5e3116e52b69ab4",
+        "pixels": [
+          1920,
+          1072
+        ],
+        "mode": "RGB"
+      }
+    },
+    "notes": {
+      "path": "911/lovart-ai/game-art/notes.txt",
+      "kind": "historical_operator_notes",
+      "bytes": 4385,
+      "sha256": "ca3eb670c318d9ad7a4f684f9718c529772dd26f8c46cbfab8e2d0e1dc5e4298",
+      "git_blob_sha": "c7051d390a5de619af86e431c132c1d76653533c"
+    },
+    "extra_outputs_submitted": 0,
+    "working_game_delivered": false
+  },
+  "comfyart": {
+    "head": "33e470db444740599e24b03d94db38f1d298da3d",
+    "open": true,
+    "draft": true,
+    "merged": false,
+    "merged_commit": null,
+    "ci_workflow_run": 47303500396,
+    "ci_workflow_conclusion": "success",
+    "actual_result_archive_indexed": false,
+    "same_case_browser_output_archive_indexed": false,
+    "real_supplier_cost_usd": null,
+    "paid_effect_signoff_indexed": false,
+    "current_recorded_exact_gate": {
+      "head": "e2b1b9e0695736f6e130984dba9a3ff49a649101",
+      "exit_code": 1,
+      "unit_failures": 2,
+      "e2e_failures": 0,
+      "fee_usd": 0
+    },
+    "earlier_static_and_gate": {
+      "head": "d1cb8a2e51a151457c413be560cf6d44177a4a1b",
+      "exit_code": 0,
+      "design_static": true,
+      "product_static": true
+    },
+    "preapproved_wave_speed_cap_usd": 0.45,
+    "targeted_repair_verification": {
+      "baseline_head": "e2b1b9e0695736f6e130984dba9a3ff49a649101",
+      "targeted_passes": 46,
+      "two_failed_assertions_reproduced": true,
+      "frontend_dist_tree": "1af67652808be7b446acbcbbe001a85ff8e4beff",
+      "production_files_changed": false,
+      "official_gate_run_id": 47750131876,
+      "official_gate_result": null
+    }
+  },
+  "sources": {
+    "brief": "https://github.com/ganjmeng/ComfyArt/issues/1121",
+    "draft": "https://github.com/ganjmeng/ComfyArt/pull/1122",
+    "exact_gate": "https://github.com/ganjmeng/ComfyArt/pull/1122#issuecomment-7407628357",
+    "older_gate": "https://github.com/ganjmeng/ComfyArt/pull/1122#issuecomment-7406575149",
+    "older_design": "https://github.com/ganjmeng/ComfyArt/pull/1122#issuecomment-7406671328",
+    "older_product": "https://github.com/ganjmeng/ComfyArt/pull/1122#issuecomment-7406688795",
+    "ci": "https://github.com/ganjmeng/ComfyArt/actions/runs/47303500396"
+  },
+  "legacy_different_brief_paid_original": {
+    "scope": "different_brief_historical_paid",
+    "brief_scope": "听潮弈社围棋应用 UI，异于星穹剑姬角色物料",
+    "archive_commit": "9db927553255a86a232e4efd698da977db7cac9e",
+    "archive_path": "docs/qa/707-pilot/game-art.png",
+    "ledger_path": "docs/qa/707-pilot/spend.json",
+    "provider_task_id": "16f615d83d814b3cb0da8936dc154a44",
+    "model": "openai/gpt-image-2.6-flare/edit",
+    "actual_usd": 0.0585,
+    "pixels": [
+      768,
+      1360
+    ],
+    "sha256": "15635ad09cafb5c86c6c0ad039d9a0f65962ddd8ca44474dfc9926437fe1f465"
+  }
+}
