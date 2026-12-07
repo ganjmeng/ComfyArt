@@ -23,3 +23,5 @@ bash "$reference/fixture/run.sh" /tmp/qa-41-exact-5c85bbb9
 ```
 
 `REFERENCE_PANEL_PYTHONPATH` 可追加依赖路径，`REFERENCE_PANEL_TMP_ROOT` 可指定浏览器与 pytest 的临时目录。程序仅使用本机回环夹具。浏览器日志与截图可在本地输出目录核对，本回执包保留测试摘要而非重复图档。
+
+同一精确候选另验可信的桌面双文件拖放、取消、刷新、删除及从画布复用。人物与服装两份原件保留同 SHA，用户可以独立管理草稿引用和项目参考。 [拖放生命周期回执、截图与复跑](../project-reference-drop-5c85bbb9/REPORT.md)
