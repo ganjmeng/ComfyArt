@@ -18,7 +18,7 @@ import pytest
 from ComfyArt.api import mcp, paid_guard
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
 from ComfyArt.bot.guide import PAID_TOOLS
-from ComfyArt.bot.local_llm import LocalLlmProvider
+from ComfyArt.bot.local_llm import LocalLlmProvider, _PLAN_REFUSE
 from ComfyArt.bot.providers import BotEvent, TurnHandle, TurnRequest
 
 TAOBAO_ZH = (
@@ -192,7 +192,8 @@ def _responses(plan=PLAN) -> list[dict]:
     return out
 
 
-async def _run_taobao_plan(monkeypatch, *, plan=PLAN, user_text=TAOBAO_ZH):
+async def _run_taobao_plan(monkeypatch, *, plan=PLAN, user_text=TAOBAO_ZH,
+                           script=None, threshold=THRESHOLD, choices=None):
     chat_id = "c909-e2e"
     paid: list[dict] = []
     specs: list[dict] = []
@@ -214,7 +215,8 @@ async def _run_taobao_plan(monkeypatch, *, plan=PLAN, user_text=TAOBAO_ZH):
     mcp._install_paid_handler_guards()
 
     provider = LocalLlmProvider(base_url=lambda: "http://fake-llm/v1")
-    responses = _responses(plan)
+    responses = _responses(plan) if script is None else list(script)
+    confirmations = iter(choices) if choices is not None else None
 
     async def fake_request(session, method, url, *, headers, json_body=None, timeout=120):
         if str(url).endswith("/chat/completions"):
@@ -242,7 +244,12 @@ async def _run_taobao_plan(monkeypatch, *, plan=PLAN, user_text=TAOBAO_ZH):
     async def fake_confirm(spec, turn, handle, **_kw):
         paid_before_confirm.append(len(paid))
         specs.append(spec)
-        return "start"
+        if confirmations is None:
+            return "start"
+        choice = next(confirmations)
+        if choice == "start":
+            spec["confirmation_id"] = f"c909-approved-{len(specs)}"
+        return choice
 
     monkeypatch.setattr(provider, "_request_json", fake_request)
     monkeypatch.setattr(provider, "_mcp_call_tool", fake_call)
@@ -250,7 +257,7 @@ async def _run_taobao_plan(monkeypatch, *, plan=PLAN, user_text=TAOBAO_ZH):
     monkeypatch.setattr(provider, "_models_for", fake_models)
     monkeypatch.setattr(provider, "_price_call", fake_price_call)
     monkeypatch.setattr(provider, "_quote_route", lambda tool, args, position=0: None)
-    monkeypatch.setattr(provider, "_threshold", lambda: THRESHOLD)
+    monkeypatch.setattr(provider, "_threshold", lambda: threshold)
     monkeypatch.setattr(provider, "_confirm_plan", fake_confirm)
 
     async def emit(ev: BotEvent):
@@ -297,6 +304,60 @@ PLAN6 = PLAN + [
     ("细节特写 3:4", "Taobao fabric detail close-up"),
     ("卖点模块 3:4", "Taobao selling-point detail module"),
 ]
+
+
+@pytest.mark.parametrize("user_text,threshold,choices,count,before", [
+    (NO_TOTAL_ZH, 0.10, ["start", "start"], 5, [0, 1]),
+    ("做 4 张", 0.10, ["start", "start"], 4, [0, 1]),
+    (NO_TOTAL_ZH, 0.80, [], 4, []),
+    (NO_TOTAL_ZH, 0.10, ["start", "cancel"], 1, [0, 1]),
+], ids=["two-approvals", "explicit-total", "under-threshold", "second-declined"])
+async def test_staged_plan_caps_follow_actual_approval_without_update_plan(
+        monkeypatch, user_text, threshold, choices, count, before):
+    steps = _quote_steps(PLAN6)
+    script = [
+        _reply(("quote_plan", {"steps": steps[:1]})),
+        _reply(("generate_image", _arguments(0, PLAN6))),
+        _reply(("quote_plan", {"steps": steps[1:5]})),
+        *[_reply(("generate_image", _arguments(i, PLAN6))) for i in range(1, 6)],
+        {"choices": [{"message": {"content": "完成。"}}]},
+    ]
+    _result, stop, specs, paid, events, paid_before_confirm = await _run_taobao_plan(
+        monkeypatch, user_text=user_text, script=script, threshold=threshold, choices=choices,
+    )
+    assert paid_before_confirm == before
+    assert [len(spec["lines"]) for spec in specs] == ([1, 4] if before else [])
+    assert [args["prompt"] for args in paid] == [prompt for _, prompt in PLAN6[:count]]
+    if count == 5:
+        assert not stop
+        generates = [e for e in events if e.t == "tool_result" and e.name == "generate_image"]
+        assert len(generates) == 6
+        assert generates[-1].is_error and generates[-1].text == _PLAN_REFUSE["zh"]
+    elif count == 4:
+        assert stop.startswith("已生成 4 张")
+
+
+@pytest.mark.parametrize("external", [True, False], ids=["external", "other-item"])
+def test_confirmed_stage_room_stays_with_the_current_agent_item(external):
+    chat = "c909-scoped-confirmation"
+    args = {"count": 1}
+    guard = paid_guard.begin_turn(chat, text=NO_TOTAL_ZH, provider_text="", lang="zh")
+    try:
+        paid_guard.after_call(chat, "generate_image", args, {"ids": ["anchor"]}, True)
+        paid_guard.allow_confirmed_plan_cap(chat, 4)
+        for i in range(3):
+            paid_guard.after_call(chat, "generate_image", args, {"ids": [f"detail-{i}"]}, True)
+        assert paid_guard.before_call(chat, "generate_image", args) is None
+        assert not paid_guard.fallback_allowed(chat, "generate_image", args)
+
+        if not external:
+            plan = {"steps": [{"status": "active", "text": "other item"}]}
+            paid_guard.after_call(chat, "update_plan", plan, {}, True)
+            for i in range(4):
+                paid_guard.after_call(chat, "generate_image", args, {"ids": [f"other-{i}"]}, True)
+        assert paid_guard.before_call(chat, "generate_image", args, external=external).startswith("已生成 4 张")
+    finally:
+        paid_guard.end_turn(chat)
 
 
 async def test_a_six_image_plan_without_a_user_total_is_not_capped_at_four(monkeypatch):

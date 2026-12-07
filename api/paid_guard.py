@@ -327,19 +327,21 @@ class TurnGuard:
     # #909: the explicit group total from the user, 0 when they named none.
     # The plan quote may raise the cap only in that second case.
     user_count: int = 0
+    # A later human-approved quote can add room only to its current plan item.
+    confirmed_item_caps: dict[str, int] = field(default_factory=dict)
     # Delivery ledger by generation id: (plan item, units) it counted, and ids already given back.
     submitted: dict[str, tuple[str, int]] = field(default_factory=dict)
     voided: set[str] = field(default_factory=set)
 
-    def summary(self) -> str:
+    def summary(self, cap: int) -> str:
         counts: dict[str, int] = {}
         for label in self.done:
             counts[label] = counts.get(label, 0) + 1
         items = [k + (f" ×{c}" if c > 1 else "") for k, c in counts.items()]
         if self.lang == "zh":
-            return (CAP_TEXT["zh"].format(n=self.cap) + "。已完成："
+            return (CAP_TEXT["zh"].format(n=cap) + "。已完成："
                     + ("、".join(items) if items else "无") + "。")
-        return (CAP_TEXT["en"].format(n=self.cap) + " Done so far: "
+        return (CAP_TEXT["en"].format(n=cap) + " Done so far: "
                 + (", ".join(items) if items else "nothing") + ".")
 
 
@@ -411,6 +413,17 @@ def allow_planned_cap(chat_id: str, units: int) -> None:
         return
     if n > guard.cap:
         guard.cap = n
+
+
+def allow_confirmed_plan_cap(chat_id: str, units: int) -> None:
+    """Keep already charged units in the current item when the user starts its next quote."""
+    guard = TURNS.get(chat_id)
+    if guard is None or guard.user_count or units <= 0:
+        return
+    item = guard.plan_item
+    cap = guard.used.get(item, 0) + units
+    if cap > max(guard.cap, guard.confirmed_item_caps.get(item, 0)):
+        guard.confirmed_item_caps[item] = cap
 
 
 def end_turn(chat_id: str) -> str:
@@ -485,11 +498,12 @@ def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) 
         return REF_BLOCK_TEXT.format(ids=", ".join(guard.refs), tool=name,
                                      field=REF_FIELDS[name][0])
     used = guard.used.get(guard.plan_item, 0)
-    if used + gen_units(name, args) > guard.cap:
+    cap = guard.cap if external else max(guard.cap, guard.confirmed_item_caps.get(guard.plan_item, 0))
+    if used + gen_units(name, args) > cap:
         _log.warning("[ComfyArt/paid-guard] chat %s: %s on plan item %r used "
                      "%d of %d, stopping", chat_id, name, guard.plan_item,
-                     used, guard.cap)
-        guard.stopped = guard.summary()
+                     used, cap)
+        guard.stopped = guard.summary(cap)
         if guard.on_stop:
             guard.on_stop()
         return guard.stopped
