@@ -206,7 +206,8 @@
       "exactHead": "6af6be52d3fe86aa79e6129ae3d419cdbd39db03",
       "mergeCommit": "c05e9b2c3cc69858eb5e8d9b1e62d6b8b88dc428",
       "proof": "p1079#issuecomment-7378208571",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1079-web-product-originals/receipt.json"
     },
     {
       "rank": 16,
@@ -218,7 +219,8 @@
       "exactHead": "893b932295d4c3b48dcbea1078e3932188813662",
       "mergeCommit": "3f1a7f914749cda6fbb8a1450351f44ec57925d8",
       "proof": "p1082#issuecomment-7386447376",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1082-person-swap-originals/receipt.json"
     },
     {
       "rank": 17,
@@ -679,12 +681,15 @@
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "recoveredHistoryReplay": {
         "issue": 1194,
-        "productHead": "85a854e497610251bfe1fcb8322223fc4781b6b8",
+        "productHead": "bdaa6fd894ae0881b37d142ad5c9bfd41fa961ac",
         "integratedReplayHead": "fa84b4724c3be02f7389092a151003acb2d43667",
         "report": "qa/1194-recovered-history-fa84b472/REPORT.md",
         "receipt": "qa/1194-recovered-history-fa84b472/EVIDENCE.json",
         "source": "native Chromium using historical paid Lovart PNGs on loopback",
-        "newProviderSpendUsd": 0
+        "newProviderSpendUsd": 0,
+        "exactProductTests": "qa/1194-local-bdaa6fd8/README.md",
+        "latestIntegratedHead": "cc4c874c53df2aa1c75cbfaa053b62560ad714be",
+        "latestIntegratedReport": "qa/1194-realtime-history-cc4c874c/REPORT.md"
       }
     },
     {

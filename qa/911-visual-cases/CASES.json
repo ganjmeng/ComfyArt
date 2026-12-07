@@ -2356,6 +2356,31 @@
               },
               "external_cost_usd": 0
             }
+          },
+          {
+            "path": "../1194-realtime-history-cc4c874c/EVIDENCE.json",
+            "checks": {
+              "pins.head": "cc4c874c53df2aa1c75cbfaa053b62560ad714be",
+              "second_tab.observer_before.plan": "1/2",
+              "second_tab.observer_after.plan": "2/2",
+              "second_tab.live_event.received": 1,
+              "second_tab.live_event.original_completed_message": true,
+              "second_tab.live_event.same_page_lifecycle": true,
+              "second_tab.live_event.navigation_count": 0,
+              "second_tab.observer_display.thumbnail_count": 2,
+              "second_tab.observer_display.recovery_marker_count": 1,
+              "second_tab.observer_display.stale_project_banner_visible": true,
+              "second_tab.observer_history_reads_after_event.0.http": 200,
+              "second_tab.observer_history_reads_after_event.0.saved_receipt_count": 1,
+              "standard_recovery.after_reload.charged_usd": null,
+              "standard_recovery.parallel_snapshot_replays.receipt_count": 1,
+              "standard_recovery.base.poster_history_http": [
+                400,
+                200
+              ],
+              "standard_recovery.base.external_provider_requests": 0,
+              "verification.external_charges_usd": 0
+            }
           }
         ],
         "files": [
@@ -2379,12 +2404,15 @@
       },
       "recoveredHistoryReplay": {
         "issue": 1194,
-        "productHead": "85a854e497610251bfe1fcb8322223fc4781b6b8",
+        "productHead": "bdaa6fd894ae0881b37d142ad5c9bfd41fa961ac",
         "integratedReplayHead": "fa84b4724c3be02f7389092a151003acb2d43667",
         "report": "qa/1194-recovered-history-fa84b472/REPORT.md",
         "receipt": "qa/1194-recovered-history-fa84b472/EVIDENCE.json",
         "source": "native Chromium using historical paid Lovart PNGs on loopback",
-        "newProviderSpendUsd": 0
+        "newProviderSpendUsd": 0,
+        "exactProductTests": "qa/1194-local-bdaa6fd8/README.md",
+        "latestIntegratedHead": "cc4c874c53df2aa1c75cbfaa053b62560ad714be",
+        "latestIntegratedReport": "qa/1194-realtime-history-cc4c874c/REPORT.md"
       }
     },
     {
@@ -2771,6 +2799,369 @@
         "latestNativeHead": "5c85bbb9d6dd6eb23ae21efac69ed712351bf614",
         "latestNativeReport": "qa/style-transfer-reference-5c85bbb9/README.md",
         "latestNativeReceipt": "qa/style-transfer-reference-5c85bbb9/receipt.json"
+      }
+    },
+    {
+      "skill": "web-product-visual-design",
+      "issue": 1078,
+      "pr": 1079,
+      "head": "6af6be52d3fe86aa79e6129ae3d419cdbd39db03",
+      "merged": "c05e9b2c3cc69858eb5e8d9b1e62d6b8b88dc428",
+      "brief": "为原创硬件研发协作 Web 平台「TaktFlow 节拍流」设计一套桌面端 Web 产品视觉：面向硬件创业团队的结构、电子与供应链工程师，核心卖点是把打样时间轴、BOM 物料交期预警与设计图评审整合在同一个实时画布里；主标语「让硬件按时交付 / Ship Hardware On Time」，整体追求精密工业感、浅色高对比留白与克制的工程秩序美学，需要覆盖官网落地页主视觉与核心功能界面展示。",
+      "left": "0136c48b6005dee4aadf9e213027156cbc69e9cc/911/web-product-visual-design/lovart",
+      "leftScope": "Three paid 16:9 direction boards with an unanswered direction picker. Final pages were outside the frozen run.",
+      "frozenAnswers": {
+        "lovart": "A/A/A (先出 3 个方向板再定稿（推荐） / 高清视觉稿图片 / 中文为主 + 关键英文术语)",
+        "comfyartPlannedLetters": [
+          "A",
+          "A",
+          "A"
+        ],
+        "comfyartOptionALabels": [
+          "高密度工程仪表盘",
+          "官网落地页 + 核心功能界面",
+          "英文为主，主标语中英并置"
+        ],
+        "comfyartLastAnswerVerified": "英文为主，主标语中英并置"
+      },
+      "expected": {
+        "ratio": "16:9",
+        "imageCount": 3,
+        "approvedQuoteCount": 1,
+        "uniqueDirectionThumbnails": 3,
+        "rightOriginalPixels": [
+          2560,
+          1440
+        ]
+      },
+      "observed": "The signed scope covers three TaktFlow approach boards on both sides. Intake option meanings differed. The first right capture paused after focus; the recovered right picker and later screenshot were accepted with the same paid originals and no additional charge. No direction was chosen for final-page generation. Independent download SHAs for the landed canvas images were not captured.",
+      "acceptance": [
+        "Compare three genuinely different visual structures by theme: restrained engineering grid, information-rich dashboard, and real-time collaboration canvas. Check TaktFlow bilingual headline and the pace, BOM or review evidence appropriate to each board.",
+        "For replay check the three paid originals by hash and build the post-result picker from each actual landed image and its semantic label. Historical quote and picker option letters were reordered, so do not use array order as the image identity.",
+        "One approved three-board quote, exactly three tasks and one image per task. The final picker remains open and unselected with distinct previews, no video and no later generation."
+      ],
+      "proof": "../1079-web-product-originals/README.md",
+      "visualComparison": "../1079-web-product-originals/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1079#issuecomment-7377713787",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1079#issuecomment-7378112216",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1079#issuecomment-7378144137",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1079-web-product-originals/receipt.json",
+            "checks": {
+              "accepted_head": "6af6be52d3fe86aa79e6129ae3d419cdbd39db03",
+              "merged_commit": "c05e9b2c3cc69858eb5e8d9b1e62d6b8b88dc428",
+              "lovart.credits_spent": 45,
+              "payment.actual_usd": 0.27,
+              "payment.positive_paid_tasks": 3,
+              "selection.thumbnail_count": 3,
+              "selection.picked": [],
+              "selection.options_by_control_id.A.semantic_board": "B",
+              "selection.options_by_control_id.B.semantic_board": "A",
+              "selection.options_by_control_id.C.semantic_board": "C",
+              "recovery.paid_capture_post_focus_hang": true,
+              "recovery.recovered_picker_captured": true,
+              "recovery.recovery_extra_spend_usd": 0,
+              "recovery.stage_2_selected": false,
+              "independent_landing_download_sha256": null
+            }
+          },
+          {
+            "path": "../pr1079-06d3654a/audit/run-summary.json",
+            "checks": {
+              "balance_pre": 11.203708,
+              "balance_post": 10.933708,
+              "actual_spend_usd": 0.27,
+              "post_focus_hang": true
+            }
+          },
+          {
+            "path": "../pr1079-06d3654a/audit/generation_runs.json",
+            "checks": {
+              "failures": [],
+              "runs.6c993920c5ed44b3a8f90659bd78a693.model": "openai/gpt-image-2.6-flare/text-to-image",
+              "runs.6c993920c5ed44b3a8f90659bd78a693.feature": "text_to_image",
+              "runs.6c993920c5ed44b3a8f90659bd78a693.status": "completed",
+              "runs.6c993920c5ed44b3a8f90659bd78a693.outputs": 1,
+              "runs.6c993920c5ed44b3a8f90659bd78a693.generation_succeeded": true,
+              "runs.6c993920c5ed44b3a8f90659bd78a693.quoted_usd": 0.09,
+              "runs.fa51a5f439fd4e6f8956e09e687aebe7.model": "openai/gpt-image-2.6-flare/text-to-image",
+              "runs.fa51a5f439fd4e6f8956e09e687aebe7.feature": "text_to_image",
+              "runs.fa51a5f439fd4e6f8956e09e687aebe7.status": "completed",
+              "runs.fa51a5f439fd4e6f8956e09e687aebe7.outputs": 1,
+              "runs.fa51a5f439fd4e6f8956e09e687aebe7.generation_succeeded": true,
+              "runs.fa51a5f439fd4e6f8956e09e687aebe7.quoted_usd": 0.09,
+              "runs.c89910f5d0834946891ea1c0affcf427.model": "openai/gpt-image-2.6-flare/text-to-image",
+              "runs.c89910f5d0834946891ea1c0affcf427.feature": "text_to_image",
+              "runs.c89910f5d0834946891ea1c0affcf427.status": "completed",
+              "runs.c89910f5d0834946891ea1c0affcf427.outputs": 1,
+              "runs.c89910f5d0834946891ea1c0affcf427.generation_succeeded": true,
+              "runs.c89910f5d0834946891ea1c0affcf427.quoted_usd": 0.09
+            }
+          },
+          {
+            "path": "../pr1079-06d3654a/audit/agent-usage-events.json",
+            "checks": {
+              "3.call_id": "ws:6c993920c5ed44b3a8f90659bd78a693",
+              "3.tool": "text_to_image",
+              "3.amount_usd": 0.09,
+              "3.status": "done",
+              "5.call_id": "ws:fa51a5f439fd4e6f8956e09e687aebe7",
+              "5.tool": "text_to_image",
+              "5.amount_usd": 0.09,
+              "5.status": "done",
+              "7.call_id": "ws:c89910f5d0834946891ea1c0affcf427",
+              "7.tool": "text_to_image",
+              "7.amount_usd": 0.09,
+              "7.status": "done"
+            }
+          },
+          {
+            "path": "../pr1079-06d3654a/audit/pending-asks-final.json",
+            "checks": {
+              "asks.0.spec.kind": "plan_quote",
+              "asks.0.spec.total": "27 积分",
+              "asks.1.id": "7333e8dc06e0434ea12724fb562cabec",
+              "asks.1.spec.kind": "question",
+              "asks.1.spec.min_selections": 1,
+              "asks.1.spec.max_selections": 1,
+              "asks.1.spec.allow_other": true,
+              "asks.1.spec.questions.0.id": "direction",
+              "asks.1.spec.options.0.id": "A",
+              "asks.1.spec.options.0.label": "方向板 B：仪表盘派",
+              "asks.1.spec.options.0.image_url": "/api/view?filename=ws_fa51a5f439fd_0.png&subfolder=wavespeed&type=output",
+              "asks.1.spec.options.1.id": "B",
+              "asks.1.spec.options.1.label": "方向板 A：工程网格派",
+              "asks.1.spec.options.1.image_url": "/api/view?filename=ws_6c993920c5ed_0.png&subfolder=wavespeed&type=output",
+              "asks.1.spec.options.2.id": "C",
+              "asks.1.spec.options.2.label": "方向板 C：画布派",
+              "asks.1.spec.options.2.image_url": "/api/view?filename=ws_c89910f5d083_0.png&subfolder=wavespeed&type=output"
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/web-product-visual-design/lovart/stage1-dir-1.png",
+            "sha256": "55f11abc0d7983f07ea0411b023e1f40a5ee7726962953490eb58f7a971e7e87",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../pr1079-06d3654a/originals/01-ws_6c993920c5ed_0.png",
+            "sha256": "791b56985bddd5d1c5fa13424da065bcb8afc41f70861b76e21da0924aaa16a2",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../../911/web-product-visual-design/lovart/stage1-dir-2.png",
+            "sha256": "3b0576cba45ee54b528a209359264cf5f859ccd25e2990487b3537de1e08ddb9",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../pr1079-06d3654a/originals/03-ws_fa51a5f439fd_0.png",
+            "sha256": "182e6cdf3b0389009a7756c5fc45cee789c0dee5cd652854f8ccdd3e6f7cac72",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../../911/web-product-visual-design/lovart/stage1-dir-3.png",
+            "sha256": "9bc2f01e2b3c9768d9ff828de72daebcfdd87562f6d09148892a91bd0bdcfa5d",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../pr1079-06d3654a/originals/02-ws_c89910f5d083_0.png",
+            "sha256": "243617ebe4315db0189be0fd43284186146a01a202ef30354ca212c897564021",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "person-swap",
+      "issue": 1080,
+      "pr": 1082,
+      "head": "893b932295d4c3b48dcbea1078e3932188813662",
+      "merged": "3f1a7f914749cda6fbb8a1450351f44ec57925d8",
+      "brief": "请基于这三张参考图完成电商三图换人：图1作为摄影姿态与场景光影参考，图2作为目标模特面部与发型参考，图3作为实拍穿搭服装参考。请保持图1的站姿、构图、墙面背景与斜向阳光阴影完全不变，仅将人物替换为图2的模特、服装替换为图3的米白亚麻西装外套与浅卡其百褶长裤套装，生成一张高质感电商时尚大片，画面保持纯视觉、不要添加任何文字或水印。",
+      "left": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d/911/person-swap/lovart",
+      "leftScope": "One paid 1536×2048 single-image swap without extra intake, using the three role-bound reference images.",
+      "frozenAnswers": {
+        "shared": "Input 1 supplies pose, scene and lighting. Input 2 supplies the target model's features and hairstyle. Input 3 supplies the fabric, colors and outfit. Deliver one image without text.",
+        "lovartPaid": "Direct single-image result.",
+        "comfyartPaid": "Skill Plaza with the chip, exact text and three ordered attachments, one native approval."
+      },
+      "expected": {
+        "imageCount": 1,
+        "approvedQuoteCount": 1,
+        "referenceUploads": 3,
+        "referenceModes": [
+          "content",
+          "content",
+          "content"
+        ],
+        "rightRequestedRatio": "3:4",
+        "leftActualPixels": [
+          1536,
+          2048
+        ],
+        "rightOriginalPixels": [
+          1792,
+          2400
+        ]
+      },
+      "observed": "Historical signed pair shares scene and wardrobe motifs, with the right stance more frontal. The provider PNG sizes differ. A second two-image quote remained unapproved and generated no paid work. Two earlier no-chip diagnostic requests were charged separately from the official signed image.",
+      "acceptance": [
+        "Match the three ordered reference roles, the same frozen text and one confirmed image on the Skill Plaza path.",
+        "Compare visible concrete wall and diagonal light, stance, target reference hairstyle and glasses, linen jacket and pleated trousers. Keep the two original pixel dimensions as recorded.",
+        "Identify the official task by its waiting receipt and provider filename. A future loopback replay can verify independent attachment and landing bytes and that no further charge or task occurs without approval."
+      ],
+      "proof": "../1082-person-swap-originals/README.md",
+      "visualComparison": "../1082-person-swap-originals/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1082#issuecomment-7385985870",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1082#issuecomment-7385971091",
+      "qaSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1082#issuecomment-7385790514",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1082#issuecomment-7386447376",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1082-person-swap-originals/receipt.json",
+            "checks": {
+              "accepted_head": "893b932295d4c3b48dcbea1078e3932188813662",
+              "merged_commit": "3f1a7f914749cda6fbb8a1450351f44ec57925d8",
+              "paid_run_head": "d52cf104d2a50aabebd3096ecb02b80fe58c22b8",
+              "source.right_user_prompt_exact_match": true,
+              "source.right_ref_ids_match_message_order": true,
+              "source.right_uploaded_original_sha256": null,
+              "lovart.credits_spent": 21,
+              "comfyart.approved_quote_credits": 6,
+              "comfyart.approved_quote_count": 1,
+              "comfyart.question_cards_before_generation": 0,
+              "comfyart.wait_delivered": 1,
+              "comfyart.extra_quote.status": "pending",
+              "comfyart.extra_quote.approved": false,
+              "comfyart.extra_quote.paid_tasks": 0,
+              "comfyart.independent_landing_download_sha256": null,
+              "payment.official_skill_usd": 0.0594,
+              "payment.preflight_diagnostic_usd": 0.1188,
+              "payment.historical_all_run_usd": 0.1782,
+              "scope.new_visual_pass": false,
+              "scope.new_spend_usd": 0
+            }
+          },
+          {
+            "path": "../pr1082-d52cf104/audit/summary.json",
+            "checks": {
+              "entry_check.has_skill_chip": true,
+              "quote_found": true,
+              "ask_found": false,
+              "quote_credits": 6,
+              "turn1_done": false,
+              "skill_run_delta_usd": 0.0594,
+              "total_delta_usd": 0.1782
+            }
+          },
+          {
+            "path": "../pr1082-d52cf104/audit/generation_runs.json",
+            "checks": {
+              "failures": [],
+              "runs.21ab8ba8e81c476f894af6bb16f35961.status": "completed",
+              "runs.21ab8ba8e81c476f894af6bb16f35961.model": "google/nano-banana-2.1/edit",
+              "runs.21ab8ba8e81c476f894af6bb16f35961.outputs": 1,
+              "runs.21ab8ba8e81c476f894af6bb16f35961.quoted_usd": 0.0594
+            }
+          },
+          {
+            "path": "../pr1082-d52cf104/audit/usage.json",
+            "checks": {
+              "1.6": 0.0594,
+              "5.6": 0.0594,
+              "9.6": 0.0594,
+              "9.11": "ws:21ab8ba8e81c476f894af6bb16f35961"
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/person-swap/lovart/stage1-raw-1.png",
+            "sha256": "9e4e36847bac6689be2f1f6dad27ab1cccaf452108ad5abfa1f4065f0ffb4f53",
+            "pngPixels": [
+              1536,
+              2048
+            ]
+          },
+          {
+            "path": "../pr1082-d52cf104/originals/ws_21ab8ba8e81c_0.png",
+            "sha256": "a3fbfb775d0ac93545c509e2e16ce2f2eaec3884dd18eb98338d8cb81ceaa46c",
+            "pngPixels": [
+              1792,
+              2400
+            ]
+          },
+          {
+            "path": "../../911/person-swap/ref1-pose-scene.png",
+            "sha256": "e8f2f1115480f39850af94c02c18f183ee8c8815455e7837a3e757f31bdf4ddf",
+            "pngPixels": [
+              864,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/person-swap/ref2-target-face.png",
+            "sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+            "pngPixels": [
+              864,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/person-swap/ref3-real-outfit.png",
+            "sha256": "d5e5e0fcfd6222327abc2083dc1bf0f00f963db80ff32e5422606946595fa789",
+            "pngPixels": [
+              864,
+              1152
+            ]
+          },
+          {
+            "path": "../pr1082-d52cf104/04-turn1-quote.png",
+            "sha256": "0e2e0ec441f4401f096a719ed905a2c13f4b3db7ddf4590e12c916e4efbe32f7",
+            "pngPixels": [
+              1440,
+              960
+            ]
+          },
+          {
+            "path": "../pr1082-d52cf104/05-canvas-result.png",
+            "sha256": "628fc3cbd359147fbad177d49de51c54da9438cc63690345bcd58003678f4acf",
+            "pngPixels": [
+              1440,
+              960
+            ]
+          },
+          {
+            "path": "../pr1082-d52cf104/06-lr-compare.png",
+            "sha256": "3362046056c5f5d0da054d170ae403bf732bf366164449bc14000c975e6079e1",
+            "pngPixels": [
+              1868,
+              1264
+            ]
+          }
+        ]
       }
     }
   ]

@@ -1,0 +1,162 @@
+{
+  "skill": "web-product-visual-design",
+  "scope": "signed_stage_1_three_direction_boards_and_unanswered_direction_picker",
+  "review_assets_base": "0cc3235042c909fabbd0455611daea840265cd67",
+  "frozen_brief": "为原创硬件研发协作 Web 平台「TaktFlow 节拍流」设计一套桌面端 Web 产品视觉：面向硬件创业团队的结构、电子与供应链工程师，核心卖点是把打样时间轴、BOM 物料交期预警与设计图评审整合在同一个实时画布里；主标语「让硬件按时交付 / Ship Hardware On Time」，整体追求精密工业感、浅色高对比留白与克制的工程秩序美学，需要覆盖官网落地页主视觉与核心功能界面展示。",
+  "brief_provenance": "https://github.com/ganjmeng/ComfyArt/issues/1078",
+  "paid_head": "06d3654a4be23ec25aef33538d74ebc8660f54e7",
+  "accepted_head": "6af6be52d3fe86aa79e6129ae3d419cdbd39db03",
+  "merged_commit": "c05e9b2c3cc69858eb5e8d9b1e62d6b8b88dc428",
+  "left_archive": "0136c48b6005dee4aadf9e213027156cbc69e9cc",
+  "paid_archive": "ee7df8cad346a9ba04ba10179e6a3e3debece50a",
+  "selection_archive": "480cfefd7afa6b4789c0b3975540090b0005f8a4",
+  "lovart": {
+    "answers": "A/A/A (先出 3 个方向板再定稿（推荐） / 高清视觉稿图片 / 中文为主 + 关键英文术语)",
+    "model": "GPT Image Sunburst",
+    "credits_before": 1302,
+    "credits_after": 1257,
+    "credits_spent": 45
+  },
+  "comfyart_intake": {
+    "prescribed_answer_letters": [
+      "A",
+      "A",
+      "A"
+    ],
+    "right_a_labels": [
+      "高密度工程仪表盘",
+      "官网落地页 + 核心功能界面",
+      "英文为主，主标语中英并置"
+    ],
+    "last_answer_visible_in_before_submit_capture": "英文为主，主标语中英并置",
+    "first_two_answers_independently_recorded": false,
+    "snapshot": "qa/pr1079-06d3654a/audit/turn1-pending-asks.json"
+  },
+  "boards": [
+    {
+      "semantic_board": "A",
+      "left_label": "精密制图台 · Blueprint Precision",
+      "right_label": "工程网格派",
+      "left_png": {
+        "path": "911/web-product-visual-design/lovart/stage1-dir-1.png",
+        "sha256": "55f11abc0d7983f07ea0411b023e1f40a5ee7726962953490eb58f7a971e7e87",
+        "pixels": [
+          2048,
+          1152
+        ]
+      },
+      "right_png": {
+        "path": "qa/pr1079-06d3654a/originals/01-ws_6c993920c5ed_0.png",
+        "sha256": "791b56985bddd5d1c5fa13424da065bcb8afc41f70861b76e21da0924aaa16a2",
+        "pixels": [
+          2560,
+          1440
+        ]
+      },
+      "task_id": "6c993920c5ed44b3a8f90659bd78a693",
+      "paid_usage_index": 3,
+      "paid_usd": 0.09
+    },
+    {
+      "semantic_board": "B",
+      "left_label": "节拍看板 · Takt Board",
+      "right_label": "仪表盘派",
+      "left_png": {
+        "path": "911/web-product-visual-design/lovart/stage1-dir-2.png",
+        "sha256": "3b0576cba45ee54b528a209359264cf5f859ccd25e2990487b3537de1e08ddb9",
+        "pixels": [
+          2048,
+          1152
+        ]
+      },
+      "right_png": {
+        "path": "qa/pr1079-06d3654a/originals/03-ws_fa51a5f439fd_0.png",
+        "sha256": "182e6cdf3b0389009a7756c5fc45cee789c0dee5cd652854f8ccdd3e6f7cac72",
+        "pixels": [
+          2560,
+          1440
+        ]
+      },
+      "task_id": "fa51a5f439fd4e6f8956e09e687aebe7",
+      "paid_usage_index": 5,
+      "paid_usd": 0.09
+    },
+    {
+      "semantic_board": "C",
+      "left_label": "实时协同画布 · Live Canvas",
+      "right_label": "画布派",
+      "left_png": {
+        "path": "911/web-product-visual-design/lovart/stage1-dir-3.png",
+        "sha256": "9bc2f01e2b3c9768d9ff828de72daebcfdd87562f6d09148892a91bd0bdcfa5d",
+        "pixels": [
+          2048,
+          1152
+        ]
+      },
+      "right_png": {
+        "path": "qa/pr1079-06d3654a/originals/02-ws_c89910f5d083_0.png",
+        "sha256": "243617ebe4315db0189be0fd43284186146a01a202ef30354ca212c897564021",
+        "pixels": [
+          2560,
+          1440
+        ]
+      },
+      "task_id": "c89910f5d0834946891ea1c0affcf427",
+      "paid_usage_index": 7,
+      "paid_usd": 0.09
+    }
+  ],
+  "payment": {
+    "wallet_before_usd": 11.203708,
+    "wallet_after_usd": 10.933708,
+    "actual_usd": 0.27,
+    "positive_paid_tasks": 3,
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "quote_credits": 27,
+    "quoted_lines": 3
+  },
+  "selection": {
+    "ask_id": "7333e8dc06e0434ea12724fb562cabec",
+    "picked": [],
+    "minimum": 1,
+    "maximum": 1,
+    "allow_other": true,
+    "visible_card": "qa/pr1079-06d3654a/08-turn2-select-card.png",
+    "thumbnail_count": 3,
+    "options_by_control_id": {
+      "B": {
+        "semantic_board": "A",
+        "label": "方向板 A：工程网格派",
+        "filename": "ws_6c993920c5ed_0.png",
+        "image_url": "/api/view?filename=ws_6c993920c5ed_0.png&subfolder=wavespeed&type=output"
+      },
+      "A": {
+        "semantic_board": "B",
+        "label": "方向板 B：仪表盘派",
+        "filename": "ws_fa51a5f439fd_0.png",
+        "image_url": "/api/view?filename=ws_fa51a5f439fd_0.png&subfolder=wavespeed&type=output"
+      },
+      "C": {
+        "semantic_board": "C",
+        "label": "方向板 C：画布派",
+        "filename": "ws_c89910f5d083_0.png",
+        "image_url": "/api/view?filename=ws_c89910f5d083_0.png&subfolder=wavespeed&type=output"
+      }
+    }
+  },
+  "recovery": {
+    "paid_capture_post_focus_hang": true,
+    "recovered_picker_captured": true,
+    "recovery_extra_spend_usd": 0,
+    "stage_2_selected": false
+  },
+  "independent_landing_download_sha256": null,
+  "signoff": {
+    "product_visual_and_flow": "https://github.com/ganjmeng/ComfyArt/pull/1079#issuecomment-7377634015",
+    "design_final": "https://github.com/ganjmeng/ComfyArt/pull/1079#issuecomment-7378112216",
+    "qa_final": "https://github.com/ganjmeng/ComfyArt/pull/1079#issuecomment-7378208571",
+    "engineering_accounting": "https://github.com/ganjmeng/ComfyArt/pull/1079#issuecomment-7377351478",
+    "engineering_gate": "https://github.com/ganjmeng/ComfyArt/pull/1079#issuecomment-7378144137",
+    "product_final": "https://github.com/ganjmeng/ComfyArt/pull/1079#issuecomment-7377713787"
+  }
+}

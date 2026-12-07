@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="19.465"><testcase classname="" name="test_live_second_tab_history" time="18.723"><failure message="Observer history remained at 1/2 after receiving the recovery event and the saved receipt">Observed one thumbnail and no localized recovery marker. See EVIDENCE.json for browser and WebSocket telemetry.</failure></testcase></testsuite></testsuites>

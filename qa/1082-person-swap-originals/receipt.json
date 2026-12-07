@@ -1,0 +1,407 @@
+{
+  "schema": 1,
+  "skill": "person-swap",
+  "rank": 16,
+  "issue": 1080,
+  "pr": 1082,
+  "accepted_head": "893b932295d4c3b48dcbea1078e3932188813662",
+  "paid_run_head": "d52cf104d2a50aabebd3096ecb02b80fe58c22b8",
+  "merged_commit": "3f1a7f914749cda6fbb8a1450351f44ec57925d8",
+  "frozen_brief": "请基于这三张参考图完成电商三图换人：图1作为摄影姿态与场景光影参考，图2作为目标模特面部与发型参考，图3作为实拍穿搭服装参考。请保持图1的站姿、构图、墙面背景与斜向阳光阴影完全不变，仅将人物替换为图2的模特、服装替换为图3的米白亚麻西装外套与浅卡其百褶长裤套装，生成一张高质感电商时尚大片，画面保持纯视觉、不要添加任何文字或水印。",
+  "source": {
+    "archive_manifest": {
+      "path": "../../911/person-swap/lovart/manifest.json",
+      "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+      "git_blob_sha1": "7e23158ca48d1f72dbbad46da00ca0de6b1a5c8c",
+      "sha256": "a0ca50cf9894d4ca0a4e2b6343734cb92beecbfc58d9ce2b83e69f2db21f9697",
+      "bytes": 2889
+    },
+    "right_user_prompt_exact_match": true,
+    "right_ref_ids_match_message_order": true,
+    "right_uploaded_original_sha256": null,
+    "references": [
+      {
+        "path": "../../911/person-swap/ref1-pose-scene.png",
+        "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+        "git_blob_sha1": "8fa1bb517213160bf2f46dbc005b5676f8002772",
+        "sha256": "e8f2f1115480f39850af94c02c18f183ee8c8815455e7837a3e757f31bdf4ddf",
+        "bytes": 1042616,
+        "pixels": [
+          864,
+          1152
+        ],
+        "role": "pose, framing, scene and hard diagonal light",
+        "attached_shape_id": "shape:9wap17cFffiQJLBGf7m1u",
+        "tool_ref_mode": "content"
+      },
+      {
+        "path": "../../911/person-swap/ref2-target-face.png",
+        "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+        "git_blob_sha1": "888a5e4a6706ac096aedbade1755efe38880100a",
+        "sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+        "bytes": 1061953,
+        "pixels": [
+          864,
+          1152
+        ],
+        "role": "target facial features, hairstyle and glasses",
+        "attached_shape_id": "shape:euZLuwb40QGJ7sg_GKQHF",
+        "tool_ref_mode": "content"
+      },
+      {
+        "path": "../../911/person-swap/ref3-real-outfit.png",
+        "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+        "git_blob_sha1": "67f594597b87ab96d24fa58bc4c570f7d2669e14",
+        "sha256": "d5e5e0fcfd6222327abc2083dc1bf0f00f963db80ff32e5422606946595fa789",
+        "bytes": 607835,
+        "pixels": [
+          864,
+          1152
+        ],
+        "role": "outfit color, fabric and cut",
+        "attached_shape_id": "shape:Ml5cIDPUSGisQYX0itLO4",
+        "tool_ref_mode": "content"
+      }
+    ]
+  },
+  "lovart": {
+    "project": "2xnl939be1vk",
+    "turn1_behavior": "direct_single_image_generation_no_question_card",
+    "model_shown": "GPT Image Sunburst",
+    "credits_spent": 21,
+    "wallet_before_credits": 1257,
+    "wallet_after_credits": 1236,
+    "output_count": 1,
+    "original": {
+      "path": "../../911/person-swap/lovart/stage1-raw-1.png",
+      "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+      "git_blob_sha1": "3964c4016a2c14a5acd8b160045acbee5cedb284",
+      "sha256": "9e4e36847bac6689be2f1f6dad27ab1cccaf452108ad5abfa1f4065f0ffb4f53",
+      "bytes": 4992971,
+      "pixels": [
+        1536,
+        2048
+      ]
+    }
+  },
+  "comfyart": {
+    "official_task_id": "21ab8ba8e81c476f894af6bb16f35961",
+    "provider_model": "google/nano-banana-2.1/edit",
+    "entry": "skill_plaza_chip",
+    "question_cards_before_generation": 0,
+    "approved_quote_count": 1,
+    "approved_quote_credits": 6,
+    "approved_quote_rows": 1,
+    "requested_count": 1,
+    "requested_ratio": "3:4",
+    "requested_pixels": [
+      1536,
+      2048
+    ],
+    "provider_original": {
+      "path": "../pr1082-d52cf104/originals/ws_21ab8ba8e81c_0.png",
+      "archive_commit": "725d6c50def055c63363c7d1eb3eebf255c0cbe3",
+      "git_blob_sha1": "3e96b5185a4c89800fa431027277f5c07b524f85",
+      "sha256": "a3fbfb775d0ac93545c509e2e16ce2f2eaec3884dd18eb98338d8cb81ceaa46c",
+      "bytes": 6242879,
+      "pixels": [
+        1792,
+        2400
+      ]
+    },
+    "provider_original_exact_ratio": "56:75",
+    "placed": true,
+    "wait_status": "done",
+    "wait_delivered": 1,
+    "wait_holder_shape": "shape:puVfzURJsxiMLDNwcQUm7",
+    "canvas_output_shape": "shape:wLQDh_nUTpToNesdpWcqQ",
+    "canvas_output_filename": "ws_21ab8ba8e81c_0.png",
+    "independent_landing_download_sha256": null,
+    "assistant_status_at_capture": "streaming",
+    "extra_quote": {
+      "credits": 12,
+      "image_lines": 2,
+      "status": "pending",
+      "approved": false,
+      "paid_tasks": 0,
+      "debit_usd": 0
+    }
+  },
+  "payment": {
+    "currency": "USD",
+    "budget_cap": 0.35,
+    "wallet_before": 10.933708,
+    "wallet_after": 10.755508,
+    "historical_all_positive_tasks": 3,
+    "historical_all_run_usd": 0.1782,
+    "official_skill_usd": 0.0594,
+    "preflight_diagnostic_usd": 0.1188,
+    "preflight_diagnostic_tasks": 2,
+    "tasks": [
+      {
+        "task_id": "569d7bc3003c48229885d67ab88cd2b5",
+        "scope": "diagnostic_free_chat_no_skill_chip",
+        "usage_status": "done",
+        "generation_status_in_archive": "completed",
+        "outputs_recorded": 1,
+        "debit_usd": 0.0594
+      },
+      {
+        "task_id": "2c0c534ab9994635812d55d022953439",
+        "scope": "diagnostic_free_chat_no_skill_chip",
+        "usage_status": "done",
+        "generation_status_in_archive": "submitted",
+        "outputs_recorded": null,
+        "debit_usd": 0.0594
+      },
+      {
+        "task_id": "21ab8ba8e81c476f894af6bb16f35961",
+        "scope": "official_plaza_skill",
+        "usage_status": "done",
+        "generation_status_in_archive": "completed",
+        "outputs_recorded": 1,
+        "debit_usd": 0.0594
+      }
+    ]
+  },
+  "scope": {
+    "matched": "Single-image person swap with the same prompt, reference roles and three official staged inputs.",
+    "diagnostic_exclusion": "Two earlier non-skill tasks contribute only to historical total spend.",
+    "left_actual_pixels": [
+      1536,
+      2048
+    ],
+    "right_actual_pixels": [
+      1792,
+      2400
+    ],
+    "visual_difference": "Retains pose and scene motif. The right stance and head are more frontal, with differences in foot position and fabric folds.",
+    "historical_signoff_carried_forward": true,
+    "new_visual_pass": false,
+    "new_generation_or_replay": false,
+    "new_spend_usd": 0
+  },
+  "historical_review": {
+    "paid_qa": "https://github.com/ganjmeng/ComfyArt/pull/1082#issuecomment-7379244688",
+    "four_source_finance": "https://github.com/ganjmeng/ComfyArt/pull/1082#issuecomment-7379732979",
+    "paid_visual_design": "https://github.com/ganjmeng/ComfyArt/pull/1082#issuecomment-7385445536",
+    "paid_visual_product": "https://github.com/ganjmeng/ComfyArt/pull/1082#issuecomment-7385468097",
+    "final_qa": "https://github.com/ganjmeng/ComfyArt/pull/1082#issuecomment-7385790514",
+    "final_design": "https://github.com/ganjmeng/ComfyArt/pull/1082#issuecomment-7385971091",
+    "final_product": "https://github.com/ganjmeng/ComfyArt/pull/1082#issuecomment-7385985870",
+    "final_engineering_gate": "https://github.com/ganjmeng/ComfyArt/pull/1082#issuecomment-7386447376"
+  },
+  "pinned_files": [
+    {
+      "path": "../../911/person-swap/lovart/01-skill-card.png",
+      "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+      "git_blob_sha1": "c4701ccfc11dbd8b504db865e63d5bea396e5d8f",
+      "sha256": "e574c80570b812ec455381b6c8ea755e5e39595443b758a94cc35d992916ea4c",
+      "bytes": 562594,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../911/person-swap/lovart/02-skill-card-more.png",
+      "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+      "git_blob_sha1": "3293bf0e2749fc0ae88cb9126841aadc50d4d1f1",
+      "sha256": "c3f14878c0886d4342e03ae5e524ddcf3288e595ce5e56f3f2b8800ceb092b4e",
+      "bytes": 787298,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../911/person-swap/lovart/03-try-empty-project.png",
+      "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+      "git_blob_sha1": "31c425712f5d13d8da4dfd9ad1fd1a028f5d076f",
+      "sha256": "be858518bd1061ae946a1f259e7fc388f10bbe6b402d4eb05568b26a5e398d32",
+      "bytes": 39797,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../911/person-swap/lovart/04-turn1-response.png",
+      "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+      "git_blob_sha1": "ffdec27e2428b88892b7b70c5405732c01c7a403",
+      "sha256": "259646790ac017e88aa91860e22135ed683b3d5d36532bb3b87621fef424eace",
+      "bytes": 1125395,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../911/person-swap/lovart/05-turn1-more.png",
+      "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+      "git_blob_sha1": "a19b5065635a75ef3282a56c6a7396b72ee3bbe3",
+      "sha256": "157f2f7622b85023692b9a9deb3fae22b04242812c9d77239a66e745235f4bbf",
+      "bytes": 1132538,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../911/person-swap/lovart/manifest.json",
+      "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+      "git_blob_sha1": "7e23158ca48d1f72dbbad46da00ca0de6b1a5c8c",
+      "sha256": "a0ca50cf9894d4ca0a4e2b6343734cb92beecbfc58d9ce2b83e69f2db21f9697",
+      "bytes": 2889
+    },
+    {
+      "path": "../../911/person-swap/lovart/stage1-raw-1.png",
+      "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+      "git_blob_sha1": "3964c4016a2c14a5acd8b160045acbee5cedb284",
+      "sha256": "9e4e36847bac6689be2f1f6dad27ab1cccaf452108ad5abfa1f4065f0ffb4f53",
+      "bytes": 4992971,
+      "pixels": [
+        1536,
+        2048
+      ]
+    },
+    {
+      "path": "../../911/person-swap/ref1-pose-scene.png",
+      "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+      "git_blob_sha1": "8fa1bb517213160bf2f46dbc005b5676f8002772",
+      "sha256": "e8f2f1115480f39850af94c02c18f183ee8c8815455e7837a3e757f31bdf4ddf",
+      "bytes": 1042616,
+      "pixels": [
+        864,
+        1152
+      ]
+    },
+    {
+      "path": "../../911/person-swap/ref2-target-face.png",
+      "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+      "git_blob_sha1": "888a5e4a6706ac096aedbade1755efe38880100a",
+      "sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+      "bytes": 1061953,
+      "pixels": [
+        864,
+        1152
+      ]
+    },
+    {
+      "path": "../../911/person-swap/ref3-real-outfit.png",
+      "archive_commit": "d63d52f07bcae6b88bd654fc40ed0f3f47f9a35d",
+      "git_blob_sha1": "67f594597b87ab96d24fa58bc4c570f7d2669e14",
+      "sha256": "d5e5e0fcfd6222327abc2083dc1bf0f00f963db80ff32e5422606946595fa789",
+      "bytes": 607835,
+      "pixels": [
+        864,
+        1152
+      ]
+    },
+    {
+      "path": "../pr1082-d52cf104/01-plaza-zh.png",
+      "archive_commit": "725d6c50def055c63363c7d1eb3eebf255c0cbe3",
+      "git_blob_sha1": "16a39fb28fbe267f11eca292d4d768bcf879362f",
+      "sha256": "0fdf02eb4a179bf049d83105f255f59e75e75bc4d9392147b9e988a723246195",
+      "bytes": 1003609,
+      "pixels": [
+        1440,
+        960
+      ]
+    },
+    {
+      "path": "../pr1082-d52cf104/02-plaza-en.png",
+      "archive_commit": "725d6c50def055c63363c7d1eb3eebf255c0cbe3",
+      "git_blob_sha1": "7e0f96e160b22f184d6fccfe0f267b4448966b90",
+      "sha256": "7323db8cfaad4fa7b0a758e43c5d6de12965869946795ba65197b2b2abf78c36",
+      "bytes": 995933,
+      "pixels": [
+        1440,
+        960
+      ]
+    },
+    {
+      "path": "../pr1082-d52cf104/03-canvas-entry.png",
+      "archive_commit": "725d6c50def055c63363c7d1eb3eebf255c0cbe3",
+      "git_blob_sha1": "95ec6586562ae473eb0203cdb48000f363d7f505",
+      "sha256": "0477252482007f42be90c020e3d049f23765cb449d5a731236fe9490749ad654",
+      "bytes": 60546,
+      "pixels": [
+        1440,
+        960
+      ]
+    },
+    {
+      "path": "../pr1082-d52cf104/04-turn1-quote.png",
+      "archive_commit": "725d6c50def055c63363c7d1eb3eebf255c0cbe3",
+      "git_blob_sha1": "6ed5973950dded2b8b561bc4ca247ba656a54bea",
+      "sha256": "0e2e0ec441f4401f096a719ed905a2c13f4b3db7ddf4590e12c916e4efbe32f7",
+      "bytes": 399141,
+      "pixels": [
+        1440,
+        960
+      ]
+    },
+    {
+      "path": "../pr1082-d52cf104/05-canvas-result.png",
+      "archive_commit": "725d6c50def055c63363c7d1eb3eebf255c0cbe3",
+      "git_blob_sha1": "a7c0f4caba9bb40bd1da629f0ae378237629ccde",
+      "sha256": "628fc3cbd359147fbad177d49de51c54da9438cc63690345bcd58003678f4acf",
+      "bytes": 901996,
+      "pixels": [
+        1440,
+        960
+      ]
+    },
+    {
+      "path": "../pr1082-d52cf104/06-lr-compare.png",
+      "archive_commit": "725d6c50def055c63363c7d1eb3eebf255c0cbe3",
+      "git_blob_sha1": "45cdbbf14c955b6d79e4c6cb1842d4f229839b70",
+      "sha256": "3362046056c5f5d0da054d170ae403bf732bf366164449bc14000c975e6079e1",
+      "bytes": 3255617,
+      "pixels": [
+        1868,
+        1264
+      ]
+    },
+    {
+      "path": "../pr1082-d52cf104/audit/generation_runs.json",
+      "archive_commit": "725d6c50def055c63363c7d1eb3eebf255c0cbe3",
+      "git_blob_sha1": "0530ca774f0b1b1cb7d76364dbbdf89abe8782da",
+      "sha256": "c0aaf98b05e2d487b16577e3de57b59d145557cbecb6bf0b0a891a04bb5e263f",
+      "bytes": 1090
+    },
+    {
+      "path": "../pr1082-d52cf104/audit/messages.json",
+      "archive_commit": "725d6c50def055c63363c7d1eb3eebf255c0cbe3",
+      "git_blob_sha1": "9c3bca48b855b54c116ea7a182730957277ba408",
+      "sha256": "1986833a780e0e0a05932be40e4f0c45950b6357ddc20331821cf8ac5485550f",
+      "bytes": 54281
+    },
+    {
+      "path": "../pr1082-d52cf104/audit/summary.json",
+      "archive_commit": "725d6c50def055c63363c7d1eb3eebf255c0cbe3",
+      "git_blob_sha1": "94633175347725f61957dd054906605a448d11e5",
+      "sha256": "eebca31a8215377d4af5249d66ed5bb4eb8a268f1b519a7ceba3f814a6714173",
+      "bytes": 1293
+    },
+    {
+      "path": "../pr1082-d52cf104/audit/usage.json",
+      "archive_commit": "725d6c50def055c63363c7d1eb3eebf255c0cbe3",
+      "git_blob_sha1": "78b41c7424c5e6fada3f62eebb54fe8a39ba414d",
+      "sha256": "9fd12c73344f483e64802533ed6fa1078dd91c484f67d701865e7bfdb0e27534",
+      "bytes": 2621
+    },
+    {
+      "path": "../pr1082-d52cf104/originals/ws_21ab8ba8e81c_0.png",
+      "archive_commit": "725d6c50def055c63363c7d1eb3eebf255c0cbe3",
+      "git_blob_sha1": "3e96b5185a4c89800fa431027277f5c07b524f85",
+      "sha256": "a3fbfb775d0ac93545c509e2e16ce2f2eaec3884dd18eb98338d8cb81ceaa46c",
+      "bytes": 6242879,
+      "pixels": [
+        1792,
+        2400
+      ]
+    }
+  ]
+}

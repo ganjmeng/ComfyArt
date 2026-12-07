@@ -1,0 +1,139 @@
+{
+  "pins": {
+    "head": "cc4c874c53df2aa1c75cbfaa053b62560ad714be",
+    "tree": "610e85f56dc96c22aa61d69755e0d2edc87cecaf",
+    "dist": "ff51e66b9c42870c16de39d56a05a6f117aeced5"
+  },
+  "verification": {
+    "leaving_history_open_and_standard_recovery_test_passed": 1,
+    "elapsed_seconds": 22.47,
+    "external_charges_usd": 0
+  },
+  "second_tab": {
+    "observer_before": {
+      "same_project": true,
+      "history_is_open": true,
+      "plan": "1/2",
+      "thumbnails": 1
+    },
+    "observer_after": {
+      "plan": "2/2",
+      "visible_thumbnail_count": 2,
+      "thumbnail_sha256": [
+        "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+        "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0"
+      ],
+      "localized_status": "已恢复交付并放到画布"
+    },
+    "live_event": {
+      "name": "delivery_recovered",
+      "received": 1,
+      "original_completed_message": true,
+      "same_page_lifecycle": true,
+      "navigation_count": 0
+    },
+    "observer_display": {
+      "plan": "2/2",
+      "thumbnail_count": 2,
+      "recovery_marker_count": 1,
+      "stale_project_banner_visible": true
+    },
+    "observer_history_reads_after_event": [
+      {
+        "http": 200,
+        "saved_receipt_count": 1
+      }
+    ],
+    "observer_isolation": {
+      "blocked_history_reads": 1,
+      "blocked_project_saves": 1
+    },
+    "recovery_activity": {
+      "price_requests": 0,
+      "supplier_submits": 0,
+      "supplier_uploads": 0,
+      "planner_requests": 0
+    }
+  },
+  "standard_recovery": {
+    "original_assistant_before_reload": "done",
+    "approval_http": [
+      202,
+      202
+    ],
+    "appended_recovery_receipts": 1,
+    "after_reload": {
+      "original_copy_still_stored": true,
+      "recovered_task": "task2",
+      "receipt_type": "recovered_delivery",
+      "same_original_holder": true,
+      "original_plan_step": 2,
+      "charged_usd": null,
+      "plan": "2/2",
+      "visible_thumbnail_count": 2,
+      "thumbnail_sha256": [
+        "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+        "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0"
+      ],
+      "localized_status": "已恢复交付并放到画布"
+    },
+    "parallel_snapshot_replays": {
+      "http": [
+        200,
+        200
+      ],
+      "receipt_count": 1
+    },
+    "second_reopen": {
+      "receipt_count": 1,
+      "plan": "2/2",
+      "visible_thumbnail_count": 2,
+      "thumbnail_sha256": [
+        "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+        "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0"
+      ],
+      "localized_status": "已恢复交付并放到画布"
+    },
+    "base": {
+      "poster_history_http": [
+        400,
+        200
+      ],
+      "loopback_generation_posts": 2,
+      "loopback_uploads": 1,
+      "external_provider_requests": 0
+    },
+    "activity_after_reopen": {
+      "price_requests": 0,
+      "supplier_submits": 0,
+      "supplier_uploads": 0,
+      "planner_requests": 0
+    }
+  },
+  "red_baseline": {
+    "pins": {
+      "head": "fa84b4724c3be02f7389092a151003acb2d43667",
+      "tree": "e16c918b32c90426818e5ea1676f307383f6f8eb",
+      "dist": "73211d636d157c3e256c53dcf2d62a4a5d229dda"
+    },
+    "actual_observer_display": {
+      "plan": "1/2",
+      "thumbnail_count": 1,
+      "recovery_marker_count": 0,
+      "stale_project_banner_visible": true
+    },
+    "live_event": {
+      "name": "delivery_recovered",
+      "received": 1,
+      "original_completed_message": true,
+      "same_page_lifecycle": true,
+      "navigation_count": 0
+    },
+    "history_reads": [
+      {
+        "http": 200,
+        "saved_receipt_count": 1
+      }
+    ]
+  }
+}

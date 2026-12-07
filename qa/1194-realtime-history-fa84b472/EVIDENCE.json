@@ -1,0 +1,48 @@
+{
+  "pins": {
+    "head": "fa84b4724c3be02f7389092a151003acb2d43667",
+    "tree": "e16c918b32c90426818e5ea1676f307383f6f8eb",
+    "dist": "73211d636d157c3e256c53dcf2d62a4a5d229dda"
+  },
+  "mode": "real server broadcast received by an already-open second browser tab",
+  "observer_before": {
+    "same_project": true,
+    "history_is_open": true,
+    "plan": "1/2",
+    "thumbnails": 1
+  },
+  "live_event": {
+    "name": "delivery_recovered",
+    "received": 1,
+    "original_completed_message": true,
+    "same_page_lifecycle": true,
+    "navigation_count": 0
+  },
+  "observer_display": {
+    "plan": "1/2",
+    "thumbnail_count": 1,
+    "recovery_marker_count": 0,
+    "stale_project_banner_visible": true
+  },
+  "observer_history_reads_after_event": [
+    {
+      "http": 200,
+      "saved_receipt_count": 1
+    }
+  ],
+  "observer_isolation": {
+    "blocked_history_reads": 1,
+    "blocked_project_saves": 1
+  },
+  "recovery_activity": {
+    "price_requests": 0,
+    "supplier_submits": 0,
+    "supplier_uploads": 0,
+    "planner_requests": 0
+  },
+  "observer_network_counts": {
+    "top_level_navigations": 1,
+    "blocked_history_reads": 1,
+    "blocked_project_saves": 1
+  }
+}
