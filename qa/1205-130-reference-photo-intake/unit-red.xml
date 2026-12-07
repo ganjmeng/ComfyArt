@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="0.257" timestamp="2026-12-07T09:56:57.018420+00:00" hostname="798e1f4cea24"><testcase classname="tests.test_flash_cut_qa_hold_1072" name="test_photo_upload_request_is_a_waiting_turn" time="0.004"><failure message="AssertionError: assert ([{'type': 't...ted': 0, ...}) == ([{'type': 't...iting_input'})&#10;  &#10;  At index 0 diff: [{'type': 'text', 'text': '请上传这张模特原照，我会用它保持同一个人、服装和白墙场景。'}, {'type': 'notice', 'level': 'warn', 'text': '目标核对未通过：要 1 张图，已生成 0 张，画布上 0 张，缺 1 张。已生成的部分保留在画布上。', 'self_check': {'self_check': 'fail', 'kind': 'image', 'expected': 1, 'generated': 0, 'placed': 0, 'missing': 1, 'placed_ids': []}}] != [{'type': 'text', 'text': '请上传这张模特原照，我会用它保持同一个人、服装和白墙场景。'}]&#10;  Use -v to get more diff">def test_photo_upload_request_is_a_waiting_turn():
+        for reply in (
+            "请上传这张模特原照，我会用它保持同一个人、服装和白墙场景。",
+            "麻烦把这张照片上传到画布。",
+            "需要一张原照才能继续。",
+        ):
+            blocks = [{"type": "text", "text": reply}]
+&gt;           assert apply_to_blocks("请生成 1 张图", blocks, "zh") == (
+                blocks, {"self_check": "skip", "reason": "awaiting_input"},
+            )
+E           AssertionError: assert ([{'type': 't...ted': 0, ...}) == ([{'type': 't...iting_input'})
+E
+E             At index 0 diff: [{'type': 'text', 'text': '请上传这张模特原照，我会用它保持同一个人、服装和白墙场景。'}, {'type': 'notice', 'level': 'warn', 'text': '目标核对未通过：要 1 张图，已生成 0 张，画布上 0 张，缺 1 张。已生成的部分保留在画布上。', 'self_check': {'self_check': 'fail', 'kind': 'image', 'expected': 1, 'generated': 0, 'placed': 0, 'missing': 1, 'placed_ids': []}}] != [{'type': 'text', 'text': '请上传这张模特原照，我会用它保持同一个人、服装和白墙场景。'}]
+E             Use -v to get more diff
+
+tests/test_flash_cut_qa_hold_1072.py:236: AssertionError</failure></testcase><testcase classname="tests.test_flash_cut_qa_hold_1072" name="test_photo_upload_request_does_not_hide_an_attempt_or_a_false_completion" time="0.003" /></testsuite></testsuites>
