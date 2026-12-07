@@ -4840,10 +4840,16 @@
       "merged": "0d3423590c8da805dd307e95394496c7e59d155d",
       "brief": "这是我的 16:9 横屏原图，请按流程先生成 4 种风格静帧候选让我挑选。",
       "left": "fad4650b40133fda3bbc164b77c5d7972a90abd1/911/flash-cut-video-lovart",
-      "leftScope": "Four 16:9 candidates and an unsubmitted selection card visible in the genuine Lovart canvas. Independent original image files are unavailable.",
+      "leftScope": "Four 2048×1152 original Stage 1 candidates and an unsubmitted selection card. PNGs downloaded from the existing paid Lovart canvas.",
       "frozenAnswers": {
         "shared": "Upload the same text-free 1280×720 street-level skateboard reference after the zero-cost no-image probe. Stop at the selection card on both sides; no style picked or video requested.",
-        "comfyartPaid": "Four paid original edits retained after visual signoff. The paid run auto-started, and A/B thumbnails were mislabeled. The repaired workflow was tested through the unconfirmed quote at zero cost."
+        "comfyartPaid": "Four paid original edits retained after visual signoff. The paid run auto-started, and A/B thumbnails were mislabeled. The repaired workflow was tested through the unconfirmed quote at zero cost.",
+        "lovartCanvasLabels": [
+          "风格1-收据复印编辑风",
+          "风格2-日光化灼烧底片",
+          "风格3-棕褐X光放射扫描",
+          "风格4-点云LiDAR扫描"
+        ]
       },
       "expected": {
         "exactInputPixels": [
@@ -4854,9 +4860,14 @@
         "rightProviderOriginals": 4,
         "rightStage1Aspect": "16:9",
         "selectedCandidate": null,
-        "videoJobs": 0
+        "videoJobs": 0,
+        "leftProviderOriginals": 4,
+        "leftStage1Pixels": [
+          2048,
+          1152
+        ]
       },
-      "observed": "The right four stills keep the low viewpoint, crouching skateboarder and wet street, and separate neon, monochrome grain, cel animation and torn-paper treatments. The Lovart screenshot shows collage, thermal, warm wireframe and diagnostic scatter treatments. Archived right sources are original PNGs; left panes are capture only. The historical right US$0.414 spend is fully disclosed, including US$0.014 above the bypassed cap. Signed follow-up checked a new unconfirmed 42-credit quote, no new paid output.",
+      "observed": "The two paid Stage 1 sets each provide four 16:9 original PNGs. Both preserve the crouching rider and board. Lovart uses archival photocopy, solarization, sepia X-ray and LiDAR treatments with stronger scene replacement. ComfyArt preserves more street architecture, lamp rhythm and wet reflections while changing materials and rendering. The historical right US$0.414 spend includes US$0.014 above the bypassed cap. Signed follow-up checked a new unconfirmed 42-credit quote with no new paid output. Both flows stopped at frame selection with zero video.",
       "acceptance": [
         "Use the archived 1280×720 still and shared upload text. Check exactly four 16:9 outputs preserve the rider's pose, board, street perspective and wet road while changing the visual treatment.",
         "Check that the no-image probe creates no paid job and that the same chat with a newly uploaded reference requires confirmation before editing. Quote only the requested stage.",
@@ -4880,7 +4891,7 @@
               ],
               "lovart.stage1_credits_spent": 36,
               "lovart.stage1_canvas_candidates": 4,
-              "lovart.independent_original_files_in_archive": 0,
+              "lovart.independent_original_files_in_archive": 4,
               "lovart.independent_uploaded_input_hash_archived": false,
               "lovart.selection_submitted": false,
               "lovart.video_started": false,
@@ -4932,7 +4943,32 @@
               "billing.over_cap_usd": 0.014,
               "billing.earlier_aborted_driver_attempt_usd": 0,
               "billing.repair_recheck_usd": 0,
-              "billing.stage2_video_usd": 0
+              "billing.stage2_video_usd": 0,
+              "lovart.original_retrieval.new_credits_spent": 0,
+              "lovart.originals.0.name_in_canvas": "风格1-收据复印编辑风",
+              "lovart.originals.0.pixels": [
+                2048,
+                1152
+              ],
+              "lovart.originals.0.sha256": "0165996cacb14e7abcb4ff3913eaa3116057f9c25196f886c91893ca8a15e76f",
+              "lovart.originals.1.name_in_canvas": "风格2-日光化灼烧底片",
+              "lovart.originals.1.pixels": [
+                2048,
+                1152
+              ],
+              "lovart.originals.1.sha256": "688f548c5ecd70bd78708263ad740f455d8b4c8a5083e4871d8dfb962d95156b",
+              "lovart.originals.2.name_in_canvas": "风格3-棕褐X光放射扫描",
+              "lovart.originals.2.pixels": [
+                2048,
+                1152
+              ],
+              "lovart.originals.2.sha256": "b8fe9aa824449506228ae73a375a816f2cb79445902f94a6027068c81e52945e",
+              "lovart.originals.3.name_in_canvas": "风格4-点云LiDAR扫描",
+              "lovart.originals.3.pixels": [
+                2048,
+                1152
+              ],
+              "lovart.originals.3.sha256": "44af0c687524b0e28fa1929cc7c7d573940563da2844840356c444b6d2f05089"
             }
           },
           {
@@ -5107,6 +5143,332 @@
             "pngPixels": [
               2560,
               1440
+            ]
+          },
+          {
+            "path": "../../911/flash-cut-video-lovart/stage1-original-01-photocopy.png",
+            "sha256": "0165996cacb14e7abcb4ff3913eaa3116057f9c25196f886c91893ca8a15e76f",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/flash-cut-video-lovart/stage1-original-02-solarized.png",
+            "sha256": "688f548c5ecd70bd78708263ad740f455d8b4c8a5083e4871d8dfb962d95156b",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/flash-cut-video-lovart/stage1-original-03-sepia-xray.png",
+            "sha256": "b8fe9aa824449506228ae73a375a816f2cb79445902f94a6027068c81e52945e",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/flash-cut-video-lovart/stage1-original-04-lidar.png",
+            "sha256": "44af0c687524b0e28fa1929cc7c7d573940563da2844840356c444b6d2f05089",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          }
+        ]
+      },
+      "sourceReferenceConstraint": "Right input PNG bytes verified. The same source is identified by the archived brief and shown in the left reference panel; the independently uploaded Lovart input hash is unavailable."
+    },
+    {
+      "skill": "marketing-campaign-generator",
+      "issue": 1073,
+      "pr": 1074,
+      "head": "d979127cd9ccbf389e98d90d43d4548338a1f2f5",
+      "merged": "153ccbca1359700a76aa8c18a4bf89c1e747e98f",
+      "brief": "为原创都市运动品牌「KOVA Pulse」2026 春季新品轻量反光夜跑防风夹克策划「夜色开跑 / Run The Night」新品整合营销活动视觉物料：面向 22–35 岁一线城市夜跑人群，核心卖点是超轻反光编织面料与 360° 夜间高可视安全感，目前无现成实拍图，需要覆盖主视觉与多渠道上线传播。",
+      "left": "74cdc076e9c2c82ef4d7315524324a237480aa1e/911/marketing-campaign-generator/lovart",
+      "leftScope": "One original product-truth anchor and three original Xiaohongshu marketing direction boards. Stopped at the unanswered direction card.",
+      "frozenAnswers": {
+        "lovart": {
+          "intake": [
+            "A 小红书",
+            "A 先出 1 张产品锚点图给我确认",
+            "A 单一主角贯穿全套"
+          ],
+          "postAnchor": [
+            "A 通过，锁定这个版型与反光走向",
+            "A 28–32 岁东亚女性跑者，短发利落",
+            "A 暖调街灯为主光，蓝色做品牌点缀色"
+          ]
+        },
+        "comfyart": {
+          "intake": [
+            "抖音为主",
+            "先做产品真值锚定参考板",
+            "单人女性跑者",
+            "深蓝夜色 + 冷白反光"
+          ],
+          "postAnchor": [
+            "通过锁定锚点",
+            "28–32 岁东亚女性跑者",
+            "暖调街灯+蓝点缀"
+          ],
+          "note": "Historical right first card included an extra palette question under the paid head. The released first card's three-question behavior was retested separately at $0."
+        },
+        "directionSelection": null
+      },
+      "expected": {
+        "pairedProductAnchors": 1,
+        "pairedHistoricalDirectionBoardSets": 1,
+        "paidRightDirections": 3,
+        "sameSubmittedPlatform": false,
+        "selectedDirection": null,
+        "completedChannelAssets": 0,
+        "videoJobs": 0
+      },
+      "observed": "The same KOVA Pulse launch brief produced 1+3 original images on both sides, but Lovart chose Xiaohongshu and ComfyArt chose Douyin. Lovart made dense nine-cell campaign systems, while ComfyArt emphasized a mobile first impression plus product proof, styling details or technical macro. The right paid $0.4005 to the unanswered pick card. The final three-question intake was checked separately at zero fee and did not generate new assets.",
+      "acceptance": [
+        "Compare the anchor for the collar, windproof weave, reflective strip positions and brand mark. Check continuity with each product's own anchor across the three directions.",
+        "Review persuasion logic and platform validation given the actual submitted channel. Use the single unchanged launch brief and actual platform for any future exact pair.",
+        "Verify both quotes and the anchor reference before the paid direction boards. Keep the final option card unsubmitted; full campaign asset generation and product performance are outside this historical case."
+      ],
+      "proof": "../1074-campaign-direction-originals/README.md",
+      "visualComparison": "../1074-campaign-direction-originals/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1074#issuecomment-7372103376",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1074#issuecomment-7372088719",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1074#issuecomment-7372122050",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1074-campaign-direction-originals/receipt.json",
+            "checks": {
+              "archive_base": "89978e1757ce63c0cebde51d893dde6f10defb25",
+              "locked_issue_brief": "为原创都市运动品牌「KOVA Pulse」2026 春季新品轻量反光夜跑防风夹克策划「夜色开跑 / Run The Night」新品整合营销活动视觉物料：面向 22–35 岁一线城市夜跑人群，核心卖点是超轻反光编织面料与 360° 夜间高可视安全感，目前无现成实拍图，需要覆盖主视觉与多渠道上线传播。",
+              "user_product_photos_available": false,
+              "lovart.archived_prompt": "为原创都市运动品牌「KOVA Pulse」2026 春季新品轻量反光夜跑防风夹克策划「夜色开跑 / Run The Night」新品整合营销活动视觉物料：面向 22-35 岁一线城市夜跑人群，核心卖点是超轻反光编织面料与 360° 夜间高可视安全感，目前无现成实拍图，需要覆盖主视觉与多渠道上线传播。",
+              "lovart.platform": "小红书",
+              "lovart.intake_answers": [
+                "A 小红书",
+                "A 先出 1 张产品锚点图给我确认",
+                "A 单一主角贯穿全套"
+              ],
+              "lovart.post_anchor_answers": [
+                "A 通过，锁定这个版型与反光走向",
+                "A 28–32 岁东亚女性跑者，短发利落",
+                "A 暖调街灯为主光，蓝色做品牌点缀色"
+              ],
+              "lovart.proposed_board_titles": [
+                "光扫过的一瞬",
+                "夜跑路线",
+                "可测量的安全感"
+              ],
+              "lovart.turn3_direction_option_count": 4,
+              "lovart.turn3_direction_selected": null,
+              "lovart.generated_channel_assets": 0,
+              "lovart.anchor_credits_spent": 15,
+              "lovart.directions_credits_spent": 51,
+              "lovart.total_credits_spent": 66,
+              "lovart.original_manifest.sha256": "567c5f50a5c85778c831e33475723c44bdf67d6fa32f4e0053dfe650c25a017f",
+              "comfyart.paid_runtime_head": "b636d0e40047a3e1b6ee41e63e448119c6d7fb6f",
+              "comfyart.paid_intake_count": 4,
+              "comfyart.paid_intake_custom_answer_supported": false,
+              "comfyart.platform": "抖音",
+              "comfyart.actual_submitted_intake_from_canvas": [
+                "抖音为主",
+                "先做产品真值锚定参考板",
+                "单人女性跑者",
+                "深蓝夜色 + 冷白反光"
+              ],
+              "comfyart.actual_submitted_post_anchor_answers": [
+                "通过锁定锚点",
+                "28–32 岁东亚女性跑者",
+                "暖调街灯+蓝点缀"
+              ],
+              "comfyart.anchor_ref_in_each_edit_independently_attested": true,
+              "comfyart.full_provider_reference_payload_archived": false,
+              "comfyart.turn3_direction_option_count": 3,
+              "comfyart.turn3_direction_selected": null,
+              "comfyart.generated_channel_assets": 0,
+              "comfyart.quote_credits_by_stage": [
+                9,
+                32
+              ],
+              "comfyart.paid_task_ids_complete_in_archive": false,
+              "comfyart.runtime_raw_ledger_published": false,
+              "comfyart.outputs.0.task_id_prefix": "47018ab9c033",
+              "comfyart.outputs.0.model": "openai/gpt-image-2.6-flare/text-to-image",
+              "comfyart.outputs.0.paid_usd": 0.09,
+              "comfyart.outputs.0.original.pixels": [
+                2224,
+                1664
+              ],
+              "comfyart.outputs.1.task_id_prefix": "4f695c31f2be",
+              "comfyart.outputs.1.model": "openai/gpt-image-2.6-flare/edit",
+              "comfyart.outputs.1.paid_usd": 0.1035,
+              "comfyart.outputs.1.original.pixels": [
+                2560,
+                1440
+              ],
+              "comfyart.outputs.2.task_id_prefix": "52301fe3dd84",
+              "comfyart.outputs.2.model": "openai/gpt-image-2.6-flare/edit",
+              "comfyart.outputs.2.paid_usd": 0.1035,
+              "comfyart.outputs.2.original.pixels": [
+                2560,
+                1440
+              ],
+              "comfyart.outputs.3.task_id_prefix": "303f39710cd2",
+              "comfyart.outputs.3.model": "openai/gpt-image-2.6-flare/edit",
+              "comfyart.outputs.3.paid_usd": 0.1035,
+              "comfyart.outputs.3.original.pixels": [
+                2560,
+                1440
+              ],
+              "comfyart.final.head": "d979127cd9ccbf389e98d90d43d4548338a1f2f5",
+              "comfyart.final.merged": "153ccbca1359700a76aa8c18a4bf89c1e747e98f",
+              "comfyart.final.first_question_ids": [
+                "platform",
+                "truth",
+                "subject"
+              ],
+              "comfyart.final.all_three_allow_other": true,
+              "comfyart.final.first_question_defaults": 0,
+              "comfyart.final.recheck_triggered_quote": false,
+              "comfyart.final.new_paid_originals": 0,
+              "comfyart.final.gate_exit": 0,
+              "billing.currency": "USD",
+              "billing.paid_tasks": 4,
+              "billing.before_usd": 11.707708,
+              "billing.after_usd": 11.307208,
+              "billing.total_paid_usd": 0.4005,
+              "billing.allowed_max_usd": 0.6,
+              "billing.aborted_unconfirmed_attempt_usd": 0,
+              "billing.final_recheck_usd": 0,
+              "billing.video_jobs": 0,
+              "billing.channel_production_usd": 0
+            }
+          },
+          {
+            "path": "../pr1074-d979127c/pending-asks.json",
+            "checks": {
+              "asks.0.spec.allow_other": true,
+              "asks.0.spec.questions.0.id": "platform",
+              "asks.0.spec.questions.0.allow_other": true,
+              "asks.0.spec.questions.1.id": "truth",
+              "asks.0.spec.questions.1.allow_other": true,
+              "asks.0.spec.questions.2.id": "subject",
+              "asks.0.spec.questions.2.allow_other": true
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/marketing-campaign-generator/lovart/manifest.json",
+            "sha256": "567c5f50a5c85778c831e33475723c44bdf67d6fa32f4e0053dfe650c25a017f"
+          },
+          {
+            "path": "../../911/marketing-campaign-generator/lovart/stage1-anchor-1.png",
+            "sha256": "60dd10cd139bf2e3ae6a9071c5b2bc4f859f09bee2e77be4ba8198941d704948",
+            "pngPixels": [
+              2048,
+              2048
+            ]
+          },
+          {
+            "path": "../../911/marketing-campaign-generator/lovart/stage2-dir-1.png",
+            "sha256": "b05f8581a75cdf4368c6a6210f6651f0d424e621c3ee4324f040eaca5c04365c",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/marketing-campaign-generator/lovart/stage2-dir-2.png",
+            "sha256": "5bb8a31f003caac6380546be35335b9b043408360ae1f1f9ae05b73e8ceb6ba4",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/marketing-campaign-generator/lovart/stage2-dir-3.png",
+            "sha256": "32f07f0f8b38610897b8d0aba9df99f03525665a9a3aad08a9d4d9e49f454ad2",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../pr1074-b636d0e4/turn2-anchor-product-truth-gpt-image-2.6-flare-t2i-47018ab9c033.png",
+            "sha256": "5fcbe484b34ced7ddcfed70ad3057bb63f70a92cc642f40090266a7d9e9f4ac5",
+            "pngPixels": [
+              2224,
+              1664
+            ]
+          },
+          {
+            "path": "../pr1074-b636d0e4/turn3-board-A-safety-proof-gpt-image-2.6-flare-edit-4f695c31f2be.png",
+            "sha256": "a764246af9413677dc155e04ca6cbd6d7212ea4bdd1a358e93a28155aacf2f4b",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../pr1074-b636d0e4/turn3-board-B-style-first-gpt-image-2.6-flare-edit-52301fe3dd84.png",
+            "sha256": "406fd9990a9040815b26168241f94aeafd27e389475fa25522872f5de8c8ce3e",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../pr1074-b636d0e4/turn3-board-C-product-hero-gpt-image-2.6-flare-edit-303f39710cd2.png",
+            "sha256": "ca0cf840a56f4c018d9300f4182eab6e3495c67c021743c16a427de75e28e626",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../../911/marketing-campaign-generator/lovart/10-turn3-more2.png",
+            "sha256": "b9ca131104ccdd26cc7f2b6d4971c75320bc5f803a3f73c1a26d988e552056b1",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../pr1074-b636d0e4/04-turn2-quote-card.png",
+            "sha256": "05c33ef4a66caac0658f0bb6ffb989311c6629c077e2fed7bc13f34e9f4a5913",
+            "pngPixels": [
+              1600,
+              1000
+            ]
+          },
+          {
+            "path": "../pr1074-b636d0e4/06-turn3-quote-card.png",
+            "sha256": "6233a35c3068357c9da7560a1564a024a4684abd7462b99e240854cfb49281f0",
+            "pngPixels": [
+              1600,
+              1000
+            ]
+          },
+          {
+            "path": "../pr1074-b636d0e4/07-turn3-select-card.png",
+            "sha256": "ecf1ff001536101d6a8a3eaa408171f28e4ab07bfe77f23c7decea56d11daaee",
+            "pngPixels": [
+              1600,
+              1000
+            ]
+          },
+          {
+            "path": "../pr1074-d979127c/01-turn1-ask-card-top.png",
+            "sha256": "c638ba71bd70e5887f3cde75eb4d08174ae07ba0c26bbe8c5214a85964d26070",
+            "pngPixels": [
+              1440,
+              960
             ]
           }
         ]

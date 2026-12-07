@@ -32,7 +32,7 @@
     "stage1_wallet_credits": 1385,
     "stage1_credits_spent": 36,
     "stage1_canvas_candidates": 4,
-    "independent_original_files_in_archive": 0,
+    "independent_original_files_in_archive": 4,
     "input_from_shared_issue_attested": true,
     "independent_uploaded_input_hash_archived": false,
     "selection_submitted": false,
@@ -56,7 +56,53 @@
       "sha256": "ca521d403f8369987898594985af9c01565e9966e5dc072ad2fee2b0d908a48d",
       "git_blob_sha": "5aa103096e9c78aea9d73bd65ba7cbdd134c1d60",
       "kind": "lovart_selection_card_capture"
-    }
+    },
+    "historical_archive_original_files": 0,
+    "original_retrieval": {
+      "project_url": "https://www.lovart.ai/canvas?projectId=2xmz8xnchfcw",
+      "date_utc": "2026-12-07",
+      "method": "Existing canvas image toolbar download for each of four selected PNGs",
+      "generation_requests": 0,
+      "new_credits_spent": 0
+    },
+    "originals": [
+      {
+        "name_in_canvas": "风格1-收据复印编辑风",
+        "path": "911/flash-cut-video-lovart/stage1-original-01-photocopy.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "0165996cacb14e7abcb4ff3913eaa3116057f9c25196f886c91893ca8a15e76f"
+      },
+      {
+        "name_in_canvas": "风格2-日光化灼烧底片",
+        "path": "911/flash-cut-video-lovart/stage1-original-02-solarized.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "688f548c5ecd70bd78708263ad740f455d8b4c8a5083e4871d8dfb962d95156b"
+      },
+      {
+        "name_in_canvas": "风格3-棕褐X光放射扫描",
+        "path": "911/flash-cut-video-lovart/stage1-original-03-sepia-xray.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "b8fe9aa824449506228ae73a375a816f2cb79445902f94a6027068c81e52945e"
+      },
+      {
+        "name_in_canvas": "风格4-点云LiDAR扫描",
+        "path": "911/flash-cut-video-lovart/stage1-original-04-lidar.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "44af0c687524b0e28fa1929cc7c7d573940563da2844840356c444b6d2f05089"
+      }
+    ]
   },
   "comfyart": {
     "paid_runtime_head": "cb8bda28eaa7e94349077fd6dec8a3543bc3d985",

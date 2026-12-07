@@ -2,11 +2,18 @@
 
 > 这是我的 16:9 横屏原图，请按流程先生成 4 种风格静帧候选让我挑选。
 
-冻结场景为一张 1280×720 的无字横屏参考原件。滑板青年在湿街上腾空屈膝，从近地机位拍摄，路灯与蓝橙倒影向远处收拢。两边先用纯文本检查无图索图，再上传这一张参考图，最后停在四选一。Lovart 的画布截图可见参考图和四张候选，独立导出的左侧参考图字节和四张生成原件未随归档公开。右侧存有上传参考原件、每张生成原图，以及引用此图的四笔报价计划。双方均未选定方向或收费生成视频。 [冻结简报、上传文案与左侧运行](https://github.com/ganjmeng/ComfyArt/issues/1070) · [共享参考原件](../pr1072-cb8bda28/input-16x9-reference.png) · [右侧参考图请求](../pr1072-cb8bda28/stage1-quote-plan.json)
+冻结场景为一张 1280×720 的无字横屏参考原件。滑板青年在湿街上腾空屈膝，从近地机位拍摄，路灯与蓝橙倒影向远处收拢。两边先用纯文本检查无图索图，再上传这一张参考图，最后停在四选一。Lovart 的四张候选现已从原付费画布逐张下载。左侧上传参考图的独立字节指纹仍缺。右侧存有上传参考原件、每张生成原图，以及引用此图的四笔报价计划。双方均未选定方向或收费生成视频。 [冻结简报、上传文案与左侧运行](https://github.com/ganjmeng/ComfyArt/issues/1070) · [共享参考原件](../pr1072-cb8bda28/input-16x9-reference.png) · [右侧参考图请求](../pr1072-cb8bda28/stage1-quote-plan.json)
 
 ![Lovart 实际画布中的四张候选静帧](../../911/flash-cut-video-lovart/07-stage1-canvas.png)
 
-Lovart 从左到右是米色档案式剪影、红橙热图与蓝色人物、高光线条勾勒的金色骨架，以及黑底白色点云。四张在大致同一位置保留屈身、滑板和地面关系，使用轮廓、色彩和描线各自改变画面语言。热图与点云处理大幅简化了原街景，第一和第四张引入可见的档案或扫描图形记号，带有更强的实验成像感。截图足以对照整体构图和题材，不足以鉴定原图像素与细字。余额由 1421 降至 1385，Stage 1 消耗 36 积分。 [Lovart 停在选图卡](../../911/flash-cut-video-lovart/06-stage1-card-more.png)
+Lovart 从左到右是米色档案式剪影、红橙热图与蓝色人物、高光线条勾勒的金色骨架，以及黑底白色点云。四张在大致同一位置保留屈身、滑板和地面关系，使用轮廓、色彩和描线各自改变画面语言。热图与点云处理大幅简化了原街景，第一和第四张引入可见的档案或扫描图形记号，带有更强的实验成像感。原画布的四张候选现按相同顺序附入。余额由 1421 降至 1385，Stage 1 消耗 36 积分。 [Lovart 停在选图卡](../../911/flash-cut-video-lovart/06-stage1-card-more.png)
+
+从原 Lovart 项目逐张选择静帧，通过图片工具栏下载。四张均为 2048×1152 PNG，保留下载字节、画布名称和独立 SHA-256。整个过程没有新增积分消耗。 [原项目](https://www.lovart.ai/canvas?projectId=2xmz8xnchfcw) · [原件指纹](receipt.json)
+
+| Lovart 候选 1 和 2 | Lovart 候选 3 和 4 |
+| --- | --- |
+| ![风格1-收据复印编辑风](../../911/flash-cut-video-lovart/stage1-original-01-photocopy.png) | ![风格3-棕褐X光放射扫描](../../911/flash-cut-video-lovart/stage1-original-03-sepia-xray.png) |
+| ![风格2-日光化灼烧底片](../../911/flash-cut-video-lovart/stage1-original-02-solarized.png) | ![风格4-点云LiDAR扫描](../../911/flash-cut-video-lovart/stage1-original-04-lidar.png) |
 
 | ComfyArt 已付原件 | 可见变化 |
 | --- | --- |

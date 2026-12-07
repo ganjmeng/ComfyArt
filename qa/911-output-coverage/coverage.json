@@ -10,8 +10,8 @@
     "skills": 49,
     "verified_scoped_visual_pass_and_merge_minimum": 22,
     "verified_scoped_paid_visual_pass_minimum": 25,
-    "frozen_evidence_cases": 30,
-    "frozen_cases": 31
+    "frozen_evidence_cases": 31,
+    "frozen_cases": 32
   },
   "rows": [
     {
@@ -173,7 +173,7 @@
       "proof": "p1072#issuecomment-7368367435",
       "historicalScopedPassAndMergeEvidence": "verified",
       "historicalOriginalsReceipt": "qa/1072-flash-cut-stills/receipt.json",
-      "lovartComparison": "Real Stage 1 canvas with four candidates and four independent paid ComfyArt stills. Standalone Lovart PNGs are unavailable. Zero video on both sides."
+      "lovartComparison": "Four actual 2048×1152 Lovart PNGs downloaded from the original canvas and four paid 2560×1440 ComfyArt PNGs. Both stopped at the unanswered frame picker. Standalone Lovart input hash unavailable."
     },
     {
       "rank": 13,
@@ -185,7 +185,9 @@
       "exactHead": "d979127cd9ccbf389e98d90d43d4548338a1f2f5",
       "mergeCommit": "153ccbca1359700a76aa8c18a4bf89c1e747e98f",
       "proof": "p1074#issuecomment-7372122050",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1074-campaign-direction-originals/receipt.json",
+      "lovartComparison": "Both sides have an actual product anchor plus three paid direction boards from the same brief. The user selected Xiaohongshu in Lovart and Douyin in ComfyArt. Neither selected the final direction or generated channel assets."
     },
     {
       "rank": 14,

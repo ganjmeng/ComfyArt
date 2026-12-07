@@ -1,0 +1,296 @@
+{
+  "schema": "comfyart-historical-visual-receipt/v1",
+  "skill": "marketing-campaign-generator",
+  "archive_base": "89978e1757ce63c0cebde51d893dde6f10defb25",
+  "acceptance_type": "historical_paid_paired_stages_different_platforms",
+  "locked_issue_brief": "为原创都市运动品牌「KOVA Pulse」2026 春季新品轻量反光夜跑防风夹克策划「夜色开跑 / Run The Night」新品整合营销活动视觉物料：面向 22–35 岁一线城市夜跑人群，核心卖点是超轻反光编织面料与 360° 夜间高可视安全感，目前无现成实拍图，需要覆盖主视觉与多渠道上线传播。",
+  "user_product_photos_available": false,
+  "source_links": {
+    "scope": "https://github.com/ganjmeng/ComfyArt/issues/1073",
+    "provider_four_source_billing": "https://github.com/ganjmeng/ComfyArt/pull/1074#issuecomment-7369575764",
+    "paid_visual_review": "https://github.com/ganjmeng/ComfyArt/pull/1074#issuecomment-7369596101",
+    "final_design_signoff": "https://github.com/ganjmeng/ComfyArt/pull/1074#issuecomment-7372088719",
+    "final_product_signoff": "https://github.com/ganjmeng/ComfyArt/pull/1074#issuecomment-7372103376",
+    "cloud_gate": "https://github.com/ganjmeng/ComfyArt/pull/1074#issuecomment-7370097832",
+    "merge_and_acceptance": "https://github.com/ganjmeng/ComfyArt/pull/1074#issuecomment-7372122050"
+  },
+  "lovart": {
+    "project": "2xn0mixoxn9c",
+    "published_archive": "74cdc076e9c2c82ef4d7315524324a237480aa1e",
+    "original_manifest": {
+      "path": "911/marketing-campaign-generator/lovart/manifest.json",
+      "sha256": "567c5f50a5c85778c831e33475723c44bdf67d6fa32f4e0053dfe650c25a017f",
+      "git_blob_sha": "1117bed629ba9f54f916a69c22c70935f4b69720"
+    },
+    "archived_prompt": "为原创都市运动品牌「KOVA Pulse」2026 春季新品轻量反光夜跑防风夹克策划「夜色开跑 / Run The Night」新品整合营销活动视觉物料：面向 22-35 岁一线城市夜跑人群，核心卖点是超轻反光编织面料与 360° 夜间高可视安全感，目前无现成实拍图，需要覆盖主视觉与多渠道上线传播。",
+    "platform": "小红书",
+    "intake_answers": [
+      "A 小红书",
+      "A 先出 1 张产品锚点图给我确认",
+      "A 单一主角贯穿全套"
+    ],
+    "post_anchor_answers": [
+      "A 通过，锁定这个版型与反光走向",
+      "A 28–32 岁东亚女性跑者，短发利落",
+      "A 暖调街灯为主光，蓝色做品牌点缀色"
+    ],
+    "proposed_board_titles": [
+      "光扫过的一瞬",
+      "夜跑路线",
+      "可测量的安全感"
+    ],
+    "turn3_direction_option_count": 4,
+    "turn3_direction_selected": null,
+    "generated_channel_assets": 0,
+    "anchor_as_reference_attested": true,
+    "exact_reference_payload_archived": false,
+    "credited_model": "GPT Image Sunburst",
+    "first_ask_credits_spent": 0,
+    "anchor_credits_spent": 15,
+    "directions_credits_spent": 51,
+    "before_credits": 1385,
+    "after_credits": 1319,
+    "total_credits_spent": 66,
+    "originals": [
+      {
+        "path": "911/marketing-campaign-generator/lovart/stage1-anchor-1.png",
+        "kind": "lovart_product_anchor",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "mode": "RGB",
+        "sha256": "60dd10cd139bf2e3ae6a9071c5b2bc4f859f09bee2e77be4ba8198941d704948",
+        "git_blob_sha": "93e0a6e853bbb8b704a6e1a06e7fa41320337541"
+      },
+      {
+        "path": "911/marketing-campaign-generator/lovart/stage2-dir-1.png",
+        "kind": "lovart_direction_board",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "mode": "RGB",
+        "sha256": "b05f8581a75cdf4368c6a6210f6651f0d424e621c3ee4324f040eaca5c04365c",
+        "git_blob_sha": "d5ef42e60e9ed213a13a03b78cc87ec00ab1014b"
+      },
+      {
+        "path": "911/marketing-campaign-generator/lovart/stage2-dir-2.png",
+        "kind": "lovart_direction_board",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "mode": "RGB",
+        "sha256": "5bb8a31f003caac6380546be35335b9b043408360ae1f1f9ae05b73e8ceb6ba4",
+        "git_blob_sha": "35f16ee768b22763317e0f02e037f37e4297c576"
+      },
+      {
+        "path": "911/marketing-campaign-generator/lovart/stage2-dir-3.png",
+        "kind": "lovart_direction_board",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "mode": "RGB",
+        "sha256": "32f07f0f8b38610897b8d0aba9df99f03525665a9a3aad08a9d4d9e49f454ad2",
+        "git_blob_sha": "8d9f3af20fbea8c7e1ea80baf68b341706a3c1a8"
+      }
+    ],
+    "direction_capture": {
+      "path": "911/marketing-campaign-generator/lovart/10-turn3-more2.png",
+      "kind": "historical_ui_capture",
+      "pixels": [
+        1920,
+        1072
+      ],
+      "mode": "RGB",
+      "sha256": "b9ca131104ccdd26cc7f2b6d4971c75320bc5f803a3f73c1a26d988e552056b1",
+      "git_blob_sha": "b3cbca25c01e63dbf0bf630051c5c4c06c920cae"
+    }
+  },
+  "comfyart": {
+    "paid_runtime_head": "b636d0e40047a3e1b6ee41e63e448119c6d7fb6f",
+    "paid_archive": "869541bef3d7a0e78fb6e21012ee37786db2c499",
+    "paid_intake_count": 4,
+    "paid_intake_custom_answer_supported": false,
+    "platform": "抖音",
+    "actual_submitted_intake_from_canvas": [
+      "抖音为主",
+      "先做产品真值锚定参考板",
+      "单人女性跑者",
+      "深蓝夜色 + 冷白反光"
+    ],
+    "actual_submitted_post_anchor_answers": [
+      "通过锁定锚点",
+      "28–32 岁东亚女性跑者",
+      "暖调街灯+蓝点缀"
+    ],
+    "full_submitted_choice_ids_archived": false,
+    "anchor_ref_in_each_edit_independently_attested": true,
+    "full_provider_reference_payload_archived": false,
+    "turn3_direction_option_count": 3,
+    "turn3_direction_selected": null,
+    "generated_channel_assets": 0,
+    "verified_sale_performance": false,
+    "exact_independent_canvas_download_sha256": null,
+    "quote_credits_by_stage": [
+      9,
+      32
+    ],
+    "paid_task_ids_complete_in_archive": false,
+    "runtime_raw_ledger_published": false,
+    "outputs": [
+      {
+        "role": "product_anchor",
+        "task_id_prefix": "47018ab9c033",
+        "observed_title": "产品真值锚点",
+        "provider": "WaveSpeed",
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "paid_usd": 0.09,
+        "original": {
+          "path": "qa/pr1074-b636d0e4/turn2-anchor-product-truth-gpt-image-2.6-flare-t2i-47018ab9c033.png",
+          "kind": "comfyart_product_anchor",
+          "pixels": [
+            2224,
+            1664
+          ],
+          "mode": "RGB",
+          "sha256": "5fcbe484b34ced7ddcfed70ad3057bb63f70a92cc642f40090266a7d9e9f4ac5",
+          "git_blob_sha": "2098aa118509f63f80337c5edc8ed6de3bc59d02"
+        }
+      },
+      {
+        "role": "safety_proof",
+        "task_id_prefix": "4f695c31f2be",
+        "observed_title": "安全证明 / 360° 高可视",
+        "provider": "WaveSpeed",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "paid_usd": 0.1035,
+        "original": {
+          "path": "qa/pr1074-b636d0e4/turn3-board-A-safety-proof-gpt-image-2.6-flare-edit-4f695c31f2be.png",
+          "kind": "comfyart_direction_board",
+          "pixels": [
+            2560,
+            1440
+          ],
+          "mode": "RGB",
+          "sha256": "a764246af9413677dc155e04ca6cbd6d7212ea4bdd1a358e93a28155aacf2f4b",
+          "git_blob_sha": "7987199a0138ae20186686bf80a0b8e989255857"
+        }
+      },
+      {
+        "role": "style_first",
+        "task_id_prefix": "52301fe3dd84",
+        "observed_title": "穿搭先行 / 夜跑造型",
+        "provider": "WaveSpeed",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "paid_usd": 0.1035,
+        "original": {
+          "path": "qa/pr1074-b636d0e4/turn3-board-B-style-first-gpt-image-2.6-flare-edit-52301fe3dd84.png",
+          "kind": "comfyart_direction_board",
+          "pixels": [
+            2560,
+            1440
+          ],
+          "mode": "RGB",
+          "sha256": "406fd9990a9040815b26168241f94aeafd27e389475fa25522872f5de8c8ce3e",
+          "git_blob_sha": "edfa53010e9bb0447aa6f55b3211f8beea5dafcf"
+        }
+      },
+      {
+        "role": "product_hero",
+        "task_id_prefix": "303f39710cd2",
+        "observed_title": "产品英雄 / 面料科技",
+        "provider": "WaveSpeed",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "paid_usd": 0.1035,
+        "original": {
+          "path": "qa/pr1074-b636d0e4/turn3-board-C-product-hero-gpt-image-2.6-flare-edit-303f39710cd2.png",
+          "kind": "comfyart_direction_board",
+          "pixels": [
+            2560,
+            1440
+          ],
+          "mode": "RGB",
+          "sha256": "ca0cf840a56f4c018d9300f4182eab6e3495c67c021743c16a427de75e28e626",
+          "git_blob_sha": "c434cd20ef2656d68b48d3d820661faa25618820"
+        }
+      }
+    ],
+    "screenshots": {
+      "confirmed_intake_and_anchor_quote": {
+        "path": "qa/pr1074-b636d0e4/04-turn2-quote-card.png",
+        "kind": "historical_ui_capture",
+        "pixels": [
+          1600,
+          1000
+        ],
+        "mode": "RGB",
+        "sha256": "05c33ef4a66caac0658f0bb6ffb989311c6629c077e2fed7bc13f34e9f4a5913",
+        "git_blob_sha": "042097ee56cdbb1404add73d10dc5173d1572355"
+      },
+      "confirmed_anchor_answers_and_direction_quote": {
+        "path": "qa/pr1074-b636d0e4/06-turn3-quote-card.png",
+        "kind": "historical_ui_capture",
+        "pixels": [
+          1600,
+          1000
+        ],
+        "mode": "RGB",
+        "sha256": "6233a35c3068357c9da7560a1564a024a4684abd7462b99e240854cfb49281f0",
+        "git_blob_sha": "e5a38299cad7d43ae8f2dfe34cd0de91fabb5011"
+      },
+      "unanswered_direction_card": {
+        "path": "qa/pr1074-b636d0e4/07-turn3-select-card.png",
+        "kind": "historical_ui_capture",
+        "pixels": [
+          1600,
+          1000
+        ],
+        "mode": "RGB",
+        "sha256": "ecf1ff001536101d6a8a3eaa408171f28e4ab07bfe77f23c7decea56d11daaee",
+        "git_blob_sha": "db8678a90d481a3e71f22c20180a521233087a33"
+      }
+    },
+    "final": {
+      "head": "d979127cd9ccbf389e98d90d43d4548338a1f2f5",
+      "merged": "153ccbca1359700a76aa8c18a4bf89c1e747e98f",
+      "recheck_archive": "6ae93e2015a046a16a572c678e7046435af6a8cd",
+      "first_question_ids": [
+        "platform",
+        "truth",
+        "subject"
+      ],
+      "all_three_allow_other": true,
+      "first_question_defaults": 0,
+      "recheck_triggered_quote": false,
+      "new_paid_originals": 0,
+      "gate_exit": 0,
+      "first_ask_capture": {
+        "path": "qa/pr1074-d979127c/01-turn1-ask-card-top.png",
+        "kind": "historical_ui_capture",
+        "pixels": [
+          1440,
+          960
+        ],
+        "mode": "RGB",
+        "sha256": "c638ba71bd70e5887f3cde75eb4d08174ae07ba0c26bbe8c5214a85964d26070",
+        "git_blob_sha": "59edd47c776d409816a14f1165a3677741e8f91f"
+      }
+    }
+  },
+  "billing": {
+    "currency": "USD",
+    "archived_source": "Engineering review reconciled WaveSpeed wallet, usage DB rows and completed generation runs, with independent exact-head visual review.",
+    "paid_tasks": 4,
+    "before_usd": 11.707708,
+    "after_usd": 11.307208,
+    "total_paid_usd": 0.4005,
+    "allowed_max_usd": 0.6,
+    "aborted_unconfirmed_attempt_usd": 0,
+    "final_recheck_usd": 0,
+    "video_jobs": 0,
+    "channel_production_usd": 0
+  }
+}
