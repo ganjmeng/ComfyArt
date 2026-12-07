@@ -1,6 +1,6 @@
 import logging
 
-from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
+from ..auto_models import USER_NAMED_REASON, UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
@@ -323,9 +323,17 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             args["size_lock_mode"] = RATIO_MODE
             args.pop("exact_size_pin", None)
             args.pop("size_candidates", None)
-    if choice and choice.get("category") == "references" and choice.get("edit_model") and "model" not in args:
-        # #974: keep the edit model on a size-locked refs call (see _auto_table_choice).
-        args = {**args, "edit_model": choice["edit_model"], "auto_model": True}
+    if (choice and choice.get("category") in ("references", "multi_reference")
+            and (edit_model := choice.get("edit_model"))):
+        if plain_image_edit(args):
+            # The browser resolves model in its text-to-image workflow list.
+            # A named edit belongs only in the image_edit feature slot.
+            if named_or_none(args.get("model")) == edit_model:
+                args.pop("model")
+            args["edit_model"] = edit_model
+        elif choice["category"] == "references" and "model" not in args:
+            # #974: preserve the existing size-locked non-plain reference path.
+            args["edit_model"] = edit_model
     if choice and choice.get("category") in ("skill", "skill_fallback"):
         args = _pin_args(args, choice)
     if multi_meta is not None:
@@ -452,6 +460,18 @@ def _running_feature(action: str, args: dict) -> str | None:
     return tool_feature(action)
 
 
+def plain_image_edit(args: dict) -> bool:
+    """A reference/base edit without structure controls or reference preprocessing."""
+    modes = args.get("ref_modes") or ()
+    return (bool(args.get("refs") or args.get("base")) and isinstance(modes, (list, tuple))
+            and all(mode in ("", "content", "style", "composition") for mode in modes))
+
+
+def _requested_edit_model(args: dict, cfg: dict | None = None) -> str:
+    named = named_or_none(args.get("model"))
+    return named if named and plain_image_edit(args) and named in _edit_ids(cfg) else ""
+
+
 def _fallback_choice(action: str, args: dict, failed: str) -> dict | None:
     """#236: one backup from the #133 table, never the model that just failed.
 
@@ -522,7 +542,7 @@ def _skill_row(action: str, args: dict) -> dict | None:
 
     #948: youtube-channel-banner pins its model and size, so an agent-passed
     model is ignored and the pin still applies (the reason stays the skill-pin
-    wording, not 「你指定了这个模型」). Other skills keep the user-named-wins rule.
+    wording). Other skills keep the user-named-wins rule.
     """
     pin = skill_pin(args.get("skill"))
     if not pin:
@@ -538,8 +558,8 @@ def _skill_row(action: str, args: dict) -> dict | None:
     return None
 
 
-def _edit_ids() -> set:
-    return {m["id"] for m in load_config()["features"]["image_edit"]["models"]}
+def _edit_ids(cfg: dict | None = None) -> set:
+    return {m["id"] for m in (cfg or load_config())["features"]["image_edit"]["models"]}
 
 
 def _t2i_ids() -> set:
@@ -723,6 +743,8 @@ def unregistered_model(action: str, args: dict) -> str:
     model = named_or_none(args.get("model")) or ""
     if not model or not tool_feature(action):
         return ""
+    if action == "generate_image" and _requested_edit_model(args):
+        return ""
     return "" if model in registered_ids(action) else model
 
 
@@ -784,7 +806,7 @@ def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dic
         if blocked:
             return {"model": "", "auto": True, "category": "svg_rejected", "svg_error": blocked, "reason": blocked["reason"]}
         return relabel_agent_filled_choice(svg_choice(named or ""), args, text)
-    if action == "generate_image" and not args.get("exact_size_pin"):
+    if action == "generate_image" and not args.get("exact_size_pin") and not _requested_edit_model(args, cfg):
         # Before a skill pin and before the 2+ ref shortcut, so every skill follows
         # the same rule. An exact-pixel pin (the user asked for pixels) already returned.
         dense = dense_typography_choice(args, text)
@@ -931,12 +953,14 @@ def _auto_table_choice(action: str, args: dict, cfg: dict | None = None, schemas
     cfg = cfg or load_config()
     if action == "generate_image" and (args.get("refs") or args.get("base")):
         # refs/base run on image_edit (src/generate.ts). Auto (#133 ruling): 2+ refs -> the multi-reference row,
-        # else the edit default. A user-named (text-to-image) model keeps the page's edit default as before.
+        # else the edit default. A named text-to-image model keeps the edit default.
+        if edit_model := _requested_edit_model(args, cfg):
+            return {"model": edit_model, "auto": False, "category": "references",
+                    "edit_model": edit_model, "reason": dict(USER_NAMED_REASON)}
         refs = len(args.get("refs") or [])
         if not named and refs >= 2:
             multi = load_table()["image_edit"]["multi_reference"]
-            ids = {m["id"] for m in cfg["features"]["image_edit"]["models"]}
-            model, failed = registered(multi, ids, "image_edit/multi_reference")  # #712: no silent fallback
+            model, failed = registered(multi, _edit_ids(cfg), "image_edit/multi_reference")  # #712: no silent fallback
             out = {"model": model, "auto": True, "category": "multi_reference", "edit_model": model,
                    "reason": {"zh": multi["zh"].format(n=refs), "en": multi["en"].format(n=refs)}}
             return {**out, "fallback": failed} if failed else out
@@ -948,10 +972,8 @@ def _auto_table_choice(action: str, args: dict, cfg: dict | None = None, schemas
                       "en": "there is one reference (or base) image, which the image-edit default model handles"}
         default = cfg["features"]["image_edit"]["default"]
         out = {"model": default, "auto": not named, "category": "references", "reason": reason}
-        # #974: a size-locked refs call (a skill with a declared canvas) must tell the page which
-        # image_edit model to run. Without edit_model the page's size-lock branch falls back to the
-        # text-to-image workflow id and the edit submit is rejected as an unknown image_edit model.
-        if not named and args.get("size_lock"):
+        # Carry the priced model to the plain edit and keep #974's size-lock behavior.
+        if plain_image_edit(args) or (not named and args.get("size_lock")):
             out["edit_model"] = default
         return out
     masked = action in (load_table()[feature].get("masked") or {}).get("tools", [])
