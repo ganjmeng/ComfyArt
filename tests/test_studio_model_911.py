@@ -305,7 +305,9 @@ def test_generate_image_requires_skill_studio_model():
     # #1102: ai-model joined OUTPUTS as an agent_plan row. Bare calls still
     # fill skill= and must not invent a placeholder size (no_placeholder_quote).
     other = apply_generate({"prompt": "x"}, "ai-model")
-    assert other["skill"] == "ai-model" and other["prompt"] == "x"
+    assert other["skill"] == "ai-model"
+    original, spacer, guidance = other["prompt"].partition("\n")
+    assert original == "x" and spacer and "lower-left" in guidance
     assert "width" not in other and "height" not in other
     assert "size_lock" not in other
     # #911 clothing-swap now declares a 3:4 canvas (person-photo ratio, in-limit size).
