@@ -581,6 +581,7 @@ QUOTE_LINE_LOCALE = {
 # #1019: brand dialog with no tile selected. Not the first template's name.
 DEFAULT_WORKFLOW_LOCALE = {"zh": "默认流程", "en": "Default workflow"}
 USAGE_UNKNOWN_LOCALE = {"zh": "扣费情况未知", "en": "Billing unknown"}
+RECOVERED_DELIVERY_LOCALE = {"zh": "已恢复交付并放到画布", "en": "Recovered delivery added to the canvas"}
 ANGLE_PROGRESS_LOCALE = {
     "zh": {
         "bot.angleSummary": "预览 {0} + 成品 {1}/{2}",
@@ -620,6 +621,7 @@ LOCALE_EXTRAS = {
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
+           "chatMessage.recoveredDelivery": RECOVERED_DELIVERY_LOCALE[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang]}
     for lang in ("zh", "en")
 }

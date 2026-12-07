@@ -347,6 +347,7 @@ def _rig(monkeypatch, batches, *, confirm="start", budget=True):
     seen = []
     if confirm == "start":
         async def yes(spec, turn, handle, **_kw):
+            spec["confirmation_id"] = f"approved-stage-{len(seen) + 1}"
             seen.append(spec)
             return "start"
 

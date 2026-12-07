@@ -341,6 +341,7 @@
   "chatFrame.untitled": "Agent 对话",
   "chatMessage.canceled": "已取消",
   "chatMessage.cancelled": "已取消",
+  "chatMessage.recoveredDelivery": "已恢复交付并放到画布",
   "chatMessage.stoppedSubmittedNote": "已提交的生成仍会完成并计费",
   "chatMessage.codeGenerated": "已生成代码",
   "chatMessage.codeUpdated": "已更新代码",
