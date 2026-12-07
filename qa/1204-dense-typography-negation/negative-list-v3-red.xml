@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="19" time="0.342" timestamp="2026-12-07T09:36:04.501098+00:00" hostname="798e1f4cea24"><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[Same scene, outfit and pose. No additional person, graphics, typography, collage or inset.--google/nano-banana-pro/edit]" time="0.028" /><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[Keep the walls and outfit, without captions, graphics, or typography sheets.--google/nano-banana-pro/edit]" time="0.003" /><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[Edit the portrait without changing the background.-\u4e0d\u52a0\u56fe\u6807\u3001\u63d2\u753b\u6216\u5bc6\u96c6\u6392\u7248\u3002-google/nano-banana-pro/edit]" time="0.003" /><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[No graphics, outlines, or decorative icons, and create a typography sheet.--openai/gpt-image-2/edit]" time="0.003" /><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[No borders or illustrations, and make a typography sheet.--openai/gpt-image-2/edit]" time="0.002" /><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[No borders or illustrations, I want a typography sheet.--openai/gpt-image-2/edit]" time="0.003"><failure message="AssertionError: assert 'google/nano-banana-pro/edit' == 'openai/gpt-image-2/edit'&#10;  &#10;  - openai/gpt-image-2/edit&#10;  + google/nano-banana-pro/edit">prompt = 'No borders or illustrations, I want a typography sheet.'
+user_text = '', expected = 'openai/gpt-image-2/edit'
+
+    @pytest.mark.parametrize("prompt,user_text,expected", [
+        ("Same scene, outfit and pose. No additional person, graphics, typography, collage or inset.", "", FALLBACK),
+        ("Keep the walls and outfit, without captions, graphics, or typography sheets.", "", FALLBACK),
+        ("Edit the portrait without changing the background.", "不加图标、插画或密集排版。", FALLBACK),
+        ("No graphics, outlines, or decorative icons, and create a typography sheet.", "", GPT),
+        ("No borders or illustrations, and make a typography sheet.", "", GPT),
+        ("No borders or illustrations, I want a typography sheet.", "", GPT),
+        ("Without borders or illustrations, present a typography sheet.", "", GPT),
+        ("No borders or illustrations — make a typography sheet.", "", GPT),
+        ("No borders or illustrations, the typography sheet should use two columns.", "", GPT),
+        ("不要拼贴或贴图，做一张品牌规范页。", "", GPT),
+        ("不要花边或阴影，我想要一张品牌规范页。", "", GPT),
+        ("Avoid badges and design guidelines.", "", FALLBACK),
+        ("No branding, design guidelines, or icons.", "", FALLBACK),
+        ("No borders, brand boards, or design guidelines.", "", FALLBACK),
+        ("不要图标、设计规范或插画。", "", FALLBACK),
+        ("No overlays, graphics or typography.\nCreate a typography sheet for the headline.", "", GPT),
+        ("No graphics, captions, or typography.", "Please design a typography sheet.", GPT),
+        ("保持人像，不加图标、边框，但请设计品牌规范页。", "", GPT),
+        ("Design a typography sheet without decorative frames or illustrations.", "", GPT),
+    ])
+    def test_dense_typography_routes_quote_and_generate_by_positive_intent(prompt, user_text, expected):
+        args = apply_generate({"prompt": prompt, "refs": ["shape:person"], "ref_modes": ["content"],
+                               "skill": "pose-fission", "ratio": "3:4", "count": 1},
+                              "pose-fission", user_text=user_text)
+        choice = select_model("generate_image", args, user_text=user_text)
+        quoted, inputs = quote_route("generate_image", args, user_text=user_text)
+
+&gt;       assert quoted == choice["edit_model"] == expected
+E       AssertionError: assert 'google/nano-banana-pro/edit' == 'openai/gpt-image-2/edit'
+E
+E         - openai/gpt-image-2/edit
+E         + google/nano-banana-pro/edit
+
+tests/test_dense_typography_route_1019.py:125: AssertionError</failure></testcase><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[Without borders or illustrations, present a typography sheet.--openai/gpt-image-2/edit]" time="0.004"><failure message="AssertionError: assert 'google/nano-banana-pro/edit' == 'openai/gpt-image-2/edit'&#10;  &#10;  - openai/gpt-image-2/edit&#10;  + google/nano-banana-pro/edit">prompt = 'Without borders or illustrations, present a typography sheet.'
+user_text = '', expected = 'openai/gpt-image-2/edit'
+
+    @pytest.mark.parametrize("prompt,user_text,expected", [
+        ("Same scene, outfit and pose. No additional person, graphics, typography, collage or inset.", "", FALLBACK),
+        ("Keep the walls and outfit, without captions, graphics, or typography sheets.", "", FALLBACK),
+        ("Edit the portrait without changing the background.", "不加图标、插画或密集排版。", FALLBACK),
+        ("No graphics, outlines, or decorative icons, and create a typography sheet.", "", GPT),
+        ("No borders or illustrations, and make a typography sheet.", "", GPT),
+        ("No borders or illustrations, I want a typography sheet.", "", GPT),
+        ("Without borders or illustrations, present a typography sheet.", "", GPT),
+        ("No borders or illustrations — make a typography sheet.", "", GPT),
+        ("No borders or illustrations, the typography sheet should use two columns.", "", GPT),
+        ("不要拼贴或贴图，做一张品牌规范页。", "", GPT),
+        ("不要花边或阴影，我想要一张品牌规范页。", "", GPT),
+        ("Avoid badges and design guidelines.", "", FALLBACK),
+        ("No branding, design guidelines, or icons.", "", FALLBACK),
+        ("No borders, brand boards, or design guidelines.", "", FALLBACK),
+        ("不要图标、设计规范或插画。", "", FALLBACK),
+        ("No overlays, graphics or typography.\nCreate a typography sheet for the headline.", "", GPT),
+        ("No graphics, captions, or typography.", "Please design a typography sheet.", GPT),
+        ("保持人像，不加图标、边框，但请设计品牌规范页。", "", GPT),
+        ("Design a typography sheet without decorative frames or illustrations.", "", GPT),
+    ])
+    def test_dense_typography_routes_quote_and_generate_by_positive_intent(prompt, user_text, expected):
+        args = apply_generate({"prompt": prompt, "refs": ["shape:person"], "ref_modes": ["content"],
+                               "skill": "pose-fission", "ratio": "3:4", "count": 1},
+                              "pose-fission", user_text=user_text)
+        choice = select_model("generate_image", args, user_text=user_text)
+        quoted, inputs = quote_route("generate_image", args, user_text=user_text)
+
+&gt;       assert quoted == choice["edit_model"] == expected
+E       AssertionError: assert 'google/nano-banana-pro/edit' == 'openai/gpt-image-2/edit'
+E
+E         - openai/gpt-image-2/edit
+E         + google/nano-banana-pro/edit
+
+tests/test_dense_typography_route_1019.py:125: AssertionError</failure></testcase><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[No borders or illustrations \u2014 make a typography sheet.--openai/gpt-image-2/edit]" time="0.003"><failure message="AssertionError: assert 'google/nano-banana-pro/edit' == 'openai/gpt-image-2/edit'&#10;  &#10;  - openai/gpt-image-2/edit&#10;  + google/nano-banana-pro/edit">prompt = 'No borders or illustrations — make a typography sheet.'
+user_text = '', expected = 'openai/gpt-image-2/edit'
+
+    @pytest.mark.parametrize("prompt,user_text,expected", [
+        ("Same scene, outfit and pose. No additional person, graphics, typography, collage or inset.", "", FALLBACK),
+        ("Keep the walls and outfit, without captions, graphics, or typography sheets.", "", FALLBACK),
+        ("Edit the portrait without changing the background.", "不加图标、插画或密集排版。", FALLBACK),
+        ("No graphics, outlines, or decorative icons, and create a typography sheet.", "", GPT),
+        ("No borders or illustrations, and make a typography sheet.", "", GPT),
+        ("No borders or illustrations, I want a typography sheet.", "", GPT),
+        ("Without borders or illustrations, present a typography sheet.", "", GPT),
+        ("No borders or illustrations — make a typography sheet.", "", GPT),
+        ("No borders or illustrations, the typography sheet should use two columns.", "", GPT),
+        ("不要拼贴或贴图，做一张品牌规范页。", "", GPT),
+        ("不要花边或阴影，我想要一张品牌规范页。", "", GPT),
+        ("Avoid badges and design guidelines.", "", FALLBACK),
+        ("No branding, design guidelines, or icons.", "", FALLBACK),
+        ("No borders, brand boards, or design guidelines.", "", FALLBACK),
+        ("不要图标、设计规范或插画。", "", FALLBACK),
+        ("No overlays, graphics or typography.\nCreate a typography sheet for the headline.", "", GPT),
+        ("No graphics, captions, or typography.", "Please design a typography sheet.", GPT),
+        ("保持人像，不加图标、边框，但请设计品牌规范页。", "", GPT),
+        ("Design a typography sheet without decorative frames or illustrations.", "", GPT),
+    ])
+    def test_dense_typography_routes_quote_and_generate_by_positive_intent(prompt, user_text, expected):
+        args = apply_generate({"prompt": prompt, "refs": ["shape:person"], "ref_modes": ["content"],
+                               "skill": "pose-fission", "ratio": "3:4", "count": 1},
+                              "pose-fission", user_text=user_text)
+        choice = select_model("generate_image", args, user_text=user_text)
+        quoted, inputs = quote_route("generate_image", args, user_text=user_text)
+
+&gt;       assert quoted == choice["edit_model"] == expected
+E       AssertionError: assert 'google/nano-banana-pro/edit' == 'openai/gpt-image-2/edit'
+E
+E         - openai/gpt-image-2/edit
+E         + google/nano-banana-pro/edit
+
+tests/test_dense_typography_route_1019.py:125: AssertionError</failure></testcase><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[No borders or illustrations, the typography sheet should use two columns.--openai/gpt-image-2/edit]" time="0.003"><failure message="AssertionError: assert 'google/nano-banana-pro/edit' == 'openai/gpt-image-2/edit'&#10;  &#10;  - openai/gpt-image-2/edit&#10;  + google/nano-banana-pro/edit">prompt = 'No borders or illustrations, the typography sheet should use two columns.'
+user_text = '', expected = 'openai/gpt-image-2/edit'
+
+    @pytest.mark.parametrize("prompt,user_text,expected", [
+        ("Same scene, outfit and pose. No additional person, graphics, typography, collage or inset.", "", FALLBACK),
+        ("Keep the walls and outfit, without captions, graphics, or typography sheets.", "", FALLBACK),
+        ("Edit the portrait without changing the background.", "不加图标、插画或密集排版。", FALLBACK),
+        ("No graphics, outlines, or decorative icons, and create a typography sheet.", "", GPT),
+        ("No borders or illustrations, and make a typography sheet.", "", GPT),
+        ("No borders or illustrations, I want a typography sheet.", "", GPT),
+        ("Without borders or illustrations, present a typography sheet.", "", GPT),
+        ("No borders or illustrations — make a typography sheet.", "", GPT),
+        ("No borders or illustrations, the typography sheet should use two columns.", "", GPT),
+        ("不要拼贴或贴图，做一张品牌规范页。", "", GPT),
+        ("不要花边或阴影，我想要一张品牌规范页。", "", GPT),
+        ("Avoid badges and design guidelines.", "", FALLBACK),
+        ("No branding, design guidelines, or icons.", "", FALLBACK),
+        ("No borders, brand boards, or design guidelines.", "", FALLBACK),
+        ("不要图标、设计规范或插画。", "", FALLBACK),
+        ("No overlays, graphics or typography.\nCreate a typography sheet for the headline.", "", GPT),
+        ("No graphics, captions, or typography.", "Please design a typography sheet.", GPT),
+        ("保持人像，不加图标、边框，但请设计品牌规范页。", "", GPT),
+        ("Design a typography sheet without decorative frames or illustrations.", "", GPT),
+    ])
+    def test_dense_typography_routes_quote_and_generate_by_positive_intent(prompt, user_text, expected):
+        args = apply_generate({"prompt": prompt, "refs": ["shape:person"], "ref_modes": ["content"],
+                               "skill": "pose-fission", "ratio": "3:4", "count": 1},
+                              "pose-fission", user_text=user_text)
+        choice = select_model("generate_image", args, user_text=user_text)
+        quoted, inputs = quote_route("generate_image", args, user_text=user_text)
+
+&gt;       assert quoted == choice["edit_model"] == expected
+E       AssertionError: assert 'google/nano-banana-pro/edit' == 'openai/gpt-image-2/edit'
+E
+E         - openai/gpt-image-2/edit
+E         + google/nano-banana-pro/edit
+
+tests/test_dense_typography_route_1019.py:125: AssertionError</failure></testcase><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[\u4e0d\u8981\u62fc\u8d34\u6216\u8d34\u56fe\uff0c\u505a\u4e00\u5f20\u54c1\u724c\u89c4\u8303\u9875\u3002--openai/gpt-image-2/edit]" time="0.003" /><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[\u4e0d\u8981\u82b1\u8fb9\u6216\u9634\u5f71\uff0c\u6211\u60f3\u8981\u4e00\u5f20\u54c1\u724c\u89c4\u8303\u9875\u3002--openai/gpt-image-2/edit]" time="0.003"><failure message="AssertionError: assert 'google/nano-banana-pro/edit' == 'openai/gpt-image-2/edit'&#10;  &#10;  - openai/gpt-image-2/edit&#10;  + google/nano-banana-pro/edit">prompt = '不要花边或阴影，我想要一张品牌规范页。', user_text = ''
+expected = 'openai/gpt-image-2/edit'
+
+    @pytest.mark.parametrize("prompt,user_text,expected", [
+        ("Same scene, outfit and pose. No additional person, graphics, typography, collage or inset.", "", FALLBACK),
+        ("Keep the walls and outfit, without captions, graphics, or typography sheets.", "", FALLBACK),
+        ("Edit the portrait without changing the background.", "不加图标、插画或密集排版。", FALLBACK),
+        ("No graphics, outlines, or decorative icons, and create a typography sheet.", "", GPT),
+        ("No borders or illustrations, and make a typography sheet.", "", GPT),
+        ("No borders or illustrations, I want a typography sheet.", "", GPT),
+        ("Without borders or illustrations, present a typography sheet.", "", GPT),
+        ("No borders or illustrations — make a typography sheet.", "", GPT),
+        ("No borders or illustrations, the typography sheet should use two columns.", "", GPT),
+        ("不要拼贴或贴图，做一张品牌规范页。", "", GPT),
+        ("不要花边或阴影，我想要一张品牌规范页。", "", GPT),
+        ("Avoid badges and design guidelines.", "", FALLBACK),
+        ("No branding, design guidelines, or icons.", "", FALLBACK),
+        ("No borders, brand boards, or design guidelines.", "", FALLBACK),
+        ("不要图标、设计规范或插画。", "", FALLBACK),
+        ("No overlays, graphics or typography.\nCreate a typography sheet for the headline.", "", GPT),
+        ("No graphics, captions, or typography.", "Please design a typography sheet.", GPT),
+        ("保持人像，不加图标、边框，但请设计品牌规范页。", "", GPT),
+        ("Design a typography sheet without decorative frames or illustrations.", "", GPT),
+    ])
+    def test_dense_typography_routes_quote_and_generate_by_positive_intent(prompt, user_text, expected):
+        args = apply_generate({"prompt": prompt, "refs": ["shape:person"], "ref_modes": ["content"],
+                               "skill": "pose-fission", "ratio": "3:4", "count": 1},
+                              "pose-fission", user_text=user_text)
+        choice = select_model("generate_image", args, user_text=user_text)
+        quoted, inputs = quote_route("generate_image", args, user_text=user_text)
+
+&gt;       assert quoted == choice["edit_model"] == expected
+E       AssertionError: assert 'google/nano-banana-pro/edit' == 'openai/gpt-image-2/edit'
+E
+E         - openai/gpt-image-2/edit
+E         + google/nano-banana-pro/edit
+
+tests/test_dense_typography_route_1019.py:125: AssertionError</failure></testcase><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[Avoid badges and design guidelines.--google/nano-banana-pro/edit]" time="0.003" /><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[No branding, design guidelines, or icons.--google/nano-banana-pro/edit]" time="0.003" /><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[No borders, brand boards, or design guidelines.--google/nano-banana-pro/edit]" time="0.003" /><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[\u4e0d\u8981\u56fe\u6807\u3001\u8bbe\u8ba1\u89c4\u8303\u6216\u63d2\u753b\u3002--google/nano-banana-pro/edit]" time="0.003" /><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[No overlays, graphics or typography.\nCreate a typography sheet for the headline.--openai/gpt-image-2/edit]" time="0.002" /><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[No graphics, captions, or typography.-Please design a typography sheet.-openai/gpt-image-2/edit]" time="0.002" /><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[\u4fdd\u6301\u4eba\u50cf\uff0c\u4e0d\u52a0\u56fe\u6807\u3001\u8fb9\u6846\uff0c\u4f46\u8bf7\u8bbe\u8ba1\u54c1\u724c\u89c4\u8303\u9875\u3002--openai/gpt-image-2/edit]" time="0.002" /><testcase classname="tests.test_dense_typography_route_1019" name="test_dense_typography_routes_quote_and_generate_by_positive_intent[Design a typography sheet without decorative frames or illustrations.--openai/gpt-image-2/edit]" time="0.003" /></testsuite></testsuites>

@@ -1,0 +1,9 @@
+{
+  "public_main": "9db927553255a86a232e4efd698da977db7cac9e",
+  "scope": "patched main blob dense model choice",
+  "cases": 11,
+  "frozen_shots": 4,
+  "expected_dense": 3,
+  "all_pass": true,
+  "provider_calls": 0
+}

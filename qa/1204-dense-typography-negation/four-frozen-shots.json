@@ -1,0 +1,35 @@
+{
+  "base": "8cde3ad3bc8aa12be8ceb4c7b8cf2fe487d54353",
+  "provider_calls": 0,
+  "approved_quote_required": true,
+  "rows": [
+    {
+      "model": "google/nano-banana-pro/edit",
+      "resolution": "2k",
+      "ratio": "3:4",
+      "refs": 1,
+      "relay_category": "skill"
+    },
+    {
+      "model": "google/nano-banana-pro/edit",
+      "resolution": "2k",
+      "ratio": "3:4",
+      "refs": 1,
+      "relay_category": "skill"
+    },
+    {
+      "model": "google/nano-banana-pro/edit",
+      "resolution": "2k",
+      "ratio": "3:4",
+      "refs": 1,
+      "relay_category": "skill"
+    },
+    {
+      "model": "google/nano-banana-pro/edit",
+      "resolution": "2k",
+      "ratio": "3:4",
+      "refs": 1,
+      "relay_category": "skill"
+    }
+  ]
+}

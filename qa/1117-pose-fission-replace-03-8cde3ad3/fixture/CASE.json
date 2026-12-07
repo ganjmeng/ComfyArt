@@ -1,0 +1,28 @@
+{
+  "skill": "pose-fission",
+  "brief": "用这张模特原照生成 1 张图，只补拍第 03 镜头。保持相同人物、服装、白墙和光线，微俯拍捕捉向前行走。只取头顶到大腿下段，画面下缘在双膝上方。",
+  "continue": "模特原照已上传，请生成 1 张图，只补拍第 03 镜头。",
+  "plan_heading": "确认只补拍第 03 镜头",
+  "done": "第 03 镜头已单独放入画布。",
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "source_pixels": [1776, 2368],
+  "model": "google/nano-banana-pro/edit",
+  "ratio": "3:4",
+  "resolution": "2k",
+  "media_budget_usd": 0.126,
+  "shared_prompt": "Match the attached photo's adult model, face, hair, black sleeveless knit vest over white long sleeves, khaki wide-leg fabric visible within the crop, olive patterned shoulder bag on the same shoulder and visible pendant. Preserve the same white plaster wall, visible portions of the fluted white column, soft natural daylight and realistic texture. Keep the frame as one realistic fashion photograph. Do not add typography. Do not add another person, graphics, collage or inset.",
+  "shots": [
+    {
+      "slot": "03",
+      "label": "03 膝上行走补拍",
+      "plan": "头顶至大腿下段，画面底边穿过两侧大腿并明确高于双膝。同一白墙、同一模特，微俯拍捕捉向前行走。",
+      "prompt": "Strict 3:4 fashion portrait, cropped from the top of the head to the lower thighs. The lower edge of the image crosses both thighs several inches above the knees. Keep the crop at that height throughout the step. Leave a small margin above the hair. Use a slightly elevated camera angled gently down, capturing the model walking forward naturally with relaxed shoulders and a subtle arm swing."
+    }
+  ],
+  "prompt_revision": {
+    "replacement_slot": "03",
+    "prior_original_sha256": "12d838c3608366c87e77ec0b7508328c1000134a98bdb4601e200b90de243145",
+    "prior_original_pixels": [1792, 2400],
+    "reason": "Make the crop an explicit first requirement and remove full-length context from the identity prompt."
+  }
+}
