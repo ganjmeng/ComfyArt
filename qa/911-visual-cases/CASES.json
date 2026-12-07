@@ -4325,6 +4325,512 @@
           }
         ]
       }
+    },
+    {
+      "skill": "brand-identity-director",
+      "issue": 1019,
+      "pr": 1027,
+      "head": "d8849e2d5360b486409f9cbc14fec7a2d8f42134",
+      "merged": "81eae8912db0d84bcf4fafda44980167ab1917a1",
+      "brief": "品牌名：栖木咖啡（QIMU COFFEE）。社区精品咖啡店，目标人群 25–35 岁城市白领，关键词：温暖、自然、手作。需要 logo 与基础品牌视觉系统。",
+      "left": "5775e8fbb94dc4fa0758db5a209522a7a479ffcb/1019/lovart-left",
+      "leftScope": "A moodboard, three logo directions and four finals. One independently downloadable native guideline PNG and five signed visual pairings for QIMU COFFEE are archived.",
+      "frozenAnswers": {
+        "lovart": {
+          "intake": [
+            "A",
+            "A",
+            "A",
+            "A"
+          ],
+          "moodboard": "A",
+          "logoDirection": "A, one-stroke bird on a branch."
+        },
+        "comfyart": {
+          "logoDirection": "A, circular badge with perched bird and coffee cup.",
+          "bag": "Coffee bean bag per delivery option.",
+          "priorIntakeSubmissionExported": false
+        }
+      },
+      "expected": {
+        "lockedUserAttachments": 0,
+        "leftRealHistoricalOutputs": 8,
+        "rightSignedFinalOutputs": 5,
+        "verifiedPairComposites": 5,
+        "independentlyVerifiedRightRawOutputs": 0
+      },
+      "observed": "Three core comparable outputs cover guidelines, cup and storefront. The lockup pairs a Lovart direction board with a ComfyArt final lockup, and the bag pair covers different requested articles. The accepted right final references the selected circular badge, uses a dedicated dense typography image edit for guidelines and ordinary Flare edits for the other four. Right native task IDs, SHA256, dimensions and spend are QA-attested; the archive stores the signed pair composites, one left original and its white-background viewing derivative.",
+      "acceptance": [
+        "Compare QIMU COFFEE authority marks, readable bilingual text, logo consistency, color and material treatment under the locked brief. Judge each product's selected A independently.",
+        "Verify the guideline includes usable visual-system detail, the lockup maintains one bird construction, and mockup content matches the user's selected article.",
+        "Preserve the design-signed qualifications on guideline density, bird treatment, sleeve and bag scope. Require right originals with file-level hashes for an exact provider-output replay."
+      ],
+      "proof": "../1027-brand-identity-visual/README.md",
+      "visualComparison": "../../1027/d8849e2d-design-lr/lr-guidelines.jpg",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/issues/1019#issuecomment-7078139470",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1027#issuecomment-7242108615",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1027#issuecomment-7253168639",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1027-brand-identity-visual/receipt.json",
+            "checks": {
+              "archive_base": "20adb31a13fcb0958ac7178d2e9122a5d17dc430",
+              "locked_brief": "品牌名：栖木咖啡（QIMU COFFEE）。社区精品咖啡店，目标人群 25–35 岁城市白领，关键词：温暖、自然、手作。需要 logo 与基础品牌视觉系统。",
+              "user_attachments": 0,
+              "lovart.intake_choices": [
+                "A",
+                "A",
+                "A",
+                "A"
+              ],
+              "lovart.moodboard_choice": "A",
+              "lovart.logo_direction_choice": "A",
+              "lovart.logo_direction_label": "一笔枝桠停栖",
+              "lovart.stage_outputs": [
+                1,
+                3,
+                4
+              ],
+              "lovart.credits_spent": 142,
+              "lovart.guidelines_original.alpha_median": 19,
+              "lovart.exact_request_references_exported": false,
+              "comfyart.head": "d8849e2d5360b486409f9cbc14fec7a2d8f42134",
+              "comfyart.merged_commit": "81eae8912db0d84bcf4fafda44980167ab1917a1",
+              "comfyart.merge_tree_match_attested": true,
+              "comfyart.final_stage_completed": 5,
+              "comfyart.final_stage_errors": 0,
+              "comfyart.additional_quote_on_continuation": false,
+              "comfyart.selected_direction": "A",
+              "comfyart.accepted_mockup_bag_type": "咖啡豆袋",
+              "comfyart.prior_run_intake_answer_payload_published": false,
+              "comfyart.exact_runtime_reference_payload_published": false,
+              "comfyart.final_original_bytes_in_current_archive": false,
+              "comfyart.independent_landing_sha256": null,
+              "billing.wallet_before_final_stage_usd": 16.527808,
+              "billing.wallet_after_final_stage_usd": 16.009308,
+              "billing.earlier_moodboard_and_logo_usd": 0.12,
+              "billing.final_stage_paid_rows": 5,
+              "billing.final_stage_spend_usd": 0.5185,
+              "billing.chain_spend_usd": 0.6385,
+              "billing.raw_ledger_published": false,
+              "published_pair_composites.count": 5,
+              "published_pair_composites.direct_visual_pair_roles": [
+                "guidelines",
+                "cup",
+                "storefront"
+              ],
+              "published_pair_composites.qualified_roles": [
+                "logo_lockup",
+                "bag"
+              ],
+              "comfyart.final_originals_attested.logo_lockup.pixels": [
+                1920,
+                1920
+              ],
+              "comfyart.final_originals_attested.logo_lockup.task_id": "db81cda0e93d46b485a710be036b90dc",
+              "comfyart.final_originals_attested.logo_lockup.sha256": "e0c6f59639d2e337fe68f45b1fd0b0e0d1976ae28303af2e8b8d4a263dae4858",
+              "comfyart.final_originals_attested.logo_lockup.model": "openai/gpt-image-2.6-flare/edit",
+              "comfyart.final_originals_attested.logo_lockup.paid_usd": 0.1035,
+              "comfyart.final_originals_attested.guidelines.pixels": [
+                2048,
+                1152
+              ],
+              "comfyart.final_originals_attested.guidelines.task_id": "9377536b613b42edba99a3e2b98bd49a",
+              "comfyart.final_originals_attested.guidelines.sha256": "0f35449dd9e248975cad1090a83228ef96ee06996ddd9fd3b5b540c7e6337f46",
+              "comfyart.final_originals_attested.guidelines.model": "openai/gpt-image-2/edit",
+              "comfyart.final_originals_attested.guidelines.paid_usd": 0.1045,
+              "comfyart.final_originals_attested.cup.pixels": [
+                1712,
+                2144
+              ],
+              "comfyart.final_originals_attested.cup.task_id": "c8b0e2308588447280fdb8b7f6076216",
+              "comfyart.final_originals_attested.cup.sha256": "5a478aff6cf59eda040f250229dbc2876447730e6b81759d9220d6b6dd115ff7",
+              "comfyart.final_originals_attested.cup.model": "openai/gpt-image-2.6-flare/edit",
+              "comfyart.final_originals_attested.cup.paid_usd": 0.1035,
+              "comfyart.final_originals_attested.bag.pixels": [
+                1712,
+                2144
+              ],
+              "comfyart.final_originals_attested.bag.task_id": "2a75c64cbfe544009d843ef10d958e14",
+              "comfyart.final_originals_attested.bag.sha256": "381c5c491c040e5e4e808118d75aaa222210c730974af1a66bf5a20dca6586b0",
+              "comfyart.final_originals_attested.bag.model": "openai/gpt-image-2.6-flare/edit",
+              "comfyart.final_originals_attested.bag.paid_usd": 0.1035,
+              "comfyart.final_originals_attested.storefront.pixels": [
+                2560,
+                1440
+              ],
+              "comfyart.final_originals_attested.storefront.task_id": "6dca8fe3ba8a47e48256b30f5a5a9099",
+              "comfyart.final_originals_attested.storefront.sha256": "4281acc791fdeb3f04cd2ce4346f55fb0ebf7f0dc35c307f04ed3d1ccc445ff5",
+              "comfyart.final_originals_attested.storefront.model": "openai/gpt-image-2.6-flare/edit",
+              "comfyart.final_originals_attested.storefront.paid_usd": 0.1035
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../1019/lovart-left/brand-guideline-spec-card.png",
+            "sha256": "cba52529f27a2a99b37c0e0b3a315b77c69bf55779f15e29a13515e02ccd83b7",
+            "pngPixels": [
+              1536,
+              2048
+            ]
+          },
+          {
+            "path": "../../1019/lovart-left/04-spec-card-flattened-white.png",
+            "sha256": "c1ebdd13d27a00803f8012f0667fe059945fb70625719f1fe85ef18d18eada8d",
+            "pngPixels": [
+              1536,
+              2048
+            ]
+          },
+          {
+            "path": "../../1027/d8849e2d-design-lr/lr-guidelines.jpg",
+            "sha256": "ee037cdf98195d1fb704857ed26d0f0db78c82f49258d586d5b74d7408612821",
+            "jpegPixels": [
+              2547,
+              1060
+            ]
+          },
+          {
+            "path": "../../1027/d8849e2d-design-lr/lr-logo-lockup.jpg",
+            "sha256": "ff8ec759e0a47c8deafd0e8f60033fe96659ef7a08528eb4a6199831077cfc06",
+            "jpegPixels": [
+              2020,
+              1060
+            ]
+          },
+          {
+            "path": "../../1027/d8849e2d-design-lr/lr-cup.jpg",
+            "sha256": "ccf568fc448748a86611fb7b6ee0393c52ae0890f83811bb073c98ea383db3f2",
+            "jpegPixels": [
+              1568,
+              1060
+            ]
+          },
+          {
+            "path": "../../1027/d8849e2d-design-lr/lr-bag.jpg",
+            "sha256": "3abd84355ee9225352a29fd7a6cf7df2a15e96ae28f71470e2bad59c8f8e1b1d",
+            "jpegPixels": [
+              1568,
+              1060
+            ]
+          },
+          {
+            "path": "../../1027/d8849e2d-design-lr/lr-storefront.jpg",
+            "sha256": "daf3d95fb957aecf8ce90245c5e499205a4504508cfd26123bc9cd4e742ef6f3",
+            "jpegPixels": [
+              3574,
+              1060
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "packaging-design-director",
+      "issue": 1047,
+      "pr": 1051,
+      "head": "49d1e4031f552960b89b1a6c2c51d9068357ba08",
+      "merged": "b3e39c8f7a1cbb1db381847213e854557ecdfe2b",
+      "brief": "栖木咖啡 QIMU COFFEE，250g 中度烘焙咖啡豆，自立拉链袋，面向 25–35 岁城市白领，温暖、自然、手作；无现成素材",
+      "left": "514c7723853a80edd79a52e098a35f4d212e4b8a/1047/plaza-default-flow",
+      "leftScope": "Lovart Plaza process only: skill card, blank project, and exact text before submitting. The 9 historical outputs are excluded because the paid project-to-skill binding is unproven.",
+      "leftEffectAvailable": false,
+      "countAsVisualPass": false,
+      "frozenAnswers": {
+        "left": "The public process screenshot has the Packaging Design chip and the locked text, without an uploaded image.",
+        "right": "Text-only accepted default path, no selected template and no blocking question in the paid run. One front, one back and one lifestyle image."
+      },
+      "expected": {
+        "inputImageCount": 0,
+        "rightOutputCount": 3,
+        "rightFollowUpReference": "shape:j6467LJ3SI7JdNifF3sJR",
+        "rightOriginalPixels": [
+          [
+            1664,
+            2224
+          ],
+          [
+            1664,
+            2224
+          ],
+          [
+            1712,
+            2144
+          ]
+        ],
+        "leftAcceptedEffectOriginalCount": 0,
+        "unprovenLeftImageCountExcluded": 9
+      },
+      "observed": "Formal same-head pass for three QIMU outputs and the right paid flow. Kraft paper and the brick-red bird illustration carry through front and lifestyle image; the back prioritizes information. Left flow is visible but there is no authenticated left effect comparison.",
+      "acceptance": [
+        "Use the locked QIMU coffee brief through the standalone Plaza default entry and preserve zero external source-image inputs.",
+        "Verify the right paid front, back and scene originals and require the generated front's shape as a content ref for the two follow-up quotes.",
+        "Treat the historical right effect as signed. Exclude all nine unverified Lovart images and their separate historical spend from visual match coverage."
+      ],
+      "proof": "../1051-packaging-originals/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1051#issuecomment-7317228026",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1051#issuecomment-7317326919",
+      "qaSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1051#issuecomment-7317226675",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1051#issuecomment-7317226675",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1051-packaging-originals/receipt.json",
+            "checks": {
+              "accepted_head": "49d1e4031f552960b89b1a6c2c51d9068357ba08",
+              "paid_run_head": "49d1e4031f552960b89b1a6c2c51d9068357ba08",
+              "merged_commit": "b3e39c8f7a1cbb1db381847213e854557ecdfe2b",
+              "scope.left_effect_available": false,
+              "scope.bilateral_effect_verified": false,
+              "lovart.bound_effect_originals": [],
+              "lovart.excluded_paid_project.output_count": 9,
+              "lovart.excluded_paid_project.historical_credits_spent": 153,
+              "lovart.excluded_paid_project.included_in_effect_acceptance_or_count": false,
+              "comfyart.ask_user_in_accepted_default_run": false,
+              "comfyart.front.debit_usd": 0.09,
+              "comfyart.back.debit_usd": 0.1035,
+              "comfyart.lifestyle.debit_usd": 0.1035,
+              "comfyart.back.quote_refs": [
+                "shape:j6467LJ3SI7JdNifF3sJR"
+              ],
+              "comfyart.lifestyle.quote_refs": [
+                "shape:j6467LJ3SI7JdNifF3sJR"
+              ],
+              "comfyart.status": "done",
+              "comfyart.placed_original_count_attested": 3,
+              "payment.accepted_paid_run_usd": 0.297,
+              "payment.historical_cumulative_usd": 0.757,
+              "historical_review.final_gate_exit": 0,
+              "scope.new_visual_pass": false,
+              "scope.new_spend_usd": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../1047/plaza-default-flow/01-plaza-entry-try-this-skill.png",
+            "sha256": "8af9822435e442e6c097d3158475bde08cfd5133d1c090de0dd28dd33fe36b4d",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../1047/plaza-default-flow/02-composer-skill-chip-only.png",
+            "sha256": "1e91eeedeb710a665b549270fa1bec36380b7a21ab229db182fedebf8b1fbc3d",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../1047/plaza-default-flow/03-composer-chip-and-brief.png",
+            "sha256": "ab015ad8356f1c68ecbb55a89b24b132c9753db22424e09583ffbb2cfa60c727",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../1047/plaza-default-flow/04-plaza-detail-20261129.png",
+            "sha256": "2e03a4e00ef9fd66f8df168ff56ab4cdd0770e3d1317677a1af30af5d86c9b04",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../1051/qa/49d1e403/04-final-canvas-and-summary.png",
+            "sha256": "b4d0945d08f72eb0a8f5ec387bddc887ac3109e4077b49da5c5b150e6957b1eb",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../1051/qa/49d1e403/stage1-raw-ws_74dca2510677_0.png",
+            "sha256": "c3715815fdf2ce4f4e511a898de193d1010ed2b1d2ef25f1150c083c8afc3191",
+            "pngPixels": [
+              1664,
+              2224
+            ]
+          },
+          {
+            "path": "../../1051/qa/49d1e403/stage2-raw-ws_d486e29c32fa_0.png",
+            "sha256": "990fa551c25e874b2f07dbe7504dcdac8edc67ea0e3fa947bd4bd2fd89be56ec",
+            "pngPixels": [
+              1664,
+              2224
+            ]
+          },
+          {
+            "path": "../../1051/qa/49d1e403/stage3-raw-ws_51080b357a5a_0.png",
+            "sha256": "5442298c5f250c391b6aba763049be3cc04835791e36708da3ceacf285230176",
+            "pngPixels": [
+              1712,
+              2144
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "rednote-cover-maker",
+      "issue": 1068,
+      "pr": 1069,
+      "head": "65c6e2ce4c8098969b8f9d726f9484d4a6ffd1b8",
+      "merged": "4053e7213281db1090d28170a7e1121c6724aee4",
+      "left": "5da444a9442b3e23a96e021623b016061bfa22d6/911/rednote-cover-maker-lovart",
+      "leftScope": "One paid 1536×2048 cover from the confirmed macro layering direction. Original available from the existing project.",
+      "brief": "为我的一篇原创小红书图文笔记《20分钟做出咖啡馆同款咸奶油冰拿铁，低成本宅家复刻配方》设计高点击封面图：主打通透冰感与浓密奶油分层对比，面向喜欢居家自制饮品的年轻上班族，目前无现成实拍图。",
+      "references": 0,
+      "frozenAnswers": {
+        "lovart": [
+          "A 3:4",
+          "B 分层钩子",
+          "A 方向A｜冰感微距分层"
+        ],
+        "comfyart": [
+          "3:4 竖版",
+          "咸奶油+冰拿铁，分层绝了",
+          "A 微距质感特写"
+        ]
+      },
+      "expected": {
+        "ratio": "3:4",
+        "approvedQuoteCount": 1,
+        "imageCount": 1,
+        "rightOriginalPixels": [
+          1664,
+          2224
+        ]
+      },
+      "observed": "Both place readable Chinese at upper left over a layered salted-cream iced latte. Lovart uses white type with a recipe-time subhead and detailed macro kitchen scene. ComfyArt uses dark type, a concise layering subhead, angled clear ice, and cleaner beige negative space.",
+      "acceptance": [
+        "Preserve the independently chosen headline and subhead, visible ice and cream/coffee separation, and readable Chinese at thumbnail scale.",
+        "One native quote approval and one 3:4-class cover. Record delivered bytes independently of the requested size string.",
+        "Capture the actual canvas download provenance and do not put invented price claims in output or follow-up copy."
+      ],
+      "proof": "../1069-rednote-cover-originals/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1069#issuecomment-7367532437",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1069#issuecomment-7367606685",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1069#issuecomment-7367636733",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1069-rednote-cover-originals/receipt.json",
+            "checks": {
+              "provided_photos": 0,
+              "lovart.project_id": "2xmxa7nvpxc0",
+              "lovart.answers": [
+                "A 3:4",
+                "B 分层钩子",
+                "A 方向A｜冰感微距分层"
+              ],
+              "lovart.credits": 15,
+              "lovart.images": 1,
+              "lovart.headline": "咸奶油 × 冰拿铁",
+              "lovart.subtitle": "20分钟复刻咖啡馆同款",
+              "lovart.original.png_pixels": [
+                1536,
+                2048
+              ],
+              "lovart.original.sha256": "0a51bc438ecd357db5274e44c6ebcb2c16fec9791be0527a3136b439f749d70b",
+              "comfyart.answers_visible_in_frozen_chat": [
+                "3:4 竖版",
+                "咸奶油+冰拿铁，分层绝了",
+                "A 微距质感特写"
+              ],
+              "comfyart.headline": "咸奶油+冰拿铁",
+              "comfyart.subtitle": "分层绝了",
+              "comfyart.approved_quote_count": 1,
+              "comfyart.images": 1,
+              "comfyart.actual_spend_usd": 0.09,
+              "comfyart.quote_credits": 9,
+              "comfyart.task_id": "42b79c551c43403a99bdfbd9350c40ec",
+              "comfyart.first_two_gates_preselected": false,
+              "comfyart.original.png_pixels": [
+                1664,
+                2224
+              ],
+              "comfyart.original.sha256": "88c17bfb9bb83d65da4264bae659775aba0011692674160340dd91b3fd78b59b",
+              "comfyart.price_text_visible_in_paid_output": false,
+              "comfyart.independent_canvas_download_sha256": null,
+              "settlement.final_head": "65c6e2ce4c8098969b8f9d726f9484d4a6ffd1b8",
+              "settlement.merged": "4053e7213281db1090d28170a7e1121c6724aee4",
+              "settlement.gate_exit": 0
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/rednote-cover-maker-lovart/original-cover-1536x2048.png",
+            "sha256": "0a51bc438ecd357db5274e44c6ebcb2c16fec9791be0527a3136b439f749d70b",
+            "pngPixels": [
+              1536,
+              2048
+            ]
+          },
+          {
+            "path": "../pr1069-70360897/ws_42b79c551c43_0.png",
+            "sha256": "88c17bfb9bb83d65da4264bae659775aba0011692674160340dd91b3fd78b59b",
+            "pngPixels": [
+              1664,
+              2224
+            ]
+          },
+          {
+            "path": "../../911/rednote-cover-maker-lovart/04-turn1-response.png",
+            "sha256": "3a9827dbac41f71d3aa45954bc1c4c570b3420f485562b6384e433892c0e2202",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/rednote-cover-maker-lovart/06-turn2-response.png",
+            "sha256": "18c1cefac755ac7753226f2a7941970535293431a438abcdf406a8fc70c3a5c8",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/rednote-cover-maker-lovart/09-final-canvas.png",
+            "sha256": "9b7633a1c9db9264e33372f59d620c0d9c45640be9343eec7514862abd92ecf3",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../pr1069-70360897/03-turn1-ask-card.png",
+            "sha256": "ca6a9a3d7532860cc414f6066695a2fc6c7e3c82ba29da291f87b8356c06e203",
+            "pngPixels": [
+              1600,
+              1000
+            ]
+          },
+          {
+            "path": "../pr1069-70360897/04-turn2-direction-card.png",
+            "sha256": "ba076c7da32d7ef44affd3ff3b3463ecb5a75918efa7de41bc66351c483e4745",
+            "pngPixels": [
+              1600,
+              1000
+            ]
+          },
+          {
+            "path": "../pr1069-70360897/07-final-canvas.png",
+            "sha256": "e113f661111adff1eddf8f7cc77a818bd75a1af3e8a6e386ae16ab7a6d009143",
+            "pngPixels": [
+              1600,
+              1000
+            ]
+          }
+        ]
+      }
     }
   ]
 }

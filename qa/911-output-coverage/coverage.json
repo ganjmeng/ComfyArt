@@ -37,7 +37,8 @@
       "exactHead": "d8849e2d5360b486409f9cbc14fec7a2d8f42134",
       "mergeCommit": "81eae8912db0d84bcf4fafda44980167ab1917a1",
       "proof": "p1027#issuecomment-7253168639",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1027-brand-identity-visual/receipt.json"
     },
     {
       "rank": 3,
@@ -49,7 +50,8 @@
       "exactHead": "49d1e4031f552960b89b1a6c2c51d9068357ba08",
       "mergeCommit": "b3e39c8f7a1cbb1db381847213e854557ecdfe2b",
       "proof": "p1051#issuecomment-7317226675",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1051-packaging-originals/receipt.json"
     },
     {
       "rank": 4,
@@ -151,7 +153,8 @@
       "exactHead": "65c6e2ce4c8098969b8f9d726f9484d4a6ffd1b8",
       "mergeCommit": "4053e7213281db1090d28170a7e1121c6724aee4",
       "proof": "p1069#issuecomment-7367636733",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1069-rednote-cover-originals/receipt.json"
     },
     {
       "rank": 12,

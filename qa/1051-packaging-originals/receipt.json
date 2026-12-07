@@ -1,0 +1,239 @@
+{
+  "schema": 1,
+  "skill": "packaging-design-director",
+  "rank": 3,
+  "issue": 1047,
+  "pr": 1051,
+  "accepted_head": "49d1e4031f552960b89b1a6c2c51d9068357ba08",
+  "paid_run_head": "49d1e4031f552960b89b1a6c2c51d9068357ba08",
+  "merged_commit": "b3e39c8f7a1cbb1db381847213e854557ecdfe2b",
+  "frozen_brief": "栖木咖啡 QIMU COFFEE，250g 中度烘焙咖啡豆，自立拉链袋，面向 25–35 岁城市白领，温暖、自然、手作；无现成素材",
+  "scope": {
+    "historical_acceptance": "Exact ComfyArt signed right-side delivery and metadata of the historical Lovart Plaza flow.",
+    "left_effect_available": false,
+    "bilateral_effect_verified": false,
+    "shared_default_input": "Text only, no user-supplied image or template form selection.",
+    "excluded_entry": "Lovart template collection item 2quhxk9auark and product-to-packaging UGC skill.",
+    "new_visual_pass": false,
+    "new_spend_usd": 0,
+    "new_generation_or_replay": false
+  },
+  "lovart": {
+    "skill_card_id": "pj9f4zAFeE",
+    "skill_asset_id": "oyje2wcZb2",
+    "evidence_scope": "Plaza detail, Skill chip and locked brief before submission",
+    "bound_effect_originals": [],
+    "left_entry_screenshots": [
+      "../../1047/plaza-default-flow/01-plaza-entry-try-this-skill.png",
+      "../../1047/plaza-default-flow/02-composer-skill-chip-only.png",
+      "../../1047/plaza-default-flow/03-composer-chip-and-brief.png",
+      "../../1047/plaza-default-flow/04-plaza-detail-20261129.png"
+    ],
+    "excluded_paid_project": {
+      "project_id": "2x0zs75a2134",
+      "output_count": 9,
+      "historical_credits_spent": 153,
+      "skill_binding_verified": false,
+      "included_in_effect_acceptance_or_count": false
+    }
+  },
+  "comfyart": {
+    "historical_project": "6584326e",
+    "entry": "packaging_plaza_direct_to_agent",
+    "user_input_images": 0,
+    "template_selection": null,
+    "ask_user_in_accepted_default_run": false,
+    "default_answer": "Deliver front artwork, back information panel, and one lifestyle image. Warm natural crafted direction.",
+    "front": {
+      "ratio_requested": "3:4",
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "provider_filename_task_prefix": "74dca2510677",
+      "provider_task_full_id": null,
+      "debit_usd": 0.09,
+      "original": {
+        "path": "../../1051/qa/49d1e403/stage1-raw-ws_74dca2510677_0.png",
+        "archive_commit": "948648fbb3dd5302f36a9744b3ac60635c317e1b",
+        "git_blob_sha1": "7fd0c7ab516da46de0ba601553c0ca41c6662d00",
+        "sha256": "c3715815fdf2ce4f4e511a898de193d1010ed2b1d2ef25f1150c083c8afc3191",
+        "bytes": 6152500,
+        "pixels": [
+          1664,
+          2224
+        ]
+      },
+      "output_shape_ref": "shape:j6467LJ3SI7JdNifF3sJR"
+    },
+    "back": {
+      "ratio_requested": "3:4",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "provider_filename_task_prefix": "d486e29c32fa",
+      "provider_task_full_id": null,
+      "debit_usd": 0.1035,
+      "original": {
+        "path": "../../1051/qa/49d1e403/stage2-raw-ws_d486e29c32fa_0.png",
+        "archive_commit": "948648fbb3dd5302f36a9744b3ac60635c317e1b",
+        "git_blob_sha1": "08c9ff85a84bfefb4bc7dbd4a4feeeba5904be25",
+        "sha256": "990fa551c25e874b2f07dbe7504dcdac8edc67ea0e3fa947bd4bd2fd89be56ec",
+        "bytes": 5860924,
+        "pixels": [
+          1664,
+          2224
+        ]
+      },
+      "quote_refs": [
+        "shape:j6467LJ3SI7JdNifF3sJR"
+      ],
+      "ref_modes": [
+        "content"
+      ]
+    },
+    "lifestyle": {
+      "ratio_requested": "4:5",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "provider_filename_task_prefix": "51080b357a5a",
+      "provider_task_full_id": null,
+      "debit_usd": 0.1035,
+      "original": {
+        "path": "../../1051/qa/49d1e403/stage3-raw-ws_51080b357a5a_0.png",
+        "archive_commit": "948648fbb3dd5302f36a9744b3ac60635c317e1b",
+        "git_blob_sha1": "51b65c892632192c351a6e5b8ba14b3ba9719c56",
+        "sha256": "5442298c5f250c391b6aba763049be3cc04835791e36708da3ceacf285230176",
+        "bytes": 5660315,
+        "pixels": [
+          1712,
+          2144
+        ]
+      },
+      "quote_refs": [
+        "shape:j6467LJ3SI7JdNifF3sJR"
+      ],
+      "ref_modes": [
+        "content"
+      ]
+    },
+    "status": "done",
+    "stop_reason": "done",
+    "seen_view_canvas_calls": 7,
+    "readonly_loop_seen": false,
+    "placed_original_count_attested": 3,
+    "independent_landing_download_sha256": null,
+    "design_placeholder_note": "The back includes visible nominal website and QR placeholder art. They were accepted as mockup placeholders."
+  },
+  "payment": {
+    "currency": "USD",
+    "historical_skill_budget_cap_usd": 1,
+    "accepted_paid_run_usd": 0.297,
+    "paid_calls_in_accepted_run": 3,
+    "predecessor_runs_inferred_usd": 0.46,
+    "historical_cumulative_usd": 0.757,
+    "wallet_before_usd": 15.549308,
+    "wallet_after_usd": 15.252308,
+    "new_spend_usd": 0
+  },
+  "historical_review": {
+    "left_binding_exclusion": "https://github.com/ganjmeng/ComfyArt/issues/1047",
+    "paid_product": "https://github.com/ganjmeng/ComfyArt/pull/1051#issuecomment-7317228026",
+    "paid_design": "https://github.com/ganjmeng/ComfyArt/pull/1051#issuecomment-7317326919",
+    "paid_qa_and_el_reconciliation": "https://github.com/ganjmeng/ComfyArt/pull/1051#issuecomment-7317226675",
+    "final_gate_exit": 0,
+    "final_gate_unit_passed": 5702,
+    "final_gate_unit_skipped": 23,
+    "final_gate_e2e_passed": 214,
+    "final_gate_node_passed": 462
+  },
+  "evidence_availability": {
+    "published": "Exact paid ComfyArt outputs and paid final canvas, fixed candidate Lovart Plaza flow and formal signed records.",
+    "raw_quote_and_billing_files_in_pins": false,
+    "original_lovart_outputs_in_scope": false
+  },
+  "pinned_files": [
+    {
+      "path": "../../1047/plaza-default-flow/01-plaza-entry-try-this-skill.png",
+      "archive_commit": "514c7723853a80edd79a52e098a35f4d212e4b8a",
+      "git_blob_sha1": "f5629dde491fbca0576b38d553cf0ac20bb7f7b7",
+      "sha256": "8af9822435e442e6c097d3158475bde08cfd5133d1c090de0dd28dd33fe36b4d",
+      "bytes": 782976,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../1047/plaza-default-flow/02-composer-skill-chip-only.png",
+      "archive_commit": "514c7723853a80edd79a52e098a35f4d212e4b8a",
+      "git_blob_sha1": "738303f37965034bd8dec5cec1bb39b08796f5a5",
+      "sha256": "1e91eeedeb710a665b549270fa1bec36380b7a21ab229db182fedebf8b1fbc3d",
+      "bytes": 40627,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../1047/plaza-default-flow/03-composer-chip-and-brief.png",
+      "archive_commit": "514c7723853a80edd79a52e098a35f4d212e4b8a",
+      "git_blob_sha1": "43a028f95d5ae7a986d30f3fcf218df773a6d50e",
+      "sha256": "ab015ad8356f1c68ecbb55a89b24b132c9753db22424e09583ffbb2cfa60c727",
+      "bytes": 51178,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../1047/plaza-default-flow/04-plaza-detail-20261129.png",
+      "archive_commit": "514c7723853a80edd79a52e098a35f4d212e4b8a",
+      "git_blob_sha1": "49d3a01f7828c51127504fae6a01980d2e66df30",
+      "sha256": "2e03a4e00ef9fd66f8df168ff56ab4cdd0770e3d1317677a1af30af5d86c9b04",
+      "bytes": 785675,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../1051/qa/49d1e403/04-final-canvas-and-summary.png",
+      "archive_commit": "948648fbb3dd5302f36a9744b3ac60635c317e1b",
+      "git_blob_sha1": "765834ecadacf15a027414ac8a09d1cdab05c402",
+      "sha256": "b4d0945d08f72eb0a8f5ec387bddc887ac3109e4077b49da5c5b150e6957b1eb",
+      "bytes": 857559,
+      "pixels": [
+        1920,
+        1072
+      ]
+    },
+    {
+      "path": "../../1051/qa/49d1e403/stage1-raw-ws_74dca2510677_0.png",
+      "archive_commit": "948648fbb3dd5302f36a9744b3ac60635c317e1b",
+      "git_blob_sha1": "7fd0c7ab516da46de0ba601553c0ca41c6662d00",
+      "sha256": "c3715815fdf2ce4f4e511a898de193d1010ed2b1d2ef25f1150c083c8afc3191",
+      "bytes": 6152500,
+      "pixels": [
+        1664,
+        2224
+      ]
+    },
+    {
+      "path": "../../1051/qa/49d1e403/stage2-raw-ws_d486e29c32fa_0.png",
+      "archive_commit": "948648fbb3dd5302f36a9744b3ac60635c317e1b",
+      "git_blob_sha1": "08c9ff85a84bfefb4bc7dbd4a4feeeba5904be25",
+      "sha256": "990fa551c25e874b2f07dbe7504dcdac8edc67ea0e3fa947bd4bd2fd89be56ec",
+      "bytes": 5860924,
+      "pixels": [
+        1664,
+        2224
+      ]
+    },
+    {
+      "path": "../../1051/qa/49d1e403/stage3-raw-ws_51080b357a5a_0.png",
+      "archive_commit": "948648fbb3dd5302f36a9744b3ac60635c317e1b",
+      "git_blob_sha1": "51b65c892632192c351a6e5b8ba14b3ba9719c56",
+      "sha256": "5442298c5f250c391b6aba763049be3cc04835791e36708da3ceacf285230176",
+      "bytes": 5660315,
+      "pixels": [
+        1712,
+        2144
+      ]
+    }
+  ]
+}

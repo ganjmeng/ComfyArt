@@ -1,0 +1,225 @@
+{
+  "schema": "comfyart-historical-visual-receipt/v1",
+  "skill": "brand-identity-director",
+  "acceptance_type": "historical_paid_signed_composite_comparisons",
+  "archive_base": "20adb31a13fcb0958ac7178d2e9122a5d17dc430",
+  "locked_brief": "品牌名：栖木咖啡（QIMU COFFEE）。社区精品咖啡店，目标人群 25–35 岁城市白领，关键词：温暖、自然、手作。需要 logo 与基础品牌视觉系统。",
+  "user_attachments": 0,
+  "sources": {
+    "product_lock": "https://github.com/ganjmeng/ComfyArt/issues/1019#issuecomment-7078139470",
+    "lovart_run": "https://github.com/ganjmeng/ComfyArt/issues/1019#issuecomment-7078093476",
+    "lovart_alpha_postprocessing": "https://github.com/ganjmeng/ComfyArt/issues/1019#issuecomment-7078127626",
+    "authoritative_plaza_data": "https://github.com/ganjmeng/ComfyArt/issues/1019#issuecomment-7078144696",
+    "design_effect_signoff": "https://github.com/ganjmeng/ComfyArt/pull/1027#issuecomment-7242108615",
+    "qa_effect_and_billing_signoff": "https://github.com/ganjmeng/ComfyArt/pull/1027#issuecomment-7253168639",
+    "merge_commit": "https://github.com/ganjmeng/ComfyArt/commit/81eae8912db0d84bcf4fafda44980167ab1917a1"
+  },
+  "lovart": {
+    "project": "2wplut92uozk",
+    "published_archive": "5775e8fbb94dc4fa0758db5a209522a7a479ffcb",
+    "white_background_archive": "ecc90996bcf23daac035f373e321cd560c2f5bdb",
+    "intake_choices": [
+      "A",
+      "A",
+      "A",
+      "A"
+    ],
+    "intake_meanings": [
+      "核心套装：Logo、规范卡、外带杯/杯套、纸袋、门头",
+      "暖土色与低饱和靛蓝点缀",
+      "图形符号与中英文字标",
+      "使用 AI 示意场景，无实拍附件"
+    ],
+    "moodboard_choice": "A",
+    "logo_direction_choice": "A",
+    "logo_direction_label": "一笔枝桠停栖",
+    "output_count_attested": 8,
+    "stage_outputs": [
+      1,
+      3,
+      4
+    ],
+    "final_scope": [
+      "品牌规范卡",
+      "外带杯与杯套",
+      "提手纸袋",
+      "门店门头"
+    ],
+    "runtime_reference_chain_attested": "Moodboard retained as visual anchor; selected logo authorizes the finals.",
+    "exact_request_references_exported": false,
+    "credits_before": 1755,
+    "credits_after": 1613,
+    "credits_spent": 142,
+    "guidelines_original": {
+      "path": "1019/lovart-left/brand-guideline-spec-card.png",
+      "type": "png",
+      "pixels": [
+        1536,
+        2048
+      ],
+      "sha256": "cba52529f27a2a99b37c0e0b3a315b77c69bf55779f15e29a13515e02ccd83b7",
+      "git_blob_sha": "d35407db3e6b86909851a852ac3dc2ed1cdb7e62",
+      "mode": "RGBA",
+      "alpha_median": 19
+    },
+    "guidelines_white_background_derivative": {
+      "path": "1019/lovart-left/04-spec-card-flattened-white.png",
+      "type": "png",
+      "pixels": [
+        1536,
+        2048
+      ],
+      "sha256": "c1ebdd13d27a00803f8012f0667fe059945fb70625719f1fe85ef18d18eada8d",
+      "git_blob_sha": "2110b0ac20a4804c62a2450044a547c9aa4ce5ac",
+      "mode": "RGB"
+    }
+  },
+  "comfyart": {
+    "head": "d8849e2d5360b486409f9cbc14fec7a2d8f42134",
+    "merged_commit": "81eae8912db0d84bcf4fafda44980167ab1917a1",
+    "merge_tree_match_attested": true,
+    "project": "e69c667f",
+    "delivery_clicked_at": "2026-11-29T00:01:58+08:00",
+    "final_stage_completed": 5,
+    "final_stage_errors": 0,
+    "additional_quote_on_continuation": false,
+    "selected_direction": "A",
+    "selected_direction_attested_meaning": "Circular badge with a perched bird and coffee cup.",
+    "accepted_mockup_bag_type": "咖啡豆袋",
+    "prior_run_intake_answer_payload_published": false,
+    "stage_input_image_refs_published": false,
+    "historical_reference_contract": "Logo directions reference the moodboard. Final edits use the selected logo and may also reference the moodboard.",
+    "exact_runtime_reference_payload_published": false,
+    "final_original_bytes_in_current_archive": false,
+    "independent_landing_sha256": null,
+    "final_originals_attested": {
+      "logo_lockup": {
+        "pixels": [
+          1920,
+          1920
+        ],
+        "task_id": "db81cda0e93d46b485a710be036b90dc",
+        "sha256": "e0c6f59639d2e337fe68f45b1fd0b0e0d1976ae28303af2e8b8d4a263dae4858",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "paid_usd": 0.1035
+      },
+      "guidelines": {
+        "pixels": [
+          2048,
+          1152
+        ],
+        "task_id": "9377536b613b42edba99a3e2b98bd49a",
+        "sha256": "0f35449dd9e248975cad1090a83228ef96ee06996ddd9fd3b5b540c7e6337f46",
+        "model": "openai/gpt-image-2/edit",
+        "paid_usd": 0.1045
+      },
+      "cup": {
+        "pixels": [
+          1712,
+          2144
+        ],
+        "task_id": "c8b0e2308588447280fdb8b7f6076216",
+        "sha256": "5a478aff6cf59eda040f250229dbc2876447730e6b81759d9220d6b6dd115ff7",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "paid_usd": 0.1035
+      },
+      "bag": {
+        "pixels": [
+          1712,
+          2144
+        ],
+        "task_id": "2a75c64cbfe544009d843ef10d958e14",
+        "sha256": "381c5c491c040e5e4e808118d75aaa222210c730974af1a66bf5a20dca6586b0",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "paid_usd": 0.1035
+      },
+      "storefront": {
+        "pixels": [
+          2560,
+          1440
+        ],
+        "task_id": "6dca8fe3ba8a47e48256b30f5a5a9099",
+        "sha256": "4281acc791fdeb3f04cd2ce4346f55fb0ebf7f0dc35c307f04ed3d1ccc445ff5",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "paid_usd": 0.1035
+      }
+    }
+  },
+  "billing": {
+    "currency": "USD",
+    "receipt_source": "Exact-head QA signoff and provider ledger reconciliation as reported there.",
+    "provider": "WaveSpeed",
+    "wallet_before_final_stage_usd": 16.527808,
+    "wallet_after_final_stage_usd": 16.009308,
+    "earlier_moodboard_and_logo_usd": 0.12,
+    "final_stage_paid_rows": 5,
+    "final_stage_spend_usd": 0.5185,
+    "chain_spend_usd": 0.6385,
+    "raw_ledger_published": false
+  },
+  "published_pair_composites": {
+    "archive_commit": "d36858bd8836e692d381ac9405ec83c0a502082f",
+    "count": 5,
+    "direct_visual_pair_roles": [
+      "guidelines",
+      "cup",
+      "storefront"
+    ],
+    "qualified_roles": [
+      "logo_lockup",
+      "bag"
+    ],
+    "files": {
+      "guidelines": {
+        "path": "1027/d8849e2d-design-lr/lr-guidelines.jpg",
+        "type": "jpeg",
+        "pixels": [
+          2547,
+          1060
+        ],
+        "sha256": "ee037cdf98195d1fb704857ed26d0f0db78c82f49258d586d5b74d7408612821",
+        "git_blob_sha": "040d5fd78c01e16b8bc6406427d6db36ce62e1ee"
+      },
+      "logo_lockup": {
+        "path": "1027/d8849e2d-design-lr/lr-logo-lockup.jpg",
+        "type": "jpeg",
+        "pixels": [
+          2020,
+          1060
+        ],
+        "sha256": "ff8ec759e0a47c8deafd0e8f60033fe96659ef7a08528eb4a6199831077cfc06",
+        "git_blob_sha": "c076017b1f20aab489738d70893a0f21423df901"
+      },
+      "cup": {
+        "path": "1027/d8849e2d-design-lr/lr-cup.jpg",
+        "type": "jpeg",
+        "pixels": [
+          1568,
+          1060
+        ],
+        "sha256": "ccf568fc448748a86611fb7b6ee0393c52ae0890f83811bb073c98ea383db3f2",
+        "git_blob_sha": "3bc7426f1d735d06d1c51da1b870d9852f2eb3a3"
+      },
+      "bag": {
+        "path": "1027/d8849e2d-design-lr/lr-bag.jpg",
+        "type": "jpeg",
+        "pixels": [
+          1568,
+          1060
+        ],
+        "sha256": "3abd84355ee9225352a29fd7a6cf7df2a15e96ae28f71470e2bad59c8f8e1b1d",
+        "git_blob_sha": "1fe2656b5f815b0080a1586c4208fbe3dbe7aef6"
+      },
+      "storefront": {
+        "path": "1027/d8849e2d-design-lr/lr-storefront.jpg",
+        "type": "jpeg",
+        "pixels": [
+          3574,
+          1060
+        ],
+        "sha256": "daf3d95fb957aecf8ce90245c5e499205a4504508cfd26123bc9cd4e742ef6f3",
+        "git_blob_sha": "971557211348a42e594f472ccd0d76e99ad5ea92"
+      }
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "scope": "One paid 3:4 RedNote cover from each service. No product photograph was supplied.",
+  "provided_photos": 0,
+  "brief": "为我的一篇原创小红书图文笔记《20分钟做出咖啡馆同款咸奶油冰拿铁，低成本宅家复刻配方》设计高点击封面图：主打通透冰感与浓密奶油分层对比，面向喜欢居家自制饮品的年轻上班族，目前无现成实拍图。",
+  "lovart": {
+    "project_id": "2xmxa7nvpxc0",
+    "answers": [
+      "A 3:4",
+      "B 分层钩子",
+      "A 方向A｜冰感微距分层"
+    ],
+    "credits": 15,
+    "wallet_before_credits": 1436,
+    "wallet_after_credits": 1421,
+    "images": 1,
+    "headline": "咸奶油 × 冰拿铁",
+    "subtitle": "20分钟复刻咖啡馆同款",
+    "original": {
+      "archive_path": "911/rednote-cover-maker-lovart/original-cover-1536x2048.png",
+      "png_pixels": [
+        1536,
+        2048
+      ],
+      "sha256": "0a51bc438ecd357db5274e44c6ebcb2c16fec9791be0527a3136b439f749d70b"
+    },
+    "retrieval": "Downloaded via the selected image toolbar from the existing paid Lovart canvas on 2026-12-07. Visible selection label was 咸奶油冰拿铁小红书封面 1536 × 2048. No new generation was sent.",
+    "baseline_pin": "5da444a9442b3e23a96e021623b016061bfa22d6"
+  },
+  "comfyart": {
+    "answers_visible_in_frozen_chat": [
+      "3:4 竖版",
+      "咸奶油+冰拿铁，分层绝了",
+      "A 微距质感特写"
+    ],
+    "headline": "咸奶油+冰拿铁",
+    "subtitle": "分层绝了",
+    "quote_credits": 9,
+    "approved_quote_count": 1,
+    "images": 1,
+    "actual_spend_usd": 0.09,
+    "wallet_before_usd": 12.211708,
+    "wallet_after_usd": 12.121708,
+    "task_id": "42b79c551c43403a99bdfbd9350c40ec",
+    "model_from_result": "Auto · GPT Image 2.6 Flare",
+    "original": {
+      "archive_path": "qa/pr1069-70360897/ws_42b79c551c43_0.png",
+      "png_pixels": [
+        1664,
+        2224
+      ],
+      "sha256": "88c17bfb9bb83d65da4264bae659775aba0011692674160340dd91b3fd78b59b"
+    },
+    "independent_canvas_download_sha256": null,
+    "actual_paid_head": "6a542f5607ba61d02b9b598e30e0dfb3d3cf14ba",
+    "left_semantic_ratio_and_right_quote_ratio": "3:4",
+    "first_two_gates_preselected": false,
+    "price_text_visible_in_paid_output": false,
+    "historic_handoff_note": "The completion text suggested unverified price copy for a potential follow-up. #1069 subsequently added a general unprovided-numbers guard.",
+    "right_archive_pin": "0a463b7e6ceedbd1299efee7fec3194cb0d2aaa1"
+  },
+  "settlement": {
+    "final_head": "65c6e2ce4c8098969b8f9d726f9484d4a6ffd1b8",
+    "merged": "4053e7213281db1090d28170a7e1121c6724aee4",
+    "design": "https://github.com/ganjmeng/ComfyArt/pull/1069#issuecomment-7367606685",
+    "product": "https://github.com/ganjmeng/ComfyArt/pull/1069#issuecomment-7367532437",
+    "qa": "https://github.com/ganjmeng/ComfyArt/pull/1069#issuecomment-7357794437",
+    "gate": "https://github.com/ganjmeng/ComfyArt/pull/1069#issuecomment-7367636733",
+    "gate_exit": 0
+  },
+  "provenance": "Historic QA, design and engineering attestation plus frozen chart, canvas, and paid native PNG. Exact submitted choice IDs, raw wallet responses and second browser download of right canvas were not published.",
+  "new_spend_usd": 0
+}

@@ -12,7 +12,7 @@ from typing import BinaryIO
 CASE_DIR = Path(__file__).resolve().parent
 PNG_IHDR = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR"
 JPEG_SOF = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
-HISTORIC_PR_DIR = re.compile(r"pr-\d+-[0-9a-f]{7,40}")
+HISTORIC_MEDIA_DIR = re.compile(r"(?:[1-9][0-9]*|pr-[1-9][0-9]*-[0-9a-f]{7,40})")
 
 
 def evidence_file(name, *, media=False):
@@ -23,9 +23,9 @@ def evidence_file(name, *, media=False):
     archive_root = qa_root.parent
     if media and path.is_relative_to(archive_root):
         parts = path.relative_to(archive_root).parts
-        if len(parts) > 1 and (parts[0] == "911" or HISTORIC_PR_DIR.fullmatch(parts[0])):
+        if len(parts) > 1 and HISTORIC_MEDIA_DIR.fullmatch(parts[0]):
             return path
-    scope = "qa, 911, and historical PR media folders" if media else "qa"
+    scope = "qa and historical issue or PR media folders" if media else "qa"
     raise ValueError(f"Evidence path escapes {scope}: {name}")
 
 
