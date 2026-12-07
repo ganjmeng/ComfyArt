@@ -17,3 +17,5 @@ Lovart 冻结同一木语工坊（KIGU）白橡木桌文字简报、B/B/A 三答
 ![KIGU Lovart 与 ComfyArt 实付 After，注明实际尺寸](review/kigu-after-comparison.jpg)
 
 ![单次付费真实 After 已落原生画布](native-live/03-native-after-anchor.png)
+
+精确 Chromium 负例再次以同一实际付费原件完成回放。浏览器请求 2048×2048，供应商与画布原件均验证为 1920×1920，逐字节一致，无第二阶段报价或新支出。 [固定脚本和负例回执](raw-size-replay/README.md)

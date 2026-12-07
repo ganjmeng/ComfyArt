@@ -1,0 +1,45 @@
+{
+  "mode": "credential_free_native_loopback_replay",
+  "pins": {
+    "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+    "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "scenario_sha256": "43f808b667df2ea1a6ffb2f4783586919d10be54ebcc809857278f515b8c9466",
+  "stage": 1,
+  "role": "翻新后基准图",
+  "intake_answers": {
+    "ratio": {
+      "selected": [
+        "B"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "B"
+      ]
+    },
+    "disclosure": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "requested_pixels_at_browser": [
+    2048,
+    2048
+  ],
+  "supplier_and_canvas_pixels": [
+    1920,
+    1920
+  ],
+  "after_artifact_byte_for_byte_sha256": "985c135e6feb90389dd21dd439919cb37d8ed398afe4182671d6887c6fe38752",
+  "matches_paid_original_and_canvas_byte_for_byte": true,
+  "physical_dimensions_match": false,
+  "physical_size_acceptance": "hold",
+  "stage_two_quotes": 0,
+  "loopback_jobs": 1,
+  "supplier_uploads": 0,
+  "external_requests": 0,
+  "real_spend_usd": "0"
+}
