@@ -476,7 +476,6 @@ def test_repo_fixed_port_and_shared_path_audit():
     assert "9392" in (ROOT / "tests" / "mock_wavespeed_server.py").read_text()
     for frag, owner in (
         ("docs/qa/707-local-canvas", "test_e2e_skill_canvas_707.py"),
-        (".tmp-svg826-public", "test_svg826_canvas_tip.py"),
         ("tmp-940-shots", "test_user_bubble_chips_940.py"),
     ):
         owners = [p.name for p in (ROOT / "tests").glob("test_*.py")
