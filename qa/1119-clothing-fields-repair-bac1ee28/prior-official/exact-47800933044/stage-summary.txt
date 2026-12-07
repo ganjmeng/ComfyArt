@@ -1,0 +1,11 @@
+hosted911 TSC_OK
+hosted911 UNIT: collected=6585 collect_exit=0
+hosted911 UNIT node-unit: 462 tests (node v24.22.3)
+hosted911 UNIT: 4 failed, 6402 passed, 20 skipped in 204.89s (0:03:24)
+hosted911 UNIT: 109 passed, 6 skipped in 41.88s
+hosted911 UNIT: exit=1
+hosted911 BUILD_OK(local, not committed)
+hosted911 E2E: collected=214 collect_exit=0
+hosted911 E2E: 14 failed, 199 passed in 320.66s (0:05:20)
+hosted911 E2E: exit=1
+hosted911 GATE_EXIT=1

@@ -1,0 +1,159 @@
+{
+  "pin": "74cbd378a97faa655e626afdac1e5283ae80e7d4",
+  "source_tree": "96ab0ffda25de7f1b81bf30b17c39bc8e33cd146",
+  "dist_tree": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6",
+  "mode": "price_only",
+  "browser_posts": [
+    {
+      "path": "/api/upload/image",
+      "status": 200
+    },
+    {
+      "path": "/api/comfyart/bot/chats/a88b2b96c727480998e421abe971bdb0/send",
+      "status": 200
+    },
+    {
+      "path": "/api/comfyart/bot/chats/a88b2b96c727480998e421abe971bdb0/asks/39e4af3aca344181b72f63da1bf3b96e/answer",
+      "status": 202
+    },
+    {
+      "path": "/api/comfyart/bot/chats/a88b2b96c727480998e421abe971bdb0/asks/7101a512fad84c878adcfeceaadd0539/answer",
+      "status": 202
+    }
+  ],
+  "terminal": [
+    {
+      "chat_id": "a88b2b96c727480998e421abe971bdb0",
+      "message_id": "30d029cb36af4589a3deb3b555a4d0e1",
+      "status": "aborted",
+      "error": "",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "skip"
+      },
+      "run": {
+        "run_id": "run-172249f839e046b3",
+        "status": "paused",
+        "stop": {
+          "reason": "user_stop",
+          "sub": "quote_declined",
+          "code": "user_stop:quote_declined",
+          "dimension": "",
+          "step": 3,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "shape:5OtOiM9aEx6ddTABH79B2",
+    "src": "/api/view?filename=kurobrew-approved-anchor.png&subfolder=comfyart&type=input",
+    "pixels": [
+      2352,
+      1568
+    ],
+    "display": [
+      512,
+      341.3333333333333
+    ],
+    "sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25"
+  },
+  "answer": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "scope": {
+        "selected": [
+          "A"
+        ]
+      },
+      "direction": {
+        "selected": [
+          "B"
+        ]
+      },
+      "copy": {
+        "selected": [
+          "B"
+        ]
+      }
+    }
+  },
+  "quote": {
+    "type": "ask",
+    "ask_id": "7101a512fad84c878adcfeceaadd0539",
+    "status": "pending",
+    "prompt": "这次生成 42 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "单品英雄帧：温控壶（4:5） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "11 积分",
+        "source": "quote"
+      },
+      {
+        "text": "细节特写帧：磨豆机刀盘与滚花（1:1） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "11 积分",
+        "source": "quote"
+      },
+      {
+        "text": "使用场景帧：手冲注水（16:9） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "10 积分",
+        "source": "quote"
+      },
+      {
+        "text": "竖版单品帧：磨豆机（9:16） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "10 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "42 积分",
+    "price_state": "quote",
+    "created_at": 1796639964.3161263,
+    "expires_at": 1796640564.3161263
+  },
+  "wallet_delta_usd": 0.0,
+  "verified": true,
+  "attempts": [],
+  "tasks": {},
+  "uploads": 0,
+  "outputs": {},
+  "planner_requests": [
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 0
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 1
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 1
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 2
+    }
+  ],
+  "confirmed_usd": 0.414
+}

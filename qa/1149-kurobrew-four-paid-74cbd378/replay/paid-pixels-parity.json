@@ -1,0 +1,60 @@
+{
+  "source_evidence_sha256": "5ae9a9c033fa663d269bb0e9672c10e64e720faaf47de0b3bef83c0753fb832d",
+  "shell": "loopback",
+  "new_spend_usd": 0,
+  "mock_task_to_archived_role": {
+    "task1": {
+      "ratio": "4:5",
+      "original": {
+        "task": "3278192c0106409eb20c127f4bf64bf1",
+        "file": "01-kettle-hero.png",
+        "sha256": "74374ce1aa2d9c30052d95be8598389fc71456c1b044457f54934a9b32db65ca",
+        "bytes": 4378413,
+        "pixels": [
+          1712,
+          2144
+        ]
+      }
+    },
+    "task2": {
+      "ratio": "1:1",
+      "original": {
+        "task": "0b43ef263653456ea1107766c43d98e6",
+        "file": "02-grinder-detail.png",
+        "sha256": "589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb",
+        "bytes": 4547998,
+        "pixels": [
+          1920,
+          1920
+        ]
+      }
+    },
+    "task3": {
+      "ratio": "16:9",
+      "original": {
+        "task": "e441dd1b6f864fd48711904c1064f336",
+        "file": "03-pour-over.png",
+        "sha256": "faf605b3bb87d254c044fff04fdc98558d9548327a6ff893114034c6d85a1e2a",
+        "bytes": 4376842,
+        "pixels": [
+          2560,
+          1440
+        ]
+      }
+    },
+    "task4": {
+      "ratio": "9:16",
+      "original": {
+        "task": "a3e31b1a980f4cceb0906bc3908f62de",
+        "file": "04-grinder-vertical.png",
+        "sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15",
+        "bytes": 4030800,
+        "pixels": [
+          1440,
+          2560
+        ]
+      }
+    }
+  },
+  "verified": true
+}

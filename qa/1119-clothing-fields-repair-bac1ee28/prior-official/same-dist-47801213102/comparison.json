@@ -1,0 +1,200 @@
+{
+  "run": 47801213102,
+  "job": 146567471230,
+  "artifact": 16050864580,
+  "variant": "same-dist",
+  "candidate": "04143ad5f0b3a59f3a7ab068fecb9158b2745c49",
+  "tree": "6c5e1e8ac6860bdddb76a9c280379197b27ca59c",
+  "dist": "6f2e4a1d2b6e27b4fa31f18a016f00dc2cbc5319",
+  "official_sha256_verified": "cfc3141edc1d6212d9832ee18328540847ee4ad946a01d9f8837b746173368a0",
+  "zip_crc_verified": true,
+  "bytes": 294337,
+  "gate_exit": 1,
+  "counts": {
+    "UNIT": {
+      "passed": 6575,
+      "failed": 0,
+      "skipped": 26
+    },
+    "E2E": {
+      "passed": 213,
+      "failed": 2,
+      "skipped": 0
+    }
+  },
+  "bucket_counts": {
+    "UNIT.pure.log": {
+      "passed": 6422,
+      "skipped": 20
+    },
+    "UNIT.pw.log": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial.log": {
+      "passed": 44,
+      "deselected": 1
+    },
+    "E2E.pure.log": {
+      "failed": 2,
+      "passed": 212
+    },
+    "E2E.serial.log": {
+      "passed": 1,
+      "deselected": 44
+    }
+  },
+  "failures": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skill_dialog_fields_match_lovart_687[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skill_dialog_fields_match_lovart_687[zh-light]"
+    ]
+  ],
+  "expected_main_baseline": 17,
+  "historical_remaining": [],
+  "historical_missing": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_example_stage_contain_no_crop[yingzao-True]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[zh-light]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "TestLoopGuard.test_identical_call_three_times_stops"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_only_add_memory_retrieved_430"
+    ],
+    [
+      "UNIT",
+      "serial",
+      "FAILURES",
+      "test_three_product_states_are_local_fixtures"
+    ]
+  ],
+  "new_failure_identities": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skill_dialog_fields_match_lovart_687[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skill_dialog_fields_match_lovart_687[zh-light]"
+    ]
+  ],
+  "failure_count_consistent": true,
+  "files": {
+    "runtime.txt": {
+      "bytes": 319,
+      "sha256": "1975ae437134f80c8dafa3b85731d705a1590134142365b73576b625e29247f6"
+    },
+    "stage-summary.txt": {
+      "bytes": 433,
+      "sha256": "ac3afc0f0a6b16148793b5b47f93c9dc46720aaa4697ce0dbfd5fe13b2d1da8b"
+    },
+    "extra-failure-lines.txt": {
+      "bytes": 625,
+      "sha256": "038b2fd65efda2933b71d20a19d6d1385c753bf0d3011a673e62d740aa9986fb"
+    },
+    "official-artifact-16050864580.zip": {
+      "bytes": 294337,
+      "sha256": "cfc3141edc1d6212d9832ee18328540847ee4ad946a01d9f8837b746173368a0"
+    }
+  }
+}

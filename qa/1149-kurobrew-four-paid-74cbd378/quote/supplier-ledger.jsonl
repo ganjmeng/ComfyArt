@@ -1,0 +1,5 @@
+{"kind": "price", "ratio": "4:5", "amount_usd": "0.1035", "http": 200}
+{"kind": "price", "ratio": "1:1", "amount_usd": "0.1035", "http": 200}
+{"kind": "price", "ratio": "16:9", "amount_usd": "0.1035", "http": 200}
+{"kind": "price", "ratio": "9:16", "amount_usd": "0.1035", "http": 200}
+{"kind": "quote", "ask": "7101a512fad84c878adcfeceaadd0539", "exact_total_usd": "0.4140", "rows": {"4:5": {"prompt_sha256": "8b6cda0bf2e89cad50245f31ae8995c1d986cb08d082f33a485a78849edcd63a", "usd": "0.1035", "role": "单品英雄帧：温控壶（4:5）"}, "1:1": {"prompt_sha256": "1d46cb7f2751c533bc762ea7f1962e4fc9f71676f7c7c9d17ab412b60c282266", "usd": "0.1035", "role": "细节特写帧：磨豆机刀盘与滚花（1:1）"}, "16:9": {"prompt_sha256": "db491299129dbc7bc08e85c8dd62840df422aa87c22b2e1aa62d799164854ec0", "usd": "0.1035", "role": "使用场景帧：手冲注水（16:9）"}, "9:16": {"prompt_sha256": "bdb250c16bb7ea9d743a1c14660a91a91445ea911966150cfe0614b91dd52cd4", "usd": "0.1035", "role": "竖版单品帧：磨豆机（9:16）"}}, "source_sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25"}

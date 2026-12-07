@@ -1,0 +1,11 @@
+______________ test_skill_dialog_fields_match_lovart_687[en-dark] ______________
+tests/test_e2e_skill_fields_687.py:127:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+E           KeyError: 'interior-architectural-visualization'
+tests/test_e2e_skill_fields_687.py:76: KeyError
+
+_____________ test_skill_dialog_fields_match_lovart_687[zh-light] ______________
+tests/test_e2e_skill_fields_687.py:127:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+E           KeyError: 'interior-architectural-visualization'
+tests/test_e2e_skill_fields_687.py:76: KeyError

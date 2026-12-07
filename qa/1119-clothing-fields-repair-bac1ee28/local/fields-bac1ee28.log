@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0 -- /workspace/.comfyart-test/bin/python
+rootdir: /dev/shm/comfyart-clothing-39.h85x1F/ComfyArt
+configfile: pyproject.toml
+plugins: anyio-4.14.2, xdist-3.8.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... 2 tests collected
+collected 2 items
+
+tests/test_e2e_skill_fields_687.py::test_skill_dialog_fields_match_lovart_687[zh-light] PASSED [ 50%]
+tests/test_e2e_skill_fields_687.py::test_skill_dialog_fields_match_lovart_687[en-dark] PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /dev/shm/comfyart-clothing-39.h85x1F/fields-bac1ee28.xml -
+=================== 2 passed, 1 warning in 82.45s (0:01:22) ====================

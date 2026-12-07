@@ -1,0 +1,23 @@
+{"kind": "price", "ratio": "4:5", "amount_usd": "0.1035", "http": 200}
+{"kind": "price", "ratio": "1:1", "amount_usd": "0.1035", "http": 200}
+{"kind": "price", "ratio": "16:9", "amount_usd": "0.1035", "http": 200}
+{"kind": "price", "ratio": "9:16", "amount_usd": "0.1035", "http": 200}
+{"kind": "quote", "ask": "85a295d3caa543eb8bbde34298f27f43", "exact_total_usd": "0.4140", "rows": {"4:5": {"prompt_sha256": "8b6cda0bf2e89cad50245f31ae8995c1d986cb08d082f33a485a78849edcd63a", "usd": "0.1035", "role": "单品英雄帧：温控壶（4:5）"}, "1:1": {"prompt_sha256": "1d46cb7f2751c533bc762ea7f1962e4fc9f71676f7c7c9d17ab412b60c282266", "usd": "0.1035", "role": "细节特写帧：磨豆机刀盘与滚花（1:1）"}, "16:9": {"prompt_sha256": "db491299129dbc7bc08e85c8dd62840df422aa87c22b2e1aa62d799164854ec0", "usd": "0.1035", "role": "使用场景帧：手冲注水（16:9）"}, "9:16": {"prompt_sha256": "bdb250c16bb7ea9d743a1c14660a91a91445ea911966150cfe0614b91dd52cd4", "usd": "0.1035", "role": "竖版单品帧：磨豆机（9:16）"}}, "source_sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25"}
+{"kind": "upload_attempt", "sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25", "bytes": 4275869}
+{"kind": "upload_accepted", "http": 200, "sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25"}
+{"kind": "generation_attempt", "ratio": "4:5", "prompt_sha256": "8b6cda0bf2e89cad50245f31ae8995c1d986cb08d082f33a485a78849edcd63a", "usd": "0.1035", "role": "单品英雄帧：温控壶（4:5）"}
+{"kind": "generation_accepted", "ratio": "4:5", "task": "task1", "http": 200}
+{"kind": "original", "task": "task1", "ratio": "4:5", "sha256": "74374ce1aa2d9c30052d95be8598389fc71456c1b044457f54934a9b32db65ca", "bytes": 4378413}
+{"kind": "generation_attempt", "ratio": "1:1", "prompt_sha256": "1d46cb7f2751c533bc762ea7f1962e4fc9f71676f7c7c9d17ab412b60c282266", "usd": "0.1035", "role": "细节特写帧：磨豆机刀盘与滚花（1:1）"}
+{"kind": "generation_accepted", "ratio": "1:1", "task": "task2", "http": 200}
+{"kind": "original", "task": "task2", "ratio": "1:1", "sha256": "589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb", "bytes": 4547998}
+{"kind": "generation_attempt", "ratio": "16:9", "prompt_sha256": "db491299129dbc7bc08e85c8dd62840df422aa87c22b2e1aa62d799164854ec0", "usd": "0.1035", "role": "使用场景帧：手冲注水（16:9）"}
+{"kind": "generation_accepted", "ratio": "16:9", "task": "task3", "http": 200}
+{"kind": "original", "task": "task3", "ratio": "16:9", "sha256": "faf605b3bb87d254c044fff04fdc98558d9548327a6ff893114034c6d85a1e2a", "bytes": 4376842}
+{"kind": "generation_attempt", "ratio": "9:16", "prompt_sha256": "bdb250c16bb7ea9d743a1c14660a91a91445ea911966150cfe0614b91dd52cd4", "usd": "0.1035", "role": "竖版单品帧：磨豆机（9:16）"}
+{"kind": "generation_accepted", "ratio": "9:16", "task": "task4", "http": 200}
+{"kind": "original", "task": "task4", "ratio": "9:16", "sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15", "bytes": 4030800}
+{"kind": "task_accounting", "ratio": "4:5", "task": "task1", "application_quote_usd": 0.1035, "generation_status": "completed", "usage_status": "done"}
+{"kind": "task_accounting", "ratio": "1:1", "task": "task2", "application_quote_usd": 0.1035, "generation_status": "completed", "usage_status": "done"}
+{"kind": "task_accounting", "ratio": "16:9", "task": "task3", "application_quote_usd": 0.1035, "generation_status": "completed", "usage_status": "done"}
+{"kind": "task_accounting", "ratio": "9:16", "task": "task4", "application_quote_usd": 0.1035, "generation_status": "completed", "usage_status": "done"}
