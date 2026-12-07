@@ -5,8 +5,9 @@ import json
 from threading import Barrier, local
 
 import pytest
+from aiohttp.test_utils import make_mocked_request
 
-from ComfyArt.api import bot_turns, chat_store, project_store, recovered_delivery
+from ComfyArt.api import bot_turns, chat_store, project_store, recovered_delivery, wavespeed
 
 
 TASK = 'accepted-poster'
@@ -64,6 +65,25 @@ def _receipt(task, srcs, shapes):
 
 def _event(origin):
     return ('delivery_recovered', {'chat_id': origin['chat_id'], 'message_id': origin['message_id']})
+
+
+@pytest.mark.parametrize('cached', [False, True])
+async def test_stopped_bound_history_keeps_interruption_and_known_quote(original, monkeypatch, cached):
+    assert recovered_delivery.bind(TASK, original, HOLDER)
+    recovered_delivery.stop(TASK)
+    saved_info = {'exception_message': 'WaveSpeed task stopped', 'ws_charged': 0.13}
+    saved = wavespeed._history(TASK, 'failed', [['execution_interrupted', saved_info]], {})
+    monkeypatch.setattr(wavespeed, '_jobs', {TASK: {'result': saved}} if cached else {})
+
+    async def unexpected_poll(_):
+        pytest.fail('Stopped history must not poll the provider')
+
+    monkeypatch.setattr(wavespeed, 'poll', unexpected_poll)
+    request = make_mocked_request('GET', '/', headers={'comfy-user': 'alice'}, match_info={'task': TASK})
+    result = json.loads((await wavespeed.wavespeed_history(request)).body)[f'ws:{TASK}']
+    [[kind, info]] = result['status']['messages']
+    assert kind == 'execution_interrupted' and result['generation_succeeded'] is False
+    assert info.get('ws_charged') == (0.13 if cached else None)
 
 
 def test_accepted_result_updates_only_original_chat_and_branch(original, events):

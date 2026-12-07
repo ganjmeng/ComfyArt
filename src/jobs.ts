@@ -1,6 +1,6 @@
 import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLParentId, type JsonValue, type TLAssetId, type TLImageAsset, type TLShape, type TLShapeId, type TLVideoAsset } from 'tldraw'
 
-import { cancelPrompt, CostDeclined, NeedKeyError, UncertainResultError, mediaMeta, planBypassNow, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, type ImageRef } from './comfy'
+import { cancelPrompt, CostDeclined, InterruptedResultError, NeedKeyError, UncertainResultError, mediaMeta, planBypassNow, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, type ImageRef } from './comfy'
 import { placedFile } from './gifFile'
 import { svgAsset } from './svgFile'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -101,7 +101,7 @@ function logJobResponse(jobId: string, kind: string) {
 }
 const placers: Record<string, Placer> = {}
 
-export interface JobResult { srcs: string[]; error?: string; pending?: boolean; submitted?: true; /** P1 #911: zh/en size notice for a delivered image */ notice?: string }
+export interface JobResult { srcs: string[]; error?: string; pending?: boolean; submitted?: true; stopped?: true; /** P1 #911: zh/en size notice for a delivered image */ notice?: string }
 export const resultsAtom = atom<Record<string, JobResult>>('job results', {})
 // #282/#408: e2e tip shoots set the card banner without a live waiter
 if (typeof window !== 'undefined') (window as unknown as { __caResultsAtom?: typeof resultsAtom }).__caResultsAtom = resultsAtom
@@ -395,7 +395,10 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
     } else if (holder) {
       editor.updateShape({ id: holderId, type: holder.type, meta: { ...holder.meta, job: null, quiet: false } })
     }
-    report(holderId, { srcs: [], error: msg })
+    report(holderId, {
+      srcs: [], error: msg,
+      ...(boundImage && (stopped || e instanceof InterruptedResultError) ? { stopped: true } : {}),
+    })
     // User-initiated stop: card banner is enough; no stacked toast.
     if (holder && !stopped) onError(msg)
   } finally {
@@ -424,7 +427,7 @@ export async function stopJob(editor: Editor, holderId: TLShapeId) {
       const errMsg = typeof result.charged_usd === 'number'
         ? `WaveSpeed task stopped, may have been charged about (quoted price) $${result.charged_usd}`
         : 'WaveSpeed task stopped'
-      dropped.get(job.id)?.(new Error(errMsg))
+      dropped.get(job.id)?.(new InterruptedResultError(errMsg))
     }
   } catch (e) {
     if (editor.getShape(holderId)) mark({ stopping: false, stoppedCharged: undefined })
