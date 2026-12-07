@@ -2442,7 +2442,16 @@
         "newProviderSpendUsd": 0,
         "exactProductTests": "qa/1194-local-a2979881/README.md",
         "latestIntegratedHead": "46a24de97cf8c931f64d6103179b738279f29e71",
-        "latestIntegratedReport": "qa/1194-realtime-history-46a24de9/README.md"
+        "latestIntegratedReport": "qa/1194-realtime-history-46a24de9/README.md",
+        "releaseGate": {
+          "exactAndSharedRun": 47733090464,
+          "exactFixedInheritedFailures": 17,
+          "exactAdditionalKnownIntermittent": "#1183 Chinese mock case",
+          "sharedAdditionalKnownIntermittent": "#1183 English mock case",
+          "sameDistWithPaidMcpSupportRun": 47735217111,
+          "supportedIntegrationPassed": true,
+          "report": "qa/1194-hosted-gates/a297-with-1184/SUMMARY.md"
+        }
       }
     },
     {

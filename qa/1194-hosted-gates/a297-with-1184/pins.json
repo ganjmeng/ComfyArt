@@ -1,0 +1,17 @@
+{
+  "candidate": "a2979881cf49c32eb4d013d54ebb72e529ef05cb",
+  "candidate_tree": "30e06d70f8770adc44aced4b9f9a6e36b92b60f8",
+  "original_integration": "ee1878b5490c0f4abe8f3707a1f949f949e8b969",
+  "original_integration_tree": "70a51f97a09d0ba30533c2e3490a1dcb451d3fc9",
+  "integration": "038468db82c1e27bd404de68fe5891ad3240904f",
+  "integration_tree": "63756fa20d79c4267e3b07b10c632365254ebd3c",
+  "dist": "c80170e091cd358d7ffd5949a7fd73448b6a99fe",
+  "base": "9db927553255a86a232e4efd698da977db7cac9e",
+  "shared_support": "8b25a9675431bec62c420cb8263806a193969558",
+  "paid_mcp_support": "abaf51b3d5249b2e5c5f28650cbf7c10a2a41015",
+  "workflow_commit": "a360f3822ad53819cb5dfb38267b05f089fc2546",
+  "workflow_tree": "7ab4462d39e87fd28257f78e3815586aa8b1b36c",
+  "workflow_path": ".github/workflows/recovered-delivery-hosted-gate.yml",
+  "workflow_branch": "codex/1194-recovered-delivery-a2979881-paid-mcp-support-gate",
+  "reference_gate_run": 47733090464
+}
