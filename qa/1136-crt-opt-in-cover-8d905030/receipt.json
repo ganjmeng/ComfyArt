@@ -1,0 +1,56 @@
+{
+  "schema": "comfyart-43-opt-in-still-delivery-v1",
+  "pin": {
+    "head": "8d905030c9112d792ab6bcd4de1a42d111041144",
+    "tree": "b7c056bc34d0dc0f6906d95befb88a9c612d94ff",
+    "dist": "358cb003c301d305aee258a3427014c6806ecdab"
+  },
+  "mode": "ratio_cover",
+  "providerOriginal": {
+    "pixels": [
+      2224,
+      1664
+    ],
+    "format": "PNG",
+    "sha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+    "bytes": 4214690
+  },
+  "fittedCanvas": {
+    "pixels": [
+      2048,
+      1536
+    ],
+    "format": "PNG",
+    "sha256": "0fefe71c9b170448ed8d1091f39bad5502343454d3a8b536cd26431352b5f5a7",
+    "bytes": 3178812
+  },
+  "originalRetained": true,
+  "cropPixels": {
+    "width": 5,
+    "height": 0
+  },
+  "terminal": "done",
+  "targetedPassed": 265,
+  "nativeReplaysPassed": 2,
+  "externalProviderRequests": 0,
+  "newSpendUsd": 0,
+  "editedSha256": "03871290fe0dc8db390b782ca0fb044cd58c1d025078112ae06d95a0288a64bb",
+  "gridDimensions": [
+    16,
+    4
+  ],
+  "canvasSize": [
+    2048,
+    1536
+  ],
+  "changedPixelBounds": [
+    82,
+    906,
+    1315,
+    1205
+  ],
+  "fullGateRun": 47776731292,
+  "fullGateStatus": "in_progress",
+  "automaticNewImageRepairVerified": false,
+  "countAsVisualPass": false
+}

@@ -1665,6 +1665,24 @@
               "externalProviderSpendUsd": 0,
               "editedSha256": "03871290fe0dc8db390b782ca0fb044cd58c1d025078112ae06d95a0288a64bb"
             }
+          },
+          {
+            "path": "../1136-crt-opt-in-cover-8d905030/receipt.json",
+            "checks": {
+              "pin.head": "8d905030c9112d792ab6bcd4de1a42d111041144",
+              "pin.dist": "358cb003c301d305aee258a3427014c6806ecdab",
+              "mode": "ratio_cover",
+              "originalRetained": true,
+              "providerOriginal.sha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+              "fittedCanvas.sha256": "0fefe71c9b170448ed8d1091f39bad5502343454d3a8b536cd26431352b5f5a7",
+              "editedSha256": "03871290fe0dc8db390b782ca0fb044cd58c1d025078112ae06d95a0288a64bb",
+              "targetedPassed": 265,
+              "nativeReplaysPassed": 2,
+              "externalProviderRequests": 0,
+              "terminal": "done",
+              "newSpendUsd": 0,
+              "countAsVisualPass": false
+            }
           }
         ],
         "files": [
@@ -1712,7 +1730,8 @@
       },
       "paidVisualProof": "../1136-crt-paid-e2bfeb6/REPORT.md",
       "exactSizeReplayProof": "../1136-crt-shared-fit-43ec71bc/REPORT.md",
-      "editableGridReplay": "../1136-crt-editable-grid-1d9e4c86/REPORT.md"
+      "editableGridReplay": "../1136-crt-editable-grid-1d9e4c86/REPORT.md",
+      "optInRecoveryReplay": "../1136-crt-opt-in-cover-8d905030/REPORT.md"
     },
     {
       "skill": "interior-architectural-visualization",

@@ -690,11 +690,12 @@
         "i1135#issuecomment-7445903730"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
-      "lovartComparison": "One real Lovart 2048×1536 image, 15 credits. Exact candidate mock showed one approval and request. Integrated same-dist gate passed; current real right art and spend unverified.",
+      "lovartComparison": "Lovart paid 15 credits for one 2048×1536 still. ComfyArt paid US$0.09 for the 2224×1664 original. Exact 2048×1536 fitting, original SHA retention and an editable four-track grid were verified on those same paid bytes in a zero-spend replay. Lovart retains richer hardware and overlapping windows. Automatic repair on new images, release gate and signoff remain open.",
       "historicalOriginalsReceipt": "qa/1136-crt-offline-verified-e2bfeb6/receipt.json",
       "paidVisualReceipt": "qa/1136-crt-paid-e2bfeb6/receipt.json",
       "exactSizeReplayReceipt": "qa/1136-crt-shared-fit-43ec71bc/EVIDENCE.json",
-      "editableGridReplayReceipt": "qa/1136-crt-editable-grid-1d9e4c86/receipt.json"
+      "editableGridReplayReceipt": "qa/1136-crt-editable-grid-1d9e4c86/receipt.json",
+      "optInRecoveryReplayReceipt": "qa/1136-crt-opt-in-cover-8d905030/receipt.json"
     },
     {
       "rank": 44,
