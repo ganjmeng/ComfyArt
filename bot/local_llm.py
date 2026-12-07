@@ -1897,6 +1897,10 @@ _CHOICE_REQUOTE_REQUIRED = {
     "zh": "这个方向步骤没有提交，也未扣费。仅为此步骤重新报价并确认开始。",
     "en": "This direction step was not submitted or charged. Requote this step and confirm Start.",
 }
+_EDIT_REQUOTE_REQUIRED = {
+    "zh": "这次图片编辑未提交，也未扣费。请重新报价并确认开始。",
+    "en": "This edit was not submitted or charged. Request a new quote and confirm Start.",
+}
 _CHOICE_WAIT_UNAVAILABLE = {
     "zh": "无法继续核对已提交的方向板。需要原先提交任务的浏览器页面及有效的任务记录。",
     "en": "The approved board couldn't be recovered. Waiting requires the original open browser page and its saved submission.",
@@ -1969,8 +1973,8 @@ def _choice_known_zero(data: dict) -> bool:
             and not any(data.get(key) for key in ("possibly_billed", "generation_succeeded", "ids", "task_id", "prompt_id", "id")))
 
 
-def _release_choice_attempt(run, row: dict, name: str, args: dict, frame_args: dict,
-                            model_args: dict | None, chat_id: str) -> bool:
+def _release_approved_image_attempt(run, row: dict, name: str, args: dict, frame_args: dict,
+                                    model_args: dict | None, chat_id: str) -> bool:
     from .skill_output import is_single
 
     quote_id, _ = confirmed_quote_budget(run)
@@ -2989,8 +2993,12 @@ class LocalLlmProvider(AgentProvider):
             tool = str(st.get("tool") or "")
             raw_args = st.get("arguments") if isinstance(st.get("arguments"), dict) else {}
             new = dict(st)
-            new["_raw_key"] = canon_key(tool, raw_args, "", plan=True, plan_position=position)
             if _tool_base(tool) == "generate_image":
+                from ..api.mcp_tools.canvas import plain_image_edit
+
+                row_model = st.get("model")
+                if isinstance(row_model, str) and row_model and not raw_args.get("model") and plain_image_edit(raw_args):
+                    raw_args = {**raw_args, "model": row_model}
                 current_skill = getattr(run, "current_skill", "")
                 _ut = getattr(turn, "user_text", "") or ""
                 sizing_text = _ut
@@ -3013,6 +3021,7 @@ class LocalLlmProvider(AgentProvider):
                 new["arguments"] = prepared
                 if prepared.get("model"):
                     new["model"] = prepared["model"]
+            new["_raw_key"] = canon_key(tool, raw_args, "", plan=True, plan_position=position)
             out.append(new)
         return out
 
@@ -3243,6 +3252,27 @@ class LocalLlmProvider(AgentProvider):
                 problem = problem or _CHOICE_PRODUCER_INVALID[lang]
             if problem:
                 return await self._emit_result(item, f"[tool error] {problem}", emit=emit, done=[], lang=lang, is_error=True)
+        approved_row = choice_row
+        if (not choice_role and name == "generate_image"
+                and run is not None and confirmed_quote_budget(run)[0] and not item.get("replay")):
+            from ..api.mcp_tools.canvas import plain_image_edit
+            from ..api.skill_param_guard import registered_image_skill
+
+            skill = str(args.get("skill") or getattr(run, "current_skill", "") or "").strip()
+            if plain_image_edit(args) and not registered_image_skill(skill):
+                approved_row = _approved_image_row(run, item.get("quote_args", args), item.get("model_args"),
+                                                   turn.chat_id, units_of(name, args))
+                user, active = _choice_owner(run, turn, handle)
+                if (not approved_row or not approved_row.get("routed_model")
+                        or approved_row.get("unit_price") is None or not user or not active()):
+                    # An older approval may have only the call identity, not the resolved model.
+                    # It cannot authorize a newly routed provider request on Continue.
+                    key, _ = confirmed_quote_budget(run)
+                    _charge_book(run, key)["last"] = "approval_missing"
+                    item["approval_refused"] = True
+                    run.checkpoint()
+                    return await self._emit_result(item, f"[tool error] {_EDIT_REQUOTE_REQUIRED[lang]}",
+                                                   emit=emit, done=[], lang=lang, is_error=True)
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
 
@@ -3252,13 +3282,17 @@ class LocalLlmProvider(AgentProvider):
             def reserve():
                 refusal = reserve_image_attempt(
                     run, args, item.get("quote_args", args), item.get("model_args"), turn.chat_id, lang)
-                if not refusal and choice_row is not None:
-                    choice_row["choice_status"] = "reserved"
+                if not refusal and approved_row is not None:
+                    approved_row["choice_status"] = "reserved"
                 return refusal
 
             price_args = None
             if placement and placement.ref_id.startswith("loose:"):
                 price_args = {**args, "refs": [placement.src]}
+            elif approved_row is not None and not choice_role:
+                # Budget the approved route, not the current default. The
+                # supplier gate separately verifies the fresh per-image price.
+                price_args = {**args, "model": approved_row["routed_model"]}
             action, text, price = await agent_loop.paid_gate(
                 run, name, args, ask, call_id=tc_id or "",
                 on_admitted=reserve if name == "generate_image" else None,
@@ -3328,15 +3362,15 @@ class LocalLlmProvider(AgentProvider):
                     result_text = json.dumps(await generated_choice.ask(run, turn, handle), ensure_ascii=False)
                 else:
                     result_text, images = await self._mcp_call_tool(session, turn.mcp_endpoint, name, args)
-            elif choice_row is not None:
+            elif approved_row is not None:
                 from ..api.mcp_commands import (accepted_image_receipt, discard_image_admission,
                                                  issue_image_admission)
 
                 ticket = ""
                 try:
                     options = {"reference_free": True} if source_policy and choice_role == "producer" else {}
-                    ticket = issue_image_admission(turn.chat_id, turn.project_id, choice_row["routed_model"],
-                                                   choice_row["unit_price"], active=active, placement=placement, **options)
+                    ticket = issue_image_admission(turn.chat_id, turn.project_id, approved_row["routed_model"],
+                                                   approved_row["unit_price"], active=active, placement=placement, **options)
                 except ValueError:
                     from ..api.mcp_tools.canvas import approved_image_refusal
 
@@ -3352,7 +3386,7 @@ class LocalLlmProvider(AgentProvider):
                     ids = (_payload_of(result_text) or {}).get("ids") or []
                     holder = ids[0] if len(ids) == 1 and isinstance(ids[0], str) else ""
                     receipt = accepted_image_receipt(turn.chat_id, turn.project_id, holder, user=user) if holder else None
-                    if receipt and active():
+                    if choice_row is not None and receipt and active():
                         choice_receipt_key = paid_key(run, name, args, tc_id or "")
                         choice_row.update(choice_holder=holder, choice_task=receipt.task_id,
                                           choice_client=receipt.client, choice_paid_key=choice_receipt_key)
@@ -3402,9 +3436,13 @@ class LocalLlmProvider(AgentProvider):
                     plan["approved_source"] = dict(source)
                     plan["approved_run_id"] = run.run_id
         frame_args, model_args = item.get("quote_args", args), item.get("model_args")
-        payload = (_payload_of(result_text) or {}) if choice_row is not None else {}
-        known_zero = (choice_row is not None and _choice_known_zero(payload) and _release_choice_attempt(
-            run, choice_row, name, args, frame_args, model_args, turn.chat_id))
+        payload = (_payload_of(result_text) or {}) if approved_row is not None else {}
+        known_zero = (approved_row is not None and _choice_known_zero(payload) and _release_approved_image_attempt(
+            run, approved_row, name, args, frame_args, model_args, turn.chat_id))
+        if known_zero and not choice_role:
+            key, _ = confirmed_quote_budget(run)
+            _charge_book(run, key)["last"] = "approval_missing"
+            item["approval_refused"] = True
         submit_charge = (note_submit_outcome(run, frame_args, result_text,
                                              model_args=model_args, chat_id=turn.chat_id)
                          if name == "generate_image" and not known_zero else None)
@@ -3425,7 +3463,7 @@ class LocalLlmProvider(AgentProvider):
             result_text, user_notice = explained
             tool_failed = True
         if known_zero:
-            result_text = f"[tool error] {_CHOICE_REQUOTE_REQUIRED[lang]}"
+            result_text = f"[tool error] {(_CHOICE_REQUOTE_REQUIRED if choice_role else _EDIT_REQUOTE_REQUIRED)[lang]}"
             tool_failed = True
         if skill_key and not tool_failed:
             skill_cache.setdefault(skill_key, result_text)
@@ -3936,9 +3974,10 @@ class LocalLlmProvider(AgentProvider):
                                 run.confirmed_image_quote = (confirmation_id, image_units)
                                 new_rows = [
                                     {"key": line.key, "raw_key": line.raw_key, "remaining": line.units,
+                                     **({"routed_model": line.routed_model, "unit_price": line.amount / line.units}
+                                        if line.routed_model and not line.unpriced else {}),
                                      **({"choice_role": choice_role,
-                                         "choice_row_id": retry_rows[i]["choice_row_id"] if retry_rows else str(i + 1),
-                                         "routed_model": line.routed_model, "unit_price": line.amount / line.units}
+                                         "choice_row_id": retry_rows[i]["choice_row_id"] if retry_rows else str(i + 1)}
                                         if choice_role else {})}
                                     for i, line in enumerate(quote.lines) if line.units > 0 and line.key[0] == "generate_image"
                                 ]
@@ -4095,7 +4134,7 @@ class LocalLlmProvider(AgentProvider):
                 it["args"] = bound
                 it["quote_args"] = quote_args
             await run_mcp(i)
-            if name in PAID_TOOLS and chunks[i] and not model_call_failed(
+            if name in PAID_TOOLS and chunks[i] and not it.get("approval_refused") and not model_call_failed(
                     name, it["args"], str(chunks[i][0].get("content") or "")):
                 # The key is the quote line's when this call was quoted, so a later quote of the
                 # same step (which carries the model's own arguments) matches it.
@@ -4117,7 +4156,7 @@ class LocalLlmProvider(AgentProvider):
             run = loop.get("run")
             if run is not None and run.pending_stop is not None:
                 break  # #393: a declined quote (or any run stop) ends the run here: no fallback, no new quote
-            if (handle.stop_requested or not ch or it["cached"] or it["replay"]
+            if (handle.stop_requested or not ch or it["cached"] or it["replay"] or it.get("approval_refused")
                     or it.get("choice_role") or it["args"].get("fallback_for")):
                 continue
             await self._maybe_model_fallback(

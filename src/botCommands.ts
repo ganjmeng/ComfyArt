@@ -26,7 +26,7 @@ import { vectorize } from './vectorize'
 import type { Edit, TransitionType } from './videoEdit'
 import type { Crop } from './workflows'
 import { CLIENT_ID, onComfyEvent, onReconnect } from './ws'
-import { setPendingModel } from './wavespeed'
+import { modelIn, setPendingModel } from './wavespeed'
 import { CUSTOM_MODEL3D, customWorkflowCommand } from './customWorkflows'
 
 const AUDIO_MAX_SECONDS = 1000
@@ -176,6 +176,15 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   }
   const models = agentModels(video)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
+  if (approvedModel && !args.size_lock && (wantsRefs || args.base)) {
+    const prefs = modelPrefsAtom.get()
+    // The preference panel lists T2I models. Honor a disabled counterpart when
+    // an edit model has one, while keeping edit-only catalog entries available.
+    const counterpart = approvedModel.replace(/\/edit$/, '/text-to-image')
+    const disabled = !prefs.auto && IMAGE_MODELS.some((entry) => entry.id === counterpart)
+      && !prefs.enabled.includes(approvedModel) && !prefs.enabled.includes(counterpart)
+    if (disabled || !modelIn('image_edit', approvedModel)) return { ...APPROVED_MODEL_CHANGED }
+  }
   // #707: a size lock always audits the file. An id that is not on the reference product dropdown
   // goes through the preference gate and is not replaced by the feature default.
   // A dropdown model keeps the normal preference fallback, then the file is still audited.

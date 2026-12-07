@@ -451,18 +451,23 @@ def refuse_result(missing: list[str], lang: str | None = None, *, task: str = ""
     }
 
 
+def registered_image_skill(skill: str) -> bool:
+    from ..bot.skill_output import resolve
+    from .auto_models import skill_pin
+
+    return bool(skill and (resolve(skill) or skill_pin(skill)))
+
+
 def ordinary_image_quality_refusal(args: dict, *, active_skill: str = "", lang: str = "") -> dict | None:
     """Reject a quality override the ordinary Agent image relay cannot send."""
     params = args.get("params")
     if args.get("quality") is None and not (isinstance(params, dict) and params.get("quality") is not None):
         return None
-    from ..bot.skill_output import resolve
-    from .auto_models import skill_pin
     from .gif_image import requests_gif
     from .svg_image import requests_svg
 
     skill = str(args.get("skill") or "").strip() or str(active_skill or "").strip()
-    if skill and (resolve(skill) or skill_pin(skill)):
+    if registered_image_skill(skill):
         return None
     if requests_gif(args) or requests_svg(args):
         return None

@@ -110,12 +110,68 @@ def test_edit_table_and_one_ref():
     assert run("edit_image", id="shape:a", prompt="new background, keep the same person")["model_choice"]["model"] == "bytedance/seedream-v5.0-pro/edit"
     choice = run("generate_image", prompt="poster-differentiated-compiler", refs=["shape:r"])["model_choice"]
     assert choice["model"] == default("image_edit") and choice["category"] == "references"
-    assert "model" not in SENT[-1][1] and "edit_model" not in SENT[-1][1]
+    assert "model" not in SENT[-1][1] and SENT[-1][1]["edit_model"] == choice["model"]
 
 
 def test_one_base_image_uses_edit_default():
     choice = run("generate_image", prompt="make it blue", base="shape:b")["model_choice"]
-    assert choice["model"] == default("image_edit") and "edit_model" not in SENT[-1][1]
+    assert choice["model"] == default("image_edit") == SENT[-1][1]["edit_model"]
+
+
+@pytest.mark.parametrize("source", [
+    {"refs": ["shape:r"], "ref_modes": ["content"]},
+    {"base": "shape:b"},
+    {"refs": ["shape:a", "shape:b"], "ref_modes": ["style", "composition"]},
+])
+def test_registered_edit_selection_is_the_same_in_quote_and_relay(source):
+    edit_model = "openai/gpt-image-2.6-sunburst/edit"
+    args = {"prompt": "Change the background.", "model": edit_model, **source}
+    assert canvas.unregistered_model("generate_image", args) == ""
+    priced, quote_inputs = canvas.quote_route("generate_image", args)
+    choice = run("generate_image", **args)["model_choice"]
+    relayed = SENT[-1][1]
+    assert priced == choice["model"] == relayed["edit_model"] == edit_model
+    assert quote_inputs["images"] == [f"ref-{i + 1}" for i in range(len(source.get("refs", [])) or 1)]
+    assert not choice["auto"] and "model" not in relayed
+
+
+def test_pinned_skill_still_owns_the_edit_model():
+    args = {"prompt": "Change the garment.", "model": "openai/gpt-image-2.6-flare/edit",
+            "skill": "clothing-swap", "refs": ["shape:person", "shape:garment"]}
+    priced, _ = canvas.quote_route("generate_image", args)
+    choice = run("generate_image", **args)["model_choice"]
+    assert choice["category"] == "skill"
+    assert priced == choice["model"] == SENT[-1][1]["edit_model"] == "openai/gpt-image-2.6-sunburst/edit"
+
+
+@pytest.mark.parametrize("mode", ["canny", "depth", "color"])
+def test_non_plain_refs_keep_existing_control_or_preprocessing_route(mode):
+    edit_model = "openai/gpt-image-2.6-sunburst/edit"
+    args = {"prompt": "Apply the reference.", "model": edit_model, "refs": ["shape:r"], "ref_modes": [mode]}
+    assert canvas.unregistered_model("generate_image", args) == edit_model
+    result = run("generate_image", **args)
+    assert "edit_model" not in SENT[-1][1]
+    assert result["model_choice"]["model"] == default("image_edit")
+    assert result["requested_model"] == edit_model
+
+
+def test_named_plain_edit_is_not_replaced_by_dense_typography_auto():
+    edit_model = "openai/gpt-image-2.6-sunburst/edit"
+    args = {"prompt": "Create a guideline sheet.", "model": edit_model, "refs": ["shape:r"]}
+    priced, _ = canvas.quote_route("generate_image", args)
+    choice = run("generate_image", **args)["model_choice"]
+    assert priced == choice["model"] == SENT[-1][1]["edit_model"] == edit_model
+
+
+@pytest.mark.parametrize("asked", ["auto", "missing/edit"])
+def test_plain_multi_reference_auto_and_unregistered_edit_keep_the_table_pick(asked):
+    args = {"prompt": "Apply both references.", "model": asked, "refs": ["shape:a", "shape:b"]}
+    priced, _ = canvas.quote_route("generate_image", args)
+    result = run("generate_image", **args)
+    choice = result["model_choice"]
+    assert choice["auto"] and choice["category"] == "multi_reference"
+    assert priced == choice["model"] == SENT[-1][1]["edit_model"] == "google/nano-banana-2.1/edit"
+    assert result.get("requested_model") == ("missing/edit" if asked == "missing/edit" else None)
 
 
 def test_size_locked_one_ref_passes_the_edit_model_to_the_page():
@@ -141,7 +197,8 @@ def test_two_refs_auto_uses_nano_banana_and_says_why():
 
 def test_two_refs_user_named_model_unchanged():
     choice = run("generate_image", prompt="p", refs=["shape:a", "shape:b"], model="openai/gpt-image-2/text-to-image")["model_choice"]
-    assert not choice["auto"] and "edit_model" not in SENT[-1][1] and SENT[-1][1]["model"] == "openai/gpt-image-2/text-to-image"
+    assert not choice["auto"] and SENT[-1][1]["model"] == "openai/gpt-image-2/text-to-image"
+    assert choice["model"] == default("image_edit") == SENT[-1][1]["edit_model"]
 
 
 def test_two_refs_missing_model_raises(monkeypatch):
