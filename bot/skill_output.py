@@ -452,6 +452,7 @@ OUTPUTS: dict[str, dict] = {
         "no_placeholder_quote": True,
         "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
         "always_confirm": True,
+        "schema_exact_default": True,
         "confirm_ttl_s": 600,
         "visual_guidance": (
             "Compose one complete standalone mark with uninterrupted background around its entire silhouette. "
