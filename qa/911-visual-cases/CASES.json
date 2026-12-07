@@ -3465,7 +3465,11 @@
               "approvedDeliveryReplay.cases.start.selfCheck.placed": 2,
               "approvedDeliveryReplay.cases.missing.selfCheck.missing": 1,
               "approvedDeliveryReplay.cases.cancel.localSubmits": 1,
-              "approvedDeliveryReplay.cases.cancel.localUploads": 0
+              "approvedDeliveryReplay.cases.cancel.localUploads": 0,
+              "approvedDeliveryReplay.hostedGateStatus": "failure",
+              "approvedDeliveryReplay.hostedGate.exitCode": 1,
+              "approvedDeliveryReplay.hostedGate.e2ePassed": 215,
+              "approvedDeliveryReplay.fixtureCorrection.greenPassed": 52
             }
           }
         ],

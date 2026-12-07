@@ -20,4 +20,8 @@
 
 复用 #1182 的分段批准回执与同前端产物的发布前置。在 6ef34f3d，用现有报价键结构接入共享核对。在三条 Chromium 场景中使用同一批实付媒体作为本地返回。完成分支正确记 2/2，同 SHA 保留两张图。已批准海报失败时记 1/2，并点名缺少「北岸一号」。取消第二次报价仅有一笔源图提交，零海报上传，保留取消语义。三个回放均通过，新费用为零。278 项定向测试通过。 [完整交付](replays/start/start-receipt.json) · [海报缺失](replays/missing/missing-receipt.json) · [取消海报](replays/cancel/cancel-receipt.json) · [定向测试](gate/delivery-unit.xml)
 
-整合原版门禁正在运行。正式 #1193 的实付证据仍对应 9cf4b30f。整合分支验证共享计数与相同前端产物，正式发布及签收待验。 [整合候选](https://github.com/ganjmeng/ComfyArt/commit/6ef34f3d5a28cf0d719a0f46a79f9ba05121a966) · [原版门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47781843946)
+整合原版门禁退出 1。日志保留实际失败项。正式 #1193 的实付证据仍对应 9cf4b30f。整合分支验证共享计数与相同前端产物，正式发布及签收待验。 [整合候选](https://github.com/ganjmeng/ComfyArt/commit/6ef34f3d5a28cf0d719a0f46a79f9ba05121a966) · [原版门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47781843946)
+
+[门禁原始摘要](gate/original-gate.log) · [可运行的回放入口](replay-fixture/README.md)
+
+原版门禁实跑 215/215 项 E2E，单测仅退款重试夹具失败。夹具的成功等待结果漏传形状 ID，与原生 wait_generation 回执不一致。已在 f8c838f9 补齐形状 ID，保留原退款、重试、计次和防重复扣费断言。原问题单测重现后，52 项相关离线测试通过。生产源码和前端产物与 6ef34f3d 相同。 [失败重现](gate/fixture-contract-red.xml) · [修正后回归](gate/fixture-contract-green.xml) · [原版全量重跑](https://github.com/ganjmeng/ComfyArt/actions/runs/47784496748)

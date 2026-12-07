@@ -769,7 +769,21 @@
         }
       },
       "paidVisualReceipt": "qa/1193-photo-split-paid-9cf4b30f/receipt.json",
-      "lovartComparison": "Two real paid PNGs landed byte-identically in native Chromium for US$0.1935. Their sole upload matches the placed source. Two observers passed the frozen visual criteria. The live completion receipt reports expected 1 and placed 2, and formal release acceptance is pending."
+      "lovartComparison": "Two real paid PNGs landed byte-identically in native Chromium for US$0.1935. Their sole upload matches the placed source. Two observers passed the frozen visual criteria. The live completion receipt reports expected 1 and placed 2, and formal release acceptance is pending.",
+      "approvedDeliveryGate": {
+        "integrationHead": "6ef34f3d5a28cf0d719a0f46a79f9ba05121a966",
+        "run": 47781843946,
+        "status": "failure",
+        "exitCode": 1,
+        "unitFailures": 1,
+        "e2ePassed": 215,
+        "fixtureCorrected": {
+          "head": "f8c838f958c34a9a9a52287bcf746c60b0df2a7d",
+          "targetedTests": 52,
+          "run": 47784496748,
+          "status": "in_progress"
+        }
+      }
     },
     {
       "rank": null,

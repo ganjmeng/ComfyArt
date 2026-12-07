@@ -543,6 +543,22 @@
       }
     },
     "hostedGateRun": 47781843946,
-    "hostedGateStatus": "in_progress"
+    "hostedGateStatus": "failure",
+    "hostedGate": {
+      "exitCode": 1,
+      "unitFailures": 1,
+      "e2ePassed": 215,
+      "e2eCollected": 215,
+      "failedTest": "tests/test_requote_and_void_1027.py::test_refunded_image_needs_a_new_start_to_retry[agent_loop]"
+    },
+    "fixtureCorrection": {
+      "head": "f8c838f958c34a9a9a52287bcf746c60b0df2a7d",
+      "tree": "dde544d809af420d56c1cd2477a58ed3131f4fd8",
+      "changedPath": "tests/test_requote_and_void_1027.py",
+      "redFailures": 1,
+      "greenPassed": 52,
+      "gateRun": 47784496748,
+      "gateStatus": "in_progress"
+    }
   }
 }

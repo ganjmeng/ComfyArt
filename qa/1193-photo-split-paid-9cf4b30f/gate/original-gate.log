@@ -1,0 +1,20 @@
+gate	Verify checkout and run the original gate offline	2026-12-07T08:37:30.7266872Z [36;1m  bash "$RUNNER_TEMP/qa/ComfyArt/scripts/gate.sh" hosted911 --require-node \[0m
+gate	Verify checkout and run the original gate offline	2026-12-07T08:37:32.6938197Z 6ef34f3d5a28cf0d719a0f46a79f9ba05121a966 f303185d4a1eaf143b3adb1a8ad3d572ff2b1752 Pass current quote identities to shared delivery verification
+gate	Verify checkout and run the original gate offline	2026-12-07T08:37:37.6678564Z hosted911 TSC_OK
+gate	Verify checkout and run the original gate offline	2026-12-07T08:43:38.3873188Z hosted911 UNIT: collected=6592 collect_exit=0
+gate	Verify checkout and run the original gate offline	2026-12-07T08:43:38.4076171Z hosted911 UNIT node-unit: 462 tests (node v24.22.3)
+gate	Verify checkout and run the original gate offline	2026-12-07T08:43:38.4076673Z hosted911 UNIT: duration=361s
+gate	Verify checkout and run the original gate offline	2026-12-07T08:43:38.4090219Z hosted911 UNIT: 1 failed, 6412 passed, 20 skipped in 283.80s (0:04:43)
+gate	Verify checkout and run the original gate offline	2026-12-07T08:43:38.4090852Z hosted911 UNIT: 109 passed, 6 skipped in 48.78s
+gate	Verify checkout and run the original gate offline	2026-12-07T08:43:38.4091406Z hosted911 UNIT: 44 passed, 1 deselected in 20.45s
+gate	Verify checkout and run the original gate offline	2026-12-07T08:43:38.4094247Z hosted911 UNIT: exit=1
+gate	Verify checkout and run the original gate offline	2026-12-07T08:43:38.4094541Z hosted911 GATE_FAIL: UNIT pytest exit 1
+gate	Verify checkout and run the original gate offline	2026-12-07T08:43:38.4132138Z hosted911 GATE_FAIL: UNIT has error lines
+gate	Verify checkout and run the original gate offline	2026-12-07T08:43:39.8626979Z hosted911 BUILD_OK(local, not committed)
+gate	Verify checkout and run the original gate offline	2026-12-07T08:49:05.0164857Z hosted911 E2E: collected=215 collect_exit=0
+gate	Verify checkout and run the original gate offline	2026-12-07T08:49:05.0165304Z hosted911 E2E: duration=326s
+gate	Verify checkout and run the original gate offline	2026-12-07T08:49:05.0178353Z hosted911 E2E: 214 passed in 318.96s (0:05:18)
+gate	Verify checkout and run the original gate offline	2026-12-07T08:49:05.0178939Z hosted911 E2E: 1 passed, 44 deselected in 3.81s
+gate	Verify checkout and run the original gate offline	2026-12-07T08:49:05.0180165Z hosted911 E2E: exit=0
+gate	Verify checkout and run the original gate offline	2026-12-07T08:49:05.4582948Z hosted911 FAILURE_LOGS: /tmp/gate_hosted911_0nbA.failure.tar.gz (tracebacks in /tmp/gate_hosted911_0nbA)
+gate	Verify checkout and run the original gate offline	2026-12-07T08:49:05.4583620Z hosted911 GATE_EXIT=1

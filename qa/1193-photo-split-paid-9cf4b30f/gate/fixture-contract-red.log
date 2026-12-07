@@ -1,0 +1,22 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_refunded_image_needs_a_new_start_to_retry[agent_loop] __________
+tests/test_requote_and_void_1027.py:293: in test_refunded_image_needs_a_new_start_to_retry
+    assert not (res.error or "")
+E   AssertionError: assert not ('目标核对未通过：要 3 张图，已生成 3 张，画布上 0 张，缺 3 张。已生成的部分保留在画布上。 缺少生成图像。 失败原因：生成失败，已退款; 已达到本次确认的张数，这次 generate_image 没有提交，也没有扣费。; 已达到本次确认的张数，这次 generate_image 没有提交，也没有扣费。')
+E    +  where '目标核对未通过：要 3 张图，已生成 3 张，画布上 0 张，缺 3 张。已生成的部分保留在画布上。 缺少生成图像。 失败原因：生成失败，已退款; 已达到本次确认的张数，这次 generate_image 没有提交，也没有扣费。; 已达到本次确认的张数，这次 generate_image 没有提交，也没有扣费。' = TurnResult(resume_token=None, error='目标核对未通过：要 3 张图，已生成 3 张，画布上 0 张，缺 3 张。已生成的部分保留在画布上。 缺少生成图像。 失败原因：生成失败，已退款; 已达到本次确认...98, 'llm_unknown_calls': 9, 'llm_prompt_tokens': 0, 'llm_completion_tokens': 0, 'llm_reasoning_tokens': 0}}, action='').error
+------------------------------ Captured log call -------------------------------
+WARNING  ComfyArt.bot.local_llm:local_llm.py:3606 [ComfyArt/local-llm] no distinct #133 fallback for openai/gpt-image-2.6-flare/text-to-image; not submitting it again
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_requote_and_void_1027.py::test_refunded_image_needs_a_new_start_to_retry[agent_loop]
+1 failed, 1 warning in 0.59s
