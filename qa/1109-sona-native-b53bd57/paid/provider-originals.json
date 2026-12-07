@@ -1,0 +1,38 @@
+{
+  "anchor": {
+    "file": "supplier-anchor.png",
+    "pixels": [
+      2224,
+      1664
+    ],
+    "sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+    "bytes": 4564630
+  },
+  "hero": {
+    "file": "supplier-hero.png",
+    "pixels": [
+      2560,
+      1440
+    ],
+    "sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+    "bytes": 4389883
+  },
+  "benefits": {
+    "file": "supplier-benefits.png",
+    "pixels": [
+      2560,
+      1440
+    ],
+    "sha256": "fe91c4b178b5fa6b65c9255c31f88a395794338819a0ec4fff5d751e5007c58f",
+    "bytes": 4313985
+  },
+  "specifications": {
+    "file": "supplier-specifications.png",
+    "pixels": [
+      2560,
+      1440
+    ],
+    "sha256": "e60837d44132cc6bb8b7019e5250e328c1cdf949f8dabbd64c0540f3cc2fe36c",
+    "bytes": 4178732
+  }
+}

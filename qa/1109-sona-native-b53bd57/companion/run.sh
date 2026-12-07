@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+fixture=$(cd "$(dirname "$0")" && pwd)
+checkout=$(realpath -e "${1:?Set the clean pinned ComfyArt checkout}")
+asset=$(realpath -e "${2:?Set the archived source PNG}")
+output=$(realpath -m "${3:?Set a fresh results directory}")
+python=$(command -v "${SOLA_QA_PYTHON:-python3}")
+extra=${SOLA_QA_EXTRA_PYTHONPATH:-}
+guard="$fixture/loopback.c"
+test ! -e "$output"
+cd "$checkout"
+test -z "$(git status --porcelain)"
+mkdir -- "$output"
+scratch=$(mktemp -d "${SOLA_QA_TEMP:-/dev/shm}/sola-native-preview.XXXXXX")
+trap 'rm -r -- "$scratch"' EXIT
+mkdir "$scratch/home"
+cc -shared -fPIC "$guard" -o "$scratch/loopback.so" -ldl
+env -i HOME="$scratch/home" PATH="$PATH" LANG=C.UTF-8 TMPDIR="$scratch" \
+    GATE=1 LD_PRELOAD="$scratch/loopback.so" SONA_COMPANION_ASSET="$asset" SONA_COMPANION_OUT="$output" \
+    PYTHONPATH="$checkout:$checkout/..:$checkout/tests${extra:+:$extra}" GIT_NO_LAZY_FETCH=1 PYTHONDONTWRITEBYTECODE=1 \
+    COMFYART_SKIP_NODE_TESTS=1 "$python" -m pytest -c "$checkout/pyproject.toml" -p conftest -p no:cacheprovider \
+    -q --tb=short --basetemp="$scratch/pytest" --junitxml="$output/browser.xml" "$fixture/test_sona_spec.py" \
+    2>&1 | tee "$output/browser.log"

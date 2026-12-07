@@ -1,0 +1,24 @@
+{
+  "pins": {
+    "head": "b53bd57bace00add57b20f75f9b6a733c3fc2f0a",
+    "tree": "ea5809049a1071a4964142681daaa6ec21540b4f",
+    "dist": "5a0fff1c51f562aeedb9defa76956fdfd3f614c5"
+  },
+  "phase": 1,
+  "ask": "87c7955fa3884d4eb857f15d47a8d7ba",
+  "roles": [
+    "anchor"
+  ],
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "tier": {
+    "resolution": "2k",
+    "aspect_ratio": "4:3"
+  },
+  "unit_usd": "0.09",
+  "total_usd": "0.09",
+  "anchor_sha256": null,
+  "prompt_hashes": [
+    "966391d69d7ffc9ae14b907ef4896de9370e9351e63785bc75fa5d34172177b9"
+  ],
+  "official_quote_pin_sha256": "a299b80acd2c2639982c12a9a2f89236de14e48ce2ffffe6ee64931c7fae9e80"
+}
