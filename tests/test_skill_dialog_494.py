@@ -41,8 +41,8 @@ NEARMISS = ("naive-illustration", "logo-abstract", "photo-split-poster", "ppt-vi
             "animated-poster", "pose-fission", "live-promo-decor", "linkedin-banner", "clothing-swap")  # #641 thumbnail dialog parity → EFFECT_INPUTS; #1127 logo-animation and #1129 restaurant-website are plaza REF_CARD
 COUNTS = {
           "flash-cut-video": 3, "style-transfer": 0, "person-swap": 0, "commerce-strategist": 0, "lifestyle-scene": 0,
-          "naive-illustration": 2, "logo-abstract": 2, "photo-split-poster": 2, "ppt-visual": 3, "promo-ecommerce": 2,
-          "yingzao": 2, "crt-interface": 3, "crayon-sketch": 0, "fabric-collage": 2,  # #634 Phase2-S1; #1131 crayon-sketch presets removed
+          "naive-illustration": 2, "logo-abstract": 0, "photo-split-poster": 2, "ppt-visual": 3, "promo-ecommerce": 2,
+          "yingzao": 2, "crt-interface": 3, "crayon-sketch": 0, "fabric-collage": 2,  # #634 Phase2-S1
           # #640 Phase3-S1 NEW19
           "taobao-product": 3, "before-after": 3, "anim-2d": 2, "creator-identity": 3, "product-website": 2,
           "studio-model": 3, "youtube-channel-banner": 2, "ai-model": 3, "product-to-packaging": 3,

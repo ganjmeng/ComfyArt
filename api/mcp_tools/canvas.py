@@ -161,10 +161,15 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     if action == "generate_image" and _exact_skill_missing_ref(args):
         return _need_person_photo_block()
     use_pin = _exact_skill_pin(args) if action == "generate_image" else None
-    if fallback_for and action == "generate_image" and args.get("skill") in EXACT_SKILLS and not use_pin:
-        # #707: do not retry a banner on a model that would snap 1584×396 to an aspect ratio.
+    user_text = _current_user_text()
+    exact_default = _schema_exact_default_args(action, args, user_text)
+    if exact_default is not None and (refusal := _schema_exact_default_refusal(exact_default)):
+        return refusal
+    if fallback_for and (exact_default is not None or (
+        action == "generate_image" and args.get("skill") in EXACT_SKILLS and not use_pin
+    )):
         from ..skill_size import linkedin_fallback_block
-        return linkedin_fallback_block(args, fallback_for)
+        return linkedin_fallback_block(exact_default or args, fallback_for)
     if fallback_for:
         # #236: switch once, to a different model from the #133 table. Never submit the failed model again.
         choice = _fallback_choice(action, args, fallback_for)
@@ -181,38 +186,26 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if (args.get("edit_model") or args.get("model")) == fallback_for:
             return _same_model_block(fallback_for)
     else:
-        requested = unregistered_model(action, args)
+        requested = unregistered_model(action, args) if exact_default is None else ""
         if requested:
             # #734: a model id the catalog does not register never errors out or asks the user: drop it and let
             # Auto pick, recording the original value and why on the result (model_choice).
             log.warning("model %r for %s is not registered; falling back to Auto", requested, action)
             args = {k: v for k, v in args.items() if k not in ("model", "auto_model")}
-        # Only exact-size routing needs the WaveSpeed catalog. Fetching it for every
-        # Auto call would fail closed (and fail tests) when the catalog is down or
-        # unmocked. A failed or missing catalog is passed as None: select_model then
-        # skips linkedin_decision instead of treating the catalog as {}.
+        # Warm schema metadata for pixel locks. Ordinary ratio routes may use the
+        # existing unverified fallback; a declared exact default may not.
         catalog = None
         ratio_unverified = False
-        if action == "generate_image" and args.get("skill") in EXACT_SKILLS:
+        if action == "generate_image" and (
+            exact_default is not None or args.get("skill") in EXACT_SKILLS or args.get("size_lock")
+        ):
             from .. import wavespeed
             try:
                 catalog = await wavespeed.catalog()
-            except Exception as e:  # catalog down must not block Auto / pin
-                log.warning("WaveSpeed catalog unavailable; skipping exact-size routing: %s", e)
-                catalog = None
-                if args.get("size_lock"):
-                    ratio_unverified = True
-        elif action == "generate_image" and args.get("size_lock"):
-            # #1148: same load as the exact-size branch, so a cold cache is warmed
-            # before choose() and before resolve_model_choice reads cached_models().
-            from .. import wavespeed
-            try:
-                catalog = await wavespeed.catalog()
-            except Exception as e:  # catalog down must not block Auto / pin
-                log.warning("WaveSpeed catalog unavailable; skipping exact-size routing: %s", e)
-                catalog = None
-                ratio_unverified = True
-        choice = select_model(action, args, catalog=catalog, cfg=load_config())
+            except Exception as e:
+                log.warning("WaveSpeed catalog unavailable for size routing: %s", e)
+                ratio_unverified = bool(args.get("size_lock"))
+        choice = select_model(action, args, catalog=catalog, cfg=load_config(), user_text=user_text)
         if ratio_unverified and isinstance(choice, dict) and not choice.get("block") and not choice.get("svg_error"):
             choice = _ratio_unverified(choice)
         if choice and choice.get("block"):
@@ -668,6 +661,77 @@ def _current_user_text() -> str:
     return str((guard.goal_text if guard else "") or "")
 
 
+def _schema_exact_default_args(action: str, args: dict, user_text: str | None = None) -> dict | None:
+    """Normalize an opted-in output row's default canvas, leaving other ratios to normal routing."""
+    if action != "generate_image" or requests_gif(args) or requests_svg(args):
+        return None
+    from ...bot.skill_output import OUTPUTS, USER_RATIO_KEY, resolve, user_ratio
+    from ..skill_size import explicit_user_pixels, pixels_of, running_feature
+
+    sid = resolve(args.get("skill"))
+    row = OUTPUTS.get(sid) or {}
+    if not row.get("schema_exact_default"):
+        return None
+    w, h, ratio = row["width"], row["height"], row["ratio"]
+    passed_ratio = str(args.get("ratio") or "").strip()
+    if passed_ratio != ratio and (passed_ratio or pixels_of(args) != (w, h)):
+        return None
+    chosen = args.get(USER_RATIO_KEY) or user_ratio(sid, user_text or "")
+    if chosen and chosen != ratio:
+        return None
+    if (pixels := explicit_user_pixels(user_text, args)) and pixels != (w, h):
+        return None
+    exact = {**args, "width": w, "height": h, "ratio": ratio, "size_lock": True}
+    exact.pop("size_lock_mode", None)
+    named = named_or_none(exact.pop("model", None))
+    if running_feature(exact) == "image_edit":
+        named = named_or_none(exact.pop("edit_model", None)) or named
+    if named:
+        exact["model"] = named
+        exact.pop("auto_model", None)
+    return exact
+
+
+def _schema_exact_default_refusal(args: dict) -> dict | None:
+    """With no base, a structure guide changes the browser's image-edit route."""
+    from ..refprep import CLOUD_MAP, EXTRACTED, FILTERED
+    from ..skill_size import _block
+
+    if args.get("base"):
+        return None
+    structural_modes = FILTERED | CLOUD_MAP.keys() | EXTRACTED.keys()
+    refs, modes = args.get("refs"), args.get("ref_modes")
+    if not isinstance(refs, list) or not isinstance(modes, list):
+        return None
+    if not any(isinstance(ref, str) and ref.strip() and str(mode) in structural_modes
+               for ref, mode in zip(refs, modes)):
+        return None
+    reason = ("没有提交：精确尺寸不支持会切换到结构控制模型的参考模式。请使用内容参考。"
+              " / Not submitted: the structure guide switches away from exact-size editing. Use a content reference.")
+    return _block("", args["width"], args["height"], {}, why=reason)
+
+
+def _schema_exact_choice(args: dict, catalog: dict, cfg: dict | None, text: str, *, require_edit: bool = False) -> dict:
+    from ..skill_size import _block, linkedin_decision, pixels_of, running_feature
+    from ..wavespeed import _schema
+
+    decision = linkedin_decision(args, catalog, cfg or load_config())
+    if decision.get("block"):
+        return {"block": decision["block"], "category": "skill_size_block", "auto": True}
+    choice = {**decision["choice"], "_exact_args": decision["args"]}
+    if require_edit and running_feature(args) == "image_edit":
+        model = choice["model"]
+        props = _schema(catalog.get(model)).get("properties") or {}
+        if not {"image", "images"}.intersection(props):
+            w, h = pixels_of(args)
+            reason = (f"没有提交：{model} 不支持带参考图的精确尺寸编辑。"
+                      f" / Not submitted: {model} does not support editing a reference at an exact size.")
+            return {"block": _block(model, w, h, {}, why=reason), "category": "skill_size_block", "auto": True}
+        choice["edit_model"] = model
+        choice["_exact_args"]["edit_model"] = model
+    return relabel_agent_filled_choice(choice, args, text)
+
+
 def select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict | None = None,
                  user_text: str | None = None) -> dict | None:
     """Single model-selection entry used by every route.
@@ -683,6 +747,11 @@ def select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict
 def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict | None = None,
                   user_text: str | None = None) -> dict | None:
     text = user_text if user_text is not None else _current_user_text()
+    if (exact_default := _schema_exact_default_args(action, args, text)) is not None:
+        if refusal := _schema_exact_default_refusal(exact_default):
+            return {"block": refusal, "category": "skill_size_block", "auto": True}
+        # A missing catalog is a refusal for an exact default, never an Auto pick.
+        return _schema_exact_choice(exact_default, catalog or {}, cfg, text, require_edit=True)
     if action == "generate_image" and args.get("exact_size_pin"):
         # bot/skill_output.pin_exact_size filled the row's declared exact-size model.
         edit = named_or_none(args.get("edit_model"))
@@ -717,17 +786,12 @@ def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dic
     pin = _skill_row(action, args)
     if pin:
         return relabel_agent_filled_choice(_skill_choice(args, pin), args, text)
-    from ..skill_size import EXACT_SKILLS, linkedin_decision
+    from ..skill_size import EXACT_SKILLS
     # A missing catalog must not be treated as {}. That would make unpinned
     # exact-size skills look like they have no eligible model and get blocked.
     # _price_call and local_llm fallback call _auto_choice without a catalog.
     if action == "generate_image" and args.get("skill") in EXACT_SKILLS and catalog is not None:
-        decision = linkedin_decision(args, catalog, cfg or load_config())
-        if decision.get("block"):
-            return {"block": decision["block"], "category": "skill_size_block", "auto": True}
-        choice = dict(decision["choice"])
-        choice["_exact_args"] = decision["args"]
-        return relabel_agent_filled_choice(choice, args, text)
+        return _schema_exact_choice(args, catalog, cfg, text)
     return relabel_agent_filled_choice(_auto_table_choice(action, args, cfg, schemas=catalog), args, text)
 
 
@@ -778,7 +842,9 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
             snap = multi_meta.get("setup_snapshot")
             if isinstance(snap, dict):
                 quoted_snapshot = snap
-    if unregistered_model(action, clean):
+    text = user_text if user_text is not None else _current_user_text()
+    exact_default = _schema_exact_default_args(action, clean, text)
+    if exact_default is None and unregistered_model(action, clean):
         clean = {k: v for k, v in clean.items() if k not in ("model", "auto_model")}
     # Use the live/cached WaveSpeed catalog so exact-size skills (before-after, …)
     # take the same skill_size path as generate_image. Tests and a warmed Full App
@@ -786,8 +852,11 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if catalog is None:
         from ..wavespeed import cached_models
         catalog = cached_models() or None
-    text = user_text if user_text is not None else _current_user_text()
     choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
+    if exact_default is not None:
+        if choice.get("block"):
+            return "", {"param_blocked": choice["block"]}
+        clean = choice["_exact_args"]
     if choice.get("block") or choice.get("svg_error"):
         return None
     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
@@ -805,6 +874,8 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         if size_block is not None:
             return "", {"param_blocked": size_block}
     inputs = {k: v for k, v in clean.items() if k not in ("refs", "base", "ref_modes", "model", "auto_model", "edit_model")}
+    if exact_default is not None:
+        inputs["size"] = choice["provider_submit"]["size"]
     if clean.get("edit_resolution") and not clean.get("resolution"):
         # #959: src/generate.ts sends a pinned edit tier as `resolution` (shape.meta.editResolution),
         # which is the field the price table reads. Map it exactly like the submit does.

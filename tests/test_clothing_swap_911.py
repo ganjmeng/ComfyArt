@@ -32,8 +32,8 @@ CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
 OTHER_SKILL_ENTRIES_SHA256 = "2ad60841e1fad345056a950d214a5c50677beea4d4cc12d3a7ac195621f84541"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, #1081 commerce-strategist, #1084 lifestyle-scene, #1086 promo-ecommerce, #1127 logo-animation, #1129 restaurant-website, #1137 interior-architectural-visualization, #1131 crayon-sketch, and #1123 premium-website are excluded below.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "e46112835225f9c692a02543d16687af43dcc1c0ded3ab9fc18970d010bd8ce0"
+# The locked entries exclude independently tuned skills, including #1093 logo-abstract and #1123 premium-website.
+UNCHANGED_SKILL_ENTRIES_SHA256 = "a9a57ac8cc56c65d25d352df4f45a7c86f10b7f135eb8258bb4e37c00013f937"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -640,11 +640,10 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 "packaging-design-director",
                 # #1060: product TVC prompt & plaza default tuned separately.
                 "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler",
-                "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler",
                 # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, #1081 commerce-strategist, #1084 lifestyle-scene, #1086 promo-ecommerce, #1127 logo-animation: plaza + instructions tuned separately.
                 "restaurant-website", "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "promo-ecommerce", "logo-animation", "interior-architectural-visualization", "crayon-sketch", "cover-design-director",
-                # #1123: premium-website plaza prompt and output contract are tuned on this branch.
-                "premium-website"}
+                # #1093 and #1123 independently tune the plaza prompt and output contract.
+                "logo-abstract", "premium-website"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
 

@@ -593,3 +593,142 @@ def test_failed_banner_is_not_retried_on_flare(relay):
     assert out["submitted"] is False
     assert FLARE not in out["note"]
     assert "没有提交" in out["note"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("ratio", [None, "1:1"])
+async def test_declared_exact_default_uses_same_model_and_size_in_quote_and_dispatch(relay, monkeypatch, ratio):
+    args = {"skill": "logo-abstract", "prompt": "a minimal mark", "refs": ["shape:source"], "ref_modes": ["content"]}
+    if ratio:
+        args["ratio"] = ratio
+        args["model"] = "auto"
+    else:
+        args.update(width=2048, height=2048)
+    model, inputs = canvas.quote_route("generate_image", args, catalog=FIXTURE)
+    assert model == QWEN_EDIT
+    assert inputs["images"] == ["ref-1"]
+    assert (inputs["width"], inputs["height"], inputs["size"]) == (2048, 2048, "2048*2048")
+    priced = await wavespeed.priced_inputs(model, inputs)
+    assert priced["size"] == "2048*2048" and "aspect_ratio" not in priced
+
+    result = await canvas._relay_run("generate_image", args, "", 20)
+    [(action, dispatched)] = SENT
+    assert action == "generate_image" and dispatched["edit_model"] == model
+    assert dispatched["size_candidates"] == [model] and "size_lock_mode" not in dispatched
+    assert dispatched["refs"] == args["refs"] and dispatched["ref_modes"] == ["content"]
+    assert result["provider_submit"] == {"size": "2048*2048"}
+
+    async def mock_upload(_session, source):
+        assert source == "shape:source"
+        return "http://fixture.invalid/source.png"
+
+    monkeypatch.setattr(wavespeed, "_media", mock_upload)
+    supplied = await wavespeed.build_payload(None, _schema(FIXTURE[model]), {**dispatched, "images": dispatched["refs"]}, model)
+    assert supplied["size"] == priced["size"]
+    assert "aspect_ratio" not in supplied
+    assert supplied["images"] == ["http://fixture.invalid/source.png"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("unavailable", [True, False])
+async def test_declared_exact_default_blocks_quote_dispatch_and_fallback_without_exact_schema(relay, monkeypatch, unavailable):
+    from ComfyArt.bot.plan_quote import _price_step
+
+    catalog = {} if unavailable else {FLARE: FIXTURE[FLARE]}
+
+    async def lookup(refresh=False):
+        if unavailable:
+            raise wavespeed.WaveSpeedError("offline catalog fixture")
+        return catalog
+
+    async def no_pricing(*_args):
+        pytest.fail("A blocked exact default must not price another model")
+
+    monkeypatch.setattr(wavespeed, "catalog", lookup)
+    monkeypatch.setattr(wavespeed, "cached_models", lambda: catalog)
+    args = {"skill": "logo-abstract", "prompt": "a minimal mark", "ratio": "1:1", "refs": ["shape:source"]}
+    model, refusal = canvas.quote_route("generate_image", args)
+    assert model == "" and refusal["param_blocked"]["submitted"] is False
+    assert refusal["param_blocked"]["requested_size"] == {"width": 2048, "height": 2048}
+    line = await _price_step({"tool": "generate_image", "model": "", "arguments": args},
+                             no_pricing, no_pricing, canvas.quote_route)
+    assert line.blocked and line.units == 0
+
+    for failed in ("", QWEN_EDIT):
+        result = await canvas._relay_run("generate_image", args, failed, 20)
+        assert result["submitted"] is False
+        assert result["requested_size"] == {"width": 2048, "height": 2048}
+    assert SENT == []
+
+
+@pytest.mark.asyncio
+async def test_declared_exact_default_leaves_normalized_explicit_ratio_on_existing_edit_route(relay, monkeypatch):
+    from ComfyArt.bot.skill_output import apply_generate
+
+    args = apply_generate({"skill": "logo-abstract", "prompt": "a minimal mark", "ratio": "1:1",
+                           "refs": ["shape:source"]}, user_text="请按 4:5 出图")
+    model, inputs = canvas.quote_route("generate_image", args, catalog={})
+    assert model == wavespeed.load_config()["features"]["image_edit"]["default"]
+    assert (inputs["width"], inputs["height"], inputs["ratio"]) == (1638, 2048, "4:5")
+    assert "size" not in inputs and "size_candidates" not in inputs
+
+    async def unavailable(refresh=False):
+        raise wavespeed.WaveSpeedError("offline catalog fixture")
+
+    monkeypatch.setattr(wavespeed, "catalog", unavailable)
+    await canvas._relay_run("generate_image", args, "", 20)
+    [(_, dispatched)] = SENT
+    assert dispatched["edit_model"] == model
+    assert (dispatched["width"], dispatched["height"], dispatched["ratio"]) == (1638, 2048, "4:5")
+    assert "size_candidates" not in dispatched
+
+
+def test_declared_exact_default_does_not_fill_an_unplanned_canvas():
+    args = {"skill": "logo-abstract", "prompt": "a minimal mark", "refs": ["shape:source"]}
+    model, inputs = canvas.quote_route("generate_image", args, catalog={})
+    assert model == wavespeed.load_config()["features"]["image_edit"]["default"]
+    assert {"width", "height", "size"}.isdisjoint(inputs)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("named_edit, accepts", [(QWEN_EDIT, True), (FLARE, False), (QWEN, False)])
+async def test_declared_exact_default_validates_the_named_edit_before_pricing_or_dispatch(relay, named_edit, accepts):
+    args = {"skill": "logo-abstract", "prompt": "a minimal mark", "ratio": "1:1", "refs": ["shape:source"],
+            "model": "auto", "edit_model": named_edit}
+    model, inputs = canvas.quote_route("generate_image", args, catalog=FIXTURE)
+    out = await canvas._relay_run("generate_image", args, "", 20)
+    if accepts:
+        assert model == named_edit and inputs["size"] == "2048*2048"
+        [(_, dispatched)] = SENT
+        assert dispatched["model"] == dispatched["edit_model"] == named_edit
+        assert dispatched["size_candidates"] == [named_edit] and not dispatched.get("auto_model")
+    else:
+        assert model == "" and inputs["param_blocked"]["model"] == named_edit
+        assert out["submitted"] is False and SENT == []
+
+
+@pytest.mark.asyncio
+async def test_declared_exact_default_refuses_route_changing_structure_without_supplier(relay, monkeypatch):
+    args = {"skill": "logo-abstract", "prompt": "a minimal mark", "ratio": "1:1",
+            "refs": ["shape:source"], "ref_modes": ["canny"]}
+
+    async def no_catalog(*_args, **_kwargs):
+        pytest.fail("A structure refusal must precede provider metadata and dispatch")
+
+    monkeypatch.setattr(wavespeed, "catalog", no_catalog)
+    model, inputs = canvas.quote_route("generate_image", args, catalog={})
+    result = await canvas._relay_run("generate_image", args, "", 20)
+    assert model == "" and inputs["param_blocked"] == result
+    assert result["submitted"] is False and SENT == []
+
+
+@pytest.mark.asyncio
+async def test_structure_guards_do_not_change_other_ratios_or_base_editing(relay):
+    args = {"skill": "logo-abstract", "prompt": "a minimal mark", "refs": ["shape:source"], "ref_modes": ["canny"]}
+    model, _ = canvas.quote_route("generate_image", {**args, "ratio": "4:5"}, catalog=FIXTURE)
+    assert model == wavespeed.load_config()["features"]["image_edit"]["default"]
+    await canvas._relay_run("generate_image", {**args, "ratio": "4:5"}, "", 20)
+    [(_, portrait)] = SENT
+    assert portrait["ratio"] == "4:5" and portrait["ref_modes"] == ["canny"]
+    model, inputs = canvas.quote_route("generate_image", {**args, "ratio": "1:1", "base": "shape:base"}, catalog=FIXTURE)
+    assert model == QWEN_EDIT and inputs["size"] == "2048*2048"
