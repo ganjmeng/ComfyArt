@@ -398,6 +398,37 @@ async def test_pending_cover_fit_survives_loss_of_the_in_memory_job(ws, sunburst
     assert len(ws["submits"]) == ws["polls"] == 1
 
 
+async def test_cover_write_failure_still_completes_with_the_original(ws, sunburst_catalog, monkeypatch):
+    from ComfyArt.api import gen_ledger
+
+    body = _png(2224, 1664)
+    write = wavespeed._write
+    failed_writes = []
+
+    def write_with_full_disk_for_fitted_copy(path, data):
+        if path.endswith(".fitted.png"):
+            failed_writes.append(path)
+            raise OSError("simulated disk write failure")
+        write(path, data)
+
+    monkeypatch.setattr(wavespeed, "_write", write_with_full_disk_for_fitted_copy)
+    task, _, out = await _locked(ws, SB_T2I, "text_to_image", body, w=2048, h=1536, mode=RATIO_COVER)
+    assert len(failed_writes) == 1 and not Path(failed_writes[0]).exists()
+    assert out["status"]["status_str"] == "completed" and out["generation_succeeded"] is True
+    assert gen_ledger.run(task)["status"] == "completed"
+    assert out["size_check"]["mode"] == RATIO_COVER and out["size_check"]["match"] is False
+    assert out["requested_size"] == {"width": 2048, "height": 1536}
+    assert out["provider_output"] == out["delivered_size"] == {"width": 2224, "height": 1664}
+    assert _saved(out) == body
+    [ref] = out["outputs"]["ws"]["images"]
+    assert "original" not in ref["metadata"]
+    notice = out["size_notice"]
+    assert "原图" in notice["zh"] and "Delivered as generated" in notice["en"]
+    _assert_neutral(notice["zh"], notice["en"])
+    assert (await wavespeed.poll(task))[f"ws:{task}"] == out
+    assert len(ws["submits"]) == ws["polls"] == 1
+
+
 # ---------- page side (sizeLockPref.ts) ----------
 
 def test_page_ratio_check_and_delivery_notice():

@@ -2782,7 +2782,18 @@ def _audit_cover_delivery(ref: dict, data: bytes, requested: tuple[int, int]) ->
         original = {key: ref[key] for key in ("filename", "subfolder", "type")}
         filename = f"{root}.fitted{ext}"
         path = os.path.join(os.path.abspath(folder_paths.get_output_directory()), ref["subfolder"], filename)
-        _write(path, fitted)
+        try:
+            _write(path, fitted)
+        except OSError as exc:
+            log.warning("Could not save fitted WaveSpeed output (%s); using paid original", type(exc).__name__)
+            notice = {
+                "kind": "size",
+                "zh": "未能保存尺寸适配成片，已按原图交付。",
+                "en": "The fitted image could not be saved. Delivered as generated.",
+            }
+            audit.pop("crop_px", None)
+            return {**audit, "match": False, "delivered": audit["provider_output"], "notice": notice,
+                    "error": f"{notice['zh']} / {notice['en']}"}
         ref["filename"] = filename
         ref["metadata"] = {"original": original, "provider_output": audit["provider_output"], "crop_px": audit["crop_px"]}
     return audit
