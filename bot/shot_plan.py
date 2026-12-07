@@ -99,7 +99,31 @@ class Shot:
         )
 
 
+def is_agent_plan_skill(name: str) -> bool:
+    """True when the skill is on the zero-hardcoding agent_plan path (ask_user + quote_plan).
+
+    #1117: those skills must not be intercepted by the #710 server plan card or
+    bind_generate, or the user would see a second hardcoded confirm card / a
+    refused generate_image after already confirming the agent card.
+    """
+    sid = (name or "").strip()
+    if not sid:
+        return False
+    from .skill_output import OUTPUTS
+    row = OUTPUTS.get(sid)
+    if row is None:
+        for candidate in OUTPUTS.values():
+            names = candidate.get("names") or ()
+            if sid in names:
+                row = candidate
+                break
+    return bool(row and row.get("agent_plan"))
+
+
 def is_plan_skill(name: str) -> bool:
+    # agent_plan skills confirm via ask_user + quote_plan; never open the #710 card.
+    if is_agent_plan_skill(name):
+        return False
     return (name or "").strip() in PLAN_SKILLS
 
 
@@ -240,8 +264,16 @@ def other_of(outcome: dict) -> str:
 
 
 def bind_generate(run, args: dict, *, consume: bool) -> tuple[dict, str | None]:
-    """Refuse generate_image before the plan is confirmed. After confirm, bind the next line's prompt."""
+    """Refuse generate_image before the plan is confirmed. After confirm, bind the next line's prompt.
+
+    #1117: an agent_plan skill is never gated here. The user already confirmed the
+    agent ask_user card (and quote_plan); intercepting would refuse generation or
+    force a second hardcoded plan card.
+    """
     if run is None or not getattr(run, "plan_gate_active", False):
+        return args, None
+    skill = str((args or {}).get("skill") or getattr(run, "current_skill", "") or "")
+    if is_agent_plan_skill(skill):
         return args, None
     if not getattr(run, "shot_confirmed", False):
         return args, REFUSE
@@ -306,7 +338,8 @@ async def run_plan_card(ctx, turn, handle, messages: list) -> str | None:
     """Show the plan card when this run needs one. Returns 'stopped', else None.
 
     Single-image skills (and a plan skill asked for 1 image) only run the internal
-    planner — no card, no error, generate_image stays ungated.
+    planner — no card, no error, generate_image stays ungated. agent_plan skills
+    (is_plan_skill is False) also skip the card and leave generate_image ungated.
     """
     goal = turn.goal_text or ""
     user = turn.user_text or ""

@@ -76,27 +76,39 @@ def _template():
 
 
 @pytest.mark.parametrize("needle", [
-    "Plan first, then confirm", "是否生成这 4 张", "A 开始生成", "B 换一组", "C 其他",
-    "画面下边缘切在腰线/肚脐处", "正侧面 90°，看不到对侧眼睛", "头转向肩后 90°，下巴越过肩线",
-    "保留金标的硬光方向和斑驳投影，落在脸部和衣服上", "change only pose and angle", "Same person, same identity",
-    "same outfit", "same light direction", "3:4", "never a grid", "no repeats", "at most 1 frontal 0°",
-    "head and body at 0°", "head turned 45° from camera", "strict 90° side profile", "head turned 90° back over the shoulder",
-    "body and head at 180°", "bottom edge of the frame cuts exactly at the navel", "bottom edge of the frame cuts at the collarbones",
-    "dappled light and cast shadows fall across the face and the clothing", "No flat lighting, no white backdrop, no heavy filter or skin smoothing",
-    "≤ planned + 2", "exactly the planned number",
-    'skill: "pose-fission"', "one generate_image call per plan line",
+    # #1113: the skill is a concise agent_plan instruction (no per-degree / per-focal template).
+    "pose-fission artist", "change only pose, camera angle and composition",
+    "0-cost upload prompt", "do not call generate_image or quote_plan",
+    "zero-preselection ask_user card (allow_other: true)",
+    "default 4 shots", "No two shots repeat", "at most one is near-frontal",
+    "quote_plan", "default 3:4", "ratio table", "never a grid",
+    "the same person, outfit and accessories, scene architecture and light direction stay locked",
+    'skill: "pose-fission"', 'ref_modes: ["content"]', "one generate_image call each",
+    "exactly the confirmed number of separate images", "≤ confirmed + 2",
+    "finish in plain text",
 ])
 def test_template_fields(needle):
     assert needle in _template()
 
 
+@pytest.mark.parametrize("needle", [
+    "是否生成这 4 张", "A 开始生成", "B 换一组", "C 其他", "Plan first, then confirm",
+    "画面下边缘切在腰线/肚脐处", "头转向肩后 90°，下巴越过肩线", "head turned 45° from camera",
+    "35mm f/2.8", "1536", "2048",
+])
+def test_old_hardcoded_template_is_gone_from_the_skill(needle):
+    assert needle not in _template()
+
+
 def test_template_no_bare_half_body_label_and_no_ultra():
     t = _template()
     assert "ultra" not in t.lower()
-    assert "(no full body / waist-up / half body / close-up / 半身)" in t  # only as the banned list
+    assert "Describe each framing by where the frame edge falls, not by a bare label" in t
 
 
 def test_navel_cut_is_hard_frame_edge():
-    t = _template()
-    assert "画面下边缘切在肚脐处，肚脐以下不入画，人物头顶到肚脐占满画面高度" in t
-    assert "nothing below the navel is in frame" in t and "from top of head to navel fills the full frame height" in t
+    # #1113: the per-framing prose moved out of the skill text; the server shot pool (#710) still
+    # gives the waist cut as a hard frame edge.
+    from ComfyArt.bot.shot_plan import build_shots
+    zh = "\n".join(s.zh() for s in build_shots(4, 0, "同参考图场景"))
+    assert "画面下边缘切在腰线/肚脐，髋部不入画" in zh

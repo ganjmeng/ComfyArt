@@ -17,6 +17,23 @@ from test_agent_budget_391 import Rig, calls, reply, stop_of, store  # noqa: F40
 
 ZH = "电商同场景角色姿势裂变"
 EN = "Same-Scene Pose Fission"
+pytestmark = pytest.mark.usefixtures("legacy_pose_fission")
+
+
+@pytest.fixture
+def legacy_pose_fission(monkeypatch):
+    """Exercise the #710 server plan-card path for a non-agent_plan skill.
+
+    Restore the old output row for these tests. It had a fixed canvas and
+    count, and its #710 card supplied the confirmation.
+    """
+    from ComfyArt.bot import skill_output
+
+    current = skill_output.OUTPUTS["pose-fission"]
+    row = {key: current[key] for key in ("width", "height", "ratio", "names")}
+    row["images"] = 4
+    monkeypatch.setitem(skill_output.OUTPUTS, "pose-fission", row)
+    monkeypatch.delitem(skill_output.USER_RATIOS, "pose-fission")
 
 
 def setup_function():
