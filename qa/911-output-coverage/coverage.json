@@ -676,7 +676,16 @@
       "proof": [
         "i994"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "recoveredHistoryReplay": {
+        "issue": 1194,
+        "productHead": "85a854e497610251bfe1fcb8322223fc4781b6b8",
+        "integratedReplayHead": "fa84b4724c3be02f7389092a151003acb2d43667",
+        "report": "qa/1194-recovered-history-fa84b472/REPORT.md",
+        "receipt": "qa/1194-recovered-history-fa84b472/EVIDENCE.json",
+        "source": "native Chromium using historical paid Lovart PNGs on loopback",
+        "newProviderSpendUsd": 0
+      }
     },
     {
       "rank": null,

@@ -1,0 +1,142 @@
+{
+  "pins": {
+    "head": "fa84b4724c3be02f7389092a151003acb2d43667",
+    "tree": "e16c918b32c90426818e5ea1676f307383f6f8eb",
+    "dist": "73211d636d157c3e256c53dcf2d62a4a5d229dda"
+  },
+  "mode": "loopback historical #46 recover",
+  "before_reload": {
+    "assistant_status": "done",
+    "plan": "1/2",
+    "thumbnails": 1,
+    "original_pending_copy_persisted": true,
+    "price_requests": 2,
+    "supplier_submits": 2,
+    "supplier_uploads": 1,
+    "planner_requests": 11
+  },
+  "appended_block_types": [
+    "recovered_delivery"
+  ],
+  "appended_recovery_receipts": 1,
+  "recovery_activity": {
+    "price_requests": 0,
+    "supplier_submits": 0,
+    "supplier_uploads": 0,
+    "planner_requests": 0
+  },
+  "after_reload": {
+    "original_copy_still_stored": true,
+    "recovered_task": "task2",
+    "receipt_type": "recovered_delivery",
+    "same_original_holder": true,
+    "original_plan_step": 2,
+    "charged_usd": null,
+    "plan": "2/2",
+    "visible_thumbnail_count": 2,
+    "thumbnail_sha256": [
+      "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+      "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0"
+    ],
+    "localized_status": "已恢复交付并放到画布"
+  },
+  "parallel_snapshot_replays": {
+    "http": [
+      200,
+      200
+    ],
+    "receipt_count": 1
+  },
+  "second_reopen": {
+    "receipt_count": 1,
+    "plan": "2/2",
+    "visible_thumbnail_count": 2,
+    "thumbnail_sha256": [
+      "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+      "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0"
+    ],
+    "localized_status": "已恢复交付并放到画布"
+  },
+  "reopen_activity": {
+    "price_requests": 0,
+    "supplier_submits": 0,
+    "supplier_uploads": 0,
+    "planner_requests": 0
+  },
+  "base": {
+    "poster_history_http": [
+      400,
+      200
+    ],
+    "loopback_generation_posts": 2,
+    "loopback_uploads": 1,
+    "external_provider_requests": 0
+  },
+  "passed": true,
+  "verification": {
+    "test_passed": 1,
+    "elapsed_seconds": 11.97
+  },
+  "approvals": [
+    {
+      "role": "source",
+      "result": "start",
+      "http": 202
+    },
+    {
+      "role": "poster",
+      "result": "start",
+      "http": 202
+    }
+  ],
+  "canvas_media": [
+    {
+      "role": "source",
+      "sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+      "pixels": [
+        1152,
+        2048
+      ],
+      "bytes": 3137923
+    },
+    {
+      "role": "poster",
+      "sha256": "410479265d0b9d2ca996ef3ee0d5775171c689b851430f4113073c87cc4a46b0",
+      "pixels": [
+        1200,
+        1600
+      ],
+      "bytes": 3107952
+    }
+  ],
+  "external_cost_usd": 0,
+  "red_baseline": {
+    "pin": {
+      "head": "9cf4b30f8ab1055493c9485647d37834630a13d6",
+      "tree": "938abdb170ae9403d44be4f6b8ab98e383bf8a6f",
+      "dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad"
+    },
+    "before_reload": {
+      "assistant_status": "done",
+      "plan": "1/2",
+      "thumbnails": 1,
+      "original_pending_copy_persisted": true,
+      "price_requests": 2,
+      "supplier_submits": 2,
+      "supplier_uploads": 1,
+      "planner_requests": 11
+    },
+    "receipt_count_after_reload": 0,
+    "canvas_recovered_same_task": true,
+    "history_http": [
+      400,
+      200
+    ],
+    "recovery_activity": {
+      "price_requests": 0,
+      "supplier_submits": 0,
+      "supplier_uploads": 0,
+      "planner_requests": 0
+    }
+  }
+}
