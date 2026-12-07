@@ -744,6 +744,65 @@
               "documented_media_tasks": 0,
               "scope": "Ordinary Agent comparisons with a scoped isolated default model. The model discriminator and raw official prices are separate observations."
             }
+          },
+          {
+            "path": "../1198-approved-reference-edit/receipt.json",
+            "checks": {
+              "schema": "comfyart-1198-approved-reference-edit/v1",
+              "issue": 1198,
+              "countAsVisualPass": false,
+              "head": "d6170daf004806c482dad2bfc36d4e2d9b180d1c",
+              "dist": "b5dc24c5e2f296e2e5dfa4b7d7eb9a785e902421",
+              "test_mode": "native Chromium with scripted loopback planner and supplier",
+              "targeted_tests_passed": 523,
+              "browser_tests_passed": 5,
+              "external_provider_spend_usd": 0,
+              "fixture_quote_usd": "0.1755",
+              "fixture_late_price_usd": "0.20",
+              "cases": {
+                "red": {
+                  "uploads": 1,
+                  "supplier_posts": 1,
+                  "terminal": "error",
+                  "attempted_model": "bytedance/seedream-v5.0-pro/edit"
+                },
+                "green": {
+                  "uploads": 1,
+                  "supplier_posts": 1,
+                  "terminal": "done",
+                  "model": "openai/gpt-image-2.6-sunburst/edit",
+                  "canvas_sha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38"
+                },
+                "stock": {
+                  "uploads": 1,
+                  "supplier_posts": 1,
+                  "terminal": "done",
+                  "model": "openai/gpt-image-2.6-sunburst/edit",
+                  "canvas_sha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38"
+                },
+                "top-level": {
+                  "uploads": 1,
+                  "supplier_posts": 1,
+                  "terminal": "done",
+                  "model": "openai/gpt-image-2.6-sunburst/edit",
+                  "canvas_sha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38"
+                },
+                "unavailable": {
+                  "uploads": 0,
+                  "supplier_posts": 0,
+                  "terminal": "error",
+                  "refusal": "approved_model_changed",
+                  "local_run_status": null
+                },
+                "price-rise": {
+                  "uploads": 0,
+                  "supplier_posts": 0,
+                  "terminal": "error",
+                  "refusal": "approved_price_changed",
+                  "local_run_status": 409
+                }
+              }
+            }
           }
         ],
         "files": [
@@ -814,6 +873,38 @@
           {
             "path": "../1108-paid-full-capture-5eb2cd61/native-canvas-done.png",
             "sha256": "56ce96384834824c86d739a8dbddadc7ce82d2bc53a7e76fb3bdc1f6e89cff8c",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../1198-approved-reference-edit/red/01-approved-sunburst-quote.png",
+            "sha256": "c8b283d486b0857cafd78b4be90a6dd2a9d66f742559a23f057878f9ea623135",
+            "pngPixels": [
+              372,
+              270
+            ]
+          },
+          {
+            "path": "../1198-approved-reference-edit/green/02-historical-full-capture-placed.png",
+            "sha256": "b55fdf91a1b4b3b9ec6d22820fcc4a4d50b6f55b26eca4450586dc28ead1234c",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../1198-approved-reference-edit/unavailable/03-approved_model_changed.png",
+            "sha256": "6dd63c07ec50e0249ec5f52f59ac19b32f31673768bc4415a3eba529c08ee246",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../1198-approved-reference-edit/price-rise/03-approved_price_changed.png",
+            "sha256": "57a7bee0a34903890c1054f3ac2957e7da45171b7e02ee95ccb06d94664a5468",
             "pngPixels": [
               1440,
               900

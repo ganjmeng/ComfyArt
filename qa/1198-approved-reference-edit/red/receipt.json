@@ -1,0 +1,126 @@
+{
+  "pin": {
+    "head": "d431f91c9c4c1efd06d9eea46771d562aeea79f4",
+    "tree": "681f45cc3fa987d446ad62b50dbe5e62e4e91d11",
+    "dist": "7e5f477c05f87cb55f96e24d9cc36a1879f8e52e"
+  },
+  "mode": "baseline",
+  "edit_default": "openai/gpt-image-2.6-sunburst/edit",
+  "fixture": "scripted loopback planner and supplier using archived historical paid PNG",
+  "historical_input_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "historical_output_sha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38",
+  "native_http": [
+    {
+      "endpoint": "send",
+      "status": 200
+    },
+    {
+      "endpoint": "answer",
+      "status": 202
+    },
+    {
+      "endpoint": "run",
+      "status": 200
+    }
+  ],
+  "relays": [
+    {
+      "model": null,
+      "edit_model": null,
+      "approved_model": null,
+      "auto_model": true,
+      "ref_modes": [
+        "content"
+      ],
+      "width": 3072,
+      "height": 4096
+    }
+  ],
+  "resolved_edits": [
+    {
+      "provided": null,
+      "approved": null,
+      "selected": "bytedance/seedream-v5.0-pro/edit",
+      "auto": null
+    }
+  ],
+  "external_provider_spend_usd": 0,
+  "quote": {
+    "text": "完整站姿高像素原片 · 3:4 · 4K · Auto · GPT Image 2.6 Sunburst（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+    "source": "quote",
+    "total": "18 积分",
+    "before_start_price_probes": [
+      {
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "resolution": "4k",
+        "aspect_ratio": "3:4",
+        "ref_count": 1,
+        "quality": null
+      }
+    ]
+  },
+  "start": {
+    "native_http": 202,
+    "selected": [
+      "start"
+    ]
+  },
+  "tool_result": {
+    "kind": null,
+    "status": null,
+    "submitted": null,
+    "generation_succeeded": null,
+    "charged": null
+  },
+  "terminal": [
+    {
+      "status": "error",
+      "self_check": {
+        "self_check": "fail",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 1,
+        "placed_ids": []
+      }
+    }
+  ],
+  "planner_calls": [
+    "quote_plan",
+    "generate_image",
+    "wait_generation"
+  ],
+  "price_requests": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "resolution": "4k",
+      "aspect_ratio": "3:4",
+      "ref_count": 1,
+      "quality": null
+    },
+    {
+      "model": "bytedance/seedream-v5.0-pro/edit",
+      "resolution": null,
+      "aspect_ratio": null,
+      "ref_count": 0,
+      "quality": null
+    }
+  ],
+  "supplier_uploads": [
+    {
+      "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "bytes": 1795055
+    }
+  ],
+  "supplier_generation_posts": [
+    {
+      "model": "bytedance/seedream-v5.0-pro/edit",
+      "resolution": null,
+      "aspect_ratio": null,
+      "size": null,
+      "ref_count": 0
+    }
+  ],
+  "external_request_attempts": 0
+}

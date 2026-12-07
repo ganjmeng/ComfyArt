@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="6.864" timestamp="2026-12-07T06:17:08.755694+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_native_sunburst_4k_quote_and_execution" time="6.068"><failure message="AssertionError: Approved openai/gpt-image-2.6-sunburst/edit but submitted bytedance/seedream-v5.0-pro/edit&#10;assert 'bytedance/se...v5.0-pro/edit' == 'openai/gpt-i...sunburst/edit'&#10;  &#10;  - openai/gpt-image-2.6-sunburst/edit&#10;  + bytedance/seedream-v5.0-pro/edit">../fixture/replay.py:244: in test_native_sunburst_4k_quote_and_execution
+    assert model == EDIT, f'Approved {EDIT} but submitted {model}'
+E   AssertionError: Approved openai/gpt-image-2.6-sunburst/edit but submitted bytedance/seedream-v5.0-pro/edit
+E   assert 'bytedance/se...v5.0-pro/edit' == 'openai/gpt-i...sunburst/edit'
+E
+E     - openai/gpt-image-2.6-sunburst/edit
+E     + bytedance/seedream-v5.0-pro/edit</failure></testcase></testsuite></testsuites>

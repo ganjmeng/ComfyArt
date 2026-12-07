@@ -495,7 +495,8 @@
       "paidSingleRoleReceipt": "qa/1108-paid-single-three-quarter/receipt.json",
       "singleRoleCloseoutReplayReceipt": "qa/1108-portrait-closeout-5eb2cd61/receipt.json",
       "paidFullCaptureReceipt": "qa/1108-paid-full-capture-5eb2cd61/receipt.json",
-      "fullCapturePreflightReceipt": "qa/1108-full-capture-4k-preflight/receipt.json"
+      "fullCapturePreflightReceipt": "qa/1108-full-capture-4k-preflight/receipt.json",
+      "confirmedModelReplayReceipt": "qa/1198-approved-reference-edit/receipt.json"
     },
     {
       "rank": 32,

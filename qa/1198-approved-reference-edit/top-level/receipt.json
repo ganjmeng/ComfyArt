@@ -1,0 +1,138 @@
+{
+  "pin": {
+    "head": "d6170daf004806c482dad2bfc36d4e2d9b180d1c",
+    "tree": "6f1381f1cda39b72b82215ad63ec8ac136000e94",
+    "dist": "b5dc24c5e2f296e2e5dfa4b7d7eb9a785e902421"
+  },
+  "mode": "top-level",
+  "edit_default": "openai/gpt-image-2.6-flare/edit",
+  "fixture": "scripted loopback planner and supplier using archived historical paid PNG",
+  "historical_input_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "historical_output_sha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38",
+  "native_http": [
+    {
+      "endpoint": "send",
+      "status": 200
+    },
+    {
+      "endpoint": "answer",
+      "status": 202
+    },
+    {
+      "endpoint": "run",
+      "status": 200
+    }
+  ],
+  "relays": [
+    {
+      "model": null,
+      "edit_model": "openai/gpt-image-2.6-sunburst/edit",
+      "approved_model": "openai/gpt-image-2.6-sunburst/edit",
+      "auto_model": false,
+      "ref_modes": [
+        "content"
+      ],
+      "width": 3072,
+      "height": 4096
+    }
+  ],
+  "resolved_edits": [
+    {
+      "provided": "openai/gpt-image-2.6-sunburst/edit",
+      "approved": "openai/gpt-image-2.6-sunburst/edit",
+      "selected": "openai/gpt-image-2.6-sunburst/edit",
+      "auto": null
+    }
+  ],
+  "external_provider_spend_usd": 0,
+  "quote": {
+    "text": "完整站姿高像素原片 · 3:4 · 4K · GPT Image 2.6 Sunburst",
+    "source": "quote",
+    "total": "18 积分",
+    "before_start_price_probes": [
+      {
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "resolution": "4k",
+        "aspect_ratio": "3:4",
+        "ref_count": 1,
+        "quality": null
+      }
+    ]
+  },
+  "start": {
+    "native_http": 202,
+    "selected": [
+      "start"
+    ]
+  },
+  "tool_result": {
+    "kind": null,
+    "status": null,
+    "submitted": true,
+    "generation_succeeded": null,
+    "charged": null
+  },
+  "delivery": {
+    "placed": 1,
+    "actual_pixels": [
+      2480,
+      3312
+    ],
+    "sha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38"
+  },
+  "passed": true,
+  "terminal": [
+    {
+      "status": "done",
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:LZEUQcosbRlMNI7BoFtzO"
+        ]
+      }
+    }
+  ],
+  "planner_calls": [
+    "quote_plan",
+    "generate_image",
+    "wait_generation"
+  ],
+  "planner_model_location": "quote-step",
+  "price_requests": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "resolution": "4k",
+      "aspect_ratio": "3:4",
+      "ref_count": 1,
+      "quality": null
+    },
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "resolution": "4k",
+      "aspect_ratio": "3:4",
+      "ref_count": 1,
+      "quality": null
+    }
+  ],
+  "supplier_uploads": [
+    {
+      "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "bytes": 1795055
+    }
+  ],
+  "supplier_generation_posts": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "resolution": "4k",
+      "aspect_ratio": "3:4",
+      "size": null,
+      "ref_count": 1
+    }
+  ],
+  "external_request_attempts": 0
+}
