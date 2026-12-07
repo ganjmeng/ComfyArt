@@ -322,7 +322,7 @@
       "latestPaidBenchmark": {
         "source": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
         "receipt": "1092-kigu-after-official-649c5773/native-live/evidence.json",
-        "real_provider_outputs": 1,
+        "real_provider_outputs": 2,
         "confirmed_usd": 0.09,
         "requested_pixels": [
           2048,
@@ -333,7 +333,22 @@
           1920
         ],
         "visual_scope": "After concept dual-reviewed. Composition differs; physical size HOLD. No Before or Final.",
-        "raw_size_replay": "1092-kigu-after-official-649c5773/raw-size-replay/exact-1920-native/size-negative-evidence.json"
+        "raw_size_replay": "1092-kigu-after-official-649c5773/raw-size-replay/exact-1920-native/size-negative-evidence.json",
+        "seedream_after": {
+          "receipt": "1092-kigu-after-seedream-649c5773/native-live/evidence.json",
+          "supplier_recovery": "1092-kigu-after-seedream-649c5773/native-live/read-only-recovery.json",
+          "requested_pixels": [
+            2048,
+            2048
+          ],
+          "delivered_pixels": [
+            2048,
+            2048
+          ],
+          "reported_supplier_usage_usd": 0.04,
+          "visual_scope": "Exact size passes, but a mounted wall cup replaces the tabletop cup, so the After anchor remains held.",
+          "native_jpeg_replay": "1092-kigu-after-seedream-649c5773/jpeg-replay/replay-03/jpeg-replay-evidence.json"
+        }
       }
     },
     {
@@ -424,6 +439,15 @@
             "head": "e71c7f7cab9553c63e46006a0f24ff35511aeaf8",
             "receipt": "shared-masked-paste-harmonization-e71c7f7c/main-replay-a.json",
             "visual_scope": "Exact opt-in backend replay matches reviewed derivative; no product UI control."
+          },
+          "a_shared_ui_candidate": {
+            "head": "a1fa648db9b880b041bcd3b521554f000ffad303",
+            "draft_pr": 1208,
+            "default_replay": "shared-masked-paste-harmonization-a1fa648d/native-default-01/blend-replay.json",
+            "opt_in_replay": "shared-masked-paste-harmonization-a1fa648d/native-on-01/blend-replay.json",
+            "visual_scope": "Native UI opt-in exact verified with archived paid crop, release signoff pending.",
+            "review_head": "f0c15fe80ed176ebfe646b4cf90ce7058e6eb3a9",
+            "packaging_focused_tests_passed": 84
           }
         }
       }

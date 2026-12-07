@@ -1,0 +1,6 @@
+{"event": "initial_native_price", "model": "bytedance/seedream-v4.5", "tier": {"size": "2048*2048"}, "amount_usd": "0.04", "http": 200}
+{"event": "simulated_release", "ask_id": "1c21c1110cc742b883147b4f80ed336c", "source_count": 0, "quote_sha256": "c92f928de2a7f6f815f84337358fdd5c304e6c825ef86af9f85518cfc5b47125"}
+{"event": "post_start_price_recheck", "model": "bytedance/seedream-v4.5", "tier": {"size": "2048*2048"}, "amount_usd": "0.04", "http": 200}
+{"event": "generation_attempt", "ask_id": "1c21c1110cc742b883147b4f80ed336c", "source_count": 0, "raw_url_input_count": 0, "literal_hash_input_count": 0, "prompt_sha256": "9d24072d4fc3e2a672c37bc25b9cdf0abf283748bdf4b430f00638f3d3c0234f"}
+{"event": "generation_accepted", "task": "task1"}
+{"event": "supplier_original", "pixels": [2048, 2048], "sha256": "b7f8d093687e7cc999b6d1416ddc97bb3ed26020fc19904b41906fb7b18c925d", "bytes": 32335}

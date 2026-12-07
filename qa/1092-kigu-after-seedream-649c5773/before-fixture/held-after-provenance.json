@@ -1,0 +1,30 @@
+{
+  "stage": 2,
+  "role": "翻新前派生图",
+  "benchmark_scope": "Fresh session imports the exact historical paid After PNG, Before only",
+  "pins": {
+    "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+    "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "model": "openai/gpt-image-2.6-flare/edit",
+  "tier": {
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "stage_one_receipt_sha256": "972b06b5c58675f19cf8da6c42528e618ca68d9274af93bd09b4c4c95ca884e3",
+  "after_source_sha256": "985c135e6feb90389dd21dd439919cb37d8ed398afe4182671d6887c6fe38752",
+  "after_actual_pixels": [
+    1920,
+    1920
+  ],
+  "before_requested_pixels": [
+    2048,
+    2048
+  ],
+  "source_path": "/workspace/scratch/comfyart-1092-kigu-after-one-shot/live-after-01/canvas-original.png",
+  "approved_scoped_comparison": "pending independent design review"
+}

@@ -1,0 +1,324 @@
+{
+  "verified": false,
+  "mode": "live-once",
+  "pins": {
+    "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+    "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "stage": 1,
+  "role": "翻新后基准图",
+  "scenario_sha256": "5d05d752a950b66cbc62391b79c2b7d45978b14935c860d477edae0ecda245a6",
+  "model": "bytedance/seedream-v4.5",
+  "tier": {
+    "size": "2048*2048"
+  },
+  "prompt_sha256": "9d24072d4fc3e2a672c37bc25b9cdf0abf283748bdf4b430f00638f3d3c0234f",
+  "brief_sha256": "2599cf914948d443aecd7b00efe6830601a8ae79e5a402fe34dd4ea484d7275e",
+  "actual_external_cost_usd": null,
+  "payable_amount_usd": null,
+  "external_requests": null,
+  "intake_answers": {
+    "ratio": {
+      "selected": [
+        "B"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "B"
+      ]
+    },
+    "disclosure": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "source_count": 0,
+  "loopback_quote_amount_usd": 0.04,
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "5d7f4599c045407badad7d04fc3456c9",
+    "status": "pending",
+    "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "翻新后基准图 · Auto · Bytedance（before-after 技能固定模型）",
+        "price": "4 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "4 积分",
+    "price_state": "quote",
+    "created_at": 1796685481.4798381,
+    "expires_at": 1796686081.4798381
+  },
+  "native_action": "start",
+  "native_action_http": 202,
+  "stage_two_quotes": 0,
+  "transport": [
+    {
+      "event": "initial_native_price",
+      "model": "bytedance/seedream-v4.5",
+      "tier": {
+        "size": "2048*2048"
+      },
+      "amount_usd": "0.04",
+      "http": 200
+    },
+    {
+      "event": "released",
+      "ask_id": "5d7f4599c045407badad7d04fc3456c9",
+      "source_count": 0,
+      "quote_sha256": "c92f928de2a7f6f815f84337358fdd5c304e6c825ef86af9f85518cfc5b47125"
+    },
+    {
+      "event": "native_start",
+      "ask_id": "5d7f4599c045407badad7d04fc3456c9"
+    },
+    {
+      "event": "post_start_price_recheck",
+      "model": "bytedance/seedream-v4.5",
+      "tier": {
+        "size": "2048*2048"
+      },
+      "amount_usd": "0.04",
+      "http": 200
+    },
+    {
+      "event": "generation_attempt",
+      "ask_id": "5d7f4599c045407badad7d04fc3456c9",
+      "source_count": 0,
+      "raw_url_input_count": 0,
+      "literal_hash_input_count": 0,
+      "prompt_sha256": "9d24072d4fc3e2a672c37bc25b9cdf0abf283748bdf4b430f00638f3d3c0234f"
+    },
+    {
+      "event": "generation_accepted",
+      "task": "fafceac9e98b4fc5bc3ce6c503a0b5c9"
+    }
+  ],
+  "browser_jobs": [
+    "accepted_generation_request"
+  ],
+  "browser_rejected": [],
+  "non_loopback_browser_requests_blocked": 73,
+  "mcp": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "ask_user",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_image",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "wait_generation",
+      "error": false
+    }
+  ],
+  "planner_trace": [
+    {
+      "model_step": 0,
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "ratio",
+            "prompt": "这张前后对比视觉用哪种输出画幅？",
+            "options": [
+              {
+                "id": "A",
+                "label": "3:2 横版"
+              },
+              {
+                "id": "B",
+                "label": "16:9 横版"
+              },
+              {
+                "id": "C",
+                "label": "1:1 方版"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "copy",
+            "prompt": "除「翻新前 / 翻新后」之外，图上还需要出现哪些文字？",
+            "options": [
+              {
+                "id": "A",
+                "label": "只保留两个状态标注"
+              },
+              {
+                "id": "B",
+                "label": "加品牌名「木语工坊 KIGU」"
+              },
+              {
+                "id": "C",
+                "label": "品牌名 + 工艺说明"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "disclosure",
+            "prompt": "目前没有实拍图，这张属于效果示意。图上是否加一行极小的说明？",
+            "options": [
+              {
+                "id": "A",
+                "label": "加「效果示意 · 非实拍」"
+              },
+              {
+                "id": "B",
+                "label": "不加任何说明"
+              },
+              {
+                "id": "C",
+                "label": "加「模拟效果图，仅供参考」"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 1,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 2,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新后基准图",
+            "tool": "generate_image",
+            "arguments": {
+              "prompt": "摄影写实的方形翻新后基准图。近距离斜俯拍一张经打磨和木蜡油养护的白橡木书桌。让桌面约占画面的四分之三，前桌沿斜穿画面下半部，只露桌裙和一小截桌腿。木纹沿桌面长向连贯平行，保留细密毛孔，表面温润哑光，不留水印和划痕。画面左缘见一段深色窗框，柔和自然侧光从左斜入，右上角固定一只米白圆柱陶瓷笔筒，露出几支铅笔。浅暖灰素墙做背景，只保留书桌、窗与笔筒。全画面无字，无多余摆件。",
+              "skill": "before-after",
+              "count": 1,
+              "ratio": "1:1",
+              "model": "bytedance/seedream-v4.5"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 3,
+      "tool": "generate_image",
+      "arguments": {
+        "prompt": "摄影写实的方形翻新后基准图。近距离斜俯拍一张经打磨和木蜡油养护的白橡木书桌。让桌面约占画面的四分之三，前桌沿斜穿画面下半部，只露桌裙和一小截桌腿。木纹沿桌面长向连贯平行，保留细密毛孔，表面温润哑光，不留水印和划痕。画面左缘见一段深色窗框，柔和自然侧光从左斜入，右上角固定一只米白圆柱陶瓷笔筒，露出几支铅笔。浅暖灰素墙做背景，只保留书桌、窗与笔筒。全画面无字，无多余摆件。",
+        "skill": "before-after",
+        "count": 1,
+        "ratio": "1:1",
+        "model": "bytedance/seedream-v4.5"
+      }
+    },
+    {
+      "model_step": 4,
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:9gUsvDbAMAvqQw7M5K0Nw"
+        ]
+      }
+    }
+  ],
+  "native_terminal": [
+    {
+      "chat_id": "6777b807b33c452fa11eff5d48ca6acb",
+      "message_id": "742642c9f6d0409a8029e80e79b5e562",
+      "status": "error",
+      "error": "'placed'",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "fail",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 1,
+        "placed_ids": []
+      },
+      "run": null
+    }
+  ],
+  "local_usage": [
+    {
+      "run_id": "run-33706fc5f50248f4",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.04,
+      "tokens": 0,
+      "reason": "generate_image at step 4",
+      "artifact_ids": [
+        "shape:9gUsvDbAMAvqQw7M5K0Nw"
+      ],
+      "created_at": 1796685481.8688362,
+      "status": "done",
+      "call_id": "s3:before-after-3",
+      "id": 1
+    },
+    {
+      "run_id": "ws:fafceac9e98b4fc5bc3ce6c503a0b5c9",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "text_to_image",
+      "amount_usd": 0.04,
+      "tokens": 0,
+      "reason": "bytedance/seedream-v4.5",
+      "artifact_ids": [],
+      "created_at": 1796685483.8108482,
+      "status": "done",
+      "call_id": "ws:fafceac9e98b4fc5bc3ce6c503a0b5c9",
+      "id": 2
+    }
+  ]
+}

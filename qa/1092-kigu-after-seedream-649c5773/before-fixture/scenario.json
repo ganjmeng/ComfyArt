@@ -1,0 +1,40 @@
+{
+  "stage": 2,
+  "role": "翻新前派生图",
+  "benchmark_scope": "Native fresh-session source import proof with a synthetic After fixture, Before only",
+  "pins": {
+    "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+    "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "model": "openai/gpt-image-2.6-flare/edit",
+  "tier": {
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "stage_one_receipt_sha256": null,
+  "after_source_sha256": "cec04e1bea4f65746239e0e75bc9f0e7b9ff3c690a8fc9e9e738c07a5d273ceb",
+  "after_actual_pixels": [
+    2048,
+    2048
+  ],
+  "before_requested_pixels": [
+    2048,
+    2048
+  ],
+  "source_path": "mock-after-anchor.png",
+  "approved_scoped_comparison": "synthetic placeholder only",
+  "desired_exact_edit_route": {
+    "model": "bytedance/seedream-v4.5/edit",
+    "tier": {
+      "size": "2048*2048",
+      "images": [
+        "ref-1"
+      ]
+    },
+    "status": "candidate shared generate_image reference route defaults to Flare edit"
+  }
+}

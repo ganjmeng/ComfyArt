@@ -1,0 +1,22 @@
+{
+  "pins": {
+    "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+    "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "scenario": "kigu-before-after-first-anchor-explicit-2048",
+  "mode": "live",
+  "nonce": "9c917c5c263b4080b2a4411cb8298de0",
+  "ask_id": "5d7f4599c045407badad7d04fc3456c9",
+  "role": "翻新后基准图",
+  "stage": 1,
+  "model": "bytedance/seedream-v4.5",
+  "tier": {
+    "size": "2048*2048"
+  },
+  "source_count": 0,
+  "prompt_sha256": "9d24072d4fc3e2a672c37bc25b9cdf0abf283748bdf4b430f00638f3d3c0234f",
+  "official_quote_sha256": "c92f928de2a7f6f815f84337358fdd5c304e6c825ef86af9f85518cfc5b47125",
+  "supplier_usd": "0.04",
+  "expires_at": 1796685691.6028652
+}

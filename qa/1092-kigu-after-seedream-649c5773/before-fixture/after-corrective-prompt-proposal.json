@@ -1,0 +1,28 @@
+{
+  "status": "prompt proposal only, pending separate native replay",
+  "role": "翻新后基准图",
+  "stage": 1,
+  "model": "bytedance/seedream-v4.5",
+  "tier": {
+    "size": "2048*2048"
+  },
+  "source_count": 0,
+  "intake_answers": {
+    "ratio": {
+      "selected": [
+        "B"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "B"
+      ]
+    },
+    "disclosure": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "prompt": "方形构图，近距离斜俯拍一张白橡木书桌的翻新后状态。桌面约占画面的四分之三，前桌沿斜穿画面下半部，只露平直的矩形桌裙和一小截直方桌腿。台面温润哑光，细密平行木纹连贯，无水渍和划痕。左缘只见一小段窗框，柔和自然光由左向右斜跨木面。右上方的桌面上放一只独立的米白圆柱陶瓷笔筒，平底完整落在木面，筒底有可见的接触阴影，筒中几支铅笔。笔筒与后方无装饰的暖灰墙分开。独立桌腿和桌裙为原木，墙上无支架，桌下无布帘、无其他陈设。仅一张无字写实摄影。"
+}

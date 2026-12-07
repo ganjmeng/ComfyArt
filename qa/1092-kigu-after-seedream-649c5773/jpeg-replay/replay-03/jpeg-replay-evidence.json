@@ -1,0 +1,35 @@
+{
+  "pins": {
+    "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+    "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "stage": 1,
+  "mode": "credential_free_native_loopback_replay",
+  "supplier": {
+    "format": "JPEG",
+    "served_local_mime": "image/jpeg",
+    "sha256": "fc9b9d65ff5f27ab90d282714140adccecb66bc5152427443ceb27c2eb19d918",
+    "pixels": [
+      2048,
+      2048
+    ]
+  },
+  "native_canvas": {
+    "extension": ".jpg",
+    "mime": "image/jpeg",
+    "http": 200,
+    "sha256": "fc9b9d65ff5f27ab90d282714140adccecb66bc5152427443ceb27c2eb19d918",
+    "pixels": [
+      2048,
+      2048
+    ]
+  },
+  "byte_for_byte": true,
+  "physical_dimensions_match": true,
+  "loopback_jobs": 1,
+  "stage_two_quotes": 0,
+  "external_requests": 0,
+  "real_spend_usd": "0",
+  "live_difference": "Replay accepts the pinned JPEG; the original live QA guard asserted PNG before saving and placement was not verified."
+}

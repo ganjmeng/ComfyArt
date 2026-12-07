@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="10.433" timestamp="2026-12-07T23:19:36.085145+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_native_a_blend_edges_replays_exact_paid_response" time="9.721" /></testsuite></testsuites>

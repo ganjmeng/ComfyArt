@@ -1,0 +1,18 @@
+{
+  "task": "fafceac9e98b4fc5bc3ce6c503a0b5c9",
+  "status": "completed",
+  "read_only": true,
+  "supplier_generation_submits": 0,
+  "supplier_uploads": 0,
+  "stage_two_quotes": 0,
+  "native_initial_delivery": "failed_before_verified_placement",
+  "supplier_original": "supplier-recovered-original.jpg",
+  "format": "JPEG",
+  "pixels": [
+    2048,
+    2048
+  ],
+  "sha256": "fc9b9d65ff5f27ab90d282714140adccecb66bc5152427443ceb27c2eb19d918",
+  "bytes": 806572,
+  "physical_dimensions_match": true
+}

@@ -1,0 +1,46 @@
+{
+  "scenario": "kigu-before-after-first-anchor-explicit-2048",
+  "pins": {
+    "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+    "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "stage": 1,
+  "role": "翻新后基准图",
+  "model": "bytedance/seedream-v4.5",
+  "tier": {
+    "size": "2048*2048"
+  },
+  "pixels": [
+    2048,
+    2048
+  ],
+  "brief_sha256": "2599cf914948d443aecd7b00efe6830601a8ae79e5a402fe34dd4ea484d7275e",
+  "prompt_sha256": "9d24072d4fc3e2a672c37bc25b9cdf0abf283748bdf4b430f00638f3d3c0234f",
+  "intake_answers": {
+    "ratio": {
+      "selected": [
+        "B"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "B"
+      ]
+    },
+    "disclosure": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "comparison_asset": {
+    "archive": "79aacfe4d43ae68f94a0772d852c7850c7779ccf",
+    "path": "911/before-after/lovart/originals/turn2-01-after-state.png",
+    "sha256": "8fbf521622f6e3fb8aca6bfaf406e5db555d99a87ae2c7583457cfa62a7319b1"
+  },
+  "external_price_pending": true,
+  "prompt": "摄影写实的方形翻新后基准图。近距离斜俯拍一张经打磨和木蜡油养护的白橡木书桌。让桌面约占画面的四分之三，前桌沿斜穿画面下半部，只露桌裙和一小截桌腿。木纹沿桌面长向连贯平行，保留细密毛孔，表面温润哑光，不留水印和划痕。画面左缘见一段深色窗框，柔和自然侧光从左斜入，右上角固定一只米白圆柱陶瓷笔筒，露出几支铅笔。浅暖灰素墙做背景，只保留书桌、窗与笔筒。全画面无字，无多余摆件。",
+  "selection": "explicit public generate_image.model",
+  "parent_live_hold_sha256": "985c135e6feb90389dd21dd439919cb37d8ed398afe4182671d6887c6fe38752"
+}

@@ -1,0 +1,43 @@
+{
+  "candidate": {
+    "head": "a1fa648db9b880b041bcd3b521554f000ffad303",
+    "tree": "ecf9c3da88be9c6505cceb10250c0946201e239b",
+    "dist": "947f5b3ea5e47e77514d41e021f3d5747d4454d4",
+    "parent": "e71c7f7cab9553c63e46006a0f24ff35511aeaf8"
+  },
+  "historical_paid_a": {
+    "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+    "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  },
+  "mode": "local Chromium replay with archived supplier bytes",
+  "checkbox_default_off": true,
+  "user_enabled": true,
+  "app_request_flags": [
+    {
+      "exists": true,
+      "value": true
+    },
+    {
+      "exists": true,
+      "value": true
+    }
+  ],
+  "completion_harmonization": {
+    "status": "applied"
+  },
+  "supplier_crop_sha256": "01b3c109bf52a2203bb6141c2b9bb8769fc2d04d0a85060f50297e2479d92457",
+  "browser_mask_sha256": "dc5f047dd2a1cea50658ad5aca4b69c3d0c808be2d1a31501dadf8d17376cf58",
+  "native_quote_http": 409,
+  "native_confirm_http": 200,
+  "local_simulated_uploads": 1,
+  "local_simulated_submits": 1,
+  "canvas_paste_sha256": "011a3ebe276a88d8abbdb1100567c9ee00ec9f08d3fec57873ca27eff8640083",
+  "canvas_pixels": [
+    1568,
+    2352
+  ],
+  "changed_pixels_outside_mask": 0,
+  "external_supplier_calls": 0,
+  "new_supplier_spend_usd": 0
+}
