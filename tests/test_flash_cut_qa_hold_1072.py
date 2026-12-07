@@ -226,6 +226,31 @@ def test_real_missing_image_still_fails_when_model_does_not_ask_for_input():
     assert any(b.get("type") == "notice" and "要 1 张图，已生成 0 张" in str(b.get("text") or "") for b in out)
 
 
+def test_photo_upload_request_is_a_waiting_turn():
+    for reply in (
+        "请上传这张模特原照，我会用它保持同一个人、服装和白墙场景。",
+        "麻烦把这张照片上传到画布。",
+        "需要一张原照才能继续。",
+    ):
+        blocks = [{"type": "text", "text": reply}]
+        assert apply_to_blocks("请生成 1 张图", blocks, "zh") == (
+            blocks, {"self_check": "skip", "reason": "awaiting_input"},
+        )
+
+
+def test_photo_upload_request_does_not_hide_an_attempt_or_a_false_completion():
+    request = {"type": "text", "text": "请上传这张模特原照，我才能继续。"}
+    for tool in ("quote_plan", "generate_image", "edit_image", "generate_video", "wait_generation"):
+        blocks = [{"type": "tool_use", "name": tool, "id": tool, "input": {}}, request]
+        _, info = apply_to_blocks("请生成 1 张图", blocks, "zh")
+        assert info["self_check"] == "fail", tool
+
+    blocks = [{"type": "text", "text": "已完成，原照已经上传到画布。"}]
+    out, info = apply_to_blocks("请生成 1 张图", blocks, "zh")
+    assert info["self_check"] == "fail"
+    assert "已完成" not in out[0]["text"]
+
+
 def test_needs_input_tool_and_pending_inflight_are_unchanged():
     # needs_input still skips (pre-existing portrait-style wait).
     blocks = [{"type": "tool_result", "name": "portrait_studio", "status": "success",

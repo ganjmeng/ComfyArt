@@ -27,10 +27,14 @@ _GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创�
 _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
 # #1072: STEP 0 / material-gate replies ask the user to provide a reference image
 # without quoting or generating. That is a $0 waiting turn, not a missed delivery.
+# Keep past upload status out of the waiting-turn exemption.
+_INPUT_IMAGE_ZH = r"截图|图片|参考图|原图|原照|照片"
 _INPUT_REQUEST = re.compile(
-    r"(?:请|麻烦)?(?:将|把)?(?:那?[张幅])?.{0,24}(?:截图|图片|参考图|原图|素材|附件).{0,20}(?:上传|发我|发给我|发过来|提供|拖进|拖到|放到画布|放到|附上)"
-    r"|(?:上传|发我|发给我|提供|拖进|拖到|附上|放到画布).{0,24}(?:截图|图片|参考图|原图|16:9|素材|附件)"
-    r"|需要(?:你提供|一张|一幅).{0,40}(?:截图|图片|参考图|原图|16:9)"
+    rf"(?:请|麻烦)?(?:将|把)?(?:那?[张幅])?.{{0,24}}(?:{_INPUT_IMAGE_ZH}|素材|附件).{{0,20}}"
+    r"(?<!已)(?<!已经)(?:上传|发我|发给我|发过来|提供|拖进|拖到|放到画布|放到|附上)"
+    r"|(?<!已)(?<!已经)(?:上传|发我|发给我|提供|拖进|拖到|附上|放到画布)"
+    rf".{{0,24}}(?:{_INPUT_IMAGE_ZH}|16:9|素材|附件)"
+    rf"|需要(?:你提供|一张|一幅).{{0,40}}(?:{_INPUT_IMAGE_ZH}|16:9)"
     r"|ask the user to attach"
     r"|(?:please\s+)?(?:upload|attach|provide|send|drop|drag(?:\s+in)?)\b.{0,60}\b(?:image|screenshot|photo|reference|frame)s?\b"
     r"|\b(?:need|needed|require|required)\b.{0,40}\b(?:an?\s+)?(?:image|screenshot|photo|reference|frame)s?\b",
