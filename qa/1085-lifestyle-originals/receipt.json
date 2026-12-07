@@ -1,0 +1,57 @@
+{
+  "brief": "请为这款原创「KAIRO Studio」奶油白哑光陶瓷超声波香薰加湿器（圆润鹅卵石造型 + 浅原木出雾环 + 隐藏暖黄底灯）打造电商生活场景视觉：面向注重居家氛围感的都市年轻人群，用于小红书与电商详情页种草，希望突出真实自然的清晨卧室床头或午后原木茶几使用氛围，保持产品本体造型与比例不变、画面纯视觉无文字无水印。",
+  "lovart_answers": {
+    "Q1": "A 清晨卧室床头",
+    "Q2": [
+      "A 哑光陶瓷的细颗粒釉面",
+      "B 浅原木环顶部的出雾",
+      "C 底部那圈隐藏暖黄光"
+    ],
+    "Q3": "A 直接出成品图"
+  },
+  "comfyart_answers": {
+    "moment": {
+      "selected": [
+        "A"
+      ]
+    },
+    "cue": {
+      "selected": [
+        "A"
+      ]
+    },
+    "pace": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "matching_brief": true,
+  "original_product_sha256": "42337a08ce01708f84f615a7445fc7249b06ea2527340c23833995fe2159e157",
+  "original_lovart_sha256": "0838077533877e5ba4256314318d47b4add072a661adb5de33c7a1641239b7e9",
+  "original_comfyart_sha256": "62e60ea6e2aca3e05e13ddd1fae5353271180c75d46b163c8afbc0933319e34c",
+  "generation": {
+    "task": "969f5eedeb304dbc927096855d1661ef",
+    "approved_start": true,
+    "reference_count": 1,
+    "reference_mode": "content",
+    "prompt_sha256": "484b91a3844258910663b8747c4345f031cd6da734dd216f08a53c2d42adaa46",
+    "quote_and_submit_prompt_match": true,
+    "requested_pixels": [
+      1536,
+      2048
+    ],
+    "delivered_pixels": [
+      1664,
+      2224
+    ],
+    "placed": true,
+    "delivered_count": 1,
+    "canvas_filename": "ws_969f5eedeb30_0.png"
+  },
+  "ledger": {
+    "lovart_credits": 17,
+    "comfyart_media_usd": 0.1035,
+    "comfyart_new_charges_usd": 0
+  }
+}

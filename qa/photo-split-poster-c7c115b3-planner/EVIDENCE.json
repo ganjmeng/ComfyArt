@@ -1,0 +1,94 @@
+{
+  "pin": {
+    "head": "c7c115b3e6179a02b1cab107f70d185669aa28b5",
+    "tree": "4c5b4c28e5b07de21954088157cdd317be25f86b",
+    "dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad"
+  },
+  "brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
+  "browser": {
+    "question_cards": 1,
+    "state": "pending",
+    "field_count": 3,
+    "selected": [
+      0,
+      0,
+      0
+    ],
+    "custom_editable": [
+      true,
+      true,
+      true
+    ],
+    "first_page_control": "下一步 ↵",
+    "posts": [
+      "send"
+    ],
+    "answer_posts": 0,
+    "start_clicks": 0,
+    "canvas_images": 0
+  },
+  "role_evidence": {
+    "layout_and_ratio": [
+      1
+    ],
+    "abstraction": [
+      2
+    ],
+    "photo_source": [
+      3
+    ],
+    "standalone_edge": []
+  },
+  "observed_questions": [
+    {
+      "prompt": "分割方式与画幅比例（用于项目发布主视觉）",
+      "options": [
+        "左右对半 · 3:4 竖版",
+        "左右对半 · 16:9 横版",
+        "上下对半 · 3:4 竖版",
+        "左右对半 · 9:16 竖版",
+        "左右对半 · 1:1 方版"
+      ],
+      "custom_placeholder": "其他（输入你的答案）…"
+    },
+    {
+      "prompt": "抽象程度与标题处理",
+      "options": [
+        "克制：大色块 + 细线",
+        "中等：几何块面 + 弧形",
+        "强烈：多层几何切割",
+        "极简：单色块 + 大字标题"
+      ],
+      "custom_placeholder": "其他（输入你的答案）…"
+    },
+    {
+      "prompt": "照片来源",
+      "options": [
+        "由我生成一张示意实景",
+        "我上传实景照片"
+      ],
+      "custom_placeholder": "其他（输入你的答案）…"
+    }
+  ],
+  "provider": {
+    "official_deepseek_chat_completions": 2,
+    "usage": {
+      "prompt_tokens": 32515,
+      "completion_tokens": 605,
+      "total_tokens": 33120,
+      "prompt_cache_hit_tokens": 31614,
+      "prompt_cache_miss_tokens": 901
+    },
+    "estimated_planning_usd": 0.001185984,
+    "supplier": {
+      "quotes": 0,
+      "submits": 0,
+      "uploads": 0
+    },
+    "blocked_non_allowlisted_metadata_gets": 3
+  },
+  "verification": {
+    "test_passed": true,
+    "elapsed_seconds": 14.24
+  }
+}

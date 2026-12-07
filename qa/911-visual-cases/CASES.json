@@ -2023,8 +2023,8 @@
       "skill": "photo-split-poster",
       "issue": 1192,
       "pr": 1193,
-      "head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
-      "dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178",
+      "head": "c7c115b3e6179a02b1cab107f70d185669aa28b5",
+      "dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad",
       "brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
       "left": "898ed4556a8e42519add0bbcc9f147b41de8dcb4/911/lovart-ai/photo-split-poster",
       "leftScope": "One 9:16 generated riverside photograph and one 3:4 split poster, historically paid.",
@@ -2054,18 +2054,20 @@
         "confirmedQuoteCount": 2,
         "posterReference": "The single chosen, placed photo used as a content reference."
       },
-      "observed": "The left artwork has a clear split, warm off-white and terracotta color blocks, a legible title and additional unapproved copy. The right workflow replay uses the same two paid Lovart bytes as local responses, with zero external requests.",
+      "observed": "The left artwork has a clear split, warm off-white and terracotta color blocks, a legible title and additional unapproved copy. The right workflow replay uses the same two paid Lovart bytes as local responses. The paid DeepSeek intake separately improved from five questions to three related decisions.",
       "acceptance": [
         "Compare the photographic dusk texture, division, composition hierarchy, color palette and typography. Use only the confirmed title.",
         "Read the image aspect separately from the proportions of its internal division. Keep separate aspects for the source and deliverable.",
         "Record the two original hashes, one task per approval, the exact source upload, and task-specific charges. Cancel the second quote without submitting its job.",
         "Require current ComfyArt paid artwork, matching scope, design review and release approval for visual parity."
       ],
-      "proof": "../1192-photo-split-native-66b4b414/README.md",
+      "proof": "../1192-photo-split-native-c7c115b3/README.md",
+      "livePlanner": "../photo-split-poster-c7c115b3-planner/REPORT.md",
+      "previousProof": "../1192-photo-split-native-66b4b414/README.md",
       "evidence": {
         "receipts": [
           {
-            "path": "../1192-photo-split-native-66b4b414/receipt.json",
+            "path": "../1192-photo-split-native-c7c115b3/receipt.json",
             "checks": {
               "frozen_case.brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
               "frozen_case.custom": "纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款",
@@ -2096,8 +2098,8 @@
               "independent_ratios_baseline.loopback_generation_posts": 1,
               "native_branches.3.source_price_probes.0.ratio": "9:16",
               "native_branches.3.poster_price_probes_before_approval.0.ratio": "3:4",
-              "native_branches.0.pin.head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
-              "native_branches.0.pin.dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178",
+              "native_branches.0.pin.head": "c7c115b3e6179a02b1cab107f70d185669aa28b5",
+              "native_branches.0.pin.dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad",
               "native_branches.0.passed": true,
               "native_branches.0.loopback_generation_posts": 2,
               "native_branches.0.loopback_uploads": 1,
@@ -2115,8 +2117,8 @@
                 1200,
                 1600
               ],
-              "native_branches.1.pin.head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
-              "native_branches.1.pin.dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178",
+              "native_branches.1.pin.head": "c7c115b3e6179a02b1cab107f70d185669aa28b5",
+              "native_branches.1.pin.dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad",
               "native_branches.1.passed": true,
               "native_branches.1.loopback_generation_posts": 1,
               "native_branches.1.loopback_uploads": 0,
@@ -2129,8 +2131,8 @@
                 1152,
                 2048
               ],
-              "native_branches.2.pin.head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
-              "native_branches.2.pin.dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178",
+              "native_branches.2.pin.head": "c7c115b3e6179a02b1cab107f70d185669aa28b5",
+              "native_branches.2.pin.dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad",
               "native_branches.2.passed": true,
               "native_branches.2.loopback_generation_posts": 2,
               "native_branches.2.loopback_uploads": 1,
@@ -2148,8 +2150,8 @@
                 1200,
                 1600
               ],
-              "native_branches.3.pin.head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
-              "native_branches.3.pin.dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178",
+              "native_branches.3.pin.head": "c7c115b3e6179a02b1cab107f70d185669aa28b5",
+              "native_branches.3.pin.dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad",
               "native_branches.3.passed": true,
               "native_branches.3.loopback_generation_posts": 2,
               "native_branches.3.loopback_uploads": 1,
@@ -2168,6 +2170,48 @@
                 1600
               ]
             }
+          },
+          {
+            "path": "../photo-split-poster-66b4b414-planner/EVIDENCE.json",
+            "checks": {
+              "head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
+              "evaluation.observed_question_count": 5,
+              "provider.official_deepseek_chat_completions": 2,
+              "provider.estimated_planning_usd": 0.00141186,
+              "provider.supplier.quotes": 0,
+              "provider.supplier.uploads": 0,
+              "provider.supplier.submits": 0
+            }
+          },
+          {
+            "path": "../photo-split-poster-c7c115b3-planner/EVIDENCE.json",
+            "checks": {
+              "pin.head": "c7c115b3e6179a02b1cab107f70d185669aa28b5",
+              "pin.dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad",
+              "browser.question_cards": 1,
+              "browser.field_count": 3,
+              "browser.selected": [
+                0,
+                0,
+                0
+              ],
+              "browser.custom_editable": [
+                true,
+                true,
+                true
+              ],
+              "browser.answer_posts": 0,
+              "browser.start_clicks": 0,
+              "role_evidence.layout_and_ratio": [
+                1
+              ],
+              "role_evidence.standalone_edge": [],
+              "provider.official_deepseek_chat_completions": 2,
+              "provider.estimated_planning_usd": 0.001185984,
+              "provider.supplier.quotes": 0,
+              "provider.supplier.uploads": 0,
+              "provider.supplier.submits": 0
+            }
           }
         ],
         "files": [
@@ -2185,6 +2229,120 @@
             "pngPixels": [
               1200,
               1600
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "lifestyle-scene",
+      "issue": 1084,
+      "pr": 1085,
+      "head": "1648cebd352920a40370b5efd9e8e0705adf1673",
+      "merge": "1c37cf06858ec172183ad930e6a16b6678241d3b",
+      "brief": "请为这款原创「KAIRO Studio」奶油白哑光陶瓷超声波香薰加湿器（圆润鹅卵石造型 + 浅原木出雾环 + 隐藏暖黄底灯）打造电商生活场景视觉：面向注重居家氛围感的都市年轻人群，用于小红书与电商详情页种草，希望突出真实自然的清晨卧室床头或午后原木茶几使用氛围，保持产品本体造型与比例不变、画面纯视觉无文字无水印。",
+      "left": "2f9bd8dbf48379f2b5e22e1590df21eb552e8272/911/lifestyle-scene/lovart",
+      "frozenAnswers": {
+        "lovart": {
+          "Q1": "A 清晨卧室床头",
+          "Q2": [
+            "A 哑光陶瓷的细颗粒釉面",
+            "B 浅原木环顶部的出雾",
+            "C 底部那圈隐藏暖黄光"
+          ],
+          "Q3": "A 直接出成品图"
+        },
+        "comfyart": {
+          "moment": {
+            "selected": [
+              "A"
+            ]
+          },
+          "cue": {
+            "selected": [
+              "A"
+            ]
+          },
+          "pace": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      },
+      "expected": {
+        "ratio": "3:4",
+        "deliverables": [
+          "One textless KAIRO Studio morning bedside hero"
+        ],
+        "approvedQuoteCount": 1,
+        "referenceUploads": 1
+      },
+      "observed": "Paid single-shot morning scene accepted and merged. The right selected ceramic as its main detail and delivered at 1664×2224. Isolated current browser replay is pending.",
+      "acceptance": [
+        "Retain source product silhouette, proportion, matte ceramic, pale wood ring and warm underglow.",
+        "Compare the morning light, believable bedside scene, mist visibility and material texture. Do not add typography or watermarks.",
+        "Use the same source, fixed answers, one approval and one paid task receipt. In a future replay verify the browser downloads the exact archived image from the placed shape."
+      ],
+      "proof": "../1085-lifestyle-originals/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1085-lifestyle-originals/receipt.json",
+            "checks": {
+              "matching_brief": true,
+              "original_product_sha256": "42337a08ce01708f84f615a7445fc7249b06ea2527340c23833995fe2159e157",
+              "generation.approved_start": true,
+              "generation.reference_mode": "content",
+              "generation.reference_count": 1,
+              "generation.prompt_sha256": "484b91a3844258910663b8747c4345f031cd6da734dd216f08a53c2d42adaa46",
+              "generation.delivered_count": 1,
+              "generation.placed": true,
+              "generation.delivered_pixels": [
+                1664,
+                2224
+              ],
+              "ledger.lovart_credits": 17,
+              "ledger.comfyart_media_usd": 0.1035
+            }
+          },
+          {
+            "path": "../pr1085-66ab777e/audit/summary.json",
+            "checks": {
+              "balance_before": 10.584508,
+              "balance_after_t1": 10.584508,
+              "balance_after": 10.481008,
+              "delta_usd": 0.1035,
+              "clicked_quote": true,
+              "originals.0.name": "ws_969f5eedeb30_0.png",
+              "originals.0.width": 1664,
+              "originals.0.height": 2224
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lifestyle-scene/product-original.png",
+            "sha256": "42337a08ce01708f84f615a7445fc7249b06ea2527340c23833995fe2159e157",
+            "pngPixels": [
+              1024,
+              1024
+            ]
+          },
+          {
+            "path": "../../911/lifestyle-scene/lovart/turn2-raw-1.png",
+            "sha256": "0838077533877e5ba4256314318d47b4add072a661adb5de33c7a1641239b7e9",
+            "pngPixels": [
+              1536,
+              2048
+            ]
+          },
+          {
+            "path": "../pr1085-66ab777e/originals/ws_969f5eedeb30_0.png",
+            "sha256": "62e60ea6e2aca3e05e13ddd1fae5353271180c75d46b163c8afbc0933319e34c",
+            "pngPixels": [
+              1664,
+              2224
             ]
           }
         ]

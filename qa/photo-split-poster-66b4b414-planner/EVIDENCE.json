@@ -1,0 +1,87 @@
+{
+  "head": "66b4b4140f42897730a47aba7ee9081cdf8ac6cf",
+  "tree": "71424060e32c01eff344491845cbe4b1cc7bebf2",
+  "dist": "cf2ca459ceafcdb2f4413e2f1f3d18e368568178",
+  "brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
+  "evaluation": {
+    "frozen_fixture_question_count": 3,
+    "observed_question_count": 5,
+    "one_pending_card": true,
+    "instrumented_exact_count_check_passed": false,
+    "zero_preselect_all_fields": true,
+    "all_fields_editable": true,
+    "first_page_control": "下一步 ↵"
+  },
+  "observed_questions": [
+    {
+      "prompt": "分割方式：照片与几何色块怎么分？",
+      "options": [
+        "左右对半（左照片 / 右几何）",
+        "上下对半（上照片 / 下几何）",
+        "斜向分割",
+        "非等分（照片占 2/3）"
+      ],
+      "custom_placeholder": "其他（输入你的答案）…"
+    },
+    {
+      "prompt": "分割边缘：硬边还是柔边？",
+      "options": [
+        "硬边直切",
+        "柔边过渡"
+      ],
+      "custom_placeholder": "其他（输入你的答案）…"
+    },
+    {
+      "prompt": "抽象程度：右半几何色块做到多抽象？",
+      "options": [
+        "低：色块暗示江岸轮廓",
+        "中：色块 + 少量线条",
+        "高：纯几何构成"
+      ],
+      "custom_placeholder": "其他（输入你的答案）…"
+    },
+    {
+      "prompt": "画幅比例：主视觉用哪个？",
+      "options": [
+        "3:4 竖版",
+        "9:16 竖版",
+        "16:9 横版",
+        "1:1 方形"
+      ],
+      "custom_placeholder": "其他（输入你的答案）…"
+    },
+    {
+      "prompt": "照片来源：左半的江岸黄昏实景怎么来？",
+      "options": [
+        "由我生成一张实景照片",
+        "我上传实拍照片"
+      ],
+      "custom_placeholder": "其他（输入你的答案）…"
+    }
+  ],
+  "browser": {
+    "post_types": [
+      "send"
+    ],
+    "ask_answers": 0,
+    "start_clicks": 0,
+    "canvas_images": 0
+  },
+  "provider": {
+    "official_deepseek_chat_completions": 2,
+    "usage": {
+      "prompt_tokens": 32459,
+      "completion_tokens": 745,
+      "total_tokens": 33204,
+      "prompt_cache_hit_tokens": 31360,
+      "prompt_cache_miss_tokens": 1099
+    },
+    "estimated_planning_usd": 0.00141186,
+    "supplier": {
+      "quotes": 0,
+      "submits": 0,
+      "uploads": 0
+    },
+    "blocked_non_allowlisted_metadata_gets": 3
+  }
+}
