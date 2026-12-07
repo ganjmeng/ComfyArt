@@ -79,7 +79,10 @@ export function SidePanel({ editor, left, onError }: { editor: Editor; left?: bo
         {side === 'assets' && <LibraryPanel editor={editor} onError={onError} />}
         {side === 'comments' && <CommentsList editor={editor} onError={onError} />}
         {side === 'references' && <ReferencePanel editor={editor} onError={onError}
-          onAttached={() => { if (window.matchMedia('(max-width: 640px)').matches) onClose() }} />}
+          onAttached={() => {
+            if (!window.matchMedia('(max-width: 640px)').matches) return
+            onClose()
+          }} />}
       </div>
     </div>
   )

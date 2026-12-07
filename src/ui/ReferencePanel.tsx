@@ -95,7 +95,7 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
   }
   const shown = refs.filter((r) => source === 'all' || (r.source ?? 'upload') === source)
     .sort((a, b) => (sort === 'name' ? referenceName(a).localeCompare(referenceName(b)) : (b.time ?? 0) - (a.time ?? 0)))
-  const act = (fn: () => unknown) => () => { setMenu(null); void Promise.resolve(fn()).catch((e) => onError(errorText(e))) }
+  const act = (fn: () => unknown) => () => { setMenu(null); void Promise.resolve().then(fn).catch((e) => onError(errorText(e))) }
   const upload = async (files: File[]) => {
     for (const f of files) {
       if (f.type.startsWith('image/')) add([{ src: viewUrl(await uploadImage(f, f.name)), name: f.name, source: 'upload' }])
@@ -121,7 +121,7 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
     const m = await toMedia(refFromUrl(r.src), 'image')
     const c = editor.getViewportPageBounds().center
     const w = Math.min(400, m.w)
-    editor.select(placeMedia(editor, m, referenceName(r), c.x - w / 2, c.y - w * m.h / m.w / 2, w))
+    placeMedia(editor, m, referenceName(r), c.x - w / 2, c.y - w * m.h / m.w / 2, w)
   }
 
   return (
@@ -179,54 +179,55 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
           const name = referenceName(r)
           const inDraft = attached.some((item) => item.src === r.src && (!item.referenceKey || item.referenceKey === key))
           return (
-        <div key={key} className="ca-project-refs__card" data-testid="project-reference-card">
-          <div className="ca-project-refs__visual">
-            <button type="button" className="ca-project-refs__thumb" data-testid="project-reference-attach"
-              aria-pressed={inDraft} title={inDraft ? t('referencePanel.removeFromChat') : t('libraryPanel.addToChat')}
-              aria-label={`${inDraft ? t('referencePanel.removeFromChat') : t('libraryPanel.addToChat')} · ${name}`}
-              onClick={() => {
-                if (inDraft) looseRefsAtom.update((items) => items.filter((item) => item.src !== r.src))
-                else { attachProjectReference(r); onAttached() }
-              }}>
-              <img src={imageUrl(r.src)} alt="" />
-              {inDraft && <span className="ca-project-refs__check ca-icon">{Icons.check}</span>}
-            </button>
-            <Popover
-              open={menu === key}
-              onOpenChange={(o) => setMenu(o ? key : null)}
-              align="end"
-              trigger={({ toggle, open }) => <button type="button" className="ca-project-refs__menu" title={t('imageToolbar.more')}
-                aria-label={`${t('imageToolbar.more')} · ${name}`} aria-expanded={open} data-testid="project-reference-menu" onClick={toggle}>{Icons.more}</button>}
-            >
-              <div className="ca-menu">
-                <button type="button" className="ca-menu__item" onClick={act(() => window.open(r.src, '_blank', 'noopener,noreferrer'))}><span className="ca-menu__grow">{t('referencePanel.open')}</span></button>
-                <button type="button" className="ca-menu__item" onClick={act(() => toCanvas(r))}><span className="ca-menu__grow">{t('referencePanel.placeOnCanvas')}</span></button>
-                <button type="button" className="ca-menu__item" onClick={act(() => setRenaming(key))}><span className="ca-menu__grow">{t('batchRename.rename')}</span></button>
-                <button type="button" className="ca-menu__item" onClick={act(() => copyImage(r.src))}><span className="ca-menu__grow">{t('common.copy')}</span></button>
-                <button type="button" className="ca-menu__item" onClick={act(async () => { await copyImage(r.src); removeRef(key) })}><span className="ca-menu__grow">{t('common.cut')}</span></button>
-                <button type="button" className="ca-menu__item" onClick={act(() => setProjectReferences(editor, [...projectReferences(editor), { ...r, key: uuid().slice(0, 8), name: t('referencePanel.copy', name), time: Date.now() }]))}><span className="ca-menu__grow">{t('common.duplicate')}</span></button>
-                <button type="button" className="ca-menu__item" onClick={act(() => downloadUrl(r.src, name))}><span className="ca-menu__grow">{t('common.export')}</span></button>
-                {ANALYSES.map((a) => <button key={a[0]} type="button" className="ca-menu__item" disabled={!!busy}
-                  onClick={act(() => analyze(r, a))}>{busy === `${r.src}${a[0]}` ? t('referencePanel.analyzing') : a[0]}</button>)}
-                <button type="button" className="ca-menu__item" onClick={act(() => variant(r))}>{t('referencePanel.generateVariations')}</button>
-                <div className="ca-menu__sep" />
-                <button type="button" className="ca-menu__item" onClick={act(() => removeRef(key))}><span className="ca-menu__grow">{t('common.remove')}</span></button>
+              <div key={key} className="ca-project-refs__card" data-testid="project-reference-card">
+                <div className="ca-project-refs__visual">
+                  <button type="button" className="ca-project-refs__thumb" data-testid="project-reference-attach"
+                    aria-pressed={inDraft} title={inDraft ? t('referencePanel.removeFromChat') : t('libraryPanel.addToChat')}
+                    aria-label={`${inDraft ? t('referencePanel.removeFromChat') : t('libraryPanel.addToChat')} · ${name}`}
+                    onClick={() => {
+                      if (inDraft) looseRefsAtom.update((items) => items.filter((item) => item.src !== r.src))
+                      else { attachProjectReference(r); onAttached() }
+                    }}>
+                    <img src={imageUrl(r.src)} alt="" />
+                    {inDraft && <span className="ca-project-refs__check ca-icon">{Icons.check}</span>}
+                    {!inDraft && <span className="ca-project-refs__tap" aria-hidden>{t('libraryPanel.addToChat')}</span>}
+                  </button>
+                  <Popover
+                    open={menu === key}
+                    onOpenChange={(o) => setMenu(o ? key : null)}
+                    align="end"
+                    trigger={({ toggle, open }) => <button type="button" className="ca-project-refs__menu" title={t('imageToolbar.more')}
+                      aria-label={`${t('imageToolbar.more')} · ${name}`} aria-expanded={open} data-testid="project-reference-menu" onClick={toggle}>{Icons.more}</button>}
+                  >
+                    <div className="ca-menu">
+                      <button type="button" className="ca-menu__item" onClick={act(() => window.open(r.src, '_blank', 'noopener,noreferrer'))}><span className="ca-menu__grow">{t('referencePanel.open')}</span></button>
+                      <button type="button" className="ca-menu__item" onClick={act(() => toCanvas(r))}><span className="ca-menu__grow">{t('referencePanel.placeOnCanvas')}</span></button>
+                      <button type="button" className="ca-menu__item" onClick={act(() => setRenaming(key))}><span className="ca-menu__grow">{t('batchRename.rename')}</span></button>
+                      <button type="button" className="ca-menu__item" onClick={act(() => copyImage(r.src))}><span className="ca-menu__grow">{t('common.copy')}</span></button>
+                      <button type="button" className="ca-menu__item" onClick={act(async () => { await copyImage(r.src); removeRef(key) })}><span className="ca-menu__grow">{t('common.cut')}</span></button>
+                      <button type="button" className="ca-menu__item" onClick={act(() => setProjectReferences(editor, [...projectReferences(editor), { ...r, key: uuid().slice(0, 8), name: t('referencePanel.copy', name), time: Date.now() }]))}><span className="ca-menu__grow">{t('common.duplicate')}</span></button>
+                      <button type="button" className="ca-menu__item" onClick={act(() => downloadUrl(r.src, name))}><span className="ca-menu__grow">{t('common.export')}</span></button>
+                      {ANALYSES.map((a) => <button key={a[0]} type="button" className="ca-menu__item" disabled={!!busy}
+                        onClick={act(() => analyze(r, a))}>{busy === `${r.src}${a[0]}` ? t('referencePanel.analyzing') : a[0]}</button>)}
+                      <button type="button" className="ca-menu__item" onClick={act(() => variant(r))}>{t('referencePanel.generateVariations')}</button>
+                      <div className="ca-menu__sep" />
+                      <button type="button" className="ca-menu__item" onClick={act(() => removeRef(key))}><span className="ca-menu__grow">{t('common.remove')}</span></button>
+                    </div>
+                  </Popover>
+                </div>
+                {renaming === key
+                  ? <input autoFocus className="ca-panel__input" aria-label={t('referencePanel.name')} defaultValue={name} onBlur={(e) => { setRenaming(null); if (e.target.value.trim()) update(key, { name: e.target.value.trim() }) }} onKeyDown={(e) => { e.stopPropagation(); if (isEnter(e)) e.currentTarget.blur() }} />
+                  : <div className="ca-project-refs__name" title={name} onDoubleClick={() => setRenaming(key)}>{name}</div>}
+                {noting === key
+                  ? <textarea className="ca-project-refs__input" aria-label={t('referencePanel.purpose')} data-testid="project-reference-note-input"
+                      autoFocus maxLength={1000} defaultValue={r.notes || ''} placeholder={t('referencePanel.purposePlaceholder')}
+                      onKeyDown={(e) => { e.stopPropagation(); if (isEnter(e) && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur() } }}
+                      onBlur={(e) => { update(key, { notes: e.target.value.trim() }); setNoting(null) }} />
+                  : <button type="button" className="ca-project-refs__note" data-testid="project-reference-note"
+                      aria-label={t('referencePanel.purpose')} title={r.notes} onClick={() => setNoting(key)}>
+                      {r.notes || t('referencePanel.addPurpose')}
+                    </button>}
               </div>
-            </Popover>
-          </div>
-          {renaming === key
-            ? <input autoFocus className="ca-panel__input" aria-label={t('referencePanel.name')} defaultValue={name} onBlur={(e) => { setRenaming(null); if (e.target.value.trim()) update(key, { name: e.target.value.trim() }) }} onKeyDown={(e) => { e.stopPropagation(); if (isEnter(e)) e.currentTarget.blur() }} />
-            : <div className="ca-project-refs__name" title={name} onDoubleClick={() => setRenaming(key)}>{name}</div>}
-          {noting === key
-            ? <textarea className="ca-project-refs__input" aria-label={t('referencePanel.purpose')} data-testid="project-reference-note-input"
-                autoFocus maxLength={1000} defaultValue={r.notes || ''} placeholder={t('referencePanel.purposePlaceholder')}
-                onKeyDown={(e) => { e.stopPropagation(); if (isEnter(e) && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur() } }}
-                onBlur={(e) => { update(key, { notes: e.target.value.trim() }); setNoting(null) }} />
-            : <button type="button" className="ca-project-refs__note" data-testid="project-reference-note"
-                aria-label={t('referencePanel.purpose')} title={r.notes} onClick={() => setNoting(key)}>
-                {r.notes || t('referencePanel.addPurpose')}
-              </button>}
-        </div>
           )
         })}
       </div>
