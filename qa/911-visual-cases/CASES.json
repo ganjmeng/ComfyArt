@@ -2381,6 +2381,36 @@
               "standard_recovery.base.external_provider_requests": 0,
               "verification.external_charges_usd": 0
             }
+          },
+          {
+            "path": "../1194-realtime-history-46a24de9/EVIDENCE.json",
+            "checks": {
+              "pins.head": "46a24de97cf8c931f64d6103179b738279f29e71",
+              "source_head_prefix": "a2979881",
+              "verification.combined_test_passed": 1,
+              "history_recovery.history_http": [
+                400,
+                200
+              ],
+              "history_recovery.after_reload.original_copy_still_stored": true,
+              "history_recovery.after_reload.charged_usd": null,
+              "history_recovery.after_reload.plan": "2/2",
+              "history_recovery.parallel_duplicate_saves.receipt_count": 1,
+              "history_recovery.second_reopen.receipt_count": 1,
+              "live_second_tab.live_event.received": 1,
+              "live_second_tab.live_event.navigation_count": 0,
+              "live_second_tab.observer_display.plan": "2/2",
+              "live_second_tab.observer_display.thumbnail_count": 2,
+              "live_second_tab.observer_display.recovery_marker_count": 1,
+              "live_second_tab.observer_display.stale_project_banner_visible": true,
+              "live_second_tab.recovery_activity": {
+                "price_requests": 0,
+                "supplier_submits": 0,
+                "supplier_uploads": 0,
+                "planner_requests": 0
+              },
+              "verification.external_charges_usd": 0
+            }
           }
         ],
         "files": [
@@ -2404,15 +2434,15 @@
       },
       "recoveredHistoryReplay": {
         "issue": 1194,
-        "productHead": "bdaa6fd894ae0881b37d142ad5c9bfd41fa961ac",
+        "productHead": "a2979881cf49c32eb4d013d54ebb72e529ef05cb",
         "integratedReplayHead": "fa84b4724c3be02f7389092a151003acb2d43667",
         "report": "qa/1194-recovered-history-fa84b472/REPORT.md",
         "receipt": "qa/1194-recovered-history-fa84b472/EVIDENCE.json",
         "source": "native Chromium using historical paid Lovart PNGs on loopback",
         "newProviderSpendUsd": 0,
-        "exactProductTests": "qa/1194-local-bdaa6fd8/README.md",
-        "latestIntegratedHead": "cc4c874c53df2aa1c75cbfaa053b62560ad714be",
-        "latestIntegratedReport": "qa/1194-realtime-history-cc4c874c/REPORT.md"
+        "exactProductTests": "qa/1194-local-a2979881/README.md",
+        "latestIntegratedHead": "46a24de97cf8c931f64d6103179b738279f29e71",
+        "latestIntegratedReport": "qa/1194-realtime-history-46a24de9/README.md"
       }
     },
     {
