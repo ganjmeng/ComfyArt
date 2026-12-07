@@ -1,0 +1,103 @@
+{
+  "candidate": {
+    "head": "b53bd57bace00add57b20f75f9b6a733c3fc2f0a",
+    "tree": "ea5809049a1071a4964142681daaa6ec21540b4f",
+    "dist": "5a0fff1c51f562aeedb9defa76956fdfd3f614c5"
+  },
+  "case": "Frozen no-reference SONA Mini 2 product website",
+  "planner": {
+    "origin": "Official DeepSeek",
+    "model": "deepseek-flash",
+    "completion_calls": 5,
+    "token_counts": {
+      "prompt_tokens": 82504,
+      "completion_tokens": 1399,
+      "total_tokens": 83903,
+      "prompt_cache_hit_tokens": 77952,
+      "prompt_cache_miss_tokens": 4552
+    },
+    "runs": [
+      {
+        "completion_calls": 2,
+        "token_counts": {
+          "prompt_tokens": 32646,
+          "completion_tokens": 491,
+          "total_tokens": 33137,
+          "prompt_cache_hit_tokens": 29056,
+          "prompt_cache_miss_tokens": 3590
+        },
+        "observed": "native intake; matcher stopped on display label without using its description"
+      },
+      {
+        "completion_calls": 3,
+        "token_counts": {
+          "prompt_tokens": 49858,
+          "completion_tokens": 908,
+          "total_tokens": 50766,
+          "prompt_cache_hit_tokens": 48896,
+          "prompt_cache_miss_tokens": 962
+        },
+        "observed": "semantic frozen answers were sent and the native anchor quote was cancelled"
+      }
+    ]
+  },
+  "intake": {
+    "question_count": 3,
+    "initial_selected_counts": [
+      0,
+      0,
+      0
+    ],
+    "free_text_available_for_all": true,
+    "recommended_in_descriptions": true,
+    "semantic_choices": [
+      {
+        "meaning": "scope",
+        "label": "分区视觉稿"
+      },
+      {
+        "meaning": "copy",
+        "label": "中英混排"
+      },
+      {
+        "meaning": "comparison",
+        "label": "对比上一代 Mini"
+      }
+    ],
+    "frozen_option_order": [
+      "B",
+      "C",
+      "A"
+    ],
+    "real_card_option_order": [
+      "A",
+      "B",
+      "A"
+    ]
+  },
+  "first_native_quote": {
+    "disposition": "cancelled",
+    "image_price_source": "local loopback substitute",
+    "anchor_count": 1,
+    "anchor_stage": 1,
+    "anchor_ratio_planned": "1:1",
+    "source_ref_count": 0,
+    "app_auto_route": "bytedance/seedream-v5.0-pro",
+    "pending_after_anchor": [
+      "Hero",
+      "core features",
+      "previous-generation comparison"
+    ],
+    "controlled_comparator": {
+      "anchor_ratio": "4:3",
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "resolution": "2k"
+    }
+  },
+  "media": {
+    "image_provider_external_requests_forwarded": 0,
+    "supplier_media_uploads": 0,
+    "supplier_generation_submits": 0,
+    "browser_media_attempts": 0
+  }
+}

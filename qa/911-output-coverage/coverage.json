@@ -12,7 +12,8 @@
     "verified_scoped_paid_visual_pass_minimum": 25,
     "frozen_evidence_cases": 46,
     "frozen_cases": 46,
-    "archive_identity_review_cases": 3
+    "archive_identity_review_cases": 3,
+    "verified_real_output_review_minimum": 36
   },
   "rows": [
     {
@@ -385,7 +386,15 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1109-sona-originals-and-replay/receipt.json",
-      "lovartComparison": "Four original Lovart PNGs; ComfyArt replays the original anchor and local stand-ins for three sections. Current paid sections and signoff are open."
+      "lovartComparison": "Four original Lovart PNGs; independent current native benchmark delivered four own WaveSpeed PNGs with identical on-canvas downloads. Specification values and formal release pending.",
+      "latestPaidBenchmark": {
+        "source": "b53bd57bace00add57b20f75f9b6a733c3fc2f0a",
+        "real_provider_outputs": 4,
+        "confirmed_usd": 0.4005,
+        "visual_scope": "anchor, hero and benefits pass independent preview; specification still misses confirmed current values",
+        "receipt": "qa/1109-sona-native-b53bd57/paid/evidence.json",
+        "raw_replay": "qa/1109-sona-native-b53bd57/replay/evidence.json"
+      }
     },
     {
       "rank": 27,

@@ -1,0 +1,73 @@
+{
+  "variants": {
+    "main": {
+      "all_case_counts": {
+        "passed": 364
+      },
+      "s8_case_counts": {
+        "passed": 14
+      },
+      "passively_traced_cases": 12,
+      "max_mock_submits_in_trace": 4,
+      "dispatch_arrivals_after_guard_retired": 0,
+      "accepted_mock_submits_after_guard_retired": 0,
+      "cap_stopped_before_turn_end": 12,
+      "head": "9db927553255a86a232e4efd698da977db7cac9e",
+      "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+      "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+    },
+    "heartbeat": {
+      "all_case_counts": {
+        "passed": 364
+      },
+      "s8_case_counts": {
+        "passed": 14
+      },
+      "passively_traced_cases": 12,
+      "max_mock_submits_in_trace": 4,
+      "dispatch_arrivals_after_guard_retired": 0,
+      "accepted_mock_submits_after_guard_retired": 0,
+      "cap_stopped_before_turn_end": 12,
+      "head": "3a62f27198dc8a2e842eddba395b0ca5c03600c6",
+      "tree": "04a83bbde5148100682512c9d5f8329828186a49",
+      "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+    },
+    "comparator": {
+      "all_case_counts": {
+        "passed": 406
+      },
+      "s8_case_counts": {
+        "passed": 14
+      },
+      "passively_traced_cases": 12,
+      "max_mock_submits_in_trace": 4,
+      "dispatch_arrivals_after_guard_retired": 0,
+      "accepted_mock_submits_after_guard_retired": 0,
+      "cap_stopped_before_turn_end": 12,
+      "head": "34de1ae74926781f3b4f3d6aa8f0b877df4150bd",
+      "tree": "ed37355f9c536cf9799a3e8e10a87c398391f20a",
+      "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+      "parents": [
+        "3a62f27198dc8a2e842eddba395b0ca5c03600c6",
+        "abaf51b3d5249b2e5c5f28650cbf7c10a2a41015"
+      ]
+    }
+  },
+  "adjacent_comparator_cases": {
+    "passed": 102,
+    "skipped": 0
+  },
+  "ordinary_method": "6 passively observed plus 1 unmodified bilingual batch per variant, 4 xdist workers, loopback only, no induced delay or additional requests",
+  "ordinary_trace_sha256": "528b4eb32e9fe2e5e1169abcde872d00bf4ce3ad4d3f8d8cc08dd936cc0aaa02",
+  "hosted_failure": {
+    "run": 47823543085,
+    "artifact": 16062306760,
+    "locale": "zh",
+    "mock_calls_expected": 4,
+    "mock_calls_observed": 5,
+    "last_accepted_prompt_shot": 16,
+    "cap_log": "generate_image on plan item '' used 4 of 4, stopping",
+    "ordinary_schedule_reproduced": false
+  },
+  "historical_controlled_evidence": "../../comfyart-1184-hosted-abaf51b3/local-guard-replay/SUMMARY.md"
+}
