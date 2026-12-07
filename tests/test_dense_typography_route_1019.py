@@ -12,7 +12,9 @@ import uuid
 
 import pytest
 
-from ComfyArt.api.auto_models import load_table, registered_runtime_fallback, short_name, table_runtime_fallback_choice
+from ComfyArt.api.auto_models import (
+    dense_typography_choice, load_table, registered_runtime_fallback, short_name, table_runtime_fallback_choice,
+)
 from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID, GUARD_CHAT_ID
 from ComfyArt.api.mcp_tools.canvas import SPECS, quote_route, select_model
@@ -90,6 +92,53 @@ def test_a_negated_guideline_is_not_dense_typography():
     }, "不要规范卡，只要产品照片")
     assert choice.get("category") != "dense_typography"
     assert choice.get("model") != GPT
+
+
+@pytest.mark.parametrize("prompt,user_text,expected", [
+    ("Same scene, outfit and pose. No additional person, graphics, typography, collage or inset.", "", FALLBACK),
+    ("Keep the walls and outfit, without captions, graphics, or typography sheets.", "", FALLBACK),
+    ("Edit the portrait without changing the background.", "不加图标、插画或密集排版。", FALLBACK),
+    ("No graphics, outlines, or decorative icons, and create a typography sheet.", "", GPT),
+    ("No borders or illustrations, and make a typography sheet.", "", GPT),
+    ("No borders or illustrations, I want a typography sheet.", "", GPT),
+    ("Without borders or illustrations, present a typography sheet.", "", GPT),
+    ("No borders or illustrations — make a typography sheet.", "", GPT),
+    ("No borders or illustrations, the typography sheet should use two columns.", "", GPT),
+    ("No borders, the typography sheet should not be generated.", "", FALLBACK),
+    ("不要拼贴或贴图，做一张品牌规范页。", "", GPT),
+    ("不要花边或阴影，我想要一张品牌规范页。", "", GPT),
+    ("Avoid badges and design guidelines.", "", FALLBACK),
+    ("No branding, design guidelines, or icons.", "", FALLBACK),
+    ("No borders, brand boards, or design guidelines.", "", FALLBACK),
+    ("不要图标、设计规范或插画。", "", FALLBACK),
+    ("No overlays, graphics or typography.\nCreate a typography sheet for the headline.", "", GPT),
+    ("No graphics, captions, or typography.", "Please design a typography sheet.", GPT),
+    ("保持人像，不加图标、边框，但请设计品牌规范页。", "", GPT),
+    ("Design a typography sheet without decorative frames or illustrations.", "", GPT),
+])
+def test_dense_typography_routes_quote_and_generate_by_positive_intent(prompt, user_text, expected):
+    args = apply_generate({"prompt": prompt, "refs": ["shape:person"], "ref_modes": ["content"],
+                           "skill": "pose-fission", "ratio": "3:4", "count": 1},
+                          "pose-fission", user_text=user_text)
+    choice = select_model("generate_image", args, user_text=user_text)
+    quoted, inputs = quote_route("generate_image", args, user_text=user_text)
+
+    assert quoted == choice["edit_model"] == expected
+    assert inputs["images"] == ["ref-1"]
+    if expected == FALLBACK:
+        assert choice["category"] == "skill"
+        assert inputs["resolution"] == "2k"
+    else:
+        assert choice["category"] == "dense_typography"
+
+
+def test_typography_deliverable_after_a_format_exclusion():
+    args = {"prompt": "No GIFs or animations, just a typography sheet.", "refs": ["shape:person"]}
+    assert dense_typography_choice(args)["edit_model"] == GPT
+
+    still = {**args, "output_format": "png"}
+    assert select_model("generate_image", still)["edit_model"] == GPT
+    assert quote_route("generate_image", still)[0] == GPT
 
 
 def test_pixels_copied_into_the_prompt_do_not_pin_qwen():

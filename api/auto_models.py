@@ -652,6 +652,42 @@ def dense_typography_row() -> dict | None:
     return dict(row) if isinstance(row, dict) and row.get("model") else None
 
 
+_DENSE_CLAUSE_BOUNDARY = re.compile(
+    r"[.!?;。！？；\n]+|\b(?:but|however|instead|then)\b|但是|但(?=请|要|还|仍)|而是",
+    re.IGNORECASE,
+)
+# Commas within an exclusion normally continue the list. A clear directive
+# opens a new clause. Ambiguous verbs need a determiner ("design a sheet"
+# vs. "design guidelines") or the corresponding Chinese classifier.
+_DENSE_NEW_REQUEST = re.compile(
+    r"[,，、—–]\s*(?=(?:and\s+)?(?:"
+    r"(?:please|just|only|add|create|include|keep|prefer|put|replace|write)\b"
+    r"|(?:change|design|edit|make|present|render|use)\s+(?:a|an|my|one|our|that|the|these|this|those|your)\b"
+    r"|(?:i|we)\s+(?:want|need)\b"
+    r"|(?:the|this|my|our|your)\s+(?:[a-z][a-z-]*\s+){1,4}(?:should|must)\b(?!\s+(?:not|never)\b)"
+    r")|请|只(?:要|做|需)|需要|我们?(?:想要|希望|需要)"
+    r"|(?:做|使用|加入|添加|生成|制作|设计|绘制)一?[个份套幅张枚版组页])",
+    re.IGNORECASE,
+)
+_DENSE_EXCLUSION = re.compile(
+    r"\b(?:no(?!\s+(?:more|less|fewer)\s+than\b)|without|avoid|"
+    r"(?:do\s+not|don['’]t|never)\s+(?:add|create|include|make|render|use))\s+"
+    r"|不要|别加|不添加|不加|勿加|禁止|避免", re.IGNORECASE,
+)
+_DENSE_LIST_SEPARATOR = re.compile(r"[,，、]|\b(?:and|or|nor)\b|[和或及]", re.IGNORECASE)
+
+
+def _typography_intent(text: str) -> str:
+    """Ignore coordinated exclusions while retaining affirmative clauses for routing."""
+    clauses = []
+    for clause in _DENSE_CLAUSE_BOUNDARY.split(_DENSE_NEW_REQUEST.sub(". ", text)):
+        exclusion = _DENSE_EXCLUSION.search(clause)
+        if exclusion and _DENSE_LIST_SEPARATOR.search(clause, exclusion.end()):
+            clause = clause[:exclusion.start()]
+        clauses.append(clause)
+    return ". ".join(clauses)
+
+
 def dense_typography_choice(args: dict | None, user_text: str | None = None,
                             catalog_ids: set | None = None) -> dict | None:
     """Edit + reference images + dense typography → the configured edit model.
@@ -668,7 +704,7 @@ def dense_typography_choice(args: dict | None, user_text: str | None = None,
     if not row:
         return None
     blob = "\n".join(str(part or "") for part in (args.get("prompt"), user_text))
-    if not _matches(row, _norm(blob)):
+    if not _matches(row, _norm(_typography_intent(blob))):
         return None
     if catalog_ids is None:
         from .wavespeed import load_config
