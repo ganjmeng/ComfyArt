@@ -470,8 +470,8 @@ def fallback_allowed(chat_id: str, name: str, args: dict) -> bool:
     return used + gen_units(name, args) <= guard.cap
 
 
-def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) -> Optional[str]:
-    """None to let the call run; otherwise the error text (nothing submitted)."""
+def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) -> str | dict | None:
+    """Return a refusal without submitting, or None to let the tool run."""
     guard = TURNS.get(chat_id)
     if guard is None and chat_id.startswith(NOTURN_PREFIX):
         guard = ensure_noturn(chat_id)
@@ -489,6 +489,12 @@ def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) 
     if guard.plan_item in guard.declined_items:
         return DECLINED_TEXT.get(guard.lang, DECLINED_TEXT["en"])
     if not passes_ref(name, args, guard.refs):
+        if name == "generate_image":
+            from .skill_param_guard import preflight
+
+            missing = preflight(args, chat_id)
+            if missing and "refs" in missing["missing"]:
+                return missing
         return REF_BLOCK_TEXT.format(ids=", ".join(guard.refs), tool=name,
                                      field=REF_FIELDS[name][0])
     used = guard.used.get(guard.plan_item, 0)
