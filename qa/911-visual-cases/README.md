@@ -40,3 +40,5 @@ BrewNote 移动应用视觉从 Lovart 原画布取回三个方向的 PNG，从 W
 蜡笔人像原照另用于普通 Agent 项目真实 Ctrl+V。核对粘贴事件、浏览器重编码前后像素、实际保存文件 SHA-256、刷新用途与 `@` 复用。人像七分身另锁定只重做一张的原片、报价行、构图和肩包验收。 [剪贴板回测](../project-reference-native-clipboard-5c85bbb9/README.md) · [七分身验收](../1108-single-three-quarter-acceptance/README.md)
 
 #31 七分身增加两张单独批准的 WaveSpeed 付费原件，复验图供应商原件与落板下载的 SHA-256 相同。归档保留原版对照、严格七分身审图未通过、单槽参数修复和真实账务。 [七分身两次实付](../1108-paid-single-three-quarter/REPORT.md)
+
+#31 补录第二张实付原件的零费收尾回放和单张全身原片实付。中央回测验证原片和裁片哈希、生产落板终态和账目。单张裁片定性通过，正式技能全量仍待验。 [收尾回放](../1108-portrait-closeout-5eb2cd61/README.md) · [全身与裁片](../1108-paid-full-capture-5eb2cd61/REPORT.md)

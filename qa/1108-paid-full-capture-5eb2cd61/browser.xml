@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="85.392" timestamp="2026-12-07T05:55:30.860566+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_fresh_single_role_official_quote" time="84.540"><failure message="assert False">../fixture-full-capture/probe.py:404: in test_fresh_single_role_official_quote
+    await deliver_one(page, chat, quote, pending, routed, original, line, read_only_transport, evidence)
+../fixture-full-capture/probe.py:470: in deliver_one
+    assert 3800 &lt;= size[1] &lt;= 4900 if FULL_CAPTURE else 1950 &lt;= size[1] &lt;= 2400
+E   assert False</failure></testcase></testsuite></testsuites>

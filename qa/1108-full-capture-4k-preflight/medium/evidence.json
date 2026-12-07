@@ -1,0 +1,156 @@
+{
+  "pins": {
+    "head": "5eb2cd6185545cba77ed103a15293c5b8d96d3be",
+    "tree": "651248836169117e3b98b52bbdb0e17fd68fcce0",
+    "dist": "7e5f477c05f87cb55f96e24d9cc36a1879f8e52e"
+  },
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "native_quote": {
+    "price_state": "quote",
+    "lines": [
+      {
+        "text": "棚拍原片：完整站姿全身 3:4 4K（3072x4096） · Auto · GPT Image 2.6 Sunburst（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "18 积分",
+        "source": "quote"
+      }
+    ]
+  },
+  "native_start": {
+    "ask_id": "db0f12258c6b4baa8bf0c08916dad857",
+    "status": 202,
+    "selected": [
+      "start"
+    ]
+  },
+  "priced_plans": [
+    {
+      "steps": [
+        {
+          "text": "棚拍原片：完整站姿全身 3:4 4K（3072x4096）",
+          "tool": "generate_image",
+          "model": "openai/gpt-image-2.6-sunburst/edit",
+          "arguments": {
+            "model": "openai/gpt-image-2.6-sunburst/edit",
+            "prompt": "Studio photograph of the same young East Asian woman from the reference image, keeping her exact face, facial features, skin tone, and her dark shoulder-length hair with soft natural waves. Keep her outfit exactly as in the reference: black ribbed knit vest layered over a white long-sleeve top, khaki wide-leg trousers, a black leather belt with a silver buckle, and a silver heart-shaped pendant necklace on a thin cord. Keep the olive-green patterned shoulder bag with its strap on her left shoulder, hanging at her left side. Full-body standing pose, camera at chest height, straight-on front view, natural relaxed posture with arms hanging loosely at her sides, hands relaxed. Legs about shoulder-width apart and not crossing, both knees clearly separated with distinct outlines, both feet planted flat on the floor in the same row, facing forward. Framing: complete full body from head to feet, generous empty space above her head, both ankles, both shoes and the studio floor beneath the shoes fully inside the frame. Composition proportions: the top of her head sits at about 7% of the image height, her knees at about 65%, the soles of her shoes at about 94%. Plain warm neutral gray seamless studio backdrop, soft natural diffused lighting with gentle shadows, high-resolution 4K editorial fashion photography, sharp fabric texture detail, clean minimal look.",
+            "refs": [
+              "shape:YHtjDz8sx4eunWKioKfXY"
+            ],
+            "ref_modes": [
+              "content"
+            ],
+            "width": 3072,
+            "height": 4096,
+            "ratio": "3:4",
+            "count": 1
+          },
+          "_raw_key": [
+            "generate_image",
+            "openai/gpt-image-2.6-sunburst/edit",
+            "{\"count\": 1, \"height\": 4096, \"prompt\": \"Studio photograph of the same young East Asian woman from the reference image, keeping her exact face, facial features, skin tone, and her dark shoulder-length hair with soft natural waves. Keep her outfit exactly as in the reference: black ribbed knit vest layered over a white long-sleeve top, khaki wide-leg trousers, a black leather belt with a silver buckle, and a silver heart-shaped pendant necklace on a thin cord. Keep the olive-green patterned shoulder bag with its strap on her left shoulder, hanging at her left side. Full-body standing pose, camera at chest height, straight-on front view, natural relaxed posture with arms hanging loosely at her sides, hands relaxed. Legs about shoulder-width apart and not crossing, both knees clearly separated with distinct outlines, both feet planted flat on the floor in the same row, facing forward. Framing: complete full body from head to feet, generous empty space above her head, both ankles, both shoes and the studio floor beneath the shoes fully inside the frame. Composition proportions: the top of her head sits at about 7% of the image height, her knees at about 65%, the soles of her shoes at about 94%. Plain warm neutral gray seamless studio backdrop, soft natural diffused lighting with gentle shadows, high-resolution 4K editorial fashion photography, sharp fabric texture detail, clean minimal look.\", \"ratio\": \"3:4\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:YHtjDz8sx4eunWKioKfXY\"], \"width\": 3072}"
+          ]
+        }
+      ],
+      "currency": "USD",
+      "total": 0.1755,
+      "lines": [
+        {
+          "text": "棚拍原片：完整站姿全身 3:4 4K（3072x4096） · Auto · GPT Image 2.6 Sunburst（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+          "units": 1,
+          "usd": 0.1755,
+          "source": "quote"
+        }
+      ]
+    }
+  ],
+  "resolved_price_inputs": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "shot": null,
+      "ratio": "3:4",
+      "resolution": "4k",
+      "width": 3072,
+      "height": 4096,
+      "images": [
+        "ref-1"
+      ],
+      "effective_prompt": "Studio photograph of the same young East Asian woman from the reference image, keeping her exact face, facial features, skin tone, and her dark shoulder-length hair with soft natural waves. Keep her outfit exactly as in the reference: black ribbed knit vest layered over a white long-sleeve top, khaki wide-leg trousers, a black leather belt with a silver buckle, and a silver heart-shaped pendant necklace on a thin cord. Keep the olive-green patterned shoulder bag with its strap on her left shoulder, hanging at her left side. Full-body standing pose, camera at chest height, straight-on front view, natural relaxed posture with arms hanging loosely at her sides, hands relaxed. Legs about shoulder-width apart and not crossing, both knees clearly separated with distinct outlines, both feet planted flat on the floor in the same row, facing forward. Framing: complete full body from head to feet, generous empty space above her head, both ankles, both shoes and the studio floor beneath the shoes fully inside the frame. Composition proportions: the top of her head sits at about 7% of the image height, her knees at about 65%, the soles of her shoes at about 94%. Plain warm neutral gray seamless studio backdrop, soft natural diffused lighting with gentle shadows, high-resolution 4K editorial fashion photography, sharp fabric texture detail, clean minimal look."
+    },
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "shot": null,
+      "ratio": "3:4",
+      "resolution": "4k",
+      "width": 3072,
+      "height": 4096,
+      "images": [
+        "ref-1"
+      ],
+      "effective_prompt": "Studio photograph of the same young East Asian woman from the reference image, keeping her exact face, facial features, skin tone, and her dark shoulder-length hair with soft natural waves. Keep her outfit exactly as in the reference: black ribbed knit vest layered over a white long-sleeve top, khaki wide-leg trousers, a black leather belt with a silver buckle, and a silver heart-shaped pendant necklace on a thin cord. Keep the olive-green patterned shoulder bag with its strap on her left shoulder, hanging at her left side. Full-body standing pose, camera at chest height, straight-on front view, natural relaxed posture with arms hanging loosely at her sides, hands relaxed. Legs about shoulder-width apart and not crossing, both knees clearly separated with distinct outlines, both feet planted flat on the floor in the same row, facing forward. Framing: complete full body from head to feet, generous empty space above her head, both ankles, both shoes and the studio floor beneath the shoes fully inside the frame. Composition proportions: the top of her head sits at about 7% of the image height, her knees at about 65%, the soles of her shoes at about 94%. Plain warm neutral gray seamless studio backdrop, soft natural diffused lighting with gentle shadows, high-resolution 4K editorial fashion photography, sharp fabric texture detail, clean minimal look."
+    }
+  ],
+  "terminal": {
+    "status": "error",
+    "error": "目标核对未通过：要 1 张图，已生成 0 张，画布上 0 张，缺 1 张。已生成的部分保留在画布上。 失败原因：ValueError: 这次生成没有交付，请稍后再试。; 任务没能交付，请检查输入后再试。",
+    "run": {
+      "run_id": "run-1516ff93fe054939",
+      "status": "paused",
+      "stop": {
+        "reason": "stuck",
+        "sub": "self_check_failed",
+        "code": "stuck:self_check_failed",
+        "dimension": "",
+        "step": 11,
+        "detail": ""
+      }
+    },
+    "self_check": {
+      "self_check": "fail",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 0,
+      "missing": 1,
+      "placed_ids": []
+    }
+  },
+  "blocked_requests": [
+    {
+      "method": "GET",
+      "host": "llm.wavespeed.ai",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "host": "llm.wavespeed.ai",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "host": "llm.wavespeed.ai",
+      "path": "/v1/models"
+    },
+    {
+      "method": "POST",
+      "host": "api.wavespeed.ai",
+      "path": "/api/v3/bytedance/seedream-v5.0-pro/edit"
+    }
+  ],
+  "browser_posts": [
+    {
+      "path": "image",
+      "status": 200
+    },
+    {
+      "path": "send",
+      "status": 200
+    },
+    {
+      "path": "answer",
+      "status": 202
+    },
+    {
+      "path": "run",
+      "status": 500
+    }
+  ]
+}

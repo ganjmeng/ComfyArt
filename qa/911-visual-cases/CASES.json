@@ -660,6 +660,90 @@
               "scoped_allowlist_accepts": true,
               "same_sha_as_purchased_original": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7"
             }
+          },
+          {
+            "path": "../1108-paid-full-capture-5eb2cd61/receipt.json",
+            "checks": {
+              "schema": "comfyart-paid-full-capture-v1",
+              "issue": 1108,
+              "head": "5eb2cd6185545cba77ed103a15293c5b8d96d3be",
+              "countAsVisualPass": false,
+              "scope": "Isolated ordinary Agent with Sunburst held constant, locally derived single portrait crop.",
+              "requested_pixels": [
+                3072,
+                4096
+              ],
+              "submitted_aspect_ratio": "3:4",
+              "submitted_tier": "4k",
+              "submitted_quality": null,
+              "provider_model": "openai/gpt-image-2.6-sunburst/edit",
+              "provider_task": "43281233984b4f5d92f620836e2ffd80",
+              "provider_generation_posts": 1,
+              "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+              "native_approval_status": 202,
+              "quote_lines": 1,
+              "capture": {
+                "file": "full-capture-original.png",
+                "pixels": [
+                  2480,
+                  3312
+                ],
+                "sha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38"
+              },
+              "same_sha_canvas": true,
+              "crop_box_pixels": [
+                226,
+                0,
+                2254,
+                2704
+              ],
+              "crop": {
+                "file": "three-quarter-crop.png",
+                "pixels": [
+                  2028,
+                  2704
+                ],
+                "sha256": "e50db3d14aaf6fd420c58e2a82f2e2b90229bb7bad52dbc60f3a766d673e0e8a"
+              },
+              "crop_pixel_equality": true,
+              "native_terminal": "done",
+              "native_self_check": {
+                "expected": 1,
+                "generated": 1,
+                "placed": 1,
+                "missing": 0
+              },
+              "browser_final_assertion": "failed_probe_minimum_3800px_long_edge",
+              "qualitative_crop_review": "pass_two_independent_reviewers",
+              "approximate_knee_height_pct": [
+                79,
+                83
+              ],
+              "exact_knee_position_82_percent_ceiling": "unverified_through_trousers",
+              "produce_crop_with_native_agent": "not_in_this_run_local_crop_derivative",
+              "wallet_before_usd": "9.80184",
+              "wallet_after_usd": "9.62634",
+              "media_delta_usd": "0.17550",
+              "current_and_preflight_planner_usage_calls": 33,
+              "planner_usage_estimate_usd": "0.018968268"
+            }
+          },
+          {
+            "path": "../1108-full-capture-4k-preflight/receipt.json",
+            "checks": {
+              "schema": "comfyart-ordinary-agent-capture-preflight/v1",
+              "head": "5eb2cd6185545cba77ed103a15293c5b8d96d3be",
+              "countAsVisualPass": false,
+              "max_quality_quote_usd": "0.7785",
+              "medium_quality_quote_usd": "0.1755",
+              "first_quoted_extra_quality": "max",
+              "first_runtime_quote_quality": null,
+              "reframed_quote_model": "openai/gpt-image-2.6-sunburst/edit",
+              "unexpected_model_blocked": "bytedance/seedream-v5.0-pro/edit",
+              "media_generation_posts": 0,
+              "documented_media_tasks": 0,
+              "scope": "Ordinary Agent comparisons with a scoped isolated default model. The model discriminator and raw official prices are separate observations."
+            }
           }
         ],
         "files": [
@@ -706,6 +790,30 @@
           {
             "path": "../1108-portrait-closeout-5eb2cd61/verified-closeout.png",
             "sha256": "e9b19b98d642bfd5da115d7a8e3591c7d4ac2b1b21c783b2c685d67b291ad1c2",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../1108-paid-full-capture-5eb2cd61/full-capture-original.png",
+            "sha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38",
+            "pngPixels": [
+              2480,
+              3312
+            ]
+          },
+          {
+            "path": "../1108-paid-full-capture-5eb2cd61/three-quarter-crop.png",
+            "sha256": "e50db3d14aaf6fd420c58e2a82f2e2b90229bb7bad52dbc60f3a766d673e0e8a",
+            "pngPixels": [
+              2028,
+              2704
+            ]
+          },
+          {
+            "path": "../1108-paid-full-capture-5eb2cd61/native-canvas-done.png",
+            "sha256": "56ce96384834824c86d739a8dbddadc7ce82d2bc53a7e76fb3bdc1f6e89cff8c",
             "pngPixels": [
               1440,
               900

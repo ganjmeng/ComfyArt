@@ -485,15 +485,17 @@
       "validationOutstanding": [
         "typed crop instructions without a shot question and redo/follow-up",
         "formal PR integration and release checks",
-        "strict knees-to-mid-calf framing versus frozen Lovart",
-        "official planner closeout after a live media submit, after the archived original replay passed"
+        "exact knee location and repeatable portrait skill native final crop with an official live provider",
+        "same-scope portrait skill release and set-level reviews; official closeout passed in separate ordinary Agent capture"
       ],
       "partialIntakeHead": "4e6c3b446c8203ea7fceea72aa51e80264f3048c",
       "integratedReplayHead": "0c41062be1f411b066632575b993ed2845b7b2ab",
       "continuedReplayHead": "cbc092252f10eb866d6df45a27de64b129a8d992",
       "oneRoleAcceptanceReceipt": "qa/1108-single-three-quarter-acceptance/receipt.json",
       "paidSingleRoleReceipt": "qa/1108-paid-single-three-quarter/receipt.json",
-      "singleRoleCloseoutReplayReceipt": "qa/1108-portrait-closeout-5eb2cd61/receipt.json"
+      "singleRoleCloseoutReplayReceipt": "qa/1108-portrait-closeout-5eb2cd61/receipt.json",
+      "paidFullCaptureReceipt": "qa/1108-paid-full-capture-5eb2cd61/receipt.json",
+      "fullCapturePreflightReceipt": "qa/1108-full-capture-4k-preflight/receipt.json"
     },
     {
       "rank": 32,

@@ -1,0 +1,11 @@
+{
+  "ask_id": "a9b0ac3c00454fdcb01c32320f23dac7",
+  "model": "openai/gpt-image-2.6-sunburst/edit",
+  "shot": "full_capture",
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "prompt_sha256": "20d53e2709fa386c778a091a188caf3a74ba3416f4f42c6354092bf42cddcf0c",
+  "quoted_usd": 0.1755,
+  "selected": [
+    "start"
+  ]
+}

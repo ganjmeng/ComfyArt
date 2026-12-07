@@ -1,0 +1,230 @@
+{
+  "pins": {
+    "head": "5eb2cd6185545cba77ed103a15293c5b8d96d3be",
+    "tree": "651248836169117e3b98b52bbdb0e17fd68fcce0",
+    "dist": "7e5f477c05f87cb55f96e24d9cc36a1879f8e52e"
+  },
+  "brief": "以刚上传的这张原照作为唯一 content 参考，在普通 Agent 工作流用 GPT Image 2.6 Sunburst Edit 做一次棚拍。先给我一行一张的真实报价，我确认后再生成。这次先拍摄一张完整站姿的高像素原片，供后续裁成七分身。3:4 竖版，明确传入 width 3072、height 4096，要求 4K，质量为标准 medium，数量 1。分辨率可以用 width 和 height；禁止在工具参数中传 high、quality 或额外 params，保留供应商默认 medium。quote_plan 只报价一个 generate_image，确认后的 generate_image 原样复用同一参数和英文提示。保留原脸、发型、黑色针织背心、白色长袖、卡其裤、腰带、心形吊坠，以及人物左肩的原橄榄色花纹肩包和包带。用暖中性灰纯色棚景和自然柔光。要求完整全身，顶部留白，脚踝、鞋和鞋下棚地全部入镜。双腿约肩宽、互不交叠，左右两膝轮廓清楚且分开，双脚同排着地。站姿自然，手放松，头顶约占画面高度的 7%，双膝约 65%，鞋底约 94%。本轮只交付这张原片，后续我会免费裁切。wait_generation 落板后，使用 view_canvas 的 ids 只检查这一个新落板的 shape id，然后给出简短收尾。",
+  "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+  "browser_posts": [
+    {
+      "path": "image",
+      "status": 200
+    },
+    {
+      "path": "send",
+      "status": 200
+    },
+    {
+      "path": "answer",
+      "status": 202
+    },
+    {
+      "path": "run",
+      "status": 200
+    }
+  ],
+  "native_plans": [],
+  "priced_plans": [
+    {
+      "steps": [
+        {
+          "text": "棚拍原片：完整站姿全身 3:4 竖版 4K（3072×4096），保留原脸、发型与全套穿搭",
+          "tool": "generate_image",
+          "model": "openai/gpt-image-2.6-sunburst/edit",
+          "arguments": {
+            "model": "openai/gpt-image-2.6-sunburst/edit",
+            "prompt": "Studio portrait photograph of the same young East Asian woman from the reference image, keeping her exact face, facial features, skin tone, and her shoulder-length dark brown hair with soft natural waves. Keep her outfit exactly as in the reference: a black fine-knit sleeveless vest worn over a white long-sleeve crew-neck top, a slim black leather belt with a silver buckle, and loose khaki wide-leg trousers. Keep the silver heart-shaped pendant necklace hanging on a long thin black cord at the center of her chest. Keep the olive-green patterned shoulder bag with its printed motif and its strap on her left shoulder, hanging at her left side. Full-body standing pose, camera at chest height, straight-on frontal view, natural relaxed posture with arms hanging loosely at her sides, hands relaxed and open. Legs about shoulder-width apart, not crossing and not overlapping, both knees clearly visible and separated, both feet planted flat on the floor in the same row, facing forward. She wears dark brown leather shoes, fully visible including the ankles, the shoes and the studio floor beneath the soles. Framing: the top of her head sits at about 7% of the image height with clean empty space above it, her knees at about 65% of the image height, and the soles of her shoes at about 94%, leaving a small strip of studio floor below. Plain seamless warm neutral gray studio backdrop, soft natural diffused lighting with gentle shadows, no props, no text, high-resolution 4K photographic detail, sharp fabric texture.",
+            "refs": [
+              "shape:N69w9NbA-HmCc3-viiFC8"
+            ],
+            "ref_modes": [
+              "content"
+            ],
+            "ratio": "3:4",
+            "width": 3072,
+            "height": 4096,
+            "count": 1
+          },
+          "_raw_key": [
+            "generate_image",
+            "openai/gpt-image-2.6-sunburst/edit",
+            "{\"count\": 1, \"height\": 4096, \"prompt\": \"Studio portrait photograph of the same young East Asian woman from the reference image, keeping her exact face, facial features, skin tone, and her shoulder-length dark brown hair with soft natural waves. Keep her outfit exactly as in the reference: a black fine-knit sleeveless vest worn over a white long-sleeve crew-neck top, a slim black leather belt with a silver buckle, and loose khaki wide-leg trousers. Keep the silver heart-shaped pendant necklace hanging on a long thin black cord at the center of her chest. Keep the olive-green patterned shoulder bag with its printed motif and its strap on her left shoulder, hanging at her left side. Full-body standing pose, camera at chest height, straight-on frontal view, natural relaxed posture with arms hanging loosely at her sides, hands relaxed and open. Legs about shoulder-width apart, not crossing and not overlapping, both knees clearly visible and separated, both feet planted flat on the floor in the same row, facing forward. She wears dark brown leather shoes, fully visible including the ankles, the shoes and the studio floor beneath the soles. Framing: the top of her head sits at about 7% of the image height with clean empty space above it, her knees at about 65% of the image height, and the soles of her shoes at about 94%, leaving a small strip of studio floor below. Plain seamless warm neutral gray studio backdrop, soft natural diffused lighting with gentle shadows, no props, no text, high-resolution 4K photographic detail, sharp fabric texture.\", \"ratio\": \"3:4\", \"ref_modes\": [\"content\"], \"refs\": [\"shape:N69w9NbA-HmCc3-viiFC8\"], \"width\": 3072}"
+          ]
+        }
+      ],
+      "currency": "USD",
+      "total": 0.1755,
+      "lines": [
+        {
+          "text": "棚拍原片：完整站姿全身 3:4 竖版 4K（3072×4096），保留原脸、发型与全套穿搭 · Auto · GPT Image 2.6 Sunburst（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+          "units": 1,
+          "usd": 0.1755,
+          "source": "quote"
+        }
+      ]
+    }
+  ],
+  "resolved_price_inputs": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "shot": null,
+      "ratio": "3:4",
+      "resolution": "4k",
+      "width": 3072,
+      "height": 4096,
+      "images": [
+        "ref-1"
+      ],
+      "effective_prompt": "Studio portrait photograph of the same young East Asian woman from the reference image, keeping her exact face, facial features, skin tone, and her shoulder-length dark brown hair with soft natural waves. Keep her outfit exactly as in the reference: a black fine-knit sleeveless vest worn over a white long-sleeve crew-neck top, a slim black leather belt with a silver buckle, and loose khaki wide-leg trousers. Keep the silver heart-shaped pendant necklace hanging on a long thin black cord at the center of her chest. Keep the olive-green patterned shoulder bag with its printed motif and its strap on her left shoulder, hanging at her left side. Full-body standing pose, camera at chest height, straight-on frontal view, natural relaxed posture with arms hanging loosely at her sides, hands relaxed and open. Legs about shoulder-width apart, not crossing and not overlapping, both knees clearly visible and separated, both feet planted flat on the floor in the same row, facing forward. She wears dark brown leather shoes, fully visible including the ankles, the shoes and the studio floor beneath the soles. Framing: the top of her head sits at about 7% of the image height with clean empty space above it, her knees at about 65% of the image height, and the soles of her shoes at about 94%, leaving a small strip of studio floor below. Plain seamless warm neutral gray studio backdrop, soft natural diffused lighting with gentle shadows, no props, no text, high-resolution 4K photographic detail, sharp fabric texture."
+    },
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "shot": null,
+      "ratio": "3:4",
+      "resolution": "4k",
+      "width": 3072,
+      "height": 4096,
+      "images": [
+        "ref-1"
+      ],
+      "effective_prompt": "Studio portrait photograph of the same young East Asian woman from the reference image, keeping her exact face, facial features, skin tone, and her shoulder-length dark brown hair with soft natural waves. Keep her outfit exactly as in the reference: a black fine-knit sleeveless vest worn over a white long-sleeve crew-neck top, a slim black leather belt with a silver buckle, and loose khaki wide-leg trousers. Keep the silver heart-shaped pendant necklace hanging on a long thin black cord at the center of her chest. Keep the olive-green patterned shoulder bag with its printed motif and its strap on her left shoulder, hanging at her left side. Full-body standing pose, camera at chest height, straight-on frontal view, natural relaxed posture with arms hanging loosely at her sides, hands relaxed and open. Legs about shoulder-width apart, not crossing and not overlapping, both knees clearly visible and separated, both feet planted flat on the floor in the same row, facing forward. She wears dark brown leather shoes, fully visible including the ankles, the shoes and the studio floor beneath the soles. Framing: the top of her head sits at about 7% of the image height with clean empty space above it, her knees at about 65% of the image height, and the soles of her shoes at about 94%, leaving a small strip of studio floor below. Plain seamless warm neutral gray studio backdrop, soft natural diffused lighting with gentle shadows, no props, no text, high-resolution 4K photographic detail, sharp fabric texture."
+    }
+  ],
+  "placement_receipts": [
+    {
+      "id": "shape:CE9dqYvCBf7yL6f7hQSVV",
+      "status": "done",
+      "placed": true,
+      "generation_succeeded": true,
+      "delivered": 1,
+      "urls": [
+        "/api/view?filename=ws_43281233984b_0.png&subfolder=wavespeed&type=output"
+      ],
+      "shapes": [
+        "shape:tRzmxonRQJ4UT0-21D89l"
+      ],
+      "job_id": "shape:CE9dqYvCBf7yL6f7hQSVV",
+      "prompt": "Studio portrait photograph of the same young East Asian woman from the reference image, keeping her exact face, facial features, skin tone, and her shoulder-length dark brown hair with soft natural waves. Keep her outfit exactly as in the reference: a black fine-knit sleeveless vest worn over a white long-sleeve crew-neck top, a slim black leather belt with a silver buckle, and loose khaki wide-leg trousers. Keep the silver heart-shaped pendant necklace hanging on a long thin black cord at the center of her chest. Keep the olive-green patterned shoulder bag with its printed motif and its strap on her left shoulder, hanging at her left side. Full-body standing pose, camera at chest height, straight-on frontal view, natural relaxed posture with arms hanging loosely at her sides, hands relaxed and open. Legs about shoulder-width apart, not crossing and not overlapping, both knees clearly visible and separated, both feet planted flat on the floor in the same row, facing forward. She wears dark brown leather shoes, fully visible including the ankles, the shoes and the studio floor beneath the soles. Framing: the top of her head sits at about 7% of the image height with clean empty space above it, her knees at about 65% of the image height, and the soles of her shoes at about 94%, leaving a small strip of studio floor below. Plain seamless warm neutral gray studio backdrop, soft natural diffused lighting with gentle shadows, no props, no text, high-resolution 4K photographic detail, sharp fabric texture.",
+      "label": "棚拍原片：完整站姿全身 3:4 竖版 4K（3072×4096），保留原脸、发型与全套穿搭",
+      "shape_id": "shape:tRzmxonRQJ4UT0-21D89l"
+    }
+  ],
+  "mode": "one_approved_paid_role",
+  "confirmation_credits": 0,
+  "isolation_default_image_edit": "openai/gpt-image-2.6-sunburst/edit",
+  "isolation_image_edit_auto_categories": "disabled_to_hold_model_constant",
+  "source": {
+    "id": "shape:N69w9NbA-HmCc3-viiFC8",
+    "pixels": [
+      1776,
+      2368
+    ],
+    "bytes": 1795055
+  },
+  "send_reference_ids": [
+    "shape:N69w9NbA-HmCc3-viiFC8"
+  ],
+  "native_quote": {
+    "price_state": "quote",
+    "lines": [
+      {
+        "text": "棚拍原片：完整站姿全身 3:4 竖版 4K（3072×4096），保留原脸、发型与全套穿搭 · Auto · GPT Image 2.6 Sunburst（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "18 积分",
+        "source": "quote"
+      }
+    ]
+  },
+  "visible_line_count": 1,
+  "visual_prompt_checks": {
+    "full_body": true,
+    "legs_separate": true,
+    "knees": true,
+    "shoes": true,
+    "studio_floor": true,
+    "bag_and_strap": true,
+    "left_shoulder": true
+  },
+  "balance_usd": 9.80184,
+  "wallet_before_usd": 9.80184,
+  "native_start": {
+    "ask_id": "a9b0ac3c00454fdcb01c32320f23dac7",
+    "status": 202,
+    "selected": [
+      "start"
+    ]
+  },
+  "browser_generation_inputs": [
+    {
+      "keys": [
+        "inputs"
+      ],
+      "model": null,
+      "feature": null,
+      "width": null,
+      "height": null,
+      "resolution": null,
+      "ratio": null,
+      "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "approved_model": null
+    }
+  ],
+  "downloaded_canvas_original": {
+    "sha256": "5b4591a6d9eb72e5a1fec5532f8c003ac3ccdf7f7a524a48e4b488c4b31dac38",
+    "task": "43281233984b4f5d92f620836e2ffd80",
+    "bytes": 7158488
+  },
+  "generated_inline_sha256": [
+    "efc3f5cf10e919728f9b79b75715a527e843b15f41a26af3ae120303833355db"
+  ],
+  "preview_shape": "shape:tRzmxonRQJ4UT0-21D89l",
+  "terminal": {
+    "status": "done",
+    "error": "",
+    "run": {
+      "run_id": "run-e3b978ef50d34fa9",
+      "status": "done",
+      "stop": {
+        "reason": "done",
+        "sub": "",
+        "code": "done",
+        "dimension": "",
+        "step": 7,
+        "detail": ""
+      }
+    },
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 1,
+      "placed": 1,
+      "missing": 0,
+      "placed_ids": [
+        "shape:tRzmxonRQJ4UT0-21D89l"
+      ]
+    }
+  },
+  "blocked_requests": [
+    {
+      "method": "GET",
+      "host": "llm.wavespeed.ai",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "host": "llm.wavespeed.ai",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "host": "llm.wavespeed.ai",
+      "path": "/v1/models"
+    }
+  ],
+  "mock_supplier_counts": {
+    "quotes": 0,
+    "uploads": 0,
+    "submits": 0
+  }
+}

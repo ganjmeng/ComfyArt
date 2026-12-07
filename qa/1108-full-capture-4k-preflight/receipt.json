@@ -1,0 +1,14 @@
+{
+  "schema": "comfyart-ordinary-agent-capture-preflight/v1",
+  "head": "5eb2cd6185545cba77ed103a15293c5b8d96d3be",
+  "countAsVisualPass": false,
+  "max_quality_quote_usd": "0.7785",
+  "medium_quality_quote_usd": "0.1755",
+  "first_quoted_extra_quality": "max",
+  "first_runtime_quote_quality": null,
+  "reframed_quote_model": "openai/gpt-image-2.6-sunburst/edit",
+  "unexpected_model_blocked": "bytedance/seedream-v5.0-pro/edit",
+  "media_generation_posts": 0,
+  "documented_media_tasks": 0,
+  "scope": "Ordinary Agent comparisons with a scoped isolated default model. The model discriminator and raw official prices are separate observations."
+}
