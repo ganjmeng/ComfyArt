@@ -4831,6 +4831,286 @@
           }
         ]
       }
+    },
+    {
+      "skill": "flash-cut-video",
+      "issue": 1070,
+      "pr": 1072,
+      "head": "7290aa757f621904e208ccbaf2c2d5a0ec134b89",
+      "merged": "0d3423590c8da805dd307e95394496c7e59d155d",
+      "brief": "这是我的 16:9 横屏原图，请按流程先生成 4 种风格静帧候选让我挑选。",
+      "left": "fad4650b40133fda3bbc164b77c5d7972a90abd1/911/flash-cut-video-lovart",
+      "leftScope": "Four 16:9 candidates and an unsubmitted selection card visible in the genuine Lovart canvas. Independent original image files are unavailable.",
+      "frozenAnswers": {
+        "shared": "Upload the same text-free 1280×720 street-level skateboard reference after the zero-cost no-image probe. Stop at the selection card on both sides; no style picked or video requested.",
+        "comfyartPaid": "Four paid original edits retained after visual signoff. The paid run auto-started, and A/B thumbnails were mislabeled. The repaired workflow was tested through the unconfirmed quote at zero cost."
+      },
+      "expected": {
+        "exactInputPixels": [
+          1280,
+          720
+        ],
+        "leftCanvasCandidates": 4,
+        "rightProviderOriginals": 4,
+        "rightStage1Aspect": "16:9",
+        "selectedCandidate": null,
+        "videoJobs": 0
+      },
+      "observed": "The right four stills keep the low viewpoint, crouching skateboarder and wet street, and separate neon, monochrome grain, cel animation and torn-paper treatments. The Lovart screenshot shows collage, thermal, warm wireframe and diagnostic scatter treatments. Archived right sources are original PNGs; left panes are capture only. The historical right US$0.414 spend is fully disclosed, including US$0.014 above the bypassed cap. Signed follow-up checked a new unconfirmed 42-credit quote, no new paid output.",
+      "acceptance": [
+        "Use the archived 1280×720 still and shared upload text. Check exactly four 16:9 outputs preserve the rider's pose, board, street perspective and wet road while changing the visual treatment.",
+        "Check that the no-image probe creates no paid job and that the same chat with a newly uploaded reference requires confirmation before editing. Quote only the requested stage.",
+        "Match each thumbnail and title to the returned output identifier. Leave the single-choice card unanswered and retain zero video jobs. Verify current video behavior separately if authorized."
+      ],
+      "proof": "../1072-flash-cut-stills/README.md",
+      "visualComparison": "../1072-flash-cut-stills/README.md",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1072#issuecomment-7368356009",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1072#issuecomment-7368346275",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1072#issuecomment-7368367435",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1072-flash-cut-stills/receipt.json",
+            "checks": {
+              "archive_base": "6ebdfd273af6ebc1eae39aad1190bd3ea596fbc0",
+              "locked_input_prompt": "这是我的 16:9 横屏原图，请按流程先生成 4 种风格静帧候选让我挑选。",
+              "locked_input.pixels": [
+                1280,
+                720
+              ],
+              "lovart.stage1_credits_spent": 36,
+              "lovart.stage1_canvas_candidates": 4,
+              "lovart.independent_original_files_in_archive": 0,
+              "lovart.independent_uploaded_input_hash_archived": false,
+              "lovart.selection_submitted": false,
+              "lovart.video_started": false,
+              "comfyart.paid_runtime_head": "cb8bda28eaa7e94349077fd6dec8a3543bc3d985",
+              "comfyart.accepted_head": "7290aa757f621904e208ccbaf2c2d5a0ec134b89",
+              "comfyart.merged_commit": "0d3423590c8da805dd307e95394496c7e59d155d",
+              "comfyart.final_gate_exit": 0,
+              "comfyart.paid_stage1.model": "openai/gpt-image-2.6-flare/edit",
+              "comfyart.paid_stage1.nominal_pixels": [
+                2048,
+                1152
+              ],
+              "comfyart.paid_stage1.accepted_original_pixels": [
+                2560,
+                1440
+              ],
+              "comfyart.paid_stage1.provider_native_size_accepted": true,
+              "comfyart.paid_stage1.original_count": 4,
+              "comfyart.paid_stage1.qa_clicked_confirm": false,
+              "comfyart.paid_stage1.quote_auto_started": true,
+              "comfyart.paid_stage1.selected_option": null,
+              "comfyart.paid_stage1.video_jobs": 0,
+              "comfyart.paid_stage1.all_four_quote_steps_have_single_source_ref": true,
+              "comfyart.paid_stage1.originals.0.task_id": "2fe47e3b211f40fcb91a232103824b59",
+              "comfyart.paid_stage1.originals.0.visual_style": "霓虹赛博",
+              "comfyart.paid_stage1.originals.0.paid_card_correct": false,
+              "comfyart.paid_stage1.originals.1.task_id": "b6dddbd345b84141ac3e6fd43f349553",
+              "comfyart.paid_stage1.originals.1.visual_style": "粗颗粒黑白胶片",
+              "comfyart.paid_stage1.originals.1.paid_card_correct": false,
+              "comfyart.paid_stage1.originals.2.task_id": "b778fe87fb574707aa7aa52a51e66bf8",
+              "comfyart.paid_stage1.originals.2.visual_style": "手绘描线动画",
+              "comfyart.paid_stage1.originals.2.paid_card_correct": true,
+              "comfyart.paid_stage1.originals.3.task_id": "b6d07b95f4b94e7f806fb3df4afe8466",
+              "comfyart.paid_stage1.originals.3.visual_style": "拼贴印刷感",
+              "comfyart.paid_stage1.originals.3.paid_card_correct": true,
+              "comfyart.fixed_recheck.head": "ec7bf882bbb9d24c951808d1052107333feb6717",
+              "comfyart.fixed_recheck.step0_without_self_check_error": true,
+              "comfyart.fixed_recheck.quote_credits": 42,
+              "comfyart.fixed_recheck.wait_seconds": 10,
+              "comfyart.fixed_recheck.job_count": 0,
+              "comfyart.fixed_recheck.quote_confirmed": false,
+              "comfyart.fixed_recheck.paid_visual_rerun": false,
+              "billing.wallet_before_paid_usd": 12.121708,
+              "billing.wallet_after_paid_usd": 11.707708,
+              "billing.paid_tasks": 4,
+              "billing.task_price_usd": 0.1035,
+              "billing.stage1_spend_usd": 0.414,
+              "billing.historical_budget_cap_usd": 0.4,
+              "billing.over_cap_usd": 0.014,
+              "billing.earlier_aborted_driver_attempt_usd": 0,
+              "billing.repair_recheck_usd": 0,
+              "billing.stage2_video_usd": 0
+            }
+          },
+          {
+            "path": "../pr1072-cb8bda28/stage1-quote-plan.json",
+            "checks": {
+              "result": "{\"ok\": true, \"start\": true}",
+              "quote_plan.steps.0.arguments.refs": [
+                "shape:bNT521UphF-YliHakvCAK"
+              ],
+              "quote_plan.steps.0.arguments.ref_modes": [
+                "content"
+              ],
+              "quote_plan.steps.0.arguments.ratio": "16:9",
+              "quote_plan.steps.0.arguments.count": 1,
+              "quote_plan.steps.1.arguments.refs": [
+                "shape:bNT521UphF-YliHakvCAK"
+              ],
+              "quote_plan.steps.1.arguments.ref_modes": [
+                "content"
+              ],
+              "quote_plan.steps.1.arguments.ratio": "16:9",
+              "quote_plan.steps.1.arguments.count": 1,
+              "quote_plan.steps.2.arguments.refs": [
+                "shape:bNT521UphF-YliHakvCAK"
+              ],
+              "quote_plan.steps.2.arguments.ref_modes": [
+                "content"
+              ],
+              "quote_plan.steps.2.arguments.ratio": "16:9",
+              "quote_plan.steps.2.arguments.count": 1,
+              "quote_plan.steps.3.arguments.refs": [
+                "shape:bNT521UphF-YliHakvCAK"
+              ],
+              "quote_plan.steps.3.arguments.ref_modes": [
+                "content"
+              ],
+              "quote_plan.steps.3.arguments.ratio": "16:9",
+              "quote_plan.steps.3.arguments.count": 1
+            }
+          },
+          {
+            "path": "../pr1072-cb8bda28/generation_runs.json",
+            "checks": {
+              "failures": [],
+              "runs.2fe47e3b211f40fcb91a232103824b59.model": "openai/gpt-image-2.6-flare/edit",
+              "runs.2fe47e3b211f40fcb91a232103824b59.feature": "image_edit",
+              "runs.2fe47e3b211f40fcb91a232103824b59.status": "completed",
+              "runs.2fe47e3b211f40fcb91a232103824b59.outputs": 1,
+              "runs.2fe47e3b211f40fcb91a232103824b59.quoted_usd": 0.1035,
+              "runs.b6dddbd345b84141ac3e6fd43f349553.model": "openai/gpt-image-2.6-flare/edit",
+              "runs.b6dddbd345b84141ac3e6fd43f349553.feature": "image_edit",
+              "runs.b6dddbd345b84141ac3e6fd43f349553.status": "completed",
+              "runs.b6dddbd345b84141ac3e6fd43f349553.outputs": 1,
+              "runs.b6dddbd345b84141ac3e6fd43f349553.quoted_usd": 0.1035,
+              "runs.b778fe87fb574707aa7aa52a51e66bf8.model": "openai/gpt-image-2.6-flare/edit",
+              "runs.b778fe87fb574707aa7aa52a51e66bf8.feature": "image_edit",
+              "runs.b778fe87fb574707aa7aa52a51e66bf8.status": "completed",
+              "runs.b778fe87fb574707aa7aa52a51e66bf8.outputs": 1,
+              "runs.b778fe87fb574707aa7aa52a51e66bf8.quoted_usd": 0.1035,
+              "runs.b6d07b95f4b94e7f806fb3df4afe8466.model": "openai/gpt-image-2.6-flare/edit",
+              "runs.b6d07b95f4b94e7f806fb3df4afe8466.feature": "image_edit",
+              "runs.b6d07b95f4b94e7f806fb3df4afe8466.status": "completed",
+              "runs.b6d07b95f4b94e7f806fb3df4afe8466.outputs": 1,
+              "runs.b6d07b95f4b94e7f806fb3df4afe8466.quoted_usd": 0.1035
+            }
+          },
+          {
+            "path": "../pr1072-cb8bda28/run-summary.json",
+            "checks": {
+              "sha": "cb8bda28eaa7e94349077fd6dec8a3543bc3d985",
+              "budget_cap_usd": 0.4,
+              "qa_clicked_confirm": false,
+              "qa_answered_select_card": false,
+              "qa_triggered_stage2_video": false,
+              "attempt1.spend_usd": 0.0,
+              "balance_pre.usd": 12.121708,
+              "balance_post.usd": 11.707708,
+              "spend_usd": 0.414,
+              "quoted_vs_actual.video_tools": [],
+              "official.input_image.placed_shape": "shape:bNT521UphF-YliHakvCAK"
+            }
+          },
+          {
+            "path": "../pr1072-cb8bda28/stage1-select-pending.json",
+            "checks": {
+              "asks.0.spec.prompt": "选哪一张做成闪剪视频？",
+              "asks.0.spec.min_selections": 1,
+              "asks.0.spec.max_selections": 1,
+              "asks.0.spec.options.0.label": "A 粗颗粒黑白胶片",
+              "asks.0.spec.options.1.label": "B 高对比霓虹赛博",
+              "asks.0.spec.options.2.label": "C 手绘描线动画",
+              "asks.0.spec.options.3.label": "D 拼贴印刷感"
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../pr1072-cb8bda28/input-16x9-reference.png",
+            "sha256": "29abfa45280fb7aec419311e1abc5460cc32dddccf0527ffee365c0705934b94",
+            "pngPixels": [
+              1280,
+              720
+            ]
+          },
+          {
+            "path": "../../911/flash-cut-video-lovart/07-stage1-canvas.png",
+            "sha256": "3e50a69456b2387dced0cf4e79b59523af1b98b2cefa1bff8035ea291596d3f4",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/flash-cut-video-lovart/06-stage1-card-more.png",
+            "sha256": "ca521d403f8369987898594985af9c01565e9966e5dc072ad2fee2b0d908a48d",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../pr1072-cb8bda28/05-stage1-select-card.png",
+            "sha256": "01927a201fc14df1f306aa042a99f2317cdc11e21e9098f5623127f25b5dc9b6",
+            "pngPixels": [
+              1600,
+              1000
+            ]
+          },
+          {
+            "path": "../pr1072-ec7bf882/02-step0-no-selfcheck.png",
+            "sha256": "b4ecfa7e3c8c9ae207fe13bedff26fb35d68d5114abda76fbef0a8aaa5dea8f2",
+            "pngPixels": [
+              1600,
+              1000
+            ]
+          },
+          {
+            "path": "../pr1072-ec7bf882/03c-stage1-quote-card-after-10s.png",
+            "sha256": "734e167c631c854ed9fc929e33e6e0e02b47e0de41477fb65ffbb4bf5affcaa2",
+            "pngPixels": [
+              1600,
+              1000
+            ]
+          },
+          {
+            "path": "../pr1072-cb8bda28/stage1-still-1-openai-gpt-image-2.6-flare-edit-2fe47e3b211f.png",
+            "sha256": "9e9eef29942140854831e39edd79aa4dedc2964cb2571fc78814efbcea301a42",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../pr1072-cb8bda28/stage1-still-2-openai-gpt-image-2.6-flare-edit-b6dddbd345b8.png",
+            "sha256": "c5daa617373738451c6fdcedf0aa0b5fa15089ba8c5a66b8fb85f8663db1e9e8",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../pr1072-cb8bda28/stage1-still-3-openai-gpt-image-2.6-flare-edit-b778fe87fb57.png",
+            "sha256": "0b69adfed10cf5ded4f87ed1f5960b158975485d3402b896b58d379d6a9b2cef",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../pr1072-cb8bda28/stage1-still-4-openai-gpt-image-2.6-flare-edit-b6d07b95f4b9.png",
+            "sha256": "7c82c5db2da13b830f4429f7202b6d2c382be87a94843580a57671e9a8f1bbb2",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          }
+        ]
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
-  "date_utc": "2026-12-06",
-  "scope": "historical matched-case evidence, not all current default workflows",
+  "date_utc": "2026-12-07",
+  "scope": "historically scoped ComfyArt signoff and merged evidence, with separate Lovart comparison completeness per case",
   "evidence": {
     "issue": "https://github.com/ganjmeng/ComfyArt/issues/911",
     "supplement": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-7450948974",
@@ -9,7 +9,9 @@
   "counts": {
     "skills": 49,
     "verified_scoped_visual_pass_and_merge_minimum": 22,
-    "verified_scoped_paid_visual_pass_minimum": 25
+    "verified_scoped_paid_visual_pass_minimum": 25,
+    "frozen_evidence_cases": 30,
+    "frozen_cases": 31
   },
   "rows": [
     {
@@ -38,20 +40,22 @@
       "mergeCommit": "81eae8912db0d84bcf4fafda44980167ab1917a1",
       "proof": "p1027#issuecomment-7253168639",
       "historicalScopedPassAndMergeEvidence": "verified",
-      "historicalOriginalsReceipt": "qa/1027-brand-identity-visual/receipt.json"
+      "historicalOriginalsReceipt": "qa/1027-brand-identity-visual/receipt.json",
+      "lovartComparison": "Signed visual comparison composites. The exact standalone ComfyArt provider files are attested and unavailable in the current archive."
     },
     {
       "rank": 3,
       "skill": "packaging-design-director",
       "issue": 1047,
       "pr": 1051,
-      "lovart": "三阶段锁定对照见签字。未证明来源的另九张已排除",
+      "lovart": "广场入口、技能 chip 与提交前简报。9 张技能来源未证实的图片已排除。",
       "lovartArchive": null,
       "exactHead": "49d1e4031f552960b89b1a6c2c51d9068357ba08",
       "mergeCommit": "b3e39c8f7a1cbb1db381847213e854557ecdfe2b",
       "proof": "p1051#issuecomment-7317226675",
       "historicalScopedPassAndMergeEvidence": "verified",
-      "historicalOriginalsReceipt": "qa/1051-packaging-originals/receipt.json"
+      "historicalOriginalsReceipt": "qa/1051-packaging-originals/receipt.json",
+      "lovartComparison": "Lovart workflow screenshots and three independently verified ComfyArt original images. No matched Lovart original currently archived."
     },
     {
       "rank": 4,
@@ -154,7 +158,8 @@
       "mergeCommit": "4053e7213281db1090d28170a7e1121c6724aee4",
       "proof": "p1069#issuecomment-7367636733",
       "historicalScopedPassAndMergeEvidence": "verified",
-      "historicalOriginalsReceipt": "qa/1069-rednote-cover-originals/receipt.json"
+      "historicalOriginalsReceipt": "qa/1069-rednote-cover-originals/receipt.json",
+      "lovartComparison": "One actual original each, same frozen brief and delivery scope, separately observed selected copy. Lovart original recovered from its existing paid canvas on 2026-12-07."
     },
     {
       "rank": 12,
@@ -166,7 +171,9 @@
       "exactHead": "7290aa757f621904e208ccbaf2c2d5a0ec134b89",
       "mergeCommit": "0d3423590c8da805dd307e95394496c7e59d155d",
       "proof": "p1072#issuecomment-7368367435",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1072-flash-cut-stills/receipt.json",
+      "lovartComparison": "Real Stage 1 canvas with four candidates and four independent paid ComfyArt stills. Standalone Lovart PNGs are unavailable. Zero video on both sides."
     },
     {
       "rank": 13,
@@ -759,5 +766,6 @@
     ],
     "mockOnlyVerifiesBehavior": true,
     "example": "https://github.com/ganjmeng/ComfyArt/pull/1139#issuecomment-7406505732"
-  }
+  },
+  "publishedCountScope": "The 22 merged and 25 paid signoffs are historical scoped ComfyArt release counts. A same-scope bilateral visual pass requires the comparison conditions below."
 }

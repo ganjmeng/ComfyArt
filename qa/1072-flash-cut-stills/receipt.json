@@ -1,0 +1,217 @@
+{
+  "schema": "comfyart-historical-visual-receipt/v1",
+  "archive_base": "6ebdfd273af6ebc1eae39aad1190bd3ea596fbc0",
+  "skill": "flash-cut-video",
+  "acceptance_type": "historical_paid_stage1_originals_and_lovart_canvas",
+  "locked_input_prompt": "这是我的 16:9 横屏原图，请按流程先生成 4 种风格静帧候选让我挑选。",
+  "locked_input_scene": "1280×720 text-free street-level night/dusk wet-road still with a skateboarder crouching airborne against receding street lamps and neon reflections.",
+  "locked_input": {
+    "path": "qa/pr1072-cb8bda28/input-16x9-reference.png",
+    "pixels": [
+      1280,
+      720
+    ],
+    "sha256": "29abfa45280fb7aec419311e1abc5460cc32dddccf0527ffee365c0705934b94",
+    "git_blob_sha": "84ffdef7501a52cc41c57177631da6de12c79c78",
+    "kind": "locked_input_original"
+  },
+  "source_links": {
+    "locked_brief": "https://github.com/ganjmeng/ComfyArt/issues/1070",
+    "paid_visual_review": "https://github.com/ganjmeng/ComfyArt/pull/1072#issuecomment-7367422263",
+    "paid_four_source_billing": "https://github.com/ganjmeng/ComfyArt/pull/1072#issuecomment-7367401636",
+    "paid_product_disposition": "https://github.com/ganjmeng/ComfyArt/pull/1072#issuecomment-7367400815",
+    "accepted_design": "https://github.com/ganjmeng/ComfyArt/pull/1072#issuecomment-7368346275",
+    "accepted_product": "https://github.com/ganjmeng/ComfyArt/pull/1072#issuecomment-7368356009",
+    "acceptance_gate": "https://github.com/ganjmeng/ComfyArt/pull/1072#issuecomment-7368367435",
+    "zero_spend_recheck": "https://github.com/ganjmeng/ComfyArt/pull/1072#issuecomment-7368056019"
+  },
+  "lovart": {
+    "project": "2xmz8xnchfcw",
+    "published_archive": "fad4650b40133fda3bbc164b77c5d7972a90abd1",
+    "initial_wallet_credits": 1421,
+    "stage1_wallet_credits": 1385,
+    "stage1_credits_spent": 36,
+    "stage1_canvas_candidates": 4,
+    "independent_original_files_in_archive": 0,
+    "input_from_shared_issue_attested": true,
+    "independent_uploaded_input_hash_archived": false,
+    "selection_submitted": false,
+    "video_started": false,
+    "screenshot_canvas": {
+      "path": "911/flash-cut-video-lovart/07-stage1-canvas.png",
+      "pixels": [
+        1920,
+        1072
+      ],
+      "sha256": "3e50a69456b2387dced0cf4e79b59523af1b98b2cefa1bff8035ea291596d3f4",
+      "git_blob_sha": "b77bf3bc78113128a8d986c2834deb5f7954542a",
+      "kind": "lovart_canvas_capture_with_four_outputs"
+    },
+    "screenshot_select": {
+      "path": "911/flash-cut-video-lovart/06-stage1-card-more.png",
+      "pixels": [
+        1920,
+        1072
+      ],
+      "sha256": "ca521d403f8369987898594985af9c01565e9966e5dc072ad2fee2b0d908a48d",
+      "git_blob_sha": "5aa103096e9c78aea9d73bd65ba7cbdd134c1d60",
+      "kind": "lovart_selection_card_capture"
+    }
+  },
+  "comfyart": {
+    "paid_runtime_head": "cb8bda28eaa7e94349077fd6dec8a3543bc3d985",
+    "paid_project": "c6d49739",
+    "paid_archive": "08fc59bf0077527cd0f434c43d4c5bad0eec4fa4",
+    "paid_runtime_outcome": "HOLD: historical quote auto-start, Stage 0 self-check warning and A/B thumbnail-label mismatch. Four Stage 1 stills had independent visual PASS and were preserved.",
+    "accepted_head": "7290aa757f621904e208ccbaf2c2d5a0ec134b89",
+    "merged_commit": "0d3423590c8da805dd307e95394496c7e59d155d",
+    "final_gate_exit": 0,
+    "paid_stage1": {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "feature": "image_edit",
+      "requested_aspect": "16:9",
+      "nominal_pixels": [
+        2048,
+        1152
+      ],
+      "accepted_original_pixels": [
+        2560,
+        1440
+      ],
+      "provider_native_size_accepted": true,
+      "reference_shape_id": "shape:bNT521UphF-YliHakvCAK",
+      "reference_mode": "content",
+      "all_four_quote_steps_have_single_source_ref": true,
+      "original_count": 4,
+      "originals": [
+        {
+          "task_id": "2fe47e3b211f40fcb91a232103824b59",
+          "visual_style": "霓虹赛博",
+          "paid_card_label": "A 粗颗粒黑白胶片",
+          "paid_card_correct": false,
+          "original": {
+            "path": "qa/pr1072-cb8bda28/stage1-still-1-openai-gpt-image-2.6-flare-edit-2fe47e3b211f.png",
+            "pixels": [
+              2560,
+              1440
+            ],
+            "sha256": "9e9eef29942140854831e39edd79aa4dedc2964cb2571fc78814efbcea301a42",
+            "git_blob_sha": "8dd15f7d9474ae2e93c18f9a165fcddb6af35cb5",
+            "kind": "comfyart_provider_original"
+          }
+        },
+        {
+          "task_id": "b6dddbd345b84141ac3e6fd43f349553",
+          "visual_style": "粗颗粒黑白胶片",
+          "paid_card_label": "B 高对比霓虹赛博",
+          "paid_card_correct": false,
+          "original": {
+            "path": "qa/pr1072-cb8bda28/stage1-still-2-openai-gpt-image-2.6-flare-edit-b6dddbd345b8.png",
+            "pixels": [
+              2560,
+              1440
+            ],
+            "sha256": "c5daa617373738451c6fdcedf0aa0b5fa15089ba8c5a66b8fb85f8663db1e9e8",
+            "git_blob_sha": "5d9fd3f34eedeeb62989fa00618fac32d3de1024",
+            "kind": "comfyart_provider_original"
+          }
+        },
+        {
+          "task_id": "b778fe87fb574707aa7aa52a51e66bf8",
+          "visual_style": "手绘描线动画",
+          "paid_card_label": "C 手绘描线动画",
+          "paid_card_correct": true,
+          "original": {
+            "path": "qa/pr1072-cb8bda28/stage1-still-3-openai-gpt-image-2.6-flare-edit-b778fe87fb57.png",
+            "pixels": [
+              2560,
+              1440
+            ],
+            "sha256": "0b69adfed10cf5ded4f87ed1f5960b158975485d3402b896b58d379d6a9b2cef",
+            "git_blob_sha": "0e107d2b45f09fb9096f16eca33cf7f27791a7b9",
+            "kind": "comfyart_provider_original"
+          }
+        },
+        {
+          "task_id": "b6d07b95f4b94e7f806fb3df4afe8466",
+          "visual_style": "拼贴印刷感",
+          "paid_card_label": "D 拼贴印刷感",
+          "paid_card_correct": true,
+          "original": {
+            "path": "qa/pr1072-cb8bda28/stage1-still-4-openai-gpt-image-2.6-flare-edit-b6d07b95f4b9.png",
+            "pixels": [
+              2560,
+              1440
+            ],
+            "sha256": "7c82c5db2da13b830f4429f7202b6d2c382be87a94843580a57671e9a8f1bbb2",
+            "git_blob_sha": "8626579b0e013c8c8f68cd34f6da007e7c2baf5d",
+            "kind": "comfyart_provider_original"
+          }
+        }
+      ],
+      "screenshots": {
+        "selection": {
+          "path": "qa/pr1072-cb8bda28/05-stage1-select-card.png",
+          "pixels": [
+            1600,
+            1000
+          ],
+          "sha256": "01927a201fc14df1f306aa042a99f2317cdc11e21e9098f5623127f25b5dc9b6",
+          "git_blob_sha": "328c9bd1cebad38f55f4c786e7b73cfe45a9350f",
+          "kind": "comfyart_paid_selection_card_capture_with_A_B_mismatch"
+        }
+      },
+      "qa_clicked_confirm": false,
+      "quote_auto_started": true,
+      "selected_option": null,
+      "video_jobs": 0,
+      "independent_browser_download_sha256": null
+    },
+    "fixed_recheck": {
+      "head": "ec7bf882bbb9d24c951808d1052107333feb6717",
+      "archive": "5cd459129d1b5efbbdd49f66e1d59c7fd1b0f0fb",
+      "screenshots": {
+        "step0": {
+          "path": "qa/pr1072-ec7bf882/02-step0-no-selfcheck.png",
+          "pixels": [
+            1600,
+            1000
+          ],
+          "sha256": "b4ecfa7e3c8c9ae207fe13bedff26fb35d68d5114abda76fbef0a8aaa5dea8f2",
+          "git_blob_sha": "2fe41a0718a76516307a4cada961f903f222f265",
+          "kind": "comfyart_zero_spend_step0_capture"
+        },
+        "quote_after_10s": {
+          "path": "qa/pr1072-ec7bf882/03c-stage1-quote-card-after-10s.png",
+          "pixels": [
+            1600,
+            1000
+          ],
+          "sha256": "734e167c631c854ed9fc929e33e6e0e02b47e0de41477fb65ffbb4bf5affcaa2",
+          "git_blob_sha": "cc0fb02c752bb6922beb6ae18f72f27a79fad01e",
+          "kind": "comfyart_zero_spend_quote_after_ten_seconds"
+        }
+      },
+      "step0_without_self_check_error": true,
+      "quote_balance_unchanged": true,
+      "quote_credits": 42,
+      "wait_seconds": 10,
+      "job_count": 0,
+      "quote_confirmed": false,
+      "paid_visual_rerun": false,
+      "corrected_label_binding_validation": "14 offline tests; zero-spend UI recheck ended at the new quote, before rendering a new selection card."
+    }
+  },
+  "billing": {
+    "wallet_before_paid_usd": 12.121708,
+    "wallet_after_paid_usd": 11.707708,
+    "paid_tasks": 4,
+    "task_price_usd": 0.1035,
+    "stage1_spend_usd": 0.414,
+    "historical_budget_cap_usd": 0.4,
+    "over_cap_usd": 0.014,
+    "earlier_aborted_driver_attempt_usd": 0,
+    "repair_recheck_usd": 0,
+    "stage2_video_usd": 0
+  }
+}
