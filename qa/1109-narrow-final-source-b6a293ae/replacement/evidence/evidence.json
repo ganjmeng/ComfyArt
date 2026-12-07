@@ -1,0 +1,257 @@
+{
+  "pins": {
+    "head": "b6a293ae037b12502f1fd3cc21da180e5b2541fc",
+    "tree": "43b278e4eed4b8048da320e8625669e3968ad8b7",
+    "dist": "7871bfec83e536ec99f25704637a137af12ca9c7"
+  },
+  "official_price": false,
+  "lane": "uploaded",
+  "brief": "用附件中的声屿 SONA Mini 2 产品锚图，只做一张 16:9、2K 的独立官网规格对比板。双语，冷灰克制的工业设计。把当前已确认的三项完整写在 SONA Mini 2 一栏：铝镁合金 / Al-Mg alloy、360° 全向 / Omnidirectional、24 小时 / 24 hours。左侧 SONA Mini 上一代数据未知，三项都用 ‘—’。保留可读脚注‘概念示例数据 / Concept data’。不增补其他规格，不生成新锚点、首屏或卖点板。",
+  "planner": "one fully specified section",
+  "browser_job_posts": [
+    "wavespeed/run"
+  ],
+  "confirmed_current_cells": [
+    "铝镁合金 / Al-Mg alloy",
+    "360° 全向 / Omnidirectional",
+    "24 小时 / 24 hours"
+  ],
+  "footnote": "概念示例数据 / Concept data",
+  "fault": "same-shape-replace",
+  "fault_events": [
+    "actual_canvas_reported_same_shape_with_new_media",
+    "actual_canvas_reported_same_shape_with_new_media",
+    "actual_canvas_reported_same_shape_with_new_media"
+  ],
+  "reference": {
+    "sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+    "canvas_shape": "shape:NwozYBRCrqeEdFai2dcCi",
+    "pixels": [
+      2224,
+      1664
+    ]
+  },
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "41f4cf3f36f44e46a568cee5eddc5a91",
+    "status": "pending",
+    "prompt": "这次生成 11 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "规格对比 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "11 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "11 积分",
+    "price_state": "quote",
+    "created_at": 1796651728.7935722,
+    "expires_at": 1796652328.7935722
+  },
+  "planned_rows": [
+    {
+      "role": "规格对比",
+      "prompt_sha256": "9315e61e71038900463bf119af9d22bf83ac069dd7ea37a3cd6db24351c117e2",
+      "row_usd": 0.1035,
+      "ratio": "16:9"
+    }
+  ],
+  "model": "openai/gpt-image-2.6-flare/edit",
+  "confirmed_quote_usd": 0.1035,
+  "wallet_covers_quote": true,
+  "start": [
+    {
+      "ask_id": "41f4cf3f36f44e46a568cee5eddc5a91",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "replacement": {
+    "shape": "shape:kK5UOEmZUaGmoOqK-msJG",
+    "original_url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+    "original_sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5",
+    "replacement_url": "/api/view?filename=native-replacement-anchor.png&subfolder=comfyart&type=input",
+    "replacement_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5"
+  },
+  "verified": true,
+  "disposition": "paused_unverified_placement",
+  "wallet_delta_usd": 0.0,
+  "supplier_uploads": 1,
+  "supplier_submits": 1,
+  "supplier_original": {
+    "file": "supplier-specifications.png",
+    "pixels": [
+      2560,
+      1440
+    ],
+    "sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5",
+    "bytes": 3297624
+  },
+  "canvas_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "usage_usd": 0.1035,
+  "traffic": [
+    {
+      "event": "read",
+      "path": "/api/v3/balance",
+      "status": 200
+    },
+    {
+      "event": "read",
+      "path": "/api/v3/balance",
+      "status": 200
+    },
+    {
+      "event": "read",
+      "path": "/api/v3/models",
+      "status": 200
+    },
+    {
+      "event": "read",
+      "path": "/api/v3/balance",
+      "status": 200
+    },
+    {
+      "event": "price",
+      "usd": "0.1035",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "16:9",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    {
+      "event": "native_quote",
+      "pins": {
+        "head": "b6a293ae037b12502f1fd3cc21da180e5b2541fc",
+        "tree": "43b278e4eed4b8048da320e8625669e3968ad8b7",
+        "dist": "7871bfec83e536ec99f25704637a137af12ca9c7"
+      },
+      "ask": "41f4cf3f36f44e46a568cee5eddc5a91",
+      "supplier_usd": "0.1035",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "tier": {
+        "resolution": "2k",
+        "aspect_ratio": "16:9",
+        "images": [
+          "ref-1"
+        ]
+      },
+      "reference_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "prompt_sha256": "9315e61e71038900463bf119af9d22bf83ac069dd7ea37a3cd6db24351c117e2",
+      "official_quote_sha256": "8ff8f450546877eaf8ac20c203a1689e03c2d38b38225052f36893824b2eae82"
+    },
+    {
+      "event": "price",
+      "usd": "0.1035",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "16:9",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    {
+      "event": "upload_attempt",
+      "sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "bytes": 4564630
+    },
+    {
+      "event": "upload_accepted",
+      "sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "http": 200
+    },
+    {
+      "event": "generation_attempt",
+      "ask": "41f4cf3f36f44e46a568cee5eddc5a91",
+      "prompt_sha256": "9315e61e71038900463bf119af9d22bf83ac069dd7ea37a3cd6db24351c117e2"
+    },
+    {
+      "event": "generation_accepted",
+      "task": "task1",
+      "http": 200
+    },
+    {
+      "event": "original",
+      "file": "supplier-specifications.png",
+      "pixels": [
+        2560,
+        1440
+      ],
+      "sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5",
+      "bytes": 3297624
+    },
+    {
+      "event": "read",
+      "path": "/api/v3/balance",
+      "status": 200
+    },
+    {
+      "event": "read",
+      "path": "/api/v3/balance",
+      "status": 200
+    }
+  ],
+  "wire_counts": [
+    2,
+    1,
+    1
+  ],
+  "supplier_task": "task1",
+  "terminal": [
+    {
+      "chat_id": "ec4eb95c3aaf4af3ab5e09c6bf8ac938",
+      "message_id": "24f675cf044a47b388e6994d1baee359",
+      "status": "error",
+      "error": "目标核对未通过：要 1 张图，已生成 1 张，画布上 0 张，缺 1 张。已生成的部分保留在画布上。",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "fail",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 0,
+        "missing": 1,
+        "placed_ids": []
+      },
+      "run": {
+        "run_id": "run-ae11e3273b3a4268",
+        "status": "paused",
+        "stop": {
+          "reason": "stuck",
+          "sub": "self_check_failed",
+          "code": "stuck:self_check_failed",
+          "dimension": "",
+          "step": 5,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "fallback_blocked_hosts": []
+}

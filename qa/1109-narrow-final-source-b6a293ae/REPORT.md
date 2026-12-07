@@ -1,0 +1,15 @@
+# #1109 已核实图片的来源复核
+
+本地候选 `b6a293ae037b12502f1fd3cc21da180e5b2541fc`，源码树 `43b278e4eed4b8048da320e8625669e3968ad8b7`，前端树 `7871bfec83e536ec99f25704637a137af12ca9c7`。服务端用已接受任务收据中的来源核对 `get_canvas` 里的图片类型和媒体 URL。参数顺序可以不同，重复的查询字段不会通过。普通画布形状沿用既有检查。 [固定版本](pins.json) · [后续补丁](live-source-audit-followup.patch.gz) · [定向 JUnit](focused-163.xml)
+
+原生 Chromium 等待规格板已完成并核实后，点开同一形状的「替换」菜单并通过文件选择器上传原锚图。源码和前端未注入替换回包。替换后形状 ID 保留，实际画布回复的 URL 和字节摘要改变。规格供应商原 PNG 为 `39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5`，替换图为 `9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5`。
+
+| 原生复跑 | 目标 / 生成 / 核实落板 / 缺少 | 结果 |
+| --- | --- | --- |
+| 原候选 `cc3b8675`，实际替换媒体 | 1 / 1 / 1 / 0 | 错误判为完成 |
+| 新候选 `b6a293ae`，同一替换动作 | 1 / 1 / 0 / 1 | 暂停，保留已经发生的生成 |
+| 新候选 `b6a293ae`，保持原图 | 1 / 1 / 1 / 0 | 完成，真实规格原件同字节 |
+
+三条 Chromium 进程全部退出 0。每条都是一次原生 Start、一次回环供应商上传及一次回环生成 POST，新增供应商费用为零。「替换」另上传一份到应用自己的本地文件服务。同期 163 项定向测试全部通过，原始四张历史付费 PNG 的 1+3 浏览器原字节回放也通过。 [修复前截图](legacy-r2/evidence/03-final-canvas.png) · [修复后截图](replacement/evidence/03-final-canvas.png) · [无替换对照](control/evidence/evidence.json) · [1+3 原字节回放](anchored-paid-originals/evidence.json)
+
+复跑使用相邻 `same-shape-fixture/run-case.sh`，参数依次为精确 checkout、全新输出目录和 `legacy`、`replacement` 或 `control`。环境变量 `SONA_ANCHOR_PNG` 和 `SONA_LOVART_PNG` 分别指向历史已付锚图和冻结 Lovart PNG。`SONA_REPAIR_MANIFEST` 指向规格原件 manifest，`SONA_OFFICIAL_CANCELLED_RECEIPT` 指向历史正式取消报价。运行器隔离并清空浏览器与测试子进程环境，将历史账务仅作为回环夹具输入。无新正式报价、对外媒体请求或远端变更。
