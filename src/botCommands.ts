@@ -287,6 +287,10 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
         id, status: 'unknown', submitted: true, generation_succeeded: null, possibly_billed: true,
         fallback_blocked: true, charged: null, error: r.error,
       }
+      if (r.stopped) return {
+        id, status: 'stopped', submitted: true, generation_succeeded: false, fallback_blocked: true,
+        possibly_billed: true, charged: null, refunded: false, ...agentError(r.error ?? t('jobs.stopped')),
+      }
       // P1 #911: a delivered result is a success. A size note is info only; it never turns this into a failure.
       if (!r.error) return {
         id, status: 'done', placed: r.srcs.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,

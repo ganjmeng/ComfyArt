@@ -3184,6 +3184,10 @@ async def wavespeed_history(request: web.Request) -> web.Response:
 
 
 def _stopped_history(task: str) -> web.Response:
+    cached = (_jobs.get(task) or {}).get("result") or {}
+    messages = ((cached.get(f"ws:{task}") or {}).get("status") or {}).get("messages") or []
+    if any(message[0] == "execution_interrupted" for message in messages if message):
+        return web.json_response(cached)
     return web.json_response(_history(task, "failed", [
         ["execution_interrupted", {"exception_message": "WaveSpeed task stopped"}],
     ], {}))

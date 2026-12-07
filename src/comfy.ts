@@ -26,6 +26,13 @@ export class NeedKeyError extends Error {
   }
 }
 
+export class InterruptedResultError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'InterruptedResultError'
+  }
+}
+
 /** History/query could not confirm a terminal result — keep pending, do not treat as lost/restart. */
 export class UncertainResultError extends Error {
   constructor(message = t('jobs.resultPendingHint')) {
@@ -372,9 +379,9 @@ async function waitForOutput<T>(
       if (interrupted) {
         const charged = interrupted[1]?.ws_charged
         if (typeof charged === 'number' && Number.isFinite(charged)) {
-          throw new Error(`WaveSpeed task stopped, may have been charged about (quoted price) $${charged}`)
+          throw new InterruptedResultError(`WaveSpeed task stopped, may have been charged about (quoted price) $${charged}`)
         }
-        throw new Error(t('jobs.interrupted'))
+        throw new InterruptedResultError(t('jobs.interrupted'))
       }
       const value = hist.outputs?.[node] ? pick(hist.outputs[node]) : null
       if (value) {
