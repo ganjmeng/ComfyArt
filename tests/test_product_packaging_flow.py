@@ -535,6 +535,7 @@ def test_portrait_studio_and_self_check_match_pinned_sha256(path):
 # - #936: models.minimaxH3Image (picker copy; the row itself is model_display.json)
 # - confirmed multi-angle progress card: bot.angle*
 # - #1144: settings.usageUnknownCost for uncertain billing in Usage
+# - #1208: shared masked-paste edge blending control and help text
 BANNER_LOCALE = {"zh": "排版横幅文字", "en": "Set banner text"}
 PORTRAIT_LOCALE = {
     "zh": {
@@ -573,6 +574,16 @@ QUOTE_LINE_LOCALE = {
 # #1019: brand dialog with no tile selected. Not the first template's name.
 DEFAULT_WORKFLOW_LOCALE = {"zh": "默认流程", "en": "Default workflow"}
 USAGE_UNKNOWN_LOCALE = {"zh": "扣费情况未知", "en": "Billing unknown"}
+BLEND_EDGES_LOCALE = {
+    "zh": {
+        "inpaintPanel.blendEdges": "融合边缘",
+        "inpaintPanel.blendEdgesHint": "在支持的选区中，让编辑区域的明暗与周围一致。",
+    },
+    "en": {
+        "inpaintPanel.blendEdges": "Blend edges",
+        "inpaintPanel.blendEdgesHint": "Match the edited area's lighting to its surroundings in supported selections.",
+    },
+}
 ANGLE_PROGRESS_LOCALE = {
     "zh": {
         "bot.angleSummary": "预览 {0} + 成品 {1}/{2}",
@@ -612,7 +623,7 @@ LOCALE_EXTRAS = {
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
-           **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang]}
+           **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **BLEND_EDGES_LOCALE[lang]}
     for lang in ("zh", "en")
 }
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
