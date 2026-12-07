@@ -41,8 +41,12 @@ jobs:
                   if log not in {"UNIT.pure.log","UNIT.pw.log","UNIT.serial.log","E2E.pure.log","E2E.serial.log"}:
                       continue
                   text=evidence.read(path).decode()
-                  for match in re.finditer(r"^(FAILED|ERROR) (tests/[^\s]+)", text, re.M):
+                  headings=list(re.finditer(r"^_{3,} (test_[^\n]+|Test[^\n]+?) _{3,}$",text,re.M))
+                  for i,heading in enumerate(headings):
                       counts[log.split(".")[0]]+=1
-                      print("TEST_ID",log,match.group(1),match.group(2))
+                      finish=headings[i+1].start() if i+1<len(headings) else len(text)
+                      block=text[heading.end():finish]
+                      trace=list(dict.fromkeys(re.findall(r"^tests/[A-Za-z0-9_./]+\.py:\d+(?::[^\n]{0,60})?",block,re.M)))
+                      print("TEST_ID",log,heading.group(1), "TRACE", " | ".join(trace[-3:]))
               print("VERIFIED_ARCHIVE",expected["digest"],"UNIT",counts["UNIT"],"E2E",counts["E2E"])
           PY
