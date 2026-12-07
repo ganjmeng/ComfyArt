@@ -423,7 +423,7 @@ class RunContext:
         return eid
 
     def heartbeat_s(self) -> float:
-        hb = float(self.policy.get("lease_heartbeat_s") or 0)
+        hb = float(self.policy["lease_heartbeat_s"])
         return hb if hb > 0 else max(1.0, float(self.policy["lease_s"]) / 3)
 
     def usage_event(self, **kw) -> None:
