@@ -1,0 +1,83 @@
+UNIT pure ____ test_pre_submit_error_does_not_add_a_completed_step[pending-shot-plan] ____
+[gw3] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fb035cda630>
+case = 'pending-shot-plan', skill = 'pose-fission'
+copy = 'Plan not confirmed. Do not call generate_image until the user picks A 开始生成 or skips the plan card.'
+
+    @pytest.mark.parametrize(("case", "skill", "copy"), [
+        pytest.param("unsupported-ratio", "banner-design-director", "未提交", id="unsupported-ratio"),
+        pytest.param("pending-shot-plan", shot_plan.SKILL_ID, shot_plan.REFUSE, id="pending-shot-plan"),
+        pytest.param("failed-quote", PPT, "offline quote failure", id="failed-quote"),
+    ])
+    async def test_pre_submit_error_does_not_add_a_completed_step(monkeypatch, case, skill, copy):
+        provider = _provider()
+        turn, run = _run(provider, "c-1160-pre-submit", skill)
+        submits = []
+        quote = {}
+        expected_ids = {"generate"}
+
+        if case == "unsupported-ratio":
+            turn.user_text = "Use 7:5"
+        elif case == "pending-shot-plan":
+            run.plan_gate_active = True
+        else:
+            async def failed_quote(steps, lang, **options):
+                raise RuntimeError("offline quote failure")
+
+            monkeypatch.setattr(provider, "_quote_steps", failed_quote)
+            monkeypatch.setitem(ACTIVE_TURNS, turn.chat_id, SimpleNamespace(blocks=[]))
+            quote = {"quote_id": "quote", "quote_steps": [{
+                "tool": "generate_image", "arguments": {"skill": skill, "prompt": "Frame", "count": 1},
+            }]}
+            expected_ids.add("quote")
+
+        trace = SimpleNamespace(events=[])
+>       results = await _dispatch(provider, turn, run, [{"id": "generate", "prompt": "Frame"}],
+                                  [], submits, trace=trace, **quote)
+
+tests/test_quote_resubmit_1144.py:479:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/test_quote_resubmit_1144.py:169: in _dispatch
+    await provider._dispatch_tools(
+bot/local_llm.py:3393: in _dispatch_tools
+    await run_mcp(i)
+bot/local_llm.py:3066: in run_mcp
+    chunks[i] = await self._emit_mcp(
+bot/local_llm.py:2873: in _emit_mcp
+    result_text, images = await self._mcp_call_tool(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ComfyArt.bot.local_llm.LocalLlmProvider object at 0x7fb0357fb7a0>
+session = None, endpoint = 'http://127.0.0.1/mcp', name = 'generate_image'
+args = {'skill': 'pose-fission', 'prompt': 'Frame', 'count': 1}
+
+    async def mcp(self, session, endpoint, name, args):
+        nonlocal sent
+        assert name == "generate_image", name
+        sent += 1
+        submits.append(dict(args))
+>       outcome = outcomes[sent - 1]
+                  ^^^^^^^^^^^^^^^^^^
+E       IndexError: list index out of range
+
+tests/test_quote_resubmit_1144.py:140: IndexError
+
+UNIT pure _____________ test_unrelated_skills_asks_and_size_locks_unchanged ______________
+[gw0] linux -- Python 3.12.16 /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+
+run = ([{'id': 'start', 'role': 'user', 'blocks': [{'type': 'skill', 'name': 'pose-fission'}]}], [])
+
+    def test_unrelated_skills_asks_and_size_locks_unchanged(run):
+        rows, _ = run
+        rows[0]["blocks"] = [{"type": "skill", "name": "pose-fission"}]
+        raw = {"skill": "pose-fission", "prompt": "pose"}
+        assert ma.prepare(raw) == (raw, None)
+        spec = {"prompt": "unrelated", "options": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]}
+        assert ma.normalize_card(spec) == spec
+        locked = apply_generate(raw)
+>       assert (locked["width"], locked["height"], locked["count"]) == (1536, 2048, 1)
+                ^^^^^^^^^^^^^^^
+E       KeyError: 'width'
+
+tests/test_multi_angle_stages_911.py:313: KeyError

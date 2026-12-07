@@ -1,0 +1,175 @@
+{
+  "run": 47794351822,
+  "job": 146544240946,
+  "official_artifact": 16049915792,
+  "artifact_access": "GitHub connector File Service copy",
+  "official_sha256": "597dfeb6c6a124358f23ec545599d326a5776c9f8b94336718e74eaf547d03ba",
+  "zip_crc_verified": true,
+  "candidate": "256c17fa92dad897309f5a44c55e7d03f38c3e58",
+  "tree": "79a0bf231c6940542257f1c17ce9c3c8264afa2a",
+  "dist": "e9e871a0d0a012f5b330fc81fa8dc6f68115a2a6",
+  "runtime_lines": [
+    "256c17fa92dad897309f5a44c55e7d03f38c3e58 79a0bf231c6940542257f1c17ce9c3c8264afa2a Evaluate the same pose dist with the main gate support fixes",
+    "6.8.0-1073-azure",
+    "v24.22.3",
+    "Python 3.12.16",
+    "Version 1.62.0",
+    "Google Chrome 158.0.8127.88 ",
+    "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+  ],
+  "parents": [
+    "0e14067f3d357359627e4413536af35430d63c37",
+    "8b25a9675431bec62c420cb8263806a193969558"
+  ],
+  "comparison_exact_run": 47793427323,
+  "known_historical": 17,
+  "failures": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_pre_submit_error_does_not_add_a_completed_step[pending-shot-plan]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_unrelated_skills_asks_and_size_locks_unchanged"
+    ]
+  ],
+  "historical_remaining": [],
+  "historical_resolved": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_example_stage_contain_no_crop[yingzao-True]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[zh-light]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "TestLoopGuard.test_identical_call_three_times_stops"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_only_add_memory_retrieved_430"
+    ],
+    [
+      "UNIT",
+      "serial",
+      "FAILURES",
+      "test_three_product_states_are_local_fixtures"
+    ]
+  ],
+  "exact_new_still_present": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_unrelated_skills_asks_and_size_locks_unchanged"
+    ]
+  ],
+  "additional_vs_exact": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_pre_submit_error_does_not_add_a_completed_step[pending-shot-plan]"
+    ]
+  ],
+  "files": {
+    "connector-artifact-16049915792.zip": {
+      "bytes": 293487,
+      "sha256": "597dfeb6c6a124358f23ec545599d326a5776c9f8b94336718e74eaf547d03ba"
+    },
+    "failure-tracebacks.txt": {
+      "bytes": 3945,
+      "sha256": "2a3aebe915cebe32da63a458a5ee6224a0d0ee9a430049afe139908cb94f5727"
+    },
+    "stage-summary.txt": {
+      "bytes": 443,
+      "sha256": "8ca095b7a36dcf0cea46bd119e9738d9213651db7a503aac825bc59e1d4370cb"
+    }
+  }
+}

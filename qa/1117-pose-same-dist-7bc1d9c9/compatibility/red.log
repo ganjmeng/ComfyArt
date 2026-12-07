@@ -1,0 +1,21 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____ test_pre_submit_error_does_not_add_a_completed_step[pending-shot-plan] ____
+tests/test_quote_resubmit_1144.py:479: in test_pre_submit_error_does_not_add_a_completed_step
+    results = await _dispatch(provider, turn, run, [{"id": "generate", "prompt": "Frame"}],
+tests/test_quote_resubmit_1144.py:169: in _dispatch
+    await provider._dispatch_tools(
+bot/local_llm.py:3393: in _dispatch_tools
+    await run_mcp(i)
+bot/local_llm.py:3066: in run_mcp
+    chunks[i] = await self._emit_mcp(
+bot/local_llm.py:2873: in _emit_mcp
+    result_text, images = await self._mcp_call_tool(
+tests/test_quote_resubmit_1144.py:140: in mcp
+    outcome = outcomes[sent - 1]
+              ^^^^^^^^^^^^^^^^^^
+E   IndexError: list index out of range
+=========================== short test summary info ============================
+FAILED tests/test_quote_resubmit_1144.py::test_pre_submit_error_does_not_add_a_completed_step[pending-shot-plan]
+1 failed in 0.48s
