@@ -1464,7 +1464,9 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             except (TypeError, ValueError):
                 aw = ah = 0
             ar = str(args.get("ratio") or "").strip()
-            if aw == pw and ah == ph and ar in ("", pr):
+            # An opted-in exact default can be authored as both pixels instead of
+            # a ratio. A wholly missing canvas still generates no placeholder.
+            if aw == pw and ah == ph and ar in ("", pr) and not row.get("schema_exact_default"):
                 args.pop("width", None)
                 args.pop("height", None)
                 if ar == pr:
