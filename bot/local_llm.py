@@ -1031,13 +1031,18 @@ def _approved_image_row(run, args: dict, model_args: dict | None, chat_id: str, 
     if not run.confirmed_image_rows:
         return None
     key, raw_key = _quote_call_keys("generate_image", args, model_args, chat_id)
+    aliases = []
     for row in run.confirmed_image_rows:
-        if (tuple(row.get("key") or ()) == key
-                or (raw_key is not None and tuple(row.get("raw_key") or ()) == raw_key)):
-            remaining = row.get("remaining")
-            if type(remaining) is int and remaining >= units:
-                return row
-    return None
+        remaining = row.get("remaining")
+        if type(remaining) is not int or remaining < units:
+            continue
+        if tuple(row.get("key") or ()) == key:
+            return row
+        if raw_key is not None and tuple(row.get("raw_key") or ()) == raw_key:
+            aliases.append(row)
+    # Two quote rows may declare different models outside their identical tool
+    # arguments. A model-less alias cannot choose which one is being requested.
+    return aliases[0] if aliases and len({row.get("routed_model") for row in aliases}) == 1 else None
 
 
 def _image_attempt_key(run, args: dict, model_args: dict | None, chat_id: str) -> str:
@@ -1901,6 +1906,15 @@ _EDIT_REQUOTE_REQUIRED = {
     "zh": "这次图片编辑未提交，也未扣费。请重新报价并确认开始。",
     "en": "This edit was not submitted or charged. Request a new quote and confirm Start.",
 }
+
+
+def _ordinary_reference_edit(args: dict, active_skill: str = "") -> bool:
+    from ..api.mcp_tools.canvas import plain_image_edit
+    from ..api.skill_param_guard import registered_image_skill
+
+    skill = str(args.get("skill") or active_skill or "").strip()
+    return plain_image_edit(args) and not registered_image_skill(skill)
+
 _CHOICE_WAIT_UNAVAILABLE = {
     "zh": "无法继续核对已提交的方向板。需要原先提交任务的浏览器页面及有效的任务记录。",
     "en": "The approved board couldn't be recovered. Waiting requires the original open browser page and its saved submission.",
@@ -2923,10 +2937,16 @@ class LocalLlmProvider(AgentProvider):
                 return self._quote_route(tool, args, position, chat_id=verified_chat, verified_source=True)
             return self._quote_route(tool, args, position)
 
-        return await build_quote(steps, lang, threshold=self._threshold(),
-                                 pricer=self._price_one, models_for=self._models_for,
-                                 router=route if input_source or reference_chat or verified_chat else self._quote_route,
-                                 active_skill=active_skill, force_confirm=force_confirm)
+        quote = await build_quote(steps, lang, threshold=self._threshold(),
+                                  pricer=self._price_one, models_for=self._models_for,
+                                  router=route if input_source or reference_chat or verified_chat else self._quote_route,
+                                  active_skill=active_skill, force_confirm=force_confirm)
+        if quote is not None and any(
+                line.units > 0 and (line.unpriced or not line.routed_model)
+                and line.key[0] == "generate_image" and _ordinary_reference_edit(json.loads(line.key[2]), active_skill or "")
+                for line in quote.lines):
+            raise ValueError("The reference edit quote is unavailable.")
+        return quote
 
     @staticmethod
     def _quote_route(tool: str, args: dict, position: int = 0, *,
@@ -2993,6 +3013,7 @@ class LocalLlmProvider(AgentProvider):
             tool = str(st.get("tool") or "")
             raw_args = st.get("arguments") if isinstance(st.get("arguments"), dict) else {}
             new = dict(st)
+            new["_raw_key"] = canon_key(tool, raw_args, "", plan=True, plan_position=position)
             if _tool_base(tool) == "generate_image":
                 from ..api.mcp_tools.canvas import plain_image_edit
 
@@ -3021,7 +3042,6 @@ class LocalLlmProvider(AgentProvider):
                 new["arguments"] = prepared
                 if prepared.get("model"):
                     new["model"] = prepared["model"]
-            new["_raw_key"] = canon_key(tool, raw_args, "", plan=True, plan_position=position)
             out.append(new)
         return out
 
@@ -3253,26 +3273,21 @@ class LocalLlmProvider(AgentProvider):
             if problem:
                 return await self._emit_result(item, f"[tool error] {problem}", emit=emit, done=[], lang=lang, is_error=True)
         approved_row = choice_row
-        if (not choice_role and name == "generate_image"
-                and run is not None and confirmed_quote_budget(run)[0] and not item.get("replay")):
-            from ..api.mcp_tools.canvas import plain_image_edit
-            from ..api.skill_param_guard import registered_image_skill
-
-            skill = str(args.get("skill") or getattr(run, "current_skill", "") or "").strip()
-            if plain_image_edit(args) and not registered_image_skill(skill):
-                approved_row = _approved_image_row(run, item.get("quote_args", args), item.get("model_args"),
-                                                   turn.chat_id, units_of(name, args))
-                user, active = _choice_owner(run, turn, handle)
-                if (not approved_row or not approved_row.get("routed_model")
-                        or approved_row.get("unit_price") is None or not user or not active()):
-                    # An older approval may have only the call identity, not the resolved model.
-                    # It cannot authorize a newly routed provider request on Continue.
-                    key, _ = confirmed_quote_budget(run)
-                    _charge_book(run, key)["last"] = "approval_missing"
-                    item["approval_refused"] = True
-                    run.checkpoint()
-                    return await self._emit_result(item, f"[tool error] {_EDIT_REQUOTE_REQUIRED[lang]}",
-                                                   emit=emit, done=[], lang=lang, is_error=True)
+        if (not choice_role and name == "generate_image" and run is not None
+                and confirmed_quote_budget(run)[0] and not item.get("replay")
+                and _ordinary_reference_edit(args, run.current_skill)):
+            approved_row = _approved_image_row(run, item.get("quote_args", args), item.get("model_args"),
+                                               turn.chat_id, units_of(name, args))
+            user, active = _choice_owner(run, turn, handle)
+            if (not approved_row or not approved_row.get("routed_model")
+                    or approved_row.get("unit_price") is None or not user or not active()):
+                # Older approvals lack the resolved model needed to resume a new submission.
+                key, _ = confirmed_quote_budget(run)
+                _charge_book(run, key)["last"] = "approval_missing"
+                item["approval_refused"] = True
+                run.checkpoint()
+                return await self._emit_result(item, f"[tool error] {_EDIT_REQUOTE_REQUIRED[lang]}",
+                                               emit=emit, done=[], lang=lang, is_error=True)
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
 
@@ -3377,10 +3392,11 @@ class LocalLlmProvider(AgentProvider):
                     tool_failed = True
                     result_text = json.dumps(approved_image_refusal("approved_image_unsubmitted", lang), ensure_ascii=False)
                 if ticket:
+                    dispatch_args = args if choice_role else {**args, "model": approved_row["routed_model"]}
                     try:
                         protected_dispatch = True
                         result_text, images = await self._mcp_call_tool(
-                            session, turn.mcp_endpoint, name, {**args, "_approved_image": ticket})
+                            session, turn.mcp_endpoint, name, {**dispatch_args, "_approved_image": ticket})
                     finally:
                         discard_image_admission(turn.chat_id, ticket)
                     ids = (_payload_of(result_text) or {}).get("ids") or []

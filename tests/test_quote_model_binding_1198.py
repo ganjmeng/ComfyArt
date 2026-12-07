@@ -1,12 +1,14 @@
 """Ordinary reference edits carry the model and spend limit from their active Start."""
 import json
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
 from ComfyArt.api.mcp_commands import take_image_admission
 from ComfyArt.api.mcp_tools.canvas import approved_image_refusal
-from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
+from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate, _approved_image_row
+from ComfyArt.bot.plan_quote import canon_key
 from test_generated_choice_1100 import _run
 
 
@@ -39,6 +41,7 @@ async def test_confirmed_reference_edit_uses_only_its_approved_model(bot_client,
         assert admission is not None and admission.active()
         assert arguments["refs"] == ["shape:original"]
         assert arguments["count"] == count
+        assert arguments["model"] == admission.model
         attempts.append((admission.model, admission.max_usd))
         if interruption == "model_changed" and len(attempts) == 1:
             return json.dumps(approved_image_refusal("approved_model_changed")), []
@@ -64,7 +67,6 @@ async def test_confirmed_reference_edit_uses_only_its_approved_model(bot_client,
     steps = [{"text": "Studio portrait", "tool": "generate_image", "arguments": args}]
     if interruption == "row_model":
         steps[0]["model"] = "fixture/quoted-edit"
-        args = {**args, "model": "fixture/quoted-edit"}
 
     async def dispatch(name, arguments, call_id):
         messages = []
@@ -111,3 +113,27 @@ async def test_confirmed_reference_edit_uses_only_its_approved_model(bot_client,
     await dispatch("generate_image", args, "generation-replacement")
     assert attempts[-1] == ("fixture/new-catalog-default", 0.03)
     assert run.count_table_sent["start-2"] == count
+
+
+def test_two_models_cannot_share_an_ambiguous_quote_alias():
+    args = {"prompt": "Studio portrait", "refs": ["shape:original"]}
+    alias = canon_key("generate_image", args, plan=True)
+    models = ("fixture/edit-a", "fixture/edit-b")
+    rows = [{"key": canon_key("generate_image", {**args, "model": model}, plan=True),
+             "raw_key": alias, "remaining": 1, "routed_model": model} for model in models]
+    run = SimpleNamespace(confirmed_image_rows=rows)
+    assert _approved_image_row(run, args, args, "", 1) is None
+    assert _approved_image_row(run, {**args, "model": models[1]}, args, "", 1) == rows[1]
+
+
+async def test_unpriced_reference_edit_stops_before_start(monkeypatch):
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
+
+    async def unavailable(_model, _inputs):
+        return None, "unpriced", "fixture_no_live_price"
+
+    monkeypatch.setattr(provider, "_price_one", unavailable)
+    monkeypatch.setattr(provider, "_quote_route", lambda *_args: ("fixture/quoted-edit", {}))
+    args = {"prompt": "Studio portrait", "refs": ["shape:original"]}
+    with pytest.raises(ValueError, match="reference edit quote is unavailable"):
+        await provider._quote_steps([{"tool": "generate_image", "arguments": args}], "en")
