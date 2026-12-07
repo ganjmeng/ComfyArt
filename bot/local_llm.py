@@ -2828,8 +2828,8 @@ class LocalLlmProvider(AgentProvider):
                 # to its approved row before invoking the paid tool.
                 quoted_args = item.get("quote_args", args)
                 if plan.get("active"):
-                    keys, raw_keys = _quote_call_keys(name, quoted_args, item.get("model_args"), turn.chat_id)
-                    delivery_row = delivery_plan.matching_row(plan, keys | raw_keys)
+                    key, raw_key = _quote_call_keys(name, quoted_args, item.get("model_args"), turn.chat_id)
+                    delivery_row = delivery_plan.matching_row(plan, {candidate for candidate in (key, raw_key) if candidate is not None})
                 if delivery_row is None:
                     unquoted_row = delivery_plan.unquoted_row(plan, canon_key(name, quoted_args))
 
@@ -3592,8 +3592,8 @@ class LocalLlmProvider(AgentProvider):
             call_args = {k: v for k, v in args.items() if k != "fallback_for"}
             failed = signal or str(args.get("model") or args.get("edit_model") or "")
             if plan:
-                keys, raw_keys = _quote_call_keys(base, quote_args if quote_args is not None else args, model_args, chat_id)
-                row = delivery_plan.matching_row(plan, keys | raw_keys)
+                key, raw_key = _quote_call_keys(base, quote_args if quote_args is not None else args, model_args, chat_id)
+                row = delivery_plan.matching_row(plan, {candidate for candidate in (key, raw_key) if candidate is not None})
         if not failed:
             from ..api.mcp_tools.canvas import _auto_choice
             picked = _auto_choice(tool, call_args)
