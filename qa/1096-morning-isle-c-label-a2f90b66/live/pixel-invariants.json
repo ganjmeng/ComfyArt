@@ -1,0 +1,23 @@
+{
+  "source_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+  "final_sha256": "ed0c740529de00ccde4554e6583fd492b5a1d8c0c15d27ec10bdf9aff811c15b",
+  "browser_mask_sha256": "81ceb5078bff443c6638f3f81931c64f1626fefb0295d86f9819ca04b30b9477",
+  "approved_plan_sha256": "523811bf05f94235be7b5b7e6d7e3f88ca3f52c6165a14b4bd9e2e4e8416c18d",
+  "source_and_output_pixels": [
+    1568,
+    2352
+  ],
+  "paste_box": {
+    "x": 280,
+    "y": 1828,
+    "w": 384,
+    "h": 384
+  },
+  "selected_pixels_outside_approved_regions": 0,
+  "changed_pixels_outside_mask": 0,
+  "changed_pixels_outside_approved_regions": 0,
+  "changed_pixels_per_label": {
+    "C": 39345
+  },
+  "pixel_invariants_pass": true
+}

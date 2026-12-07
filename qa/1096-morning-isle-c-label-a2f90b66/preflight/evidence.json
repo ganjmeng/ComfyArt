@@ -1,0 +1,64 @@
+{
+  "pins": {
+    "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+    "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  },
+  "verified": true,
+  "supplier_mode": "official",
+  "plan_sha256": "fe8360178f2edd1a22f376ccd83fd787ec538d83ea30e5659ffb3d35361d2c84",
+  "input_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+  "source_pixels": [
+    1568,
+    2352
+  ],
+  "prompt_sha256": "501bfe8a50f06ab46122843a8759effddb3fb6e3e41a1907d8a38a710dfb7fa1",
+  "expected_model": "openai/gpt-image-2.6-sunburst/edit",
+  "expected_price_input": {
+    "resolution": "1k",
+    "aspect_ratio": "1:1",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "kind": "native_inpaint_crop",
+  "local_mask": {
+    "sha256": "81ceb5078bff443c6638f3f81931c64f1626fefb0295d86f9819ca04b30b9477",
+    "crop": {
+      "x": 280,
+      "y": 1828,
+      "w": 384,
+      "h": 384
+    },
+    "region_ids": [
+      "C"
+    ]
+  },
+  "preflight_http": 409,
+  "disposition": "native_inpaint_quote_cancelled",
+  "price_usd": "0.0585",
+  "wallet_delta_usd": "0",
+  "supplier_billed_tasks": 0,
+  "supplier_media_uploads": 0,
+  "canvas_images": 1,
+  "confirmed_job_posts": 0,
+  "prices": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "parameters": {
+        "resolution": "1k",
+        "aspect_ratio": "1:1",
+        "images": [
+          "ref-1"
+        ]
+      },
+      "amount_usd": "0.0585",
+      "http": 200
+    }
+  ],
+  "supplier_blocked": [],
+  "server_blocks": [],
+  "browser_blocks": [],
+  "unconfirmed_probe_count": 1,
+  "price_attempts": 1
+}

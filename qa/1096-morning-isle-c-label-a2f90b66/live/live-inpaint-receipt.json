@@ -1,0 +1,55 @@
+{
+  "verified": true,
+  "mode": "live",
+  "pins": {
+    "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+    "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  },
+  "task": "2c4800e15dd742e9b6e4b0af6497fa8a",
+  "request_crop": {
+    "x": 280,
+    "y": 1828,
+    "w": 384,
+    "h": 384
+  },
+  "mask": {
+    "sha256": "81ceb5078bff443c6638f3f81931c64f1626fefb0295d86f9819ca04b30b9477",
+    "crop": {
+      "x": 280,
+      "y": 1828,
+      "w": 384,
+      "h": 384
+    },
+    "region_ids": [
+      "C"
+    ]
+  },
+  "provider_crop": {
+    "sha256": "0debc2e65efacc5e18b9d09b35a42ea604a1294525d856b1f9573b35baffbb5b",
+    "pixels": [
+      1024,
+      1024
+    ],
+    "bytes": 1735379,
+    "file": "supplier-crop-result.png"
+  },
+  "canvas_paste_sha256": "ed0c740529de00ccde4554e6583fd492b5a1d8c0c15d27ec10bdf9aff811c15b",
+  "source_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+  "edit_model": "openai/gpt-image-2.6-sunburst/edit",
+  "price_input": {
+    "resolution": "1k",
+    "aspect_ratio": "1:1",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "supplier_uploads": 1,
+  "supplier_submits": 1,
+  "wallet_delta_usd": "0.05850",
+  "quoted_usd": "0.0585",
+  "usage_usd": "0.0585",
+  "native_quote_http": 409,
+  "native_confirm_http": 200,
+  "provider_prompt_sha256": "cced2ce1b34b6f8d23517ca1c3e8f44f723c267f191d60c5218ba8841e7728eb"
+}

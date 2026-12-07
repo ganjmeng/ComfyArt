@@ -1,0 +1,50 @@
+{
+  "source_path": "/workspace/scratch/comfyart-1096-paid-design-review/live-structured-a2f90b66/supplier-original.png",
+  "source_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+  "source_pixels": [
+    1568,
+    2352
+  ],
+  "approved_selection_sha256": "523811bf05f94235be7b5b7e6d7e3f88ca3f52c6165a14b4bd9e2e4e8416c18d",
+  "raster_tolerance_px": 3,
+  "regions": [
+    {
+      "id": "C",
+      "points": [
+        [
+          393,
+          1900
+        ],
+        [
+          551,
+          1900
+        ],
+        [
+          551,
+          2142
+        ],
+        [
+          393,
+          2142
+        ]
+      ]
+    }
+  ],
+  "prompt": "只清除 C 案瓶标选区内的印刷油墨，露出原有的米白纸面。顺着周围纸面的原有明暗渐变、光照方向和细微颗粒补齐，保持纸纹连续。保留上方「晨屿咖啡」「MORNING ISLE」和瓶标边缘的原样",
+  "prompt_sha256": "501bfe8a50f06ab46122843a8759effddb3fb6e3e41a1907d8a38a710dfb7fa1",
+  "edit_model": "openai/gpt-image-2.6-sunburst/edit",
+  "price_input": {
+    "resolution": "1k",
+    "aspect_ratio": "1:1",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "native_crop": {
+    "x": 280,
+    "y": 1828,
+    "w": 384,
+    "h": 384
+  },
+  "native_mask_sha256": "81ceb5078bff443c6638f3f81931c64f1626fefb0295d86f9819ca04b30b9477"
+}

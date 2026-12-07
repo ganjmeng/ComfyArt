@@ -1,0 +1,32 @@
+{
+  "pins": {
+    "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+    "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  },
+  "scope": "one_masked_c_bottle_label_repair",
+  "nonce": "e5954ecaecaf429e8c8ab3ed8d29967e",
+  "sku": "openai/gpt-image-2.6-sunburst/edit",
+  "price_input": {
+    "resolution": "1k",
+    "aspect_ratio": "1:1",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "amount_usd": "0.0585",
+  "quote_sha256": "e46cc577198680e65b99273229a2c9fc7d517746f53509251b6e7ca8442d2448",
+  "plan_sha256": "fe8360178f2edd1a22f376ccd83fd787ec538d83ea30e5659ffb3d35361d2c84",
+  "original_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+  "approved_selection_sha256": "523811bf05f94235be7b5b7e6d7e3f88ca3f52c6165a14b4bd9e2e4e8416c18d",
+  "native_mask_sha256": "81ceb5078bff443c6638f3f81931c64f1626fefb0295d86f9819ca04b30b9477",
+  "native_crop": {
+    "x": 280,
+    "y": 1828,
+    "w": 384,
+    "h": 384
+  },
+  "upload_crop_sha256": "bea88123a13df5797d0084bf58bb22889dcd8710b5845828126ac5308ec5b7b2",
+  "provider_prompt_sha256": "cced2ce1b34b6f8d23517ca1c3e8f44f723c267f191d60c5218ba8841e7728eb",
+  "expires_at_unix": 1796654273
+}

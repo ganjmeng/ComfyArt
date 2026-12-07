@@ -1,0 +1,23 @@
+{
+  "pins": {
+    "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+    "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc"
+  },
+  "mode": "credential_free_native_replay",
+  "supplier_crop_sha256": "0debc2e65efacc5e18b9d09b35a42ea604a1294525d856b1f9573b35baffbb5b",
+  "native_paste_sha256": "ed0c740529de00ccde4554e6583fd492b5a1d8c0c15d27ec10bdf9aff811c15b",
+  "native_mask_sha256": "81ceb5078bff443c6638f3f81931c64f1626fefb0295d86f9819ca04b30b9477",
+  "native_crop": {
+    "x": 280,
+    "y": 1828,
+    "w": 384,
+    "h": 384
+  },
+  "matches_paid_artifacts_byte_for_byte": true,
+  "physical_pixel_guard_pass": true,
+  "known_visual_regression": "All original unwanted lower label ink remains in the paid image",
+  "visual_acceptance": "hold",
+  "provider_calls": 0,
+  "real_spend_usd": "0"
+}

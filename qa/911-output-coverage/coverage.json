@@ -359,6 +359,13 @@
           "receipt": "1096-morning-isle-label-inpaint-a2f90b66/live/live-inpaint-receipt.json",
           "raw_replay": "1096-morning-isle-label-inpaint-a2f90b66/replay/replay-evidence.json",
           "visual_scope": "Approved label copy preserved and unapproved ink removed. Pale inpaint patch visible, so paper texture is HOLD."
+        },
+        "isolated_c": {
+          "confirmed_usd": 0.0585,
+          "confirmed_total_board_and_label_usd": 0.414,
+          "receipt": "1096-morning-isle-c-label-a2f90b66/live/live-inpaint-receipt.json",
+          "raw_replay": "1096-morning-isle-c-label-a2f90b66/replay/negative-replay-evidence.json",
+          "visual_scope": "Native isolated C edit preserves outside pixels. Unapproved ink remained visible; HOLD."
         }
       }
     },
@@ -393,11 +400,15 @@
       "lovartComparison": "Three paid Lovart direction boards for 45 credits. ComfyArt verifies the matched selection stop and separate selected-B synthetic continuation with prior-page placement.",
       "latestPaidBenchmark": {
         "source": "b0d10906119358a977a044d1f130b6bfb05d8dcc",
-        "real_provider_outputs": 3,
-        "confirmed_usd": 0.27,
-        "visual_scope": "Three paid 16:9 direction boards. Board differentiation, sample presence and Chinese copy pass. Fixed age/persona and cross-board identity are HOLD.",
+        "real_provider_outputs": 6,
+        "confirmed_usd": 0.54,
+        "visual_scope": "Corrected first-stage boards clear credible same-person visual continuity and approved copy. B lacks discrete colour swatches and C is sparse. Overall HOLD.",
         "receipt": "1100-yebai-paid-b0d10906/live/evidence.json",
-        "raw_replay": "1100-yebai-paid-b0d10906/replay/evidence.json"
+        "raw_replay": "1100-yebai-paid-b0d10906/replay/evidence.json",
+        "corrected": {
+          "receipt": "1100-yebai-grounded-b0d10906/live/evidence.json",
+          "raw_replay": "1100-yebai-grounded-b0d10906/replay/evidence.json"
+        }
       }
     },
     {
