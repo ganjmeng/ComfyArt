@@ -1,0 +1,6 @@
+[browser]
+1 passed, 1 warning in 9.76s
+[fit-exact]
+11 passed in 2.27s
+[crt-contract]
+10 passed in 0.38s

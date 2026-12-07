@@ -1,0 +1,132 @@
+{
+  "case": "#43 CRT PULSE-84",
+  "pin": {
+    "head": "43ec71bc44780a9f61b0261a7534e7f1f1f39dfa",
+    "tree": "bd6a2c3f11a4f08426b11fb069095f9ee0685a7e",
+    "dist": "0d1975644a8b1aef41d647eecd92fda4b1ddef46"
+  },
+  "historical_pin": {
+    "head": "e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e",
+    "tree": "06f3d62fba325edfee4063e0356fdf9a8fa3a97e",
+    "dist": "0d1975644a8b1aef41d647eecd92fda4b1ddef46"
+  },
+  "shared_fitter_pin": "e493c1180cee1ced4ad69bb0a8bfa89abde20f71",
+  "shared_fitter_files": {
+    "api/skill_size.py": "9b7cd0902c048f1ec9bd7d9a90ff55c0b09ab879",
+    "api/wavespeed.py": "8e18bf0845e7743a82eda42ffad3faf3308e1200"
+  },
+  "source_case_sha256": "7f75f6a8bda10a6e937d43794b7069fbde175cdab904e1145d9b13f5c6440e19",
+  "source_prompt_sha256": "5439eec58494d065ae9d4797d523eed761f03d665d3c50a10b9b6f0f9129bb25",
+  "network": "loopback_only",
+  "provider_requests": 0,
+  "external_charges_usd": 0,
+  "intake": {
+    "http": 202,
+    "topics": {
+      "color": {
+        "option": "经典绿磷光"
+      },
+      "ratio": {
+        "option": "4:3"
+      },
+      "modules": {
+        "other_text": "同时呈现波形示波器、振荡器面板与 16 步音序器网格。"
+      }
+    },
+    "selected_initially": [
+      0,
+      0,
+      0
+    ]
+  },
+  "quote": {
+    "rows": [
+      "PULSE-84 主视觉（4:3） · Auto · GPT Image 2.6 Flare（海报/带字）\n9 积分"
+    ],
+    "start_http": 202,
+    "start_count": 1,
+    "loopback_prices": [
+      {
+        "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+        "input": {
+          "resolution": "2k",
+          "aspect_ratio": "4:3"
+        }
+      }
+    ]
+  },
+  "submit": {
+    "loopback_count": 1,
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "aspect_ratio": "4:3",
+    "resolution": "2k"
+  },
+  "landing": {
+    "provider_original": {
+      "pixels": [
+        2224,
+        1664
+      ],
+      "format": "PNG",
+      "sha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+      "bytes": 4214690
+    },
+    "canvas": {
+      "pixels": [
+        2048,
+        1536
+      ],
+      "format": "PNG",
+      "sha256": "0fefe71c9b170448ed8d1091f39bad5502343454d3a8b536cd26431352b5f5a7",
+      "bytes": 3178812
+    },
+    "byte_identical": false,
+    "provider_exact_target": false,
+    "canvas_exact_target": true
+  },
+  "delivery_audit": {
+    "size_mode": "ratio",
+    "match": true,
+    "requested": {
+      "width": 2048,
+      "height": 1536
+    },
+    "provider_output": {
+      "width": 2224,
+      "height": 1664
+    },
+    "delivered": {
+      "width": 2048,
+      "height": 1536
+    },
+    "crop_px": {
+      "width": 5,
+      "height": 0
+    }
+  },
+  "terminal": {
+    "status": "done",
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 1,
+      "placed": 1,
+      "missing": 0
+    }
+  },
+  "tests": {
+    "browser": {
+      "pass": 1,
+      "seconds": 9.77
+    },
+    "fit-exact": {
+      "pass": 11,
+      "seconds": 2.278
+    },
+    "crt-contract": {
+      "pass": 10,
+      "seconds": 0.383
+    }
+  }
+}

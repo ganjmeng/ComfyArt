@@ -1,0 +1,16 @@
+{
+  "schema": "comfyart-31-shared-original-gate/v1",
+  "countAsVisualPass": false,
+  "head": "5474be21aea972c334dabae8681dec23d7beaee8",
+  "tree": "99dcdac9cec0768d8c728dcba599ef7e8b7d8526",
+  "dist": "4268f209ddceedee519f6e6b474af5cb3c0cfaa3",
+  "run": "https://github.com/ganjmeng/ComfyArt/actions/runs/47770482556",
+  "exit": 0,
+  "unitPassed": 6942,
+  "unitSkipped": 26,
+  "serialUnitSupplement": 44,
+  "e2ePassed": 268,
+  "nodePassed": 462,
+  "targetedPassed": 580,
+  "sameProductionAs": "e955278984d0d2c6d0a2b4e24199f8f2d857852c"
+}

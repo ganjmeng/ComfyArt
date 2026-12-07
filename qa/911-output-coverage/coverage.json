@@ -499,7 +499,8 @@
       "confirmedModelReplayReceipt": "qa/1198-approved-reference-edit/receipt.json",
       "measuredDeliveryReplayReceipt": "qa/1200-measured-delivery-070928f4/receipt.json",
       "measuredDeliveryAndProgressReplayReceipt": "qa/1200-measured-delivery-64dc1d4a/receipt.json",
-      "resolvedExplicitEditRoutingReceipt": "qa/1200-explicit-skill-routing-e9552789/receipt.json"
+      "resolvedExplicitEditRoutingReceipt": "qa/1200-explicit-skill-routing-e9552789/receipt.json",
+      "finalSharedGateReceipt": "qa/1200-hosted-5474be21/receipt.json"
     },
     {
       "rank": 32,
@@ -691,7 +692,8 @@
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "lovartComparison": "One real Lovart 2048×1536 image, 15 credits. Exact candidate mock showed one approval and request. Integrated same-dist gate passed; current real right art and spend unverified.",
       "historicalOriginalsReceipt": "qa/1136-crt-offline-verified-e2bfeb6/receipt.json",
-      "paidVisualReceipt": "qa/1136-crt-paid-e2bfeb6/receipt.json"
+      "paidVisualReceipt": "qa/1136-crt-paid-e2bfeb6/receipt.json",
+      "exactSizeReplayReceipt": "qa/1136-crt-shared-fit-43ec71bc/EVIDENCE.json"
     },
     {
       "rank": 44,

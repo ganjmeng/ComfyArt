@@ -945,6 +945,25 @@
               "draftCI": "https://github.com/ganjmeng/ComfyArt/actions/runs/47767389316",
               "hostedRun": "https://github.com/ganjmeng/ComfyArt/actions/runs/47767433255"
             }
+          },
+          {
+            "path": "../1200-hosted-5474be21/receipt.json",
+            "checks": {
+              "schema": "comfyart-31-shared-original-gate/v1",
+              "countAsVisualPass": false,
+              "head": "5474be21aea972c334dabae8681dec23d7beaee8",
+              "tree": "99dcdac9cec0768d8c728dcba599ef7e8b7d8526",
+              "dist": "4268f209ddceedee519f6e6b474af5cb3c0cfaa3",
+              "run": "https://github.com/ganjmeng/ComfyArt/actions/runs/47770482556",
+              "exit": 0,
+              "unitPassed": 6942,
+              "unitSkipped": 26,
+              "serialUnitSupplement": 44,
+              "e2ePassed": 268,
+              "nodePassed": 462,
+              "targetedPassed": 580,
+              "sameProductionAs": "e955278984d0d2c6d0a2b4e24199f8f2d857852c"
+            }
           }
         ],
         "files": [
@@ -1541,6 +1560,86 @@
               "terminal.self_check.placed": 1,
               "terminal.self_check.missing": 0
             }
+          },
+          {
+            "path": "../1136-crt-shared-fit-43ec71bc/EVIDENCE.json",
+            "checks": {
+              "pin": {
+                "head": "43ec71bc44780a9f61b0261a7534e7f1f1f39dfa",
+                "tree": "bd6a2c3f11a4f08426b11fb069095f9ee0685a7e",
+                "dist": "0d1975644a8b1aef41d647eecd92fda4b1ddef46"
+              },
+              "delivery_audit": {
+                "size_mode": "ratio",
+                "match": true,
+                "requested": {
+                  "width": 2048,
+                  "height": 1536
+                },
+                "provider_output": {
+                  "width": 2224,
+                  "height": 1664
+                },
+                "delivered": {
+                  "width": 2048,
+                  "height": 1536
+                },
+                "crop_px": {
+                  "width": 5,
+                  "height": 0
+                }
+              },
+              "provider_requests": 0,
+              "external_charges_usd": 0,
+              "landing": {
+                "provider_original": {
+                  "pixels": [
+                    2224,
+                    1664
+                  ],
+                  "format": "PNG",
+                  "sha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+                  "bytes": 4214690
+                },
+                "canvas": {
+                  "pixels": [
+                    2048,
+                    1536
+                  ],
+                  "format": "PNG",
+                  "sha256": "0fefe71c9b170448ed8d1091f39bad5502343454d3a8b536cd26431352b5f5a7",
+                  "bytes": 3178812
+                },
+                "byte_identical": false,
+                "provider_exact_target": false,
+                "canvas_exact_target": true
+              },
+              "terminal": {
+                "status": "done",
+                "self_check": {
+                  "self_check": "pass",
+                  "kind": "image",
+                  "expected": 1,
+                  "generated": 1,
+                  "placed": 1,
+                  "missing": 0
+                }
+              },
+              "tests": {
+                "browser": {
+                  "pass": 1,
+                  "seconds": 9.77
+                },
+                "fit-exact": {
+                  "pass": 11,
+                  "seconds": 2.278
+                },
+                "crt-contract": {
+                  "pass": 10,
+                  "seconds": 0.383
+                }
+              }
+            }
           }
         ],
         "files": [
@@ -1567,10 +1666,19 @@
               2224,
               1664
             ]
+          },
+          {
+            "path": "../1136-crt-shared-fit-43ec71bc/canvas-delivered.png",
+            "sha256": "0fefe71c9b170448ed8d1091f39bad5502343454d3a8b536cd26431352b5f5a7",
+            "pngPixels": [
+              2048,
+              1536
+            ]
           }
         ]
       },
-      "paidVisualProof": "../1136-crt-paid-e2bfeb6/REPORT.md"
+      "paidVisualProof": "../1136-crt-paid-e2bfeb6/REPORT.md",
+      "exactSizeReplayProof": "../1136-crt-shared-fit-43ec71bc/REPORT.md"
     },
     {
       "skill": "interior-architectural-visualization",

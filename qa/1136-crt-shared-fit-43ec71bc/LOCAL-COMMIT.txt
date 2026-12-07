@@ -1,0 +1,6 @@
+tree bd6a2c3f11a4f08426b11fb069095f9ee0685a7e
+parent e2bfeb6cca4a7ea6fe93e4038469bec97b49b38e
+author ComfyArt QA <qa@localhost> 1796628162 +0000
+committer ComfyArt QA <qa@localhost> 1796628162 +0000
+
+QA: compose CRT workflow with the reviewed shared image fitter
