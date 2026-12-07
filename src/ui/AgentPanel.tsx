@@ -10,7 +10,7 @@ import { BUILTIN_SKILLS, blockHiddenSkill, loadSkills, skillCreatorAtom } from '
 import { botSettingsOpenAtom } from './AgentPicker'
 import { dockAtom } from './chatDock'
 import { libraryTabAtom } from './LibraryPanel'
-import { sideAtom } from './SidePanel'
+import { revealPreparedReferences, sideAtom } from './SidePanel'
 import { AssistantBlocks, askQuiet, isDockedQuestion, renderAsk, stoppedSubmitted, textOf, UserMessage } from './ChatMessage'
 import { Composer, FILE_ACCEPT } from './Composer'
 import { Icons, LoomiMono } from './icons'
@@ -88,7 +88,9 @@ async function resend(editor: Editor, m: BotMessage) {
   if (blockHiddenSkill(skill)) return
   const kits = libraryAtom.get().filter((k) => m.blocks.some((b) => b.type === 'kit' && b.name === k.name))
   const docs = m.blocks.filter((b) => b.type === 'file' && b.url).map((b) => ({ src: b.url!, name: b.name ?? '' }))
-  await sendToAgent(editor, textOf(m), refsOf(editor, m), skill, kits, docs)
+  const loose = m.blocks.flatMap((b) => b.type === 'image' && b.shape?.startsWith('loose:') && b.url
+    ? [{ src: b.url, name: b.name || t('common.reference'), ...(b.notes ? { notes: b.notes } : {}) }] : [])
+  await sendToAgent(editor, textOf(m), refsOf(editor, m), skill, kits, docs, '', { loose })
 }
 
 /** #419: right after a user stop the partial output turns grey for ~1.5s, then returns to normal; no label. */
@@ -204,7 +206,7 @@ export function AgentPanel({ editor, projectId, max, onMax, onCollapse, onError 
                 </>
               )}
             <div className="ca-chat__starts">
-              <button type="button" className="ca-chat__start" onClick={() => pickFiles((files) => void uploadRefs(editor, files).catch(fail))}><span className="ca-icon">{Icons.upload}</span>{t(creating ? 'agentPanel.creatorAddReference' : 'agentPanel.uploadReference')}</button>
+              <button type="button" className="ca-chat__start" onClick={() => pickFiles((files) => void uploadRefs(editor, files).then(revealPreparedReferences).catch(fail))}><span className="ca-icon">{Icons.upload}</span>{t(creating ? 'agentPanel.creatorAddReference' : 'agentPanel.uploadReference')}</button>
               <button type="button" className="ca-chat__start" onClick={() => { draftAtom.set('/'); (document.querySelector('.ca-composer__input') as HTMLTextAreaElement | null)?.focus() }}><span className="ca-icon">{Icons.skill}</span>{t(creating ? 'agentPanel.creatorStartFromSkill' : 'agentPanel.startFromSkill')}</button>
               <button type="button" className="ca-chat__start" onClick={() => { if (max) onMax(); libraryTabAtom.set('brand'); sideAtom.set('assets') }}><span className="ca-icon">{Icons.assets}</span>{t(creating ? 'agentPanel.creatorAddBrandKit' : 'agentPanel.useBrandKit')}</button>
             </div>
