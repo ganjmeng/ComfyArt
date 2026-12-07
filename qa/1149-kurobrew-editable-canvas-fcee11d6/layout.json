@@ -1,0 +1,25 @@
+{
+  "frame": [1120, 2300],
+  "images": [
+    {"name":"Kettle hero","file":"01-kettle-hero.png","pixels":[1712,2144],"sha256":"74374ce1aa2d9c30052d95be8598389fc71456c1b044457f54934a9b32db65ca","x":574,"y":142,"width":482},
+    {"name":"Pour-over setup","file":"03-pour-over.png","pixels":[2560,1440],"sha256":"faf605b3bb87d254c044fff04fdc98558d9548327a6ff893114034c6d85a1e2a","x":64,"y":900,"width":992},
+    {"name":"Grinder detail","file":"02-grinder-detail.png","pixels":[1920,1920],"sha256":"589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb","x":64,"y":1608,"width":522},
+    {"name":"Grinder portrait","file":"04-grinder-vertical.png","pixels":[1440,2560],"sha256":"b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15","x":723,"y":1608,"width":294}
+  ],
+  "text": [
+    {"key":"brand","text":"KuroBrew","x":64,"y":39,"width":310,"size":44},
+    {"key":"brandline","text":"手冲器具  /  POUR-OVER TOOLS","x":589,"y":59,"width":467,"size":23,"align":"right","color":"#865538"},
+    {"key":"hero_zh","text":"手冲，从器具\n开始","x":64,"y":227,"width":486,"size":60},
+    {"key":"hero_en","text":"Tools for\npour-over","x":66,"y":402,"width":460,"size":48,"color":"#865538"},
+    {"key":"products_zh","text":"温控壶 · 磨豆机","x":66,"y":566,"width":420,"size":26},
+    {"key":"products_en","text":"Kettle · Grinder","x":66,"y":608,"width":420,"size":25},
+    {"key":"pour_zh","text":"手冲场景","x":64,"y":815,"width":420,"size":47},
+    {"key":"pour_en","text":"Pour-over setup","x":628,"y":836,"width":428,"size":28,"align":"right","color":"#865538"},
+    {"key":"grinder_zh","text":"磨豆机","x":64,"y":1523,"width":450,"size":47},
+    {"key":"grinder_en","text":"Grinder","x":628,"y":1544,"width":428,"size":28,"align":"right","color":"#865538"},
+    {"key":"detail_zh","text":"磨豆机细节","x":64,"y":2160,"width":522,"size":32},
+    {"key":"detail_en","text":"Grinder detail","x":64,"y":2210,"width":522,"size":25,"color":"#865538"},
+    {"key":"portrait_zh","text":"磨豆机竖图","x":723,"y":2160,"width":294,"size":32},
+    {"key":"portrait_en","text":"Grinder portrait","x":723,"y":2210,"width":294,"size":25,"color":"#865538"}
+  ]
+}
