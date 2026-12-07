@@ -1,0 +1,8 @@
+{"kind": "price", "ratio": "1:1", "amount_usd": "0.1035", "http": 200}
+{"kind": "quote", "ask": "d96bec4adb4a47899e77cc4eedd1a0bd", "exact_total_usd": "0.1035", "rows": {"1:1": {"prompt_sha256": "3a515fc8aed22e2d0bf24995a6343cd688bb97ad7e813d455e8736fd5a560801", "usd": "0.1035", "role": "磨豆机刀盘及滚花特写（1:1）"}}, "source_sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15"}
+{"kind": "upload_attempt", "sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15", "bytes": 4030800}
+{"kind": "upload_accepted", "http": 200, "sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15"}
+{"kind": "generation_attempt", "ratio": "1:1", "prompt_sha256": "3a515fc8aed22e2d0bf24995a6343cd688bb97ad7e813d455e8736fd5a560801", "usd": "0.1035", "role": "磨豆机刀盘及滚花特写（1:1）"}
+{"kind": "generation_accepted", "ratio": "1:1", "task": "6c28d71129774f7e8152b92e7b8a123f", "http": 200}
+{"kind": "original", "task": "6c28d71129774f7e8152b92e7b8a123f", "ratio": "1:1", "sha256": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498", "bytes": 4578136}
+{"kind": "task_accounting", "ratio": "1:1", "task": "6c28d71129774f7e8152b92e7b8a123f", "application_quote_usd": 0.1035, "generation_status": "completed", "usage_status": "done"}

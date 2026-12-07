@@ -1,0 +1,34 @@
+{
+  "graphite_baseline_layout_sha256": "365c1335f48a1e4416275c7cb8b07617d4db21fa3a9bc599e6a33a958f31f895",
+  "previous_detail_file": "02-grinder-detail.png",
+  "previous_detail_sha256": "589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb",
+  "replacement": {
+    "name": "Grinder burr detail",
+    "file": "02-grinder-burr.png",
+    "pixels": [
+      1920,
+      1920
+    ],
+    "sha256": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498",
+    "x": 64,
+    "y": 1608,
+    "width": 522
+  },
+  "unchanged_sha256": [
+    "74374ce1aa2d9c30052d95be8598389fc71456c1b044457f54934a9b32db65ca",
+    "faf605b3bb87d254c044fff04fdc98558d9548327a6ff893114034c6d85a1e2a",
+    "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15"
+  ],
+  "caption_changes": {
+    "detail_zh": {
+      "before": "磨豆机细节",
+      "after": "磨豆机刀盘细节"
+    },
+    "detail_en": {
+      "before": "Grinder detail",
+      "after": "Grinding burr detail"
+    }
+  },
+  "only_detail_asset_and_two_captions_changed": true,
+  "image_geometry_unchanged": true
+}

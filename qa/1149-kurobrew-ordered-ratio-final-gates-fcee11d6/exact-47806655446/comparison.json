@@ -1,0 +1,291 @@
+{
+  "run": 47806655446,
+  "job": 146586194883,
+  "artifact": 16053967934,
+  "variant": "exact",
+  "candidate": "fcee11d612f474a4b8d862c7b3c6b27e6d2f5c95",
+  "tree": "a82cf0f4c94a5c49f0f20e86d8dd33afb4f45b95",
+  "dist": "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6",
+  "official_sha256_verified": "e0d43656c60f8e48d598e27d380292a7a6d084a20120cd92dc5f528b611bc027",
+  "zip_crc_verified": true,
+  "bytes": 314458,
+  "gate_exit": 1,
+  "counts": {
+    "UNIT": {
+      "passed": 6564,
+      "failed": 5,
+      "skipped": 26
+    },
+    "E2E": {
+      "passed": 202,
+      "failed": 12,
+      "skipped": 0
+    }
+  },
+  "bucket_counts": {
+    "UNIT.pure.log": {
+      "failed": 4,
+      "passed": 6412,
+      "skipped": 20
+    },
+    "UNIT.pw.log": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial.log": {
+      "failed": 1,
+      "passed": 43,
+      "deselected": 1
+    },
+    "E2E.pure.log": {
+      "failed": 12,
+      "passed": 201
+    },
+    "E2E.serial.log": {
+      "passed": 1,
+      "deselected": 44
+    }
+  },
+  "failures": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_example_stage_contain_no_crop[yingzao-True]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[zh-light]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "TestLoopGuard.test_identical_call_three_times_stops"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_only_add_memory_retrieved_430"
+    ],
+    [
+      "UNIT",
+      "serial",
+      "FAILURES",
+      "test_three_product_states_are_local_fixtures"
+    ]
+  ],
+  "expected_main_baseline": 17,
+  "baseline_run": 47589009523,
+  "baseline_artifact": 15962646015,
+  "brand_stage_failures": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    ]
+  ],
+  "historical_remaining": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_example_stage_contain_no_crop[yingzao-True]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[zh-light]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "TestLoopGuard.test_identical_call_three_times_stops"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_only_add_memory_retrieved_430"
+    ],
+    [
+      "UNIT",
+      "serial",
+      "FAILURES",
+      "test_three_product_states_are_local_fixtures"
+    ]
+  ],
+  "historical_missing": [],
+  "new_failure_identities": [],
+  "failure_count_consistent": true,
+  "files": {
+    "runtime.txt": {
+      "bytes": 313,
+      "sha256": "db8708160f10129ebe04b41b90bf229b7694c374660106509526506a90e4ffa2"
+    },
+    "stage-summary.txt": {
+      "bytes": 444,
+      "sha256": "2dc21364bcdaa4a20f21f2211d80f33d524a92b1806d3c8c138c4211cd0659f6"
+    },
+    "official-artifact-16053967934.zip": {
+      "bytes": 314458,
+      "sha256": "e0d43656c60f8e48d598e27d380292a7a6d084a20120cd92dc5f528b611bc027"
+    }
+  }
+}

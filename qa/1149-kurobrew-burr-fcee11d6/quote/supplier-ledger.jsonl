@@ -1,0 +1,2 @@
+{"kind": "price", "ratio": "1:1", "amount_usd": "0.1035", "http": 200}
+{"kind": "quote", "ask": "97e1321aca6a4393836162dcae4c0270", "exact_total_usd": "0.1035", "rows": {"1:1": {"prompt_sha256": "3a515fc8aed22e2d0bf24995a6343cd688bb97ad7e813d455e8736fd5a560801", "usd": "0.1035", "role": "磨豆机刀盘及滚花特写（1:1）"}}, "source_sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15"}

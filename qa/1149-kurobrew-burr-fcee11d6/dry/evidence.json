@@ -1,0 +1,132 @@
+{
+  "pin": [
+    "fcee11d612f474a4b8d862c7b3c6b27e6d2f5c95",
+    "a82cf0f4c94a5c49f0f20e86d8dd33afb4f45b95",
+    "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6"
+  ],
+  "mode": "dry",
+  "source_file": "04-grinder-vertical.png",
+  "source_sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15",
+  "ratio": "1:1",
+  "browser_run_status": [
+    200
+  ],
+  "terminal": [
+    {
+      "chat_id": "27bb46860a184862a5dd4c8ccddbdc57",
+      "message_id": "fbb6d83460214a48bd0d969a7bceb19a",
+      "status": "done",
+      "error": "",
+      "title": "为高端精品咖啡器具品牌「KuroBrew」设计一套官方网站核心页面视觉（主打手冲温控壶与磨豆机系",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:EJ8mciLbCv0H2ZBKF44jo"
+        ]
+      },
+      "run": {
+        "run_id": "run-628c755baacf4b55",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 7,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "answer": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "scope": {
+        "selected": [
+          "A"
+        ]
+      },
+      "direction": {
+        "selected": [
+          "B"
+        ]
+      },
+      "copy": {
+        "selected": [
+          "B"
+        ]
+      }
+    }
+  },
+  "quote": {
+    "type": "ask",
+    "ask_id": "d3a7e5815f1842c1916ff523c54b8fd4",
+    "status": "pending",
+    "prompt": "这次生成 11 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "磨豆机刀盘及滚花特写（1:1） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "11 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "11 积分",
+    "price_state": "quote",
+    "created_at": 1796642154.891704,
+    "expires_at": 1796642754.891704
+  },
+  "start": {
+    "ask_id": "d3a7e5815f1842c1916ff523c54b8fd4",
+    "status": 202,
+    "body": {
+      "selected": [
+        "start"
+      ],
+      "other_text": ""
+    }
+  },
+  "wallet_delta_usd": 0.0,
+  "verified": true,
+  "attempts": [
+    "1:1"
+  ],
+  "tasks": {
+    "1:1": "task1"
+  },
+  "uploads": 1,
+  "outputs": {
+    "task1": {
+      "ratio": "1:1",
+      "sha256": "900e8808bd81ed33ca3676ff40c842e3cf4942239fb0eabf98fcdecf2e11758b",
+      "bytes": 33286,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "native_file": "02-grinder-burr.png"
+    }
+  },
+  "confirmed_usd": 0.1035
+}

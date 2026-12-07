@@ -1,0 +1,7 @@
+cb3c1198a3a3c4408c4bae68828632c1ad4820ba 4978b0b2ab518a56611a63616f8f9904e988cd2b QA #870: isolate the three fixes mapped to the hosted main failures
+6.8.0-1073-azure
+v24.22.3
+Python 3.12.16
+Version 1.62.0
+Google Chrome 158.0.8127.88
+ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers

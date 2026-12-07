@@ -1,0 +1,97 @@
+{
+  "pin": [
+    "fcee11d612f474a4b8d862c7b3c6b27e6d2f5c95",
+    "a82cf0f4c94a5c49f0f20e86d8dd33afb4f45b95",
+    "c8dc779f88c58a2c8ba2d8fe1be2f6d8d3c937e6"
+  ],
+  "mode": "quote",
+  "source_file": "04-grinder-vertical.png",
+  "source_sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15",
+  "ratio": "1:1",
+  "browser_run_status": [],
+  "terminal": [
+    {
+      "chat_id": "a98d77da7ee74c3db76dbf525f003b75",
+      "message_id": "5505d2729324456aa61738dcd287653a",
+      "status": "aborted",
+      "error": "",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "skip"
+      },
+      "run": {
+        "run_id": "run-866f7c46326340fe",
+        "status": "paused",
+        "stop": {
+          "reason": "user_stop",
+          "sub": "quote_declined",
+          "code": "user_stop:quote_declined",
+          "dimension": "",
+          "step": 3,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "answer": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "scope": {
+        "selected": [
+          "A"
+        ]
+      },
+      "direction": {
+        "selected": [
+          "B"
+        ]
+      },
+      "copy": {
+        "selected": [
+          "B"
+        ]
+      }
+    }
+  },
+  "quote": {
+    "type": "ask",
+    "ask_id": "97e1321aca6a4393836162dcae4c0270",
+    "status": "pending",
+    "prompt": "这次生成 11 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "磨豆机刀盘及滚花特写（1:1） · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）",
+        "price": "11 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "11 积分",
+    "price_state": "quote",
+    "created_at": 1796642166.3043725,
+    "expires_at": 1796642766.3043725
+  },
+  "wallet_delta_usd": 0.0,
+  "verified": true,
+  "attempts": [],
+  "tasks": {},
+  "uploads": 0,
+  "outputs": {},
+  "confirmed_usd": 0.1035
+}
