@@ -15,8 +15,6 @@ from __future__ import annotations
 
 import re
 
-from ..api.image_delivery import RATIO_COVER
-
 # images: how many separate generate_image calls the skill is built for.
 # A single-image skill is exactly one call. pose-fission is one call per shot.
 #
@@ -362,7 +360,6 @@ OUTPUTS: dict[str, dict] = {
     # One 4:3 hero; pixels come from AGENT_PLAN_RATIO_PIXELS. No 3-image or 5-image set and no video.
     "crt-interface": {
         "width": 2048, "height": 1536, "ratio": "4:3", "images": 1, "images_max": 1,
-        "delivery_fit": "cover",
         "media": "image",
         "agent_plan": True,
         "no_template_default": True,
@@ -1288,8 +1285,6 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     marker a previous pass set); unreadable -> the declared fallback row.
     """
     args = dict(args or {})
-    if args.get("size_lock_mode") == RATIO_COVER:
-        args.pop("size_lock_mode")
     raw = str(args.get("skill") or "").strip()
     named = resolve(raw)
     if raw and not named:
@@ -1499,8 +1494,6 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     agent = _agent_plan_row(sid, plan)
     if agent is not None:
         args = pin_exact_size(args, agent, user_text)
-    if row.get("delivery_fit") == "cover" and args.get("size_lock") and not args.get("exact_size_pin"):
-        args["size_lock_mode"] = RATIO_COVER
     if args.get("prompt"):
         # Internal lock labels never reach an image prompt, for any skill.
         args["prompt"] = scrub_internal_marks(str(args.get("prompt") or ""))

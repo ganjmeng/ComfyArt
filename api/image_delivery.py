@@ -111,6 +111,7 @@ def flatten_opaque(data: bytes) -> bytes:
 
 
 RATIO_COVER = "ratio_cover"
+STILL_DELIVERY_POLICIES = {"crt-interface": RATIO_COVER}
 
 
 def audit_cover_file(data: bytes, requested: tuple[int, int], *, save_format: str = "PNG") -> dict:
