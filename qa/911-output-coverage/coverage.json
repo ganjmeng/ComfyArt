@@ -739,8 +739,8 @@
     {
       "rank": 46,
       "skill": "photo-split-poster",
-      "issue": null,
-      "pr": null,
+      "issue": 1192,
+      "pr": 1193,
       "lovart": "场景参考和一张 3:4 拼贴海报原件",
       "lovartArchive": "911/lovart-ai/photo-split-poster",
       "proof": [
@@ -767,7 +767,9 @@
           "supportedIntegrationPassed": true,
           "report": "qa/1194-hosted-gates/a297-with-1184/SUMMARY.md"
         }
-      }
+      },
+      "paidVisualReceipt": "qa/1193-photo-split-paid-9cf4b30f/receipt.json",
+      "lovartComparison": "Two real paid PNGs landed byte-identically in native Chromium for US$0.1935. Their sole upload matches the placed source. Two observers passed the frozen visual criteria. The live completion receipt reports expected 1 and placed 2, and formal release acceptance is pending."
     },
     {
       "rank": null,

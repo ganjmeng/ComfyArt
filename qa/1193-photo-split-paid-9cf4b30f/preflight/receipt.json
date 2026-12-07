@@ -1,0 +1,81 @@
+{
+  "pin": {
+    "head": "9cf4b30f8ab1055493c9485647d37834630a13d6",
+    "tree": "938abdb170ae9403d44be4f6b8ab98e383bf8a6f",
+    "dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad"
+  },
+  "mode": "quote",
+  "planner": "frozen_local",
+  "confirmed": [],
+  "skill": "photo-split-poster",
+  "brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
+  "canvas": {},
+  "quotes": [
+    {
+      "role": "source",
+      "price_usd": 0.09,
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "price_source": "quote",
+      "units": 1,
+      "unpriced": false
+    }
+  ],
+  "intake": {
+    "native_http": 202,
+    "question_count": 3,
+    "initial_selection_counts": [
+      0,
+      0,
+      0
+    ],
+    "editable_fields": 3,
+    "answers": {
+      "layout": {
+        "selected": [
+          "A"
+        ],
+        "other_text": ""
+      },
+      "abstraction": {
+        "selected": [],
+        "other_text": "纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款"
+      },
+      "source": {
+        "selected": [
+          "B"
+        ],
+        "other_text": ""
+      }
+    }
+  },
+  "passed": true,
+  "submits": [],
+  "uploads": [],
+  "originals": {},
+  "price_rows": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "ratio": "9:16",
+      "resolution": "2k",
+      "refs": 0,
+      "quality": null,
+      "output_format": null,
+      "price_usd": 0.09,
+      "http": 200
+    }
+  ],
+  "events": [
+    {
+      "event": "price",
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "ratio": "9:16",
+      "resolution": "2k",
+      "refs": 0,
+      "quality": null,
+      "output_format": null,
+      "price_usd": 0.09,
+      "http": 200
+    }
+  ],
+  "delivery_errors": {}
+}

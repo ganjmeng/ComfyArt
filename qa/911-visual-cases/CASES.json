@@ -3191,7 +3191,7 @@
         "confirmedQuoteCount": 2,
         "posterReference": "The single chosen, placed photo used as a content reference."
       },
-      "observed": "The left artwork has a clear split, warm off-white and terracotta color blocks, a legible title and additional unapproved copy. The right workflow replay uses the same two paid Lovart bytes as local responses. The paid DeepSeek intake separately improved from five questions to three related decisions.",
+      "observed": "The left artwork has a clear split, warm off-white and terracotta color blocks, a legible title and additional unapproved copy. The right workflow replay uses the same two paid Lovart bytes as local responses. The paid DeepSeek intake separately improved from five questions to three related decisions. A separate native run produced two independent paid ComfyArt PNGs under the same brief. Two reviewers passed the frozen still-art criteria. The actual completion receipt counts one expected image despite both being placed.",
       "acceptance": [
         "Compare the photographic dusk texture, division, composition hierarchy, color palette and typography. Use only the confirmed title.",
         "Read the image aspect separately from the proportions of its internal division. Keep separate aspects for the source and deliverable.",
@@ -3444,6 +3444,29 @@
               },
               "verification.external_charges_usd": 0
             }
+          },
+          {
+            "path": "../1193-photo-split-paid-9cf4b30f/receipt.json",
+            "checks": {
+              "pin.head": "9cf4b30f8ab1055493c9485647d37834630a13d6",
+              "balance_delta_usd": 0.1935,
+              "usage_matches_balance_delta": true,
+              "canvas.source.sha256": "4a085f67fb31e101c157f36c3cce367eb346ae9f6d4c3670f85933149e95cedd",
+              "canvas.poster.sha256": "23bcdd8d72985fa24b0291c51ac4c74e00f2195bfffc1e7b14927afe863422b0",
+              "terminal.self_check.expected": 1,
+              "terminal.self_check.generated": 2,
+              "terminal.self_check.placed": 2,
+              "visualReview.scopedVisualPass": true,
+              "visualAcceptanceComplete": false,
+              "approvedDeliveryReplay.pin.head": "6ef34f3d5a28cf0d719a0f46a79f9ba05121a966",
+              "approvedDeliveryReplay.browserPassed": 3,
+              "approvedDeliveryReplay.unitPassed": 278,
+              "approvedDeliveryReplay.cases.start.selfCheck.expected": 2,
+              "approvedDeliveryReplay.cases.start.selfCheck.placed": 2,
+              "approvedDeliveryReplay.cases.missing.selfCheck.missing": 1,
+              "approvedDeliveryReplay.cases.cancel.localSubmits": 1,
+              "approvedDeliveryReplay.cases.cancel.localUploads": 0
+            }
           }
         ],
         "files": [
@@ -3461,6 +3484,22 @@
             "pngPixels": [
               1200,
               1600
+            ]
+          },
+          {
+            "path": "../1193-photo-split-paid-9cf4b30f/originals/source.png",
+            "sha256": "4a085f67fb31e101c157f36c3cce367eb346ae9f6d4c3670f85933149e95cedd",
+            "pixels": [
+              1440,
+              2560
+            ]
+          },
+          {
+            "path": "../1193-photo-split-paid-9cf4b30f/originals/poster.png",
+            "sha256": "23bcdd8d72985fa24b0291c51ac4c74e00f2195bfffc1e7b14927afe863422b0",
+            "pixels": [
+              1664,
+              2224
             ]
           }
         ]
@@ -3485,7 +3524,8 @@
           "supportedIntegrationPassed": true,
           "report": "qa/1194-hosted-gates/a297-with-1184/SUMMARY.md"
         }
-      }
+      },
+      "paidVisualProof": "../1193-photo-split-paid-9cf4b30f/REPORT.md"
     },
     {
       "skill": "lifestyle-scene",

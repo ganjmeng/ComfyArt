@@ -1,0 +1,238 @@
+{
+  "pin": {
+    "head": "6ef34f3d5a28cf0d719a0f46a79f9ba05121a966",
+    "tree": "f303185d4a1eaf143b3adb1a8ad3d572ff2b1752",
+    "dist": "3ddb97c32b04f934c0fa52418e71fc94aa003aad"
+  },
+  "case": "cancel",
+  "fixture_source": "Actual paid ComfyArt PNGs from the wave task receipts of this exact case, replayed over loopback.",
+  "brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
+  "external_charges_usd": 0,
+  "approvals": [
+    {
+      "role": "source",
+      "rows": 1,
+      "decision": "start",
+      "native_http": 202,
+      "quoted_total_fixture_credits": "1 积分"
+    },
+    {
+      "role": "poster",
+      "rows": 1,
+      "decision": "cancel",
+      "native_http": 202,
+      "quoted_total_fixture_credits": "1 积分"
+    }
+  ],
+  "intake": {
+    "native_http": 202,
+    "question_count": 3,
+    "initial_selection_counts": [
+      0,
+      0,
+      0
+    ],
+    "editable_fields": 3,
+    "answers": {
+      "layout": {
+        "selected": [
+          "A"
+        ],
+        "other_text": ""
+      },
+      "abstraction": {
+        "selected": [],
+        "other_text": "纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款"
+      },
+      "source": {
+        "selected": [
+          "B"
+        ],
+        "other_text": ""
+      }
+    }
+  },
+  "source_price_probes": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "ratio": "9:16",
+      "resolution": "2k",
+      "refs": 0
+    }
+  ],
+  "source_before_poster_approval": {
+    "role": "source",
+    "sha256": "4a085f67fb31e101c157f36c3cce367eb346ae9f6d4c3670f85933149e95cedd",
+    "pixels": [
+      1440,
+      2560
+    ],
+    "bytes": 6172869
+  },
+  "poster_quote_uses_placed_source": true,
+  "poster_price_probes_before_approval": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "ratio": "3:4",
+      "resolution": "2k",
+      "refs": 1
+    }
+  ],
+  "canvas": [
+    {
+      "role": "source",
+      "sha256": "4a085f67fb31e101c157f36c3cce367eb346ae9f6d4c3670f85933149e95cedd",
+      "pixels": [
+        1440,
+        2560
+      ],
+      "bytes": 6172869
+    }
+  ],
+  "self_check": {
+    "self_check": "skip"
+  },
+  "rendered_canvas": {
+    "startup_mask_detached": true,
+    "decoded_canvas_assets": [
+      {
+        "decoded": [
+          1440,
+          2560
+        ],
+        "bounds": [
+          719.4843139648438,
+          113.21150207519531,
+          401.81768798828125,
+          714.3424682617188
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "external_provider_requests": 0,
+  "native_http": [
+    [
+      "send",
+      200
+    ],
+    [
+      "answer",
+      202
+    ],
+    [
+      "answer",
+      202
+    ],
+    [
+      "run",
+      200
+    ],
+    [
+      "answer",
+      202
+    ]
+  ],
+  "loopback_generation_posts": 1,
+  "loopback_uploads": 0,
+  "supplier_events": [
+    "quote",
+    "submit",
+    "result",
+    "quote"
+  ],
+  "loopback_supplier_outputs": {
+    "task1": {
+      "sha256": "4a085f67fb31e101c157f36c3cce367eb346ae9f6d4c3670f85933149e95cedd",
+      "role": "source",
+      "pixels": [
+        1440,
+        2560
+      ]
+    }
+  },
+  "canvas_delivery_errors": {},
+  "browser_errors": [
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "poster_history_http": [],
+  "tool_sequence": [
+    "skill",
+    "ask_user",
+    "update_plan",
+    "quote_plan",
+    "generate_image",
+    "wait_generation",
+    "update_plan",
+    "quote_plan"
+  ]
+}

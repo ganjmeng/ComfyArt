@@ -1,0 +1,63 @@
+{
+  "skill": "photo-split-poster",
+  "brief": "为「北岸一号」滨江住宅项目做一张照片对半抽象海报：左半保留实景江岸黄昏的照片质感，右半做成几何色块与标题「北岸一号」，用于项目发布主视觉。请先和我确认分割方式、抽象程度和画幅比例，先不要出图。",
+  "custom": "纯几何色块拼贴，标题写「北岸一号」；不要加品牌蓝；字体不要写死某一款",
+  "questions": [
+    {
+      "id": "layout",
+      "prompt": "分割方式与画幅怎么定（左实景 / 右抽象的方向也要一起定）：",
+      "labels": [
+        "竖版 3:4 · 左右对半",
+        "竖版 9:16 · 左右对半",
+        "横版 16:9 · 左右对半"
+      ],
+      "placeholder": "其它（含改回上下对半、不等分比例如 6:4）..."
+    },
+    {
+      "id": "abstraction",
+      "prompt": "右半的抽象程度做到哪一档：",
+      "labels": [
+        "纯几何色块拼贴",
+        "半抽象·可辨认天际线",
+        "弱抽象·照片几何化"
+      ],
+      "placeholder": "其它（说说你想要的抽象层级）..."
+    },
+    {
+      "id": "source",
+      "prompt": "左半那张「江岸黄昏实景」用什么来源：",
+      "labels": [
+        "我上传实拍图",
+        "由我生成实景照",
+        "用项目渲染效果图"
+      ],
+      "placeholder": "其它..."
+    }
+  ],
+  "archive_provenance": "Actual paid ComfyArt PNGs from the wave task receipts of this exact case, replayed over loopback.",
+  "historical_spend_credits": {
+    "source": 15,
+    "poster": 17,
+    "total": 32
+  },
+  "assets": {
+    "source": {
+      "filename": "source.png",
+      "ratio": "9:16",
+      "pixels": [
+        1440,
+        2560
+      ],
+      "sha256": "4a085f67fb31e101c157f36c3cce367eb346ae9f6d4c3670f85933149e95cedd"
+    },
+    "poster": {
+      "filename": "poster.png",
+      "ratio": "3:4",
+      "pixels": [
+        1664,
+        2224
+      ],
+      "sha256": "23bcdd8d72985fa24b0291c51ac4c74e00f2195bfffc1e7b14927afe863422b0"
+    }
+  }
+}

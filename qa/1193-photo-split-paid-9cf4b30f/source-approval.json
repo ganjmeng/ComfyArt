@@ -1,0 +1,12 @@
+{
+  "role": "source",
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "price_usd": 0.09,
+  "ratio": "9:16",
+  "resolution": "2k",
+  "refs": 0,
+  "quality": null,
+  "output_format": null,
+  "source_sha256": null,
+  "prompt_sha256": "07b215e90cab6133089cd94b69c61de7842b3f53fa0fa2709ea3f0f4cbbf2285"
+}

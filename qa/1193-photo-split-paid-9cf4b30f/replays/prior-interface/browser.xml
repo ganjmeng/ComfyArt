@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="31.219" timestamp="2026-12-07T08:34:37.896955+00:00" hostname="798e1f4cea24"><testcase classname="" name="test_photo_split_replay[start]" time="30.392"><failure message="AssertionError">../../comfyart-911-frozen-evidence/qa/1193-photo-split-paid-9cf4b30f/replay-fixture/replay.py:399: in test_photo_split_replay
+    await shared.wait_card(page, chat)
+../../comfyart-911-frozen-evidence/qa/product-packaging-native-befc01b/fixture/loopback_fixture.py:170: in wait_card
+    assert await _wait(lambda: [p for p in pending_quote(chat) if p['ask_id'] != exclude], timeout=25.0)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError</failure></testcase></testsuite></testsuites>

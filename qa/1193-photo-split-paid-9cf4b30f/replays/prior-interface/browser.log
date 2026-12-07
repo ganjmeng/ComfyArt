@@ -1,0 +1,40 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________________________ test_photo_split_replay[start] ________________________
+../../comfyart-911-frozen-evidence/qa/1193-photo-split-paid-9cf4b30f/replay-fixture/replay.py:399: in test_photo_split_replay
+    await shared.wait_card(page, chat)
+../../comfyart-911-frozen-evidence/qa/product-packaging-native-befc01b/fixture/loopback_fixture.py:170: in wait_card
+    assert await _wait(lambda: [p for p in pending_quote(chat) if p['ask_id'] != exclude], timeout=25.0)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.bot.local_llm:local_llm.py:3819 [ComfyArt/local-llm] turn failed
+Traceback (most recent call last):
+  File "/workspace/scratch/comfyart-photo-split-live-now/ComfyArt/bot/local_llm.py", line 3707, in send
+    return await agent_loop.run(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-photo-split-live-now/ComfyArt/bot/agent_loop.py", line 1165, in run
+    stopped = await provider._dispatch_tools(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-photo-split-live-now/ComfyArt/bot/local_llm.py", line 3418, in _dispatch_tools
+    await run_mcp(i)
+  File "/workspace/scratch/comfyart-photo-split-live-now/ComfyArt/bot/local_llm.py", line 3088, in run_mcp
+    chunks[i] = await self._emit_mcp(
+                ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/comfyart-photo-split-live-now/ComfyArt/bot/local_llm.py", line 2832, in _emit_mcp
+    delivery_row = delivery_plan.matching_row(plan, keys | raw_keys)
+                                                    ~~~~~^~~~~~~~~~
+TypeError: unsupported operand type(s) for |: 'tuple' and 'tuple'
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_photo_split_replay[start] - AssertionError
+1 failed, 2 deselected, 1 warning in 31.21s

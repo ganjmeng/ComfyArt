@@ -1,0 +1,28 @@
+{"event": "price", "model": "openai/gpt-image-2.6-flare/text-to-image", "ratio": "9:16", "resolution": "2k", "refs": 0, "quality": null, "output_format": null, "price_usd": 0.09, "http": 200}
+{"event": "approved", "role": "source", "model": "openai/gpt-image-2.6-flare/text-to-image", "price_usd": 0.09, "ratio": "9:16", "resolution": "2k", "refs": 0, "quality": null, "output_format": null, "source_sha256": null, "prompt_sha256": "07b215e90cab6133089cd94b69c61de7842b3f53fa0fa2709ea3f0f4cbbf2285"}
+{"event": "submit", "role": "source", "model": "openai/gpt-image-2.6-flare/text-to-image", "price_usd": 0.09, "ratio": "9:16", "resolution": "2k", "refs": 0, "quality": null, "output_format": null, "source_sha256": null, "prompt_sha256": "07b215e90cab6133089cd94b69c61de7842b3f53fa0fa2709ea3f0f4cbbf2285", "http": 200, "task_id": "e2b5d0bb2ae24168a2f17a1417ddb3f0"}
+{"event": "result", "role": "source", "task_id": "e2b5d0bb2ae24168a2f17a1417ddb3f0", "http": 200, "completed": false}
+{"event": "result", "role": "source", "task_id": "e2b5d0bb2ae24168a2f17a1417ddb3f0", "http": 200, "completed": false}
+{"event": "result", "role": "source", "task_id": "e2b5d0bb2ae24168a2f17a1417ddb3f0", "http": 200, "completed": false}
+{"event": "result", "role": "source", "task_id": "e2b5d0bb2ae24168a2f17a1417ddb3f0", "http": 200, "completed": false}
+{"event": "result", "role": "source", "task_id": "e2b5d0bb2ae24168a2f17a1417ddb3f0", "http": 200, "completed": false}
+{"event": "result", "role": "source", "task_id": "e2b5d0bb2ae24168a2f17a1417ddb3f0", "http": 200, "completed": false}
+{"event": "result", "role": "source", "task_id": "e2b5d0bb2ae24168a2f17a1417ddb3f0", "http": 200, "completed": false}
+{"event": "result", "role": "source", "task_id": "e2b5d0bb2ae24168a2f17a1417ddb3f0", "http": 200, "completed": false}
+{"event": "result", "role": "source", "task_id": "e2b5d0bb2ae24168a2f17a1417ddb3f0", "http": 200, "completed": false}
+{"event": "result", "role": "source", "task_id": "e2b5d0bb2ae24168a2f17a1417ddb3f0", "http": 200, "completed": false}
+{"event": "result", "role": "source", "task_id": "e2b5d0bb2ae24168a2f17a1417ddb3f0", "http": 200, "completed": true}
+{"event": "original", "role": "source", "file": "source-original.png", "sha256": "4a085f67fb31e101c157f36c3cce367eb346ae9f6d4c3670f85933149e95cedd", "bytes": 6172869, "format": "PNG", "pixels": [1440, 2560]}
+{"event": "price", "model": "openai/gpt-image-2.6-flare/edit", "ratio": "3:4", "resolution": "2k", "refs": 1, "quality": null, "output_format": null, "price_usd": 0.1035, "http": 200}
+{"event": "approved", "role": "poster", "model": "openai/gpt-image-2.6-flare/edit", "price_usd": 0.1035, "ratio": "3:4", "resolution": "2k", "refs": 1, "quality": null, "output_format": null, "source_sha256": "4a085f67fb31e101c157f36c3cce367eb346ae9f6d4c3670f85933149e95cedd", "prompt_sha256": "fb5931ea0b772afa43048ef7311280678ae69602dff7f33c321ddf188ad7e4ec"}
+{"event": "upload_response", "role": "poster", "source_sha256": "4a085f67fb31e101c157f36c3cce367eb346ae9f6d4c3670f85933149e95cedd", "http": 200}
+{"event": "source_upload", "role": "poster", "sha256": "4a085f67fb31e101c157f36c3cce367eb346ae9f6d4c3670f85933149e95cedd", "bytes": 6172869}
+{"event": "submit", "role": "poster", "model": "openai/gpt-image-2.6-flare/edit", "price_usd": 0.1035, "ratio": "3:4", "resolution": "2k", "refs": 1, "quality": null, "output_format": null, "source_sha256": "4a085f67fb31e101c157f36c3cce367eb346ae9f6d4c3670f85933149e95cedd", "prompt_sha256": "fb5931ea0b772afa43048ef7311280678ae69602dff7f33c321ddf188ad7e4ec", "http": 200, "task_id": "e32fb6656f5648efad7191cc58dde6a9"}
+{"event": "result", "role": "poster", "task_id": "e32fb6656f5648efad7191cc58dde6a9", "http": 200, "completed": false}
+{"event": "result", "role": "poster", "task_id": "e32fb6656f5648efad7191cc58dde6a9", "http": 200, "completed": false}
+{"event": "result", "role": "poster", "task_id": "e32fb6656f5648efad7191cc58dde6a9", "http": 200, "completed": false}
+{"event": "result", "role": "poster", "task_id": "e32fb6656f5648efad7191cc58dde6a9", "http": 200, "completed": false}
+{"event": "result", "role": "poster", "task_id": "e32fb6656f5648efad7191cc58dde6a9", "http": 200, "completed": false}
+{"event": "result", "role": "poster", "task_id": "e32fb6656f5648efad7191cc58dde6a9", "http": 200, "completed": false}
+{"event": "result", "role": "poster", "task_id": "e32fb6656f5648efad7191cc58dde6a9", "http": 200, "completed": true}
+{"event": "original", "role": "poster", "file": "poster-original.png", "sha256": "23bcdd8d72985fa24b0291c51ac4c74e00f2195bfffc1e7b14927afe863422b0", "bytes": 4349077, "format": "PNG", "pixels": [1664, 2224]}
