@@ -1,0 +1,80 @@
+{
+  "pins": {
+    "head": "b65e1cdf74c591e20d7065e2e518e860c93dbcd5",
+    "tree": "9018d52bfb505c35a979bb6119c8f0ec8df42e98",
+    "dist": "67b4201d3b6ab1fc72daf591f1621183fb3db052"
+  },
+  "mode": "refusal",
+  "variant": "sunburst-blocked",
+  "structured_refusal_verified": true,
+  "brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+  "answers": {
+    "style": {
+      "selected": [
+        "A"
+      ]
+    },
+    "materials": {
+      "selected": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "payable_asks": 0,
+  "confirm_threshold_usd": 0.5,
+  "quote_objects": [
+    {
+      "threshold_usd": 0.5,
+      "ask": false,
+      "units": 0,
+      "total_usd": 0.0,
+      "lines": [
+        {
+          "text": "没有提交：openai/gpt-image-2.6-sunburst/text-to-image 不能输出 1366×2048。它只会改成比例 2:3、分辨率 2k，不是目标像素。没有换模型，也没有拉伸。 / Not submitted: openai/gpt-image-2.6-sunburst/text-to-image cannot output 1366×2048. No model was substituted and the image was not stretched.",
+          "price": "未定价",
+          "unpriced": true,
+          "reason": "param_blocked",
+          "units": 0
+        }
+      ]
+    },
+    {
+      "threshold_usd": 0.5,
+      "ask": false,
+      "units": 0,
+      "total_usd": 0.0,
+      "lines": [
+        {
+          "text": "没有提交：openai/gpt-image-2.6-sunburst/text-to-image 不能输出 1366×2048。它只会改成比例 2:3、分辨率 2k，不是目标像素。没有换模型，也没有拉伸。 / Not submitted: openai/gpt-image-2.6-sunburst/text-to-image cannot output 1366×2048. No model was substituted and the image was not stretched.",
+          "price": "未定价",
+          "unpriced": true,
+          "reason": "param_blocked",
+          "units": 0
+        }
+      ]
+    }
+  ],
+  "quote_model": null,
+  "mock_unit_price_usd": null,
+  "anchor_prompt_sha256": "af2aaaa30e75888018d958c5cd601511003ed41d9bb4c02fd56589336aa37063",
+  "raw_pricer_calls": 0,
+  "price_requests": [],
+  "browser_run_requests": 0,
+  "supplier_mock_submits": 0,
+  "uploads": 0,
+  "public_mcp_calls": {
+    "ask_user": 1,
+    "update_plan": 1
+  },
+  "synthetic_placement": null,
+  "later_stage_quotes": 0,
+  "external_requests": 0,
+  "new_cost_usd": 0
+}

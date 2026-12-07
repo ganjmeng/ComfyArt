@@ -7862,9 +7862,9 @@
         "rightLoopbackImages": 3,
         "rightActualProviderOriginals": 0,
         "countAsVisualPass": false,
-        "currentPaidRealOriginals": 4
+        "currentPaidRealOriginals": 6
       },
-      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation. One actual paid After was dual-reviewed at $0.09. Real supplier and canvas bytes match but are 1920 square instead of 2048; tighter composition and physical size remain HOLD. Zero Stage 2 quote. A zero-fee native Chromium replay faithfully reproduces the same paid PNG and undersize HOLD. A second true After recovered from its already accepted Seedream job is physically 2048² JPEG. An over-literal cup position instruction produced a wall-mounted object and leaves first-stage aesthetic review HOLD. The archived Seedream JPEG replays byte-identically through native browser placement at 2048×2048 with no external cost; the incorrect wall-mounted cup remains held. Third After through exact Seedream v4.5 delivered verified 2048² JPEG natively at USD 0.04. Two reviewers confirmed the cup now stands at tabletop and the window light crosses the wood. Added saucer, bracket and curtain keep the anchor at HOLD. Fourth actual After delivered a byte-identical 2048² JPEG natively at USD 0.04. Two reviewers passed the sole Before source scope: flat-base freestanding cup, side-lit continuous grain, plain wall and clean straight desk. The darker cup-foot mark and tighter harder light remain visible deltas. Before and Final still open. Third and fourth true JPEGs have identical supplier-to-canvas byte replays with no external spend or stage-two quote. A generic selected-edit routing candidate passed exact Seedream Edit quote/native start and zero-submit cancel. The only imported source is the approved real After JPEG, independently bound byte-for-byte to the synthetic Before replay. The actual provider catalog marks Seedream Edit size hidden. The first official Before attempt stopped before pricing or source upload; keep the guard and the exact live schema as negative proof.",
+      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation. One actual paid After was dual-reviewed at $0.09. Real supplier and canvas bytes match but are 1920 square instead of 2048; tighter composition and physical size remain HOLD. Zero Stage 2 quote. A zero-fee native Chromium replay faithfully reproduces the same paid PNG and undersize HOLD. A second true After recovered from its already accepted Seedream job is physically 2048² JPEG. An over-literal cup position instruction produced a wall-mounted object and leaves first-stage aesthetic review HOLD. The archived Seedream JPEG replays byte-identically through native browser placement at 2048×2048 with no external cost; the incorrect wall-mounted cup remains held. Third After through exact Seedream v4.5 delivered verified 2048² JPEG natively at USD 0.04. Two reviewers confirmed the cup now stands at tabletop and the window light crosses the wood. Added saucer, bracket and curtain keep the anchor at HOLD. Fourth actual After delivered a byte-identical 2048² JPEG natively at USD 0.04. Two reviewers passed the sole Before source scope: flat-base freestanding cup, side-lit continuous grain, plain wall and clean straight desk. The darker cup-foot mark and tighter harder light remain visible deltas. Before and Final still open. Third and fourth true JPEGs have identical supplier-to-canvas byte replays with no external spend or stage-two quote. A generic selected-edit routing candidate passed exact Seedream Edit quote/native start and zero-submit cancel. The only imported source is the approved real After JPEG, independently bound byte-for-byte to the synthetic Before replay. The actual provider catalog marks Seedream Edit size hidden. The first official Before attempt stopped before pricing or source upload; keep the guard and the exact live schema as negative proof. The first same-source paid Before is a byte-identical 2048² JPEG at USD 0.04. Geometry, reference binding and changes to the cup marks pass. Visual fairness HOLD because table legs and apron darkened and the pale oak is nearly black. Final has zero quotes. A mild-wear retry from the same sole After produced an exact 2048² JPEG at USD 0.04. Two visual reviewers pass single-stage Before: shallow wear and translucent rings preserve the oak and near-static desk legs, window and cup. Final has zero quotes and is open.",
       "acceptance": [
         "Keep the 1:1 original After and Before states and the 16:9 equal-split output traceable without introducing extra media.",
         "Confirm matching camera, grain orientation, pot location and side lighting. Read both panel labels and the disclosure in downsized review.",
@@ -8726,6 +8726,110 @@
               "browser_jobs": [],
               "fallback_blocks": []
             }
+          },
+          {
+            "path": "../1092-kigu-before-seedream-7e20216f/live/evidence.json",
+            "checks": {
+              "verified": true,
+              "pins": {
+                "head": "7e20216f4fc901603ab075e740da2618cf0e0314",
+                "tree": "538577da3074133b66a629779f0ee2ac9a58c3b2",
+                "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+              },
+              "scenario_sha256": "ca2e44760a074734bc0d7a24786758c69b156b320600f9ee732356965284a3d6",
+              "prompt_sha256": "6a8b7db3bbd754a94640a11df13e6499d3c1fe48f5fc20be4580cc9e1c07e337",
+              "model": "bytedance/seedream-v4.5/edit",
+              "tier": {
+                "size": "2048*2048",
+                "images": [
+                  "ref-1"
+                ]
+              },
+              "task": "5344f6de25474650afac107add56aece",
+              "source_count": 1,
+              "source_original_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+              "native_starts": 1,
+              "supplier_uploads": 1,
+              "supplier_submits": 1,
+              "final_quotes": 0,
+              "stage_two_quotes": 0,
+              "supplier_fixture": {
+                "pixels": [
+                  2048,
+                  2048
+                ],
+                "sha256": "ad96f97b4410a6f363141068aeb029649a2b03b15352e1252f7427273d4b4609",
+                "bytes": 815057,
+                "filename": "supplier-original.jpg",
+                "format": "JPEG",
+                "content_type": "image/jpeg",
+                "upstream_content_type": "image/jpeg"
+              },
+              "canvas_sha256": "ad96f97b4410a6f363141068aeb029649a2b03b15352e1252f7427273d4b4609",
+              "usage_usd": "0.04",
+              "wallet_delta_usd": "0.04000",
+              "before_requested_pixels": [
+                2048,
+                2048
+              ],
+              "delivered_pixels": [
+                2048,
+                2048
+              ],
+              "physical_dimensions_match": true
+            }
+          },
+          {
+            "path": "../1092-kigu-before-mild-wear-7e20216f/live/evidence.json",
+            "checks": {
+              "verified": true,
+              "pins": {
+                "head": "7e20216f4fc901603ab075e740da2618cf0e0314",
+                "tree": "538577da3074133b66a629779f0ee2ac9a58c3b2",
+                "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+              },
+              "scenario_sha256": "940e7ae25cc98dd72862823dfc8b1ca761d5ac7389472ece3ed235437b373d1c",
+              "prompt_sha256": "8ce29317d6d7b24bae825c7a255c3ec5aadfe6143fec3917acba34bea86f3974",
+              "model": "bytedance/seedream-v4.5/edit",
+              "tier": {
+                "size": "2048*2048",
+                "images": [
+                  "ref-1"
+                ]
+              },
+              "task": "3e1cea2654eb46a798cdb7373fe7c88c",
+              "source_count": 1,
+              "source_original_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+              "native_starts": 1,
+              "supplier_uploads": 1,
+              "supplier_submits": 1,
+              "final_quotes": 0,
+              "stage_two_quotes": 0,
+              "supplier_fixture": {
+                "pixels": [
+                  2048,
+                  2048
+                ],
+                "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+                "bytes": 805221,
+                "filename": "supplier-original.jpg",
+                "format": "JPEG",
+                "content_type": "image/jpeg",
+                "upstream_content_type": "image/jpeg"
+              },
+              "canvas_sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+              "usage_usd": "0.04",
+              "wallet_delta_usd": "0.04000",
+              "before_requested_pixels": [
+                2048,
+                2048
+              ],
+              "delivered_pixels": [
+                2048,
+                2048
+              ],
+              "physical_dimensions_match": true
+            }
           }
         ],
         "files": [
@@ -8812,6 +8916,22 @@
           {
             "path": "../1092-kigu-after-clean-scene-649c5773/live/canvas-original.jpg",
             "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782"
+          },
+          {
+            "path": "../1092-kigu-before-seedream-7e20216f/live/supplier-original.jpg",
+            "sha256": "ad96f97b4410a6f363141068aeb029649a2b03b15352e1252f7427273d4b4609"
+          },
+          {
+            "path": "../1092-kigu-before-seedream-7e20216f/live/canvas-original.jpg",
+            "sha256": "ad96f97b4410a6f363141068aeb029649a2b03b15352e1252f7427273d4b4609"
+          },
+          {
+            "path": "../1092-kigu-before-mild-wear-7e20216f/live/supplier-original.jpg",
+            "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b"
+          },
+          {
+            "path": "../1092-kigu-before-mild-wear-7e20216f/live/canvas-original.jpg",
+            "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b"
           }
         ]
       }
@@ -11679,7 +11799,7 @@
         "rightSameCaseCanvasReplayIndexed": false,
         "workingGameDelivered": false
       },
-      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open.",
+      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open. The local main transplant b65e1cdf with the shared quote fix passes three native branches. Unsupported precise Sunburst no longer reaches a paid estimate or any task; Auto Qwen keeps the synthetic exact route. Local candidate only; actual alpha and dual linked deliveries open.",
       "acceptance": [
         "Use the approved white-gold/violet Star Hall style, transparent full-body anchor, 9:16 splash and 16:9 banner, named copy only.",
         "Track the source anchor identity, distinct quote and actual output bytes for each promotional variant. Verify that the same armor, hairstyle and weapon read across the two crops.",
@@ -12118,6 +12238,252 @@
               "quote_model": "wavespeed-ai/qwen-image-2.0/text-to-image",
               "mock_unit_price_usd": 0.09,
               "anchor_prompt_sha256": "af2aaaa30e75888018d958c5cd601511003ed41d9bb4c02fd56589336aa37063",
+              "price_requests": [
+                {
+                  "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+                  "input": {
+                    "size": "1366*2048"
+                  }
+                }
+              ],
+              "browser_run_requests": 0,
+              "supplier_mock_submits": 0,
+              "uploads": 0,
+              "public_mcp_calls": {
+                "ask_user": 1,
+                "update_plan": 1
+              },
+              "synthetic_placement": null,
+              "later_stage_quotes": 0,
+              "external_requests": 0,
+              "new_cost_usd": 0
+            }
+          },
+          {
+            "path": "../1122-game-art-main-transplant-b65e1cdf/combined-native-01/sunburst-blocked-refusal/receipt.json",
+            "checks": {
+              "pins": {
+                "head": "b65e1cdf74c591e20d7065e2e518e860c93dbcd5",
+                "tree": "9018d52bfb505c35a979bb6119c8f0ec8df42e98",
+                "dist": "67b4201d3b6ab1fc72daf591f1621183fb3db052"
+              },
+              "mode": "refusal",
+              "variant": "sunburst-blocked",
+              "structured_refusal_verified": true,
+              "brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+              "answers": {
+                "style": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "materials": {
+                  "selected": [
+                    "A",
+                    "B",
+                    "C"
+                  ]
+                },
+                "copy": {
+                  "selected": [
+                    "A"
+                  ]
+                }
+              },
+              "payable_asks": 0,
+              "confirm_threshold_usd": 0.5,
+              "quote_objects": [
+                {
+                  "threshold_usd": 0.5,
+                  "ask": false,
+                  "units": 0,
+                  "total_usd": 0.0,
+                  "lines": [
+                    {
+                      "text": "没有提交：openai/gpt-image-2.6-sunburst/text-to-image 不能输出 1366×2048。它只会改成比例 2:3、分辨率 2k，不是目标像素。没有换模型，也没有拉伸。 / Not submitted: openai/gpt-image-2.6-sunburst/text-to-image cannot output 1366×2048. No model was substituted and the image was not stretched.",
+                      "price": "未定价",
+                      "unpriced": true,
+                      "reason": "param_blocked",
+                      "units": 0
+                    }
+                  ]
+                },
+                {
+                  "threshold_usd": 0.5,
+                  "ask": false,
+                  "units": 0,
+                  "total_usd": 0.0,
+                  "lines": [
+                    {
+                      "text": "没有提交：openai/gpt-image-2.6-sunburst/text-to-image 不能输出 1366×2048。它只会改成比例 2:3、分辨率 2k，不是目标像素。没有换模型，也没有拉伸。 / Not submitted: openai/gpt-image-2.6-sunburst/text-to-image cannot output 1366×2048. No model was substituted and the image was not stretched.",
+                      "price": "未定价",
+                      "unpriced": true,
+                      "reason": "param_blocked",
+                      "units": 0
+                    }
+                  ]
+                }
+              ],
+              "quote_model": null,
+              "mock_unit_price_usd": null,
+              "anchor_prompt_sha256": "af2aaaa30e75888018d958c5cd601511003ed41d9bb4c02fd56589336aa37063",
+              "raw_pricer_calls": 0,
+              "price_requests": [],
+              "browser_run_requests": 0,
+              "supplier_mock_submits": 0,
+              "uploads": 0,
+              "public_mcp_calls": {
+                "ask_user": 1,
+                "update_plan": 1
+              },
+              "synthetic_placement": null,
+              "later_stage_quotes": 0,
+              "external_requests": 0,
+              "new_cost_usd": 0
+            }
+          },
+          {
+            "path": "../1122-game-art-main-transplant-b65e1cdf/combined-native-01/auto-exact-start/receipt.json",
+            "checks": {
+              "pins": {
+                "head": "b65e1cdf74c591e20d7065e2e518e860c93dbcd5",
+                "tree": "9018d52bfb505c35a979bb6119c8f0ec8df42e98",
+                "dist": "67b4201d3b6ab1fc72daf591f1621183fb3db052"
+              },
+              "mode": "start",
+              "variant": "auto-exact",
+              "structured_refusal_verified": false,
+              "brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+              "answers": {
+                "style": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "materials": {
+                  "selected": [
+                    "A",
+                    "B",
+                    "C"
+                  ]
+                },
+                "copy": {
+                  "selected": [
+                    "A"
+                  ]
+                }
+              },
+              "payable_asks": 1,
+              "confirm_threshold_usd": 100.0,
+              "quote_objects": [
+                {
+                  "threshold_usd": 100.0,
+                  "ask": true,
+                  "units": 1,
+                  "total_usd": 0.09,
+                  "lines": [
+                    {
+                      "text": "角色立绘锚点（全身·透明底） · Auto · Qwen Image 2.0（game-art 需要 1366×2048，wavespeed-ai/qwen-image-2.0/text-to-image 的 size 字段能按这个宽高提交）",
+                      "price": "9 积分",
+                      "unpriced": false,
+                      "reason": "live",
+                      "units": 1
+                    }
+                  ]
+                }
+              ],
+              "quote_model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+              "mock_unit_price_usd": 0.09,
+              "anchor_prompt_sha256": "af2aaaa30e75888018d958c5cd601511003ed41d9bb4c02fd56589336aa37063",
+              "raw_pricer_calls": 1,
+              "price_requests": [
+                {
+                  "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+                  "input": {
+                    "size": "1366*2048"
+                  }
+                }
+              ],
+              "browser_run_requests": 1,
+              "supplier_mock_submits": 1,
+              "uploads": 0,
+              "public_mcp_calls": {
+                "ask_user": 1,
+                "update_plan": 2,
+                "generate_image": 1,
+                "wait_generation": 1
+              },
+              "synthetic_placement": {
+                "sha256": "b442f9ec2107738046f13dcfdfcf9acf03a93d24e2a1f9ee8a018e1c46614168",
+                "pixels": [
+                  1366,
+                  2048
+                ],
+                "mode": "RGBA",
+                "alpha_extrema": [
+                  0,
+                  255
+                ]
+              },
+              "later_stage_quotes": 0,
+              "external_requests": 0,
+              "new_cost_usd": 0
+            }
+          },
+          {
+            "path": "../1122-game-art-main-transplant-b65e1cdf/combined-native-01/auto-exact-cancel/receipt.json",
+            "checks": {
+              "pins": {
+                "head": "b65e1cdf74c591e20d7065e2e518e860c93dbcd5",
+                "tree": "9018d52bfb505c35a979bb6119c8f0ec8df42e98",
+                "dist": "67b4201d3b6ab1fc72daf591f1621183fb3db052"
+              },
+              "mode": "cancel",
+              "variant": "auto-exact",
+              "structured_refusal_verified": false,
+              "brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+              "answers": {
+                "style": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "materials": {
+                  "selected": [
+                    "A",
+                    "B",
+                    "C"
+                  ]
+                },
+                "copy": {
+                  "selected": [
+                    "A"
+                  ]
+                }
+              },
+              "payable_asks": 1,
+              "confirm_threshold_usd": 100.0,
+              "quote_objects": [
+                {
+                  "threshold_usd": 100.0,
+                  "ask": true,
+                  "units": 1,
+                  "total_usd": 0.09,
+                  "lines": [
+                    {
+                      "text": "角色立绘锚点（全身·透明底） · Auto · Qwen Image 2.0（game-art 需要 1366×2048，wavespeed-ai/qwen-image-2.0/text-to-image 的 size 字段能按这个宽高提交）",
+                      "price": "9 积分",
+                      "unpriced": false,
+                      "reason": "live",
+                      "units": 1
+                    }
+                  ]
+                }
+              ],
+              "quote_model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+              "mock_unit_price_usd": 0.09,
+              "anchor_prompt_sha256": "af2aaaa30e75888018d958c5cd601511003ed41d9bb4c02fd56589336aa37063",
+              "raw_pricer_calls": 1,
               "price_requests": [
                 {
                   "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",

@@ -1,0 +1,72 @@
+{
+  "pins": {
+    "head": "b65e1cdf74c591e20d7065e2e518e860c93dbcd5",
+    "tree": "9018d52bfb505c35a979bb6119c8f0ec8df42e98",
+    "dist": "67b4201d3b6ab1fc72daf591f1621183fb3db052"
+  },
+  "mode": "cancel",
+  "variant": "auto-exact",
+  "structured_refusal_verified": false,
+  "brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+  "answers": {
+    "style": {
+      "selected": [
+        "A"
+      ]
+    },
+    "materials": {
+      "selected": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "payable_asks": 1,
+  "confirm_threshold_usd": 100.0,
+  "quote_objects": [
+    {
+      "threshold_usd": 100.0,
+      "ask": true,
+      "units": 1,
+      "total_usd": 0.09,
+      "lines": [
+        {
+          "text": "角色立绘锚点（全身·透明底） · Auto · Qwen Image 2.0（game-art 需要 1366×2048，wavespeed-ai/qwen-image-2.0/text-to-image 的 size 字段能按这个宽高提交）",
+          "price": "9 积分",
+          "unpriced": false,
+          "reason": "live",
+          "units": 1
+        }
+      ]
+    }
+  ],
+  "quote_model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+  "mock_unit_price_usd": 0.09,
+  "anchor_prompt_sha256": "af2aaaa30e75888018d958c5cd601511003ed41d9bb4c02fd56589336aa37063",
+  "raw_pricer_calls": 1,
+  "price_requests": [
+    {
+      "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+      "input": {
+        "size": "1366*2048"
+      }
+    }
+  ],
+  "browser_run_requests": 0,
+  "supplier_mock_submits": 0,
+  "uploads": 0,
+  "public_mcp_calls": {
+    "ask_user": 1,
+    "update_plan": 1
+  },
+  "synthetic_placement": null,
+  "later_stage_quotes": 0,
+  "external_requests": 0,
+  "new_cost_usd": 0
+}

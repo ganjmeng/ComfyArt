@@ -1,0 +1,20 @@
+{
+  "ComfyArt · approved After": {
+    "filename": "supplier-original.jpg",
+    "pixels": [
+      2048,
+      2048
+    ],
+    "format": "JPEG",
+    "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782"
+  },
+  "ComfyArt · paid Before": {
+    "filename": "supplier-original.jpg",
+    "pixels": [
+      2048,
+      2048
+    ],
+    "format": "JPEG",
+    "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b"
+  }
+}

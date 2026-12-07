@@ -1,0 +1,1250 @@
+{
+  "baseline": {
+    "issue": "https://github.com/ganjmeng/ComfyArt/issues/1091",
+    "case": "supplementary photo-input branch",
+    "upload_role": "After, right"
+  },
+  "external_cost_usd": 0,
+  "fixture": "scripted LLM; paid reference JPEG; synthetic Before",
+  "pins": {
+    "head": "7e20216f4fc901603ab075e740da2618cf0e0314",
+    "tree": "538577da3074133b66a629779f0ee2ac9a58c3b2",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "stage": 2,
+  "role": "翻新前派生图",
+  "source_provenance": "fresh_session_imported_real_supplier_after_jpeg",
+  "native_action": "start",
+  "stage_one_receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69",
+  "supplier_output_is_synthetic": true,
+  "before_requested_pixels": [
+    2048,
+    2048
+  ],
+  "requested_user_count": 1,
+  "mode": "simulate-release",
+  "scenario_sha256": "940e7ae25cc98dd72862823dfc8b1ca761d5ac7389472ece3ed235437b373d1c",
+  "model": "bytedance/seedream-v4.5/edit",
+  "tier": {
+    "size": "2048*2048",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "brief_sha256": "a06815ddfad450be598fea38b089e0e9dd9e88dad58faf65016161f443c1ef55",
+  "prompt_sha256": "8ce29317d6d7b24bae825c7a255c3ec5aadfe6143fec3917acba34bea86f3974",
+  "intake_answers": {
+    "ratio": {
+      "selected": [
+        "B"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "B"
+      ]
+    },
+    "disclosure": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "after_source_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+  "source_count": 1,
+  "official_quote_sha256": "2a48a133af7259e2e9ae785084da8d332a3c60b94a70a5ed02ff03f91a28bba6",
+  "price_receipt_is_official": true,
+  "actual_external_cost_usd": 0,
+  "billing_is_local_simulation": true,
+  "local_catalog_overlay_sha256": "3975b5706d67c52802062ac363945d8af19e0c4dbe48ce60f49333f1ba3e5c38",
+  "input": {
+    "shape": "shape:UtFMmQSjCuRGNfRWOURfM",
+    "asset": "asset:OOvKzkV9jcgC4d2zOjjcL",
+    "pixels": [
+      2048,
+      2048
+    ],
+    "src": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input",
+    "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+    "filename": "supplier-original.jpg",
+    "role": "After / right",
+    "canvas_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+    "chooser_and_canvas_bytes_equal": true
+  },
+  "exact_send": {
+    "text": "请为原创家居木器养护品牌 木语工坊（KIGU） 制作一张老旧白橡木书桌台面翻新前后对比视觉图（静态图片型，暂不做滑动视频）：左侧 Before 为使用 8 年的旧白橡木桌面，表面暗沉泛黄、有明显水渍环印与细密划痕；右侧 After 为经打磨与哑光木蜡油养护后的同一张书桌台面，表面均匀温润哑光、水渍与划痕消失。要求左右严格保持同一机位、同一窗边自然侧光、同一木纹走向与同一陶瓷笔筒摆位，对比真实公平、无夸张滤镜，附克制中文「翻新前 / 翻新后」标注。暂无现成实拍图。附图是上一步生成的翻新后基准图，是效果示意。以它为唯一内容参考，只派生一张对应的翻新前单态图，等待检查后再合成终稿。",
+    "refs": [
+      {
+        "id": "shape:UtFMmQSjCuRGNfRWOURfM",
+        "src": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input",
+        "name": "supplier-original.jpg",
+        "kind": "image"
+      }
+    ],
+    "docs": [],
+    "kits": [],
+    "skill": "前后对比视觉",
+    "memory": "",
+    "context": "Canvas snapshot: 1 nodes (1 image); selected: (none)\n- shape:UtFMmQSjCuRGNfRWOURfM [image]",
+    "lang": "zh"
+  },
+  "answers": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "ratio": {
+        "selected": [
+          "B"
+        ]
+      },
+      "copy": {
+        "selected": [
+          "B"
+        ]
+      },
+      "disclosure": {
+        "selected": [
+          "A"
+        ]
+      }
+    }
+  },
+  "expected_model": "bytedance/seedream-v4.5/edit",
+  "expected_price_input": {
+    "size": "2048*2048",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "quote_total_usd": "0.04",
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "bd8c15aab7e5466dbb6dabe3c92c2466",
+    "status": "pending",
+    "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "翻新前派生图 · Auto · Seedream V4.5（before-after 需要 2048×2048，bytedance/seedream-v4.5/edit 的 size 字段能按这个宽高提交）",
+        "price": "4 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "4 积分",
+    "price_state": "quote",
+    "created_at": 1796687778.3839302,
+    "expires_at": 1796688378.3839302
+  },
+  "canvas": [
+    {
+      "shape": "shape:UtFMmQSjCuRGNfRWOURfM",
+      "asset": "asset:OOvKzkV9jcgC4d2zOjjcL",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input"
+    },
+    {
+      "shape": "shape:CtASRloVWKVVT4VQzJqQN",
+      "asset": "asset:wR2CguSmRGkvnCwuF7gmJ",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+    }
+  ],
+  "decoded_canvas": [
+    {
+      "src": "http://127.0.0.1:45711/comfyart/thumb?url=%2Fapi%2Fview%3Ffilename%3Dsupplier-original.jpg%26subfolder%3Dcomfyart%26type%3Dinput&max=1024",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "bounds": {
+        "x": 465.0754699707031,
+        "y": 296.7286376953125,
+        "width": 98.50875854492188,
+        "height": 98.5087890625,
+        "top": 296.7286376953125,
+        "right": 563.584228515625,
+        "bottom": 395.2374267578125,
+        "left": 465.0754699707031
+      }
+    },
+    {
+      "src": "http://127.0.0.1:45711/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "bounds": {
+        "x": 977.6290283203125,
+        "y": 273.640625,
+        "width": 394.0352783203125,
+        "height": 394.03521728515625,
+        "top": 273.640625,
+        "right": 1371.664306640625,
+        "bottom": 667.6758422851562,
+        "left": 977.6290283203125
+      }
+    }
+  ],
+  "downloaded_originals": [
+    {
+      "src": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+      "bytes": 747245,
+      "format": "JPEG",
+      "content_type": "image/jpeg"
+    },
+    {
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "76f1e3d2e6a4f8843600f096a3890c64da83d35dd72baab8c51eca92c60bfbb2",
+      "bytes": 36932,
+      "format": "PNG",
+      "content_type": "image/png"
+    }
+  ],
+  "verified": true,
+  "final_quotes": 0,
+  "stage_two_quotes": 0,
+  "native_stage_two_starts": 1,
+  "source_original_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+  "normalized_source_count": 1,
+  "supplier_uploads": 1,
+  "supplier_submits": 1,
+  "native_starts": 1,
+  "supplier_price_requests": 2,
+  "physical_dimensions_match": true,
+  "delivered_pixels": [
+    2048,
+    2048
+  ],
+  "supplier_fixture": {
+    "pixels": [
+      2048,
+      2048
+    ],
+    "sha256": "76f1e3d2e6a4f8843600f096a3890c64da83d35dd72baab8c51eca92c60bfbb2",
+    "bytes": 36932,
+    "filename": "supplier-original.png",
+    "format": "PNG",
+    "content_type": "image/png",
+    "upstream_content_type": "image/png"
+  },
+  "canvas_sha256": "76f1e3d2e6a4f8843600f096a3890c64da83d35dd72baab8c51eca92c60bfbb2",
+  "task": "task1",
+  "wallet_delta_usd": "0.04",
+  "usage_usd": "0.04",
+  "duplicate_reservation_blocked": true,
+  "visual_disposition": "synthetic_for_protocol_only",
+  "browser_http": [
+    {
+      "path": "/api/comfyart/bot/chats/39df24ef0bd8404d87203d3546c837ec/send",
+      "status": 200,
+      "body": {
+        "text": "请为原创家居木器养护品牌 木语工坊（KIGU） 制作一张老旧白橡木书桌台面翻新前后对比视觉图（静态图片型，暂不做滑动视频）：左侧 Before 为使用 8 年的旧白橡木桌面，表面暗沉泛黄、有明显水渍环印与细密划痕；右侧 After 为经打磨与哑光木蜡油养护后的同一张书桌台面，表面均匀温润哑光、水渍与划痕消失。要求左右严格保持同一机位、同一窗边自然侧光、同一木纹走向与同一陶瓷笔筒摆位，对比真实公平、无夸张滤镜，附克制中文「翻新前 / 翻新后」标注。暂无现成实拍图。附图是上一步生成的翻新后基准图，是效果示意。以它为唯一内容参考，只派生一张对应的翻新前单态图，等待检查后再合成终稿。",
+        "refs": [
+          {
+            "id": "shape:UtFMmQSjCuRGNfRWOURfM",
+            "src": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input",
+            "name": "supplier-original.jpg",
+            "kind": "image"
+          }
+        ],
+        "docs": [],
+        "kits": [],
+        "skill": "前后对比视觉",
+        "memory": "",
+        "context": "Canvas snapshot: 1 nodes (1 image); selected: (none)\n- shape:UtFMmQSjCuRGNfRWOURfM [image]",
+        "lang": "zh"
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/39df24ef0bd8404d87203d3546c837ec/asks/23f60af86c844dcf94ce2dbcfefa2c46/answer",
+      "status": 202,
+      "body": {
+        "selected": [],
+        "other_text": "",
+        "answers": {
+          "ratio": {
+            "selected": [
+              "B"
+            ]
+          },
+          "copy": {
+            "selected": [
+              "B"
+            ]
+          },
+          "disclosure": {
+            "selected": [
+              "A"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/bot/chats/39df24ef0bd8404d87203d3546c837ec/asks/bd8c15aab7e5466dbb6dabe3c92c2466/answer",
+      "status": 202,
+      "body": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    },
+    {
+      "path": "/api/comfyart/wavespeed/run",
+      "status": 200,
+      "body": {
+        "inputs": {
+          "feature": "image_edit",
+          "model": "bytedance/seedream-v4.5/edit",
+          "prompt": "以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状态。只改上方水平木板的表面，原浅暖白橡木底色和连续清晰的木纹完整可辨。受光处仍是浅金橡木色，表面泛淡淡的灰黄，哑光稍有不均。桌面中央加两三个半透明发白的自然旧杯印，杯印顺桌面透视并透出木纹，带几条不抢眼的细划痕。保持参考图桌裙、方桌腿、地板、墙、窗框、原日光条带和杯影。保持陶瓷笔筒、三支铅笔与杯脚旁的小深痕原位。机位和物件比例保持，单张自然无字摄影。",
+          "images": [
+            "comfyart/supplier-original.jpg [input]"
+          ],
+          "width": 2048,
+          "height": 2048,
+          "png": false,
+          "size_lock": true,
+          "model_choice": {
+            "model": "bytedance/seedream-v4.5/edit",
+            "auto": true,
+            "category": "skill_size",
+            "reason": {
+              "zh": "before-after 需要 2048×2048，bytedance/seedream-v4.5/edit 的 size 字段能按这个宽高提交",
+              "en": "before-after needs 2048×2048, and bytedance/seedream-v4.5/edit accepts that exact size"
+            },
+            "requested_size": {
+              "width": 2048,
+              "height": 2048
+            },
+            "provider_submit": {
+              "size": "2048*2048"
+            },
+            "edit_model": "bytedance/seedream-v4.5/edit",
+            "skill": "before-after",
+            "note": "用了 bytedance/seedream-v4.5/edit，因为before-after 需要 2048×2048，bytedance/seedream-v4.5/edit 的 size 字段能按这个宽高提交。/ Used bytedance/seedream-v4.5/edit because before-after needs 2048×2048, and bytedance/seedream-v4.5/edit accepts that exact size."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "71fac6083b5a44e28dd36a81847f216d",
+        "ok": true,
+        "result": {
+          "ids": [
+            "shape:fYQNS6zO4GSDygvkXptvy"
+          ],
+          "model": "bytedance/seedream-v4.5/edit",
+          "width": 2048,
+          "height": 2048,
+          "note": "call wait_generation with these ids"
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "588ad9e99ea84ebfba9452874dd44de2",
+        "ok": true,
+        "result": {
+          "status": "done",
+          "results": [
+            {
+              "id": "shape:fYQNS6zO4GSDygvkXptvy",
+              "status": "done",
+              "placed": true,
+              "generation_succeeded": true,
+              "delivered": 1,
+              "urls": [
+                "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+              ],
+              "shapes": [
+                "shape:CtASRloVWKVVT4VQzJqQN"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "f43dc9e65457417295d3fb1d53077935",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:UtFMmQSjCuRGNfRWOURfM",
+              "type": "image",
+              "name": "supplier-original.jpg",
+              "x": 264,
+              "y": 174,
+              "width": 512,
+              "height": 512,
+              "url": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input",
+              "pixels": "2048x2048"
+            },
+            {
+              "id": "shape:7oW8Dm-senD_MFp82ZkH1",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 2904,
+              "y": 30,
+              "width": 2096,
+              "height": 2096
+            },
+            {
+              "id": "shape:CtASRloVWKVVT4VQzJqQN",
+              "type": "image",
+              "name": "以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状",
+              "x": 2928,
+              "y": 54,
+              "width": 2048,
+              "height": 2048,
+              "frame": "shape:7oW8Dm-senD_MFp82ZkH1",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x2048",
+              "prompt": "以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状态。只改上方水平木板的表面，原浅暖白橡木底色和连续清晰的木纹完整可辨。受光处仍是浅金橡木色，表面泛淡淡的灰黄，哑光稍有不均。桌面中央加两三个半透明发白的自然旧杯印，杯印顺桌面透视并透出木纹，带几条不抢眼的细划痕。保持参考图桌裙、方桌腿、地板、墙、窗框、原日光条带和杯影。保持陶瓷笔筒、三支铅笔与杯脚旁的小深痕原位。机位和物件比例保持，单张自然无字摄影。"
+            }
+          ],
+          "selection": [
+            "shape:CtASRloVWKVVT4VQzJqQN"
+          ],
+          "brand_kit": null
+        }
+      }
+    },
+    {
+      "path": "/api/comfyart/mcp_command_result",
+      "status": 200,
+      "body": {
+        "command_id": "6229736e95ac42789c8bbe0a13eea5d1",
+        "ok": true,
+        "result": {
+          "pages": [
+            {
+              "id": "page:page",
+              "name": "页面 1",
+              "current": true
+            }
+          ],
+          "page": "page:page",
+          "shapes": [
+            {
+              "id": "shape:UtFMmQSjCuRGNfRWOURfM",
+              "type": "image",
+              "name": "supplier-original.jpg",
+              "x": 264,
+              "y": 174,
+              "width": 512,
+              "height": 512,
+              "url": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input",
+              "pixels": "2048x2048"
+            },
+            {
+              "id": "shape:7oW8Dm-senD_MFp82ZkH1",
+              "type": "frame",
+              "name": "Agent 对话",
+              "x": 2904,
+              "y": 30,
+              "width": 2096,
+              "height": 2096
+            },
+            {
+              "id": "shape:CtASRloVWKVVT4VQzJqQN",
+              "type": "image",
+              "name": "以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状",
+              "x": 2928,
+              "y": 54,
+              "width": 2048,
+              "height": 2048,
+              "frame": "shape:7oW8Dm-senD_MFp82ZkH1",
+              "url": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+              "pixels": "2048x2048",
+              "prompt": "以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状态。只改上方水平木板的表面，原浅暖白橡木底色和连续清晰的木纹完整可辨。受光处仍是浅金橡木色，表面泛淡淡的灰黄，哑光稍有不均。桌面中央加两三个半透明发白的自然旧杯印，杯印顺桌面透视并透出木纹，带几条不抢眼的细划痕。保持参考图桌裙、方桌腿、地板、墙、窗框、原日光条带和杯影。保持陶瓷笔筒、三支铅笔与杯脚旁的小深痕原位。机位和物件比例保持，单张自然无字摄影。"
+            }
+          ],
+          "selection": [
+            "shape:CtASRloVWKVVT4VQzJqQN"
+          ],
+          "brand_kit": null
+        }
+      }
+    }
+  ],
+  "mcp": [
+    {
+      "name": "ask_user",
+      "args": {
+        "questions": [
+          {
+            "id": "ratio",
+            "prompt": "这张前后对比视觉用哪种输出画幅？",
+            "options": [
+              {
+                "id": "A",
+                "label": "3:2 横版"
+              },
+              {
+                "id": "B",
+                "label": "16:9 横版"
+              },
+              {
+                "id": "C",
+                "label": "1:1 方版"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "copy",
+            "prompt": "除「翻新前 / 翻新后」之外，图上还需要出现哪些文字？",
+            "options": [
+              {
+                "id": "A",
+                "label": "只保留两个状态标注"
+              },
+              {
+                "id": "B",
+                "label": "加品牌名「木语工坊 KIGU」"
+              },
+              {
+                "id": "C",
+                "label": "品牌名 + 工艺说明"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "disclosure",
+            "prompt": "目前没有实拍图，这张属于效果示意。图上是否加一行极小的说明？",
+            "options": [
+              {
+                "id": "A",
+                "label": "加「效果示意 · 非实拍」"
+              },
+              {
+                "id": "B",
+                "label": "不加任何说明"
+              },
+              {
+                "id": "C",
+                "label": "加「模拟效果图，仅供参考」"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      },
+      "result": "{\"status\": \"answered\", \"selected\": [], \"other_text\": \"\", \"answers\": {\"ratio\": {\"selected\": [\"B\"]}, \"copy\": {\"selected\": [\"B\"]}, \"disclosure\": {\"selected\": [\"A\"]}}, \"note\": \"user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivered, restate their selection in the completion intro and invite adjustments. Only if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn\"}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {}
+      },
+      "posts_after": 0
+    },
+    {
+      "name": "update_plan",
+      "args": {
+        "steps": [
+          {
+            "text": "翻新前派生图",
+            "status": "active"
+          }
+        ]
+      },
+      "result": "{\"ok\": true}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {}
+      },
+      "posts_after": 0
+    },
+    {
+      "name": "generate_image",
+      "args": {
+        "prompt": "以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状态。只改上方水平木板的表面，原浅暖白橡木底色和连续清晰的木纹完整可辨。受光处仍是浅金橡木色，表面泛淡淡的灰黄，哑光稍有不均。桌面中央加两三个半透明发白的自然旧杯印，杯印顺桌面透视并透出木纹，带几条不抢眼的细划痕。保持参考图桌裙、方桌腿、地板、墙、窗框、原日光条带和杯影。保持陶瓷笔筒、三支铅笔与杯脚旁的小深痕原位。机位和物件比例保持，单张自然无字摄影。",
+        "skill": "before-after",
+        "count": 1,
+        "ratio": "1:1",
+        "refs": [
+          "shape:UtFMmQSjCuRGNfRWOURfM"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "model": "bytedance/seedream-v4.5/edit",
+        "width": 2048,
+        "height": 2048,
+        "size_lock": true
+      },
+      "result": "{\"ids\": [\"shape:fYQNS6zO4GSDygvkXptvy\"], \"model\": \"bytedance/seedream-v4.5/edit\", \"width\": 2048, \"height\": 2048, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"bytedance/seedream-v4.5/edit\", \"auto\": true, \"category\": \"skill_size\", \"reason\": {\"zh\": \"before-after 需要 2048×2048，bytedance/seedream-v4.5/edit 的 size 字段能按这个宽高提交\", \"en\": \"before-after needs 2048×2048, and bytedance/seedream-v4.5/edit accepts that exact size\"}, \"requested_size\": {\"width\": 2048, \"height\": 2048}, \"provider_submit\": {\"size\": \"2048*2048\"}, \"edit_model\": \"bytedance/seedream-v4.5/edit\", \"skill\": \"before-after\", \"note\": \"用了 bytedance/seedream-v4.5/edit，因为before-after 需要 2048×2048，bytedance/seedream-v4.5/edit 的 size 字段能按这个宽高提交。/ Used bytedance/seedream-v4.5/edit because before-after needs 2048×2048, and bytedance/seedream-v4.5/edit accepts that exact size.\"}, \"requested_size\": {\"width\": 2048, \"height\": 2048}, \"provider_submit\": {\"size\": \"2048*2048\"}, \"provider_output\": null, \"delivered_size\": null}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {}
+      },
+      "posts_after": 1
+    },
+    {
+      "name": "wait_generation",
+      "args": {
+        "ids": [
+          "shape:fYQNS6zO4GSDygvkXptvy"
+        ],
+        "timeout_s": 170
+      },
+      "result": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:fYQNS6zO4GSDygvkXptvy\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:CtASRloVWKVVT4VQzJqQN\"], \"job_id\": \"shape:fYQNS6zO4GSDygvkXptvy\", \"prompt\": \"以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状态。只改上方水平木板的表面，原浅暖白橡木底色和连续清晰的木纹完整可辨。受光处仍是浅金橡木色，表面泛淡淡的灰黄，哑光稍有不均。桌面中央加两三个半透明发白的自然旧杯印，杯印顺桌面透视并透出木纹，带几条不抢眼的细划痕。保持参考图桌裙、方桌腿、地板、墙、窗框、原日光条带和杯影。保持陶瓷笔筒、三支铅笔与杯脚旁的小深痕原位。机位和物件比例保持，单张自然无字摄影。\", \"label\": \"翻新前派生图\", \"shape_id\": \"shape:CtASRloVWKVVT4VQzJqQN\"}]}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新前派生图": 1
+        }
+      },
+      "posts_after": 1
+    },
+    {
+      "name": "update_plan",
+      "args": {
+        "steps": [
+          {
+            "text": "翻新前派生图",
+            "status": "done"
+          }
+        ]
+      },
+      "result": "{\"ok\": true}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新前派生图": 1
+        }
+      },
+      "posts_after": 1
+    },
+    {
+      "name": "get_canvas",
+      "args": {},
+      "result": "{\"pages\": [{\"id\": \"page:page\", \"name\": \"页面 1\", \"current\": true}], \"page\": \"page:page\", \"shapes\": [{\"id\": \"shape:UtFMmQSjCuRGNfRWOURfM\", \"type\": \"image\", \"name\": \"supplier-original.jpg\", \"x\": 264, \"y\": 174, \"width\": 512, \"height\": 512, \"url\": \"/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input\", \"pixels\": \"2048x2048\"}, {\"id\": \"shape:7oW8Dm-senD_MFp82ZkH1\", \"type\": \"frame\", \"name\": \"Agent 对话\", \"x\": 2904, \"y\": 30, \"width\": 2096, \"height\": 2096}, {\"id\": \"shape:CtASRloVWKVVT4VQzJqQN\", \"type\": \"image\", \"name\": \"以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状\", \"x\": 2928, \"y\": 54, \"width\": 2048, \"height\": 2048, \"frame\": \"shape:7oW8Dm-senD_MFp82ZkH1\", \"url\": \"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x2048\", \"prompt\": \"以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状态。只改上方水平木板的表面，原浅暖白橡木底色和连续清晰的木纹完整可辨。受光处仍是浅金橡木色，表面泛淡淡的灰黄，哑光稍有不均。桌面中央加两三个半透明发白的自然旧杯印，杯印顺桌面透视并透出木纹，带几条不抢眼的细划痕。保持参考图桌裙、方桌腿、地板、墙、窗框、原日光条带和杯影。保持陶瓷笔筒、三支铅笔与杯脚旁的小深痕原位。机位和物件比例保持，单张自然无字摄影。\"}], \"selection\": [\"shape:CtASRloVWKVVT4VQzJqQN\"], \"brand_kit\": null}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新前派生图": 1
+        }
+      },
+      "posts_after": 1
+    },
+    {
+      "name": "get_canvas",
+      "args": {},
+      "result": "{\"pages\": [{\"id\": \"page:page\", \"name\": \"页面 1\", \"current\": true}], \"page\": \"page:page\", \"shapes\": [{\"id\": \"shape:UtFMmQSjCuRGNfRWOURfM\", \"type\": \"image\", \"name\": \"supplier-original.jpg\", \"x\": 264, \"y\": 174, \"width\": 512, \"height\": 512, \"url\": \"/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input\", \"pixels\": \"2048x2048\"}, {\"id\": \"shape:7oW8Dm-senD_MFp82ZkH1\", \"type\": \"frame\", \"name\": \"Agent 对话\", \"x\": 2904, \"y\": 30, \"width\": 2096, \"height\": 2096}, {\"id\": \"shape:CtASRloVWKVVT4VQzJqQN\", \"type\": \"image\", \"name\": \"以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状\", \"x\": 2928, \"y\": 54, \"width\": 2048, \"height\": 2048, \"frame\": \"shape:7oW8Dm-senD_MFp82ZkH1\", \"url\": \"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\", \"pixels\": \"2048x2048\", \"prompt\": \"以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状态。只改上方水平木板的表面，原浅暖白橡木底色和连续清晰的木纹完整可辨。受光处仍是浅金橡木色，表面泛淡淡的灰黄，哑光稍有不均。桌面中央加两三个半透明发白的自然旧杯印，杯印顺桌面透视并透出木纹，带几条不抢眼的细划痕。保持参考图桌裙、方桌腿、地板、墙、窗框、原日光条带和杯影。保持陶瓷笔筒、三支铅笔与杯脚旁的小深痕原位。机位和物件比例保持，单张自然无字摄影。\"}], \"selection\": [\"shape:CtASRloVWKVVT4VQzJqQN\"], \"brand_kit\": null}",
+      "guard_before": {
+        "cap": 1,
+        "user_count": 1,
+        "used": {
+          "翻新前派生图": 1
+        }
+      },
+      "posts_after": 1
+    }
+  ],
+  "asks": [
+    {
+      "card": {
+        "type": "ask",
+        "ask_id": "bd8c15aab7e5466dbb6dabe3c92c2466",
+        "status": "pending",
+        "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+        "options": [
+          {
+            "id": "start",
+            "label": "开始"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": false,
+        "kind": "plan_quote",
+        "lines": [
+          {
+            "text": "翻新前派生图 · Auto · Seedream V4.5（before-after 需要 2048×2048，bytedance/seedream-v4.5/edit 的 size 字段能按这个宽高提交）",
+            "price": "4 积分",
+            "source": "quote"
+          }
+        ],
+        "total_label": "总价",
+        "total": "4 积分",
+        "price_state": "quote",
+        "created_at": 1796687778.3839302,
+        "expires_at": 1796688378.3839302
+      },
+      "prior_submits": 0,
+      "prior_canvas": [
+        {
+          "shape": "shape:UtFMmQSjCuRGNfRWOURfM",
+          "asset": "asset:OOvKzkV9jcgC4d2zOjjcL",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "src": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input"
+        }
+      ],
+      "start": {
+        "selected": [
+          "start"
+        ],
+        "other_text": ""
+      }
+    }
+  ],
+  "provider": {
+    "status": "completed",
+    "submits": [
+      [
+        "bytedance/seedream-v4.5/edit",
+        {
+          "images": [
+            "http://127.0.0.1:41569/cdn/imported-after-1.jpg"
+          ],
+          "size": "2048*2048",
+          "prompt": "以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状态。只改上方水平木板的表面，原浅暖白橡木底色和连续清晰的木纹完整可辨。受光处仍是浅金橡木色，表面泛淡淡的灰黄，哑光稍有不均。桌面中央加两三个半透明发白的自然旧杯印，杯印顺桌面透视并透出木纹，带几条不抢眼的细划痕。保持参考图桌裙、方桌腿、地板、墙、窗框、原日光条带和杯影。保持陶瓷笔筒、三支铅笔与杯脚旁的小深痕原位。机位和物件比例保持，单张自然无字摄影。"
+        }
+      ]
+    ],
+    "quotes": [
+      {
+        "model_id": "bytedance/seedream-v4.5/edit",
+        "input": {
+          "size": "2048*2048",
+          "images": [
+            "ref-1"
+          ]
+        }
+      },
+      {
+        "model_id": "bytedance/seedream-v4.5/edit",
+        "input": {
+          "size": "2048*2048",
+          "images": [
+            "ref-1"
+          ]
+        }
+      }
+    ],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "bytedance/seedream-v4.5/edit": 0.04,
+      "openai/gpt-image-2.6-flare/text-to-image": 0.04,
+      "openai/gpt-image-2.6-flare/edit": 0.07,
+      "openai/gpt-image-2.6-sunburst/edit": 0.07,
+      "google/nano-banana-pro/text-to-image": 0.04,
+      "google/nano-banana-pro/edit": 0.07
+    },
+    "uploads": {
+      "http://127.0.0.1:41569/cdn/imported-after-1.jpg": {
+        "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+        "bytes": 747245
+      }
+    },
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "bytedance/seedream-v4.5/edit",
+          "input": {
+            "size": "2048*2048",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "bytedance/seedream-v4.5/edit",
+          "input": {
+            "size": "2048*2048",
+            "images": [
+              "ref-1"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "url": "http://127.0.0.1:41569/cdn/imported-after-1.jpg",
+        "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+        "bytes": 747245
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/bytedance/seedream-v4.5/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:41569/cdn/imported-after-1.jpg"
+          ],
+          "size": "2048*2048",
+          "prompt": "以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状态。只改上方水平木板的表面，原浅暖白橡木底色和连续清晰的木纹完整可辨。受光处仍是浅金橡木色，表面泛淡淡的灰黄，哑光稍有不均。桌面中央加两三个半透明发白的自然旧杯印，杯印顺桌面透视并透出木纹，带几条不抢眼的细划痕。保持参考图桌裙、方桌腿、地板、墙、窗框、原日光条带和杯影。保持陶瓷笔筒、三支铅笔与杯脚旁的小深痕原位。机位和物件比例保持，单张自然无字摄影。"
+        }
+      },
+      {
+        "event": "result",
+        "task": "task1",
+        "sha256": "76f1e3d2e6a4f8843600f096a3890c64da83d35dd72baab8c51eca92c60bfbb2"
+      }
+    ],
+    "fixture_sha256": [
+      "76f1e3d2e6a4f8843600f096a3890c64da83d35dd72baab8c51eca92c60bfbb2"
+    ]
+  },
+  "turn_done": [
+    {
+      "chat_id": "39df24ef0bd8404d87203d3546c837ec",
+      "message_id": "1e380a986161445b97cbd25dc46fe7cb",
+      "status": "done",
+      "error": "",
+      "title": "请为原创家居木器养护品牌 木语工坊（KIGU） 制作一张老旧白橡木书桌台面翻新前后对比视觉图（静",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:CtASRloVWKVVT4VQzJqQN"
+        ]
+      },
+      "run": {
+        "run_id": "run-cb828bc0e1ef4a22",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 7,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "transport": [
+    {
+      "event": "initial_native_price",
+      "model": "bytedance/seedream-v4.5/edit",
+      "tier": {
+        "size": "2048*2048",
+        "images": [
+          "ref-1"
+        ]
+      },
+      "amount_usd": "0.04",
+      "http": 200
+    },
+    {
+      "event": "simulated_release",
+      "ask_id": "bd8c15aab7e5466dbb6dabe3c92c2466",
+      "source_count": 1,
+      "after_source_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+      "quote_sha256": "2a48a133af7259e2e9ae785084da8d332a3c60b94a70a5ed02ff03f91a28bba6"
+    },
+    {
+      "event": "native_start",
+      "ask_id": "bd8c15aab7e5466dbb6dabe3c92c2466"
+    },
+    {
+      "event": "post_start_price_recheck",
+      "model": "bytedance/seedream-v4.5/edit",
+      "tier": {
+        "size": "2048*2048",
+        "images": [
+          "ref-1"
+        ]
+      },
+      "amount_usd": "0.04",
+      "http": 200
+    },
+    {
+      "event": "upload_attempt",
+      "ask_id": "bd8c15aab7e5466dbb6dabe3c92c2466"
+    },
+    {
+      "event": "upload_accepted",
+      "ask_id": "bd8c15aab7e5466dbb6dabe3c92c2466"
+    },
+    {
+      "event": "generation_attempt",
+      "ask_id": "bd8c15aab7e5466dbb6dabe3c92c2466"
+    },
+    {
+      "event": "generation_accepted",
+      "ask_id": "bd8c15aab7e5466dbb6dabe3c92c2466",
+      "task": "task1"
+    },
+    {
+      "event": "supplier_original",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "76f1e3d2e6a4f8843600f096a3890c64da83d35dd72baab8c51eca92c60bfbb2",
+      "bytes": 36932,
+      "filename": "supplier-original.png",
+      "format": "PNG",
+      "content_type": "image/png",
+      "upstream_content_type": "image/png"
+    }
+  ],
+  "browser_jobs": [
+    "accepted_generation_request"
+  ],
+  "browser_rejected": [],
+  "non_loopback_browser_requests_blocked": 73,
+  "release_status": {
+    "scenario": "kigu-before-seedream-edit",
+    "pins": {
+      "head": "7e20216f4fc901603ab075e740da2618cf0e0314",
+      "tree": "538577da3074133b66a629779f0ee2ac9a58c3b2",
+      "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+    },
+    "model": "bytedance/seedream-v4.5/edit",
+    "tier": {
+      "size": "2048*2048",
+      "images": [
+        "ref-1"
+      ]
+    },
+    "ask_id": "bd8c15aab7e5466dbb6dabe3c92c2466",
+    "source_count": 1,
+    "after_source_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+    "stage_one_receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69",
+    "prompt_sha256": "8ce29317d6d7b24bae825c7a255c3ec5aadfe6143fec3917acba34bea86f3974",
+    "official_quote_sha256": "2a48a133af7259e2e9ae785084da8d332a3c60b94a70a5ed02ff03f91a28bba6",
+    "upload_attempt": true,
+    "upload_accepted": true,
+    "generation_attempt": true,
+    "task": "task1",
+    "generation_accepted": true
+  },
+  "model_fixture": [
+    {
+      "model_step": 0,
+      "tool": "ask_user",
+      "arguments": {
+        "questions": [
+          {
+            "id": "ratio",
+            "prompt": "这张前后对比视觉用哪种输出画幅？",
+            "options": [
+              {
+                "id": "A",
+                "label": "3:2 横版"
+              },
+              {
+                "id": "B",
+                "label": "16:9 横版"
+              },
+              {
+                "id": "C",
+                "label": "1:1 方版"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "copy",
+            "prompt": "除「翻新前 / 翻新后」之外，图上还需要出现哪些文字？",
+            "options": [
+              {
+                "id": "A",
+                "label": "只保留两个状态标注"
+              },
+              {
+                "id": "B",
+                "label": "加品牌名「木语工坊 KIGU」"
+              },
+              {
+                "id": "C",
+                "label": "品牌名 + 工艺说明"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          },
+          {
+            "id": "disclosure",
+            "prompt": "目前没有实拍图，这张属于效果示意。图上是否加一行极小的说明？",
+            "options": [
+              {
+                "id": "A",
+                "label": "加「效果示意 · 非实拍」"
+              },
+              {
+                "id": "B",
+                "label": "不加任何说明"
+              },
+              {
+                "id": "C",
+                "label": "加「模拟效果图，仅供参考」"
+              }
+            ],
+            "allow_other": true,
+            "preselect": false
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 1,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新前派生图",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 2,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新前派生图",
+            "tool": "generate_image",
+            "arguments": {
+              "prompt": "以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状态。只改上方水平木板的表面，原浅暖白橡木底色和连续清晰的木纹完整可辨。受光处仍是浅金橡木色，表面泛淡淡的灰黄，哑光稍有不均。桌面中央加两三个半透明发白的自然旧杯印，杯印顺桌面透视并透出木纹，带几条不抢眼的细划痕。保持参考图桌裙、方桌腿、地板、墙、窗框、原日光条带和杯影。保持陶瓷笔筒、三支铅笔与杯脚旁的小深痕原位。机位和物件比例保持，单张自然无字摄影。",
+              "skill": "before-after",
+              "count": 1,
+              "ratio": "1:1",
+              "refs": [
+                "shape:UtFMmQSjCuRGNfRWOURfM"
+              ],
+              "ref_modes": [
+                "content"
+              ],
+              "model": "bytedance/seedream-v4.5/edit",
+              "width": 2048,
+              "height": 2048
+            }
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 3,
+      "tool": "generate_image",
+      "arguments": {
+        "prompt": "以唯一参考的白橡木桌为基准，在同一画面中呈现桌面日常使用八年的状态。只改上方水平木板的表面，原浅暖白橡木底色和连续清晰的木纹完整可辨。受光处仍是浅金橡木色，表面泛淡淡的灰黄，哑光稍有不均。桌面中央加两三个半透明发白的自然旧杯印，杯印顺桌面透视并透出木纹，带几条不抢眼的细划痕。保持参考图桌裙、方桌腿、地板、墙、窗框、原日光条带和杯影。保持陶瓷笔筒、三支铅笔与杯脚旁的小深痕原位。机位和物件比例保持，单张自然无字摄影。",
+        "skill": "before-after",
+        "count": 1,
+        "ratio": "1:1",
+        "refs": [
+          "shape:UtFMmQSjCuRGNfRWOURfM"
+        ],
+        "ref_modes": [
+          "content"
+        ],
+        "model": "bytedance/seedream-v4.5/edit",
+        "width": 2048,
+        "height": 2048
+      }
+    },
+    {
+      "model_step": 4,
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:fYQNS6zO4GSDygvkXptvy"
+        ]
+      }
+    },
+    {
+      "model_step": 5,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "翻新前派生图",
+            "status": "done"
+          }
+        ]
+      }
+    }
+  ],
+  "placed": [
+    {
+      "shape_id": "shape:UtFMmQSjCuRGNfRWOURfM",
+      "src": "/api/view?filename=supplier-original.jpg&subfolder=comfyart&type=input"
+    },
+    {
+      "shape_id": "shape:CtASRloVWKVVT4VQzJqQN",
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+    }
+  ],
+  "raw_usage": [
+    {
+      "run_id": "run-cb828bc0e1ef4a22",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.04,
+      "tokens": 0,
+      "reason": "generate_image at step 4",
+      "artifact_ids": [
+        "shape:fYQNS6zO4GSDygvkXptvy"
+      ],
+      "created_at": 1796687778.6802511,
+      "status": "done",
+      "call_id": "s3:before-after-upload-3",
+      "id": 1
+    },
+    {
+      "run_id": "ws:task1",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "paid_call",
+      "tool": "image_edit",
+      "amount_usd": 0.04,
+      "tokens": 0,
+      "reason": "bytedance/seedream-v4.5/edit",
+      "artifact_ids": [],
+      "created_at": 1796687778.7908108,
+      "status": "done",
+      "call_id": "ws:task1",
+      "id": 2
+    },
+    {
+      "run_id": "run-cb828bc0e1ef4a22",
+      "owner_id": "local",
+      "workspace_id": "local",
+      "kind": "llm_tokens",
+      "tool": "",
+      "amount_usd": 0.275254,
+      "tokens": 44461,
+      "reason": "turn done (tokens of this turn)；未知、可能已计费",
+      "artifact_ids": [],
+      "created_at": 1796687779.1058412,
+      "status": "done",
+      "call_id": "",
+      "id": 3
+    }
+  ],
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "ask_user",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_image",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "wait_generation",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false,
+      "rpc_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false,
+      "rpc_error": null
+    }
+  ]
+}

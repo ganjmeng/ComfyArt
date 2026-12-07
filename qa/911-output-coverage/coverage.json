@@ -322,7 +322,7 @@
       "latestPaidBenchmark": {
         "source": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
         "receipt": "1092-kigu-after-official-649c5773/native-live/evidence.json",
-        "real_provider_outputs": 4,
+        "real_provider_outputs": 6,
         "confirmed_usd": 0.09,
         "requested_pixels": [
           2048,
@@ -370,6 +370,27 @@
           "confirmed_usd": 0.04,
           "visual_scope": "Scoped dual visual PASS for After anchor only. Before and Final open.",
           "native_jpeg_replay": "1092-kigu-archived-after-replay-649c5773/clean-scene-exact-01/raw-replay-evidence.json"
+        },
+        "first_before": {
+          "receipt": "1092-kigu-before-seedream-7e20216f/live/evidence.json",
+          "source_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+          "delivered_pixels": [
+            2048,
+            2048
+          ],
+          "confirmed_usd": 0.04,
+          "visual_scope": "Source, geometry and exact 2048 pixels pass. Over-darkened table and edited legs/apron are held; no Final."
+        },
+        "mild_before": {
+          "receipt": "1092-kigu-before-mild-wear-7e20216f/live/evidence.json",
+          "source_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+          "native_and_provider_sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+          "delivered_pixels": [
+            2048,
+            2048
+          ],
+          "confirmed_usd": 0.04,
+          "visual_scope": "Scoped dual visual PASS for Before. Final open."
         }
       },
       "beforeSourceBinding": {
@@ -378,7 +399,10 @@
         "production_head": "da4354dcede224f3cf259ef8d8131fe224c33309",
         "kigu_head": "a83c6eb0b864d139f5c7b2d795b6836da7feb331",
         "scope": "Single actual approved After JPEG plus synthetic Before and loopback quote. No supplier spend.",
-        "official_catalog_rejection": "shared-reference-edit-da4354dc-a83c6eb0/official-block/evidence.json"
+        "official_catalog_rejection": "shared-reference-edit-da4354dc-a83c6eb0/official-block/evidence.json",
+        "validated_live_head": "7e20216f4fc901603ab075e740da2618cf0e0314",
+        "adapter_draft": 1209,
+        "official_cancel": "1092-kigu-before-mild-wear-7e20216f/official/evidence.json"
       }
     },
     {
@@ -705,6 +729,18 @@
           "auto-exact-cancel": "1122-game-art-native-anchor-33e470db/native-07/auto-exact-cancel/receipt.json"
         },
         "scope": "Synthetic native anchor only. Shows exact sizing, refusal, and valid Auto quote. No actual supplier media."
+      },
+      "localConflictAndQuoteCandidate": {
+        "head": "b65e1cdf74c591e20d7065e2e518e860c93dbcd5",
+        "tree": "9018d52bfb505c35a979bb6119c8f0ec8df42e98",
+        "dist": "67b4201d3b6ab1fc72daf591f1621183fb3db052",
+        "receipts": {
+          "sunburst-blocked-refusal": "1122-game-art-main-transplant-b65e1cdf/combined-native-01/sunburst-blocked-refusal/receipt.json",
+          "auto-exact-start": "1122-game-art-main-transplant-b65e1cdf/combined-native-01/auto-exact-start/receipt.json",
+          "auto-exact-cancel": "1122-game-art-main-transplant-b65e1cdf/combined-native-01/auto-exact-cancel/receipt.json"
+        },
+        "report": "1122-game-art-main-transplant-b65e1cdf/REPORT.md",
+        "scope": "Main transplant plus shared price refusal, cold local proof."
       }
     },
     {

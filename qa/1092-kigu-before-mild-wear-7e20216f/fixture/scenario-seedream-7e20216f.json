@@ -1,0 +1,60 @@
+{
+  "stage": 2,
+  "role": "翻新前派生图",
+  "benchmark_scope": "Mild surface-only Before derivative from the dual-reviewed real After. The reference stays sole and byte-identical. Keep pale oak, side light and all non-surface elements; no Final.",
+  "pins": {
+    "head": "7e20216f4fc901603ab075e740da2618cf0e0314",
+    "tree": "538577da3074133b66a629779f0ee2ac9a58c3b2",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "model": "bytedance/seedream-v4.5/edit",
+  "tier": {
+    "size": "2048*2048",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "stage_one_receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69",
+  "after_source_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+  "after_actual_pixels": [
+    2048,
+    2048
+  ],
+  "before_requested_pixels": [
+    2048,
+    2048
+  ],
+  "source_path": "supplier-original.jpg",
+  "approved_scoped_comparison": "no comparison composition; Before is synthetic",
+  "source_format": "JPEG",
+  "source_mime": "image/jpeg",
+  "source_provider_task_provenance": "previous After first-party receipt; this replay imports its file into a new native project",
+  "source_provenance": "fresh_session_imported_real_supplier_after_jpeg",
+  "provider_payload": {
+    "size": "2048*2048"
+  },
+  "generation_options": {
+    "model": "bytedance/seedream-v4.5/edit",
+    "width": 2048,
+    "height": 2048
+  },
+  "brief_sha256": "a06815ddfad450be598fea38b089e0e9dd9e88dad58faf65016161f443c1ef55",
+  "prompt_sha256": "8ce29317d6d7b24bae825c7a255c3ec5aadfe6143fec3917acba34bea86f3974",
+  "intake_answers": {
+    "ratio": {
+      "selected": [
+        "B"
+      ]
+    },
+    "copy": {
+      "selected": [
+        "B"
+      ]
+    },
+    "disclosure": {
+      "selected": [
+        "A"
+      ]
+    }
+  }
+}
