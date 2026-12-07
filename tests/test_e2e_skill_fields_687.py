@@ -70,6 +70,7 @@ async def _check(pg, sid, lang):
             "logo-animation": ("LOGO动画视频", "Logo Animation Video"),
             "lifestyle-scene": ('电商生活场景设计师', 'E-commerce Lifestyle Scene Designer'),
             "clothing-swap": ("AI服装换装", "AI Clothing Swap"),
+            "interior-architectural-visualization": ("室内与建筑可视化", "Interior & Architectural Visualization"),
             "person-swap": ('电商三图换人', 'E-commerce 3-Image Person Swap'),
             "commerce-strategist": ('电商视觉策略师', 'Commerce Visual Strategist'),
         }
