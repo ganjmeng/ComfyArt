@@ -1,0 +1,74 @@
+{
+  "summary": {
+    "E2E.pure": {
+      "passed": 214
+    },
+    "E2E.serial": {
+      "passed": 1,
+      "deselected": 44
+    },
+    "UNIT.pure": {
+      "failed": 2,
+      "passed": 6424,
+      "skipped": 20
+    },
+    "UNIT.pw": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial": {
+      "passed": 44,
+      "deselected": 1
+    }
+  },
+  "exceptions": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_generate_image_requires_skill_studio_model"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_portrait_studio_and_self_check_match_pinned_sha256[bot/skill_output.py]"
+    ]
+  ],
+  "gate_exit": 1,
+  "collected": {
+    "UNIT": "6605",
+    "E2E": "215"
+  },
+  "tsc_passed": true,
+  "build_passed": true,
+  "node_unit_count": 462,
+  "archive_sha256": "5d8dc2eec5581a3b8855e6470b85aebd976fa07405ac50ebea1410454057c13f",
+  "archive_crc_verified": true,
+  "artifact_id": 16060606206,
+  "workflow_run_id": 47818380525,
+  "runtime": [
+    "78e57f399e8d674e207e21ef7fa5d985537ddf59 8b17831dba6638a7c5b9e367836c7a44b9d48fd4 Run the current portrait guidance on the existing same-dist gate baseline",
+    "6.8.0-1073-azure",
+    "v24.22.3",
+    "Python 3.12.16",
+    "Version 1.62.0",
+    "Google Chrome 158.0.8127.88 ",
+    "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+  ],
+  "known_failure_count": 0,
+  "new_failures": [
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_generate_image_requires_skill_studio_model"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_portrait_studio_and_self_check_match_pinned_sha256[bot/skill_output.py]"
+    ]
+  ]
+}

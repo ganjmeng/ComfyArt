@@ -1,0 +1,153 @@
+{
+  "summary": {
+    "E2E.pure": {
+      "failed": 12,
+      "passed": 201
+    },
+    "E2E.serial": {
+      "passed": 1,
+      "deselected": 44
+    },
+    "UNIT.pure": {
+      "failed": 4,
+      "passed": 6371,
+      "skipped": 20
+    },
+    "UNIT.pw": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial": {
+      "failed": 1,
+      "passed": 43,
+      "deselected": 1
+    }
+  },
+  "exceptions": [
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_cards_chips_bookmark[zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_example_stage_contain_no_crop[yingzao-True]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-en-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_skillrun_748[motion-poster-generator-zh-light]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[en-dark]"
+    ],
+    [
+      "E2E",
+      "pure",
+      "FAILURES",
+      "test_thumbnail_upgrade_skill_regression[zh-light]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "TestLoopGuard.test_identical_call_three_times_stops"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    ],
+    [
+      "UNIT",
+      "pure",
+      "FAILURES",
+      "test_locales_only_add_memory_retrieved_430"
+    ],
+    [
+      "UNIT",
+      "serial",
+      "FAILURES",
+      "test_three_product_states_are_local_fixtures"
+    ]
+  ],
+  "gate_exit": 1,
+  "collected": {
+    "UNIT": "6554",
+    "E2E": "214"
+  },
+  "tsc_passed": true,
+  "build_passed": true,
+  "node_unit_count": 462,
+  "archive_sha256": "33f5c4cc09dfc3d097f5299bd3e1fc29516f4d896df1ca85f4f1e9b452bf96ee",
+  "archive_crc_verified": true,
+  "artifact_id": 16060480894,
+  "workflow_run_id": 47818541952,
+  "runtime": [
+    "bf11294ef851a16e0178cf0ef390aa4cbd656df3 1dae7b5ea2400f0cb13cf3087c084142e5ba5565 Pin the localized draft reference ordinal in the memory locale guard",
+    "6.8.0-1073-azure",
+    "v24.22.3",
+    "Python 3.12.16",
+    "Version 1.62.0",
+    "Google Chrome 158.0.8127.88 ",
+    "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+  ],
+  "known_failure_count": 17,
+  "new_failures": []
+}

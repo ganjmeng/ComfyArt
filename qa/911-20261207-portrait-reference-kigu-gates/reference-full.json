@@ -1,0 +1,47 @@
+{
+  "summary": {
+    "E2E.pure": {
+      "passed": 214
+    },
+    "E2E.serial": {
+      "passed": 1,
+      "deselected": 44
+    },
+    "UNIT.pure": {
+      "passed": 6466,
+      "skipped": 20
+    },
+    "UNIT.pw": {
+      "passed": 109,
+      "skipped": 6
+    },
+    "UNIT.serial": {
+      "passed": 44,
+      "deselected": 1
+    }
+  },
+  "exceptions": [],
+  "gate_exit": 0,
+  "collected": {
+    "UNIT": "6645",
+    "E2E": "215"
+  },
+  "tsc_passed": true,
+  "build_passed": true,
+  "node_unit_count": 462,
+  "archive_sha256": "45567c7356745f691ac95bd44846852b291c96b33512f975441d271bfa40e139",
+  "archive_crc_verified": true,
+  "artifact_id": 16060790954,
+  "workflow_run_id": 47818541096,
+  "runtime": [
+    "75dba90eb05244e420fd56263e1af2aa27d64008 e409216966896572cec836ed6cbc72bb73189eb2 Pin the localized draft reference ordinal in the memory locale guard",
+    "6.8.0-1073-azure",
+    "v24.22.3",
+    "Python 3.12.16",
+    "Version 1.62.0",
+    "Google Chrome 158.0.8127.88 ",
+    "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+  ],
+  "known_failure_count": 0,
+  "new_failures": []
+}
