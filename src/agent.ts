@@ -30,6 +30,11 @@ export const looseRefsAtom = atom<LooseRef[]>('composer loose refs', [])
 export const agentModeAtom = atom<AgentMode>('agent mode', 'agent')
 export const kitsAtom = atom<LibraryItem[]>('agent kits', [])
 
+export function availableDraftReferences(draft: LooseRef[], prepared: ProjectReference[]) {
+  return draft.filter((ref) => !ref.referenceKey
+    || prepared.some((item) => referenceKey(item) === ref.referenceKey && item.src === ref.src))
+}
+
 export function attachProjectReference(ref: ProjectReference) {
   const item = {
     src: ref.src, name: referenceName(ref), referenceKey: referenceKey(ref),
