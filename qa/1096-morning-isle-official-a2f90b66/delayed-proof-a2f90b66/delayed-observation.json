@@ -1,0 +1,83 @@
+{
+  "delay_seconds": 105,
+  "lease_ttl_seconds": 60,
+  "audit": [
+    {
+      "event": "loopback_price",
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "tier": {
+        "resolution": "2k",
+        "aspect_ratio": "2:3"
+      }
+    },
+    {
+      "event": "native_start",
+      "ask_id": "3e929cbeb0e04f43ac0635f86adf72be"
+    },
+    {
+      "event": "loopback_attempt",
+      "source_count": 0,
+      "raw_url_input_count": 0,
+      "literal_hash_input_count": 0,
+      "ask_id": "3e929cbeb0e04f43ac0635f86adf72be"
+    },
+    {
+      "event": "loopback_accepted",
+      "task": "task1"
+    },
+    {
+      "event": "result_wait_started",
+      "seconds_requested": 105
+    },
+    {
+      "event": "lease_renewal",
+      "held": true,
+      "ttl_seconds": 60,
+      "seconds_since_result_wait": 0.012
+    },
+    {
+      "event": "lease_renewal",
+      "held": true,
+      "ttl_seconds": 60,
+      "seconds_since_result_wait": 20.054
+    },
+    {
+      "event": "lease_renewal",
+      "held": true,
+      "ttl_seconds": 60,
+      "seconds_since_result_wait": 40.076
+    },
+    {
+      "event": "lease_renewal",
+      "held": true,
+      "ttl_seconds": 60,
+      "seconds_since_result_wait": 60.098
+    },
+    {
+      "event": "lease_renewal",
+      "held": true,
+      "ttl_seconds": 60,
+      "seconds_since_result_wait": 80.122
+    },
+    {
+      "event": "lease_renewal",
+      "held": true,
+      "ttl_seconds": 60,
+      "seconds_since_result_wait": 100.15
+    },
+    {
+      "event": "result_wait_completed",
+      "seconds_waited": 105.007
+    }
+  ],
+  "supplier_posts": 1,
+  "supplier_uploads": 0,
+  "supplier_original": {
+    "bytes": 42708,
+    "pixels": [
+      1366,
+      2048
+    ],
+    "sha256": "bcbe59e8d99bbaaee551b09d4cb0c0c231a4860131408e7a4cc94b146adc8c6c"
+  }
+}

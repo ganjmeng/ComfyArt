@@ -15,4 +15,6 @@
 - 规格原件 2560×1440，画布导出和零费回放 SHA-256 同为 `39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5`。回放锁定回环、无供应商凭据，Chromium 1/1。 [PNG 原件](paid/supplier-specifications.png) · [画布截图](paid/03-final-canvas.png) · [回放回执](replay/evidence.json)
 - 精确源码托管门禁通过 6,724 个单测和 252 个 E2E，26 跳过，退出 1。失败集合与主干基线的 17 项完全一致，新增 0。正式门禁仍待。 [精确运行](https://github.com/ganjmeng/ComfyArt/actions/runs/47825968505) · [官方制品核对](ci/1109-exact-47825968505.json)
 
+- 前端 dist 完全一致的支持性对照 `e8ea3bd8` 复用主干护栏，关闭 17 项既有失败。门禁退出 0，6,745 项单测、26 跳过、E2E 265/265。另过 190 项定向和 1 项原件浏览器回放。此验收关联独立对照 tree 与官方制品，#1109 草稿正式审批仍待。 [整合门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47830807194) · [官方制品核对](ci/1109-support-47830807194.json) · [原件零费回执](ci/support-local/evidence.json)
+
 回放脚本依次接收候选工作树、全新输出目录、pins、冻结 Lovart 锚图、实付 ComfyArt 锚图、这次规格原件清单和官方预验回执。原件清单和 PNG 放在同一目录。默认可使用已构建的固定 dist，安装与仓库一致的 pytest 和 Chromium。 [脚本](fixture/run-raw-replay.sh) · [原件清单](paid/provider-original.json)
