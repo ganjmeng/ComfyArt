@@ -1,11 +1,13 @@
 """#133: Auto picks a model by task type from api/auto_models.json (product table v1); user-named wins;
 the tool result says which model and why (zh + en). All mocked: no page, no WaveSpeed call."""
 import asyncio
+import json
 import uuid
+from pathlib import Path
 
 import pytest
 
-from ComfyArt.api import auto_models, paid_guard
+from ComfyArt.api import auto_models, paid_guard, wavespeed
 from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.api.mcp_tools._context import GUARD_CHAT_ID
 
@@ -144,17 +146,37 @@ def test_auto_skill_still_uses_its_pinned_edit_model():
     assert priced == choice["model"] == SENT[-1][1]["edit_model"] == "openai/gpt-image-2.6-sunburst/edit"
 
 
-@pytest.mark.parametrize("skill, model", [
-    ("pose-fission", "google/nano-banana-2.1/edit"),
-    ("clothing-swap", "openai/gpt-image-2.6-flare/edit"),
-])
-def test_explicit_skill_edit_uses_the_same_model_in_quote_and_relay(skill, model):
-    args = {"prompt": "Keep the same person.", "model": model, "skill": skill, "refs": ["shape:person"]}
+def test_explicit_clothing_swap_uses_the_same_model_in_quote_and_relay():
+    model = "openai/gpt-image-2.6-flare/edit"
+    args = {"prompt": "Change the garment.", "model": model, "skill": "clothing-swap",
+            "refs": ["shape:person", "shape:garment"]}
     priced, _ = canvas.quote_route("generate_image", args)
     choice = run("generate_image", **args)["model_choice"]
     assert choice["category"] == "references" and not choice["auto"]
     assert priced == choice["model"] == SENT[-1][1]["edit_model"] == model
     assert "model" not in SENT[-1][1]
+
+
+def test_explicit_pose_fission_model_without_exact_pixels_is_refused(monkeypatch):
+    path = Path(__file__).parent / "fixtures" / "wavespeed_catalog_subset.json"
+    snapshot = json.loads(path.read_text(encoding="utf-8"))
+
+    async def catalog():
+        return snapshot
+
+    monkeypatch.setattr(wavespeed, "cached_models", lambda: snapshot)
+    monkeypatch.setattr(wavespeed, "catalog", catalog)
+
+    model = "google/nano-banana-2.1/edit"
+    args = {"prompt": "Keep the same person in profile.", "model": model, "skill": "pose-fission",
+            "refs": ["shape:person"], "width": 1536, "height": 2048, "ratio": "3:4", "size_lock": True}
+    assert canvas.quote_route("generate_image", args) is None
+    result = run("generate_image", **args)
+    assert result["status"] == "failed" and result["submitted"] is False
+    assert result["model"] == model
+    assert result["requested_size"] == {"width": 1536, "height": 2048}
+    assert result["provider_submit"] == {"aspect_ratio": "3:4", "resolution": "2k"}
+    assert SENT == []
 
 
 @pytest.mark.parametrize("mode", ["canny", "depth", "color"])
