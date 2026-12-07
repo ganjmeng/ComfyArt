@@ -1,0 +1,34 @@
+{
+  "scope": "mocked supplier, product backend route",
+  "provider_calls": 0,
+  "new_supplier_fees_usd": 0,
+  "source_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+  "paid_raw_sha256": "01b3c109bf52a2203bb6141c2b9bb8769fc2d04d0a85060f50297e2479d92457",
+  "supplier_request_crop_sha256": "5d32459536305c6f5e8e87b7cab60e2a4fca9d2648c9561130520207b95e0841",
+  "same_payload_for_default_and_opt_in": true,
+  "simulated_submits": 2,
+  "outputs": {
+    "default": {
+      "sha256": "8e0bd88cfe9d340372bac49d4ea2c1351eec93bfe9018a7519c0700a63f51759",
+      "pixels": [
+        1568,
+        2352
+      ],
+      "changed_pixels": 35301,
+      "changed_outside_mask": 0,
+      "paste_harmonization": null
+    },
+    "opt_in": {
+      "sha256": "011a3ebe276a88d8abbdb1100567c9ee00ec9f08d3fec57873ca27eff8640083",
+      "pixels": [
+        1568,
+        2352
+      ],
+      "changed_pixels": 34473,
+      "changed_outside_mask": 0,
+      "paste_harmonization": {
+        "status": "applied"
+      }
+    }
+  }
+}

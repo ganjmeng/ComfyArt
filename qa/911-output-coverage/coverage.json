@@ -13,7 +13,7 @@
     "frozen_evidence_cases": 46,
     "frozen_cases": 46,
     "archive_identity_review_cases": 3,
-    "verified_real_output_review_minimum": 38
+    "verified_real_output_review_minimum": 39
   },
   "rows": [
     {
@@ -318,6 +318,21 @@
         "quoted_usd": "0.09",
         "confirmed_usd": "0",
         "visual_scope": "Official price and cancel only; same-brief right production remains open."
+      },
+      "latestPaidBenchmark": {
+        "source": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+        "receipt": "1092-kigu-after-official-649c5773/native-live/evidence.json",
+        "real_provider_outputs": 1,
+        "confirmed_usd": 0.09,
+        "requested_pixels": [
+          2048,
+          2048
+        ],
+        "delivered_pixels": [
+          1920,
+          1920
+        ],
+        "visual_scope": "After concept dual-reviewed. Composition differs; physical size HOLD. No Before or Final."
       }
     },
     {
@@ -403,6 +418,11 @@
             "receipt": "1096-morning-isle-abc-visible-ink-a2f90b66/local-harmonization/harmonize-01/results.json",
             "visual_scope": "A prototype passes; live native A is held.",
             "supplier_fee_usd": 0
+          },
+          "a_shared_backend_candidate": {
+            "head": "e71c7f7cab9553c63e46006a0f24ff35511aeaf8",
+            "receipt": "shared-masked-paste-harmonization-e71c7f7c/main-replay-a.json",
+            "visual_scope": "Exact opt-in backend replay matches reviewed derivative; no product UI control."
           }
         }
       }

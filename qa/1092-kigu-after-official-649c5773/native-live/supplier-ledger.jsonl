@@ -1,0 +1,6 @@
+{"event": "initial_native_price", "model": "openai/gpt-image-2.6-flare/text-to-image", "tier": {"aspect_ratio": "1:1", "resolution": "2k"}, "amount_usd": "0.09", "http": 200}
+{"event": "released", "ask_id": "65a65d8055664553bef2f864a602700f", "source_count": 0, "quote_sha256": "7b852ee50bbafb245ee6486edade6656966b0c7649d90d07770cda0d003c763b"}
+{"event": "post_start_price_recheck", "model": "openai/gpt-image-2.6-flare/text-to-image", "tier": {"aspect_ratio": "1:1", "resolution": "2k"}, "amount_usd": "0.09", "http": 200}
+{"event": "generation_attempt", "ask_id": "65a65d8055664553bef2f864a602700f", "source_count": 0, "raw_url_input_count": 0, "literal_hash_input_count": 0, "prompt_sha256": "834ce08e5fae04947f111d3e463cf8715b84211461457b8ea696ac6029172c24"}
+{"event": "generation_accepted", "task": "ac22fa4de76840f388b7372f41096ee9"}
+{"event": "supplier_original", "pixels": [1920, 1920], "sha256": "985c135e6feb90389dd21dd439919cb37d8ed398afe4182671d6887c6fe38752", "bytes": 4255730}

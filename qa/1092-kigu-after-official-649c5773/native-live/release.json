@@ -1,0 +1,23 @@
+{
+  "pins": {
+    "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+    "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "scenario": "kigu-before-after-first-anchor",
+  "mode": "live",
+  "nonce": "8dfaaa7fdb384859854a7ef6d9455ece",
+  "ask_id": "65a65d8055664553bef2f864a602700f",
+  "role": "翻新后基准图",
+  "stage": 1,
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "tier": {
+    "aspect_ratio": "1:1",
+    "resolution": "2k"
+  },
+  "source_count": 0,
+  "prompt_sha256": "834ce08e5fae04947f111d3e463cf8715b84211461457b8ea696ac6029172c24",
+  "official_quote_sha256": "7b852ee50bbafb245ee6486edade6656966b0c7649d90d07770cda0d003c763b",
+  "supplier_usd": "0.09",
+  "expires_at": 1796685095.8081589
+}

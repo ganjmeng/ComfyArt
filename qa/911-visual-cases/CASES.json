@@ -7861,9 +7861,10 @@
         "lovartPaidOriginals": 3,
         "rightLoopbackImages": 3,
         "rightActualProviderOriginals": 0,
-        "countAsVisualPass": false
+        "countAsVisualPass": false,
+        "currentPaidRealOriginals": 1
       },
-      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation.",
+      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation. One actual paid After was dual-reviewed at $0.09. Real supplier and canvas bytes match but are 1920 square instead of 2048; tighter composition and physical size remain HOLD. Zero Stage 2 quote.",
       "acceptance": [
         "Keep the 1:1 original After and Before states and the 16:9 equal-split output traceable without introducing extra media.",
         "Confirm matching camera, grain orientation, pot location and side lighting. Read both panel labels and the disclosure in downsized review.",
@@ -8326,6 +8327,50 @@
               "source_count": 0,
               "canvas_images": 0
             }
+          },
+          {
+            "path": "../1092-kigu-after-official-649c5773/native-live/evidence.json",
+            "checks": {
+              "verified": true,
+              "pins": {
+                "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
+                "tree": "8766b140bec0020394c9ae6b5c6bd4d6dff2c4bc",
+                "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+              },
+              "model": "openai/gpt-image-2.6-flare/text-to-image",
+              "tier": {
+                "aspect_ratio": "1:1",
+                "resolution": "2k"
+              },
+              "native_starts": 1,
+              "supplier_submits": 1,
+              "supplier_uploads": 0,
+              "source_count": 0,
+              "stage_two_quotes": 0,
+              "supplier_price_requests": 2,
+              "official_quote_sha256": "7b852ee50bbafb245ee6486edade6656966b0c7649d90d07770cda0d003c763b",
+              "task": "ac22fa4de76840f388b7372f41096ee9",
+              "canvas_sha256": "985c135e6feb90389dd21dd439919cb37d8ed398afe4182671d6887c6fe38752",
+              "supplier_fixture": {
+                "pixels": [
+                  1920,
+                  1920
+                ],
+                "sha256": "985c135e6feb90389dd21dd439919cb37d8ed398afe4182671d6887c6fe38752",
+                "bytes": 4255730
+              },
+              "physical_dimensions_match": false,
+              "requested_pixels": [
+                2048,
+                2048
+              ],
+              "delivered_pixels": [
+                1920,
+                1920
+              ],
+              "usage_usd": "0.09",
+              "wallet_delta_usd": "0.09000"
+            }
           }
         ],
         "files": [
@@ -8375,6 +8420,22 @@
             "pngPixels": [
               1440,
               900
+            ]
+          },
+          {
+            "path": "../1092-kigu-after-official-649c5773/native-live/supplier-original.png",
+            "sha256": "985c135e6feb90389dd21dd439919cb37d8ed398afe4182671d6887c6fe38752",
+            "pngPixels": [
+              1920,
+              1920
+            ]
+          },
+          {
+            "path": "../1092-kigu-after-official-649c5773/native-live/canvas-original.png",
+            "sha256": "985c135e6feb90389dd21dd439919cb37d8ed398afe4182671d6887c6fe38752",
+            "pngPixels": [
+              1920,
+              1920
             ]
           }
         ]
@@ -8628,7 +8689,7 @@
         "currentPaidRealOriginals": 2,
         "currentPaidLabelEdits": 5
       },
-      "observed": "The true Lovart board compares three ocean-side product compositions. Current Chromium replay preserves the same formal stop with synthetic media. A separate fixture confirms one approved 21:9 edit from the actual board content, including upload hash, plus guarded continuation behavior. Independent candidate a2f90b66 generated and placed one paid original without selecting a direction. The left and right are matched through the unanswered direction card. Both reviewers held visual acceptance because only the middle panel contains the full copy and only the outside panels contain the product. The targeted second paid board delivered all 12 copy groups and one consistent bottle across the three directions. Reviewers found an extra icon and unsupported 330 mL on the labels. Both paid originals replay with identical bytes. Full visual acceptance remains on hold. The paid native label-only edit cleared unapproved label ink with zero changes outside the browser mask. The canvas replay reproduces the same provider-crop bytes for zero spend. Paper seams preserve the full visual hold, including in an inward-feather replay. An isolated paid C-label crop retained unapproved print despite scoped native paste and zero differences outside the mask; exact-byte replay retains this negative result. Visible-ink instructions led to three scoped paid removals, each exactly replayed in Chromium. B/C pass paper continuity. A visibly seams with p90 8.42 and remains HOLD. The native compositor replays all three disjoint patches with zero outside-mask changes and zero additional fees. Separate local gradient-domain color harmonization passes A close-up with no out-of-mask change and zero new cost. Shared production integration remains open.",
+      "observed": "The true Lovart board compares three ocean-side product compositions. Current Chromium replay preserves the same formal stop with synthetic media. A separate fixture confirms one approved 21:9 edit from the actual board content, including upload hash, plus guarded continuation behavior. Independent candidate a2f90b66 generated and placed one paid original without selecting a direction. The left and right are matched through the unanswered direction card. Both reviewers held visual acceptance because only the middle panel contains the full copy and only the outside panels contain the product. The targeted second paid board delivered all 12 copy groups and one consistent bottle across the three directions. Reviewers found an extra icon and unsupported 330 mL on the labels. Both paid originals replay with identical bytes. Full visual acceptance remains on hold. The paid native label-only edit cleared unapproved label ink with zero changes outside the browser mask. The canvas replay reproduces the same provider-crop bytes for zero spend. Paper seams preserve the full visual hold, including in an inward-feather replay. An isolated paid C-label crop retained unapproved print despite scoped native paste and zero differences outside the mask; exact-byte replay retains this negative result. Visible-ink instructions led to three scoped paid removals, each exactly replayed in Chromium. B/C pass paper continuity. A visibly seams with p90 8.42 and remains HOLD. The native compositor replays all three disjoint patches with zero outside-mask changes and zero additional fees. Separate local gradient-domain color harmonization passes A close-up with no out-of-mask change and zero new cost. Shared production integration remains open. Shared backend e71c7f7c on main applies opt-in harmonization through the existing masked paste endpoint. Credless replay uses true previously paid bytes and matches both exact default and reviewed harmonized hashes.",
       "acceptance": [
         "Keep a 2:3 multi-direction board separate from a final 21:9 banner and verify that the first direction card has no preselection.",
         "For an approved final, preserve board identity, explicit ratio and independently approved quote. Resume once with the original source, and fail without submissions when the chosen reference or stored user intent changes.",
@@ -9289,6 +9350,43 @@
               "ink_pixels_full_supplier_weight": 9765,
               "new_supplier_calls": 0,
               "prototype_sha256": "011a3ebe276a88d8abbdb1100567c9ee00ec9f08d3fec57873ca27eff8640083"
+            }
+          },
+          {
+            "path": "../shared-masked-paste-harmonization-e71c7f7c/main-replay-a.json",
+            "checks": {
+              "scope": "mocked supplier, product backend route",
+              "provider_calls": 0,
+              "new_supplier_fees_usd": 0,
+              "source_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+              "paid_raw_sha256": "01b3c109bf52a2203bb6141c2b9bb8769fc2d04d0a85060f50297e2479d92457",
+              "supplier_request_crop_sha256": "5d32459536305c6f5e8e87b7cab60e2a4fca9d2648c9561130520207b95e0841",
+              "same_payload_for_default_and_opt_in": true,
+              "simulated_submits": 2,
+              "outputs": {
+                "default": {
+                  "sha256": "8e0bd88cfe9d340372bac49d4ea2c1351eec93bfe9018a7519c0700a63f51759",
+                  "pixels": [
+                    1568,
+                    2352
+                  ],
+                  "changed_pixels": 35301,
+                  "changed_outside_mask": 0,
+                  "paste_harmonization": null
+                },
+                "opt_in": {
+                  "sha256": "011a3ebe276a88d8abbdb1100567c9ee00ec9f08d3fec57873ca27eff8640083",
+                  "pixels": [
+                    1568,
+                    2352
+                  ],
+                  "changed_pixels": 34473,
+                  "changed_outside_mask": 0,
+                  "paste_harmonization": {
+                    "status": "applied"
+                  }
+                }
+              }
             }
           }
         ],
