@@ -759,8 +759,11 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         from ..skill_param_guard import prepare_for_quote
         try:
             clean = resolve_loose_refs(clean, BOT_CHAT_ID.get() or "")
-        except ValueError:
-            return None
+        except ValueError as exc:
+            return "", {"param_blocked": {
+                "status": "error", "kind": "invalidReference", "error": str(exc),
+                "submitted": False, "generation_succeeded": False,
+            }}
         validated, blocked = prepare_for_quote(clean, BOT_CHAT_ID.get() or "", position)
         if blocked is not None:
             return "", {"param_blocked": blocked}

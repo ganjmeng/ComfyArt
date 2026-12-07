@@ -150,6 +150,8 @@ _ORDINAL_BEFORE_RE = re.compile(r"(?:第|the)\s*$", re.I)
 _CLAUSE_END_RE = re.compile(
     r"[，。；、：！？,;:.!?\n]|再加|另外|还有|以及|分别|\bplus\b", re.I)
 _SHAPE_ID_RE = re.compile(r"shape:[A-Za-z0-9_\-]+")
+_ATTACHED_IMAGE_ID_RE = re.compile(
+    r'^\s*\[Attached image [0-9]+(?: ".*?")?: (?:shape id (?:(loose:[0-9]+)|\S+)|not on the canvas) — ')
 _PRODUCT_RE = re.compile(r"产品|商品|电商|\bproducts?\b", re.I)
 REF_FIELDS = {
     "generate_image": ("refs", "base"),
@@ -232,20 +234,25 @@ def requested_count(user_text: str) -> int:
 
 
 def product_refs(provider_text: str) -> list[str]:
-    """Image shape ids the user supplied for a product task.
+    """Image references the user supplied for a product task.
 
-    Attached images arrive as "[Attached image 1: shape id shape:x ...]"; users
-    can also name an id in the text. Audio/video attachments don't count."""
+    Loose uploads count only in the image attachment's id field. The user can
+    also name a canvas shape id in the text. Audio/video attachments don't count."""
     text = provider_text or ""
     skill = re.search(r"Use the ComfyArt skill '([^']+)'", text)
     body = _SKILL_HINT_RE.sub("", text)
     if not ((skill and skill.group(1) == "product") or _PRODUCT_RE.search(body)):
         return []
     ids: list[str] = []
-    for line in body.splitlines():
+    # Attachment lines are joined with LF. Unicode separators can occur inside the quoted notes.
+    for line in body.split("\n"):
         if re.match(r"\s*\[Attached (audio|video)", line):
             continue
-        for sid in _SHAPE_ID_RE.findall(line):
+        refs = _SHAPE_ID_RE.findall(line)
+        attached = _ATTACHED_IMAGE_ID_RE.match(line)
+        if attached and attached[1]:
+            refs.insert(0, attached[1])
+        for sid in refs:
             if sid not in ids:
                 ids.append(sid)
     return ids
