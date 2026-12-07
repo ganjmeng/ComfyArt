@@ -4463,7 +4463,21 @@
               "comfyart.final_originals_attested.storefront.task_id": "6dca8fe3ba8a47e48256b30f5a5a9099",
               "comfyart.final_originals_attested.storefront.sha256": "4281acc791fdeb3f04cd2ce4346f55fb0ebf7f0dc35c307f04ed3d1ccc445ff5",
               "comfyart.final_originals_attested.storefront.model": "openai/gpt-image-2.6-flare/edit",
-              "comfyart.final_originals_attested.storefront.paid_usd": 0.1035
+              "comfyart.final_originals_attested.storefront.paid_usd": 0.1035,
+              "comfyart.original_recovery_attempt.checked_utc_day": "2026-12-07",
+              "comfyart.original_recovery_attempt.method": "read_only_task_lookup_and_media_download",
+              "comfyart.original_recovery_attempt.provider": "wavespeed",
+              "comfyart.original_recovery_attempt.task_count": 5,
+              "comfyart.original_recovery_attempt.media_http_status_by_role.logo_lockup": 403,
+              "comfyart.original_recovery_attempt.media_http_status_by_role.guidelines": 403,
+              "comfyart.original_recovery_attempt.media_http_status_by_role.cup": 403,
+              "comfyart.original_recovery_attempt.media_http_status_by_role.bag": 403,
+              "comfyart.original_recovery_attempt.media_http_status_by_role.storefront": 403,
+              "comfyart.original_recovery_attempt.provider_originals_recovered": 0,
+              "comfyart.original_recovery_attempt.local_same_dimension_png_candidates": 848,
+              "comfyart.original_recovery_attempt.local_exact_hash_matches": 0,
+              "comfyart.original_recovery_attempt.new_provider_submissions": 0,
+              "comfyart.original_recovery_attempt.new_provider_spend_usd": 0
             }
           }
         ],
@@ -5840,6 +5854,658 @@
             "pngPixels": [
               1600,
               1000
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "product-website",
+      "issue": 1103,
+      "pr": 1109,
+      "head": "9c52425c5fb4c684f63891f1e05e7ab12049e71b",
+      "merged": null,
+      "brief": "为便携音频硬件品牌「声屿 SONA」的桌面蓝牙音箱「SONA Mini 2」设计产品官网落地页视觉：主打铝镁合金声学腔体、360° 全向声场与 24 小时续航，调性冷静克制偏工业设计极简感，需要涵盖首屏 Hero、核心卖点展示与规格对比区，暂无现成产品图或官网线框。",
+      "left": "c16b4c56898fff161ef2c2657dd96c46656fdac5/911/product-website/lovart",
+      "leftScope": "One real 4:3 Lovart product anchor and three real 16:9 website-section originals. Landing page visual concepts only.",
+      "frozenAnswers": {
+        "lovart": {
+          "scope": "分区视觉稿一组 3 张",
+          "copy": "中英混排",
+          "comparison": "上一代 SONA Mini"
+        },
+        "comfyartLoopback": {
+          "scope": "分区视觉稿一组 3 张",
+          "copy": "中英混排",
+          "comparison": "上一代 SONA Mini"
+        }
+      },
+      "expected": {
+        "leftOriginalImages": 4,
+        "rightSameByteSourceReplays": 1,
+        "rightLoopbackSectionPlaceholders": 3,
+        "rightPaidRealOriginals": 0,
+        "workingWebsiteDelivered": false
+      },
+      "observed": "Lovart delivered a coherent gray machined speaker anchored across Hero, feature and comparison sheets. On the right, Chromium delivered the same left anchor bytes and three neutral local service placeholders; source anchoring, Continue and delivery self-check were exercised. The open #1109 Draft has no exact-head paid creative evidence or billing ledger in the checked archive.",
+      "acceptance": [
+        "Keep the 4:3 product source distinct from three 16:9 final screen concepts. Preserve its cylinder, upper knurled knob, mesh and wordmark across Hero, features and comparison.",
+        "Check original-source identity in all three requests and after Continue. Missing source must stop before quote. A product anchor alone must not satisfy a requested final section.",
+        "For future creative acceptance, verify both languages, platform-usable layout, legible specifications and concept-data disclosure on actual generated originals. Check the approved spend and exact-head signoff separately."
+      ],
+      "proof": "../1109-sona-originals-and-replay/README.md",
+      "visualComparison": "../1109-sona-originals-and-replay/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1109-sona-originals-and-replay/receipt.json",
+            "checks": {
+              "archive_base": "5a5e590eadc2e03463a21f9d3c537e479a9d1150",
+              "locked_brief": "为便携音频硬件品牌「声屿 SONA」的桌面蓝牙音箱「SONA Mini 2」设计产品官网落地页视觉：主打铝镁合金声学腔体、360° 全向声场与 24 小时续航，调性冷静克制偏工业设计极简感，需要涵盖首屏 Hero、核心卖点展示与规格对比区，暂无现成产品图或官网线框。",
+              "user_product_assets_provided": false,
+              "frozen_choices": {
+                "scope": "B",
+                "copy": "C",
+                "comparison": "A"
+              },
+              "frozen_choice_labels": {
+                "scope": "分区视觉稿一组 3 张",
+                "copy": "中英混排",
+                "comparison": "上一代 SONA Mini"
+              },
+              "scope.working_website_delivered": false,
+              "scope.hardware_claims_verified": false,
+              "lovart.anchor_credits_spent": 15,
+              "lovart.sections_credits_spent": 51,
+              "lovart.initial_credits": 1100,
+              "lovart.total_credits_spent": 66,
+              "lovart.historical_budget_cap_credits": 65,
+              "lovart.excess_credits": 1,
+              "lovart.price_confirmation_displayed": false,
+              "comfyart.draft_at_archive": "587195447e1dd2d4eba94c5fa83c64df19dffdc3",
+              "comfyart.draft_open": true,
+              "comfyart.merged_commit": null,
+              "comfyart.paid_real_outputs_archived": 0,
+              "comfyart.paid_supplier_receipt_archived": false,
+              "comfyart.exact_head_effect_signoff_archived": false,
+              "comfyart.provider_real_requests": 0,
+              "comfyart.provider_real_spend_usd": 0,
+              "comfyart.replay.candidate": "9c52425c5fb4c684f63891f1e05e7ab12049e71b",
+              "comfyart.replay.source_guard_candidate": "fda8243fe16a2cc42fd709450df57c3f9030f7ad",
+              "comfyart.replay.source_exact_original_sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+              "comfyart.replay.source_exact_original_bytes": 3923424,
+              "comfyart.replay.anchor_only.expected_finals": 1,
+              "comfyart.replay.anchor_only.placed_finals": 0,
+              "comfyart.replay.anchor_only.missing_finals": 1,
+              "comfyart.replay.anchored.approved_start_http": [
+                202,
+                202
+              ],
+              "comfyart.replay.anchored.final_images": 3,
+              "comfyart.replay.uploaded_continue.http_continue": 200,
+              "comfyart.replay.uploaded_continue.checkpoint_reference": "loose:0",
+              "comfyart.replay.uploaded_continue.final_images": 3,
+              "comfyart.replay.missing_source.new_provider_quote_submit_upload": [
+                0,
+                0,
+                0
+              ],
+              "comfyart.replay.individual_browser_tests_passed": 4,
+              "comfyart.replay.outer_runner_exit_code": 1,
+              "comfyart.replay.outer_runner_failure_reason_established": false
+            }
+          },
+          {
+            "path": "../product-website-delivery-9c52425/replay/frozen-brief.json",
+            "checks": {
+              "brief": "为便携音频硬件品牌「声屿 SONA」的桌面蓝牙音箱「SONA Mini 2」设计产品官网落地页视觉：主打铝镁合金声学腔体、360° 全向声场与 24 小时续航，调性冷静克制偏工业设计极简感，需要涵盖首屏 Hero、核心卖点展示与规格对比区，暂无现成产品图或官网线框。",
+              "frozen_choice": {
+                "scope": "B",
+                "copy": "C",
+                "comparison": "A"
+              },
+              "answered_http": 202
+            }
+          },
+          {
+            "path": "../product-website-delivery-9c52425/cases/anchored/requests.json",
+            "checks": {
+              "head": "9c52425c5fb4c684f63891f1e05e7ab12049e71b",
+              "mode": "anchored",
+              "start.0.status": 202,
+              "start.1.status": 202,
+              "external_request_attempts": [],
+              "counts": {
+                "quotes": 6,
+                "submits": 4,
+                "uploads": 3
+              },
+              "provider.outputs.task1.sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+              "provider.outputs.task1.pixels": [
+                2048,
+                1536
+              ],
+              "provider.outputs.task2.pixels": [
+                2048,
+                1152
+              ],
+              "provider.outputs.task3.pixels": [
+                2048,
+                1152
+              ],
+              "provider.outputs.task4.pixels": [
+                2048,
+                1152
+              ],
+              "provider.wire.6.sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+              "provider.wire.6.bytes": 3923424,
+              "provider.wire.10.sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+              "provider.wire.10.bytes": 3923424,
+              "provider.wire.14.sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+              "provider.wire.14.bytes": 3923424,
+              "terminal.0.status": "done",
+              "terminal.0.self_check.self_check": "pass",
+              "terminal.0.self_check.kind": "image",
+              "terminal.0.self_check.expected": 3,
+              "terminal.0.self_check.generated": 3,
+              "terminal.0.self_check.placed": 3,
+              "terminal.0.self_check.missing": 0
+            }
+          },
+          {
+            "path": "../product-website-delivery-9c52425/cases/anchor-only-explicit/requests.json",
+            "checks": {
+              "head": "9c52425c5fb4c684f63891f1e05e7ab12049e71b",
+              "mode": "anchor-only-explicit",
+              "start.0.status": 202,
+              "external_request_attempts": [],
+              "counts": {
+                "quotes": 2,
+                "submits": 1,
+                "uploads": 0
+              },
+              "anchor_png_sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+              "terminal.0.stop_code": "stuck:self_check_failed",
+              "final_self_check": {
+                "self_check": "fail",
+                "kind": "image",
+                "expected": 1,
+                "generated": 0,
+                "placed": 0,
+                "missing": 1,
+                "placed_ids": []
+              }
+            }
+          },
+          {
+            "path": "../product-website-delivery-9c52425/cases/uploaded-continue/requests.json",
+            "checks": {
+              "head": "9c52425c5fb4c684f63891f1e05e7ab12049e71b",
+              "mode": "uploaded-continue",
+              "external_request_attempts": [],
+              "continue_request.http_status": 200,
+              "continue_request.request": {
+                "lang": "zh"
+              },
+              "continue_request.checkpoint_image_source.ref_id": "loose:0",
+              "continue_request.checkpoint_image_source.digest": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+              "counts": {
+                "quotes": 4,
+                "submits": 3,
+                "uploads": 3
+              },
+              "start.0.status": 202,
+              "provider.wire.2.sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+              "provider.wire.2.bytes": 3923424,
+              "provider.wire.6.sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+              "provider.wire.6.bytes": 3923424,
+              "provider.wire.10.sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+              "provider.wire.10.bytes": 3923424,
+              "terminal.1.status": "done",
+              "terminal.1.self_check.self_check": "pass",
+              "terminal.1.self_check.kind": "image",
+              "terminal.1.self_check.expected": 3,
+              "terminal.1.self_check.generated": 3,
+              "terminal.1.self_check.placed": 3,
+              "terminal.1.self_check.missing": 0
+            }
+          },
+          {
+            "path": "../product-website-shared-source-fda8243/cases/early-missing-ref/requests.json",
+            "checks": {
+              "head": "fda8243fe16a2cc42fd709450df57c3f9030f7ad",
+              "mode": "early-missing-ref",
+              "start": [],
+              "price_submit_upload_after_invalid": [
+                0,
+                0,
+                0
+              ],
+              "external_request_attempts": [],
+              "provider.quotes": [],
+              "provider.submits": [],
+              "provider.uploads": {},
+              "quote_results.0.status": "error"
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/product-website/lovart/originals/turn2-01.png",
+            "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+            "pngPixels": [
+              2048,
+              1536
+            ]
+          },
+          {
+            "path": "../../911/product-website/lovart/originals/turn2-02.png",
+            "sha256": "63e2e299432b9d299f192470df04f86674babc3465ea7482d6dc4e70ac3e257e",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/product-website/lovart/originals/turn2-03.png",
+            "sha256": "d10e1fa36e2298e016d957337c0bf956985200ed363045d3b3bb9534034e8d6a",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/product-website/lovart/originals/turn2-04.png",
+            "sha256": "616cd2e067bed30166836c9d91da6441ac41dbe6eba946f28fdf9bef4f406b06",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../product-website-delivery-9c52425/cases/anchored/05-final-canvas.png",
+            "sha256": "ae7f43ded4ed56afa52524baca96d5c521afce0e75c369c2f29cf176b8c21b46",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../product-website-delivery-9c52425/cases/anchor-only-explicit/05-anchor-kept-final-missing.png",
+            "sha256": "bc6364023d71adb07542598376515303f05ce857c7ad81af12ada296d6bfeaca",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../product-website-shared-source-fda8243/cases/uploaded-continue/05-final-canvas.png",
+            "sha256": "bcda5ff52600de6bf23a5832957502310b640195fcbb1cba28c2123e3313000d",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "skill": "youtube-channel-banner",
+      "issue": 1105,
+      "pr": 1110,
+      "head": "69f9057768b4c1a2cfa9459e9011f8224218a18e",
+      "draft": true,
+      "brief": "帮我做一张 YouTube 频道横幅。频道名 Loomi Studio，内容是 AI 绘画教程和创意工作流，每周二、周五更新。风格明亮活泼。",
+      "left": "c16b4c56898fff161ef2c2657dd96c46656fdac5/911/lovart-ai/youtube-channel-banner",
+      "leftScope": "Two actual paid Lovart 2048×1152 originals. Historical flow stops at Code ready and Agent Plus after the no-text base.",
+      "countAsVisualPass": false,
+      "frozenAnswers": [
+        [
+          {
+            "id": "yt_delivery",
+            "choice": "A",
+            "value": "先出三方向选择板，再做终稿"
+          },
+          {
+            "id": "yt_banner_text",
+            "choice": "A",
+            "value": "Loomi Studio ＋ AI 绘画教程·创意工作流 ＋ 每周二/五更新"
+          },
+          {
+            "id": "yt_brand_assets",
+            "choice": "A",
+            "value": "没有，纯图形＋文字构成识别"
+          }
+        ],
+        [
+          {
+            "id": "yt_direction",
+            "choice": "A",
+            "value": "方向 A：品牌主导·大留白"
+          },
+          {
+            "id": "yt_text_mode",
+            "choice": "A",
+            "value": "精确排版"
+          }
+        ]
+      ],
+      "expected": {
+        "leftPaidOriginalCount": 2,
+        "leftOriginalPixels": [
+          2048,
+          1152
+        ],
+        "leftFinishedTextOverlay": false,
+        "rightNativeFinalPixels": [
+          2560,
+          1440
+        ],
+        "rightPaidProviderCalls": 0
+      },
+      "observed": "Historical Lovart used 45 credits. Loopback Chromium replays reused its two original byte streams, matched the placed-board content reference and produced a byte-identical original 2560×1440 native composition twice with no charge. Exact PR remains Draft.",
+      "acceptance": [
+        "Reproduce the frozen skill-plaza Try entry, two unselected A/A/A then A/A rounds and two accepted native Starts.",
+        "Verify that selection pauses after the first board and that the second fixture submission references the actual placed board.",
+        "Decode and hash both paid Lovart images, then verify the 2560×1440 deterministic native output and pixel bound inside the strict core."
+      ],
+      "proof": "../1110-youtube-banner-originals/README.md",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1110-youtube-banner-originals/receipt.json",
+            "checks": {
+              "review_assets_base": "5a5e590eadc2e03463a21f9d3c537e479a9d1150",
+              "left.observed_debit_credits": 45,
+              "left.finished_text_overlay": false,
+              "right.entry.cta_test_id": "skills-card-try",
+              "right.entry.skill_run_dialogs": 0,
+              "right.live_paid_provider_calls": 0,
+              "right.external_spend_usd": 0,
+              "right.native.pixels": [
+                2560,
+                1440
+              ],
+              "right.native.three_final_files_byte_identical": true,
+              "release.pr_head": "69f9057768b4c1a2cfa9459e9011f8224218a18e",
+              "release.same_head_role_signoffs": [],
+              "release.bilateral_paid_visual_pass": false
+            }
+          },
+          {
+            "path": "../youtube-banner-inferred-f95a4c4/implicit-board/requests.json",
+            "checks": {
+              "candidate": {
+                "head": "f95a4c4fd4bf75ae34876e9dd658960480eb293c",
+                "tree": "439640abded98e220b192940347a46d0761911e1",
+                "dist": "b02f447fb6f603830b250d8f7a8b602c765ec45d"
+              },
+              "brief": "帮我做一张 YouTube 频道横幅。频道名 Loomi Studio，内容是 AI 绘画教程和创意工作流，每周二、周五更新。风格明亮活泼。",
+              "provider_at_direction": [
+                1,
+                1,
+                0
+              ],
+              "wire_counts": [
+                2,
+                2,
+                1
+              ],
+              "external_request_attempts": [],
+              "archive_pngs.board.supplied_sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+              "archive_pngs.base.supplied_sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+              "provider.outputs.task1.sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+              "provider.outputs.task2.sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+              "quotes.0.total": "9 积分",
+              "quotes.1.total": "11 积分",
+              "composition.status": "done",
+              "composition.charged": false,
+              "composition.width": 2560,
+              "composition.height": 1440,
+              "composition.all_inside_strict_core": true,
+              "ink_audit.diff_bbox": [
+                820,
+                615,
+                1347,
+                818
+              ],
+              "ink_audit.changed_pixels": 24236,
+              "ink_audit.strict_core": [
+                642,
+                551,
+                1918,
+                889
+              ],
+              "final_png_sha256": "f9b57981f4a37c6e2e5f5649c4cf54afb9d96d52898ec1d9d6db66ea57df8615",
+              "terminal.0.status": "done",
+              "asks.0.http.request.answers": {
+                "yt_delivery": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "yt_banner_text": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "yt_brand_assets": {
+                  "selected": [
+                    "A"
+                  ]
+                }
+              },
+              "starts.0.status": 202,
+              "starts.0.body.selected": [
+                "start"
+              ],
+              "asks.1.http.request.answers": {
+                "yt_direction": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "yt_text_mode": {
+                  "selected": [
+                    "A"
+                  ]
+                }
+              },
+              "starts.1.status": 202,
+              "starts.1.body.selected": [
+                "start"
+              ],
+              "composition.lines.0.text": "Loomi Studio",
+              "composition.lines.1.text": "AI 绘画教程 · 创意工作流",
+              "composition.lines.2.text": "每周二 / 周五更新",
+              "direction_thumbnails.0.complete": true,
+              "direction_thumbnails.0.pixels": [
+                2048,
+                1152
+              ],
+              "direction_thumbnails.1.complete": true,
+              "direction_thumbnails.1.pixels": [
+                2048,
+                1152
+              ],
+              "direction_thumbnails.2.complete": true,
+              "direction_thumbnails.2.pixels": [
+                2048,
+                1152
+              ],
+              "mode": "implicit-board",
+              "implicit_board": true
+            }
+          },
+          {
+            "path": "../youtube-banner-inferred-f95a4c4/original-png/requests.json",
+            "checks": {
+              "candidate": {
+                "head": "f95a4c4fd4bf75ae34876e9dd658960480eb293c",
+                "tree": "439640abded98e220b192940347a46d0761911e1",
+                "dist": "b02f447fb6f603830b250d8f7a8b602c765ec45d"
+              },
+              "brief": "帮我做一张 YouTube 频道横幅。频道名 Loomi Studio，内容是 AI 绘画教程和创意工作流，每周二、周五更新。风格明亮活泼。",
+              "provider_at_direction": [
+                1,
+                1,
+                0
+              ],
+              "wire_counts": [
+                2,
+                2,
+                1
+              ],
+              "external_request_attempts": [],
+              "archive_pngs.board.supplied_sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+              "archive_pngs.base.supplied_sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+              "provider.outputs.task1.sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+              "provider.outputs.task2.sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+              "quotes.0.total": "9 积分",
+              "quotes.1.total": "11 积分",
+              "composition.status": "done",
+              "composition.charged": false,
+              "composition.width": 2560,
+              "composition.height": 1440,
+              "composition.all_inside_strict_core": true,
+              "ink_audit.diff_bbox": [
+                820,
+                615,
+                1347,
+                818
+              ],
+              "ink_audit.changed_pixels": 24236,
+              "ink_audit.strict_core": [
+                642,
+                551,
+                1918,
+                889
+              ],
+              "final_png_sha256": "f9b57981f4a37c6e2e5f5649c4cf54afb9d96d52898ec1d9d6db66ea57df8615",
+              "terminal.0.status": "done",
+              "asks.0.http.request.answers": {
+                "yt_delivery": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "yt_banner_text": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "yt_brand_assets": {
+                  "selected": [
+                    "A"
+                  ]
+                }
+              },
+              "starts.0.status": 202,
+              "starts.0.body.selected": [
+                "start"
+              ],
+              "asks.1.http.request.answers": {
+                "yt_direction": {
+                  "selected": [
+                    "A"
+                  ]
+                },
+                "yt_text_mode": {
+                  "selected": [
+                    "A"
+                  ]
+                }
+              },
+              "starts.1.status": 202,
+              "starts.1.body.selected": [
+                "start"
+              ],
+              "composition.lines.0.text": "Loomi Studio",
+              "composition.lines.1.text": "AI 绘画教程 · 创意工作流",
+              "composition.lines.2.text": "每周二 / 周五更新",
+              "direction_thumbnails.0.complete": true,
+              "direction_thumbnails.0.pixels": [
+                2048,
+                1152
+              ],
+              "direction_thumbnails.1.complete": true,
+              "direction_thumbnails.1.pixels": [
+                2048,
+                1152
+              ],
+              "direction_thumbnails.2.complete": true,
+              "direction_thumbnails.2.pixels": [
+                2048,
+                1152
+              ],
+              "mode": "original-png",
+              "implicit_board": false
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/lovart-ai/youtube-channel-banner/step-1-original.png",
+            "sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/youtube-channel-banner/step-2-original.png",
+            "sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../youtube-banner-833169d/lossless-rgb/06-final.png",
+            "sha256": "f9b57981f4a37c6e2e5f5649c4cf54afb9d96d52898ec1d9d6db66ea57df8615",
+            "pngPixels": [
+              2560,
+              1440
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/youtube-channel-banner/card-1.png",
+            "sha256": "d20625f545ea048f5afd47345ab5bb77227215d8748e14ac60959c3883c15430",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/youtube-channel-banner/card-2.png",
+            "sha256": "d2e66cc2243e5156466b1c5dfdc7c79e2ffa43779320addd19d9d1e16c3dfdee",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../../911/lovart-ai/youtube-channel-banner/result-page.png",
+            "sha256": "607afaf2b0028e01f3eb693ce454da8e9ca8bf71b104b2c93fae7f075a6848a5",
+            "pngPixels": [
+              1920,
+              1072
+            ]
+          },
+          {
+            "path": "../youtube-banner-inferred-f95a4c4/implicit-board/05-final-canvas.png",
+            "sha256": "308756cf8dad75ed980f064160982b57f6060d1a24cd8c70e6984c6ecef723ba",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../youtube-banner-inferred-f95a4c4/original-png/05-final-canvas.png",
+            "sha256": "745ebb581410767b077a3de38f08e2724ef8511cdca8949351891594ed6ce208",
+            "pngPixels": [
+              1440,
+              900
             ]
           }
         ]

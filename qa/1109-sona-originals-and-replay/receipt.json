@@ -1,0 +1,187 @@
+{
+  "schema": "comfyart-historical-visual-receipt/v1",
+  "skill": "product-website",
+  "acceptance_type": "historical_lovart_originals_and_comfyart_loopback_workflow",
+  "archive_base": "5a5e590eadc2e03463a21f9d3c537e479a9d1150",
+  "locked_brief": "为便携音频硬件品牌「声屿 SONA」的桌面蓝牙音箱「SONA Mini 2」设计产品官网落地页视觉：主打铝镁合金声学腔体、360° 全向声场与 24 小时续航，调性冷静克制偏工业设计极简感，需要涵盖首屏 Hero、核心卖点展示与规格对比区，暂无现成产品图或官网线框。",
+  "user_product_assets_provided": false,
+  "frozen_choices": {
+    "scope": "B",
+    "copy": "C",
+    "comparison": "A"
+  },
+  "frozen_choice_labels": {
+    "scope": "分区视觉稿一组 3 张",
+    "copy": "中英混排",
+    "comparison": "上一代 SONA Mini"
+  },
+  "scope": {
+    "generated_media": "Product identity anchor plus Hero, core features and spec comparison concept images.",
+    "working_website_delivered": false,
+    "hardware_claims_verified": false
+  },
+  "lovart": {
+    "project": "2xqftdeiy3gg",
+    "original_archive": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+    "originals": [
+      {
+        "role": "product_identity_anchor",
+        "path": "911/product-website/lovart/originals/turn2-01.png",
+        "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+        "git_blob_sha": "1fcc485edb5db9bd979d5faca413dbf0e4ae0bd8",
+        "pixels": [
+          2048,
+          1536
+        ],
+        "mode": "RGB"
+      },
+      {
+        "role": "hero",
+        "path": "911/product-website/lovart/originals/turn2-02.png",
+        "sha256": "63e2e299432b9d299f192470df04f86674babc3465ea7482d6dc4e70ac3e257e",
+        "git_blob_sha": "b4ad360c2244201a8b4f30b04e26ed00bfb6452a",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "mode": "RGB"
+      },
+      {
+        "role": "core_features",
+        "path": "911/product-website/lovart/originals/turn2-03.png",
+        "sha256": "d10e1fa36e2298e016d957337c0bf956985200ed363045d3b3bb9534034e8d6a",
+        "git_blob_sha": "cc0295c7377a7b869525a8a2753372466d2d8b1a",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "mode": "RGB"
+      },
+      {
+        "role": "spec_comparison",
+        "path": "911/product-website/lovart/originals/turn2-04.png",
+        "sha256": "616cd2e067bed30166836c9d91da6441ac41dbe6eba946f28fdf9bef4f406b06",
+        "git_blob_sha": "5d50a998a6742f4044447de04cf1a8fe6651e94b",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "mode": "RGB"
+      }
+    ],
+    "anchor_as_reference_attested": true,
+    "price_confirmation_displayed": false,
+    "initial_credits": 1100,
+    "after_anchor_credits": 1085,
+    "after_three_sections_credits": 1034,
+    "anchor_credits_spent": 15,
+    "sections_credits_spent": 51,
+    "total_credits_spent": 66,
+    "historical_budget_cap_credits": 65,
+    "excess_credits": 1
+  },
+  "comfyart": {
+    "draft_at_archive": "587195447e1dd2d4eba94c5fa83c64df19dffdc3",
+    "draft_open": true,
+    "merged_commit": null,
+    "paid_real_outputs_archived": 0,
+    "paid_supplier_receipt_archived": false,
+    "exact_head_effect_signoff_archived": false,
+    "right_graphics_scope": "Historical Lovart anchor returned byte-for-byte by the local image service and neutral synthetic placeholders for the three website sections.",
+    "provider_real_requests": 0,
+    "provider_real_spend_usd": 0,
+    "test_outputs_verified_for_visual_quality": false,
+    "replay": {
+      "candidate": "9c52425c5fb4c684f63891f1e05e7ab12049e71b",
+      "archive": "02d5f86bc94b5487ea9276779cf522e1792df62b",
+      "source_guard_candidate": "fda8243fe16a2cc42fd709450df57c3f9030f7ad",
+      "source_guard_archive": "3a6f27651d5d6157b0dfdbffaef397afa3a2b1e3",
+      "source_exact_original_sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+      "source_exact_original_bytes": 3923424,
+      "anchored": {
+        "approved_start_http": [
+          202,
+          202
+        ],
+        "loopback_submits": 4,
+        "matching_source_uploads": 3,
+        "final_images": 3,
+        "terminal_status": "done",
+        "capture": {
+          "path": "qa/product-website-delivery-9c52425/cases/anchored/05-final-canvas.png",
+          "sha256": "ae7f43ded4ed56afa52524baca96d5c521afce0e75c369c2f29cf176b8c21b46",
+          "git_blob_sha": "7a7627d07ff3993410815d3ed69f48e5dd17b629",
+          "pixels": [
+            1440,
+            900
+          ],
+          "mode": "RGB"
+        }
+      },
+      "anchor_only": {
+        "approved_start_http": [
+          202
+        ],
+        "loopback_submits": 1,
+        "anchor_preserved": true,
+        "terminal_stop_code": "stuck:self_check_failed",
+        "expected_finals": 1,
+        "generated_finals": 0,
+        "placed_finals": 0,
+        "missing_finals": 1,
+        "capture": {
+          "path": "qa/product-website-delivery-9c52425/cases/anchor-only-explicit/05-anchor-kept-final-missing.png",
+          "sha256": "bc6364023d71adb07542598376515303f05ce857c7ad81af12ada296d6bfeaca",
+          "git_blob_sha": "a4c69ca4b13a2131b30eb37512f0426d04919bb3",
+          "pixels": [
+            1440,
+            900
+          ],
+          "mode": "RGB"
+        }
+      },
+      "uploaded_continue": {
+        "http_continue": 200,
+        "checkpoint_reference": "loose:0",
+        "approved_start_http": [
+          202
+        ],
+        "matching_source_uploads": 3,
+        "final_images": 3,
+        "terminal_status": "done",
+        "capture": {
+          "path": "qa/product-website-shared-source-fda8243/cases/uploaded-continue/05-final-canvas.png",
+          "sha256": "bcda5ff52600de6bf23a5832957502310b640195fcbb1cba28c2123e3313000d",
+          "git_blob_sha": "293a8d990745ee86d7d88171703341e03fba92bc",
+          "pixels": [
+            1440,
+            900
+          ],
+          "mode": "RGB"
+        },
+        "capture_candidate": "fda8243fe16a2cc42fd709450df57c3f9030f7ad"
+      },
+      "missing_source": {
+        "candidate": "fda8243fe16a2cc42fd709450df57c3f9030f7ad",
+        "approved_starts": 0,
+        "new_provider_quote_submit_upload": [
+          0,
+          0,
+          0
+        ]
+      },
+      "individual_browser_tests_passed": 4,
+      "outer_runner_exit_code": 1,
+      "outer_runner_failure_reason_established": false
+    }
+  },
+  "sources": {
+    "locked_input": "https://github.com/ganjmeng/ComfyArt/issues/1103",
+    "right_draft": "https://github.com/ganjmeng/ComfyArt/pull/1109",
+    "local_case_report": "https://github.com/ganjmeng/ComfyArt/issues/1103#issuecomment-7455049264",
+    "local_source_guard_report": "https://github.com/ganjmeng/ComfyArt/blob/3a6f27651d5d6157b0dfdbffaef397afa3a2b1e3/qa/product-website-shared-source-fda8243/REPORT.md",
+    "local_delivery_report": "https://github.com/ganjmeng/ComfyArt/blob/02d5f86bc94b5487ea9276779cf522e1792df62b/qa/product-website-delivery-9c52425/REPORT.md",
+    "earlier_static_design": "https://github.com/ganjmeng/ComfyArt/pull/1109#issuecomment-7404809454",
+    "earlier_static_product": "https://github.com/ganjmeng/ComfyArt/pull/1109#issuecomment-7404966603"
+  }
+}

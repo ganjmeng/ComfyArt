@@ -1,0 +1,299 @@
+{
+  "review_assets_base": "5a5e590eadc2e03463a21f9d3c537e479a9d1150",
+  "issue": 1105,
+  "pr": 1110,
+  "brief": "帮我做一张 YouTube 频道横幅。频道名 Loomi Studio，内容是 AI 绘画教程和创意工作流，每周二、周五更新。风格明亮活泼。",
+  "frozen_answers": [
+    [
+      {
+        "id": "yt_delivery",
+        "choice": "A",
+        "value": "先出三方向选择板，再做终稿"
+      },
+      {
+        "id": "yt_banner_text",
+        "choice": "A",
+        "value": "Loomi Studio ＋ AI 绘画教程·创意工作流 ＋ 每周二/五更新"
+      },
+      {
+        "id": "yt_brand_assets",
+        "choice": "A",
+        "value": "没有，纯图形＋文字构成识别"
+      }
+    ],
+    [
+      {
+        "id": "yt_direction",
+        "choice": "A",
+        "value": "方向 A：品牌主导·大留白"
+      },
+      {
+        "id": "yt_text_mode",
+        "choice": "A",
+        "value": "精确排版"
+      }
+    ]
+  ],
+  "left": {
+    "project_id": "2vof1ou4ub5s",
+    "project_url": "https://www.lovart.ai/canvas?projectId=2vof1ou4ub5s",
+    "skill_id": "pkBguW4KoU",
+    "initial_attachments": [],
+    "initial_preselected_choices": [],
+    "model_label": "GPT Image 2.6 Sunburst",
+    "observed_balance_credits": [
+      1945,
+      1930,
+      1915,
+      1900
+    ],
+    "observed_debit_credits": 45,
+    "paid_image_originals": [
+      {
+        "stage": "three-direction board",
+        "original_url": "https://a.lovart.ai/artifacts/agent/LP7b7Eyj5gKiusZo.png",
+        "path": "911/lovart-ai/youtube-channel-banner/step-1-original.png",
+        "commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "d9508a2ec193e4e6273db32dd6103af70311e32a",
+        "sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+        "pngPixels": [
+          2048,
+          1152
+        ]
+      },
+      {
+        "stage": "no-text base",
+        "original_url": "https://a.lovart.ai/artifacts/agent/yF4T8BSfr4A4SR8k.png",
+        "path": "911/lovart-ai/youtube-channel-banner/step-2-original.png",
+        "commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "70afc2ad324549270300638d45668b24ef7f6d83",
+        "sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+        "pngPixels": [
+          2048,
+          1152
+        ]
+      }
+    ],
+    "terminal_ui": [
+      "Code ready",
+      "Switch to Agent Plus"
+    ],
+    "finished_text_overlay": false,
+    "notes": {
+      "path": "911/lovart-ai/youtube-channel-banner/notes.txt",
+      "commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+      "git_blob": "47bc8eee515658c8cc3ac1759a3dec34202b88b9",
+      "sha256": "7be3259a177188ff4a514a80ddcfd41fa11e591dfbe51cd14eba663c6e72e16a"
+    },
+    "screenshots": [
+      {
+        "path": "911/lovart-ai/youtube-channel-banner/card-1.png",
+        "commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "7c3aa177b8cc15568903de61d9b0f2af872fc157",
+        "sha256": "d20625f545ea048f5afd47345ab5bb77227215d8748e14ac60959c3883c15430",
+        "pngPixels": [
+          1920,
+          1072
+        ]
+      },
+      {
+        "path": "911/lovart-ai/youtube-channel-banner/card-2.png",
+        "commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "24ec164b6f81cb27391b244b68ec5dfbe7afdaf9",
+        "sha256": "d2e66cc2243e5156466b1c5dfdc7c79e2ffa43779320addd19d9d1e16c3dfdee",
+        "pngPixels": [
+          1920,
+          1072
+        ]
+      },
+      {
+        "path": "911/lovart-ai/youtube-channel-banner/result-page.png",
+        "commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+        "git_blob": "7c16e636549a62ff07ec20b12762fe461897bfb2",
+        "sha256": "607afaf2b0028e01f3eb693ce454da8e9ca8bf71b104b2c93fae7f075a6848a5",
+        "pngPixels": [
+          1920,
+          1072
+        ]
+      }
+    ]
+  },
+  "right": {
+    "source": {
+      "head": "f95a4c4fd4bf75ae34876e9dd658960480eb293c",
+      "tree": "439640abded98e220b192940347a46d0761911e1",
+      "dist": "b02f447fb6f603830b250d8f7a8b602c765ec45d"
+    },
+    "entry": {
+      "rail_test_id": "rail-skills",
+      "wall_card_test_id": "skills-wall-card",
+      "skill": "youtube-channel-banner",
+      "cta_test_id": "skills-card-try",
+      "composer_chip_test_id": "composer-skill-chip",
+      "agent": "local-llm",
+      "skill_run_dialogs": 0,
+      "initial_canvas": "empty",
+      "initial_send_refs": []
+    },
+    "outside_loopback_attempts": 0,
+    "live_paid_provider_calls": 0,
+    "paid_provider_originals": [],
+    "image_response_bytes": "Pinned Lovart board and no-text base served by a loopback-only fixture.",
+    "external_spend_usd": 0,
+    "local_start_approvals": [
+      {
+        "stage": "one direction board",
+        "http": 202
+      },
+      {
+        "stage": "one selected-direction base plus exact native typography",
+        "http": 202
+      }
+    ],
+    "mock_quote_credits": [
+      9,
+      11
+    ],
+    "count_order": [
+      "mock quotes",
+      "mock image POSTs",
+      "mock reference uploads"
+    ],
+    "provider_at_direction": [
+      1,
+      1,
+      0
+    ],
+    "right_wire_counts": [
+      2,
+      2,
+      1
+    ],
+    "second_image_ref": {
+      "mode": "content",
+      "source": "placed direction board",
+      "uploaded_sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f"
+    },
+    "native": {
+      "tool": "compose_banner_text",
+      "charged": false,
+      "pixels": [
+        2560,
+        1440
+      ],
+      "text": [
+        "Loomi Studio",
+        "AI 绘画教程 · 创意工作流",
+        "每周二 / 周五更新"
+      ],
+      "changed_pixels_vs_lanczos_enlarged_original_base": 24236,
+      "diff_bounds_xyxy": [
+        820,
+        615,
+        1347,
+        818
+      ],
+      "strict_core_xyxy": [
+        642,
+        551,
+        1918,
+        889
+      ],
+      "final": {
+        "path": "qa/youtube-banner-833169d/lossless-rgb/06-final.png",
+        "commit": "46e346b24500195fa87443768c62155b0fc8c037",
+        "git_blob": "06631f8050f402dbfe37f4bfec1b8c51ebfd850a",
+        "sha256": "f9b57981f4a37c6e2e5f5649c4cf54afb9d96d52898ec1d9d6db66ea57df8615",
+        "pngPixels": [
+          2560,
+          1440
+        ]
+      },
+      "three_final_files_byte_identical": true
+    },
+    "runs": [
+      {
+        "mode": "implicit-board",
+        "board_stage": null,
+        "requests": {
+          "path": "qa/youtube-banner-inferred-f95a4c4/implicit-board/requests.json",
+          "commit": "b73420ddd4aa05595859414a20b0346153c9727c",
+          "git_blob": "2bbb92a923d637b9f0d7fb8969d8bbf26728cbb8",
+          "sha256": "aab401fb386fcb048828bd3c41820bce42e8d6d1c0d57e26856278fea64fa433"
+        },
+        "final_png_sha256": "f9b57981f4a37c6e2e5f5649c4cf54afb9d96d52898ec1d9d6db66ea57df8615",
+        "direction_board_ref_matched": true
+      },
+      {
+        "mode": "original-png",
+        "board_stage": "board",
+        "requests": {
+          "path": "qa/youtube-banner-inferred-f95a4c4/original-png/requests.json",
+          "commit": "b73420ddd4aa05595859414a20b0346153c9727c",
+          "git_blob": "651de3ed78cd0611cc0ab8bf026def38885d81cb",
+          "sha256": "a60d45b2b4a965fd1694b20b8fca69e07d2feb49991cf477293016d42f314637"
+        },
+        "final_png_sha256": "f9b57981f4a37c6e2e5f5649c4cf54afb9d96d52898ec1d9d6db66ea57df8615",
+        "direction_board_ref_matched": true
+      }
+    ],
+    "replay_sources": [
+      {
+        "path": "qa/youtube-banner-inferred-f95a4c4/REPORT.md",
+        "commit": "b73420ddd4aa05595859414a20b0346153c9727c",
+        "git_blob": "6fb84bd5611cf8c4efad766f2a569a6533736562",
+        "sha256": "aa1e2e9323b7e20fc4eee0dd9019acb93ea89d6c94bcfb24bf7314a4345b8e3c"
+      },
+      {
+        "path": "qa/youtube-banner-inferred-f95a4c4/replay/replay.py",
+        "commit": "b73420ddd4aa05595859414a20b0346153c9727c",
+        "git_blob": "030eef92f66a0705a5a9ff37177781c3a69ef01d",
+        "sha256": "b3c090676a2e2e8861a69910e9c4e2dcdbc1017c1410b4df35e5daff181a670e"
+      }
+    ],
+    "screenshots": [
+      {
+        "path": "qa/youtube-banner-inferred-f95a4c4/implicit-board/05-final-canvas.png",
+        "commit": "b73420ddd4aa05595859414a20b0346153c9727c",
+        "git_blob": "254b2fb829dd568ab37f483c49d20ea5428054fd",
+        "sha256": "308756cf8dad75ed980f064160982b57f6060d1a24cd8c70e6984c6ecef723ba",
+        "pngPixels": [
+          1440,
+          900
+        ]
+      },
+      {
+        "path": "qa/youtube-banner-inferred-f95a4c4/original-png/05-final-canvas.png",
+        "commit": "b73420ddd4aa05595859414a20b0346153c9727c",
+        "git_blob": "2c6c9d32ba82142accc242f40a207307c6fd3d8b",
+        "sha256": "745ebb581410767b077a3de38f08e2724ef8511cdca8949351891594ed6ce208",
+        "pngPixels": [
+          1440,
+          900
+        ]
+      }
+    ]
+  },
+  "release": {
+    "pr_head": "69f9057768b4c1a2cfa9459e9011f8224218a18e",
+    "pr_base": "9db927553255a86a232e4efd698da977db7cac9e",
+    "draft": true,
+    "workflow_scope_covered": [
+      "Skill plaza Try entry",
+      "two explicit loopback Start approvals",
+      "pause before direction selection",
+      "placed direction board reference",
+      "deterministic exact typography"
+    ],
+    "same_head_role_signoffs": [],
+    "older_static_head": "63ffe52701a3416ba049b65cbf530600f08ad77e",
+    "older_static_comments": [
+      "https://github.com/ganjmeng/ComfyArt/pull/1110#issuecomment-7356076421",
+      "https://github.com/ganjmeng/ComfyArt/pull/1110#issuecomment-7356081694"
+    ],
+    "exact_gate_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47664083425",
+    "gate_report": "https://github.com/ganjmeng/ComfyArt/blob/46ed0f3bda604b3c2f7966670fd12368886477dc/qa/hosted1110-69f9057/REPORT.md",
+    "bilateral_paid_visual_pass": false,
+    "new_provider_spend_usd": 0
+  }
+}

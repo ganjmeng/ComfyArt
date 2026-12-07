@@ -10,8 +10,8 @@
     "skills": 49,
     "verified_scoped_visual_pass_and_merge_minimum": 22,
     "verified_scoped_paid_visual_pass_minimum": 25,
-    "frozen_evidence_cases": 33,
-    "frozen_cases": 34
+    "frozen_evidence_cases": 35,
+    "frozen_cases": 36
   },
   "rows": [
     {
@@ -43,7 +43,7 @@
       "proof": "p1027#issuecomment-7253168639",
       "historicalScopedPassAndMergeEvidence": "verified",
       "historicalOriginalsReceipt": "qa/1027-brand-identity-visual/receipt.json",
-      "lovartComparison": "Signed visual comparison composites. The exact standalone ComfyArt provider files are attested and unavailable in the current archive."
+      "lovartComparison": "Signed comparison composites. The five standalone ComfyArt provider media downloads returned HTTP 403; no SHA-256-matching files were found in the local workspace."
     },
     {
       "rank": 3,
@@ -372,7 +372,9 @@
       "proof": [
         "i1103#issuecomment-7455049264"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "historicalOriginalsReceipt": "qa/1109-sona-originals-and-replay/receipt.json",
+      "lovartComparison": "Four original Lovart PNGs; ComfyArt replays the original anchor and local stand-ins for three sections. Current paid sections and signoff are open."
     },
     {
       "rank": 27,
@@ -420,7 +422,9 @@
       "replayHead": "f95a4c4fd4bf75ae34876e9dd658960480eb293c",
       "validationGate": 47664083425,
       "validationGateStatus": "seventeen_known_inherited_plus_one_reproduced_shared_paid_guard; same_dist_comparator_pass",
-      "followupIssue": 1183
+      "followupIssue": 1183,
+      "historicalOriginalsReceipt": "qa/1110-youtube-banner-originals/receipt.json",
+      "lovartComparison": "Two paid Lovart source PNGs and a 2560×1440 native ComfyArt layout replayed from the same background. No Lovart typeset final; current provider checks are open."
     },
     {
       "rank": 30,

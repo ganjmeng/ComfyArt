@@ -143,6 +143,24 @@
         "model": "openai/gpt-image-2.6-flare/edit",
         "paid_usd": 0.1035
       }
+    },
+    "original_recovery_attempt": {
+      "checked_utc_day": "2026-12-07",
+      "method": "read_only_task_lookup_and_media_download",
+      "provider": "wavespeed",
+      "task_count": 5,
+      "media_http_status_by_role": {
+        "logo_lockup": 403,
+        "guidelines": 403,
+        "cup": 403,
+        "bag": 403,
+        "storefront": 403
+      },
+      "provider_originals_recovered": 0,
+      "local_same_dimension_png_candidates": 848,
+      "local_exact_hash_matches": 0,
+      "new_provider_submissions": 0,
+      "new_provider_spend_usd": 0
     }
   },
   "billing": {
