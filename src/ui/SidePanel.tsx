@@ -55,12 +55,20 @@ function Files({ editor }: { editor: Editor }) {
 
 const LEFT: Side[] = ['assets', 'references']
 
+export function revealPreparedReferences(prepared: boolean) {
+  if (prepared && sideAtom.get() === null && window.matchMedia('(min-width: 641px)').matches) {
+    sideAtom.set('references')
+  }
+}
+
 export function SidePanel({ editor, left, onError }: { editor: Editor; left?: boolean; onError: (msg: string) => void }) {
   const side = useValue(sideAtom)
   if (!side || LEFT.includes(side) !== !!left) return null
   const onClose = () => sideAtom.set(null)
   return (
-    <div className="ca-side" data-left={left || undefined} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+    <div className="ca-side" data-left={left || undefined} data-references={side === 'references' || undefined}
+      onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}
+      onKeyDown={(e) => { if (side === 'references' && e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); onClose() } }}>
       <div className="ca-side__head">
         <span>{TITLES[side]}</span>
         <button type="button" className="ca-panel__icon" title={t('common.close')} onClick={onClose}>{Icons.close}</button>
@@ -70,7 +78,8 @@ export function SidePanel({ editor, left, onError }: { editor: Editor; left?: bo
         {side === 'files' && <Files editor={editor} />}
         {side === 'assets' && <LibraryPanel editor={editor} onError={onError} />}
         {side === 'comments' && <CommentsList editor={editor} onError={onError} />}
-        {side === 'references' && <ReferencePanel editor={editor} onError={onError} />}
+        {side === 'references' && <ReferencePanel editor={editor} onError={onError}
+          onAttached={() => { if (window.matchMedia('(max-width: 640px)').matches) onClose() }} />}
       </div>
     </div>
   )

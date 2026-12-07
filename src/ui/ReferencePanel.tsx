@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { createShapeId, useValue, type Editor, type TLImageShape } from 'tldraw'
 
-import { draftAtom, extraRefsAtom, srcOf } from '../agent'
+import { attachProjectReference, looseRefsAtom, srcOf } from '../agent'
 import { imageUrl, refFromUrl, uploadImage, viewUrl } from '../comfy'
 import { createGenerator, generate } from '../generate'
 import { type ErrorSink, errorText, placeMedia, toMedia } from '../jobs'
@@ -15,14 +15,13 @@ import { Chips } from './Chips'
 import { t } from '../i18n'
 import { uuid } from '../id'
 import { isEnter } from './keys'
+import {
+  addProjectReferences, projectReferences, referenceKey, referenceName, setProjectReferences,
+  type ProjectReference, type ReferenceSource,
+} from '../projectReferences'
 
-type Source = 'upload' | 'canvas' | 'assets'
-interface Reference { src: string; notes?: string; name?: string; source?: Source; time?: number; key?: string }
-
-const SOURCES: [Source | 'all', string][] = [['all', t('common.all')], ['upload', t('assetPicker.upload')], ['canvas', t('referencePanel.canvas')], ['assets', t('referencePanel.library')]]
+const SOURCES: [ReferenceSource | 'all', string][] = [['all', t('common.all')], ['upload', t('assetPicker.upload')], ['canvas', t('referencePanel.canvas')], ['assets', t('referencePanel.library')]]
 const SORTS: [string, string][] = [['time', t('referencePanel.newest')], ['name', t('referencePanel.name')]]
-const keyOf = (r: Reference) => r.key ?? r.src
-const nameOf = (r: Reference) => r.name ?? decodeURIComponent(new URL(r.src, location.origin).searchParams.get('filename') ?? t('common.reference'))
 
 async function copyImage(src: string) {
   if (!navigator.clipboard) throw new Error(t('referencePanel.copyNeedsSecureContext'))
@@ -49,16 +48,7 @@ const ANALYSES: [string, string][] = [
   [t('referencePanel.compositionAnalysis'), 'Analyze the composition of this image for a designer: layout grid, focal point, balance, depth, negative space and camera angle. Answer in concise Chinese bullet points.'],
 ]
 
-export function refsOf(editor: Editor): Reference[] {
-  return (editor.getDocumentSettings().meta.references as Reference[] | undefined) ?? []
-}
-
-function setRefs(editor: Editor, refs: Reference[]) {
-  const doc = editor.getDocumentSettings()
-  editor.updateDocumentSettings({ meta: { ...doc.meta, references: refs as any } })
-}
-
-async function moodboard(editor: Editor, refs: Reference[]) {
+async function moodboard(editor: Editor, refs: ProjectReference[]) {
   const media = await Promise.all(refs.map((r) => toMedia(refFromUrl(r.src), 'image')))
   const heights = media.map((m) => MOOD_W * m.h / m.w)
   const cols = Array.from({ length: Math.min(MOOD_COLS, media.length) }, () => MOOD_GAP)
@@ -80,117 +70,166 @@ async function moodboard(editor: Editor, refs: Reference[]) {
   editor.zoomToSelection({ animation: { duration: 200 } })
 }
 
-export function ReferencePanel({ editor, onError }: { editor: Editor; onError: ErrorSink }) {
-  const refs = useValue('references', () => refsOf(editor), [editor])
+export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor; onError: ErrorSink; onAttached: () => void }) {
+  const refs = useValue('references', () => projectReferences(editor), [editor])
+  const attached = useValue(looseRefsAtom)
   const selected = useValue('selected for refs', () => editor.getSelectedShapes().filter((s): s is TLImageShape => s.type === 'image'), [editor])
   const [pick, setPick] = useState(false)
+  const [options, setOptions] = useState(false)
+  const [dragging, setDragging] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const file = useRef<HTMLInputElement>(null)
-  const [source, setSource] = useState<Source | 'all'>('all')
+  const [source, setSource] = useState<ReferenceSource | 'all'>('all')
   const [sort, setSort] = useState('time')
   const [menu, setMenu] = useState<string | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
-  const add = (srcs: string[], from: Source) => setRefs(editor, [...refs, ...srcs.filter((s) => !refs.some((r) => r.src === s)).map((src) => ({ src, source: from, time: Date.now() }))])
-  const update = (key: string, patch: Partial<Reference>) => setRefs(editor, refsOf(editor).map((r) => (keyOf(r) === key ? { ...r, ...patch } : r)))
-  const removeRef = (key: string) => setRefs(editor, refsOf(editor).filter((r) => keyOf(r) !== key))
-  const shown = refs.filter((r) => source === 'all' || (r.source ?? 'upload') === source)
-    .sort((a, b) => (sort === 'name' ? nameOf(a).localeCompare(nameOf(b)) : (b.time ?? 0) - (a.time ?? 0)))
-  const act = (fn: () => unknown) => () => { setMenu(null); void Promise.resolve(fn()).catch((e) => onError(errorText(e))) }
-  const upload = async (files: FileList | null) => {
-    const srcs: string[] = []
-    for (const f of Array.from(files ?? [])) srcs.push(viewUrl(await uploadImage(f, f.name)))
-    add(srcs, 'upload')
+  const [noting, setNoting] = useState<string | null>(null)
+  const add = (items: ProjectReference[]) => {
+    addProjectReferences(editor, items)
+    setSource('all')
   }
-  const analyze = async (r: Reference, [label, prompt]: [string, string]) => {
+  const update = (key: string, patch: Partial<ProjectReference>) => setProjectReferences(editor, projectReferences(editor).map((r) => (referenceKey(r) === key ? { ...r, ...patch } : r)))
+  const removeRef = (key: string) => {
+    setProjectReferences(editor, projectReferences(editor).filter((r) => referenceKey(r) !== key))
+    looseRefsAtom.update((items) => items.filter((r) => r.referenceKey !== key))
+  }
+  const shown = refs.filter((r) => source === 'all' || (r.source ?? 'upload') === source)
+    .sort((a, b) => (sort === 'name' ? referenceName(a).localeCompare(referenceName(b)) : (b.time ?? 0) - (a.time ?? 0)))
+  const act = (fn: () => unknown) => () => { setMenu(null); void Promise.resolve(fn()).catch((e) => onError(errorText(e))) }
+  const upload = async (files: File[]) => {
+    for (const f of files) {
+      if (f.type.startsWith('image/')) add([{ src: viewUrl(await uploadImage(f, f.name)), name: f.name, source: 'upload' }])
+    }
+  }
+  const analyze = async (r: ProjectReference, [label, prompt]: [string, string]) => {
     setBusy(`${r.src}${label}`)
     try {
       const text = await ask(prompt, 'You are a senior art director.', [r.src])
-      update(keyOf(r), { notes: `${label}\n${stripThink(text)}` })
+      update(referenceKey(r), { notes: `${label}\n${stripThink(text)}` })
     } catch (e) {
       onError(errorText(e))
     } finally {
       setBusy(null)
     }
   }
-  const variant = (r: Reference) => {
+  const variant = (r: ProjectReference) => {
     const id = createGenerator(editor, false, { prompt: 'A fresh variation of the reference image: same style, palette and subject, new composition and details.', ratio: '1:1', count: 2 }, true)
     editor.updateShape<GeneratorShape>({ id, type: 'generator', meta: { refs: [r.src] } })
     void generate(editor, editor.getShape<GeneratorShape>(id)!, onError)
   }
-  const toChat = async (r: Reference) => {
+  const toCanvas = async (r: ProjectReference) => {
     const m = await toMedia(refFromUrl(r.src), 'image')
     const c = editor.getViewportPageBounds().center
-    const id = placeMedia(editor, m, t('common.reference'), c.x - 200, c.y - 200 * m.h / m.w, 400)
-    extraRefsAtom.set([...extraRefsAtom.get(), id])
-    if (r.notes) draftAtom.set(t('referencePanel.referenceNotes', draftAtom.get(), draftAtom.get() ? '\n' : '', r.notes.split('\n').slice(1).join(' ')))
+    const w = Math.min(400, m.w)
+    editor.select(placeMedia(editor, m, referenceName(r), c.x - w / 2, c.y - w * m.h / m.w / 2, w))
   }
 
   return (
-    <div className="ca-lib">
-      <div className="ca-style__row">
+    <div className="ca-project-refs" data-testid="project-references" data-drop={dragging || undefined}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true) } }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false) }}
+      onDrop={(e) => {
+        setDragging(false)
+        if (!e.dataTransfer.files.length) return
+        e.preventDefault()
+        void upload(Array.from(e.dataTransfer.files)).catch((err) => onError(errorText(err)))
+      }}>
+      {refs.length > 0 && <div className="ca-project-refs__toolbar">
+        <Popover open={options} onOpenChange={setOptions} align="end"
+          trigger={({ toggle, open }) => <button type="button" className="ca-bar__btn" aria-expanded={open} onClick={toggle}>
+            <span className="ca-icon">{Icons.more}</span>{t('referencePanel.options')}
+          </button>}>
+          <div className="ca-menu">
+            <div className="ca-style__row"><Chips value={source} options={SOURCES} onPick={setSource} /></div>
+            <div className="ca-style__row"><Chips value={sort} options={SORTS} onPick={setSort} /></div>
+            <button type="button" className="ca-menu__item" disabled={refs.length < 2}
+              onClick={() => { setOptions(false); void moodboard(editor, refs).catch((err) => onError(errorText(err))) }}>
+              <span className="ca-icon">{Icons.grid}</span>{t('referencePanel.moodboard')}
+            </button>
+          </div>
+        </Popover>
+      </div>}
+      <input ref={file} type="file" accept="image/*" multiple hidden data-testid="project-reference-file"
+        onChange={(e) => {
+          const files = Array.from(e.currentTarget.files ?? [])
+          e.currentTarget.value = ''
+          void upload(files).catch((err) => onError(errorText(err)))
+        }} />
+      <div className="ca-project-refs__grid">
         <Popover
           open={pick}
           onOpenChange={setPick}
-          trigger={({ toggle }) => <button type="button" className="ca-lib__new ca-ref__add" onClick={toggle}><span className="ca-icon">{Icons.plus}</span>{t('referencePanel.addReference')}</button>}
+          trigger={({ toggle, open }) => <button type="button" className="ca-project-refs__add" data-testid="project-reference-add" aria-expanded={open} onClick={toggle}><span className="ca-icon">{Icons.plus}</span>{t('referencePanel.addReference')}</button>}
         >
           <div className="ca-menu ca-assets-pop">
             <button type="button" className="ca-menu__item" onClick={() => { setPick(false); file.current?.click() }}><span className="ca-icon">{Icons.upload}</span><span className="ca-menu__grow">{t('common.uploadFile')}</span></button>
             {selected.length > 0 && (
-              <button type="button" className="ca-menu__item" onClick={() => { setPick(false); add(selected.map((s) => srcOf(editor, s)).filter((s): s is string => !!s), 'canvas') }}>
+              <button type="button" className="ca-menu__item" onClick={() => { setPick(false); add(selected.flatMap((s) => {
+                const src = srcOf(editor, s)
+                return src ? [{ src, source: 'canvas' }] : []
+              })) }}>
                 <span className="ca-icon">{Icons.select}</span><span className="ca-menu__grow">{t('referencePanel.addSelected', selected.length)}</span>
               </button>
             )}
-            <AssetGrid only="image" onPick={(i) => { setPick(false); add([i.src], 'assets') }} />
+            <AssetGrid only="image" onPick={(i) => { setPick(false); add([{ src: i.src, name: i.name, source: 'assets' }]) }} />
           </div>
         </Popover>
-        <button type="button" className="ca-lib__new ca-ref__add" disabled={refs.length < 2} onClick={() => void moodboard(editor, refs).catch((e) => onError(String(e)))}>
-          <span className="ca-icon">{Icons.grid}</span>{t('referencePanel.moodboard')}
-        </button>
-        <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { void upload(e.target.files).catch((err) => onError(String(err))); e.target.value = '' }} />
-      </div>
-      {refs.length > 0 && (
-        <div className="ca-style__row">
-          <Chips value={source} options={SOURCES} onPick={setSource} />
-          <span className="ca-menu__grow" />
-          <Chips value={sort} options={SORTS} onPick={setSort} />
-        </div>
-      )}
-      {refs.length === 0 && <div className="ca-side__empty">{t('referencePanel.startFromReferencesUploadImages')}</div>}
-      {shown.map((r) => (
-        <div key={keyOf(r)} className="ca-ref">
-          <div className="ca-ref__img">
-            <img src={imageUrl(r.src)} alt="" />
+        {shown.map((r) => {
+          const key = referenceKey(r)
+          const name = referenceName(r)
+          const inDraft = attached.some((item) => item.src === r.src && (!item.referenceKey || item.referenceKey === key))
+          return (
+        <div key={key} className="ca-project-refs__card" data-testid="project-reference-card">
+          <div className="ca-project-refs__visual">
+            <button type="button" className="ca-project-refs__thumb" data-testid="project-reference-attach"
+              aria-pressed={inDraft} title={inDraft ? t('referencePanel.removeFromChat') : t('libraryPanel.addToChat')}
+              aria-label={`${inDraft ? t('referencePanel.removeFromChat') : t('libraryPanel.addToChat')} · ${name}`}
+              onClick={() => {
+                if (inDraft) looseRefsAtom.update((items) => items.filter((item) => item.src !== r.src))
+                else { attachProjectReference(r); onAttached() }
+              }}>
+              <img src={imageUrl(r.src)} alt="" />
+              {inDraft && <span className="ca-project-refs__check ca-icon">{Icons.check}</span>}
+            </button>
             <Popover
-              open={menu === keyOf(r)}
-              onOpenChange={(o) => setMenu(o ? keyOf(r) : null)}
+              open={menu === key}
+              onOpenChange={(o) => setMenu(o ? key : null)}
               align="end"
-              trigger={({ toggle }) => <button type="button" className="ca-ref__remove" title={t('imageToolbar.more')} onClick={toggle}>{Icons.more}</button>}
+              trigger={({ toggle, open }) => <button type="button" className="ca-project-refs__menu" title={t('imageToolbar.more')}
+                aria-label={`${t('imageToolbar.more')} · ${name}`} aria-expanded={open} data-testid="project-reference-menu" onClick={toggle}>{Icons.more}</button>}
             >
               <div className="ca-menu">
-                <button type="button" className="ca-menu__item" onClick={act(() => window.open(r.src, '_blank'))}><span className="ca-menu__grow">{t('referencePanel.open')}</span></button>
-                <button type="button" className="ca-menu__item" onClick={act(() => setRenaming(keyOf(r)))}><span className="ca-menu__grow">{t('batchRename.rename')}</span></button>
+                <button type="button" className="ca-menu__item" onClick={act(() => window.open(r.src, '_blank', 'noopener,noreferrer'))}><span className="ca-menu__grow">{t('referencePanel.open')}</span></button>
+                <button type="button" className="ca-menu__item" onClick={act(() => toCanvas(r))}><span className="ca-menu__grow">{t('referencePanel.placeOnCanvas')}</span></button>
+                <button type="button" className="ca-menu__item" onClick={act(() => setRenaming(key))}><span className="ca-menu__grow">{t('batchRename.rename')}</span></button>
                 <button type="button" className="ca-menu__item" onClick={act(() => copyImage(r.src))}><span className="ca-menu__grow">{t('common.copy')}</span></button>
-                <button type="button" className="ca-menu__item" onClick={act(async () => { await copyImage(r.src); removeRef(keyOf(r)) })}><span className="ca-menu__grow">{t('common.cut')}</span></button>
-                <button type="button" className="ca-menu__item" onClick={act(() => setRefs(editor, [...refsOf(editor), { ...r, key: uuid().slice(0, 8), name: t('referencePanel.copy', nameOf(r)), time: Date.now() }]))}><span className="ca-menu__grow">{t('common.duplicate')}</span></button>
-                <button type="button" className="ca-menu__item" onClick={act(() => downloadUrl(r.src, nameOf(r)))}><span className="ca-menu__grow">{t('common.export')}</span></button>
+                <button type="button" className="ca-menu__item" onClick={act(async () => { await copyImage(r.src); removeRef(key) })}><span className="ca-menu__grow">{t('common.cut')}</span></button>
+                <button type="button" className="ca-menu__item" onClick={act(() => setProjectReferences(editor, [...projectReferences(editor), { ...r, key: uuid().slice(0, 8), name: t('referencePanel.copy', name), time: Date.now() }]))}><span className="ca-menu__grow">{t('common.duplicate')}</span></button>
+                <button type="button" className="ca-menu__item" onClick={act(() => downloadUrl(r.src, name))}><span className="ca-menu__grow">{t('common.export')}</span></button>
+                {ANALYSES.map((a) => <button key={a[0]} type="button" className="ca-menu__item" disabled={!!busy}
+                  onClick={act(() => analyze(r, a))}>{busy === `${r.src}${a[0]}` ? t('referencePanel.analyzing') : a[0]}</button>)}
+                <button type="button" className="ca-menu__item" onClick={act(() => variant(r))}>{t('referencePanel.generateVariations')}</button>
                 <div className="ca-menu__sep" />
-                <button type="button" className="ca-menu__item" onClick={act(() => removeRef(keyOf(r)))}><span className="ca-menu__grow">{t('common.delete')}</span></button>
+                <button type="button" className="ca-menu__item" onClick={act(() => removeRef(key))}><span className="ca-menu__grow">{t('common.remove')}</span></button>
               </div>
             </Popover>
           </div>
-          {renaming === keyOf(r)
-            ? <input autoFocus className="ca-panel__input" defaultValue={nameOf(r)} onBlur={(e) => { setRenaming(null); if (e.target.value.trim()) update(keyOf(r), { name: e.target.value.trim() }) }} onKeyDown={(e) => { e.stopPropagation(); if (isEnter(e)) e.currentTarget.blur() }} />
-            : <div className="ca-ref__name" onDoubleClick={() => setRenaming(keyOf(r))}>{nameOf(r)}<span className="ca-model__tag">{SOURCES.find(([k]) => k === (r.source ?? 'upload'))![1]}</span></div>}
-          <div className="ca-panel__chips">
-            {ANALYSES.map((a) => (
-              <button key={a[0]} type="button" className="ca-panel__chip" disabled={!!busy} onClick={() => void analyze(r, a)}>{busy === `${r.src}${a[0]}` ? t('referencePanel.analyzing') : a[0]}</button>
-            ))}
-            <button type="button" className="ca-panel__chip" onClick={() => variant(r)}>{t('referencePanel.generateVariations')}</button>
-            <button type="button" className="ca-panel__chip" onClick={() => void toChat(r).catch((e) => onError(String(e)))}>{t('libraryPanel.addToChat')}</button>
-          </div>
-          {r.notes && <div className="ca-ref__notes">{r.notes}</div>}
+          {renaming === key
+            ? <input autoFocus className="ca-panel__input" aria-label={t('referencePanel.name')} defaultValue={name} onBlur={(e) => { setRenaming(null); if (e.target.value.trim()) update(key, { name: e.target.value.trim() }) }} onKeyDown={(e) => { e.stopPropagation(); if (isEnter(e)) e.currentTarget.blur() }} />
+            : <div className="ca-project-refs__name" title={name} onDoubleClick={() => setRenaming(key)}>{name}</div>}
+          {noting === key
+            ? <textarea className="ca-project-refs__input" aria-label={t('referencePanel.purpose')} data-testid="project-reference-note-input"
+                autoFocus maxLength={1000} defaultValue={r.notes || ''} placeholder={t('referencePanel.purposePlaceholder')}
+                onKeyDown={(e) => { e.stopPropagation(); if (isEnter(e) && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur() } }}
+                onBlur={(e) => { update(key, { notes: e.target.value.trim() }); setNoting(null) }} />
+            : <button type="button" className="ca-project-refs__note" data-testid="project-reference-note"
+                aria-label={t('referencePanel.purpose')} title={r.notes} onClick={() => setNoting(key)}>
+                {r.notes || t('referencePanel.addPurpose')}
+              </button>}
         </div>
-      ))}
+          )
+        })}
+      </div>
     </div>
   )
 }

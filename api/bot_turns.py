@@ -97,6 +97,7 @@ def refs_from_blocks(blocks: list[dict]) -> list[dict]:
             "name": str(b.get("name") or ""),
             "kind": kind,
             "transcript": str(b.get("transcript") or ""),
+            **({"notes": b["notes"][:1000]} if kind == "image" and isinstance(b.get("notes"), str) else {}),
         })
     return out
 
@@ -176,9 +177,10 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
             continue
         frames = (f" Its picture shows {sheet_frames} frames across the video; "
                   f"call view_video for more.") if kind == "video" else ""
+        notes = f" User's intended use: {json.dumps(r['notes'], ensure_ascii=False)}." if r.get("notes") else ""
         lines.append(
             f"[Attached {kind} {i + 1}{label}: {target} — {src}. "
-            f"Use the shape id with edit tools or as a generation ref.{frames}]")
+            f"Use the shape id with edit tools or as a generation ref.{frames}{notes}]")
     return lines
 
 
