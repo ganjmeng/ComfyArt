@@ -121,6 +121,11 @@ async def test_fullapp_994_user_ratio_reaches_real_provider_submit(
     _add_flare_models(monkeypatch)
     plaza = so.is_generic_agent_plan(sid)
     row = so.OUTPUTS[sid]
+    if rollback and row.get('schema_exact_default'):
+        # The rollback deliberately prices the declared default at exact pixels.
+        # Offer the recorded edit schema on the mock supplier's cold model list.
+        qwen_edit = ce.FIXTURE['wavespeed-ai/qwen-image-2.0/edit']
+        monkeypatch.setattr(ce, 'MODELS', [*ce.MODELS, qwen_edit])
     pixels = row['ratio_pixels'] if plaza else so.TYPED_USER_RATIOS_994
     w, h = pixels[ratio]
     # Fake output follows the ACTUAL submitted default under rollback too;
