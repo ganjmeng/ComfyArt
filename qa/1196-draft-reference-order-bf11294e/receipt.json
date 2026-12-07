@@ -1,0 +1,170 @@
+{
+  "pins": {
+    "head": "f442189371a192119d431d07a95252217d7ee41d",
+    "tree": "196543c6a634315b78327609b17b28c665ebceb8",
+    "dist": "8d7dbddaf8227a6ef30a1d6fabacb7b19898e585"
+  },
+  "ordering": {
+    "uploaded": {
+      "composer": [
+        "person",
+        "garment"
+      ],
+      "shelf": [
+        "garment",
+        "person"
+      ],
+      "shelf_badges": [
+        "2",
+        "1"
+      ]
+    },
+    "person_reattached": {
+      "composer": [
+        "garment",
+        "person"
+      ],
+      "shelf": [
+        "garment",
+        "person"
+      ],
+      "shelf_badges": [
+        "1",
+        "2"
+      ]
+    },
+    "sent": {
+      "composer": [
+        "person",
+        "garment"
+      ],
+      "shelf": [
+        "garment",
+        "person"
+      ],
+      "shelf_badges": [
+        "2",
+        "1"
+      ]
+    }
+  },
+  "stage": {
+    "visible_cards": 2,
+    "distinct_thumbnail_bounds": true,
+    "canvas_images": 0,
+    "draft": [
+      "image-1",
+      "image-2"
+    ],
+    "originals_in_draft_order": [
+      {
+        "role": "person",
+        "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4"
+      },
+      {
+        "role": "garment",
+        "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165"
+      }
+    ]
+  },
+  "send_references": [
+    {
+      "id": "loose:0",
+      "role": "person"
+    },
+    {
+      "id": "loose:1",
+      "role": "garment"
+    }
+  ],
+  "provider_references": [
+    {
+      "role": "person",
+      "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "bytes": 1795055
+    },
+    {
+      "role": "garment",
+      "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+      "bytes": 217318
+    }
+  ],
+  "provider_prompt_sha256": "595066abb3be15c54af0ecded0bb600a5e8a32cd3390ea37a946fbdc23b6541f",
+  "delivery": {
+    "mime": "image/png",
+    "pixels": [
+      1664,
+      2224
+    ],
+    "display": [
+      1536,
+      2052.923076923077
+    ],
+    "sha256": "3e585cf288da2b79b23a4941af1d13d29e53b5fb9a2f90001eaeace988db5f23",
+    "same_bytes_as_historical": true,
+    "canvas_images": 1
+  },
+  "tool_sequence": [
+    "skill",
+    "ask_user",
+    "quote_plan",
+    "generate_image",
+    "wait_generation"
+  ],
+  "fixture": {
+    "planner": "scripted Local LLM",
+    "supplier": "loopback, one historical paid artwork reused",
+    "shown_test_wallet_usd": 10.0,
+    "confirmation_threshold_credits": 0,
+    "external_requests": 0,
+    "new_provider_charges_usd": 0
+  },
+  "observed": {
+    "quote": {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "inputs": {
+        "resolution": "2k",
+        "aspect_ratio": "3:4",
+        "images": [
+          "ref-1",
+          "ref-2"
+        ]
+      },
+      "lines": [
+        {
+          "text": "将人物上装整体换成宝蓝 T 恤，输出一张 3:4 换装图 · Auto · GPT Image 2.6 Sunburst（clothing-swap 技能固定模型）",
+          "price": "11 积分",
+          "source": "quote"
+        }
+      ],
+      "price_state": "quote"
+    },
+    "native_start_count": 1,
+    "start_status": 202,
+    "uploads": 2,
+    "paid_shaped_loopback_submits": 1,
+    "requests": [
+      "quote",
+      "upload",
+      "upload",
+      "submit",
+      "result"
+    ],
+    "model": "openai/gpt-image-2.6-sunburst/edit",
+    "ratio": "3:4",
+    "resolution": "2k"
+  },
+  "checks": {
+    "native_desktop": 1,
+    "mobile_390x844_touch_en_zh": 2,
+    "keyboard_reattach_keys": [
+      "Space",
+      "Enter"
+    ],
+    "badge_text_contrast_from_light_desktop_and_dark_mobile_pixels": {
+      "foreground": "#ffffff",
+      "background": "#2f68c5",
+      "ratio": 5.37
+    }
+  }
+}

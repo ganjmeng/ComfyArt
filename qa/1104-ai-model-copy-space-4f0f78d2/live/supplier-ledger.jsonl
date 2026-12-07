@@ -1,0 +1,12 @@
+{"kind": "balance_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "native_quote_entered", "cached_models": 0}
+{"kind": "catalog_get", "http": 200}
+{"kind": "price", "model": "openai/gpt-image-2.6-sunburst/text-to-image", "tier": {"resolution": "2k", "aspect_ratio": "3:4"}, "usd": "0.09", "http": 200}
+{"kind": "native_quote", "ask": "13186683f4cd47ed813d8df3af1fd11f", "model": "openai/gpt-image-2.6-sunburst/text-to-image", "tier": {"resolution": "2k", "aspect_ratio": "3:4"}, "usd": "0.09", "prompt_sha256": "291542f28a7da716f0e5769a1929520af845aab4757d61e9b574142254deb8e8", "candidate": {"head": "4f0f78d2d0ff849795dea6493315913322ca86dc", "tree": "ad9951fdafc31122fac028534e7de9f99b2dacd3", "dist": "d2488ea759e30229cef65159c7ead0b3e43a9843", "visual_guidance": "For an e-commerce head-and-shoulders base portrait, honor any subject placement or copy area specified by the user. When placement is open, place the subject in the lower-left of the frame and keep the full head inside the image. Use a scale that leaves broad, uninterrupted background across the top and right for copy added later."}, "official_receipt_sha256": "015d256475c8524fd55fca694fca4b5bdaf0147f89deb04e6fd7f34d71aeba70"}
+{"kind": "generation_attempt", "ask": "13186683f4cd47ed813d8df3af1fd11f", "model": "openai/gpt-image-2.6-sunburst/text-to-image", "tier": {"resolution": "2k", "aspect_ratio": "3:4"}, "usd": "0.09", "prompt_sha256": "291542f28a7da716f0e5769a1929520af845aab4757d61e9b574142254deb8e8", "candidate": {"head": "4f0f78d2d0ff849795dea6493315913322ca86dc", "tree": "ad9951fdafc31122fac028534e7de9f99b2dacd3", "dist": "d2488ea759e30229cef65159c7ead0b3e43a9843", "visual_guidance": "For an e-commerce head-and-shoulders base portrait, honor any subject placement or copy area specified by the user. When placement is open, place the subject in the lower-left of the frame and keep the full head inside the image. Use a scale that leaves broad, uninterrupted background across the top and right for copy added later."}, "official_receipt_sha256": "015d256475c8524fd55fca694fca4b5bdaf0147f89deb04e6fd7f34d71aeba70"}
+{"kind": "generation_accepted", "task": "87db87caf7614a7596831a3b17600990", "http": 200}
+{"kind": "original", "task": "87db87caf7614a7596831a3b17600990", "sha256": "d44523ce1b30f37d8d524dd8e4fb5cc4125ded79b67e65a2aa4c5e75f6c5dc77", "pixels": [1664, 2224], "bytes": 2345342, "file": "supplier-original.png"}
+{"kind": "balance_get", "http": 200}
+{"kind": "balance_get", "http": 200}

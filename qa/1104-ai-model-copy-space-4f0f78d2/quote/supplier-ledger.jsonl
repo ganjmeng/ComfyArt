@@ -1,0 +1,8 @@
+{"kind": "balance_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "native_quote_entered", "cached_models": 0}
+{"kind": "catalog_get", "http": 200}
+{"kind": "price", "model": "openai/gpt-image-2.6-sunburst/text-to-image", "tier": {"resolution": "2k", "aspect_ratio": "3:4"}, "usd": "0.09", "http": 200}
+{"kind": "native_quote", "ask": "2db3e6869a724d0db3fe925428c8f05c", "model": "openai/gpt-image-2.6-sunburst/text-to-image", "tier": {"resolution": "2k", "aspect_ratio": "3:4"}, "usd": "0.09", "prompt_sha256": "291542f28a7da716f0e5769a1929520af845aab4757d61e9b574142254deb8e8", "candidate": {"head": "4f0f78d2d0ff849795dea6493315913322ca86dc", "tree": "ad9951fdafc31122fac028534e7de9f99b2dacd3", "dist": "d2488ea759e30229cef65159c7ead0b3e43a9843", "visual_guidance": "For an e-commerce head-and-shoulders base portrait, honor any subject placement or copy area specified by the user. When placement is open, place the subject in the lower-left of the frame and keep the full head inside the image. Use a scale that leaves broad, uninterrupted background across the top and right for copy added later."}, "official_receipt_sha256": null}
+{"kind": "balance_get", "http": 200}

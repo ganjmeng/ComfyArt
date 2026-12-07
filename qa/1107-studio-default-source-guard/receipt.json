@@ -1,0 +1,709 @@
+{
+  "schema": "comfyart-native-regression-evidence/v1",
+  "scope": "Studio Model Lovart A/A/A then A. Native Chromium with scripted local planner and supplier.",
+  "real_spend_usd": 0,
+  "brief": "用这件衣服做电商详情页的棚拍上身图，3:4竖版。不要加任何文字。",
+  "accepted_answers": [
+    [
+      "A",
+      "A",
+      "A"
+    ],
+    [
+      "A"
+    ]
+  ],
+  "originals": {
+    "archive": "87857c351484948b416bcd086e6eee0d84d38226",
+    "directory": "911/lovart-ai/studio-model",
+    "garment_sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+    "left_sha256": "9510e99f23b97a174abf53bc464950856e782f07ad4483f3c8ceb910319e5a3b"
+  },
+  "exact": {
+    "with-garment": {
+      "candidate": {
+        "head": "c2c0217d4410f996b85fa9c9c026813e665e907f",
+        "tree": "cea66b5341c21e6aa99b3a7d3d7fb5de7e82eb25",
+        "dist": "5522485abbd6adf5c374bde6d3849072daa66659"
+      },
+      "mode": "with-garment",
+      "test": {
+        "tests": 1,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "intake_labels": [
+        [
+          "女模特",
+          "皇家蓝高饱和纯色",
+          "亚洲人"
+        ],
+        [
+          "暖米色色纸背景 + 侧身站姿（推荐）"
+        ]
+      ],
+      "intake_initial_selected_counts": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "quote_visible": true,
+      "quote_card_rows": 1,
+      "start_codes": [
+        202
+      ],
+      "cancel_explicit": false,
+      "terminal": "done",
+      "self_check": {
+        "self_check": "pass",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0
+      },
+      "transport": {
+        "pricing_requests": 1,
+        "generation_submissions": 1,
+        "supplier_uploads": 1,
+        "event_order": [
+          "quote",
+          "upload",
+          "submit",
+          "result"
+        ],
+        "pricing": [
+          {
+            "model_id": "openai/gpt-image-2.6-sunburst/edit",
+            "input": {
+              "resolution": "2k",
+              "aspect_ratio": "3:4",
+              "images": [
+                "ref-1"
+              ]
+            }
+          }
+        ],
+        "uploaded_sha256": [
+          "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165"
+        ],
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "submit_ratio": "3:4",
+        "submit_resolution": "2k"
+      },
+      "verified_current_browser_source": [],
+      "before_pricing_refusal": false,
+      "delivered": {
+        "pixels": [
+          1536,
+          2048
+        ],
+        "sha256": "c159b6937fa46202ac8c6775e73c0d51a95b0789890de5a31c0feb9a08978a92"
+      },
+      "external_request_attempts": 0
+    },
+    "cancel": {
+      "candidate": {
+        "head": "c2c0217d4410f996b85fa9c9c026813e665e907f",
+        "tree": "cea66b5341c21e6aa99b3a7d3d7fb5de7e82eb25",
+        "dist": "5522485abbd6adf5c374bde6d3849072daa66659"
+      },
+      "mode": "cancel",
+      "test": {
+        "tests": 1,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "intake_labels": [
+        [
+          "女模特",
+          "皇家蓝高饱和纯色",
+          "亚洲人"
+        ],
+        [
+          "暖米色色纸背景 + 侧身站姿（推荐）"
+        ]
+      ],
+      "intake_initial_selected_counts": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "quote_visible": true,
+      "quote_card_rows": 1,
+      "start_codes": [],
+      "cancel_explicit": true,
+      "terminal": "aborted",
+      "self_check": {
+        "self_check": "skip"
+      },
+      "transport": {
+        "pricing_requests": 1,
+        "generation_submissions": 0,
+        "supplier_uploads": 0,
+        "event_order": [
+          "quote"
+        ],
+        "pricing": [
+          {
+            "model_id": "openai/gpt-image-2.6-sunburst/edit",
+            "input": {
+              "resolution": "2k",
+              "aspect_ratio": "3:4",
+              "images": [
+                "ref-1"
+              ]
+            }
+          }
+        ],
+        "uploaded_sha256": [],
+        "model": null,
+        "submit_ratio": null,
+        "submit_resolution": null
+      },
+      "verified_current_browser_source": [],
+      "before_pricing_refusal": false,
+      "delivered": null,
+      "external_request_attempts": 0
+    },
+    "missing-garment": {
+      "candidate": {
+        "head": "c2c0217d4410f996b85fa9c9c026813e665e907f",
+        "tree": "cea66b5341c21e6aa99b3a7d3d7fb5de7e82eb25",
+        "dist": "5522485abbd6adf5c374bde6d3849072daa66659"
+      },
+      "mode": "missing-garment",
+      "test": {
+        "tests": 1,
+        "errors": 0,
+        "failures": 1,
+        "skipped": 0
+      },
+      "intake_labels": [],
+      "intake_initial_selected_counts": [],
+      "quote_visible": true,
+      "quote_card_rows": 1,
+      "start_codes": [],
+      "cancel_explicit": true,
+      "terminal": "aborted",
+      "self_check": {
+        "self_check": "skip"
+      },
+      "transport": {
+        "pricing_requests": 1,
+        "generation_submissions": 0,
+        "supplier_uploads": 0,
+        "event_order": [
+          "quote"
+        ],
+        "pricing": [
+          {
+            "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+            "input": {
+              "resolution": "2k",
+              "aspect_ratio": "3:4"
+            }
+          }
+        ],
+        "uploaded_sha256": [],
+        "model": null,
+        "submit_ratio": null,
+        "submit_resolution": null
+      },
+      "verified_current_browser_source": [],
+      "before_pricing_refusal": false,
+      "delivered": null,
+      "external_request_attempts": 0
+    },
+    "omitted-reference": {
+      "candidate": {
+        "head": "c2c0217d4410f996b85fa9c9c026813e665e907f",
+        "tree": "cea66b5341c21e6aa99b3a7d3d7fb5de7e82eb25",
+        "dist": "5522485abbd6adf5c374bde6d3849072daa66659"
+      },
+      "mode": "omitted-reference",
+      "test": {
+        "tests": 1,
+        "errors": 0,
+        "failures": 1,
+        "skipped": 0
+      },
+      "intake_labels": [
+        [
+          "女模特",
+          "皇家蓝高饱和纯色",
+          "亚洲人"
+        ],
+        [
+          "暖米色色纸背景 + 侧身站姿（推荐）"
+        ]
+      ],
+      "intake_initial_selected_counts": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "quote_visible": true,
+      "quote_card_rows": 1,
+      "start_codes": [],
+      "cancel_explicit": true,
+      "terminal": "aborted",
+      "self_check": {
+        "self_check": "skip"
+      },
+      "transport": {
+        "pricing_requests": 1,
+        "generation_submissions": 0,
+        "supplier_uploads": 0,
+        "event_order": [
+          "quote"
+        ],
+        "pricing": [
+          {
+            "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+            "input": {
+              "resolution": "2k",
+              "aspect_ratio": "3:4"
+            }
+          }
+        ],
+        "uploaded_sha256": [],
+        "model": null,
+        "submit_ratio": null,
+        "submit_resolution": null
+      },
+      "verified_current_browser_source": [],
+      "before_pricing_refusal": false,
+      "delivered": null,
+      "external_request_attempts": 0
+    },
+    "different-reference": {
+      "candidate": {
+        "head": "c2c0217d4410f996b85fa9c9c026813e665e907f",
+        "tree": "cea66b5341c21e6aa99b3a7d3d7fb5de7e82eb25",
+        "dist": "5522485abbd6adf5c374bde6d3849072daa66659"
+      },
+      "mode": "different-reference",
+      "test": {
+        "tests": 1,
+        "errors": 0,
+        "failures": 1,
+        "skipped": 0
+      },
+      "intake_labels": [
+        [
+          "女模特",
+          "皇家蓝高饱和纯色",
+          "亚洲人"
+        ],
+        [
+          "暖米色色纸背景 + 侧身站姿（推荐）"
+        ]
+      ],
+      "intake_initial_selected_counts": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "quote_visible": true,
+      "quote_card_rows": 1,
+      "start_codes": [],
+      "cancel_explicit": true,
+      "terminal": "aborted",
+      "self_check": {
+        "self_check": "skip"
+      },
+      "transport": {
+        "pricing_requests": 1,
+        "generation_submissions": 0,
+        "supplier_uploads": 0,
+        "event_order": [
+          "quote"
+        ],
+        "pricing": [
+          {
+            "model_id": "openai/gpt-image-2.6-sunburst/edit",
+            "input": {
+              "resolution": "2k",
+              "aspect_ratio": "3:4",
+              "images": [
+                "ref-1"
+              ]
+            }
+          }
+        ],
+        "uploaded_sha256": [],
+        "model": null,
+        "submit_ratio": null,
+        "submit_resolution": null
+      },
+      "verified_current_browser_source": [],
+      "before_pricing_refusal": false,
+      "delivered": null,
+      "external_request_attempts": 0
+    }
+  },
+  "shared_guard": {
+    "with-garment": {
+      "candidate": {
+        "head": "dac5b42e75ad18ac11f09e6f9adafd39ad6f7ab1",
+        "tree": "16370e971005395531f4d9ab6235420354832c66",
+        "dist": "7e250aee11c22de1a89c2b23c5acb395b2fafcf3",
+        "source_attestations": 2,
+        "price_requests_after_start": 2
+      },
+      "mode": "with-garment",
+      "test": {
+        "tests": 1,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "intake_labels": [
+        [
+          "女模特",
+          "皇家蓝高饱和纯色",
+          "亚洲人"
+        ],
+        [
+          "暖米色色纸背景 + 侧身站姿（推荐）"
+        ]
+      ],
+      "intake_initial_selected_counts": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "quote_visible": true,
+      "quote_card_rows": 1,
+      "start_codes": [
+        202
+      ],
+      "cancel_explicit": false,
+      "terminal": "done",
+      "self_check": {
+        "self_check": "pass",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0
+      },
+      "transport": {
+        "pricing_requests": 2,
+        "generation_submissions": 1,
+        "supplier_uploads": 1,
+        "event_order": [
+          "quote",
+          "quote",
+          "upload",
+          "submit",
+          "result"
+        ],
+        "pricing": [
+          {
+            "model_id": "openai/gpt-image-2.6-sunburst/edit",
+            "input": {
+              "resolution": "2k",
+              "aspect_ratio": "3:4",
+              "images": [
+                "ref-1"
+              ]
+            }
+          },
+          {
+            "model_id": "openai/gpt-image-2.6-sunburst/edit",
+            "input": {
+              "resolution": "2k",
+              "aspect_ratio": "3:4",
+              "images": [
+                "ref-1"
+              ]
+            }
+          }
+        ],
+        "uploaded_sha256": [
+          "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165"
+        ],
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "submit_ratio": "3:4",
+        "submit_resolution": "2k"
+      },
+      "verified_current_browser_source": [
+        200,
+        200
+      ],
+      "before_pricing_refusal": false,
+      "delivered": {
+        "pixels": [
+          1536,
+          2048
+        ],
+        "sha256": "c159b6937fa46202ac8c6775e73c0d51a95b0789890de5a31c0feb9a08978a92"
+      },
+      "external_request_attempts": 0
+    },
+    "cancel": {
+      "candidate": {
+        "head": "dac5b42e75ad18ac11f09e6f9adafd39ad6f7ab1",
+        "tree": "16370e971005395531f4d9ab6235420354832c66",
+        "dist": "7e250aee11c22de1a89c2b23c5acb395b2fafcf3"
+      },
+      "mode": "cancel",
+      "test": {
+        "tests": 1,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "intake_labels": [
+        [
+          "女模特",
+          "皇家蓝高饱和纯色",
+          "亚洲人"
+        ],
+        [
+          "暖米色色纸背景 + 侧身站姿（推荐）"
+        ]
+      ],
+      "intake_initial_selected_counts": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "quote_visible": true,
+      "quote_card_rows": 1,
+      "start_codes": [],
+      "cancel_explicit": true,
+      "terminal": "aborted",
+      "self_check": {
+        "self_check": "skip"
+      },
+      "transport": {
+        "pricing_requests": 1,
+        "generation_submissions": 0,
+        "supplier_uploads": 0,
+        "event_order": [
+          "quote"
+        ],
+        "pricing": [
+          {
+            "model_id": "openai/gpt-image-2.6-sunburst/edit",
+            "input": {
+              "resolution": "2k",
+              "aspect_ratio": "3:4",
+              "images": [
+                "ref-1"
+              ]
+            }
+          }
+        ],
+        "uploaded_sha256": [],
+        "model": null,
+        "submit_ratio": null,
+        "submit_resolution": null
+      },
+      "verified_current_browser_source": [
+        200
+      ],
+      "before_pricing_refusal": false,
+      "delivered": null,
+      "external_request_attempts": 0
+    },
+    "missing-garment": {
+      "candidate": {
+        "head": "dac5b42e75ad18ac11f09e6f9adafd39ad6f7ab1",
+        "tree": "16370e971005395531f4d9ab6235420354832c66",
+        "dist": "7e250aee11c22de1a89c2b23c5acb395b2fafcf3"
+      },
+      "mode": "missing-garment",
+      "test": {
+        "tests": 1,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "intake_labels": [],
+      "intake_initial_selected_counts": [],
+      "quote_visible": false,
+      "quote_card_rows": 0,
+      "start_codes": [],
+      "cancel_explicit": false,
+      "terminal": "error",
+      "self_check": {
+        "self_check": "fail",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 1
+      },
+      "transport": {
+        "pricing_requests": 0,
+        "generation_submissions": 0,
+        "supplier_uploads": 0,
+        "event_order": [],
+        "pricing": [],
+        "uploaded_sha256": [],
+        "model": null,
+        "submit_ratio": null,
+        "submit_resolution": null
+      },
+      "verified_current_browser_source": [],
+      "before_pricing_refusal": true,
+      "delivered": null,
+      "external_request_attempts": 0
+    },
+    "omitted-reference": {
+      "candidate": {
+        "head": "dac5b42e75ad18ac11f09e6f9adafd39ad6f7ab1",
+        "tree": "16370e971005395531f4d9ab6235420354832c66",
+        "dist": "7e250aee11c22de1a89c2b23c5acb395b2fafcf3"
+      },
+      "mode": "omitted-reference",
+      "test": {
+        "tests": 1,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "intake_labels": [
+        [
+          "女模特",
+          "皇家蓝高饱和纯色",
+          "亚洲人"
+        ],
+        [
+          "暖米色色纸背景 + 侧身站姿（推荐）"
+        ]
+      ],
+      "intake_initial_selected_counts": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "quote_visible": false,
+      "quote_card_rows": 0,
+      "start_codes": [],
+      "cancel_explicit": false,
+      "terminal": "error",
+      "self_check": {
+        "self_check": "fail",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 1
+      },
+      "transport": {
+        "pricing_requests": 0,
+        "generation_submissions": 0,
+        "supplier_uploads": 0,
+        "event_order": [],
+        "pricing": [],
+        "uploaded_sha256": [],
+        "model": null,
+        "submit_ratio": null,
+        "submit_resolution": null
+      },
+      "verified_current_browser_source": [],
+      "before_pricing_refusal": true,
+      "delivered": null,
+      "external_request_attempts": 0
+    },
+    "different-reference": {
+      "candidate": {
+        "head": "dac5b42e75ad18ac11f09e6f9adafd39ad6f7ab1",
+        "tree": "16370e971005395531f4d9ab6235420354832c66",
+        "dist": "7e250aee11c22de1a89c2b23c5acb395b2fafcf3"
+      },
+      "mode": "different-reference",
+      "test": {
+        "tests": 1,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "intake_labels": [
+        [
+          "女模特",
+          "皇家蓝高饱和纯色",
+          "亚洲人"
+        ],
+        [
+          "暖米色色纸背景 + 侧身站姿（推荐）"
+        ]
+      ],
+      "intake_initial_selected_counts": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "quote_visible": false,
+      "quote_card_rows": 0,
+      "start_codes": [],
+      "cancel_explicit": false,
+      "terminal": "error",
+      "self_check": {
+        "self_check": "fail",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 1
+      },
+      "transport": {
+        "pricing_requests": 0,
+        "generation_submissions": 0,
+        "supplier_uploads": 0,
+        "event_order": [],
+        "pricing": [],
+        "uploaded_sha256": [],
+        "model": null,
+        "submit_ratio": null,
+        "submit_resolution": null
+      },
+      "verified_current_browser_source": [],
+      "before_pricing_refusal": true,
+      "delivered": null,
+      "external_request_attempts": 0
+    }
+  }
+}
