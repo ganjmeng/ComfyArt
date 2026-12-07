@@ -453,6 +453,13 @@ OUTPUTS: dict[str, dict] = {
         "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
         "always_confirm": True,
         "confirm_ttl_s": 600,
+        "visual_guidance": (
+            "Compose one complete standalone mark with uninterrupted background around its entire silhouette. "
+            "Leave generous outer margins on all four sides unless the brief specifies a different framing. "
+            "Reduce the required source relationships to a few bold geometric shapes. "
+            "Omit secondary objects and repeated trim unless requested. "
+            "Keep the main shapes and negative spaces legible at icon size."
+        ),
         "names": ("logo-abstract", "极简几何抽象 Logo", "Minimal Geometric Abstract Logo"),
     },
     # #1073 (#911 #13): agent-planned platform-native marketing campaign workflow
@@ -1493,7 +1500,11 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         args = pin_exact_size(args, agent, user_text)
     if args.get("prompt"):
         # Internal lock labels never reach an image prompt, for any skill.
-        args["prompt"] = scrub_internal_marks(str(args.get("prompt") or ""))
+        prompt = scrub_internal_marks(str(args["prompt"]))
+        guidance = row.get("visual_guidance")
+        if guidance and not prompt.endswith(guidance):
+            prompt = f"{prompt}\n{guidance}".strip()
+        args["prompt"] = prompt
     return args
 
 
@@ -1697,6 +1708,7 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, frame_only: boo
         "the number of images and each image's ratio follow that plan. "
         f"Every generate_image passes skill={sid!r}, count=1 and one ratio from this table: {sizes}. "
         "Quote each paid step with quote_plan before it runs and wait for Start." + override
+        + (f" {row['visual_guidance']}" if row.get("visual_guidance") else "")
     )
 
 

@@ -93,3 +93,23 @@ def test_logo_abstract_locales_and_auto_models_intact():
     assert en["skills.logoAbstract"] == "Minimal Geometric Abstract Logo"
     assert AUTO_MODELS.exists()
     assert "logo-abstract" not in AUTO_MODELS.read_text(encoding="utf-8")
+
+
+def test_visual_guidance_reaches_planner_and_normalized_prompt_once():
+    from ComfyArt.bot.skill_output import OUTPUTS, apply_generate, run_hint
+
+    skill = "logo-abstract"
+    guidance = OUTPUTS[skill]["visual_guidance"]
+    source = "shape:source"
+    authored_prompt = "Reduce the window, diagonal table and pencil cup. Keep the graphic text-free."
+    args = {"skill": skill, "prompt": authored_prompt, "ratio": "1:1", "refs": [source]}
+    planned = apply_generate(args, skill, user_text="Make a geometric mark")
+
+    assert guidance in run_hint(skill)
+    assert planned["prompt"] == f"{authored_prompt}\n{guidance}"
+    assert planned["refs"] == [source]
+    assert apply_generate(planned, skill) == planned
+
+    other = "banner-design-director"
+    prepared_other = apply_generate({**args, "skill": other}, other)
+    assert prepared_other["prompt"] == authored_prompt
