@@ -510,9 +510,9 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "df9c644c2053f14df93289e0baf0ae9ad7d24fdc82b2ff5736f7b6b65d0e0769",  # #1103 product-website uses the shared agent-plan contract
+    "bot/skill_output.py": "4161a9d5b9be84d23dd89bb609b575a441907fb258dba56717cd86a6c5cd7930",  # #1103 opts into the shared single-source contract
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
+    "bot/self_check.py": "7bc7acb660788e2745d2af74fc450be08980ed15910974ed875249767d6c9cea",  # Shared prerequisite and dependent delivery accounting
 }
 
 
