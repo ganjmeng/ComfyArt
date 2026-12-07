@@ -17,20 +17,23 @@ from test_agent_budget_391 import Rig, calls, reply, stop_of, store  # noqa: F40
 
 ZH = "电商同场景角色姿势裂变"
 EN = "Same-Scene Pose Fission"
+pytestmark = pytest.mark.usefixtures("legacy_pose_fission")
 
 
-@pytest.fixture(autouse=True)
-def _legacy_plan_skill(monkeypatch):
-    """This file covers the #710 server plan-card path for a non-agent_plan skill.
+@pytest.fixture
+def legacy_pose_fission(monkeypatch):
+    """Exercise the #710 server plan-card path for a non-agent_plan skill.
 
-    pose-fission itself is now agent_plan (#1113/#1117). Clear that flag here so
-    the legacy card + bind_generate contract stays tested without changing
-    production OUTPUTS for other modules.
+    Restore the old output row for these tests. It had a fixed canvas and
+    count, and its #710 card supplied the confirmation.
     """
     from ComfyArt.bot import skill_output
-    row = dict(skill_output.OUTPUTS["pose-fission"])
-    row["agent_plan"] = False
+
+    current = skill_output.OUTPUTS["pose-fission"]
+    row = {key: current[key] for key in ("width", "height", "ratio", "names")}
+    row["images"] = 4
     monkeypatch.setitem(skill_output.OUTPUTS, "pose-fission", row)
+    monkeypatch.delitem(skill_output.USER_RATIOS, "pose-fission")
 
 
 def setup_function():

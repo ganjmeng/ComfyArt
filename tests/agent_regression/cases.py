@@ -57,15 +57,18 @@ def _gen_then_reply(tool, args, zh, en):
 
 
 _FAIL = {  # #232: zh UI accepts Chinese only, en UI English only
-    "timeout": {"zh": "模型响应超时，已重试 2 次仍失败", "en": "The model timed out; still failing after 2 retries"},
+    "timeout": {"zh": "模型响应超时，本步已用完",
+                "en": "The model timed out. This step used its"},
     "429": {"zh": "模型请求过于频繁（HTTP 429），已重试 2 次仍失败", "en": "Too many requests to the model (HTTP 429); still failing after 2 retries"},
     "500": {"zh": "模型服务出错（HTTP 500），已重试 2 次仍失败", "en": "The model service failed (HTTP 500); still failing after 2 retries"},
 }
 
 
 def faults(kind):
-    """LLM fault after one paid image that never clears: retried twice (3 LLM attempts), then a bilingual
-    error listing the steps already done. The paid tool is not re-run."""
+    """LLM fault after one paid image that never clears.
+
+    Timeouts, 429 and 5xx share the per-step request cap. The paid tool is not re-run.
+    """
     return Case(
         id=f"15-{kind}", title=f"fault injection: LLM {kind}, retries exhausted",
         turns=[{"zh": "画一只猫", "en": "Draw a cat"}],
@@ -76,7 +79,7 @@ def faults(kind):
 
 
 def faults_retry(kind):
-    """P1-a: retry the LLM call twice, then carry on; the paid tool is never re-run."""
+    """Retry inside the per-step request cap, then carry on. The paid tool is not re-run."""
     return Case(
         id=f"15-{kind}-retry", title=f"fault injection: LLM {kind} retried x2 (P1-a)",
         turns=[{"zh": "画一只猫", "en": "Draw a cat"}],

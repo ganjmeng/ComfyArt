@@ -12,7 +12,7 @@ asks ONE upper-body swap question (id upper_body_swap), the test answers option 
 model calls generate_image once, and the app submits one Sunburst edit with refs
 [person, garment] at the person photo's 3:4 1536x2048, then places one image shape.
 
-pose-fission: the real #710 plan card renders four plan lines in the composer dock. Test 3
+pose-fission: the legacy #710 fixture renders four plan lines in the composer dock. Test 3
 clicks 开始生成 and its real Submit must return 202 (not the #971 422), then four jobs are
 submitted. Test 4 drives the same UI for the whole chain: four server-bound plan prompts
 (sha256-equal to the plan), four Nano Banana Pro 3:4 2k submits, four canvas image shapes.
@@ -37,6 +37,7 @@ import pytest
 
 from conftest import write_settings
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401  (real routes + local mock WaveSpeed)
+from test_shot_plan_710 import legacy_pose_fission  # noqa: F401
 from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
 
 pw = pytest.importorskip("playwright.async_api")
@@ -753,6 +754,7 @@ async def test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_f
             await browser.close()
 
 
+@pytest.mark.usefixtures("legacy_pose_fission")
 async def test_fullapp_pose_fission_plan_card_ui_submit_starts_generation(
         app_url, mock_ws, local_agent, ws_forward):  # noqa: F811
     """Click 开始生成 on the real plan card: the real Submit confirms the plan and starts 4 jobs."""
@@ -794,6 +796,7 @@ async def test_fullapp_pose_fission_plan_card_ui_submit_starts_generation(
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])
+@pytest.mark.usefixtures("legacy_pose_fission")
 async def test_fullapp_pose_fission_plan_confirmed_four_bound_nano_pro_submits(
         app_url, mock_ws, local_agent, ws_forward, lang):  # noqa: F811
     """Plan card → click A + real Submit → 4 bound Nano Banana Pro submits (sha256 = plan) → 4 canvas images."""
@@ -910,6 +913,7 @@ async def test_fullapp_pose_fission_plan_confirmed_four_bound_nano_pro_submits(
             await browser.close()
 
 
+@pytest.mark.usefixtures("legacy_pose_fission")
 async def test_fullapp_pose_fission_plan_skip_is_explicit_and_runs_the_shown_plan(
         app_url, mock_ws, local_agent, ws_forward):  # noqa: F811
     """跳过: 202 (no 422), recorded as a skip (empty answers), and the shown plan still runs."""
@@ -986,6 +990,7 @@ async def test_fullapp_pose_fission_plan_skip_is_explicit_and_runs_the_shown_pla
             await browser.close()
 
 
+@pytest.mark.usefixtures("legacy_pose_fission")
 async def test_fullapp_pose_fission_plan_regenerate_then_start_uses_the_new_plan(
         app_url, mock_ws, local_agent, ws_forward):  # noqa: F811
     """换一组方案: 202 (no 422), a new four-line plan, then A → four prompts bound to the new plan."""
