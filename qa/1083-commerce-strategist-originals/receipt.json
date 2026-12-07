@@ -1,0 +1,96 @@
+{
+  "skill": "commerce-strategist",
+  "scope": "one_square_product_anchor_and_unanswered_confirmation",
+  "review_assets_base": "0cc3235042c909fabbd0455611daea840265cd67",
+  "historical_paid_head": "f4df63c0afa7e3d85a439941ce444d2e25f39779",
+  "accepted_head": "b2b95d568a373a2a4059ca811a041b9dc044e96c",
+  "merged_commit": "e536327cbfc7a513487c441b5d3a71781def1373",
+  "left_archive": "4c08ca51fc3a42559230da9922cf765a0e005698",
+  "paid_archive": "d1d5f56ebbf901c71148a77db43ff44276dcf272",
+  "frozen_brief": "请为原创品牌「MORA Atelier」的手工双层隔热高硼硅玻璃手冲分享壶套装（450ml，琥珀灰渐变杯身 + 可拆卸胡桃木隔热环，定价 ¥268）制定电商视觉策略：面向 25–38 岁注重居家仪式感的咖啡爱好者，主攻天猫旗舰店与小红书电商转化；核心卖点为双层防烫悬空视觉、手工吹制断水不滴漏壶嘴与胡桃木防滑环，目前无现成产品图。请先给出你的电商视觉策划与下一步方案。",
+  "brief_matches_exactly": true,
+  "lovart": {
+    "answers": "A / A / A (Route A suspended insulation + 1 Product Lock anchor first + single final per route)",
+    "model_display": "GPT Image 2",
+    "credits_before": 1236,
+    "credits_after": 1221,
+    "credits_spent": 15,
+    "original": {
+      "path": "911/commerce-strategist/lovart/stage1-raw-1.png",
+      "sha256": "e7860c62c074f66f37698b6daad22b3330f6ecde2e59ab4d68bc53c7371da0ac",
+      "pixels": [
+        2048,
+        2048
+      ]
+    }
+  },
+  "comfyart": {
+    "answers": {
+      "direction": {
+        "id": "A",
+        "label": "A 悬空琥珀结构美学"
+      },
+      "anchor": {
+        "id": "lock",
+        "label": "先生成 1 张标准锚点图确认"
+      },
+      "delivery": {
+        "id": "single",
+        "label": "先出 1 张最终稿"
+      }
+    },
+    "references_in_user_message": 0,
+    "generation_references": [],
+    "task_id": "d78d02a526c54522a03960ea627ef717",
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "quote_credits": 9,
+    "requested_ratio": "1:1",
+    "requested_pixels": [
+      2048,
+      2048
+    ],
+    "exact_paid_prompt_sha256": "588cf3828c26fbcf37e12b38d46a7da5ae9372acf06040a18a9480b0cd559a52",
+    "provider_original": {
+      "path": "qa/pr1083-f4df63c0/originals/ws_d78d02a526c5_0.png",
+      "sha256": "8a8ed5baf2e56fdfe230ecf7bd979aaac2b805fa1261ac6153ab269b099112c3",
+      "pixels": [
+        1920,
+        1920
+      ]
+    },
+    "landed_shape_id": "shape:imC0e7cRuSMyPMT1n3ek9",
+    "placed": true,
+    "delivered_count": 1,
+    "size_notice": "出图尺寸低于预期（实际 1920×1920），已按原图交付。",
+    "independent_landing_download_sha256": null
+  },
+  "confirmation": {
+    "ask_id": "95fea9305c2e40fd9d5249597fa1123a",
+    "prompt": "这张产品锚点图可以锁定为 MORA Atelier 的产品身份参考吗？",
+    "status": "pending",
+    "selected": [],
+    "allow_other": true,
+    "stage_after_anchor_started": false
+  },
+  "billing": {
+    "formal_wallet_before_usd": 10.674508,
+    "formal_wallet_after_usd": 10.584508,
+    "formal_spend_usd": 0.09,
+    "diagnostic_spend_usd": 0.081,
+    "combined_spend_usd": 0.171,
+    "diagnostic": {
+      "task_id": "07af66ea97374e10ac808f166747ad5b",
+      "model": "bytedance/seedream-v5.0-pro",
+      "provider_audit_status": "submitted",
+      "wait_generation_status": "error",
+      "wait_error": "[tool error] ValueError: the ComfyArt tab of project 5319759d closed before 'wait_generation' finished",
+      "placed_output_verified": false
+    }
+  },
+  "signoff": {
+    "product": "https://github.com/ganjmeng/ComfyArt/pull/1083#issuecomment-7390436690",
+    "design": "https://github.com/ganjmeng/ComfyArt/pull/1083#issuecomment-7390077674",
+    "engineering_accounting": "https://github.com/ganjmeng/ComfyArt/pull/1083#issuecomment-7390119345",
+    "final_gate_and_merge": "https://github.com/ganjmeng/ComfyArt/pull/1083#issuecomment-7390821192"
+  }
+}

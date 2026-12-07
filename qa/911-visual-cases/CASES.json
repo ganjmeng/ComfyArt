@@ -3193,6 +3193,169 @@
           }
         ]
       }
+    },
+    {
+      "skill": "commerce-strategist",
+      "issue": 1081,
+      "pr": 1083,
+      "head": "b2b95d568a373a2a4059ca811a041b9dc044e96c",
+      "merged": "e536327cbfc7a513487c441b5d3a71781def1373",
+      "brief": "请为原创品牌「MORA Atelier」的手工双层隔热高硼硅玻璃手冲分享壶套装（450ml，琥珀灰渐变杯身 + 可拆卸胡桃木隔热环，定价 ¥268）制定电商视觉策略：面向 25–38 岁注重居家仪式感的咖啡爱好者，主攻天猫旗舰店与小红书电商转化；核心卖点为双层防烫悬空视觉、手工吹制断水不滴漏壶嘴与胡桃木防滑环，目前无现成产品图。请先给出你的电商视觉策划与下一步方案。",
+      "left": "4c08ca51fc3a42559230da9922cf765a0e005698/911/commerce-strategist/lovart",
+      "leftScope": "One paid 2048×2048 product identity anchor from a text-only brief and an unanswered confirmation card.",
+      "frozenAnswers": {
+        "lovart": "A / A / A (Route A suspended insulation + 1 Product Lock anchor first + single final per route)",
+        "comfyart": {
+          "direction": {
+            "id": "A",
+            "label": "A 悬空琥珀结构美学"
+          },
+          "anchor": {
+            "id": "lock",
+            "label": "先生成 1 张标准锚点图确认"
+          },
+          "delivery": {
+            "id": "single",
+            "label": "先出 1 张最终稿"
+          }
+        },
+        "sharedInputReferenceImages": 0
+      },
+      "expected": {
+        "imageCount": 1,
+        "ratio": "1:1",
+        "approvedQuoteCount": 1,
+        "nextAnchorConfirmation": "pending",
+        "originalPixels": [
+          1920,
+          1920
+        ]
+      },
+      "observed": "The same MORA text-only brief and equivalent staged choices produced one formal anchor on each side. The right formal result was 1920×1920, with an honest size notice and a pending anchor-confirmation card. An earlier interrupted diagnostic consumed USD 0.081 separately and has no proven placed output. The independent browser landing download hash was not recorded.",
+      "acceptance": [
+        "Compare the gradient glass, suspended double-wall cavity, spout and walnut band as concept design traits. The brief did not provide a reference image, so different vessel proportions can be compared honestly without a claim of physical SKU identity.",
+        "Check one formally approved text-to-image result and its billing. Keep the earlier incomplete diagnostic outside formal acceptance.",
+        "Check that the historical result has a pending anchor-confirmation question and that no next product image was generated."
+      ],
+      "proof": "../1083-commerce-strategist-originals/README.md",
+      "visualComparison": "../pr1083-f4df63c0/08-lr-compare.png",
+      "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1083#issuecomment-7390436690",
+      "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1083#issuecomment-7390077674",
+      "engineeringGate": "https://github.com/ganjmeng/ComfyArt/pull/1083#issuecomment-7390821192",
+      "evidence": {
+        "receipts": [
+          {
+            "path": "../1083-commerce-strategist-originals/receipt.json",
+            "checks": {
+              "accepted_head": "b2b95d568a373a2a4059ca811a041b9dc044e96c",
+              "merged_commit": "e536327cbfc7a513487c441b5d3a71781def1373",
+              "brief_matches_exactly": true,
+              "lovart.credits_spent": 15,
+              "comfyart.generation_references": [],
+              "comfyart.placed": true,
+              "comfyart.delivered_count": 1,
+              "comfyart.independent_landing_download_sha256": null,
+              "confirmation.status": "pending",
+              "confirmation.selected": [],
+              "confirmation.stage_after_anchor_started": false,
+              "billing.formal_spend_usd": 0.09,
+              "billing.diagnostic_spend_usd": 0.081,
+              "billing.combined_spend_usd": 0.171,
+              "billing.diagnostic.placed_output_verified": false
+            }
+          },
+          {
+            "path": "../pr1083-f4df63c0/audit/summary.json",
+            "checks": {
+              "balance_before": 10.674508,
+              "balance_after_t1": 10.674508,
+              "balance_after": 10.584508,
+              "clicked_quote": true,
+              "turn2_done": true,
+              "delta_usd": 0.09,
+              "originals.0.name": "ws_d78d02a526c5_0.png",
+              "originals.0.width": 1920,
+              "originals.0.height": 1920
+            }
+          },
+          {
+            "path": "../pr1083-f4df63c0/audit/generation_runs.json",
+            "checks": {
+              "failures": [],
+              "runs.07af66ea97374e10ac808f166747ad5b.model": "bytedance/seedream-v5.0-pro",
+              "runs.07af66ea97374e10ac808f166747ad5b.status": "submitted",
+              "runs.07af66ea97374e10ac808f166747ad5b.quoted_usd": 0.081,
+              "runs.d78d02a526c54522a03960ea627ef717.model": "openai/gpt-image-2.6-flare/text-to-image",
+              "runs.d78d02a526c54522a03960ea627ef717.status": "completed",
+              "runs.d78d02a526c54522a03960ea627ef717.quoted_usd": 0.09,
+              "runs.d78d02a526c54522a03960ea627ef717.outputs": 1
+            }
+          },
+          {
+            "path": "../pr1083-f4df63c0/audit/usage.json",
+            "checks": {
+              "1.5": "text_to_image",
+              "1.6": 0.081,
+              "1.11": "ws:07af66ea97374e10ac808f166747ad5b",
+              "4.5": "text_to_image",
+              "4.6": 0.09,
+              "4.11": "ws:d78d02a526c54522a03960ea627ef717"
+            }
+          },
+          {
+            "path": "../pr1083-f4df63c0/audit/messages.json",
+            "checks": {
+              "1.blocks.17.status": "error",
+              "3.blocks.7.answers.direction.selected": [
+                "A"
+              ],
+              "3.blocks.7.answers.anchor.selected": [
+                "lock"
+              ],
+              "3.blocks.7.answers.delivery.selected": [
+                "single"
+              ],
+              "3.blocks.11.kind": "plan_quote",
+              "3.blocks.11.total": "9 积分",
+              "3.blocks.11.selected": [
+                "start"
+              ],
+              "3.blocks.14.input.count": 1,
+              "3.blocks.14.input.ratio": "1:1",
+              "3.blocks.17.status": "success",
+              "3.blocks.25.status": "pending"
+            }
+          },
+          {
+            "path": "../pr1083-f4df63c0/audit/pending-asks.json",
+            "checks": {
+              "asks.0.id": "95fea9305c2e40fd9d5249597fa1123a",
+              "asks.0.spec.kind": "question",
+              "asks.0.spec.allow_other": true,
+              "asks.0.spec.min_selections": 1,
+              "asks.0.spec.max_selections": 1
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "../../911/commerce-strategist/lovart/stage1-raw-1.png",
+            "sha256": "e7860c62c074f66f37698b6daad22b3330f6ecde2e59ab4d68bc53c7371da0ac",
+            "pngPixels": [
+              2048,
+              2048
+            ]
+          },
+          {
+            "path": "../pr1083-f4df63c0/originals/ws_d78d02a526c5_0.png",
+            "sha256": "8a8ed5baf2e56fdfe230ecf7bd979aaac2b805fa1261ac6153ab269b099112c3",
+            "pngPixels": [
+              1920,
+              1920
+            ]
+          }
+        ]
+      }
     }
   ]
 }

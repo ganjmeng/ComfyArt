@@ -232,7 +232,8 @@
       "exactHead": "b2b95d568a373a2a4059ca811a041b9dc044e96c",
       "mergeCommit": "e536327cbfc7a513487c441b5d3a71781def1373",
       "proof": "p1083#issuecomment-7390821192",
-      "historicalScopedPassAndMergeEvidence": "verified"
+      "historicalScopedPassAndMergeEvidence": "verified",
+      "historicalOriginalsReceipt": "qa/1083-commerce-strategist-originals/receipt.json"
     },
     {
       "rank": 18,

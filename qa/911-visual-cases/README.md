@@ -14,3 +14,5 @@ python qa/911-visual-cases/check_replays.py taobao-product interior-architectura
 风格迁移与蜡笔肖像另验项目参考准备。原生 Chromium 从项目参考栏附入同一原件，核对用途、对应角色、一次报价和一次批准，以及历史实付成品的原字节落图。蜡笔肖像另验桌面 `@`、刷新、手动放到画布及 390×844 触屏。本地回环本次新增费用为 $0。 [蜡笔肖像](../project-reference-preparation-bca5e579/REPORT.md) · [风格迁移](../style-transfer-reference-bca5e579/README.md)
 
 TaktFlow 方向板与三图换人补录历史签收原件。TaktFlow 保留问询差异和最终选向卡中资产的实际语义顺序。换人分开记录正式单张交付与诊断费用。照片对半海报补验完成历史的同任务回执，以及第二标签页实时更新。 [TaktFlow](../1079-web-product-originals/README.md) · [换人](../1082-person-swap-originals/README.md) · [双标签页恢复](../1194-realtime-history-cc4c874c/REPORT.md)
+
+MORA 手冲壶另核对同一简报下单张产品锚、待答锁定卡及历史诊断账项。 [两侧原件与回执](../1083-commerce-strategist-originals/README.md)
