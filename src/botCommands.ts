@@ -1,5 +1,5 @@
 import { agentError, agentErrorText, deliveryCharge } from './wsErrors'
-import { react, type Editor, type TLImageShape, type TLShapeId, type TLVideoShape } from 'tldraw'
+import { react, type Editor, type TLImageShape, type TLShape, type TLShapeId, type TLVideoShape } from 'tldraw'
 
 import * as actions from './actions'
 import { generateAudio, imageTo3d, musicModels, viewsTo3d, voices } from './assetGen'
@@ -15,7 +15,7 @@ import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModel
 import { svgModelId } from './svgFile'
 import { t, tl } from './i18n'
 import { VIDEO_TARGETS } from './videoGraphs'
-import { type ErrorSink, errorText, fileSrc, GAP, isCurrentPlacedOutput, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
+import { type ErrorSink, errorText, fileSrc, GAP, isCurrentPlacedOutput, mediaAsset, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
 import { agentModels, IMAGE_MODELS, modelPrefsAtom, type ModelDef } from './models'
 import { pickSizeModel, SIZE_LOCK_REFUSED } from './sizeLockPref'
 import { modesFor } from './refModes'
@@ -315,9 +315,20 @@ async function started(editor: Editor, holder: TLShapeId | undefined) {
   return { ids: [holder], note: 'call wait_generation with these ids' }
 }
 
-function shapesWithSrc(editor: Editor, srcs: string[]): string[] {
+function shapesWithSrc(editor: Editor, srcs: string[]): TLShape[] {
   const all = editor.store.query.records('shape').get()
-  return srcs.flatMap((src) => all.filter((s) => fileSrc(editor, s) === src).map((s) => s.id))
+  return srcs.flatMap((src) => all.filter((s) => fileSrc(editor, s) === src))
+}
+
+function deliveredImageSize(editor: Editor, srcs: string[], shapes: (TLShape | undefined)[]) {
+  const assets = shapes.map((shape) => mediaAsset(editor, shape))
+  const first = assets[0]
+  if (first?.type !== 'image') return undefined
+  const { w, h } = first.props
+  if (!(Number.isInteger(w) && Number.isInteger(h) && w > 0 && h > 0)) return undefined
+  if (!assets.every((asset) => asset?.type === 'image' && !asset.meta.svgDownload && asset.props.w === w && asset.props.h === h)) return undefined
+  const placedSources = new Set(assets.map((asset) => asset?.props.src))
+  return srcs.every((src) => placedSources.has(src)) ? { width: w, height: h } : undefined
 }
 
 function waitResults(editor: Editor, ids: string[], timeout: number, approvedReceipt: boolean) {
@@ -333,13 +344,18 @@ function waitResults(editor: Editor, ids: string[], timeout: number, approvedRec
         ? { shape_id: only.shapeId, asset_id: only.assetId, kind: only.kind, src: only.src }
         : undefined
       // P1 #911: a delivered result is a success. A size note is info only; it never turns this into a failure.
-      if (!r.error) return {
-        id, status: 'done', placed: (placed?.length ?? r.srcs.length) > 0,
-        generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
-        urls: r.srcs, shapes: placed ? placed.map((output) => output.shapeId) : shapesWithSrc(editor, r.srcs),
-        ...(receipt ? { placed_output: receipt } : {}),
-        ...(approvedReceipt && receipt && r.placedTaskId ? { placed_task_id: r.placedTaskId } : {}),
-        ...(r.notice ? { size_info: r.notice, note: `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
+      if (!r.error) {
+        const shapes = placed ? placed.map((output) => editor.getShape(output.shapeId)) : shapesWithSrc(editor, r.srcs)
+        const deliveredSize = deliveredImageSize(editor, r.srcs, shapes)
+        return {
+          id, status: 'done', placed: (placed?.length ?? r.srcs.length) > 0,
+          generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
+          urls: r.srcs, shapes: shapes.flatMap((shape) => shape ? [shape.id] : []),
+          ...(receipt ? { placed_output: receipt } : {}),
+          ...(approvedReceipt && receipt && r.placedTaskId ? { placed_task_id: r.placedTaskId } : {}),
+          ...(deliveredSize ? { delivered_size: deliveredSize } : {}),
+          ...(r.notice ? { size_info: r.notice, note: `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
+        }
       }
       // Intentional cost-confirm cancel is not a failure (#127).
       if (/已取消该生成，未扣费|Cancelled this generation; nothing was charged|已取消：未确认费用|Cancelled: cost not confirmed/.test(r.error)) {
