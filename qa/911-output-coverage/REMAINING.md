@@ -4,7 +4,7 @@
 
 | 用例 | 当前 ComfyArt 证据 | 待对标或交付 |
 | --- | --- | --- |
-| #1 耳机多角度 | 早期四张实付原图 HOLD；后续 9:16 原线稿在历史限定范围通过，三张后续成品有历史限定产品通过和评审抽图。 [三阶段真图](../1003-multi-angle-historical-stages/README.md) | 右侧后续三个原始 2048² PNG 缺档，只有 1024² 抽图。第 2 张与 Lovart 对照为相反侧，白底、留白及细节仍沿用 QA HOLD。 |
+| #1 耳机多角度 | 早期四张实付原图 HOLD；后续 9:16 原线稿在历史限定范围通过，三张后续成品有历史限定产品通过和评审抽图。 [三阶段真图](../1003-multi-angle-historical-stages/README.md) | 右侧后续三个原始 2048² PNG 缺档，只有 1024² 抽图。三个供应商任务查询均已完成，但原件结果链接统一返回 403 AccessDenied。 [脱敏查询](../1003-multi-angle-historical-stages/provider-read.json)第 2 张与 Lovart 对照为相反侧，白底、留白及细节仍沿用 QA HOLD。 |
 | #2 栖木咖啡 | 五张历史签收对照和任务哈希均保留。左侧 Lovart 原项目补齐八张直下 PNG，新增下载积分为零，规范卡同历史 SHA。 [原始尺寸、SHA 与画布截图](../1019-lovart-eight-originals-20261208/README.md) | ComfyArt 五件原 PNG 仍缺档，沿用既有已签收对照。两侧 Logo A 描画不同，右侧豆袋与左侧手提纸袋按不同载体留档。 [历史同案范围](../1027-brand-identity-visual/README.md) |
 | #3 包装设计 | ComfyArt 三张实付成品和既有签收范围可核验。 | Lovart 历史九张图的默认广场卡绑定仍无法核实，按既有 Product/Design 决定保留排除。 [入口与归档](../1051-packaging-originals/README.md)  同一标识还见于集合与五模板，须串实际启动来源、项目生成轮次与原件。 [来源复核](../1047-lovart-source-card-provenance/README.md) |
 | 稚拙插画 #1213 | 具名 Flare 一次实付出一张方图，黑白线稿和「今日续命」清楚，杯高 2.01 倍对目标 3 倍。Midjourney 受理失败反例与零扣账单独立归档。 | 原生派生将杯高与人物高修为 3.21，杯和标题像素保持原样，只看得清一只手。已核到 Lovart Childlike Daily Doodles 的风格交集，同案画幅、动作、文案及真图仍待。 [原生比例修正](../1213-native-paid-scale-repair/README.md) · [Lovart 现行卡](../911-lovart-identity-and-m21-20261208/README.md) [冻结输入与实付](../naive-illustration-jin-ri-xu-ming/README.md) |

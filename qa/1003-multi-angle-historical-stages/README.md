@@ -23,3 +23,7 @@
 ```bash
 python3 -B build_evidence.py /path/to/checked-out-review-assets /path/to/this-package
 ```
+
+## 历史供应商原件只读恢复
+
+三个历史任务从 WaveSpeed 查询均返回 HTTP 200、状态 completed 及一条结果链接。随后按结果链接执行不带帐号凭据的 GET，三个 CDN 均返回 HTTP 403 AccessDenied，未恢复可做原件字节校验的 2048² PNG。全程未新建任务或扣费。 [脱敏读取回执](provider-read.json)

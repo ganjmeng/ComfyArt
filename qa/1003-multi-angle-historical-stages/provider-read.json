@@ -1,0 +1,58 @@
+{
+  "method": "GET-only historical recovery",
+  "new_paid_tasks": 0,
+  "records": [
+    {
+      "cell": 1,
+      "task_id": "d4f382727c8548c6aba47bebb52cbb19",
+      "historic_expected_sha256": "e2ed4235b0800bc562d9ee717fd9365162fd3eb54de4a0248898e8e87790513f",
+      "prediction_http_status": 200,
+      "prediction_status": "completed",
+      "result_links": 1,
+      "output_hosts": [
+        "d2h7xmz5gqybh9.cloudfront.net"
+      ],
+      "download_http_status": 403,
+      "cdn_x_cache": "Error from cloudfront",
+      "cloudfront_response": true,
+      "xml_access_denied": true,
+      "proxy_blocked": false
+    },
+    {
+      "cell": 2,
+      "task_id": "7214347eecf84628a8415ad21071bbb0",
+      "historic_expected_sha256": "04de226c0936b665f649a70cc9677f15423d27706137382ef1c16088e972c18e",
+      "prediction_http_status": 200,
+      "prediction_status": "completed",
+      "result_links": 1,
+      "output_hosts": [
+        "d2h7xmz5gqybh9.cloudfront.net"
+      ],
+      "download_http_status": 403,
+      "cdn_x_cache": "Error from cloudfront",
+      "cloudfront_response": true,
+      "xml_access_denied": true,
+      "proxy_blocked": false
+    },
+    {
+      "cell": 3,
+      "task_id": "e488752a4a794e8d92f141836a6b284b",
+      "historic_expected_sha256": "49bd246f0a6ac5d817cbea22581b5a2fb2ab5b866a692ad68b206e4fd7d26022",
+      "prediction_http_status": 200,
+      "prediction_status": "completed",
+      "result_links": 1,
+      "output_hosts": [
+        "d2h7xmz5gqybh9.cloudfront.net"
+      ],
+      "download_http_status": 403,
+      "cdn_x_cache": "Error from cloudfront",
+      "cloudfront_response": true,
+      "xml_access_denied": true,
+      "proxy_blocked": false
+    }
+  ],
+  "observed_at_utc": "2026-12-08T05:49:05+00:00",
+  "provider_api": "GET /api/v3/predictions/{task_id}/result",
+  "verified_provider_originals_recovered": 0,
+  "new_provider_spend_usd": "0"
+}

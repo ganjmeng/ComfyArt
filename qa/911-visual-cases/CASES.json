@@ -6727,7 +6727,7 @@
         "rightAcceptedQuoteApprovalCount": 0,
         "rightHistoricalAcceptedImageCount": 0
       },
-      "observed": "Four byte-verified paid originals on the left. The same-head right release covers an unconfirmed Chinese quote and real DeepSeek planning only; later loopback deliveries use mocks. Historical paid runs have separate outcomes: four 0f0e9328 originals remain HOLD, the 5cf1a349 preview passes its limited scope, and 660c4026 has limited product acceptance and a retained QA hold. Only three 1024-square right review-board extracts remain available for the 660c final stage; the independent 2048-square supplier finals are missing. Cell 2 faces the opposite side from Lovart.",
+      "observed": "Four byte-verified paid originals on the left. The same-head right release covers an unconfirmed Chinese quote and real DeepSeek planning only; later loopback deliveries use mocks. Historical paid runs have separate outcomes: four 0f0e9328 originals remain HOLD, the 5cf1a349 preview passes its limited scope, and 660c4026 has limited product acceptance and a retained QA hold. Only three 1024-square right review-board extracts remain available for the 660c final stage; the independent 2048-square supplier finals are missing. Cell 2 faces the opposite side from Lovart. A read-only query confirms all three historic supplier tasks completed, but their original CDN downloads each return HTTP 403 AccessDenied. No complete right finals were recovered.",
       "acceptance": [
         "Show the captured unapproved Chinese right quote and preserve selected final ratio separately from preview ratio.",
         "Check all four actual paid left PNGs by size and SHA-256 against the frozen ledger and keep the selected three-view sequence distinct from a technique default.",
@@ -6802,6 +6802,28 @@
               "stages.qualified_finals.pairs.1.provider_original_available": false,
               "stages.qualified_finals.pairs.2.right_extract_pixel_equal_to_archived_board": true,
               "stages.qualified_finals.pairs.2.provider_original_available": false
+            }
+          },
+          {
+            "path": "../1003-multi-angle-historical-stages/provider-read.json",
+            "checks": {
+              "method": "GET-only historical recovery",
+              "provider_api": "GET /api/v3/predictions/{task_id}/result",
+              "verified_provider_originals_recovered": 0,
+              "new_paid_tasks": 0,
+              "new_provider_spend_usd": "0",
+              "records.0.prediction_http_status": 200,
+              "records.1.prediction_http_status": 200,
+              "records.2.prediction_http_status": 200,
+              "records.0.prediction_status": "completed",
+              "records.1.prediction_status": "completed",
+              "records.2.prediction_status": "completed",
+              "records.0.download_http_status": 403,
+              "records.1.download_http_status": 403,
+              "records.2.download_http_status": 403,
+              "records.0.xml_access_denied": true,
+              "records.1.xml_access_denied": true,
+              "records.2.xml_access_denied": true
             }
           }
         ],
