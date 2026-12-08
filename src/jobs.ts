@@ -429,7 +429,7 @@ export async function startJob(
   editor: Editor,
   holderId: TLShapeId,
   build: Promise<Built>,
-  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string },
+  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; paidHandoff?: string },
   onError: ErrorSink,
 ) {
   // Snapshot before any await: queuePrompt runs after build, and the command depth may already have popped.
@@ -441,7 +441,7 @@ export async function startJob(
     const { graph, result, partial } = await build
     withModel(graph, model)
     const job: Job = {
-      id: await queuePrompt(graph, opts.runOn, skipConfirm),
+      id: await queuePrompt(graph, opts.runOn, skipConfirm, opts.paidHandoff),
       node: result,
       ...(partial ? { partial } : {}),
       name: opts.name,

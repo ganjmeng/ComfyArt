@@ -1569,9 +1569,10 @@ def install() -> None:
     _poll_orig = wavespeed.poll
 
     async def submit(inputs):
+        from .paid_handoff import PROVIDER_KEY
         from .reference_video import CONTRACT
-        if CONTRACT in inputs:
-            # The approved native route already names the provider/model.
+        if CONTRACT in inputs or PROVIDER_KEY.get():
+            # The approved route verifies the actual provider/model and allows one submission.
             return await _image_orig(inputs)
         return await dispatch_submit(inputs, _image_orig)
 

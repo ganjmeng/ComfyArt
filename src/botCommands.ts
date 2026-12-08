@@ -209,6 +209,7 @@ function sizeLockCandidates(args: Args): string[] {
 
 async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
   const nativeVideo = video ? nativeVideoRun(editor, args) : undefined
+  const approved = args._paid_handoff as { model?: string; token?: string } | undefined
   const models = agentModels(video)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
   // #707: a size lock always audits the file. An id that is not on the reference product dropdown
@@ -219,7 +220,19 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const offDropdown = candidates.some((id) => !listed.includes(id))
   let lockId = ''
   let model: ModelDef | undefined
-  if (nativeVideo) {
+  if (approved !== undefined) {
+    const refuse = () => {
+      const message = t('wsErr.fallbackQuoteChanged')
+      onError(message)
+      return { ...agentError(message), kind: 'fallbackQuoteChanged', status: 'failed', submitted: false }
+    }
+    if (video || !approved?.token || approved.model !== args.model || wantsRefs || args.base) return refuse()
+    const prefs = modelPrefsAtom.get()
+    if (!approved.model || (!prefs.auto && !prefs.enabled.includes(approved.model))) return refuse()
+    model = models.find((row) => row.id === approved.model)
+    if (!model) return refuse()
+    if (args.size_lock) lockId = model.id
+  } else if (nativeVideo) {
     const id = nativeVideo.approval.model
     model = modelOf(id) ?? { id, label: id, desc: '', files: [], cloud: true, video: true }
   } else if (offDropdown) {
@@ -322,7 +335,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     meta: exact ? { ...meta, pixelSize: [exact.w, exact.h] } : meta,
   })
   place(editor, id, args, chat)
-  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, nativeVideo)
+  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, nativeVideo, approved?.token)
   const outcome = await awaitSubmit(id)
   if (outcome === 'declined') return { ...COST_DECLINED }
   if (outcome === 'error') {
