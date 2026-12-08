@@ -1,0 +1,17 @@
+M	src/agent.ts
+M	src/bot.ts
+M	src/home/Home.tsx
+M	src/home/handoff.ts
+M	src/home/skillLinkRestore.ts
+M	src/home/skillLinkSession.ts
+M	src/locales/en.json
+M	src/locales/zh.json
+A	src/projectReferences.ts
+M	src/skills.ts
+M	src/styles/overlays.css
+M	src/styles/shell.css
+M	src/ui/AgentPanel.tsx
+M	src/ui/Composer.tsx
+M	src/ui/ReferencePanel.tsx
+M	src/ui/SidePanel.tsx
+M	src/ui/TopBar.tsx

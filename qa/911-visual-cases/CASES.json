@@ -11460,7 +11460,7 @@
         }
       },
       "leftScope": "One exact M21 input and a stop at the unapproved quote above the historical spending cap; zero historical output.",
-      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input. Authenticated official reads at one video plus zero, one, or two ordered pricing control PNGs all return US$0.99, with no wallet delta. Native candidate allows the bounded mixed input with final exact repricing and immutable confirmation; genuine mixed output remains unavailable.",
+      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input. Authenticated official reads at one video plus zero, one, or two ordered pricing control PNGs all return US$0.99, with no wallet delta. Native candidate allows the bounded mixed input with final exact repricing and immutable confirmation; genuine mixed output remains unavailable. A frontend-only Reference merge with exact M21 backend keeps two distinct draft references and one unobscured original video at quote. The backend three-way merge conflicts and remains out of this smoke.",
       "expected": {
         "leftPaidOutputs": 0,
         "leftQuoteCreditsPerVideo": 264,
@@ -11666,6 +11666,33 @@
               "external_spend_usd": 0,
               "supplier_and_canvas_sha256": "0cecad0b96775a2c605ff0bdcbbdec906a2c5a4a175ddf77bc52e3ef03aa6a61"
             }
+          },
+          {
+            "path": "../1098-m21-reference-intake-aea36e6f/after/evidence.json",
+            "checks": {
+              "candidate.head": "aea36e6f846850df1f8be29a2dcc2ead7daedbbe",
+              "candidate.dist": "ebcbd2d898ecb437fd5d91826faa9f9a849fffc4",
+              "canvas_image_shapes_before_quote": 0,
+              "retained_source_video_shapes_before_quote": 1,
+              "prepared_reference_send_order.0": [
+                "corroborating-control.png",
+                "loose:0",
+                "image"
+              ],
+              "prepared_reference_send_order.1": [
+                "primary-control.png",
+                "loose:1",
+                "image"
+              ],
+              "quote_style_order": [
+                "loose:1",
+                "loose:0"
+              ],
+              "planner_attachment_source_position": "3",
+              "loopback_jobs": 1,
+              "external_generation_requests": 0,
+              "external_spend_usd": 0
+            }
           }
         ],
         "files": [
@@ -11732,6 +11759,22 @@
           {
             "path": "../1098-m21-mixed-qualified-quote/native-replay/native-video-playback.png",
             "sha256": "19d4e40becadc6fcfd8e1e32733287431076ff7b9b8a70ecfc11ce563b5425a9",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../1098-m21-reference-intake-aea36e6f/after/native-mixed-quote.png",
+            "sha256": "686f4912310e4377937f24f6068d266c3442bcaa6a9f4e2fa232c4d0fbac515c",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../1098-m21-reference-intake-aea36e6f/after/native-prepared-references.png",
+            "sha256": "0c59a3e15c3a38787f78be40203fdb23f6a5f07902e1e001419348b5a930e9dc",
             "pngPixels": [
               1440,
               900
@@ -13454,7 +13497,7 @@
         "rightSameCaseCanvasReplayIndexed": false,
         "motionControlsSubmitted": false
       },
-      "observed": "Lovart produced the archived static poster and then stopped at unanswered motion controls. ComfyArt's same-brief WaveSpeed still was charged US$0.09 and holds at its physical 1440×2560 size. An exact 1152×2048 native derivative uses a full-frame scaled asset with editable title and date, readable at 390 px, and byte-exact reopen. The motion answers and any video job remain outstanding. An isolated product candidate restoring the explicit template entrance keeps the normal plaza Try in the Composer. The baseline fails the template button on both languages. The candidate plays both pinned actual template clips in Chromium (1112×834 and 720×1280), verifies the differing start-frame field, and does not submit. This is a template accessibility recovery, not delivery of the frozen Pulse 09 motion stage. The independent same-dist combination of the secondary motion entry and shared quote/lease/stop passes the verified original hosted Gate. New generated motion is outside this engineering proof.",
+      "observed": "Lovart produced the archived static poster and then stopped at unanswered motion controls. ComfyArt's same-brief WaveSpeed still was charged US$0.09 and holds at its physical 1440×2560 size. An exact 1152×2048 native derivative uses a full-frame scaled asset with editable title and date, readable at 390 px, and byte-exact reopen. The motion answers and any video job remain outstanding. An isolated product candidate restoring the explicit template entrance keeps the normal plaza Try in the Composer. The baseline fails the template button on both languages. The candidate plays both pinned actual template clips in Chromium (1112×834 and 720×1280), verifies the differing start-frame field, and does not submit. This is a template accessibility recovery, not delivery of the frozen Pulse 09 motion stage. The independent same-dist combination of the secondary motion entry and shared quote/lease/stop passes the verified original hosted Gate. New generated motion is outside this engineering proof. The wide exact official Gate exit is 0, with 6603 Python tests, 215 browser tests and 462 Node tests passed.",
       "acceptance": [
         "Validate the exact static file or the same approved brief. Check metallic body legibility, title and date at mobile scale, and exact 9:16.",
         "Confirm one separately approved still and stop on a zero-prefill card covering title overlap, object movement and background effects. Keep video disabled in Stage 1.",
@@ -13645,6 +13688,18 @@
               "outcomes.E2E.passed": 215,
               "node_tests": 462,
               "baseline.expected": 17,
+              "baseline.new": []
+            }
+          },
+          {
+            "path": "../911-goal-gates/48014665118-1218-reference-wide.public.json",
+            "checks": {
+              "run_id": 48014665118,
+              "runtime.source": "2258c61edee36733b9b8127f43dbec0e0083997f",
+              "runtime.tree": "0286acd7befe586ab956eab63f21c8231ad5a582",
+              "runtime.dist": "f4a51f86d4c28c178515a183524072c39ea215e3",
+              "gate_exit": 0,
+              "baseline.matched": 0,
               "baseline.new": []
             }
           }

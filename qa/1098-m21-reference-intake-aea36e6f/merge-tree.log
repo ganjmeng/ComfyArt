@@ -1,0 +1,66 @@
+50c56c680390773c30d3e21bd9efa14cf639f87b
+bot/local_llm.py
+bot/plan_quote.py
+dist/assets/HomeApp-Ccs_8_yV.js
+dist/assets/ProviderAdmin-D24n0ZYw.js
+dist/assets/ProviderAdmin-DERm0xLm.js
+dist/assets/ProviderAdmin-DaGB-Yy5.js
+dist/assets/bot-B-yAxM2C.js
+dist/assets/bot-DGXe1ftQ.js
+dist/assets/bot-DxcQZryD.js
+dist/assets/comfy-BeVn13Vu.js
+dist/assets/comfy-CR33_AeN.js
+dist/assets/comfy-D_GXqUMa.js
+dist/assets/i18n-5dm_az_W.js
+dist/assets/i18n-Bz7DEh6H.js
+dist/assets/i18n-D0Z7a5-W.js
+dist/assets/index-4CobR2Yj.js
+dist/assets/index-BFRMpAkl.js
+dist/assets/index-DH8DBI_x.js
+dist/assets/memoryBudget-BWAjm-CZ.js
+dist/assets/memoryBudget-CQO99-F5.js
+dist/assets/memoryBudget-D2pnDi3b.js
+dist/assets/memoryStore-BKQJiNAj.js
+dist/assets/memoryStore-D5nLgLJn.js
+dist/assets/memoryStore-DQBVM5St.js
+dist/assets/projects-BlHxm810.js
+dist/assets/projects-Bne-ja6G.js
+dist/assets/projects-CbNpAnXa.js
+dist/assets/theme-C9Kzv3cs.js
+dist/assets/theme-D4kyUxk7.js
+dist/assets/theme-Fzn8zLy-.js
+dist/index.html
+
+Auto-merging api/mcp_tools/canvas.py
+Auto-merging api/paid_guard.py
+Auto-merging bot/local_llm.py
+CONFLICT (content): Merge conflict in bot/local_llm.py
+Auto-merging bot/plan_quote.py
+CONFLICT (content): Merge conflict in bot/plan_quote.py
+CONFLICT (rename/delete): dist/assets/HomeApp-vxiqbM5O.js renamed to dist/assets/HomeApp-Ccs_8_yV.js in 96f4db4aaef380229a08b23be729048365fa6491, but deleted in d90f0c18.
+CONFLICT (modify/delete): dist/assets/HomeApp-Ccs_8_yV.js deleted in d90f0c18 and modified in 96f4db4aaef380229a08b23be729048365fa6491.  Version 96f4db4aaef380229a08b23be729048365fa6491 of dist/assets/HomeApp-Ccs_8_yV.js left in tree.
+Auto-merging dist/assets/ProviderAdmin-DaGB-Yy5.js
+CONFLICT (rename/rename): dist/assets/ProviderAdmin-DaGB-Yy5.js renamed to dist/assets/ProviderAdmin-D24n0ZYw.js in 96f4db4aaef380229a08b23be729048365fa6491 and to dist/assets/ProviderAdmin-DERm0xLm.js in d90f0c18.
+Auto-merging dist/assets/bot-B-yAxM2C.js
+CONFLICT (rename/rename): dist/assets/bot-B-yAxM2C.js renamed to dist/assets/bot-DxcQZryD.js in 96f4db4aaef380229a08b23be729048365fa6491 and to dist/assets/bot-DGXe1ftQ.js in d90f0c18.
+Auto-merging dist/assets/comfy-BeVn13Vu.js
+CONFLICT (rename/rename): dist/assets/comfy-BeVn13Vu.js renamed to dist/assets/comfy-D_GXqUMa.js in 96f4db4aaef380229a08b23be729048365fa6491 and to dist/assets/comfy-CR33_AeN.js in d90f0c18.
+Auto-merging dist/assets/i18n-5dm_az_W.js
+CONFLICT (rename/rename): dist/assets/i18n-5dm_az_W.js renamed to dist/assets/i18n-D0Z7a5-W.js in 96f4db4aaef380229a08b23be729048365fa6491 and to dist/assets/i18n-Bz7DEh6H.js in d90f0c18.
+Auto-merging dist/assets/index-DH8DBI_x.js
+CONFLICT (rename/rename): dist/assets/index-DH8DBI_x.js renamed to dist/assets/index-4CobR2Yj.js in 96f4db4aaef380229a08b23be729048365fa6491 and to dist/assets/index-BFRMpAkl.js in d90f0c18.
+Auto-merging dist/assets/memoryBudget-CQO99-F5.js
+CONFLICT (rename/rename): dist/assets/memoryBudget-CQO99-F5.js renamed to dist/assets/memoryBudget-D2pnDi3b.js in 96f4db4aaef380229a08b23be729048365fa6491 and to dist/assets/memoryBudget-BWAjm-CZ.js in d90f0c18.
+Auto-merging dist/assets/memoryStore-BKQJiNAj.js
+CONFLICT (rename/rename): dist/assets/memoryStore-BKQJiNAj.js renamed to dist/assets/memoryStore-DQBVM5St.js in 96f4db4aaef380229a08b23be729048365fa6491 and to dist/assets/memoryStore-D5nLgLJn.js in d90f0c18.
+Auto-merging dist/assets/projects-Bne-ja6G.js
+CONFLICT (rename/rename): dist/assets/projects-Bne-ja6G.js renamed to dist/assets/projects-CbNpAnXa.js in 96f4db4aaef380229a08b23be729048365fa6491 and to dist/assets/projects-BlHxm810.js in d90f0c18.
+Auto-merging dist/assets/theme-D4kyUxk7.js
+CONFLICT (rename/rename): dist/assets/theme-D4kyUxk7.js renamed to dist/assets/theme-Fzn8zLy-.js in 96f4db4aaef380229a08b23be729048365fa6491 and to dist/assets/theme-C9Kzv3cs.js in d90f0c18.
+Auto-merging dist/index.html
+CONFLICT (content): Merge conflict in dist/index.html
+Auto-merging src/locales/en.json
+Auto-merging src/locales/zh.json
+Auto-merging src/skills.ts
+Auto-merging tests/test_memory_once_423.py
+Auto-merging tests/test_product_packaging_flow.py
