@@ -1,0 +1,191 @@
+{
+  "verified_at_utc": "2026-12-08T09:58:43+00:00",
+  "run_id": 48032138892,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48032138892/job/147359579108",
+  "variant": "911-quote-surface-join-exact",
+  "runtime": {
+    "source": "584491aded8b86468e19c2e0e5a62bc6a75bd99b",
+    "tree": "e0467c1d68ca487168a910a1aa11c0757e285c1a",
+    "dist": "caeb5fb7cc42ca94de2f8c6a8577ff36f5fb43b0",
+    "official_dist_pin_utc": "2026-12-08T09:43:46.4257935Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16156835227,
+    "bytes": 299068,
+    "sha256": "0c6073a5f2556a6bd46a0419bf18d4de7aa2958aeb2577b0bab7963cfdd02eec",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 29,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48032138892/artifacts/16156835227"
+  },
+  "gate_exit": 1,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6664,
+      "failed": 2,
+      "skipped": 26,
+      "collected": 6692
+    },
+    "E2E": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 215
+    }
+  },
+  "node_tests": 462,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 1,
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "new": [
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_frontend_keeps_token_with_gif_confirmation"
+      }
+    ],
+    "matched_identities": [
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      }
+    ]
+  },
+  "test_process_outcomes": [
+    "hosted911quotesurfacejoin UNIT node-unit: 462 tests (node v24.22.3)",
+    "hosted911quotesurfacejoin UNIT: 2 failed, 6511 passed, 20 skipped in 357.64s (0:05:57)",
+    "hosted911quotesurfacejoin UNIT: 109 passed, 6 skipped in 63.63s (0:01:03)",
+    "hosted911quotesurfacejoin UNIT: 44 passed, 1 deselected in 24.08s",
+    "hosted911quotesurfacejoin E2E: 214 passed in 350.20s (0:05:50)",
+    "hosted911quotesurfacejoin E2E: 1 passed, 44 deselected in 4.35s"
+  ],
+  "tracking_issue": 911,
+  "source_pack_sha256": "b6345114b65c2954f749a2bc2f357b2b260a200938dc82126e32f540f151406c",
+  "native_video_reference_parent_sha": "be44c45a91eb30872a75a024288c1dfc70101c4c",
+  "canvas_quote_parent_sha": "a2e613e13a14bb50ecc18eef5dc183a0d9b994e0",
+  "workflow_head_sha": "f14c169c4ac5be2199a069b58439bae40891cb2c",
+  "workflow_conclusion": "failure",
+  "workflow_path": ".github/workflows/codex-911-quote-surface-join-original-gate.yml",
+  "offline_isolation": "GitHub loopback-only network namespace, no provider credentials passed, env -i",
+  "scope": "Full quote-surface join with existing Reference, native video and canvas repricing coverage, at the exact QA pin"
+}
