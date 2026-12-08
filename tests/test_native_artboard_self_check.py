@@ -140,6 +140,7 @@ def test_png_export_cannot_satisfy_a_separate_paid_stage():
     "请把这张画板导出PNG",
     "请导出这张画板，不要重新生成。",
     "Export this artboard as a 1× PNG.",
+    "Export this 2048 x 1152 artboard as a 1.0× PNG.",
     "Please export this artboard without regenerating it.",
 ])
 def test_explicit_export_uses_its_own_requirement_in_both_languages(prompt):
@@ -155,7 +156,9 @@ def test_explicit_export_uses_its_own_requirement_in_both_languages(prompt):
     "Generate one image and export the artboard as a PNG.",
     "请做一张静态左右等分翻新对照终稿。",
     "Export this artboard as a 2× PNG.",
+    "Export this artboard as a 1.5× PNG.",
     "Export this artboard as a PDF.",
+    "把画板导出为PDF。",
 ])
 def test_a_prior_artboard_cannot_replace_generation_authoring_or_another_format(prompt):
     sc = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
