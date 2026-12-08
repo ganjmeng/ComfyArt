@@ -54,10 +54,14 @@ DECLINED_TEXT = {
           "normal reply and ask how to adjust; do not resubmit this plan item "
           "in this turn.",
 }
+REF_BLOCK_PREFIX = "blocked before submitting (nothing was charged): the user supplied the product image "
 REF_BLOCK_TEXT = (
-    "blocked before submitting (nothing was charged): the user supplied the "
-    "product image {ids}. Every {tool} call must pass it - put the shape id in "
+    REF_BLOCK_PREFIX + "{ids}. Every {tool} call must pass it - put the shape id in "
     "{field}. Describing it in the prompt does not send the image.")
+REF_BLOCK_NOTICE = {
+    "zh": "生成需要引用你已提供的商品图片。本次未提交、未扣费。",
+    "en": "Generation needs the product image you already provided. Nothing was submitted or charged.",
+}
 _ZH_NUM = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6,
            "七": 7, "八": 8, "九": 9, "十": 10}
 _EN_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,

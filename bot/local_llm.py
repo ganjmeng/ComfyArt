@@ -762,6 +762,10 @@ def explain_unsubmitted(name: str, text: str, lang: str) -> Optional[tuple[str, 
         agent = ("[tool error] generate_image did not submit and nothing was charged. Reason: " + why
                  + ". Tell the user this reason and do not call generate_image again with the same arguments.")
         user = f"The image was not submitted and nothing was charged. Reason: {why}"
+    from ..api.paid_guard import REF_BLOCK_NOTICE, REF_BLOCK_PREFIX
+
+    if why.startswith(REF_BLOCK_PREFIX):
+        user = REF_BLOCK_NOTICE[lk]
     return agent, user
 
 
