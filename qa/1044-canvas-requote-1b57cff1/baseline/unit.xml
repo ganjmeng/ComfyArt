@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="0.523" timestamp="2026-12-08T06:54:25.337072+00:00" hostname="4d55aa9dc3e4"><testcase classname="tests.test_wavespeed" name="test_canvas_confirmation_honors_the_price_shown_before_quote_expiry[1.2-409]" time="0.079"><failure message="AssertionError: {'prompt_id': 'ws:task1'}&#10;assert 200 == 409&#10; +  where 200 = &lt;ClientResponse(http://127.0.0.1:36641/comfyart/wavespeed/run) [200 OK]&gt;\n&lt;CIMultiDictProxy('Content-Type': 'applicatio...rset=utf-8', 'Content-Length': '25', 'Date': 'Tue, 08 Dec 2026 06:54:25 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')&gt;\n.status">ws = {'status': 'completed', 'submits': [('bytedance/seedream-v5.0-pro/layer-decomposition', {'image': 'https://cdn.test/up1.png'})], 'polls': 0, 'uploads': 1, ...}
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7f9ae3abd340&gt;
+repriced = 1.2, expected_status = 409
+
+    @pytest.mark.parametrize("repriced,expected_status", [(1.2, 409), (0.65, 200)])
+    async def test_canvas_confirmation_honors_the_price_shown_before_quote_expiry(ws, monkeypatch, repriced, expected_status):
+        import server
+    
+        monkeypatch.setattr(wavespeed, "_quotes", {})
+        model = "bytedance/seedream-v5.0-pro/layer-decomposition"
+        job = {"feature": "split_layers", "model": model, "image": _input_png()}
+        ws["prices"][model] = .75
+        app = web.Application()
+        app.router.add_routes(server.PromptServer.instance.routes)
+        client = TestClient(TestServer(app))
+        await client.start_server()
+        try:
+            path = "/comfyart/wavespeed/run"
+            first = await client.post(path, json={"inputs": job})
+            assert first.status == 409
+            initial = (await first.json())["error"]["confirm_usd"]
+            assert initial == .75 and not ws["submits"] and not ws["uploads"]
+            for key, (amount, stamp) in wavespeed._quotes.items():
+                wavespeed._quotes[key] = (amount, stamp - wavespeed.QUOTE_TTL - 1)
+            ws["prices"][model] = repriced
+    
+            retry = await client.post(path, json={"inputs": {**job, "confirmed": True}, "confirmed_quote_usd": initial})
+            body = await retry.json()
+&gt;           assert retry.status == expected_status, body
+E           AssertionError: {'prompt_id': 'ws:task1'}
+E           assert 200 == 409
+E            +  where 200 = &lt;ClientResponse(http://127.0.0.1:36641/comfyart/wavespeed/run) [200 OK]&gt;\n&lt;CIMultiDictProxy('Content-Type': 'applicatio...rset=utf-8', 'Content-Length': '25', 'Date': 'Tue, 08 Dec 2026 06:54:25 GMT', 'Server': 'Python/3.12 aiohttp/3.14.5')&gt;\n.status
+
+tests/test_wavespeed.py:549: AssertionError</failure></testcase><testcase classname="tests.test_wavespeed" name="test_canvas_confirmation_honors_the_price_shown_before_quote_expiry[0.65-200]" time="0.035" /></testsuite></testsuites>

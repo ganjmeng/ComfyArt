@@ -1,0 +1,15 @@
+{
+  "approved_fresh_price": false,
+  "canvas_run_http_and_approved_usd": [
+    [
+      409,
+      null
+    ],
+    [
+      409,
+      0.62
+    ]
+  ],
+  "loopback_image_edit_submissions": 0,
+  "supplier_requests_outside_loopback": 0
+}

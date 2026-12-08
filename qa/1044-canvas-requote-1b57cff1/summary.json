@@ -1,0 +1,59 @@
+{
+  "candidate": "1b57cff1e35609f3193373984ab4444c816b4517",
+  "tree": "2f0492ebaeacb5dc3b23457b5301181b2641620d",
+  "dist": "aa7e36ec3e568baee067f2417056814d75397b72",
+  "main": "9db927553255a86a232e4efd698da977db7cac9e",
+  "red": {
+    "tests": 2,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "unit": {
+    "tests": 161,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "browser": {
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "accept": {
+    "approved_fresh_price": true,
+    "canvas_run_http_and_approved_usd": [
+      [
+        409,
+        null
+      ],
+      [
+        409,
+        0.62
+      ],
+      [
+        200,
+        1.2
+      ]
+    ],
+    "loopback_image_edit_submissions": 1,
+    "supplier_requests_outside_loopback": 0
+  },
+  "decline": {
+    "approved_fresh_price": false,
+    "canvas_run_http_and_approved_usd": [
+      [
+        409,
+        null
+      ],
+      [
+        409,
+        0.62
+      ]
+    ],
+    "loopback_image_edit_submissions": 0,
+    "supplier_requests_outside_loopback": 0
+  },
+  "external_cost_usd": 0
+}

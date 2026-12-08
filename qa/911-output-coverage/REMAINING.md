@@ -47,3 +47,7 @@
 Reference 和共享报价的跨候选组合 d90f0c18 保留 Reference dist。仅报价文案冲突已处理。147 项报价与重报、2 项参考画布和 1 项正向确认通过。原生两张参考相隔 40 px，报价仍等人工同意。官方完整 Gate 退出 0，6570 项单测、215 项浏览器与 462 项 Node 通过，17 项历史均无复现。正式 Draft 签收待记录。 [原版 ZIP 核验](../911-goal-gates/47998493931-reference-shared-quote-integration.json) [组合回执](../911-reference-quote-integration-d90f0c18/README.md) · [官方完整门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47998493931)
 
 正式合入复核覆盖八个精确头。#1160、#1162、#1164 已 Ready，#1184、#1207、#1216、#1196、#1217 为 Draft。八条标准 CI 均过，正式角色签收待录。#1184 先于依赖停止守卫的 #1207，#1196 先于其基线上的 #1217。EL 在各精确头签收后按项目规则处理，并按 #870 验实际主干树及 dist。 [项目规则](https://github.com/ganjmeng/ComfyArt/issues/78) · [官方组合 Gate](https://github.com/ganjmeng/ComfyArt/actions/runs/47998493931)
+
+## 画布直接生成的过期报价
+
+#1044 主干在模拟首报 US$0.75、缓存过期后 US$1.20 时返回 200 并提交。候选 `1b57cff1` 在实际提交使用的同一路由上重新计算，涨价预先 409；原生 62→120 积分截图中，取消是零提交，新确认仅一次提交。自定义模型和分镜精确合计也通过。161 项定向及两条原生 Chromium 通过。正式签收待。 [代码与回放](../1044-canvas-requote-1b57cff1/README.md)

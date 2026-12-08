@@ -1,0 +1,15 @@
+cc75ee75ebc193ad2ae208d365963ed9f2e22701bc5caf923deb7f5a2c36a804  ./README.md
+599000136527549684ab6670ec582c07b84116795b88b14889db1798ddccef8a  ./baseline/unit.xml
+f2f890cfd2c3294582c898a49c36727f9ea9a234f1715cfb71797563e138700d  ./browser/approve/new-price-no-submit.jpg
+61f99e7f46e73c21b1aac5b379a2f865fea4c69a061d393178a1b87ea8874a4c  ./browser/approve/old-visible-quote.jpg
+0de3abc5781522e8948c2aaaf7f122590ac1bab8f0461bf80e6cbb332c1749a0  ./browser/approve/requote-receipt.json
+f2f890cfd2c3294582c898a49c36727f9ea9a234f1715cfb71797563e138700d  ./browser/decline/new-price-no-submit.jpg
+61f99e7f46e73c21b1aac5b379a2f865fea4c69a061d393178a1b87ea8874a4c  ./browser/decline/old-visible-quote.jpg
+aae5dc256f4695187428a2bae6e64b07428c7a0a9dcf0480c704be753f642897  ./browser/decline/requote-receipt.json
+4720ad6e2a7ff73eb196857fcfc86cd8aad02466be70aac189938c2dfac820a0  ./candidate/browser.xml
+e0ddc968debb5be733e44eb108470c1da2b2ba7403b915902212611ed0502b6b  ./candidate/unit.xml
+0ba8969e984a42629e0b0d2a0122a566946554aa9df3ec5ebe1a4ee05a039ef0  ./harness/loopback.c
+04ec7cf9285106c1d9d5c42c4dd3fc8411614f934856df800314920ada2df608  ./harness/playwright-replay.py
+2c275e0ca008e0378fa35ec3a5a8cb3a556d90a67211a30b6fcf515bd025eb73  ./harness/regression-tests.patch
+42c27a83e8e93df0fa49767fa27cf59bd23d93d858a99b41af115e4c0144a446  ./harness/run.sh
+5a517da8374a12a4f13d948cfb1e4a3fafddc3ec57ebd212d3675642f7c6df5d  ./summary.json
