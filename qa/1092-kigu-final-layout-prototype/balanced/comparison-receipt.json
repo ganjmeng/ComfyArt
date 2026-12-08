@@ -1,0 +1,64 @@
+{
+  "purpose": "Design-only deterministic comparison proof using two paid source images.",
+  "width": 2048,
+  "height": 1152,
+  "anchor_x": 0.14,
+  "sources": [
+    {
+      "role": "Before",
+      "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+      "original_pixels": [
+        2048,
+        2048
+      ],
+      "crop_box": [
+        31.857777777777795,
+        0.0,
+        1852.302222222222,
+        2048.0
+      ],
+      "destination_box": [
+        0,
+        0,
+        1024,
+        1152
+      ]
+    },
+    {
+      "role": "After",
+      "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+      "original_pixels": [
+        2048,
+        2048
+      ],
+      "crop_box": [
+        31.857777777777795,
+        0.0,
+        1852.302222222222,
+        2048.0
+      ],
+      "destination_box": [
+        1024,
+        0,
+        2048,
+        1152
+      ]
+    }
+  ],
+  "text": [
+    "翻新前",
+    "翻新后",
+    "木语工坊 KIGU",
+    "效果示意 · 非实拍"
+  ],
+  "editable_product_output": false,
+  "source_originals_unchanged": [
+    true,
+    true
+  ],
+  "untouched_photo_pixels_after_crop_and_resize": 2326740,
+  "overlay_coverage_pixels": 32556,
+  "differing_pixels_outside_overlay": 0,
+  "lossless_reopen_matches_render": true,
+  "output_sha256": "cd2ca4b296090a9d621d1fb89620828009e4533dde32afb7cc5b32e9535c0dcb"
+}
