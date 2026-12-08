@@ -508,7 +508,7 @@ def test_self_check_still_reports_a_failed_set(lang, goal, warn):
 PINNED_SHA256 = {
     "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
-    "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
+    "api/curated_models.json": "109e0fc96cb608237aa8ae6cbf433ef08801812b8a4e0f1509631f8d2af34f86",  # #1122 optional HiDream image editing model
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
     "bot/skill_output.py": "360096b21576cae0a42cd1f1ee6c982cafc0460c617bbc868baa84c2020ef53b",  # #911 explicit agent-plan pixels
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
