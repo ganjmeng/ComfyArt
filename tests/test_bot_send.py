@@ -263,3 +263,29 @@ def test_compose_puts_memory_first_and_skill_instruction_before_the_text():
     text = bot_send.compose_provider_text("make it", skill_name="Poster", memory="MEM", lines=["[ref]"])
     assert text.startswith("MEM\n\nUse the ComfyArt skill 'Poster'")
     assert text.endswith("make it\n\n[ref]")
+
+
+async def test_selected_skill_id_reaches_the_agent_and_survives_history(bot_client, fake_provider):
+    from ComfyArt.api.skill_param_guard import context_from_chat
+    from ComfyArt.bot.agent_loop import current_skill_from_chat, current_skill_from_messages
+    from conftest import wait_bot_done, write_settings
+
+    write_settings(**{"enable-mcp": True, "enable-bot": True})
+    chat_id = (await _chat(bot_client))["id"]
+    response = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/send", json={
+        "text": "Lay out the confirmed event title.", "skill": "Portrait Studio", "skill_id": "event-layout-2",
+    })
+    assert response.status == 200
+    blocks = (await response.json())["user_message"]["blocks"]
+    assert blocks[0] == {"type": "skill", "name": "Portrait Studio", "skill_id": "event-layout-2"}
+    history = await wait_bot_done(bot_client, chat_id)
+    assert history["messages"][0]["blocks"] == blocks
+    provider_text = fake_provider.last_turn.user_text
+    assert "action='read' and id='event-layout-2'" in provider_text
+    assert current_skill_from_chat(chat_id) == "event-layout-2"
+    assert not context_from_chat(chat_id).portrait()
+    assert current_skill_from_messages([
+        {"role": "user", "content": bot_send.compose_provider_text("older turn", skill_name="Portrait Studio")},
+        {"role": "user", "content": provider_text},
+        {"role": "user", "content": "Only update the confirmed price."},
+    ]) == "event-layout-2"

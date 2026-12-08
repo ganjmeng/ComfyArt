@@ -81,6 +81,30 @@ def test_same_zip_three_times_and_old_sha256_unchanged(lang: str) -> None:
     assert r["shaBefore"] and r["shaAfter"] == r["shaBefore"]
 
 
+def test_external_packages_cannot_take_a_builtin_skill_id() -> None:
+    result = report()["builtinImports"]
+    assert result["ids"] == ["banner-design-director-2", "banner-design-director-3", "banner-design-director-4"]
+    assert result["builtInEntries"] == [True] and result["builtinUnchanged"] is True
+    assert result["importedInstructions"] == "External workflow"
+    assert result["guide"] == "Keep one type family."
+    assert result["externalHasOutputLock"] is False
+    assert "comfyart/skills/banner-design-director/SKILL.md" not in result["files"]
+
+
+def test_colliding_folder_import_preserves_legacy_personal_data() -> None:
+    assert report()["builtinLegacyFolder"] == {"id": "banner-design-director-2", "legacyUnchanged": True}
+
+
+def test_new_agent_skill_reserves_builtin_ids() -> None:
+    assert report()["builtinAgentCreation"] == {"id": "banner-design-director-2", "builtinFileExists": False}
+
+
+def test_new_form_skill_reserves_builtin_ids() -> None:
+    assert report()["builtinFormCreation"] == {
+        "id": "banner-design-director-2", "instructions": "Created manually", "builtinFileExists": False,
+    }
+
+
 @pytest.mark.parametrize("lang", ["zh", "en"])
 def test_skill_tool_edits_by_id_and_never_overwrites_ambiguous_name(lang: str) -> None:
     r = report()[lang]["tool"]

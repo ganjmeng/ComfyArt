@@ -185,7 +185,9 @@ def test_pick_lists_load_listed_skills(path, n) -> None:
 def test_lookups_for_saved_work_keep_full_loadSkills() -> None:
     # handoff (saved / shared start by id) and resend must resolve hidden ids
     assert "(await loadSkills()).find((s) => s.id === skillId)" in (SRC / "home/handoff.ts").read_text()
-    assert "(await loadSkills()).find((s) => s.name === skillName)" in (SRC / "ui/AgentPanel.tsx").read_text()
+    panel = (SRC / "ui/AgentPanel.tsx").read_text()
+    assert "(await loadSkills()).find(matches)" in panel
+    assert "s.id === chip.skill_id : s.name === chip?.name" in panel
     assert "BUILTIN_SKILLS.find((x) => x.id === s.skillId)" in (SRC / "home/Home.tsx").read_text()
 
 
