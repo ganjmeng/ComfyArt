@@ -11460,7 +11460,7 @@
         }
       },
       "leftScope": "One exact M21 input and a stop at the unapproved quote above the historical spending cap; zero historical output.",
-      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input. Authenticated official reads at one video plus zero, one, or two ordered pricing control PNGs all return US$0.99, with no wallet delta. Native candidate allows the bounded mixed input with final exact repricing and immutable confirmation; genuine mixed output remains unavailable. A frontend-only Reference merge with exact M21 backend keeps two distinct draft references and one unobscured original video at quote. The backend three-way merge conflicts and remains out of this smoke.",
+      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input. Authenticated official reads at one video plus zero, one, or two ordered pricing control PNGs all return US$0.99, with no wallet delta. Native candidate allows the bounded mixed input with final exact repricing and immutable confirmation; genuine mixed output remains unavailable. A frontend-only Reference merge with exact M21 backend keeps two distinct draft references and one unobscured original video at quote. The backend three-way merge conflicts and remains out of this smoke. Complete backend integration a433b633 resolves the earlier merge conflict and binds delivered reference order, exact original bytes, explicit USD and active lease to the final submit. Chromium and backend tests preserve this scope and the earlier paid single-source output. The candidate has produced no new mixed output.",
       "expected": {
         "leftPaidOutputs": 0,
         "leftQuoteCreditsPerVideo": 264,
@@ -11693,6 +11693,53 @@
               "external_generation_requests": 0,
               "external_spend_usd": 0
             }
+          },
+          {
+            "path": "../1098-m21-reference-authority-a433b633/evidence.json",
+            "checks": {
+              "candidate.head": "a433b6333016c9e9daad06f662bffdf54adc6019",
+              "candidate.tree": "03da777db81407a314c0bcc7a71e48b966a5b44c",
+              "candidate.dist": "ebcbd2d898ecb437fd5d91826faa9f9a849fffc4",
+              "quote_style_order": [
+                "loose:1",
+                "loose:0"
+              ],
+              "canvas_image_shapes_before_quote": 0,
+              "retained_source_video_shapes_before_quote": 1,
+              "loopback_events": [
+                "upload",
+                "upload",
+                "upload",
+                "exact_reprice",
+                "submit"
+              ],
+              "loopback_uploads.0.name": "primary-control.png",
+              "loopback_uploads.1.name": "corroborating-control.png",
+              "loopback_uploads.2.name": "M21.mp4",
+              "playback.playing": true,
+              "playback.muted": true,
+              "delivery.task": "4512a0f3eade49648dbb3f5af9be1618",
+              "supplier_and_canvas_sha256": "0cecad0b96775a2c605ff0bdcbbdec906a2c5a4a175ddf77bc52e3ef03aa6a61",
+              "loopback_jobs": 1,
+              "external_generation_requests": 0,
+              "external_spend_usd": 0
+            }
+          },
+          {
+            "path": "../1098-m21-reference-authority-a433b633/local-test-pins.json",
+            "checks": {
+              "head": "a433b6333016c9e9daad06f662bffdf54adc6019",
+              "tree": "03da777db81407a314c0bcc7a71e48b966a5b44c",
+              "dist": "ebcbd2d898ecb437fd5d91826faa9f9a849fffc4",
+              "targeted.tests": 474,
+              "native.tests": 15,
+              "targeted.failures": 0,
+              "targeted.errors": 0,
+              "targeted.skipped": 0,
+              "native.failures": 0,
+              "native.errors": 0,
+              "native.skipped": 0
+            }
           }
         ],
         "files": [
@@ -11775,6 +11822,30 @@
           {
             "path": "../1098-m21-reference-intake-aea36e6f/after/native-prepared-references.png",
             "sha256": "0c59a3e15c3a38787f78be40203fdb23f6a5f07902e1e001419348b5a930e9dc",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../1098-m21-reference-authority-a433b633/native-prepared-references.png",
+            "sha256": "acdebe519f211e3a2a9368a73f4eb3d70bc527e087997f25fe7516c984d2c287",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../1098-m21-reference-authority-a433b633/native-mixed-quote.png",
+            "sha256": "686f4912310e4377937f24f6068d266c3442bcaa6a9f4e2fa232c4d0fbac515c",
+            "pngPixels": [
+              1440,
+              900
+            ]
+          },
+          {
+            "path": "../1098-m21-reference-authority-a433b633/native-video-playback.png",
+            "sha256": "51548bbf171d8867b93b1a1e501dfc29ce69a617f8ed5bf79e2ac31bc89ad835",
             "pngPixels": [
               1440,
               900
@@ -15964,7 +16035,7 @@
           1024
         ]
       },
-      "observed": "One 1024×1024 paid ComfyArt original. Five material textures, needlework, visible fray, and THREAD & WOOL pass right-side review. Book rectangle area is about 44% vs the requested about 60%; scissors tips run off the frame. Lovart output needed for parity. A human-reviewed outer rectangle measures about 44.75%; the simulated centered crop needed for 60% cuts thread and scissors. The missing scissor tips are absent from the real source, so a crop cannot close the hold. The frozen 671-card Lovart feed fixes the nearest card identities (2uvfbra4r280) and their archived form and specimen sizes. These are neighboring styles without the exact brief and originals.",
+      "observed": "One 1024×1024 paid ComfyArt original. Five material textures, needlework, visible fray, and THREAD & WOOL pass right-side review. Book rectangle area is about 44% vs the requested about 60%; scissors tips run off the frame. Lovart output needed for parity. A human-reviewed outer rectangle measures about 44.75%; the simulated centered crop needed for 60% cuts thread and scissors. The missing scissor tips are absent from the real source, so a crop cannot close the hold. The frozen 671-card Lovart feed fixes the nearest card identities (2uvfbra4r280) and their archived form and specimen sizes. These are neighboring styles without the exact brief and originals. A reversible localized enlargement from actual paid pixels increases the book rectangle from approximately 44.75% to 59.93%. Right 200 columns remain pixel-identical; a full image crop clips more tools. Two native runs and reopening are byte-identical. Scissor tip and matched Lovart output are outstanding.",
       "acceptance": [
         "Use same zero-reference handmade desktop swatch-book brief and one physical 1024×1024 original.",
         "Verify denim twill, corduroy, knit loops, coarse olive weave, plaid cotton, visible stitches, and exact THREAD & WOOL text.",
@@ -15987,6 +16058,30 @@
             "jpegPixels": [
               832,
               430
+            ]
+          },
+          {
+            "path": "../1215-fabric-native-local-cover/native-local-reopened.jpg",
+            "sha256": "609da90c04c5e15840c8b5cca03def9577b7be8c4f56e7da370d8685c8e4805a",
+            "jpegPixels": [
+              1550,
+              1000
+            ]
+          },
+          {
+            "path": "../1215-fabric-native-local-cover/fabric-cover-native-comparison.jpg",
+            "sha256": "33bae79f7a05e8e243befa74d7fb6696c3c06ef13d883d0bf7c25415fc5fc5fb",
+            "jpegPixels": [
+              1206,
+              528
+            ]
+          },
+          {
+            "path": "../1215-fabric-native-local-cover/native-book-local-1x.png",
+            "sha256": "67aedd8c35eec2f7bf497f1e310e350cf50c0177f26a505087d8268c991dd0a1",
+            "pngPixels": [
+              1024,
+              1024
             ]
           }
         ],
@@ -16061,6 +16156,37 @@
                 ]
               ],
               "related_cards.2uvfbra4r280.image_required_by_archived_form": true
+            }
+          },
+          {
+            "path": "../1215-fabric-native-local-cover/receipt.json",
+            "checks": {
+              "paid_original": "a4451877cd88dfa9bef0930cc455d08d42ff8d32bab6af59e8e57118c0dc3085",
+              "size": [
+                1024,
+                1024
+              ],
+              "archived_source_rgb_exact": true,
+              "book_source_rectangle_share": 0.4475212097167969,
+              "central_crop_projected_share": 0.6004944616203599,
+              "native_projected_cover_share": 0.5993445005258063,
+              "protected_right_region_changed_pixels": 0,
+              "scissor_tip_exists_in_paid_original": false,
+              "scissor_tip_was_synthesized": false,
+              "full_skill_hold": true,
+              "provider_submits": 0,
+              "new_spend_usd": 0,
+              "final_export_sha256": "67aedd8c35eec2f7bf497f1e310e350cf50c0177f26a505087d8268c991dd0a1",
+              "reopened_export_sha256": "67aedd8c35eec2f7bf497f1e310e350cf50c0177f26a505087d8268c991dd0a1"
+            }
+          },
+          {
+            "path": "../1215-fabric-native-local-cover/repeat-sha.json",
+            "checks": {
+              "run-02.render_sha256": "67aedd8c35eec2f7bf497f1e310e350cf50c0177f26a505087d8268c991dd0a1",
+              "run-02.reopened_sha256": "67aedd8c35eec2f7bf497f1e310e350cf50c0177f26a505087d8268c991dd0a1",
+              "run-03.render_sha256": "67aedd8c35eec2f7bf497f1e310e350cf50c0177f26a505087d8268c991dd0a1",
+              "run-03.reopened_sha256": "67aedd8c35eec2f7bf497f1e310e350cf50c0177f26a505087d8268c991dd0a1"
             }
           }
         ]
