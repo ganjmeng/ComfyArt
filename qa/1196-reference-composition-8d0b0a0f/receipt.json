@@ -1,0 +1,62 @@
+{
+  "formal_reference_head": "22078216d1b358fa172a6f1ca838ce940eb1a7e8",
+  "pins": {
+    "exact": {
+      "head": "8d0b0a0f5bb561c7db99f49ab675f11659401c7c",
+      "tree": "dc02168d62664191909b69e80fef5ef725fa0e93",
+      "dist": "3755252c5df66632de63912d8812934a81371801"
+    },
+    "support": {
+      "head": "3cbb5aa04fff44269012a57b8eacfba4f9f6ad10",
+      "tree": "2680bbb1eb0c546592be9fed51e1de917b5d96a9",
+      "dist": "3755252c5df66632de63912d8812934a81371801"
+    },
+    "wrapper": "3b4d03bf968fac0eb74ae1ece0bdd0f0f70f0822"
+  },
+  "official_gate_run": 47992778838,
+  "chromium_runs": {
+    "linked-red": {
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "placement-red": {
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "combined-core-green": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "combined-regression-green": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "linked_frame": {
+    "sent_ref_count_before": 3,
+    "sent_ref_count_after": 2,
+    "first_note_preserved": true,
+    "second_ref_order": 2,
+    "original_bytes_verified": true
+  },
+  "placement": {
+    "horizontal_gap_before": -192,
+    "horizontal_gap_after": 40,
+    "first_position_preserved": true,
+    "independent_real_mouse_selection": 2,
+    "reopened": true,
+    "canvas_images_after_only_attach": 0,
+    "original_bytes_verified": true
+  },
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "new_supplier_usd": "0"
+}

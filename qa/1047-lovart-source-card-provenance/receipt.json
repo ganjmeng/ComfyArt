@@ -1,0 +1,70 @@
+{
+  "archive_commit": "72984408fc6e876cfc98968977476ef7ebb35afd",
+  "archive_path": "lovart-raw/2026-11-05/packaging-design-director.json",
+  "archive_sha256": "536469b017ff4c300a49624b99bb35003f1696dcb11353d83a99abad10491cd2",
+  "cards": [
+    {
+      "source_card_id": "2quhxk9auark",
+      "source_card_type": "collection_card",
+      "binding": {
+        "skillKey": "packaging-design-director",
+        "skillAssetId": "oyje2wcZb2",
+        "plazaItemId": "pj9f4zAFeE"
+      }
+    },
+    {
+      "source_card_id": "2quhy7bc3wn4",
+      "source_card_type": "showcase_card",
+      "binding": {
+        "skillKey": "packaging-design-director",
+        "skillAssetId": "oyje2wcZb2",
+        "plazaItemId": "pj9f4zAFeE"
+      }
+    },
+    {
+      "source_card_id": "2quhy7bc3n5s",
+      "source_card_type": "showcase_card",
+      "binding": {
+        "skillKey": "packaging-design-director",
+        "skillAssetId": "oyje2wcZb2",
+        "plazaItemId": "pj9f4zAFeE"
+      }
+    },
+    {
+      "source_card_id": "2quhy8f0hkw0",
+      "source_card_type": "showcase_card",
+      "binding": {
+        "skillKey": "packaging-design-director",
+        "skillAssetId": "oyje2wcZb2",
+        "plazaItemId": "pj9f4zAFeE"
+      }
+    },
+    {
+      "source_card_id": "2quhy8f2zqps",
+      "source_card_type": "showcase_card",
+      "binding": {
+        "skillKey": "packaging-design-director",
+        "skillAssetId": "oyje2wcZb2",
+        "plazaItemId": "pj9f4zAFeE"
+      }
+    },
+    {
+      "source_card_id": "2quhy8f5hn28",
+      "source_card_type": "showcase_card",
+      "binding": {
+        "skillKey": "packaging-design-director",
+        "skillAssetId": "oyje2wcZb2",
+        "plazaItemId": "pj9f4zAFeE"
+      }
+    }
+  ],
+  "disputed_project_id": "2x0zs75a2134",
+  "disputed_items": 9,
+  "independent_left_originals_recovered": 0,
+  "source_card_type_and_item_id_bound_to_same_generation_turn": false,
+  "left_visual_signoff": false,
+  "historic_right_signoff_count": 3,
+  "historic_right_cost_usd": "0.297",
+  "new_provider_calls": 0,
+  "new_provider_cost_usd": "0"
+}

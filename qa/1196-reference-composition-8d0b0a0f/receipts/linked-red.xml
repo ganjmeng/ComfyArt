@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="5.183" timestamp="2026-12-08T05:10:37.948293+00:00"><testcase classname="tests.test_e2e_linked_project_reference_attachment" name="test_project_reference_and_linked_frame_keep_one_copy_of_original" time="4.741"><failure message="AssertionError: assert ['53f4067ca99...8d5b85b80cb4'] == ['53f4067ca99...8d5b85b80cb4']&#10;  &#10;  At index 1 diff: '53f4067ca99dc5d73f6919d6667f5d4616056a0ca60cdb1a93c8ab5ae33d4fe8' != '8f69120f00ae9b99f3e712f0cf71956b33813b482b374c1319e48d5b85b80cb4'&#10;  Left contains one more item: '8f69120f00ae9b99f3e712f0cf71956b33813b482b374c1319e48d5b85b80cb4'&#10;  Use -v to get more diff">tests/test_e2e_linked_project_reference_attachment.py:123: in test_project_reference_and_linked_frame_keep_one_copy_of_original
+    assert payload_sha == sha
+E   AssertionError: assert ['53f4067ca99...8d5b85b80cb4'] == ['53f4067ca99...8d5b85b80cb4']
+E     
+E     At index 1 diff: '53f4067ca99dc5d73f6919d6667f5d4616056a0ca60cdb1a93c8ab5ae33d4fe8' != '8f69120f00ae9b99f3e712f0cf71956b33813b482b374c1319e48d5b85b80cb4'
+E     Left contains one more item: '8f69120f00ae9b99f3e712f0cf71956b33813b482b374c1319e48d5b85b80cb4'
+E     Use -v to get more diff</failure></testcase></testsuite></testsuites>
