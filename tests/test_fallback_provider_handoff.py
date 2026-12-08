@@ -56,7 +56,7 @@ def approved():
 async def run(key, inputs=INPUTS):
     request = make_mocked_request("POST", "/comfyart/wavespeed/run")
     async def body():
-        return {"inputs": inputs, "_paid_handoff": key}
+        return {"inputs": inputs, **({"_paid_handoff": key} if key is not None else {})}
 
     request.json = body
     return await wavespeed.wavespeed_run(request)
@@ -339,3 +339,11 @@ async def test_region_fallback_rejects_changes_and_never_retries_unresolved_acce
     assert json.loads(response.body)["error"]["kind"] == ("noTaskId" if change == "missing-receipt" else "fallbackQuoteChanged")
     assert len(ws["submits"]) == int(change == "missing-receipt")
     assert ws["uploads"] == len(ws["quotes"]) == int(change in {"price", "missing-receipt"})
+
+
+async def test_raw_region_inputs_without_authorization_cannot_send_the_full_image(ws, owned_region):
+    _, _, _, inputs = owned_region
+    result = await run(None, inputs)
+    assert result.status == 400
+    assert json.loads(result.body)["error"]["kind"] == "fallbackQuoteChanged"
+    assert not ws["submits"] and not ws["quotes"] and ws["uploads"] == 0

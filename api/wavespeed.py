@@ -2102,6 +2102,8 @@ async def submit(inputs: dict) -> str:
     handoff = None
     paste = None
     crop = None
+    if "region" in inputs and not paid_handoff.PROVIDER_KEY.get():
+        raise WaveSpeedError(paid_handoff.ERROR, 400, kind="fallbackQuoteChanged")
     if handoff_key := paid_handoff.PROVIDER_KEY.get():
         from .provider_admin import _confirm_user, _snapshot
         try:
@@ -3261,6 +3263,8 @@ async def wavespeed_run(request: web.Request) -> web.Response:
     handoff_key = body.get(paid_handoff.KEY)
     if paid_handoff.KEY in body and (not isinstance(handoff_key, str) or not handoff_key):
         return error("Invalid provider handoff", 400)
+    if "region" in inputs and not handoff_key:
+        return _respond_error(WaveSpeedError(paid_handoff.ERROR, 400, kind="fallbackQuoteChanged"))
     from ._common import request_user
     from .provider_admin import bind_confirm_user, reset_confirm_user
     user_token = bind_confirm_user(request_user(request))
