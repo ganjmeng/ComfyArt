@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "review_scope": "Native official WaveSpeed price and Cancel",
+  "pins": {
+    "head": "3bd24bff56046a94ceac3e2f9fb6087ba595fd8d",
+    "tree": "18ea7ef445af0dc574c78628e89d2f9385446ce5",
+    "dist": "cc3183c73b6414f593c4800dffbde3998be3e3f0"
+  },
+  "upstream_price": {
+    "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+    "parameters": {
+      "resolution": "2k",
+      "aspect_ratio": "9:16"
+    },
+    "amount_usd": "0.09",
+    "http": 200
+  },
+  "native_total": "9 积分",
+  "cancel_http": 202,
+  "balance_delta_usd": "0.00000",
+  "access_counts": {
+    "price_posts": 1,
+    "native_starts": 0,
+    "supplier_uploads": 0,
+    "supplier_submits": 0
+  },
+  "private_receipt_sha256": "9eeba55acaae31e5666b3bd80b6bf3bb4b87bfbb36963e73ce1f366e4d16aa56",
+  "artifacts": {
+    "01-native-intake.png": "1881f6acda2bd521f575018ca5cdf26a0ca8e556917c07ab59f2b00fd933e20e",
+    "02-static-quote.png": "4ffa5d35b2507fd407540be13a2b40bb0a4067808fe1c55b84d39edb17d1ed71",
+    "03-cancelled-blank-canvas.png": "2fe1101c5f62c1189dcd531e875780503d969e0a8be93dd8d4b811264c3fc019",
+    "supplier-ledger.jsonl": "0b9ed3f19cbac88b0c042de27a55a98a8d5f9a1d0e7048b4e22ee5f06afb76e3"
+  }
+}

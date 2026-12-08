@@ -3028,7 +3028,7 @@
       "issue": 1115,
       "pr": 1119,
       "head": "88cbd35874028f0c9f30a33c7f8dbd7fcc91ca3f",
-      "currentHead": "bded93d5aaaa010b87b368dc73a3e039fdce8791",
+      "currentHead": "d3400216ed260967886c07f07c737093297e39a5",
       "brief": "把第二张图里的这件T恤换到第一张图这个人身上，其他不变，3:4竖版。不要加任何文字。",
       "left": "9967bf48b536969da61e0938d5c3cb07506837c7/911/lovart-ai/clothing-swap",
       "leftOriginal": "result-original.png",
@@ -3114,6 +3114,22 @@
               "isolation_and_close.external_requests": 0,
               "isolation_and_close.new_cost_usd": 0
             }
+          },
+          {
+            "path": "../1119-clothing-real-ordered-d3400216/receipt.json",
+            "checks": {
+              "pins.head": "d3400216ed260967886c07f07c737093297e39a5",
+              "provider.task": "af246d5496d345168074c03fc3daafe4",
+              "provider.live_price_usd": "0.117",
+              "provider.wallet_delta_usd": "0.117",
+              "provider.usage_usd": "0.117",
+              "provider.source_uploads": 2,
+              "provider.accepted_tasks": 1,
+              "native.starts": 1,
+              "native.canvas_sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192",
+              "offline_current_byte_replay.canvas_sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192",
+              "offline_current_byte_replay.media_spend_usd": "0"
+            }
           }
         ],
         "files": [
@@ -3152,9 +3168,18 @@
           {
             "path": "../../911/ours/clothing-swap/main-88cbd358/prompt.txt",
             "sha256": "595066abb3be15c54af0ecded0bb600a5e8a32cd3390ea37a946fbdc23b6541f"
+          },
+          {
+            "path": "../1119-clothing-real-ordered-d3400216/supplier-original.png",
+            "sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192",
+            "pngPixels": [
+              1664,
+              2224
+            ]
           }
         ]
-      }
+      },
+      "latestVisualComparison": "../1119-clothing-real-ordered-d3400216/paired-comparison.jpg"
     },
     {
       "skill": "photo-split-poster",
@@ -8898,6 +8923,18 @@
               "native_image_self_check.placed": 1,
               "disclosure_delivered": "效果示示 · 非实拍"
             }
+          },
+          {
+            "path": "../1092-kigu-native-final-75f7993d/green/evidence.json",
+            "checks": {
+              "git.0": "75f7993d557996ae708ec280fb88c0c0020728db",
+              "delivery.width": 2048,
+              "delivery.height": 1152,
+              "delivery.sha256": "81f89df1dd96f2d9ede554974869acef9cf33fee1de122e5c99ba09e9e21df53",
+              "reopened_png_matches_delivery": true,
+              "verified": true,
+              "actual_external_cost_usd": "0"
+            }
           }
         ],
         "files": [
@@ -9008,9 +9045,18 @@
               1440
             ],
             "sha256": "574ad2dd2065efb016a79103dfa92109b4fb5e970b3bb2ec06a5d32e48ac238b"
+          },
+          {
+            "path": "../1092-kigu-native-final-75f7993d/green/agent-final.png",
+            "sha256": "81f89df1dd96f2d9ede554974869acef9cf33fee1de122e5c99ba09e9e21df53",
+            "pngPixels": [
+              2048,
+              1152
+            ]
           }
         ]
-      }
+      },
+      "currentHead": "75f7993d557996ae708ec280fb88c0c0020728db"
     },
     {
       "skill": "logo-abstract",
@@ -11360,6 +11406,24 @@
               "comfyart.preapproved_wave_speed_cap_usd": 0.35,
               "comfyart.official_gate_exact_current_head_evidence_indexed": false
             }
+          },
+          {
+            "path": "../1126-pulse09-real-static-3bd24bff/receipt.json",
+            "checks": {
+              "pins.public_head": "29acb96bcddca280366b3a2c1f1e3d28569c7802",
+              "provider.task": "d3b7b85b57da476e964a81628301e70e",
+              "provider.accepted_tasks": 1,
+              "provider.actual_usd": "0.09",
+              "original.pixels": [
+                1440,
+                2560
+              ],
+              "original.sha256": "3d8f99e4ec97b7b7305e8693b5daace965ef1e95adc67c4c303921ef9ae7391a",
+              "original.same_frozen_aspect": true,
+              "original.same_target_pixels": false,
+              "live_native.completed_before_test_wait_deadline": false,
+              "live_native.video_submits": 0
+            }
           }
         ],
         "files": [
@@ -11398,9 +11462,19 @@
           {
             "path": "../../911/lovart-ai/motion-poster-generator/notes.txt",
             "sha256": "68fb684ad27a099583b7b8ed0adc18232911e397e4b5751e8e771ede7918f2aa"
+          },
+          {
+            "path": "../1126-pulse09-real-static-3bd24bff/supplier-original.png",
+            "sha256": "3d8f99e4ec97b7b7305e8693b5daace965ef1e95adc67c4c303921ef9ae7391a",
+            "pngPixels": [
+              1440,
+              2560
+            ]
           }
         ]
-      }
+      },
+      "currentHead": "29acb96bcddca280366b3a2c1f1e3d28569c7802",
+      "latestVisualComparison": "../1126-pulse09-real-static-3bd24bff/paired-originals.jpg"
     },
     {
       "skill": "live-promo-decor",

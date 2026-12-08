@@ -1,0 +1,46 @@
+{
+  "pins": {
+    "public_head": "29acb96bcddca280366b3a2c1f1e3d28569c7802",
+    "runtime_head": "3bd24bff56046a94ceac3e2f9fb6087ba595fd8d",
+    "tree": "18ea7ef445af0dc574c78628e89d2f9385446ce5",
+    "dist": "cc3183c73b6414f593c4800dffbde3998be3e3f0"
+  },
+  "provider": {
+    "task": "d3b7b85b57da476e964a81628301e70e",
+    "accepted_tasks": 1,
+    "actual_usd": "0.09",
+    "wallet_basis": "Continuous exclusive lanes; verified interim clothing debit is removed from the opening PULSE Cancel balance.",
+    "usage_history_shows_two_rows": true,
+    "display_reconciliation_pending": true
+  },
+  "original": {
+    "pixels": [
+      1440,
+      2560
+    ],
+    "sha256": "3d8f99e4ec97b7b7305e8693b5daace965ef1e95adc67c4c303921ef9ae7391a",
+    "same_frozen_aspect": true,
+    "same_target_pixels": false,
+    "target_pixels": [
+      1152,
+      2048
+    ]
+  },
+  "live_native": {
+    "completed_before_test_wait_deadline": false,
+    "timeout_ms": 25000,
+    "same_accepted_task_recovered_get_only": true,
+    "video_submits": 0
+  },
+  "native_byte_replay": {
+    "canvas_sha256": "3d8f99e4ec97b7b7305e8693b5daace965ef1e95adc67c4c303921ef9ae7391a",
+    "media_spend_usd": "0",
+    "unanswered_motion_controls": [
+      "title",
+      "metal",
+      "background"
+    ],
+    "video_submits": 0
+  },
+  "review_scope": "One real static poster, same pure-text brief and A/A/A. Ratio and copy pass the scoped review. Pixel target and live native completion are held. The supplier output has a more diffuse metal silhouette and smaller headline than Lovart."
+}

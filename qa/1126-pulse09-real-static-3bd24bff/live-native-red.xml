@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="204.428" timestamp="2026-12-08T01:27:35.268184+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_pulse_native_boundary[start]" time="203.599"><failure message="playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 25000ms exceeded.&#10;Call log:&#10;  - waiting for locator(&quot;[data-testid=\&quot;question-dock\&quot;] .ca-q&quot;).get_by_text(&quot;主标题「PULSE 09 · WINTER LIVE」与液态金属主体有前后遮挡，动态中标题应如何处理？&quot;, exact=True) to be visible">../test_pulse_native.py:359: in test_pulse_native_boundary
+    await assert_unclicked(question, MOTION)
+../test_pulse_native.py:159: in assert_unclicked
+    await card.get_by_text(questions[0][1], exact=True).wait_for(timeout=25000)
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/async_api/_generated.py:20507: in wait_for
+    await self._impl_obj.wait_for(timeout=to_milliseconds(timeout), state=state)
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_locator.py:748: in wait_for
+    await self._frame.wait_for_selector(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 25000ms exceeded.
+E   Call log:
+E     - waiting for locator("[data-testid=\"question-dock\"] .ca-q").get_by_text("主标题「PULSE 09 · WINTER LIVE」与液态金属主体有前后遮挡，动态中标题应如何处理？", exact=True) to be visible</failure></testcase></testsuite></testsuites>

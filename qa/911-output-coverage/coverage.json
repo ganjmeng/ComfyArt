@@ -13,7 +13,7 @@
     "frozen_evidence_cases": 46,
     "frozen_cases": 46,
     "archive_identity_review_cases": 3,
-    "verified_real_output_review_minimum": 40
+    "verified_real_output_review_minimum": 42
   },
   "rows": [
     {
@@ -305,13 +305,13 @@
       "pr": 1092,
       "lovart": "前、后、成品原图",
       "lovartArchive": "911/before-after/lovart",
-      "exactHead": "cc678f3de0914c2ca79d6e2cc66ad368f979a72f",
+      "exactHead": "75f7993d557996ae708ec280fb88c0c0020728db",
       "proof": [
         "i1091#issuecomment-7451420218"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1092-kigu-before-after/receipt.json",
-      "lovartComparison": "Three true Lovart originals paid at 42 credits. ComfyArt matched scoped After and Before approvals on a source-locked pair. The real Final is held for size, surface detail and copy.",
+      "lovartComparison": "Lovart archived three paid originals. The earlier paid all-in-one ComfyArt Final remains held for size, texture and copy. Native composition of the already reviewed paid After and Before originals passed scoped static visual review, with editable copy and byte-stable 2048×1152 export.",
       "rightOfficialAfterPrice": {
         "receipt": "1092-kigu-after-official-649c5773/native-official/evidence.json",
         "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
@@ -415,6 +415,21 @@
         "scope": "Real After/Before sources, synthetic final native Start, and official exact quote with zero-cost Cancel.",
         "actual_live_receipt": "1092-kigu-final-live-4fce9242/checked-live-receipt.json",
         "actual_live_scope": "One genuine paid Final, source and canvas byte match, 2560×1440 against 2048×1152, design and QA HOLD."
+      },
+      "nativeFinal": {
+        "receipt": "1092-kigu-native-final-75f7993d/green/evidence.json",
+        "source_count": 2,
+        "editable_texts": 4,
+        "dimensions": [
+          2048,
+          1152
+        ],
+        "reopen_sha256": "81f89df1dd96f2d9ede554974869acef9cf33fee1de122e5c99ba09e9e21df53",
+        "shared_public_mcp": true,
+        "used_scripted_local_planner": true,
+        "new_supplier_usd": "0",
+        "held_paid_original_retained": true,
+        "formal_signoff": false
       }
     },
     {
@@ -803,13 +818,30 @@
       "pr": 1126,
       "lovart": "静帧后停在动作控制问卡",
       "lovartArchive": "911/lovart-ai/motion-poster-generator",
-      "exactHead": "a415ccff8a4f50045bbb6e9ab94e809e6b73d3f0",
+      "exactHead": "29acb96bcddca280366b3a2c1f1e3d28569c7802",
       "proof": [
         "p1126#issuecomment-7404971816"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1126-pulse09-static-original/receipt.json",
-      "lovartComparison": "One 9:16 Lovart static poster, 15 credits. Motion card left unanswered. Current loop and provider charges unverified."
+      "lovartComparison": "Same frozen pure-text A/A/A and real static originals. Copy and 9:16 pass scoped visual review. Lovart uses a stronger centered silhouette and headline. ComfyArt vendor delivers 1440×2560 versus the 1152×2048 canvas target. Live native test ended before the motion question; video was not submitted.",
+      "currentRealOutput": {
+        "receipt": "1126-pulse09-real-static-3bd24bff/receipt.json",
+        "task": "d3b7b85b57da476e964a81628301e70e",
+        "supplier_sha256": "3d8f99e4ec97b7b7305e8693b5daace965ef1e95adc67c4c303921ef9ae7391a",
+        "supplier_pixels": [
+          1440,
+          2560
+        ],
+        "requested_pixels": [
+          1152,
+          2048
+        ],
+        "confirmed_usd": "0.09",
+        "native_live_wait_timeout": true,
+        "video_submitted": false,
+        "formal_signoff": false
+      }
     },
     {
       "rank": 35,
@@ -878,12 +910,26 @@
       "pr": 1119,
       "lovart": "锁定人物与服装对照",
       "lovartArchive": "911/lovart-ai/clothing-swap",
-      "exactHead": "bded93d5aaaa010b87b368dc73a3e039fdce8791",
+      "exactHead": "d3400216ed260967886c07f07c737093297e39a5",
       "proof": [
         "i911#issuecomment-6810952350",
         "p1119"
       ],
-      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both"
+      "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
+      "lovartComparison": "Exact frozen brief and same two ordered references. Scoped wardrobe replacement review passed; the print is smaller and softer, with slight belt and pocket shifts. The 1664×2224 original has 0.24% 3:4 error; Lovart returned 1536×2048. Formal signoff is pending.",
+      "currentRealOutput": {
+        "receipt": "1119-clothing-real-ordered-d3400216/receipt.json",
+        "task": "af246d5496d345168074c03fc3daafe4",
+        "native_and_provider_sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192",
+        "supplier_pixels": [
+          1664,
+          2224
+        ],
+        "confirmed_usd": "0.117",
+        "ordered_references": 2,
+        "native_current_byte_replay": true,
+        "formal_signoff": false
+      }
     },
     {
       "rank": 40,

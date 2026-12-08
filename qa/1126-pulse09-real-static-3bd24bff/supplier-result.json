@@ -1,0 +1,27 @@
+{
+  "task": "d3b7b85b57da476e964a81628301e70e",
+  "pins": {
+    "head": "3bd24bff56046a94ceac3e2f9fb6087ba595fd8d",
+    "tree": "18ea7ef445af0dc574c78628e89d2f9385446ce5",
+    "dist": "cc3183c73b6414f593c4800dffbde3998be3e3f0"
+  },
+  "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+  "status_checks": [
+    "completed"
+  ],
+  "supplier_status": "completed",
+  "request_methods": [
+    "GET"
+  ],
+  "supplier_original": {
+    "format": "PNG",
+    "pixels": [
+      1440,
+      2560
+    ],
+    "bytes": 4968684,
+    "sha256": "3d8f99e4ec97b7b7305e8693b5daace965ef1e95adc67c4c303921ef9ae7391a",
+    "filename": "supplier-original.png"
+  },
+  "external_result_receipt_sha256": "2f34d3a1e5634a571a2027deee72f2b984173ba9c8cea3507c448d0fcff0d744"
+}

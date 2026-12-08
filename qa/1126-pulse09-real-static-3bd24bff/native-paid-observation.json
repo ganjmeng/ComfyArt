@@ -1,0 +1,75 @@
+{
+  "pins": {
+    "head": "3bd24bff56046a94ceac3e2f9fb6087ba595fd8d",
+    "tree": "18ea7ef445af0dc574c78628e89d2f9385446ce5",
+    "dist": "cc3183c73b6414f593c4800dffbde3998be3e3f0"
+  },
+  "task": "d3b7b85b57da476e964a81628301e70e",
+  "mode": "native paid Start then read-only same-task recovery",
+  "native_approved_start_requests": 1,
+  "provider_acceptances": 1,
+  "provider_uploads": 0,
+  "video_submits": 0,
+  "native_requested_pixels": [
+    1152,
+    2048
+  ],
+  "upstream_schema_parameters": {
+    "resolution": "2k",
+    "aspect_ratio": "9:16"
+  },
+  "supplier_original": {
+    "format": "PNG",
+    "pixels": [
+      1440,
+      2560
+    ],
+    "bytes": 4968684,
+    "sha256": "3d8f99e4ec97b7b7305e8693b5daace965ef1e95adc67c4c303921ef9ae7391a",
+    "filename": "supplier-original.png"
+  },
+  "literal_native_pixels_match": false,
+  "aspect_ratio_matches_9_16": true,
+  "live_native_polling": {
+    "status": "failed",
+    "timeout_ms": 25000,
+    "wait_target": "unanswered motion card",
+    "canvas_placement_and_motion_card_verified_live": false,
+    "junit": "live-native-red.xml",
+    "same_task_recovered_using_GET_only": true
+  },
+  "paid_wallet_debit_usd": "0.09000",
+  "debit_evidence": "serial wallet observations after reconciled #39 debit",
+  "intervening_39_receipt_sha256": "96b5111009c341031d91986be62021b1b226b57e7aea515c81f4c84510b04a85",
+  "initial_and_rechecked_prices_usd": [
+    "0.09",
+    "0.09"
+  ],
+  "local_usage_completed_rows": [
+    {
+      "kind": "paid_call",
+      "tool": "generate_image",
+      "amount_usd": 0.09,
+      "status": "done",
+      "artifact_ids": [
+        "shape:PDWtLDaSC87X7nwL8coDt"
+      ]
+    },
+    {
+      "kind": "paid_call",
+      "tool": "text_to_image",
+      "amount_usd": 0.09,
+      "status": "done",
+      "artifact_ids": []
+    }
+  ],
+  "usage_app_deduplication_verified": false,
+  "replay": {
+    "fixture_mode": "loopback real original byte replay",
+    "paid_usd": 0,
+    "motion_answers_submitted": false,
+    "same_original_sha256": "3d8f99e4ec97b7b7305e8693b5daace965ef1e95adc67c4c303921ef9ae7391a",
+    "receipt": "native-replay.json",
+    "capture": "03-native-replay.png"
+  }
+}
