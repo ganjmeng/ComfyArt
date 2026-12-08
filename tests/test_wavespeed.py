@@ -521,6 +521,46 @@ async def test_confirmation_route_answers_409_with_price(ws):
         await client.close()
 
 
+
+@pytest.mark.parametrize("using_custom_model,repriced,expected_status", [(False, 1.2, 409), (False, .65, 200), (True, 1.2, 409)])
+async def test_canvas_confirmation_honors_the_price_shown_before_quote_expiry(ws, using_custom_model, repriced, expected_status):
+    import server
+
+    if using_custom_model:
+        model = CUSTOM["model"]
+        job = {"feature": "image_edit", "custom": True, "image": _input_png(), "prompt": "make it blue", **CUSTOM}
+    else:
+        model = "bytedance/seedream-v5.0-pro/layer-decomposition"
+        job = {"feature": "split_layers", "model": model, "image": _input_png()}
+    ws["prices"][model] = .75
+    app = web.Application()
+    app.router.add_routes(server.PromptServer.instance.routes)
+    client = TestClient(TestServer(app))
+    await client.start_server()
+    try:
+        path = "/comfyart/wavespeed/run"
+        first = await client.post(path, json={"inputs": job})
+        assert first.status == 409
+        initial = (await first.json())["error"]["confirm_usd"]
+        assert initial == .75 and not ws["submits"] and not ws["uploads"]
+        for key, (amount, stamp) in wavespeed._quotes.items():
+            wavespeed._quotes[key] = (amount, stamp - wavespeed.QUOTE_TTL - 1)
+        ws["prices"][model] = repriced
+
+        retry = await client.post(path, json={"inputs": {**job, "confirmed": True}, "confirmed_quote_usd": initial})
+        body = await retry.json()
+        assert retry.status == expected_status, body
+        if expected_status == 409:
+            assert body["error"]["kind"] == "confirm" and body["error"]["quote_changed"] is True
+            assert body["error"]["confirm_usd"] == repriced
+            assert not ws["submits"] and not ws["uploads"]
+            retry = await client.post(path, json={"inputs": {**job, "confirmed": True}, "confirmed_quote_usd": repriced})
+            assert retry.status == 200 and (await retry.json())["prompt_id"].startswith("ws:")
+        assert len(ws["submits"]) == 1
+    finally:
+        await client.close()
+
+
 def _input_file(name, data=b"x"):
     import folder_paths
     os.makedirs(folder_paths.get_input_directory(), exist_ok=True)
@@ -653,6 +693,30 @@ async def test_storyboard_confirms_total_price(ws):
     with pytest.raises(wavespeed.WaveSpeedError) as e:
         await wavespeed.submit({"feature": "text_to_video", "prompt": "x", "scenes": scenes})
     assert e.value.status == 409 and e.value.confirm == 0.52 and not ws["submits"]
+
+
+async def test_storyboard_reuses_unchanged_fractional_total_on_canvas_confirmation(ws):
+    import server
+
+    for feature in ("text_to_video", "image_to_video"):
+        ws["prices"][wavespeed.resolve_model(feature, None)] = .327
+    job = {"feature": "text_to_video", "scenes": [{"prompt": "first"}, {"prompt": "second"}]}
+    app = web.Application()
+    app.router.add_routes(server.PromptServer.instance.routes)
+    client = TestClient(TestServer(app))
+    await client.start_server()
+    try:
+        path = "/comfyart/wavespeed/run"
+        quote = await client.post(path, json={"inputs": job})
+        assert quote.status == 409
+        approved = (await quote.json())["error"]["confirm_usd"]
+        assert approved == .654 and not ws["submits"]
+        approved_request = {"inputs": {**job, "confirmed": True}, "confirmed_quote_usd": approved}
+        result = await client.post(path, json=approved_request)
+        assert result.status == 200 and (await result.json())["prompt_id"].startswith("ws:sb-")
+        assert len(ws["submits"]) == 1
+    finally:
+        await client.close()
 
 
 async def test_mockup_surface_depth_and_mask(ws, monkeypatch):

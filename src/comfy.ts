@@ -217,15 +217,16 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
     if (confirmed) inputs.confirmed = true
     let ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify({ inputs }) })
     let wsBody = await ws.json().catch(() => null)
-    const price = wsBody?.error?.confirm_usd
-    const confirmToken = typeof wsBody?.error?.confirm_token === 'string' ? wsBody.error.confirm_token : ''
-    if (ws.status === 409 && (typeof price === 'number' || wsBody?.error?.unpriced)) {
+    while (ws.status === 409 && (typeof wsBody?.error?.confirm_usd === 'number' || wsBody?.error?.unpriced)) {
+      const price = wsBody?.error?.confirm_usd
+      const confirmToken = typeof wsBody?.error?.confirm_token === 'string' ? wsBody.error.confirm_token : ''
+      const changed = wsBody?.error?.quote_changed === true
       // jobs of $0.50 or more need an explicit yes before they are submitted
       // #128: the actual duration when it differs from the one asked
       const gifNote = typeof wsBody?.error?.gif_note === 'string' ? wsBody.error.gif_note : ''
       const routed = typeof wsBody?.error?.model === 'string' ? wsBody.error.model : ''
       const asked = typeof inputs.duration_note === 'string' ? inputs.duration_note : ''
-      const note = [routed, asked, gifNote].filter(Boolean).join('\n')
+      const note = [changed ? t('jobs.confirmPriceChanged') : '', routed, asked, gifNote].filter(Boolean).join('\n')
       const rawGif = wsBody?.error?.gif
       const gif = rawGif && typeof rawGif.frame_count === 'number' && typeof rawGif.frame_duration_ms === 'number' ? rawGif as ConfirmGif : undefined
       const detail: ConfirmDetail = {
@@ -240,8 +241,11 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
         detail.openEnded || detail.unpriced || detail.estimate || detail.live || gif ? detail : undefined,
         async () => {
           const next = { ...inputs, confirmed: true, ...(confirmToken ? { confirm_token: confirmToken } : {}) }
-          ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify({ inputs: next }) })
+          const body = { inputs: next, ...(detail.live && !confirmToken ? { confirmed_quote_usd: price } : {}) }
+          ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify(body) })
           wsBody = await ws.json().catch(() => null)
+          // This explicit pre-submit response closes the old dialog and shows a fresh one.
+          if (ws.status === 409 && wsBody?.error?.quote_changed === true) return
           // Without a task id, do not claim the submission failed or permit a second request.
           if (!ws.ok || typeof wsBody?.prompt_id !== 'string' || !wsBody.prompt_id) throw new Error(t('jobs.submissionUncertain'))
         },
