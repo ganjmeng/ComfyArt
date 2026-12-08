@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="117.202" timestamp="2026-12-08T02:01:09.584436+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_loomi_one_native_master_release" time="116.568" /></testsuite></testsuites>

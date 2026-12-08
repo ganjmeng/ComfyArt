@@ -1,0 +1,53 @@
+{
+  "pins": {
+    "head": "085d18e256bd5e27b84277367f5e780edfaf703a",
+    "tree": "00e67e8564b03a37c942a45d3e12d992d01e849f",
+    "dist": "494707b42ab6eabf43dc52e7a6bd7e957a929b1a",
+    "main": "9db927553255a86a232e4efd698da977db7cac9e"
+  },
+  "stage": "default_composite_master",
+  "model": "openai/gpt-image-2.6-flare/edit",
+  "source": {
+    "product_sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+    "products_uploaded": 1,
+    "lovart_master_sha256": "1a6e6ecab7ee07d53c3e9cf668d0f9c0d9e45546c9b06e63e64ac4dc82241c15",
+    "canvas_source_unchanged_after_delivery": true
+  },
+  "provider": {
+    "task": "61feab31bfb943a6b14c91655cd01732",
+    "quote_usd": "0.1035",
+    "wallet_delta_usd": "0.1035",
+    "usage_usd": "0.1035",
+    "submissions": 1,
+    "native_starts": 1,
+    "official_cancel_receipt_sha256": "96b64e36a4ff3650557a8e3588f7cc662b699b4171552043e398a707ce34f36a",
+    "raw_native_receipt_sha256": "71af534175e48df0c31853f0c558961d59ec22c66b9c62e8812e8d7197fcfa1b"
+  },
+  "original": {
+    "sha256": "5b6fe39a9f317c10fe46a30446397f0583d84569d075fb0074ce7e635664cf64",
+    "canvas_sha256": "5b6fe39a9f317c10fe46a30446397f0583d84569d075fb0074ce7e635664cf64",
+    "pixels": [
+      1440,
+      2560
+    ],
+    "app_normalized_pixels": [
+      1152,
+      2048
+    ],
+    "lovart_master_pixels": [
+      1080,
+      1920
+    ],
+    "aspect_ratio_match": true,
+    "literal_pixel_target_match": false
+  },
+  "scope": {
+    "real_paid_master_delivered": true,
+    "direction_board_submitted": false,
+    "separate_background_submitted": false,
+    "alpha_overlays_submitted": false,
+    "visual_review": "PASS, red-stage composite master scope",
+    "qualification": "The side sticker sits lower and its border bleeds past the side. Loomi uses a thinner serif. The blue shirt stays centered with the chest print preserved, requested copy legible and no listed numeric price.",
+    "formal_signoff_complete": false
+  }
+}

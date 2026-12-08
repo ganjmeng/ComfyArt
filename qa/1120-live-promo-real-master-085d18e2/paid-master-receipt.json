@@ -1,0 +1,57 @@
+{
+  "pins": {
+    "head": "085d18e256bd5e27b84277367f5e780edfaf703a",
+    "tree": "00e67e8564b03a37c942a45d3e12d992d01e849f",
+    "dist": "494707b42ab6eabf43dc52e7a6bd7e957a929b1a",
+    "main": "9db927553255a86a232e4efd698da977db7cac9e"
+  },
+  "stage": "default_composite_master",
+  "model": "openai/gpt-image-2.6-flare/edit",
+  "tier": {
+    "resolution": "2k",
+    "aspect_ratio": "9:16",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "quote_total_usd": "0.1035",
+  "native_start_http": 202,
+  "external_cost_usd": "0.1035",
+  "wallet_delta_usd": "0.1035",
+  "supplier_price_requests": 2,
+  "supplier_uploads": 1,
+  "supplier_submits": 1,
+  "native_starts": 1,
+  "usage_usd": "0.1035",
+  "provider_task": "61feab31bfb943a6b14c91655cd01732",
+  "after_canvas_product_sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+  "canvas_master_sha256": "5b6fe39a9f317c10fe46a30446397f0583d84569d075fb0074ce7e635664cf64",
+  "delivered_pixels": [
+    1440,
+    2560
+  ],
+  "expected_final_pixels": [
+    1152,
+    2048
+  ],
+  "normalized_dimensions_match": false,
+  "official_quote_sha256": "96b64e36a4ff3650557a8e3588f7cc662b699b4171552043e398a707ce34f36a",
+  "brief_sha256": "ce7aa3aa5b77a00e392660b3365d22c06d35381e67558ba4728f20457cbbbffb",
+  "prompt_sha256": "60142b6b63bcbe1cece825745983200cba9867e453bb5e096d5ae9a0a99de8b9",
+  "verified": true,
+  "right_scope": "first paid composite master",
+  "left_comparison_scope": "second-stage composite master",
+  "left_first_paid_artifact": "direction board",
+  "lovart_master_sha256": "1a6e6ecab7ee07d53c3e9cf668d0f9c0d9e45546c9b06e63e64ac4dc82241c15",
+  "prepared_provider_original_sha256": "5b6fe39a9f317c10fe46a30446397f0583d84569d075fb0074ce7e635664cf64",
+  "near_target_aspect_error_pct": "0.0000",
+  "raw_receipt_sha256": "71af534175e48df0c31853f0c558961d59ec22c66b9c62e8812e8d7197fcfa1b",
+  "stage_two_artifacts_generated": false,
+  "visual_review_notes": [
+    "product silhouette and white chest print retained",
+    "frozen Chinese copy readable, no invented price or person",
+    "side tag is lower and its border is clipped at the right edge",
+    "brand changes from bold italic to thin serif"
+  ],
+  "paid_visual_signoff": false
+}

@@ -1,0 +1,465 @@
+diff --git a/bot/skill_output.py b/bot/skill_output.py
+index 656cebc1..04e5831e 100644
+--- a/bot/skill_output.py
++++ b/bot/skill_output.py
+@@ -209,12 +209,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
+                _call(2048, 1152, "16:9", "channel cover 16:9"),
+                _call(1024, 1024, "1:1", "social template 1:1")]),
+     # PROVISIONAL 982: asset set pending visual review; current 3x 9:16.
+-    "live-promo-decor": _out(1152, 2048, "9:16", 3,
+-        ("live-promo-decor", "电商直播素材", "Live Commerce Promo Decor"),
+-        refs="product/stream refs",
+-        calls=[_call(1152, 2048, "9:16", "background 9:16"),
+-               _call(1152, 2048, "9:16", "price tag 9:16"),
+-               _call(1152, 2048, "9:16", "corner badge 9:16")]),
+ }
+ 
+ # #982: last-resort neutral floor for a custom/unknown skill that is neither in
+@@ -582,6 +576,19 @@ OUTPUTS: dict[str, dict] = {
+         "names": ("packaging-design-director", "包装设计", "Packaging Design",
+                   "品牌包装设计系统", "Brand Packaging Design System"),
+     },
++    # #1114 (#911 #36): plaza default path. Agent-planned staged live-room decor kit
++    # (master preview, then text-free 9:16 background + overlays); scope and ratios come
++    # from the brief. Default 9:16, pixels via AGENT_PLAN_RATIO_PIXELS.
++    "live-promo-decor": {
++        "width": 1152, "height": 2048, "ratio": "9:16", "images": 1,
++        "agent_plan": True,
++        "no_template_default": True,
++        "no_placeholder_quote": True,
++        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
++        "always_confirm": True,
++        "confirm_ttl_s": 600,
++        "names": ("live-promo-decor", "电商直播素材", "Live Commerce Promo Decor"),
++    },
+ }
+ OUTPUTS.update(TYPE_OUTPUTS_982)
+ # #982 design 6874380577: these values are PROVISIONAL and must be reviewed
+@@ -595,7 +602,6 @@ PROVISIONAL_982: dict[str, str] = {
+     "anim-2d": "still ratio pending visual review; current 16:9",
+     "animated-poster": "still ratio pending visual review; current 3:4",
+     "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
+-    "live-promo-decor": "asset set pending visual review; current 3x 9:16",
+ }
+ for _provisional_sid, _provisional_note in PROVISIONAL_982.items():
+     OUTPUTS[_provisional_sid]["provisional"] = _provisional_note
+@@ -873,6 +879,7 @@ USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
+ USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
+ USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
+ USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
++USER_RATIOS["live-promo-decor"] = dict(TYPED_USER_RATIOS_994)
+ USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
+ 
+ RATIO_REFUSAL_994 = "_ratio_refusal_994"
+diff --git a/src/skills.ts b/src/skills.ts
+index f9852b18..9fb26269 100644
+--- a/src/skills.ts
++++ b/src/skills.ts
+@@ -435,10 +435,10 @@ export interface SkillOutput extends SkillOutputStage {
+   materials?: readonly string[]
+   /** No template selected: the agent plans count and ratios from the brief; ratio_pixels lists the canvases. */
+   agent_plan?: boolean
++  /** #1047: no template selected is an agent-planned path (count/ratios from the brief). */
++  no_template_default?: boolean
+   /** #1047: do not write the row placeholder width/height/ratio/images into a real quote. */
+   no_placeholder_quote?: boolean
+-  /** No template selected is this row (plaza default), not a collection preset. */
+-  no_template_default?: boolean
+   /** Show the quote card even under the confirm line. */
+   always_confirm?: boolean
+   /** Seconds the confirm card stays valid. */
+@@ -598,7 +598,16 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
+   'style-transfer': { width: 1024, height: 1024, ratio: '1:1', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'style reference image (and optional content image)' },
+   'person-swap': { width: 1536, height: 2048, ratio: '3:4', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'scene/pose first, then face and outfit' },
+   'creator-identity': { width: 1024, height: 1024, ratio: '1:1', images: 3, refs: 'creator refs', provisional: 'asset set pending visual review; current avatar+cover+1:1', calls: [{width: 1024, height: 1024, ratio: '1:1', images: 1, label: 'avatar 1:1'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'channel cover 16:9'}, {width: 1024, height: 1024, ratio: '1:1', images: 1, label: 'social template 1:1'}] },
+-  'live-promo-decor': { width: 1152, height: 2048, ratio: '9:16', images: 3, refs: 'product/stream refs', provisional: 'asset set pending visual review; current 3x 9:16', calls: [{width: 1152, height: 2048, ratio: '9:16', images: 1, label: 'background 9:16'}, {width: 1152, height: 2048, ratio: '9:16', images: 1, label: 'price tag 9:16'}, {width: 1152, height: 2048, ratio: '9:16', images: 1, label: 'corner badge 9:16'}] },
++  // #1114 (#911 #36): agent-planned plaza default path (staged live-room decor kit; default 9:16).
++  'live-promo-decor': {
++    width: 1152, height: 2048, ratio: '9:16', images: 1,
++    agent_plan: true,
++    no_template_default: true,
++    no_placeholder_quote: true,
++    always_confirm: true,
++    confirm_ttl_s: 600,
++    ratio_pixels: AGENT_PLAN_RATIO_PIXELS,
++  },
+ }
+ 
+ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
+@@ -842,8 +851,10 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
+     category: 'ecommerce', cover: cover643('pose-fission'), examples: ex643('pose-fission', [1, 2, 3, 4], 'f699d4a67dc167f0cc11b736ac9fdbf34bb1ee32'), featured: [],
+     presets: [P('stand', '站姿裂变', 'Standing set', 'Style: same-scene pose fission, one 3:4 still 1536x2048, standing angle only, person outfit scene and light locked.'), P('sit', '坐姿裂变', 'Seated set', 'Style: same-scene pose fission, one 3:4 still 1536x2048, seated angle only, identity and light locked.'), P('gesture', '手势裂变', 'Gesture set', 'Style: same-scene pose fission, one 3:4 still 1536x2048, gesture angle only, background locked.')],
+     inputs: NEARMISS_INPUTS },
+-  { id: 'live-promo-decor', name: t('skills.livePromoDecor'), instructions: 'You are a production live-commerce decor designer. Ship overlay packs (bg, stickers, price tags, badges) — not a big-promo KV hero.\n1) Brief: category, offer and overlay needs from liveBrief + refs.\n2) Pack: background, lower-thirds, price tags and corner badges that stack cleanly.\n3) Division: live decor kit — leave campaign KV heroes to promo-ecommerce.\n4) Copy: price/CTA text in quotes; high contrast on stream.\n5) Refs: pass refs in refs on every generate_image call.',
+-    category: 'ecommerce', cover: cover643('live-promo-decor'), examples: ex643('live-promo-decor', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], '497c6feeb559cc2c053a28fc9b45b3b11b595037'),
++  { id: 'live-promo-decor', name: t('skills.livePromoDecor'), instructions: 'You are a production live-commerce decor designer. Ship a staged decor kit for a live room (background, top, side and bottom overlays or stickers) that stacks cleanly over video — not a big-promo KV hero (leave campaign heroes to promo-ecommerce).\n1) No product image — 0-cost upload prompt: if the user has not attached a product image, do not call generate_image or quote_plan. Prompt them at 0 cost to upload the featured product first, then stop and wait. Do not send an ask_user card until a product image is on the canvas.\n2) Turn 1 — 0-cost alignment: once a product image is present, review the brief and send one zero-preselection ask_user card (allow_other: true) only for essentials the user has not already given among deliverable scope, target platform, product presentation, and the real promo or bottom-banner items to show. Do not re-ask anything already stated. Do not set defaults or recommended — nothing is preselected. Derive live options from the brief; never bake fixed question stems, option labels, placeholders, page counts, pixel sizes, or internal commit ids into this skill.\n3) Copy rule — no invented numbers: use only prices, discounts, dates and promo wording the user actually provided. If no figure was given, never invent a price, a percentage, a discount strength or a countdown; use non-monetary promo wording (for example the sale name or a short call to action) instead. Quote any on-image text exactly as confirmed.\n4) Stage 1 — master preview: after the user confirms, quote_plan one 9:16 composite master preview of the live-room look (direction board layout or a single overview) at the confirmed aspect ratio (default 9:16 when the user did not specify one), mapped through the skill ratio table — do not hardcode width, height, or pixels. Pass skill: "live-promo-decor" and the product image shape id in refs (ref_modes: ["content"]). Then send one zero-preselection ask_user card (allow_other: true) to confirm the master and stop and wait.\n5) Stage 2 — split from the confirmed master: quote_plan again, then generate one independent image per piece (one generate_image call each, count 1): a text-free 9:16 pure background with a clean empty safe zone for the host and the product, plus separate top, side and bottom overlays or stickers. Every call must pass skill: "live-promo-decor" and must pass both the product image shape id and the confirmed master shape id in refs (ref_modes: ["content"]) so palette, style and product stay consistent. Keep the background free of text; put any copy only on the overlays, exactly as confirmed.\n6) Closure: finish in plain text and note that a transparent background for the overlays can be made with canvas background removal. Do not send another ask_user card.',
++    category: 'ecommerce',
++    plazaComposerDefault: true,
++    cover: cover643('live-promo-decor'), examples: ex643('live-promo-decor', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], '497c6feeb559cc2c053a28fc9b45b3b11b595037'),
+     // #805: recropped fan-light sticker 387×350, sha 56c05f4c. Not the 322×260 clip. Cover and examples stay.
+     featured: [pinned('805/reuse/live-promo-decor', 'e1eb48ba0d2d6511264725c29bd2beebd61816aa', 'featured.webp')],
+     video: pinned('805/reuse/live-promo-decor', 'b2ec2a5c7aeb294257087216057de4bb4105d944', 'cover.mp4'), /* #805 hover */
+diff --git a/tests/test_994_ratio_audit.py b/tests/test_994_ratio_audit.py
+index e5eb2fe7..053129ad 100644
+--- a/tests/test_994_ratio_audit.py
++++ b/tests/test_994_ratio_audit.py
+@@ -47,7 +47,7 @@ def test_all_33_audit_uses_actual_schema_and_model_routing():
+                 'frontend exact pixels','selected provider schema nearest-ratio/default/params'],
+             'scope': 'image/still generate_image only; video contract unchanged' if row.get('media')=='video' else 'image calls',
+             'support': '19 recognized app ratios (schema union), INTERSECT selected live model schema; explicit refusal otherwise'})
+-    assert len(rows) == 15  # #1123 premium-website left TYPE_OUTPUTS_982 for agent_plan; main@fde80194 counted 16
++    assert len(rows) == 14  # #1114 live-promo-decor uses agent_plan.
+     assert set(TYPED_USER_RATIOS_994) == {r for c in caps.values() for r in (c['aspect_ratio_enum'] or [])}
+     assert (ROOT/'api/auto_models.json').read_bytes() == pins_bytes
+     out = os.environ.get('CA994_AUDIT')
+diff --git a/tests/test_clothing_swap_911.py b/tests/test_clothing_swap_911.py
+index affc05a2..73fe3f05 100644
+--- a/tests/test_clothing_swap_911.py
++++ b/tests/test_clothing_swap_911.py
+@@ -33,7 +33,7 @@ AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f2
+ OTHER_SKILL_ENTRIES_SHA256 = "2ad60841e1fad345056a950d214a5c50677beea4d4cc12d3a7ac195621f84541"
+ # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
+ # #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, #1081 commerce-strategist, #1084 lifestyle-scene, #1086 promo-ecommerce, #1127 logo-animation, #1129 restaurant-website, #1137 interior-architectural-visualization, #1131 crayon-sketch, and #1123 premium-website are excluded below.
+-UNCHANGED_SKILL_ENTRIES_SHA256 = "e46112835225f9c692a02543d16687af43dcc1c0ded3ab9fc18970d010bd8ce0"
++UNCHANGED_SKILL_ENTRIES_SHA256 = "13bdad11017be8cab1f40393918f2d0ec7e0241ebd3abbf95bcd41e3c0dec6ce"
+ SHARED_CONST_SHA256 = {
+     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
+     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
+@@ -644,7 +644,7 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
+                 # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, #1081 commerce-strategist, #1084 lifestyle-scene, #1086 promo-ecommerce, #1127 logo-animation: plaza + instructions tuned separately.
+                 "restaurant-website", "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "promo-ecommerce", "logo-animation", "interior-architectural-visualization", "crayon-sketch", "cover-design-director",
+                 # #1123: premium-website plaza prompt and output contract are tuned on this branch.
+-                "premium-website"}
++                "premium-website", "live-promo-decor"}
+     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
+ 
+ 
+diff --git a/tests/test_e2e_skill_fields_687.py b/tests/test_e2e_skill_fields_687.py
+index f64fb46b..e9462702 100644
+--- a/tests/test_e2e_skill_fields_687.py
++++ b/tests/test_e2e_skill_fields_687.py
+@@ -49,8 +49,8 @@ async def _check(pg, sid, lang):
+         await click_packaging_featured_goes_to_composer(pg, sid, lang)
+         await back_to_skills_wall(pg)
+         return None
+-    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "logo-animation", "cover-design-director", "interior-architectural-visualization"):
+-        # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1073 / #1075 / #1078 / #1080 / #1081 / #1084 / #1127 / #1137 plaza default is composer chip + brief (no SkillRunDialog).
++    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "logo-animation", "cover-design-director", "live-promo-decor", "interior-architectural-visualization"):
++        # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1073 / #1075 / #1078 / #1080 / #1081 / #1084 / #1086 / #1127 / #1114 plaza default is composer chip + brief (no SkillRunDialog).
+         from tests.packaging_plaza_e2e import back_to_skills_wall
+         chip = pg.get_by_test_id("composer-skill-chip")
+         await chip.wait_for(timeout=20000)
+@@ -68,8 +68,8 @@ async def _check(pg, sid, lang):
+             "web-product-visual-design": ('Web 产品视觉设计', 'Web Product Visual Design'),
+             "cover-design-director": ("封面设计", "Cover Design Director"),
+             "logo-animation": ("LOGO动画视频", "Logo Animation Video"),
+-            "interior-architectural-visualization": ("室内与建筑可视化", "Interior & Architectural Visualization"),
+             "lifestyle-scene": ('电商生活场景设计师', 'E-commerce Lifestyle Scene Designer'),
++            "live-promo-decor": ("电商直播素材", "Live Commerce Promo Decor"),
+             "person-swap": ('电商三图换人', 'E-commerce 3-Image Person Swap'),
+             "commerce-strategist": ('电商视觉策略师', 'Commerce Visual Strategist'),
+         }
+@@ -123,7 +123,7 @@ async def test_skill_dialog_fields_match_lovart_687(app_url, lang, theme):  # no
+         await pg.goto(app_url)
+         await pg.get_by_test_id("rail-skills").click()
+         await pg.get_by_test_id("skills-wall").wait_for()
+-        for sid in [*CHANGED, "product-tvc-advertisement-generator", "cover-design-director", "universal-multi-angle-grid", "logo-animation"]:
++        for sid in [*CHANGED, "product-tvc-advertisement-generator", "cover-design-director", "universal-multi-angle-grid", "logo-animation", "live-promo-decor"]:
+             dlg = await _check(pg, sid, lang)
+             if dlg is None:
+                 continue  # packaging: real clicks already restored the skills wall; no dialog to close
+diff --git a/tests/test_live_promo_decor_911.py b/tests/test_live_promo_decor_911.py
+new file mode 100644
+index 00000000..ac4c6162
+--- /dev/null
++++ b/tests/test_live_promo_decor_911.py
+@@ -0,0 +1,219 @@
++"""#1114 / #911 #36 live-promo-decor: plaza direct composer, agent_plan 9:16 output contract
++(TS + Python in sync), zero hardcoding, a single zero-preselection ask_user with
++allow_other, a no-invented-numbers copy rule, staged master -> text-free background +
++overlays via refs, and a plain-text close.
++
++No WaveSpeed call. $0 static. #805 featured/examples/cover/cover.mp4 pins, NEARMISS_INPUTS
++and api/auto_models.json are unchanged.
++"""
++from __future__ import annotations
++
++import hashlib
++import json
++import re
++from pathlib import Path
++
++from ComfyArt.bot.skill_output import (
++    AGENT_PLAN_RATIO_PIXELS,
++    CALL_PLAN_SKILLS,
++    OUTPUTS,
++    PROVISIONAL_982,
++    USER_RATIOS,
++    agent_visible_output,
++    apply_generate,
++    run_hint,
++)
++
++ROOT = Path(__file__).resolve().parent.parent
++SID = "live-promo-decor"
++SKILLS = (ROOT / "src/skills.ts").read_text(encoding="utf-8")
++AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
++
++HARDCODED = (
++    "3× 9:16", "3x 9:16", "PROVISIONAL_982", "price tag 9:16", "corner badge 9:16",
++    "page_count", "1152", "2048", "2560", "1440", "#982", "#911", "#805",
++)
++
++
++def _instructions() -> str:
++    m = re.search(
++        r"\{ id: 'live-promo-decor', name: t\('skills.livePromoDecor'\), instructions: '((?:\\.|[^'\\])*)'",
++        SKILLS,
++    )
++    assert m, "live-promo-decor instructions string did not parse"
++    return (
++        m.group(1)
++        .replace("\\\\", "\0")
++        .replace("\\n", "\n")
++        .replace("\\'", "'")
++        .replace('\\"', '"')
++        .replace("\\t", "\t")
++        .replace("\0", "\\")
++    )
++
++
++def _entry() -> str:
++    start = SKILLS.index("id: 'live-promo-decor'")
++    end = SKILLS.index("id: 'linkedin-banner'", start)
++    return SKILLS[start:end]
++
++
++def test_plaza_composer_default_and_805_assets_kept():
++    zh = json.loads((ROOT / "src/locales/zh.json").read_text(encoding="utf-8"))
++    en = json.loads((ROOT / "src/locales/en.json").read_text(encoding="utf-8"))
++    assert zh["skills.livePromoDecor"] == "电商直播素材"
++    assert en["skills.livePromoDecor"] == "Live Commerce Promo Decor"
++
++    block = _entry()
++    assert "plazaComposerDefault: true" in block
++    assert "cover: cover643('live-promo-decor')" in block
++    assert "examples: ex643('live-promo-decor', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], '497c6feeb559cc2c053a28fc9b45b3b11b595037')" in block
++    assert "featured: [pinned('805/reuse/live-promo-decor', 'e1eb48ba0d2d6511264725c29bd2beebd61816aa', 'featured.webp')]" in block
++    assert "video: pinned('805/reuse/live-promo-decor', 'b2ec2a5c7aeb294257087216057de4bb4105d944', 'cover.mp4')" in block
++    assert "P('bg'" in block and "P('price'" in block and "P('badge'" in block
++    assert "inputs: NEARMISS_INPUTS" in block
++
++
++def test_output_contract_and_user_ratios():
++    row = OUTPUTS[SID]
++    assert (row["width"], row["height"], row["ratio"], row["images"]) == (1152, 2048, "9:16", 1)
++    assert row.get("agent_plan") is True
++    assert row.get("no_template_default") is True
++    assert row.get("no_placeholder_quote") is True
++    assert row.get("always_confirm") is True
++    assert row.get("confirm_ttl_s") == 600
++    assert row.get("ratio_pixels") == AGENT_PLAN_RATIO_PIXELS
++    assert "calls" not in row and "provisional" not in row
++    assert SID not in CALL_PLAN_SKILLS and SID not in PROVISIONAL_982
++    assert row["names"] == (SID, "电商直播素材", "Live Commerce Promo Decor")
++    ratios = USER_RATIOS[SID]
++    assert ratios["9:16"] == (1152, 2048) and ratios["16:9"] == (2048, 1152)
++    assert "1:1" in ratios and "3:4" in ratios
++
++    vis = agent_visible_output(row)
++    assert vis is not None and vis.get("agent_plan") is True
++    assert "ratio" not in vis and "width" not in vis and "height" not in vis
++
++
++def test_frontend_skill_output_syncs_with_backend():
++    block = re.search(r"export const SKILL_OUTPUT[\s\S]*?\n\}", SKILLS).group(0)
++    start = block.index("'live-promo-decor':")
++    rest = block[start + len("'live-promo-decor':"):]
++    i = rest.index("{")
++    depth = 0
++    end = None
++    for j, ch in enumerate(rest[i:], i):
++        if ch == "{":
++            depth += 1
++        elif ch == "}":
++            depth -= 1
++            if depth == 0:
++                end = j + 1
++                break
++    obj = rest[i:end]
++    row = OUTPUTS[SID]
++    assert f"width: {row['width']}" in obj
++    assert f"height: {row['height']}" in obj
++    assert f"ratio: '{row['ratio']}'" in obj
++    assert f"images: {row['images']}" in obj
++    assert "agent_plan: true" in obj
++    assert "no_template_default: true" in obj
++    assert "no_placeholder_quote: true" in obj
++    assert "always_confirm: true" in obj
++    assert "confirm_ttl_s: 600" in obj
++    assert "ratio_pixels: AGENT_PLAN_RATIO_PIXELS" in obj
++    assert "provisional" not in obj and "calls" not in obj
++
++
++def test_auto_models_json_is_untouched():
++    raw = (ROOT / "api/auto_models.json").read_bytes()
++    assert hashlib.sha256(raw).hexdigest() == AUTO_MODELS_SHA256
++    assert SID not in json.loads(raw).get("skills", {})
++
++
++def test_instructions_are_zero_hardcoding():
++    instr = _instructions()
++    for needle in HARDCODED:
++        assert needle not in instr, needle
++    assert "PROVISIONAL" not in _entry()
++    assert "do not hardcode width, height, or pixels" in instr
++    assert "never bake fixed question stems" in instr
++
++
++def test_zero_cost_ask_user_allow_other_and_no_preselection():
++    instr = _instructions()
++    assert "0-cost upload prompt" in instr
++    assert "do not call generate_image or quote_plan" in instr
++    assert "Do not send an ask_user card until a product image is on the canvas" in instr
++    assert "one zero-preselection ask_user card (allow_other: true)" in instr
++    assert "Do not set defaults or recommended" in instr
++    assert "Do not re-ask" in instr
++    for scope in ("deliverable scope", "target platform", "product presentation",
++                  "real promo or bottom-banner items"):
++        assert scope in instr, scope
++
++
++def test_no_invented_price_or_discount_numbers():
++    instr = _instructions()
++    assert "no invented numbers" in instr
++    assert "only prices, discounts, dates and promo wording the user actually provided" in instr
++    assert "never invent a price, a percentage, a discount strength or a countdown" in instr
++    assert "non-monetary promo wording" in instr
++    assert "exactly as confirmed" in instr
++
++
++def test_staged_master_then_split_with_content_refs():
++    instr = _instructions()
++    assert "Stage 1" in instr and "master preview" in instr
++    assert "quote_plan" in instr
++    assert "skill ratio table" in instr and "default 9:16" in instr
++    assert 'skill: "live-promo-decor"' in instr
++    assert instr.count('ref_modes: ["content"]') >= 2
++    assert "product image shape id" in instr
++    assert "confirmed master shape id" in instr
++    assert "Stage 2" in instr
++    assert "text-free 9:16 pure background" in instr
++    assert "safe zone" in instr
++    assert "top, side and bottom overlays or stickers" in instr
++    assert "one generate_image call each, count 1" in instr
++    assert instr.index("Stage 1") < instr.index("Stage 2")
++
++
++def test_plain_text_close_mentions_canvas_background_removal():
++    instr = _instructions()
++    assert "finish in plain text" in instr
++    assert "canvas background removal" in instr
++    assert "Do not send another ask_user card" in instr
++
++
++def test_apply_generate_maps_ratio_table_and_skips_placeholder():
++    bare = apply_generate({"prompt": "live room background"}, SID)
++    assert bare["skill"] == SID
++    assert "width" not in bare and "height" not in bare and "size_lock" not in bare
++    assert bare.get("count") == 1
++
++    g916 = apply_generate({"skill": SID, "prompt": "text-free background", "ratio": "9:16"}, SID)
++    assert (g916["width"], g916["height"], g916["ratio"]) == (1152, 2048, "9:16")
++    assert g916["size_lock"] is True
++
++    g169 = apply_generate({"skill": SID, "prompt": "direction board", "ratio": "16:9"}, SID)
++    assert (g169["width"], g169["height"], g169["ratio"]) == (2048, 1152, "16:9")
++
++    locked = apply_generate(
++        {"skill": SID, "prompt": "bottom overlay", "ratio": "3:2",
++         "refs": ["shape:product", "shape:master"]},
++        SID,
++    )
++    assert locked["refs"] == ["shape:product", "shape:master"]
++    assert (locked["width"], locked["height"], locked["ratio"]) == (2048, 1366, "3:2")
++
++
++def test_run_hint_is_agent_plan_without_placeholder_pixels():
++    hint = run_hint(SID, user_text="帮我做一套直播间大促装饰素材")
++    assert "ratio=" not in hint
++    assert "width=1152" not in hint and "height=2048" not in hint
++    assert "exactly 3" not in hint and "3 images" not in hint
++    assert "quote_plan" in hint
++
++    hint_916 = run_hint(SID, user_text="帮我做一套直播间大促装饰素材，9:16竖版。")
++    assert "ratio=9:16" in hint_916
+diff --git a/tests/test_product_packaging_flow.py b/tests/test_product_packaging_flow.py
+index 992688db..871c02a8 100644
+--- a/tests/test_product_packaging_flow.py
++++ b/tests/test_product_packaging_flow.py
+@@ -510,7 +510,7 @@ PINNED_SHA256 = {
+     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
+     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
+     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
+-    "bot/skill_output.py": "f8cbd2c50b07dd8a31b8fac5968a02e310f28bcada1598a602bff8d47cd27092",  # #1123 premium-website on main@dcb59a87 ratio scope
++    "bot/skill_output.py": "6a1644f44bb656bbf49df7ac8f20eb543805a6beb1a2f69a3ed15387a5842318",  # #1114 agent-plan row on current main.
+     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
+     "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
+ }
+diff --git a/tests/test_skill_output_982.py b/tests/test_skill_output_982.py
+index f98b6514..1c780974 100644
+--- a/tests/test_skill_output_982.py
++++ b/tests/test_skill_output_982.py
+@@ -94,7 +94,7 @@ VIDEO = {
+     "motion-poster-generator", "anim-2d", "animated-poster",
+ }
+ FOLLOW_REF = set()
+-MULTI_ASSET = {"creator-identity", "live-promo-decor"}
++MULTI_ASSET = {"creator-identity"}
+ TYPED = (SQUARE_1024 | TAOBAO | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS | PHONE
+          | CRT | VIDEO | FOLLOW_REF | MULTI_ASSET)
+ 
+@@ -108,7 +108,6 @@ PROVISIONAL = {
+     "anim-2d": "still ratio pending visual review; current 16:9",
+     "animated-poster": "still ratio pending visual review; current 3:4",
+     "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
+-    "live-promo-decor": "asset set pending visual review; current 3x 9:16",
+ }
+ PROVISIONAL_CURRENT = {
+     "photo-split-poster": (1638, 2048, "4:5", 1),
+@@ -118,14 +117,11 @@ PROVISIONAL_CURRENT = {
+     "anim-2d": (2048, 1152, "16:9", 1),
+     "animated-poster": (1536, 2048, "3:4", 1),
+     "creator-identity": (1024, 1024, "1:1", 3),
+-    "live-promo-decor": (1152, 2048, "9:16", 3),
+ }
+ 
+ CALLS = {
+     "creator-identity": [
+         (1024, 1024, "1:1"), (2048, 1152, "16:9"), (1024, 1024, "1:1")],
+-    "live-promo-decor": [
+-        (1152, 2048, "9:16"), (1152, 2048, "9:16"), (1152, 2048, "9:16")],
+     "ppt-visual": [
+         (2048, 1152, "16:9"), (2048, 1152, "16:9"), (2048, 1152, "16:9")],
+     "product-website": [
+@@ -161,9 +157,9 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
+     assert len(ids) == 49
+     assert len(declared) == 43  # #911 multi-angle is interactive, not a static delivery row
+     assert [sid for sid in ids if sid not in declared and sid != "universal-multi-angle-grid"] == PINNED_MISSING
+-    assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
++    assert TYPED == set(declared) - {
+         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
+-        "linkedin-banner", "clothing-swap", "brand-identity-director",
++        "linkedin-banner", "clothing-swap", "brand-identity-director", "live-promo-decor",
+         "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "premium-website", LOGO, CHARACTER,
+     }
+     assert CALL_PLAN_SKILLS == set(CALLS)
+@@ -497,7 +493,7 @@ def test_explicit_size_wins_only_for_a_custom_floor():
+ def test_provisional_rows_are_explicit_not_final():
+     """Design 6874380577: these values are TODO, not a product contract."""
+     assert set(PROVISIONAL) == set(PROVISIONAL_CURRENT)
+-    assert len(PROVISIONAL) == 8  # #1123 premium-website left the provisional table for agent_plan (main counted 9)
++    assert len(PROVISIONAL) == 7  # #1114 live-promo-decor uses agent_plan.
+     for sid, note in PROVISIONAL.items():
+         row = OUTPUTS[sid]
+         assert row.get("provisional") == note, sid

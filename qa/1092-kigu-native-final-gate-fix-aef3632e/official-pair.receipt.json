@@ -1,0 +1,161 @@
+{
+  "run_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47965333447",
+  "workflow_wrapper": "c5a0aaa8d466be975e9f6fc83913e24709d67ba3",
+  "baseline_job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+  "same_dist_before_and_after": "bfb5aa1fd3ef4ba5900bf351c91148741928fe20",
+  "prior_pair_receipt": "47962345138-pair.receipt.json",
+  "support_overlay": {
+    "upstream": "8b25a9675431bec62c420cb8263806a193969558",
+    "matching_added_and_removed_text_lines": 748,
+    "matching_fixture_blobs": 6,
+    "commit_count": 1,
+    "matching_changed_paths": 23
+  },
+  "cleared_from_both": [
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_721_wsbody_raw_maps_to_generic"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_browser_tool_failure_blocks_the_next_post_before_the_poller"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_default_continuation_replays_persisted_skill_read_then_asks"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props0]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props1]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props2]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props3]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_exact_handler_and_quote_keep_user_pixels_and_pin_verified_model[False]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_exact_handler_and_quote_keep_user_pixels_and_pin_verified_model[True]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_open_matching_tab_keeps_tools_image_and_project"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_rejected_continuation_does_not_increment_the_post_count[bad-type]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_rejected_continuation_does_not_increment_the_post_count[unknown-field]"
+    }
+  ],
+  "candidates": {
+    "exact": {
+      "receipt": "47965333447-exact.receipt.json",
+      "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47965333447/job/147137661740",
+      "source": "aef3632ec26deb51fe9ed84ef87b1a734004ddb3",
+      "tree": "e0ee51b27be029c3be1dc2979d98171a2b448211",
+      "original_gate_exit": 1,
+      "baseline_failures_seen": 17,
+      "baseline_failures_absent": 0,
+      "new_failures": 0,
+      "counts": {
+        "UNIT": {
+          "passed": 6587,
+          "failed": 5,
+          "skipped": 26,
+          "collected": 6618
+        },
+        "E2E": {
+          "passed": 202,
+          "failed": 12,
+          "skipped": 0,
+          "collected": 214
+        }
+      },
+      "node_tests": 458,
+      "tsc_passed": true,
+      "build_passed": true
+    },
+    "support": {
+      "receipt": "47965333447-support.receipt.json",
+      "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47965333447/job/147137662019",
+      "source": "a81cca87acf429ef398d55c005f78f4419e26b3d",
+      "tree": "b99697ab74144113af1426cf5480a9098a43846b",
+      "original_gate_exit": 0,
+      "baseline_failures_seen": 0,
+      "baseline_failures_absent": 17,
+      "new_failures": 0,
+      "counts": {
+        "UNIT": {
+          "passed": 6608,
+          "failed": 0,
+          "skipped": 26,
+          "collected": 6634
+        },
+        "E2E": {
+          "passed": 215,
+          "failed": 0,
+          "skipped": 0,
+          "collected": 215
+        }
+      },
+      "node_tests": 458,
+      "tsc_passed": true,
+      "build_passed": true
+    }
+  },
+  "local_exact_evidence": {
+    "focused_pytest_passed": 356,
+    "focused_log": "/workspace/scratch/comfyart-911-20261208-close/kigu-gate-fixed-focused.log",
+    "native_replay_junit": "/workspace/scratch/comfyart-911-20261208-close/kigu-aef3632e-real-byte-replay/browser.xml",
+    "native_replay_passed": 1,
+    "source_type": "paid After and Before supplier JPEG originals",
+    "source_after_sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+    "source_before_sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+    "external_requests": 0,
+    "supplier_spend_usd": 0,
+    "native_dimensions": [
+      2048,
+      1152
+    ],
+    "delivery_sha256": "81f89df1dd96f2d9ede554974869acef9cf33fee1de122e5c99ba09e9e21df53",
+    "reopened_sha256": "81f89df1dd96f2d9ede554974869acef9cf33fee1de122e5c99ba09e9e21df53"
+  }
+}

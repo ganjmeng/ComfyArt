@@ -1,0 +1,20 @@
+{
+  "pins": {
+    "head": "085d18e256bd5e27b84277367f5e780edfaf703a",
+    "tree": "00e67e8564b03a37c942a45d3e12d992d01e849f",
+    "dist": "494707b42ab6eabf43dc52e7a6bd7e957a929b1a",
+    "draft_parent": "2d723ddc8e536ddbe1dd233b2dc6b4829499675f",
+    "main_parent": "9db927553255a86a232e4efd698da977db7cac9e"
+  },
+  "tests": {
+    "targeted_passes": 163,
+    "native_entry_passes": 1
+  },
+  "native_scope": "native direct composer and exact product attachment",
+  "full_gate_verified": false,
+  "first_paid_board_verified": false,
+  "final_kit_paid_visual_verified": false,
+  "supplier_requests": 0,
+  "supplier_spend_usd": "0",
+  "lovart_frozen_originals_url": "https://github.com/ganjmeng/ComfyArt/tree/e23b7e3812f4d8698f1ec37aab707a40bc504a02/911/lovart-ai/live-promo-decor"
+}

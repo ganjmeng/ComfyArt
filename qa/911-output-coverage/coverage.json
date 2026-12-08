@@ -13,7 +13,7 @@
     "frozen_evidence_cases": 46,
     "frozen_cases": 46,
     "archive_identity_review_cases": 3,
-    "verified_real_output_review_minimum": 42
+    "verified_real_output_review_minimum": 43
   },
   "rows": [
     {
@@ -882,14 +882,26 @@
       "pr": 1120,
       "lovart": "历史直播素材原件",
       "lovartArchive": "911/lovart-ai/live-promo-decor",
-      "exactHead": "2d723ddc8e536ddbe1dd233b2dc6b4829499675f",
+      "exactHead": "085d18e256bd5e27b84277367f5e780edfaf703a",
       "proof": [
         "i911#issuecomment-6811838993",
         "p1120"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1120-live-promo-decor-originals/receipt.json",
-      "lovartComparison": "Six Lovart assets including three overlays with alpha. Wallet delta 86 is not fully attributable. Current right full flow and creative stage unverified."
+      "lovartComparison": "Paid red-stage composite master compared to Lovart's second original. A single same-byte blue shirt reference. Material identity, copy and 9:16 pass scoped audit; right side sticker edge bleeds and physical pixels exceed both the normalized target and Lovart. Neither the first direction board nor downstream split assets count toward this pass.",
+      "currentRealOutput": {
+        "receipt": "1120-live-promo-real-master-085d18e2/receipt.json",
+        "task": "61feab31bfb943a6b14c91655cd01732",
+        "confirmed_usd": "0.1035",
+        "supplier_and_native_sha256": "5b6fe39a9f317c10fe46a30446397f0583d84569d075fb0074ce7e635664cf64",
+        "supplier_pixels": [
+          1440,
+          2560
+        ],
+        "visual_scope": "9:16 red-stage composite only",
+        "formal_signoff": false
+      }
     },
     {
       "rank": 37,

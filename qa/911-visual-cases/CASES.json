@@ -11617,6 +11617,27 @@
               "right.most_recent_verified_original_gate.head": "8ee8aae425bb5cdd3e08ef22094f0953780eb3db",
               "right.most_recent_verified_original_gate.exit": 0
             }
+          },
+          {
+            "path": "../1120-live-promo-real-master-085d18e2/receipt.json",
+            "checks": {
+              "pins.head": "085d18e256bd5e27b84277367f5e780edfaf703a",
+              "source.product_sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+              "provider.task": "61feab31bfb943a6b14c91655cd01732",
+              "provider.wallet_delta_usd": "0.1035",
+              "provider.usage_usd": "0.1035",
+              "provider.submissions": 1,
+              "source.products_uploaded": 1,
+              "provider.native_starts": 1,
+              "original.sha256": "5b6fe39a9f317c10fe46a30446397f0583d84569d075fb0074ce7e635664cf64",
+              "original.canvas_sha256": "5b6fe39a9f317c10fe46a30446397f0583d84569d075fb0074ce7e635664cf64",
+              "original.pixels": [
+                1440,
+                2560
+              ],
+              "scope.real_paid_master_delivered": true,
+              "scope.alpha_overlays_submitted": false
+            }
           }
         ],
         "files": [
@@ -11739,9 +11760,19 @@
               1920,
               1072
             ]
+          },
+          {
+            "path": "../1120-live-promo-real-master-085d18e2/supplier-original.png",
+            "sha256": "5b6fe39a9f317c10fe46a30446397f0583d84569d075fb0074ce7e635664cf64",
+            "pngPixels": [
+              1440,
+              2560
+            ]
           }
         ]
-      }
+      },
+      "currentHead": "085d18e256bd5e27b84277367f5e780edfaf703a",
+      "latestVisualComparison": "../1120-live-promo-real-master-085d18e2/paired-master-originals.jpg"
     },
     {
       "skill": "linkedin-banner",
