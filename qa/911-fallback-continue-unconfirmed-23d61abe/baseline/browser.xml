@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="5.694"><testcase classname="" name="test_native_mask_fallback[missing-task-id]" time="4.902" /></testsuite></testsuites>

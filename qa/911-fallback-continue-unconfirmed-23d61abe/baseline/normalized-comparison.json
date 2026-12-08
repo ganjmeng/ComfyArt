@@ -1,0 +1,27 @@
+{
+  "pinned_head": "2cfcd5d25a317514b172cef909010c1a451764cf",
+  "comparison_method": {
+    "provider": "Replace ephemeral crop URLs with SHA-256 of uploaded bytes, then compare all payload fields",
+    "browser": "Compare all inputs and the handoff Boolean with randomized browser mask filename replaced by presence"
+  },
+  "continue_response_http": 200,
+  "repeat_before_new_start": 0,
+  "repeat_after_new_start": 1,
+  "same_normalized_browser_request_as_initial": true,
+  "same_normalized_payload_as_initial": true,
+  "same_normalized_payload_as_unresolved_fallback": true,
+  "initial_model": "openai/gpt-image-2.6-sunburst/edit",
+  "unresolved_model": "openai/gpt-image-2.6-flare/edit",
+  "repeated_model": "openai/gpt-image-2.6-sunburst/edit",
+  "normalized_repeated_supplier_payload": {
+    "images": [
+      "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6"
+    ],
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "prompt": "Paint the instructed rectangle bright green. Keep everything else in the image unchanged."
+  },
+  "delivery_committed": false,
+  "external_provider_requests": 0,
+  "actual_spend_usd": "0"
+}
