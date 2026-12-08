@@ -1,0 +1,372 @@
+{
+  "verified_at_utc": "2026-12-08T16:16:00Z",
+  "skill": "brand-identity-director",
+  "rank": 2,
+  "issue": 1019,
+  "pull_request": 1027,
+  "signed_head": "d8849e2d5360b486409f9cbc14fec7a2d8f42134",
+  "merge_commit": "81eae8912db0d84bcf4fafda44980167ab1917a1",
+  "right_project": "e69c667f",
+  "right_delivery_time": "2026-11-29T00:01:58+08:00",
+  "selection": "A",
+  "right_qa_reported_final_spend_usd": 0.5185,
+  "right_qa_reported_prior_plus_final_spend_usd": 0.6385,
+  "right_expected_count": 5,
+  "right_exact_originals_recovered": 0,
+  "signed_jpeg_composites_byte_verified": 5,
+  "signed_originals_and_composites": [
+    {
+      "role": "logo_lockup",
+      "label": "Logo 组合页",
+      "pixels": [
+        1920,
+        1920
+      ],
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "task_id": "db81cda0e93d46b485a710be036b90dc",
+      "sha256": "e0c6f59639d2e337fe68f45b1fd0b0e0d1976ae28303af2e8b8d4a263dae4858",
+      "paid_usd": 0.1035,
+      "signed_original_recovered": false,
+      "verified_original_path": null,
+      "historic_readonly_media_http": 403,
+      "signed_composite": {
+        "format": "JPEG",
+        "semantics": "signed side-by-side reduced comparison",
+        "path": "1027/d8849e2d-design-lr/lr-logo-lockup.jpg",
+        "bytes": 364585,
+        "pixels": [
+          2020,
+          1060
+        ],
+        "sha256": "ff8ec759e0a47c8deafd0e8f60033fe96659ef7a08528eb4a6199831077cfc06",
+        "git_blob": "c076017b1f20aab489738d70893a0f21423df901",
+        "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/d36858bd8836e692d381ac9405ec83c0a502082f/1027/d8849e2d-design-lr/lr-logo-lockup.jpg"
+      }
+    },
+    {
+      "role": "guidelines",
+      "label": "品牌规范页",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "model": "openai/gpt-image-2/edit",
+      "task_id": "9377536b613b42edba99a3e2b98bd49a",
+      "sha256": "0f35449dd9e248975cad1090a83228ef96ee06996ddd9fd3b5b540c7e6337f46",
+      "paid_usd": 0.1045,
+      "signed_original_recovered": false,
+      "verified_original_path": null,
+      "historic_readonly_media_http": 403,
+      "signed_composite": {
+        "format": "JPEG",
+        "semantics": "signed side-by-side reduced comparison",
+        "path": "1027/d8849e2d-design-lr/lr-guidelines.jpg",
+        "bytes": 466154,
+        "pixels": [
+          2547,
+          1060
+        ],
+        "sha256": "ee037cdf98195d1fb704857ed26d0f0db78c82f49258d586d5b74d7408612821",
+        "git_blob": "040d5fd78c01e16b8bc6406427d6db36ce62e1ee",
+        "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/d36858bd8836e692d381ac9405ec83c0a502082f/1027/d8849e2d-design-lr/lr-guidelines.jpg"
+      }
+    },
+    {
+      "role": "cup",
+      "label": "咖啡杯",
+      "pixels": [
+        1712,
+        2144
+      ],
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "task_id": "c8b0e2308588447280fdb8b7f6076216",
+      "sha256": "5a478aff6cf59eda040f250229dbc2876447730e6b81759d9220d6b6dd115ff7",
+      "paid_usd": 0.1035,
+      "signed_original_recovered": false,
+      "verified_original_path": null,
+      "historic_readonly_media_http": 403,
+      "signed_composite": {
+        "format": "JPEG",
+        "semantics": "signed side-by-side reduced comparison",
+        "path": "1027/d8849e2d-design-lr/lr-cup.jpg",
+        "bytes": 325309,
+        "pixels": [
+          1568,
+          1060
+        ],
+        "sha256": "ccf568fc448748a86611fb7b6ee0393c52ae0890f83811bb073c98ea383db3f2",
+        "git_blob": "3bc7426f1d735d06d1c51da1b870d9852f2eb3a3",
+        "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/d36858bd8836e692d381ac9405ec83c0a502082f/1027/d8849e2d-design-lr/lr-cup.jpg"
+      }
+    },
+    {
+      "role": "bag",
+      "label": "豆袋",
+      "pixels": [
+        1712,
+        2144
+      ],
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "task_id": "2a75c64cbfe544009d843ef10d958e14",
+      "sha256": "381c5c491c040e5e4e808118d75aaa222210c730974af1a66bf5a20dca6586b0",
+      "paid_usd": 0.1035,
+      "signed_original_recovered": false,
+      "verified_original_path": null,
+      "historic_readonly_media_http": 403,
+      "signed_composite": {
+        "format": "JPEG",
+        "semantics": "signed side-by-side reduced comparison",
+        "path": "1027/d8849e2d-design-lr/lr-bag.jpg",
+        "bytes": 340158,
+        "pixels": [
+          1568,
+          1060
+        ],
+        "sha256": "3abd84355ee9225352a29fd7a6cf7df2a15e96ae28f71470e2bad59c8f8e1b1d",
+        "git_blob": "1fe2656b5f815b0080a1586c4208fbe3dbe7aef6",
+        "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/d36858bd8836e692d381ac9405ec83c0a502082f/1027/d8849e2d-design-lr/lr-bag.jpg"
+      }
+    },
+    {
+      "role": "storefront",
+      "label": "门店招牌",
+      "pixels": [
+        2560,
+        1440
+      ],
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "task_id": "6dca8fe3ba8a47e48256b30f5a5a9099",
+      "sha256": "4281acc791fdeb3f04cd2ce4346f55fb0ebf7f0dc35c307f04ed3d1ccc445ff5",
+      "paid_usd": 0.1035,
+      "signed_original_recovered": false,
+      "verified_original_path": null,
+      "historic_readonly_media_http": 403,
+      "signed_composite": {
+        "format": "JPEG",
+        "semantics": "signed side-by-side reduced comparison",
+        "path": "1027/d8849e2d-design-lr/lr-storefront.jpg",
+        "bytes": 1090147,
+        "pixels": [
+          3574,
+          1060
+        ],
+        "sha256": "daf3d95fb957aecf8ce90245c5e499205a4504508cfd26123bc9cd4e742ef6f3",
+        "git_blob": "971557211348a42e594f472ccd0d76e99ad5ea92",
+        "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/d36858bd8836e692d381ac9405ec83c0a502082f/1027/d8849e2d-design-lr/lr-storefront.jpg"
+      }
+    }
+  ],
+  "historical_right_directory": "qa1027-d8849e2d-paid/originals/",
+  "historical_right_directory_in_current_workspace": false,
+  "previous_provider_retrieval": {
+    "date": "2026-12-07",
+    "task_metadata_http_200_confirmed": 5,
+    "media_http_403_count": 5,
+    "recovered": 0
+  },
+  "workspace_scan": {
+    "scope": "Unique regular files in /workspace, PNG signature/IHDR regardless extension. One level of ZIP/TAR members. No private/credential/dependency trees, no nested archive unpacking, no symlink following.",
+    "counts": {
+      "regular_headers": 421334,
+      "png_headers": 38765,
+      "zip_scanned": 192,
+      "archive_member_headers": 4911,
+      "tar_scanned": 2
+    },
+    "regular_same_size_png": {
+      "2560x1440": 102,
+      "2048x1152": 843,
+      "1920x1920": 20,
+      "1712x2144": 3
+    },
+    "regular_same_size_extensions": {
+      ".png": 968
+    },
+    "archive_same_size_png": {},
+    "exact_sha256_matches": {},
+    "task_or_digest_filename_hits": [],
+    "historical_qa_directory_exists": false
+  },
+  "public_git_scope": {
+    "review_assets_pinned_head": "8afaa37b4e6058fe670813efe0f725e5c2fe802b",
+    "review_assets_head_whole_tree_http": 500,
+    "current_targeted_tree_checks": {
+      "issue-1019": 2,
+      "pr-1027": 19,
+      "accepted-d8849": 5,
+      "qa-receipt": 2
+    },
+    "accepted_composite_commit": "d36858bd8836e692d381ac9405ec83c0a502082f",
+    "historical_dirs": [
+      "1027/02ca00a9-lr-gatepass-v1/orig",
+      "1027/25f07710-lr-gatepass-v1/orig",
+      "1027/4a41cc5a-lr-gatepass-v1/orig",
+      "1027/50dfe691-lr-gatepass-v1/orig",
+      "1027/5fcdd7d4-lr-gatepass-v1/orig",
+      "1027/74f9e13a-lr-gatepass-v1/orig",
+      "1027/84138187-lr-gatepass-v1/orig"
+    ],
+    "historical_png_headers_checked": 56,
+    "other_dimension_png": 42,
+    "historical_pngs_with_same_size_fully_hashed": 14,
+    "same_size_historical_digests": [
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/02ca00a9-lr-gatepass-v1/orig/moodboard.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "23eddb33ef690345c01d52c80dbfabb4a6970e5547d99479ea3a52c75e27250d",
+        "git_blob": "823b72b2a6020c4bd39fc3f8a64241e0c8534819"
+      },
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/02ca00a9-lr-gatepass-v1/orig/storefront.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "7726227ae1166981065b092450e2bbc5f6d64ac1c6ce8733186e3478fcb1d56e",
+        "git_blob": "7d99d3654ba1c82fbcc16c5885fa653cbfe5fc30"
+      },
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/25f07710-lr-gatepass-v1/orig/moodboard.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "df74bddcfb6cdd54178b1f4343255f216c5301f59fbf9ebac3a106e259eb7deb",
+        "git_blob": "28ff49983aff4ccbee90dcd7c783eb9c3e7b9014"
+      },
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/25f07710-lr-gatepass-v1/orig/storefront.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "b1f859163348ad175920730e55d7d640f5de3a7bcc2d78ce64b99689eec4400c",
+        "git_blob": "8991bafcaf7f6c3116ea87edc22892092873dec9"
+      },
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/4a41cc5a-lr-gatepass-v1/orig/moodboard.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "25efde4d0c3cd1e3255548f158c3c1dbe06a853129ca9c429a2e6ded3ca6b8dc",
+        "git_blob": "c56ad46f8146b4567405c0bc04edec7463c12a54"
+      },
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/4a41cc5a-lr-gatepass-v1/orig/storefront.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "651f4b15c4ec2350d90a6c362ad9d11a205bf0cfcdf7b194fcf1684d88c8a418",
+        "git_blob": "b8881288af5414ca7de00c0c3ab17235dcc247ba"
+      },
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/50dfe691-lr-gatepass-v1/orig/moodboard.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "19914eafaa42770e55b69c732bebb045cb6a2c8a10716403116a7633b07eb8c9",
+        "git_blob": "add1c015d688cf12d562c0e3578c537574821508"
+      },
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/50dfe691-lr-gatepass-v1/orig/storefront.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "4fd0655e3a847df1d3c559bc2f389323692aabeffd21b59e77df6649e8e29bac",
+        "git_blob": "e123b6b8c610fdf98d2e50f02cda7c6c0976a6cf"
+      },
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/5fcdd7d4-lr-gatepass-v1/orig/moodboard.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "cb0de19294c12b061c042cad2b990d15bdb12329829eb02bc5b7b236bc4094e4",
+        "git_blob": "407a038f5085b0a6b3bb3f506677e65d0de18b1a"
+      },
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/5fcdd7d4-lr-gatepass-v1/orig/storefront.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "782798c599f0b0ab2edfe0ca7d46c55db1703a61740b55d12b99b1125e2df856",
+        "git_blob": "94cc98f010ad670d83eb05652beb6b331dfdf5c1"
+      },
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/74f9e13a-lr-gatepass-v1/orig/moodboard.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "a78eb43ebd6228c3fbb7b9cad786a94da300635d6fca207b0cb4b96025d956f7",
+        "git_blob": "82683a306b24e4b268016e5e8ca8aeddf271df50"
+      },
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/74f9e13a-lr-gatepass-v1/orig/storefront.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "0013939e6623394d131633e5f72acf92e97eb3073e54b127fbd184d39c3fc4ef",
+        "git_blob": "559d684782cb035686dfb8a07f0c1752a2d6cf43"
+      },
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/84138187-lr-gatepass-v1/orig/moodboard.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "233e579bc1ce23982b8c9b9a42cb8af46a6573b24a34ddf9e172a5428b09f76f",
+        "git_blob": "386debe92b9fb4b78cb3535145e9353b3310118f"
+      },
+      {
+        "ref": "d36858bd8836e692d381ac9405ec83c0a502082f",
+        "path": "1027/84138187-lr-gatepass-v1/orig/storefront.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "894d3cacc9fa8e2411a3b9527b76655a0cfb905839db53a6cf5827c310146c08",
+        "git_blob": "08b95950e900aee2e1852d98275fde82ed13131e"
+      }
+    ],
+    "historical_original_hash_matches": 0
+  },
+  "lovart": {
+    "project": "2wplut92uozk",
+    "existing_originals": 8,
+    "existing_total_bytes": 38235039
+  },
+  "sources": {
+    "qa_exact_acceptance": "https://github.com/ganjmeng/ComfyArt/pull/1027#issuecomment-7253168639",
+    "design_exact_acceptance": "https://github.com/ganjmeng/ComfyArt/pull/1027#issuecomment-7242108615",
+    "frozen_input": "https://github.com/ganjmeng/ComfyArt/issues/1019#issuecomment-7078139470",
+    "public_current_exact_directory": "https://github.com/ganjmeng/ComfyArt/tree/8afaa37b4e6058fe670813efe0f725e5c2fe802b/1027/d8849e2d-design-lr",
+    "signed_archived_tree": "https://github.com/ganjmeng/ComfyArt/tree/d36858bd8836e692d381ac9405ec83c0a502082f/1027"
+  },
+  "supplier_requests_this_audit": 0,
+  "supplier_generation_posts_this_audit": 0,
+  "new_spend_usd": 0,
+  "result": "Signed visual comparison is independently intact, with zero of five standalone right PNGs recovered for an exact-byte replay."
+}
