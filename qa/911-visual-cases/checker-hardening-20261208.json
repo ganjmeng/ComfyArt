@@ -1,0 +1,24 @@
+{
+  "configured_case_count": 49,
+  "observed": {
+    "cases": 49,
+    "receipts": 328,
+    "media": 503
+  },
+  "old_checker_tests": {
+    "passed": 3,
+    "failed": 2
+  },
+  "current_checker_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "previous_false_acceptances": [
+    "whole frozen case removed",
+    "receipt with zero expected fields"
+  ],
+  "current_rejections": [
+    "case-count mismatch",
+    "no receipt fields to verify"
+  ]
+}

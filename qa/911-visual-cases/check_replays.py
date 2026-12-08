@@ -64,6 +64,8 @@ def check_evidence(evidence):
         raise ValueError("no receipt or media entries")
 
     for receipt in evidence["receipts"]:
+        if not receipt["checks"]:
+            raise ValueError(f"{receipt['path']}: no receipt fields to verify")
         path = evidence_file(receipt["path"])
         record = json.loads(path.read_text(encoding="utf-8"))
         for field, expected in receipt["checks"].items():
@@ -101,6 +103,11 @@ def main():
     manifest = json.loads((CASE_DIR / "CASES.json").read_text(encoding="utf-8"))
     parser = argparse.ArgumentParser(description=__doc__)
     case_names = [case["skill"] for case in manifest["cases"]]
+    expected_count = manifest.get("expectedCaseCount")
+    if type(expected_count) is not int or expected_count < 1:
+        parser.error("expectedCaseCount must be a positive integer")
+    if len(case_names) != expected_count:
+        parser.error(f"expected {expected_count} frozen cases, found {len(case_names)}")
     if len(case_names) != len(set(case_names)):
         parser.error("duplicate skill in CASES.json")
     evidence = {case["skill"]: case["evidence"] for case in manifest["cases"] if "evidence" in case}
