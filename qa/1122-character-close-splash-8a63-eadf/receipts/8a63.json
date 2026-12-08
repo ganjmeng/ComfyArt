@@ -1,0 +1,137 @@
+{
+  "verified": true,
+  "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+  "background_sha256": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+  "same_background_retained": true,
+  "native_call_counts": {
+    "create_frame": 1,
+    "update_shapes": 1,
+    "add_text": 2
+  },
+  "external_cost_usd": 0,
+  "input": "裁切现有开屏底图到 1080×1920，左右各裁 4 px，底图保持原始像素。排入两个原生可编辑文字图层「星穹剑姬」和「全新限定 即将上线」。透明立绘原件保留在画布。",
+  "provider_original_pixels": [
+    1088,
+    1920
+  ],
+  "artboard_remediation": "center_crop_4_px_left_and_right_without_scaling",
+  "exact_copy": [
+    "星穹剑姬",
+    "全新限定 即将上线"
+  ],
+  "editable_text_shapes": [
+    {
+      "type": "ca-text",
+      "x": 100,
+      "y": 105,
+      "w": 880,
+      "h": 169,
+      "opacity": 1,
+      "copy": "星穹剑姬",
+      "font": "Noto Serif CJK SC"
+    },
+    {
+      "type": "ca-text",
+      "x": 140,
+      "y": 267,
+      "w": 800,
+      "h": 60,
+      "opacity": 1,
+      "copy": "全新限定 即将上线",
+      "font": "Noto Sans CJK SC"
+    }
+  ],
+  "reopened": true,
+  "frame_pixels": [
+    1080,
+    1920
+  ],
+  "pixels_changed_vs_direct_browser_crop_outside_titles": 0,
+  "pixels_changed_in_opaque_original_outside_titles": 0,
+  "alpha_changes_outside_titles": 0,
+  "browser_png_roundtrip_semitransparent_pixels": 8320,
+  "browser_png_roundtrip_max_rgb_delta": 1,
+  "direct_browser_crop_sha256": "0c921dd6fd8cb26a85d222f13d9ccf17812bff7ca06aab462e8286897ed192b7",
+  "one_x_reopen_byte_parity": true,
+  "export_sha256": "1529a2c140feb533e2d7bd761b1000d793bddd14674a9f86d52d53a817a5b5d9",
+  "native_close_crop_raw_xyxy": [
+    208,
+    450,
+    910,
+    1698
+  ],
+  "actual_frame_pixels": [
+    1080,
+    1920
+  ],
+  "close_crop_export_sha256": "ed33cb0761477da1f439eff7a02600d93614d0482939b0075f401ce8bfdf21ad",
+  "copy_layers_unchanged_after_reopen": true,
+  "close_asset_is_same_verified_original": true,
+  "natively_reversible_original_bytes": true,
+  "both_layouts_restored_after_reopen": true,
+  "toolbar_download_byte_identical": false,
+  "toolbar_1x_control_download_pixels": [
+    2160,
+    3840
+  ],
+  "toolbar_download_sha256": "66550a736555c5f5558183bf129143bfda3c74c48b37c276213f20abb82fb1bf",
+  "app_head": "8a63b2368e60a4c612ddcf8ba09ce1bc4b938887",
+  "viewport_ink": {
+    "original": {
+      "title": {
+        "bounds_xyxy": [
+          297,
+          133,
+          784,
+          250
+        ],
+        "height_1x": 117,
+        "height_at_390px": 42.25
+      },
+      "subtitle": {
+        "bounds_xyxy": [
+          360,
+          275,
+          720,
+          318
+        ],
+        "height_1x": 43,
+        "height_at_390px": 15.53
+      }
+    },
+    "crop": {
+      "title": {
+        "bounds_xyxy": [
+          297,
+          133,
+          784,
+          250
+        ],
+        "height_1x": 117,
+        "height_at_390px": 42.25
+      },
+      "subtitle": {
+        "bounds_xyxy": [
+          360,
+          275,
+          720,
+          318
+        ],
+        "height_1x": 43,
+        "height_at_390px": 15.53
+      }
+    }
+  },
+  "output_alpha_range": [
+    248,
+    255
+  ],
+  "new_providers": 0,
+  "new_spend_usd": "0",
+  "local_only": true,
+  "mcp_commands_for_reframe": {
+    "update_shapes": 7
+  },
+  "dist_tree": "f7b7ee9c088e78766b44d826d95896d4f3ec4d97",
+  "layout_recipe": "local scripted planner and normal Composer baseline; native image object crop and native opacity tools for reversible close crop; real Chromium reopen and download"
+}

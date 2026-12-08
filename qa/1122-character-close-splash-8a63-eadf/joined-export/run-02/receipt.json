@@ -1,0 +1,146 @@
+{
+  "verified": true,
+  "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+  "background_sha256": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+  "same_background_retained": true,
+  "native_call_counts": {
+    "create_frame": 1,
+    "update_shapes": 1,
+    "add_text": 2
+  },
+  "external_cost_usd": 0,
+  "input": "把现有开屏素材左右各裁 4 px，放入 1080×1920 画板并保留原始像素。添加可编辑标题「星穹剑姬」与副标题「全新限定 即将上线」。透明立绘原件保留在画布。",
+  "provider_original_pixels": [
+    1088,
+    1920
+  ],
+  "artboard_remediation": "center_crop_4_px_left_and_right_without_scaling",
+  "exact_copy": [
+    "星穹剑姬",
+    "全新限定 即将上线"
+  ],
+  "editable_text_shapes": [
+    {
+      "id": "shape:1Big8xUXmZs1fDFQFqFNs",
+      "type": "ca-text",
+      "parent": "shape:ItKyZCboaB_WgYRlKr__y",
+      "x": 100,
+      "y": 105,
+      "w": 880,
+      "h": 169,
+      "opacity": 1,
+      "copy": "星穹剑姬",
+      "font": "Noto Serif CJK SC"
+    },
+    {
+      "id": "shape:P2bxo2BFO2S3OkfjPE4o2",
+      "type": "ca-text",
+      "parent": "shape:ItKyZCboaB_WgYRlKr__y",
+      "x": 140,
+      "y": 267,
+      "w": 800,
+      "h": 60,
+      "opacity": 1,
+      "copy": "全新限定 即将上线",
+      "font": "Noto Sans CJK SC"
+    }
+  ],
+  "originals_and_artboard_ids": {
+    "alpha": "shape:NNdeZTthZPWHhuL62Mm7s",
+    "background": "shape:hTuPtGrE7eVDdIF-gSQu8",
+    "frame": "shape:ItKyZCboaB_WgYRlKr__y",
+    "title": "shape:1Big8xUXmZs1fDFQFqFNs",
+    "subtitle": "shape:P2bxo2BFO2S3OkfjPE4o2"
+  },
+  "reopened": true,
+  "frame_pixels": [
+    1080,
+    1920
+  ],
+  "pixels_changed_vs_direct_browser_crop_outside_titles": 0,
+  "pixels_changed_in_opaque_original_outside_titles": 0,
+  "alpha_changes_outside_titles": 0,
+  "browser_png_roundtrip_semitransparent_pixels": 8320,
+  "browser_png_roundtrip_max_rgb_delta": 1,
+  "direct_browser_crop_sha256": "0c921dd6fd8cb26a85d222f13d9ccf17812bff7ca06aab462e8286897ed192b7",
+  "one_x_reopen_byte_parity": true,
+  "export_sha256": "1529a2c140feb533e2d7bd761b1000d793bddd14674a9f86d52d53a817a5b5d9",
+  "native_close_crop_raw_xyxy": [
+    208,
+    450,
+    910,
+    1698
+  ],
+  "actual_frame_pixels": [
+    1080,
+    1920
+  ],
+  "close_crop_export_sha256": "ed33cb0761477da1f439eff7a02600d93614d0482939b0075f401ce8bfdf21ad",
+  "copy_layers_unchanged_after_reopen": true,
+  "close_asset_is_same_verified_original": true,
+  "natively_reversible_original_bytes": true,
+  "both_layouts_restored_after_reopen": true,
+  "toolbar_download_byte_identical": true,
+  "toolbar_1x_control_download_pixels": [
+    1080,
+    1920
+  ],
+  "toolbar_download_sha256": "ed33cb0761477da1f439eff7a02600d93614d0482939b0075f401ce8bfdf21ad",
+  "app_head": "43aa9b615fd825c7224e009ae18ea9a10d68b558",
+  "viewport_ink": {
+    "original": {
+      "title": {
+        "bounds_xyxy": [
+          297,
+          133,
+          784,
+          250
+        ],
+        "height_1x": 117,
+        "height_at_390px": 42.25
+      },
+      "subtitle": {
+        "bounds_xyxy": [
+          360,
+          275,
+          720,
+          318
+        ],
+        "height_1x": 43,
+        "height_at_390px": 15.53
+      }
+    },
+    "crop": {
+      "title": {
+        "bounds_xyxy": [
+          297,
+          133,
+          784,
+          250
+        ],
+        "height_1x": 117,
+        "height_at_390px": 42.25
+      },
+      "subtitle": {
+        "bounds_xyxy": [
+          360,
+          275,
+          720,
+          318
+        ],
+        "height_1x": 43,
+        "height_at_390px": 15.53
+      }
+    }
+  },
+  "output_alpha_range": [
+    248,
+    255
+  ],
+  "new_providers": 0,
+  "new_spend_usd": "0",
+  "local_only": true,
+  "mcp_commands_for_reframe": {
+    "update_shapes": 7
+  }
+}

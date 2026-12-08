@@ -1,0 +1,422 @@
+{
+  "image_scope": "frozen same-brief portrait splash, fixed A white/gold/violet shrine, independent native crop",
+  "provider_calls": 0,
+  "new_spend_usd": "0",
+  "lovart": {
+    "eye_points_xy": [
+      [
+        584,
+        634
+      ],
+      [
+        633,
+        658
+      ]
+    ],
+    "eye_distance_at_390": 19.703
+  },
+  "comfyart_native_baseline": {
+    "source_crop_xyxy": [
+      4,
+      0,
+      1084,
+      1920
+    ],
+    "scale": 1.0,
+    "retained_raw_image_area_percent": 99.265,
+    "eyes_on_artboard_xy": [
+      [
+        553.0,
+        872.0
+      ],
+      [
+        588.0,
+        868.0
+      ]
+    ],
+    "eyes_midpoint_y": 870.0,
+    "eye_distance_at_390": 12.721,
+    "head_bbox_on_artboard_xyxy": [
+      518.0,
+      797.0,
+      661.0,
+      948.0
+    ],
+    "whole_annotated_head_inside": true,
+    "original_blade_tip_inside": true,
+    "hilt_inside": true,
+    "hilt_xy": [
+      434.0,
+      842.0
+    ],
+    "blade_axis_left_entry_xy": null,
+    "blade_axis_remaining_percent_approx": 100,
+    "boot_tip_inside": [
+      true,
+      true
+    ]
+  },
+  "comfyart_native_close_crop": {
+    "source_crop_xyxy": [
+      208,
+      450,
+      910,
+      1698
+    ],
+    "scale": 1.538462,
+    "retained_raw_image_area_percent": 41.939,
+    "eyes_on_artboard_xy": [
+      [
+        536.923,
+        649.231
+      ],
+      [
+        590.769,
+        643.077
+      ]
+    ],
+    "eyes_midpoint_y": 646.154,
+    "eye_distance_at_390": 19.571,
+    "head_bbox_on_artboard_xyxy": [
+      483.077,
+      533.846,
+      703.077,
+      766.154
+    ],
+    "whole_annotated_head_inside": true,
+    "original_blade_tip_inside": false,
+    "hilt_inside": true,
+    "hilt_xy": [
+      353.846,
+      603.077
+    ],
+    "blade_axis_left_entry_xy": [
+      0.0,
+      143.077
+    ],
+    "blade_axis_remaining_percent_approx": 74.19,
+    "boot_tip_inside": [
+      false,
+      false
+    ]
+  },
+  "manual_raw_landmarks": {
+    "eye_points": [
+      [
+        557,
+        872
+      ],
+      [
+        592,
+        868
+      ]
+    ],
+    "head_bbox_xyxy": [
+      522,
+      797,
+      665,
+      948
+    ],
+    "sword": {
+      "tip": [
+        128,
+        439
+      ],
+      "hilt": [
+        438,
+        842
+      ]
+    },
+    "boot_tips": [
+      [
+        241,
+        1746
+      ],
+      [
+        862,
+        1811
+      ]
+    ]
+  },
+  "actual_title_layer_ink": {
+    "original": {
+      "title": {
+        "bounds_xyxy": [
+          297,
+          133,
+          784,
+          250
+        ],
+        "height_1x": 117,
+        "height_at_390px": 42.25
+      },
+      "subtitle": {
+        "bounds_xyxy": [
+          360,
+          275,
+          720,
+          318
+        ],
+        "height_1x": 43,
+        "height_at_390px": 15.53
+      }
+    },
+    "crop": {
+      "title": {
+        "bounds_xyxy": [
+          297,
+          133,
+          784,
+          250
+        ],
+        "height_1x": 117,
+        "height_at_390px": 42.25
+      },
+      "subtitle": {
+        "bounds_xyxy": [
+          360,
+          275,
+          720,
+          318
+        ],
+        "height_1x": 43,
+        "height_at_390px": 15.53
+      }
+    }
+  },
+  "cheek_luma_encoded_bt709": {
+    "lovart": {
+      "polygons_xy": [
+        [
+          [
+            555,
+            651
+          ],
+          [
+            568,
+            651
+          ],
+          [
+            584,
+            661
+          ],
+          [
+            578,
+            687
+          ],
+          [
+            558,
+            682
+          ],
+          [
+            552,
+            664
+          ]
+        ],
+        [
+          [
+            615,
+            670
+          ],
+          [
+            637,
+            667
+          ],
+          [
+            645,
+            677
+          ],
+          [
+            627,
+            694
+          ],
+          [
+            612,
+            689
+          ]
+        ]
+      ],
+      "pixel_count": 1502,
+      "p50_p90": [
+        214.72,
+        227.37
+      ]
+    },
+    "baseline": {
+      "polygons_xy": [
+        [
+          [
+            551,
+            880
+          ],
+          [
+            561,
+            881
+          ],
+          [
+            570,
+            888
+          ],
+          [
+            567,
+            899
+          ],
+          [
+            557,
+            897
+          ],
+          [
+            552,
+            889
+          ]
+        ],
+        [
+          [
+            581,
+            876
+          ],
+          [
+            595,
+            876
+          ],
+          [
+            598,
+            888
+          ],
+          [
+            593,
+            903
+          ],
+          [
+            581,
+            905
+          ],
+          [
+            576,
+            891
+          ]
+        ]
+      ],
+      "pixel_count": 787,
+      "p50_p90": [
+        203.08,
+        211.45
+      ]
+    },
+    "crop": {
+      "polygons_xy": [
+        [
+          [
+            534,
+            662
+          ],
+          [
+            549,
+            663
+          ],
+          [
+            563,
+            674
+          ],
+          [
+            558,
+            691
+          ],
+          [
+            543,
+            688
+          ],
+          [
+            535,
+            675
+          ]
+        ],
+        [
+          [
+            580,
+            655
+          ],
+          [
+            602,
+            655
+          ],
+          [
+            606,
+            674
+          ],
+          [
+            598,
+            697
+          ],
+          [
+            580,
+            700
+          ],
+          [
+            572,
+            678
+          ]
+        ]
+      ],
+      "pixel_count": 1835,
+      "p50_p90": [
+        202.51,
+        210.59
+      ]
+    }
+  },
+  "background_luma_encoded_bt709": {
+    "regions_xyxy": {
+      "top_right_arch_near_title": [
+        889,
+        103,
+        1037,
+        310
+      ],
+      "left_wall_beside_character": [
+        40,
+        1060,
+        155,
+        1340
+      ],
+      "bottom_left_floor_band": [
+        35,
+        1720,
+        150,
+        1870
+      ]
+    },
+    "baseline": {
+      "top_right_arch_near_title": [
+        14.94,
+        15.15
+      ],
+      "left_wall_beside_character": [
+        24.65,
+        47.91
+      ],
+      "bottom_left_floor_band": [
+        9.67,
+        16.37
+      ]
+    },
+    "crop": {
+      "top_right_arch_near_title": [
+        21.94,
+        28.79
+      ],
+      "left_wall_beside_character": [
+        54.66,
+        62.51
+      ],
+      "bottom_left_floor_band": [
+        31.24,
+        39.81
+      ]
+    }
+  },
+  "source_sha256": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+  "lovart_sha256": "7cfc0435a623c07d5f8454c230c284c192d3cf048e2fb939bbf8923597b448fc",
+  "baseline_sha256": "1529a2c140feb533e2d7bd761b1000d793bddd14674a9f86d52d53a817a5b5d9",
+  "crop_sha256": "ed33cb0761477da1f439eff7a02600d93614d0482939b0075f401ce8bfdf21ad"
+}

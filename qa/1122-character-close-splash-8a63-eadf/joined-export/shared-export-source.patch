@@ -1,0 +1,279 @@
+diff --git a/src/ui/ExportDialog.tsx b/src/ui/ExportDialog.tsx
+index a267c85d41930991023b39308805e941f3559577..8b318b093522e7d13e5463dc6d1c0a37b8957c26 100644
+--- a/src/ui/ExportDialog.tsx
++++ b/src/ui/ExportDialog.tsx
+@@ -60,10 +60,10 @@ export function ExportDialog({ editor, onError }: { editor: Editor; onError: (ms
+       if (format === 'pptx' || format === 'pptx-text') {
+         await exportPptx(editor, ids, format === 'pptx-text', scale, name)
+       } else if (format === 'pdf') {
+-        const { blob, width, height } = await exportImage(editor, ids, { format: 'jpeg', scale, background: true })
++        const { blob, width, height } = await exportImage(editor, ids, { format: 'jpeg', scale, pixelRatio: 1, background: true })
+         download(pdfFromJpeg(new Uint8Array(await blob.arrayBuffer()), Math.round(width), Math.round(height)), `${name}.pdf`)
+       } else {
+-        const { blob } = await exportImage(editor, ids, { format, scale, background: background || format === 'jpeg' })
++        const { blob } = await exportImage(editor, ids, { format, scale, pixelRatio: format === 'svg' ? undefined : 1, background: background || format === 'jpeg' })
+         download(blob, `${name}.${format === 'jpeg' ? 'jpg' : format}`)
+       }
+       close()
+diff --git a/tests/js/export/run.ts b/tests/js/export/run.ts
+index b1049fde6271898e94444ee44c691d23796f72db..614093b2f5036dbd1edb986215520dcc7c4193b1 100644
+--- a/tests/js/export/run.ts
++++ b/tests/js/export/run.ts
+@@ -16,7 +16,7 @@ g.fetch = async (u: string) => { net.push(String(u)); throw new Error('network d
+ g.FileReader = class { result: string | null = null; onload: (() => void) | null = null
+   readAsDataURL(b: Blob) { void b.arrayBuffer().then((a) => { this.result = `data:${b.type};base64,${Buffer.from(a).toString('base64')}`; this.onload?.() }) } }
+ 
+-// Two frames 800x600 and 400x300 (page units); toImage returns fixture images sized w*scale x h*scale.
++// Two frames 800x600 and 400x300 (page units). Match tldraw's raster pixelRatio default of 2.
+ const shapes: Record<string, { type: string; x: number; y: number; w: number; h: number }> = {
+   'shape:f1': { type: 'frame', x: 0, y: 0, w: 800, h: 600 },
+   'shape:f2': { type: 'frame', x: 0, y: 700, w: 400, h: 300 },
+@@ -41,14 +41,15 @@ const editor = {
+   getSelectedShapeIds: () => [],
+   getDocumentSettings: () => ({ name: 'Export: test/1' }),
+   getSortedChildIdsForParent: (id: string) => (id === 'shape:f3' ? ['shape:t1', 'shape:r1'] : []),
+-  toImage: async (ids: string[], o: { format: string; scale: number }) => {
++  toImage: async (ids: string[], o: { format: string; scale: number; pixelRatio?: number }) => {
+     toImageCalls.push({ ids, ...o })
+     const s = shapes[ids[0]]
+     if (o.format === 'svg') return { blob: new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${s.w}" height="${s.h}" viewBox="0 0 ${s.w} ${s.h}"><rect width="${s.w}" height="${s.h}" fill="#1e3cc8"/></svg>`], { type: 'image/svg+xml' }), width: s.w, height: s.h }
+-    const [w, h] = [s.w * o.scale, s.h * o.scale]
++    const [width, height] = [s.w * o.scale, s.h * o.scale]
++    const pixelRatio = o.pixelRatio ?? 2
+     const ext = o.format === 'jpeg' ? 'jpg' : 'png'
+-    const bytes = readFileSync(path.join(fix, `${w}x${h}.${ext}`))
+-    return { blob: new Blob([bytes], { type: `image/${o.format}` }), width: w, height: h }
++    const bytes = readFileSync(path.join(fix, `${width * pixelRatio}x${height * pixelRatio}.${ext}`))
++    return { blob: new Blob([bytes], { type: `image/${o.format}` }), width, height }
+   },
+ }
+ 
+@@ -92,27 +93,32 @@ async function exportAs(format: string | null, ids: string[], scale: number) {
+   return { errors, closed: exportAtom.get() === null }
+ }
+ 
++async function recordExport(name: string, format: string | null, ids: string[], scale: number) {
++  const before = downloads.length
++  const beforeImages = toImageCalls.length
++  const status = await exportAs(format, ids, scale)
++  const created = downloads.slice(before)
++  for (const { name: filename, blob } of created) {
++    writeFileSync(path.join(out, `${name}-${filename}`), Buffer.from(await blob.arrayBuffer()))
++  }
++  return { ...status, files: created.map((download) => download.name), calls: toImageCalls.slice(beforeImages) }
++}
++
+ const result: Record<string, unknown> = {}
+ // #169: open the dialog with no state set -> its own defaults (format, scale) as shown in the Chips.
+ exportAtom.set(['shape:f1'] as never)
+ resetHooks([])
+ const defaults = findChips(ExportDialog({ editor: editor as never, onError: () => {} }))
+-for (const [fmt, ids, scale] of [['png', ['shape:f1'], 2], ['pdf', ['shape:f1'], 1], ['jpeg', ['shape:f1'], 2], ['svg', ['shape:f1'], 2]] as const) {
+-  const before = downloads.length
+-  const r = await exportAs(fmt, [...ids], scale)
+-  const files = downloads.slice(before).map((d) => d.name)
+-  for (const d of downloads.slice(before)) writeFileSync(path.join(out, `${fmt}-${d.name}`), Buffer.from(await d.blob.arrayBuffer()))
+-  result[fmt] = { ...r, files }
++for (const [name, fmt, scale] of [
++  ['png', 'png', 2], ['png-1x', 'png', 1], ['jpeg', 'jpeg', 2], ['jpeg-1x', 'jpeg', 1],
++  ['pdf', 'pdf', 1], ['pdf-2x', 'pdf', 2], ['svg', 'svg', 2],
++] as const) {
++  result[name] = await recordExport(name, fmt, ['shape:f1'], scale)
+ }
+ // #176: pptx now goes through download() too (written, then each paragraph's duplicate <a:pPr> stripped).
+ for (const [fmt, ids, scale] of [['pptx', ['shape:f1', 'shape:f2'], 1], ['pptx-text', ['shape:f3'], 2]] as const) {
+-  const before = downloads.length
+-  const r = await exportAs(fmt, [...ids], scale)
+-  const files = downloads.slice(before).map((d) => d.name)
+-  for (const d of downloads.slice(before)) writeFileSync(path.join(out, `${fmt}-${d.name}`), Buffer.from(await d.blob.arrayBuffer()))
+-  result[fmt] = { ...r, files }
++  result[fmt] = await recordExport(fmt, fmt, [...ids], scale)
+ }
+ // #169: clicking Export with untouched defaults uses 2x
+-const before = toImageCalls.length
+-result.default = { ...(await exportAs(null, ['shape:f1'], 0)), calls: toImageCalls.slice(before) }
++result.default = await recordExport('default', null, ['shape:f1'], 0)
+ console.log(JSON.stringify({ result, defaults, toImageCalls, net }))
+diff --git a/tests/test_e2e_export_scale_911.py b/tests/test_e2e_export_scale_911.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..5649354f13122f700557cb30317bd83f9d474516
+--- /dev/null
++++ b/tests/test_e2e_export_scale_911.py
+@@ -0,0 +1,49 @@
++"""The selected bitmap export scale determines physical pixels in the downloaded file."""
++
++from pathlib import Path
++
++import pytest
++from PIL import Image
++
++from test_e2e_comment_edit import app_url, mock_ws, pw  # noqa: F401
++
++ROOT = Path(__file__).resolve().parents[1]
++pytestmark = pytest.mark.skipif(not (ROOT / "dist/index.html").is_file(), reason="needs built dist/")
++
++
++@pytest.mark.parametrize(("scale", "pixels"), [(1, (480, 270)), (2, (960, 540))])
++async def test_png_artboard_export_has_selected_physical_scale(app_url, scale, pixels):
++    async with pw.async_playwright() as playwright:
++        try:
++            browser = await playwright.chromium.launch()
++        except pw.Error as error:
++            pytest.skip(f"Chromium not available: {error}")
++        try:
++            context = await browser.new_context(accept_downloads=True)
++            page = await context.new_page()
++            await page.add_init_script("localStorage.setItem('comfyart.lang','zh')")
++            await page.goto(app_url + f"?project=export-scale-{scale}&new=1")
++            await page.wait_for_function("!!window.__caEditor && !new URL(location.href).searchParams.has('new')")
++            await page.locator(".lm-loader").wait_for(state="hidden")
++            await page.keyboard.press("Escape")
++            await page.evaluate("""() => {
++              const editor = window.__caEditor;
++              const id = 'shape:export-scale-proof';
++              editor.createShape({id, type: 'frame', x: 300, y: 200,
++                props: {w: 480, h: 270, name: 'Export scale'}});
++              editor.createShape({id: 'shape:export-scale-fill', type: 'ca-shape', parentId: id,
++                x: 20, y: 20, props: {kind: 'rect', w: 40, h: 40, fill: '#aa3018', stroke: ''}});
++              editor.select(id);
++            }""")
++            await page.locator(".ca-top").get_by_role("button", name="导出", exact=True).click()
++            dialog = page.locator(".ca-modal").filter(has_text="导出选项")
++            await dialog.get_by_role("button", name=f"{scale}x", exact=True).click()
++            async with page.expect_download() as pending:
++                await dialog.get_by_role("button", name="导出", exact=True).click()
++            download = await pending.value
++            with Image.open(await download.path()) as exported:
++                assert exported.format == "PNG"
++                assert exported.size == pixels
++                assert exported.convert("RGB").getpixel((30 * scale, 30 * scale)) == (170, 48, 24)
++        finally:
++            await browser.close()
+diff --git a/tests/test_export_formats.py b/tests/test_export_formats.py
+index 3013d33a7f4301806db37c2f4d589d01227880c2..74763a72d845d5d57be5f0d43bcb516d20f22464 100644
+--- a/tests/test_export_formats.py
++++ b/tests/test_export_formats.py
+@@ -20,7 +20,7 @@ from conftest import node_ready
+ ROOT = Path(__file__).resolve().parent.parent
+ needs_node = pytest.mark.skipif(not node_ready(), reason="COMFYART_SKIP_NODE_TESTS=1 and no node_modules")
+ EMU = 914400
+-COLORS = {(1600, 1200): (200, 30, 30), (800, 600): (30, 160, 60), (400, 300): (30, 60, 200)}
++COLORS = {(3200, 2400): (30, 60, 200), (1600, 1200): (200, 30, 30), (800, 600): (30, 160, 60)}
+ 
+ 
+ @pytest.fixture(scope="module")
+@@ -50,7 +50,7 @@ def exported(tmp_path_factory):
+ def test_export_is_offline(exported):
+     data, _ = exported
+     assert data["net"] == []
+-    for fmt in ("png", "pdf", "jpeg", "svg", "pptx", "pptx-text", "default"):
++    for fmt in ("png", "png-1x", "pdf", "pdf-2x", "jpeg", "jpeg-1x", "svg", "pptx", "pptx-text", "default"):
+         assert data["result"][fmt]["errors"] == [], fmt
+         assert data["result"][fmt]["closed"] is True, fmt
+ 
+@@ -63,29 +63,46 @@ def test_png_export_opens_with_scaled_size(exported):
+     img.load()
+     assert img.format == "PNG" and img.size == (1600, 1200)  # 800x600 frame at the default 2x
+     assert img.convert("RGB").getpixel((10, 10)) == COLORS[(1600, 1200)]
+-    assert {"ids": ["shape:f1"], "format": "png", "scale": 2, "background": False} in data["toImageCalls"]
++    assert {"ids": ["shape:f1"], "format": "png", "scale": 2, "background": False, "pixelRatio": 1} in data["toImageCalls"]
+ 
+ 
+ @needs_node
+-def test_pdf_export_is_one_page_with_frame_size(exported):
++@pytest.mark.parametrize(("fmt", "ext", "image_format"), [("png", "png", "PNG"), ("jpeg", "jpg", "JPEG")])
++def test_raster_export_1x_matches_the_frame_size(exported, fmt, ext, image_format):
+     data, out = exported
+-    assert data["result"]["pdf"]["files"] == ["Export_ test_1.pdf"]
+-    raw = (out / "pdf-Export_ test_1.pdf").read_bytes()
++    name = f"Export_ test_1.{ext}"
++    assert data["result"][f"{fmt}-1x"]["files"] == [name]
++    with Image.open(out / f"{fmt}-1x-{name}") as img:
++        assert img.format == image_format and img.size == (800, 600)
++    assert {"ids": ["shape:f1"], "format": fmt, "scale": 1,
++            "background": fmt == "jpeg", "pixelRatio": 1} in data["toImageCalls"]
++
++
++@needs_node
++@pytest.mark.parametrize(("name", "scale", "expected"), [("pdf", 1, (800, 600)), ("pdf-2x", 2, (1600, 1200))])
++def test_pdf_export_is_one_page_with_matching_image_dimensions(exported, name, scale, expected):
++    data, out = exported
++    assert data["result"][name]["files"] == ["Export_ test_1.pdf"]
++    raw = (out / f"{name}-Export_ test_1.pdf").read_bytes()
+     assert raw.startswith(b"%PDF-1.4") and raw.rstrip().endswith(b"%%EOF")
+     assert re.findall(rb"/Type /Page\b", raw) == [b"/Type /Page"]
+-    assert b"/Count 1" in raw and b"/MediaBox [0 0 800 600]" in raw
++    assert b"/Count 1" in raw and f"/MediaBox [0 0 {expected[0]} {expected[1]}]".encode() in raw
+     # xref offsets point at the objects they name, so readers can open it
+     xref = int(re.search(rb"startxref\n(\d+)", raw).group(1))
+     assert raw[xref:xref + 4] == b"xref"
+     offsets = [int(m) for m in re.findall(rb"(\d{10}) 00000 n", raw)]
+     for n, off in enumerate(offsets, start=1):
+         assert raw[off:off + len(f"{n} 0 obj")] == f"{n} 0 obj".encode()
+-    length = int(re.search(rb"/DCTDecode /Length (\d+)", raw).group(1))
+-    start = raw.index(b"stream\n", raw.index(b"/DCTDecode")) + len(b"stream\n")
+-    img = Image.open(io.BytesIO(raw[start:start + length]))
+-    img.load()
+-    assert img.format == "JPEG" and img.size == (800, 600)
+-    assert {"ids": ["shape:f1"], "format": "jpeg", "scale": 1, "background": True} in data["toImageCalls"]
++    image = re.search(rb"/Subtype /Image /Width (\d+) /Height (\d+)[^\n]*/DCTDecode /Length (\d+) >>\nstream\n", raw)
++    assert image
++    width, height, length = map(int, image.groups())
++    start = image.end()
++    with Image.open(io.BytesIO(raw[start:start + length])) as img:
++        assert img.format == "JPEG"
++        assert img.size == (width, height) == expected
++    assert data["result"][name]["calls"] == [
++        {"ids": ["shape:f1"], "format": "jpeg", "scale": scale, "pixelRatio": 1, "background": True},
++    ]
+ 
+ 
+ @needs_node
+@@ -103,9 +120,11 @@ def test_pptx_export_one_slide_per_frame(exported):
+         assert abs(cx / EMU - 13.333) < 0.01 and abs(cy / cx - 600 / 800) < 0.001  # 4:3 from the first frame
+         media = sorted(n for n in names if n.startswith("ppt/media/") and not n.endswith("/"))
+         sizes = sorted(Image.open(io.BytesIO(z.read(n))).size for n in media)
+-        assert sizes == [(400, 300), (800, 600)]
+-    calls = [c["ids"] for c in data["toImageCalls"] if c["ids"][0] in ("shape:f1", "shape:f2") and c["scale"] == 1 and c["format"] == "png"]
+-    assert calls == [["shape:f1"], ["shape:f2"]]  # sorted top-to-bottom
++        assert sizes == [(800, 600), (1600, 1200)]
++    assert data["result"]["pptx"]["calls"] == [  # sorted top-to-bottom
++        {"ids": ["shape:f1"], "format": "png", "scale": 1, "background": True},
++        {"ids": ["shape:f2"], "format": "png", "scale": 1, "background": True},
++    ]
+ 
+ 
+ # --- #169: JPG, SVG, editable-text PPTX, dialog default 2x ---------------------------------------------------------
+@@ -119,7 +138,7 @@ def test_jpg_export_opens_with_scaled_size_and_background(exported):
+     assert img.format == "JPEG" and img.size == (1600, 1200)
+     assert all(abs(a - b) <= 4 for a, b in zip(img.getpixel((10, 10)), COLORS[(1600, 1200)]))
+     # JPG has no alpha, so the dialog always asks for the canvas background
+-    assert {"ids": ["shape:f1"], "format": "jpeg", "scale": 2, "background": True} in data["toImageCalls"]
++    assert {"ids": ["shape:f1"], "format": "jpeg", "scale": 2, "background": True, "pixelRatio": 1} in data["toImageCalls"]
+ 
+ 
+ @needs_node
+@@ -129,7 +148,7 @@ def test_svg_export_is_vector_svg(exported):
+     root = ET.fromstring((out / "svg-Export_ test_1.svg").read_bytes())
+     assert root.tag == "{http://www.w3.org/2000/svg}svg"
+     assert (root.get("width"), root.get("height"), root.get("viewBox")) == ("800", "600", "0 0 800 600")
+-    assert any(c["format"] == "svg" and c["ids"] == ["shape:f1"] for c in data["toImageCalls"])
++    assert {"ids": ["shape:f1"], "format": "svg", "scale": 2, "background": False} in data["toImageCalls"]
+ 
+ 
+ @needs_node
+@@ -194,6 +213,12 @@ def test_pptx_one_ppr_per_paragraph_first_child(exported):
+ 
+ @needs_node
+ def test_export_dialog_defaults_to_2x(exported):
+-    data, _ = exported
++    data, out = exported
+     assert data["defaults"] == ["png", 2]  # format and scale chips as the dialog first opens
+-    assert data["result"]["default"]["calls"] == [{"ids": ["shape:f1"], "format": "png", "scale": 2, "background": False}]
++    filename = "Export_ test_1.png"
++    assert data["result"]["default"]["files"] == [filename]
++    with Image.open(out / f"default-{filename}") as img:
++        assert img.format == "PNG" and img.size == (1600, 1200)
++    assert data["result"]["default"]["calls"] == [
++        {"ids": ["shape:f1"], "format": "png", "scale": 2, "background": False, "pixelRatio": 1},
++    ]
