@@ -335,6 +335,12 @@ async def test_generation_without_reference_is_blocked_before_submit(monkeypatch
     model_result = next(m["content"] for m in llm[1] if m.get("tool_call_id") == "t0")
     assert model_result.startswith("[tool error]")
     assert paid_guard.REF_BLOCK_TEXT.format(ids="shape:src", tool="generate_image", field="refs") in model_result
+    assert expected in model_result
+    assert "请把这个原因原文告诉用户" not in model_result and "Tell the user this reason" not in model_result
+    if lang == "zh":
+        assert "只使用这段提示" in model_result and "不要用相同参数再次调用 generate_image" in model_result
+    else:
+        assert "use only this notice" in model_result and "call generate_image again with the same arguments" in model_result
     assert not error
 
 

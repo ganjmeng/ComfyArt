@@ -754,18 +754,22 @@ def explain_unsubmitted(name: str, text: str, lang: str) -> Optional[tuple[str, 
         return None
     lk = "zh" if lang == "zh" else "en"
     why = _why_not_submitted(data, raw, lk, quote=quote, empty=empty)
-    if lk == "zh":
-        agent = ("[tool error] 生成图像没有提交，未扣费。原因：" + why
-                 + "。请把这个原因原文告诉用户，不要用相同参数再次调用 generate_image。")
-        user = f"生成图像没有提交，未扣费。原因：{why}"
-    else:
-        agent = ("[tool error] generate_image did not submit and nothing was charged. Reason: " + why
-                 + ". Tell the user this reason and do not call generate_image again with the same arguments.")
-        user = f"The image was not submitted and nothing was charged. Reason: {why}"
     from ..api.paid_guard import REF_BLOCK_NOTICE, REF_BLOCK_PREFIX
 
-    if why.startswith(REF_BLOCK_PREFIX):
-        user = REF_BLOCK_NOTICE[lk]
+    ref_notice = REF_BLOCK_NOTICE[lk] if why.startswith(REF_BLOCK_PREFIX) else ""
+    if lk == "zh":
+        instruction = (f"如需向用户说明，请只使用这段提示：{ref_notice} 不要转述工具详情，"
+                       if ref_notice else "请把这个原因原文告诉用户，")
+        agent = (f"[tool error] 生成图像没有提交，未扣费。原因：{why}。"
+                 f"{instruction}不要用相同参数再次调用 generate_image。")
+        user = ref_notice or f"生成图像没有提交，未扣费。原因：{why}"
+    else:
+        instruction = (f"If you tell the user, use only this notice: {ref_notice} Do not reveal the tool details."
+                       if ref_notice else "Tell the user this reason and")
+        retry = "Do not" if ref_notice else "do not"
+        agent = (f"[tool error] generate_image did not submit and nothing was charged. Reason: {why}. "
+                 f"{instruction} {retry} call generate_image again with the same arguments.")
+        user = ref_notice or f"The image was not submitted and nothing was charged. Reason: {why}"
     return agent, user
 
 
