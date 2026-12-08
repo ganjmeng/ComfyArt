@@ -6,7 +6,7 @@ import { generateAudio, imageTo3d, musicModels, viewsTo3d, voices } from './asse
 import { clampMusicSeconds, musicMissing } from './music'
 import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
-import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
+import { api, popAgentCommand, pushAgentCommand, refKind, type ImageRef, type RefKind } from './comfy'
 import { LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate, nearestRatio } from './generate'
@@ -14,9 +14,9 @@ import { durationNote, fitDuration, RATIOS, VIDEO_RATIOS, videoResolution } from
 import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModelId } from './gifFile'
 import { svgModelId } from './svgFile'
 import { t, tl } from './i18n'
-import { VIDEO_TARGETS } from './videoGraphs'
-import { type ErrorSink, errorText, fileSrc, GAP, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
-import { agentModels, IMAGE_MODELS, modelPrefsAtom, type ModelDef } from './models'
+import { NATIVE_VIDEO_REFERENCE_FIELDS, VIDEO_TARGETS, type NativeVideoApproval, type NativeVideoRun } from './videoGraphs'
+import { type ErrorSink, errorText, fileSrc, GAP, jobOf, mediaAsset, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
+import { agentModels, AUTO_VIDEO, IMAGE_MODELS, isVideo, modelOf, modelPrefsAtom, type ModelDef } from './models'
 import { pickSizeModel, SIZE_LOCK_REFUSED } from './sizeLockPref'
 import { modesFor } from './refModes'
 import { AUDIO } from './shapes/EmbedShapes'
@@ -24,9 +24,9 @@ import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { MOCKUP, type MockupShape } from './shapes/MockupShape'
 import { vectorize } from './vectorize'
 import type { Edit, TransitionType } from './videoEdit'
-import type { Crop } from './workflows'
+import { annotated, type Crop } from './workflows'
 import { CLIENT_ID, onComfyEvent, onReconnect } from './ws'
-import { setPendingModel } from './wavespeed'
+import { setPendingModel, WS_ID } from './wavespeed'
 import { CUSTOM_MODEL3D, customWorkflowCommand } from './customWorkflows'
 
 const AUDIO_MAX_SECONDS = 1000
@@ -107,6 +107,67 @@ function refUrls(editor: Editor, refs: unknown): string[] {
   })
 }
 
+const nativeRefKinds = { reference_images: 'image', reference_videos: 'video', reference_audios: 'audio' } as const
+
+function nativeRefusal() {
+  return new Error('The approved reference video request changed. Nothing was submitted.')
+}
+
+function nativeRefSource(editor: Editor, ref: string, kind: RefKind): string {
+  if (ref.startsWith('shape:')) {
+    const shape = shapeOf(editor, ref)
+    if (shape.type !== (kind === 'audio' ? AUDIO : kind)) throw nativeRefusal()
+    if (kind === 'audio') {
+      const src = fileSrc(editor, shape)
+      if (src) return src
+    } else {
+      const asset = mediaAsset(editor, shape)
+      if (asset?.type === kind) return asset.props.src
+    }
+    throw nativeRefusal()
+  }
+  const url = new URL(ref, location.origin)
+  const filename = url.searchParams.get('filename') || url.pathname.split('/').pop() || ''
+  if (!filename || refKind(`/api/view?filename=${encodeURIComponent(filename)}`) !== kind) throw nativeRefusal()
+  return ref
+}
+
+function nativeRefLocator(src: string): string {
+  const url = new URL(src, location.origin)
+  if (url.origin === location.origin && ['/api/view', '/view'].includes(url.pathname)
+    && url.searchParams.get('filename')) return annotated(src)
+  if (/^https?:\/\//i.test(src)) return src
+  throw nativeRefusal()
+}
+
+function nativeVideoRun(editor: Editor, args: Args): NativeVideoRun | undefined {
+  if (args._reference_video === undefined) return
+  const approval = args._reference_video as NativeVideoApproval | null
+  if (!approval || typeof approval.model !== 'string' || !approval.model
+    || typeof approval.seal !== 'string' || !approval.seal
+    || typeof approval.ratio !== 'string' || !/^[1-9]\d*:[1-9]\d*$/.test(approval.ratio)
+    || !Number.isFinite(approval.duration) || approval.duration <= 0
+    || (approval.resolution !== null && (typeof approval.resolution !== 'string' || !approval.resolution))
+    || (approval.generate_audio !== null && typeof approval.generate_audio !== 'boolean')
+    || !approval.references || !Array.isArray(approval.references.reference_videos)
+    || !approval.references.reference_videos.length || args.first_frame || args.last_frame || args.motion_video
+    || args.speech_audio || (Array.isArray(args.scenes) && args.scenes.length)) throw nativeRefusal()
+  const sources: NativeVideoRun['sources'] = { reference_images: [], reference_videos: [], reference_audios: [] }
+  const media: NativeVideoRun['media'] = { reference_images: [], reference_videos: [], reference_audios: [] }
+  for (const field of NATIVE_VIDEO_REFERENCE_FIELDS) {
+    const refs = approval.references[field]
+    if (!Array.isArray(refs) || refs.some((ref) => typeof ref !== 'string' || !ref)) throw nativeRefusal()
+    sources[field] = refs.map((ref, index) => {
+      if (!/^loose:\d+$/.test(ref)) return nativeRefSource(editor, ref, nativeRefKinds[field])
+      const source = approval.sources?.[field]?.[index]
+      if (typeof source !== 'string' || !source) throw nativeRefusal()
+      return source
+    })
+    media[field] = sources[field].map(nativeRefLocator)
+  }
+  return { approval, sources, media }
+}
+
 function editOf(editor: Editor, args: Args): Edit {
   if (!Array.isArray(args.clips) || !args.clips.length) throw new Error('clips: give at least one {id, start, end}')
   const clips = args.clips.map((c: Args) => {
@@ -147,6 +208,7 @@ function sizeLockCandidates(args: Args): string[] {
 }
 
 async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
+  const nativeVideo = video ? nativeVideoRun(editor, args) : undefined
   const models = agentModels(video)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
   // #707: a size lock always audits the file. An id that is not on the reference product dropdown
@@ -157,7 +219,10 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const offDropdown = candidates.some((id) => !listed.includes(id))
   let lockId = ''
   let model: ModelDef | undefined
-  if (offDropdown) {
+  if (nativeVideo) {
+    const id = nativeVideo.approval.model
+    model = modelOf(id) ?? { id, label: id, desc: '', files: [], cloud: true, video: true }
+  } else if (offDropdown) {
     const gate = pickSizeModel(candidates, modelPrefsAtom.get(), listed)
     if (!gate.ok) throw new Error(SIZE_LOCK_REFUSED)
     lockId = gate.model
@@ -182,7 +247,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     const id = gifModelId(String(args.model || model?.id || ''))
     model = models.find((m) => m.id === id) ?? { id, label: id, desc: '', files: [], cloud: true, lora: null, refs: 'qwen', control: 'wavespeed' }
   }
-  if (!models.length && !gif && !svg) throw new Error(`no ${video ? 'video' : 'image'} models loaded yet (WaveSpeed model list unavailable); try again shortly`)
+  if (!models.length && !gif && !svg && !nativeVideo) throw new Error(`no ${video ? 'video' : 'image'} models loaded yet (WaveSpeed model list unavailable); try again shortly`)
   if (!model) throw new Error(`unknown model ${JSON.stringify(args.model)}; valid ${video ? 'video' : 'image'} ids: ${models.map((m) => m.id).join(', ')} (default ${models[0].id})`)
   const modes = Array.isArray(args.ref_modes) ? args.ref_modes.map(String) : []
   const allowed = modesFor(model).map((m) => m.id)
@@ -191,7 +256,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   if (wantsRefs && !model.refs && !(model.control && args.refs.every((_: unknown, i: number) => modes[i]))) throw new Error(`${model.label} does not accept refs; use a model with accepts_refs from list_models, give every ref a structure ref_mode, or drop refs`)
   const ratios = video ? VIDEO_RATIOS : RATIOS
   const userRatio = !video && typeof args._strict_user_ratio_994 === 'string' ? args._strict_user_ratio_994 : ''
-  if (args.ratio && !ratios.includes(args.ratio) && !(userRatio === args.ratio && /^\d+:\d+$/.test(userRatio))) throw new Error(`ratio must be one of ${ratios.join(', ')}`)
+  if (!nativeVideo && args.ratio && !ratios.includes(args.ratio) && !(userRatio === args.ratio && /^\d+:\d+$/.test(userRatio))) throw new Error(`ratio must be one of ${ratios.join(', ')}`)
   // #707: skill pixels (1584x396 and other non-enum canvases) win over the 1:1 default.
   const px = (v: unknown) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0 }
   const exactW = video ? 0 : px(args.width)
@@ -200,17 +265,26 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const imageRatio = userRatio || ratioArg || (exactW && exactH ? nearestRatio(exactW / exactH, ratios) : '1:1')
   // #128: round the asked seconds up to the model's next allowed duration (capped at its longest) and say so
   const lengths = model.durations?.map(Number)
-  const duration = fitDuration(args.duration, lengths)
+  const duration = nativeVideo?.approval.duration ?? fitDuration(args.duration, lengths)
   const notes = video ? { zh: durationNote(args.duration, duration, lengths, (k, ...a) => tl('zh', k, ...a)), en: durationNote(args.duration, duration, lengths, (k, ...a) => tl('en', k, ...a)) } : null
   const props = video
-    ? { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? ratios[0], duration, resolution: videoResolution(args.resolution == null ? '' : String(args.resolution), model.resolutions, model.defaults?.resolution) }
+    ? {
+        prompt: String(args.prompt),
+        workflow: nativeVideo && !isVideo(model.id) ? AUTO_VIDEO : model.id,
+        ratio: nativeVideo?.approval.ratio ?? args.ratio ?? ratios[0],
+        duration,
+        resolution: nativeVideo?.approval.resolution
+          ?? videoResolution(args.resolution == null ? '' : String(args.resolution), model.resolutions, model.defaults?.resolution),
+      }
     : { prompt: String(args.prompt), workflow: model.id, ratio: imageRatio, count: svg ? 1 : Math.min(4, Math.max(1, Number(args.count) || 1)), ...(exactW && exactH ? { resolution: 'custom' as const, cw: exactW, ch: exactH } : {}) }
-  const media = video ? [...refUrls(editor, args.reference_images), ...refUrls(editor, args.reference_videos), ...refUrls(editor, args.reference_audios)] : []
+  const media = nativeVideo ? NATIVE_VIDEO_REFERENCE_FIELDS.flatMap((field) => nativeVideo.sources[field])
+    : video ? [...refUrls(editor, args.reference_images), ...refUrls(editor, args.reference_videos), ...refUrls(editor, args.reference_audios)] : []
   const motion = video && args.motion_video ? refUrls(editor, [args.motion_video])[0] : null
   const speech = video && args.speech_audio ? refUrls(editor, [args.speech_audio])[0] : null
   if ((motion || speech) && !args.first_frame) throw new Error(`${motion ? 'motion_video' : 'speech_audio'} needs first_frame: the image of the person`)
   const mode = motion ? 'motion' : speech ? 'lipsync' : media.length ? 'refs' : null
-  const refs = !video ? refUrls(editor, args.refs) : mode === 'refs' ? capRefs(media) : refUrls(editor, args.first_frame ? [args.first_frame] : [])
+  const refs = nativeVideo ? media : !video ? refUrls(editor, args.refs)
+    : mode === 'refs' ? capRefs(media) : refUrls(editor, args.first_frame ? [args.first_frame] : [])
   const meta = {
     quiet: true,
     ...(userRatio ? { userRatio } : {}),
@@ -244,18 +318,26 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   editor.updateShape<GeneratorShape>({
     id, type: GENERATOR,
     ...(exact ? { props: { w: exact.w, h: exact.h, cw: exact.w, ch: exact.h, resolution: 'custom', ratio: imageRatio } } : {}),
+    ...(nativeVideo?.approval.resolution ? { props: { resolution: nativeVideo.approval.resolution } } : {}),
     meta: exact ? { ...meta, pixelSize: [exact.w, exact.h] } : meta,
   })
   place(editor, id, args, chat)
-  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError)
+  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, nativeVideo)
   const outcome = await awaitSubmit(id)
   if (outcome === 'declined') return { ...COST_DECLINED }
   if (outcome === 'error') {
     const err = resultsAtom.get()[id]?.error
     throw new Error(err ? agentErrorText(err) : 'generation submit failed')
   }
-  if (notes?.en) return { ids: [id], model: model.id, duration, duration_note: notes, note: `call wait_generation with these ids; the video is ${duration}s, not the ${args.duration}s asked: tell the user (duration_note, in their language)` }
-  return { ids: [id], model: model.id, ...(video ? { duration } : {}), ...(exact ? { width: exact.w, height: exact.h } : {}), note: 'call wait_generation with these ids' }
+  let receipt: { task_id?: string } = {}
+  if (nativeVideo) {
+    const holder = editor.getShape(id)
+    const promptId = holder && jobOf(holder)?.id
+    if (!promptId?.startsWith(WS_ID) || promptId.length === WS_ID.length) throw new Error(t('jobs.resultPendingHint'))
+    receipt = { task_id: promptId.slice(WS_ID.length) }
+  }
+  if (notes?.en) return { ids: [id], model: model.id, duration, ...receipt, duration_note: notes, note: `call wait_generation with these ids; the video is ${duration}s, not the ${args.duration}s asked: tell the user (duration_note, in their language)` }
+  return { ids: [id], model: model.id, ...receipt, ...(video ? { duration } : {}), ...(exact ? { width: exact.w, height: exact.h } : {}), note: 'call wait_generation with these ids' }
 }
 
 async function started(editor: Editor, holder: TLShapeId | undefined) {

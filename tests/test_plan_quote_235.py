@@ -117,6 +117,21 @@ async def test_unknown_price_uses_the_dearest_model_and_marks_approx():
     assert en is not None and en.lines[0].price == "about 24 credits" and en.total_text == "about 114 credits"
 
 
+async def test_always_confirm_estimate_below_limit_uses_estimated_total():
+    steps = [_step("Convert clip", "generate_video", VIDEO, skill="anim-2d",
+                   prompt="flat cel animation", reference_videos=["shape:M21"])]
+    prices = {VIDEO: (0.04, "estimate", "list_price")}
+
+    for lang, total in (("zh", "约 4 积分"), ("en", "about 4 credits")):
+        under, _ = await _quote(steps, threshold=100.0, prices=prices, lang=lang)
+        at, _ = await _quote(steps, threshold=0.04, prices=prices, lang=lang)
+        assert under is not None and under.ask and under.total_text == total
+        assert total in under.prompt and "10000" not in under.prompt
+        assert ("标价估算" if lang == "zh" else "list-price estimate") in under.prompt
+        assert at is not None and at.ask and at.total_text == total
+        assert ("确认线" if lang == "zh" else "confirm limit") in at.prompt
+
+
 async def test_fully_unpriced_step_still_asks_without_a_fake_zero():
     steps = [_step("海报", "generate_image", "acme/mystery", prompt="p"),
              _step("视频", "generate_video", VIDEO, prompt="v")]

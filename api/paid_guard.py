@@ -153,7 +153,9 @@ _SHAPE_ID_RE = re.compile(r"shape:[A-Za-z0-9_\-]+")
 _PRODUCT_RE = re.compile(r"产品|商品|电商|\bproducts?\b", re.I)
 REF_FIELDS = {
     "generate_image": ("refs", "base"),
-    "generate_video": ("first_frame", "last_frame", "reference_images"),
+    # #1097: a source video the user named by id and passed in reference_videos (<Video 1>) is a
+    # valid reference for the turn; it must not be refused for not being an image field.
+    "generate_video": ("first_frame", "last_frame", "reference_images", "reference_videos"),
 }
 
 
@@ -526,7 +528,9 @@ def after_call(chat_id: str, name: str, args: dict, payload: Any,
     elif name == "wait_generation":
         _release_void(guard, payload)
     elif name in PAID_TOOLS:
-        if charged(payload):
+        unknown_video = (name == "generate_video" and isinstance(payload, dict)
+                         and payload.get("status") == "unknown" and payload.get("possibly_billed") is True)
+        if charged(payload) or unknown_video:
             units = gen_units(name, args)
             guard.used[guard.plan_item] = guard.used.get(guard.plan_item, 0) + units
             ids = generation_ids(payload) if name == "generate_image" else []

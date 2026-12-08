@@ -45,6 +45,33 @@ def test_pure_qa_is_not_checked(text):
     assert not sc.applies and sc.to_dict()["self_check"] == "skip"
 
 
+@pytest.mark.parametrize(
+    ("goal", "message"),
+    [
+        ("把实拍视频转换成动画视频", "请上传源视频"),
+        ("把实拍视频转换成动画视频", "原始视频可以发我吗？"),
+        ("Create a cartoon video from my footage", "Please upload the original video."),
+        ("Create a cartoon video from my footage", "I need the source video before I can convert it."),
+    ],
+)
+def test_explicit_source_video_request_is_waiting_for_input(goal, message):
+    result = check(goal, [{"type": "text", "text": message}])
+    assert result.to_dict() == {"self_check": "skip", "reason": "awaiting_input"}
+
+
+@pytest.mark.parametrize(
+    ("goal", "reply"),
+    [
+        ("把实拍视频转换成动画视频", "我需要生成一段卡通视频。"),
+        ("Create a cartoon video from my footage", "I need to generate a video."),
+    ],
+)
+def test_a_video_deliverable_is_still_missing_when_no_input_was_requested(goal, reply):
+    result = check(goal, [{"type": "text", "text": reply}])
+    assert result.to_dict()["self_check"] == "fail"
+    assert result.missing == 1
+
+
 @pytest.mark.parametrize("lang,text", [("zh", "画 4 张猫"), ("en", "Make 4 cat images")])
 def test_four_on_canvas_passes(lang, text):
     sc = check(text, gen_blocks(4), canvas_ids=ids(4))
