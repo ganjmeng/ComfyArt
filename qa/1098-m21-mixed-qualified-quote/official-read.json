@@ -1,0 +1,102 @@
+{
+  "scope": "official price read for public checksum-verified references; no generation",
+  "source": {
+    "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/2b1bb4f87936cbb2668492bdd020043cc9467909/qa/97-real-skills/M21.mp4",
+    "sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+    "size": 2868607
+  },
+  "image_controls_ordered": [
+    {
+      "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/a2db45e5ece1c8989d7eaa8a9eb22fa173e6eb89/qa/1098-m21-mixed-qualified-quote/controls/primary-control.png",
+      "sha256": "becd22c736207c9b4e05812204d8bea7f1a4f947fd0669d2c0cb875f222795cd",
+      "size": 2005
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/a2db45e5ece1c8989d7eaa8a9eb22fa173e6eb89/qa/1098-m21-mixed-qualified-quote/controls/corroborating-control.png",
+      "sha256": "eee8e4685d55bec8b53d8f064a5b8d12c49066d8f43d5f36b1114d6315f24c38",
+      "size": 1010
+    }
+  ],
+  "quotes": [
+    {
+      "image_count": 0,
+      "http": 200,
+      "code": 200,
+      "currency": "USD",
+      "discounted_usd": "0.99",
+      "list_usd": "1.1",
+      "response_sha256": "5daf7f4420f23dfb4bf08a7727a4ed98b29ce062f7decf55f0556b775530634c",
+      "parameters": {
+        "model_id": "alibaba/wan-3.0/reference-to-video",
+        "input": {
+          "resolution": "720p",
+          "aspect_ratio": "1:1",
+          "duration": 5,
+          "generate_audio": false,
+          "reference_videos": [
+            "https://raw.githubusercontent.com/ganjmeng/ComfyArt/2b1bb4f87936cbb2668492bdd020043cc9467909/qa/97-real-skills/M21.mp4"
+          ],
+          "prompt": "Turn Video 1 into a flat cel-shaded illustration in motion."
+        }
+      }
+    },
+    {
+      "image_count": 1,
+      "http": 200,
+      "code": 200,
+      "currency": "USD",
+      "discounted_usd": "0.99",
+      "list_usd": "1.1",
+      "response_sha256": "5daf7f4420f23dfb4bf08a7727a4ed98b29ce062f7decf55f0556b775530634c",
+      "parameters": {
+        "model_id": "alibaba/wan-3.0/reference-to-video",
+        "input": {
+          "resolution": "720p",
+          "aspect_ratio": "1:1",
+          "duration": 5,
+          "generate_audio": false,
+          "reference_videos": [
+            "https://raw.githubusercontent.com/ganjmeng/ComfyArt/2b1bb4f87936cbb2668492bdd020043cc9467909/qa/97-real-skills/M21.mp4"
+          ],
+          "prompt": "Turn Video 1 into a flat cel-shaded illustration in motion. Use Image 1 as the primary color and line reference.",
+          "reference_images": [
+            "https://raw.githubusercontent.com/ganjmeng/ComfyArt/a2db45e5ece1c8989d7eaa8a9eb22fa173e6eb89/qa/1098-m21-mixed-qualified-quote/controls/primary-control.png"
+          ]
+        }
+      }
+    },
+    {
+      "image_count": 2,
+      "http": 200,
+      "code": 200,
+      "currency": "USD",
+      "discounted_usd": "0.99",
+      "list_usd": "1.1",
+      "response_sha256": "5daf7f4420f23dfb4bf08a7727a4ed98b29ce062f7decf55f0556b775530634c",
+      "parameters": {
+        "model_id": "alibaba/wan-3.0/reference-to-video",
+        "input": {
+          "resolution": "720p",
+          "aspect_ratio": "1:1",
+          "duration": 5,
+          "generate_audio": false,
+          "reference_videos": [
+            "https://raw.githubusercontent.com/ganjmeng/ComfyArt/2b1bb4f87936cbb2668492bdd020043cc9467909/qa/97-real-skills/M21.mp4"
+          ],
+          "prompt": "Turn Video 1 into a flat cel-shaded illustration in motion. Use Image 1 as the primary color and line reference. Use Image 2 as the supporting shape reference.",
+          "reference_images": [
+            "https://raw.githubusercontent.com/ganjmeng/ComfyArt/a2db45e5ece1c8989d7eaa8a9eb22fa173e6eb89/qa/1098-m21-mixed-qualified-quote/controls/primary-control.png",
+            "https://raw.githubusercontent.com/ganjmeng/ComfyArt/a2db45e5ece1c8989d7eaa8a9eb22fa173e6eb89/qa/1098-m21-mixed-qualified-quote/controls/corroborating-control.png"
+          ]
+        }
+      }
+    }
+  ],
+  "balance_difference_usd": "0.00000",
+  "balance_response_sha256": [
+    "29bb90e6e35ba94b89cef431067b62ecad4c737b3739d4ecb93f1a26913312db",
+    "29bb90e6e35ba94b89cef431067b62ecad4c737b3739d4ecb93f1a26913312db"
+  ],
+  "supplier_uploads": 0,
+  "supplier_task_submits": 0
+}
