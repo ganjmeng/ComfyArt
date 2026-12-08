@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from urllib.parse import parse_qs, urlsplit
 
 from aiohttp import web
 from conftest import SENT, wait_bot_done, write_settings
@@ -74,7 +75,9 @@ async def test_send_streams_blocks_and_titles_the_chat(bot_client, fake_provider
     assert "MEM\n\nmake a poster" in ut
     assert ut.endswith("[CTX]")
     assert [b["text"] for b in data["messages"][0]["blocks"] if b["type"] == "text"] == ["make a poster"]
-    assert fake_provider.last_turn.mcp_endpoint.endswith(f"/comfyart/mcp?bot_chat={chat['id']}")
+    endpoint = urlsplit(fake_provider.last_turn.mcp_endpoint)
+    assert endpoint.path == "/comfyart/mcp"
+    assert parse_qs(endpoint.query) == {"bot_chat": [chat["id"]], "bot_turn": [assistant["id"]]}
     assert any(event == "comfyart-bot" and data["event"] == "turn_done" for event, data in SENT)
 
 
