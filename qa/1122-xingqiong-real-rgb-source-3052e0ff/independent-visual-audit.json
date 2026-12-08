@@ -1,0 +1,28 @@
+[
+  {
+    "source": "Lovart reference",
+    "format": "PNG",
+    "mode": "RGBA",
+    "size": [
+      1344,
+      2016
+    ],
+    "sha256": "365e8ab3fc1f8f5d4056d9c642516f1848930ec766254d2d839c33ccdbdee7d4",
+    "bytes": 3455570,
+    "alpha_range": [
+      0,
+      254
+    ]
+  },
+  {
+    "source": "ComfyArt supplier original",
+    "format": "PNG",
+    "mode": "RGB",
+    "size": [
+      1366,
+      2048
+    ],
+    "sha256": "6e49fac993f4b7226db5005d63451461bd85ba891aa56a6dca4920368a32592b",
+    "bytes": 3968186
+  }
+]

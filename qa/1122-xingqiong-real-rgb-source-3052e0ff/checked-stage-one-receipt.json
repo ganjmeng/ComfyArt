@@ -1,0 +1,55 @@
+{
+  "verified": true,
+  "candidate": {
+    "head": "3052e0ffbc329681c15fad0eb6991dc562bdc406",
+    "tree": "22a786272a5881266c463ec7078d90ac6f89176b",
+    "dist": "67b4201d3b6ab1fc72daf591f1621183fb3db052"
+  },
+  "scope": "source_rgb_only",
+  "task": "3e5b15d33c864251b3276ed45a89125f",
+  "provider_model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+  "official_exact_quote_usd": "0.03",
+  "provider_billing": {
+    "deductions": 1,
+    "deducted_usd": "0.03",
+    "queried_by_exact_task": true,
+    "wallet_delta_observed_in_original_run": false
+  },
+  "source": {
+    "mode": "RGB",
+    "pixels": [
+      1366,
+      2048
+    ],
+    "sha256": "6e49fac993f4b7226db5005d63451461bd85ba891aa56a6dca4920368a32592b",
+    "alpha_screen_pass": false
+  },
+  "lovart_original_sha256": "365e8ab3fc1f8f5d4056d9c642516f1848930ec766254d2d839c33ccdbdee7d4",
+  "first_stage_browser_paid_job_count": 1,
+  "official_task_get_re_download_bytes_match": true,
+  "live_terminal_status": "done",
+  "live_self_check": {
+    "self_check": "skip"
+  },
+  "archived_bytes_canvas_replay": {
+    "sha256": "6e49fac993f4b7226db5005d63451461bd85ba891aa56a6dca4920368a32592b",
+    "pixels": [
+      1366,
+      2048
+    ],
+    "real_original_bytes": true,
+    "supplier_mode": "loopback",
+    "new_cost_usd": "0"
+  },
+  "local_fixture_status": "The native paid run ended done, but an overstrict fixture assertion interrupted the capture. Billing and byte identity were recovered independently from the accepted task and archived bytes.",
+  "cutout_submits": 0,
+  "later_stage_submits": 0,
+  "evidence_sha256": {
+    "official_cancel_receipt": "700fe8b3c5f4f485142ab35d5b690eed8add7e98fcdf6b97f30f47055363f463",
+    "official_task_result": "60b04add9a40de4f98451475db1d9b5c057751fd5c429f71270d6510f72a29a5",
+    "official_billing_record": "51c75f2c4afe7f82e848ef08a0b3f6943332c3bb3f6d3b4d9d391b888386e89a",
+    "archived_replay_receipt": "946f722833ca7920718e4a8a613f2851b8495aac4a377fd279048841c45b3f09",
+    "archived_canvas_screenshot": "4571eadc1e94d64599eb133afc2b4beace781d20ee5b1e78db33148f24036728",
+    "real_lovart_and_comfyart_comparison": "4b1b6f94351e4ce7175471f1ae6b565b053d32e3c3a2dd3e8ea35b435b2110fe"
+  }
+}
