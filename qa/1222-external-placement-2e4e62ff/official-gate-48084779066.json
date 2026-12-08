@@ -1,0 +1,329 @@
+{
+  "verified_at_utc": "2026-12-08T15:00:08+00:00",
+  "run_id": 48084779066,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48084779066/job/147542206372",
+  "variant": "exact-2e4-external-content-reference",
+  "runtime": {
+    "source": "2e4e62ff491c4424131b8c78f739f4f17ce10ca7",
+    "tree": "a2915ec3f8ede02310a665aa7124414118ef39a9",
+    "dist": "074810d8df6fdd7c71e2fa8a53056cb38482fa37",
+    "official_dist_pin_utc": "2026-12-08T14:45:14Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ],
+    "vite_reported_assets": {
+      "matched_checked_out_dist": [
+        "assets/0_merged-B4vR05nz.svg",
+        "assets/App-BiW3kEB2.css",
+        "assets/App-DOBMLmQD.js",
+        "assets/FBXLoader-BIJv_L6u.js",
+        "assets/GLTFLoader-CSha_jNA.js",
+        "assets/HomeApp-Dceqyn87.js",
+        "assets/HomeApp-DjpXKGDV.css",
+        "assets/IBMPlexMono-Bold-DXjtWYQI.woff2",
+        "assets/IBMPlexMono-BoldItalic-BgXsX49L.woff2",
+        "assets/IBMPlexMono-Medium-B772pXP5.woff2",
+        "assets/IBMPlexMono-MediumItalic-DcUpDvfM.woff2",
+        "assets/IBMPlexSans-Bold-CDYgCOW4.woff2",
+        "assets/IBMPlexSans-BoldItalic-BgMlRJc-.woff2",
+        "assets/IBMPlexSans-Medium-BQLKo0ot.woff2",
+        "assets/IBMPlexSans-MediumItalic-SdO5NnXo.woff2",
+        "assets/IBMPlexSerif-Bold-DfPAuzEv.woff2",
+        "assets/IBMPlexSerif-BoldItalic-IdHRMZmK.woff2",
+        "assets/IBMPlexSerif-Medium-BpRXNayp.woff2",
+        "assets/IBMPlexSerif-MediumItalic-Bj_1Y4Ju.woff2",
+        "assets/OBJLoader-Bxhux16M.js",
+        "assets/OrbitControls-FVd6dJc8.js",
+        "assets/PLYLoader-DkD9GOCg.js",
+        "assets/ProviderAdmin-Bn2nUr13.js",
+        "assets/ProviderAdmin-NTUODo4Y.css",
+        "assets/STLLoader-BRGsvDCh.js",
+        "assets/Shantell_Sans-Informal_Bold-CHc5U8I8.woff2",
+        "assets/Shantell_Sans-Informal_Bold_Italic-ci_cB_6_.woff2",
+        "assets/Shantell_Sans-Informal_Regular-DT813UET.woff2",
+        "assets/Shantell_Sans-Informal_Regular_Italic-FZdkI0Vo.woff2",
+        "assets/__vite-browser-external-B-LWd8Ru.js",
+        "assets/__vite-browser-external-L2UwHSOb.js",
+        "assets/ar-P3aa2h5E.json",
+        "assets/bn-Og3C6tQP.json",
+        "assets/bot-B-zdFETr.js",
+        "assets/bot-Dx-LogD0.js",
+        "assets/brand-BoZb-7MO.js",
+        "assets/ca-C_nIY_4F.json",
+        "assets/ca-enclosed-LXkdEwyJ.woff2",
+        "assets/comfy-DBgWsHrW.js",
+        "assets/cs-CquRzfk7.json",
+        "assets/da-B9KANnZF.json",
+        "assets/de-B_nwpjG1.json",
+        "assets/deepseek-NEbu8M-F.svg",
+        "assets/dist-esm-sgMAIalL.js",
+        "assets/el-WxyKg_1I.json",
+        "assets/es-Bhc_bmeq.json",
+        "assets/fa-5vA2jCM-.json",
+        "assets/fi-BCQxpIjv.json",
+        "assets/fr-BANlAxiP.json",
+        "assets/gemini-cli-BYkEpiWr.svg",
+        "assets/gl-vrkiUu3h.json",
+        "assets/gu-in-gOfacM1R.json",
+        "assets/he-Cbs_esD0.json",
+        "assets/hermes-DSWXVa-C.svg",
+        "assets/hermes-dark-Cp9HiJBM.svg",
+        "assets/hi-in-ChrwvjH3.json",
+        "assets/hr-BQGWB2ie.json",
+        "assets/hu-CSDtPM60.json",
+        "assets/i18n-ZhBsQFnW.js",
+        "assets/id-LnxaTwnH.json",
+        "assets/index-CuHqy4Ua.js",
+        "assets/index-sGiGpK05.css",
+        "assets/it-KZy3yKsZ.json",
+        "assets/ja-jib8E8s6.json",
+        "assets/km-kh-DFV3DieB.json",
+        "assets/kn-BpRxvrp3.json",
+        "assets/ko-kr-2VHs6zoS.json",
+        "assets/ku-B2Sk4hPT.json",
+        "assets/loomiLoader-K8v0RjSX.js",
+        "assets/lottie-DzdlpJte.js",
+        "assets/main-UFaHbMiP.json",
+        "assets/mascot-lv1-avatar-BnqXfcdf.png",
+        "assets/mascot-lv1-dna-a-DqwCFxGl.png",
+        "assets/mascot-lv2-avatar-9UUT1vcj.png",
+        "assets/mascot-lv2-dna-a-CP8iL-BY.png",
+        "assets/mascot-lv3-avatar-CG3mixD9.png",
+        "assets/mascot-lv3-dna-a-CY7betod.png",
+        "assets/memoryBudget-MFrb70Cn.js",
+        "assets/memoryBudget-SSWSNs2g.js",
+        "assets/memoryStore-B8GBK1JE.js",
+        "assets/ml-CYbF5wgo.json",
+        "assets/mr-Dc296qjG.json",
+        "assets/ms-Do1_3hLD.json",
+        "assets/my-2Tr1b_KD.json",
+        "assets/ne-Cf0Yp29y.json",
+        "assets/nl-Y3XleGXS.json",
+        "assets/no-qtvxDBNL.json",
+        "assets/pa-BrrRrzSl.json",
+        "assets/paper-core-DDYRMi-X.js",
+        "assets/pl-1_F6IAmL.json",
+        "assets/preload-helper-Q51xa8B4.js",
+        "assets/projects-CmXqcCA9.js",
+        "assets/projects-opBYx78v.js",
+        "assets/pt-br-DC7zCAec.json",
+        "assets/pt-pt-17O8M9pI.json",
+        "assets/ro-D7KMdO4j.json",
+        "assets/rolldown-runtime-pP25SEvz.js",
+        "assets/ru-dnpFaFDs.json",
+        "assets/sanitizeSvg-B4lIbzor.js",
+        "assets/sanitizeSvg-BxuEKIh-.js",
+        "assets/sl-CtuH4TkD.json",
+        "assets/so-DC3w7gRc.json",
+        "assets/sv-DW_ERTyK.json",
+        "assets/ta-BYvM4JUC.json",
+        "assets/te-BRUl9-mk.json",
+        "assets/th-DKh1ZSRA.json",
+        "assets/theme-DHBBL6yG.js",
+        "assets/theme-cVnFTaQD.js",
+        "assets/three.module-B_JFgyCS.js",
+        "assets/three.module-CkUKHLAD.js",
+        "assets/tl-Cy6IuQSK.json",
+        "assets/tr-D0ct1D6_.json",
+        "assets/uk-DaA3Baul.json",
+        "assets/ur--cNZnz6d.json",
+        "assets/vi-BM3fpYVT.json",
+        "assets/wavespeed-Cu7fKbsF.js",
+        "assets/wavespeed-r3-JIudM.js",
+        "assets/wavespeedKey-DFTKfEXX.js",
+        "assets/zh-cn-CMSyGugv.json",
+        "assets/zh-tw-ByyT5viK.json",
+        "index.html"
+      ],
+      "unmatched_reported": [],
+      "note": "Workflow verifies the checked-out dist tree before running tsc and Vite offline. The ZIP contains the Vite log, not rebuilt dist bytes."
+    }
+  },
+  "archive": {
+    "artifact_id": 16179942436,
+    "bytes": 292809,
+    "sha256": "a8dd5fe5fe79d33eebac3e66c7b11ba7fba6863168d335fde896fa918002df59",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 29,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48084779066/artifacts/16179942436",
+    "api_digest": "sha256:a8dd5fe5fe79d33eebac3e66c7b11ba7fba6863168d335fde896fa918002df59"
+  },
+  "gate_exit": 1,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6803,
+      "failed": 1,
+      "skipped": 26,
+      "collected": 6830
+    },
+    "E2E": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 215
+    }
+  },
+  "node_tests": 463,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 0,
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "new": [
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_card_reuses_the_confirm_component_and_skips_the_second_dialog"
+      }
+    ],
+    "matched_identities": []
+  },
+  "workflow": {
+    "head": "5d0c8ccf40e210a79127e152ab4a8578e56007f3",
+    "parent": "2e4e62ff491c4424131b8c78f739f4f17ce10ca7",
+    "blob": "eac7d9d3dd04c9578870518dfbc11844f8e13ac9",
+    "path": ".github/workflows/1222-external-reference-original-gate.yml",
+    "attempt": 1,
+    "conclusion": "failure",
+    "offline_step": {
+      "name": "Verify checkout and run the original gate offline",
+      "status": "completed",
+      "conclusion": "failure",
+      "number": 6,
+      "started_at": "2026-12-08T14:45:14Z",
+      "completed_at": "2026-12-08T14:59:14Z"
+    },
+    "candidate_archive_label": "hosted1222external2e4e-gate-evidence",
+    "verified_wrapper_bytes_sha256": "8a5cee02e115fe603b4a4ca9245ed69c88ba01cbea87cbc29986b22dc9e49779",
+    "gate_script_blob": "b30b21c61785d5920c8f5e9c68b4c45c654fd51d"
+  },
+  "parent_gate": {
+    "run": 48078454395,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48078454395",
+    "unit_passed": 6794,
+    "unit_collected": 6820,
+    "e2e_passed": 215,
+    "node_tests": 463
+  },
+  "scope": "Hosted original Gate for this exact source/tree/dist. Synthetic external-browser regressions and creative acceptance are tracked separately."
+}
