@@ -112,6 +112,11 @@ async def ws(monkeypatch, fresh_user_dir):
 
     async def submit(request):
         state["auth"].add(request.headers.get("Authorization"))
+        override = state.get("submit_responses", {}).get(request.match_info["model"])
+        if override is not None:
+            state["submits"].append((request.match_info["model"], await request.json()))
+            status, body, headers = override
+            return web.json_response(body, status=status, headers=headers)
         if state["submit_status"] != 200:
             return web.json_response({"code": state.get("submit_code", state["submit_status"]), "message": state.get("submit_message", "nope")}, status=state["submit_status"])
         state["submits"].append((request.match_info["model"], await request.json()))

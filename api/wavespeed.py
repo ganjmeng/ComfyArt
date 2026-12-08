@@ -2243,17 +2243,29 @@ async def submit(inputs: dict) -> str:
                     gif_note=str(inputs.get("gif_note") or ""), gif=_gif_confirm(inputs),
                 )
         _submits.append(time.time())
-        # never auto-retry a submit: a retry could be charged twice
+        protected_primary = handoff is not None and handoff.primary_frame is not None
+        post_options = {"allow_redirects": False} if protected_primary else {}
+        task = None
+        # Never repeat a protected primary POST, including at a redirect target.
         try:
-            async with session.post(f"{_base()}/api/v3/{model}", json=payload) as res:
+            async with session.post(f"{_base()}/api/v3/{model}", json=payload, **post_options) as res:
                 body = await _json(res)
-                if res.status >= 400:
+                uncertain_status = protected_primary and (300 <= res.status < 400 or 500 <= res.status < 600)
+                if res.status >= 400 and not uncertain_status:
                     raise _status_error(res.status, body)
+                if protected_primary:
+                    data = body.get("data") if isinstance(body, dict) else None
+                    task_id = data.get("id") if isinstance(data, dict) else None
+                    if isinstance(task_id, str) and task_id and task_id == task_id.strip():
+                        task = task_id
         except (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, OSError) as e:
             # #712: the request may have reached WaveSpeed (and been charged) but no request id came back
             raise await _no_task_id(model, feature, inputs, f"submit interrupted ({type(e).__name__})",
                                     quoted_usd=exact_price) from e
-    task = ((body or {}).get("data") or {}).get("id")
+    if uncertain_status and not task:
+        raise await _no_task_id(model, feature, inputs, f"submit returned HTTP {res.status}", quoted_usd=exact_price)
+    if not protected_primary:
+        task = ((body or {}).get("data") or {}).get("id")
     if not task:
         raise await _no_task_id(model, feature, inputs, "WaveSpeed did not return a task id", quoted_usd=exact_price)
     if protected_video:
