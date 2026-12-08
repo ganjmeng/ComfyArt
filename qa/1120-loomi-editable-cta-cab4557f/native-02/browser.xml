@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="16.978" timestamp="2026-12-08T15:25:08.727329+00:00"><testcase classname="" name="test_native_loomi_mobile_larger_editable_cta" time="16.305" /></testsuite></testsuites>

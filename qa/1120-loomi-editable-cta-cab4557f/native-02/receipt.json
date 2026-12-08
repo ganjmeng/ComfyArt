@@ -1,0 +1,211 @@
+{
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "scope": "editable CTA, 16 CSS px right rail and lower 20% simulated overlay",
+  "source_sha256": {
+    "background": "056c5e2e249019582376a204dd17ab486431a308daf64284417341229c30fbb2",
+    "top": "7abbd83fa0b428114a6e8d9bd887551bec6240983bbde1dd3f521a4e6eaa5c3d",
+    "side": "4fe4fe746af7746f6f0f996c1056a9ba24b42abee936819048ebb05bf1952017",
+    "bottom": "ce57b1608c54e6bc8ddbc7be3ea6a1f142ff6b7dd0c29e3f54d267c5a25194a7"
+  },
+  "pixels": [
+    1152,
+    2048
+  ],
+  "background_export_sha256": "7580a9c0dc3899ab88797e43f9faa96a5b8b89e9736a50eae06b5428341ffa5d",
+  "prior_export_sha256": "118b05170b904ddcfc72895d3b05892df099b358fde035ff1fd3922d9f9ebfe7",
+  "reframed_export_sha256": "99fa057453d1e8278307b673646a00a6348bbded6779ea3a9bd44c78a6a2d1ed",
+  "reopened_export_sha256": "99fa057453d1e8278307b673646a00a6348bbded6779ea3a9bd44c78a6a2d1ed",
+  "shirt_box_xyxy": [
+    126,
+    590,
+    890,
+    1520
+  ],
+  "changed_shirt_pixels": 0,
+  "changes_outside_moved_sticker_slots": 0,
+  "protected_top_copy_xyxy": [
+    96,
+    70,
+    1056,
+    390
+  ],
+  "preserved_original_price_prefix_xyxy": [
+    884,
+    1248,
+    1118,
+    1512
+  ],
+  "changed_top_copy_pixels": 0,
+  "footer_retains_current_slot": true,
+  "primary_cta_only_export_sha256": "99fa057453d1e8278307b673646a00a6348bbded6779ea3a9bd44c78a6a2d1ed",
+  "toolbar_original_bytes_equal": true,
+  "restore_and_reapply_bytes_equal": true,
+  "before_boxes_xywh": {
+    "top": [
+      96,
+      70,
+      960,
+      320
+    ],
+    "side": [
+      884,
+      1248,
+      234,
+      468
+    ],
+    "bottom": [
+      96,
+      1675,
+      960,
+      320
+    ]
+  },
+  "cta_pill_xywh": [
+    697,
+    1525,
+    372,
+    88
+  ],
+  "cta_substitutes_raster_copy": "进直播间看",
+  "header_source_crop_ymax": 1160,
+  "independent_editable_text": true,
+  "preserves_complete_hidden_sticker": true,
+  "mobile": {
+    "320": {
+      "before": {
+        "search_box_xyxy": [
+          250,
+          422,
+          306,
+          434
+        ],
+        "ink_bbox_xyxy": [
+          252,
+          424,
+          303,
+          433
+        ],
+        "ink_height_px": 9,
+        "ink_count": 161,
+        "ink_in_simulated_right_rail": 0,
+        "ink_in_simulated_lower_fifth": 0,
+        "ink_in_either_overlay": 0,
+        "lower_overlay_begins_at_px": 456,
+        "cta_clearance_above_lower_overlay_px": 23,
+        "cta_clearance_from_right_rail_px": 1
+      },
+      "after": {
+        "search_box_xyxy": [
+          196,
+          425,
+          295,
+          446
+        ],
+        "ink_bbox_xyxy": [
+          207,
+          430,
+          283,
+          444
+        ],
+        "ink_height_px": 14,
+        "ink_count": 430,
+        "ink_in_simulated_right_rail": 0,
+        "ink_in_simulated_lower_fifth": 0,
+        "ink_in_either_overlay": 0,
+        "lower_overlay_begins_at_px": 456,
+        "cta_clearance_above_lower_overlay_px": 12,
+        "cta_clearance_from_right_rail_px": 21
+      },
+      "rail_px": 16
+    },
+    "390": {
+      "before": {
+        "search_box_xyxy": [
+          305,
+          514,
+          373,
+          529
+        ],
+        "ink_bbox_xyxy": [
+          307,
+          516,
+          370,
+          528
+        ],
+        "ink_height_px": 12,
+        "ink_count": 248,
+        "ink_in_simulated_right_rail": 0,
+        "ink_in_simulated_lower_fifth": 0,
+        "ink_in_either_overlay": 0,
+        "lower_overlay_begins_at_px": 555,
+        "cta_clearance_above_lower_overlay_px": 27,
+        "cta_clearance_from_right_rail_px": 4
+      },
+      "after": {
+        "search_box_xyxy": [
+          239,
+          518,
+          359,
+          544
+        ],
+        "ink_bbox_xyxy": [
+          253,
+          523,
+          345,
+          541
+        ],
+        "ink_height_px": 18,
+        "ink_count": 677,
+        "ink_in_simulated_right_rail": 0,
+        "ink_in_simulated_lower_fifth": 0,
+        "ink_in_either_overlay": 0,
+        "lower_overlay_begins_at_px": 555,
+        "cta_clearance_above_lower_overlay_px": 14,
+        "cta_clearance_from_right_rail_px": 29
+      },
+      "rail_px": 16
+    }
+  },
+  "footer_alternative_xywh": null,
+  "footer_alternative_mobile": null,
+  "paid_original_size_hold": true,
+  "provider_quotes": 0,
+  "provider_submissions": 0,
+  "external_browser_requests": 0,
+  "new_cost_usd": 0,
+  "native_calls": [
+    "create_frame",
+    "place_image",
+    "export_artboard",
+    "place_image",
+    "place_image",
+    "place_image",
+    "export_artboard",
+    "place_image",
+    "add_shape",
+    "add_text",
+    "update_shapes",
+    "export_artboard",
+    "update_shapes",
+    "export_artboard",
+    "update_shapes",
+    "export_artboard",
+    "export_artboard",
+    "focus"
+  ],
+  "image_sha256": {
+    "320-after-scene.jpg": "5557db15b9ab7f3a7561f60122ddf194fe6f3503808d30b052f3bfe56483e483",
+    "320-after-stress.jpg": "a991efb2ee005849cf1a811ec4be19f32d71e7c2194705c822d84688abc2c7fe",
+    "320-before-scene.jpg": "dda5ad3f4bdda39f906136efdd32616f41f5ca706ec8911b3743db3884155999",
+    "320-before-stress.jpg": "096fa610fa3188ebec0f9de56c60296872ebede9af8511dbd0216db072438bef",
+    "390-after-scene.jpg": "ef273b2512f4e588e790732630c3e7d2098949d1ae78502f3dcba6ec50a0cdd0",
+    "390-after-stress.jpg": "28d85b20d944c0af94dda46d9fd621c07f2624b3f5cbc6e0c204d31e0c95b9e1",
+    "390-before-scene.jpg": "24c3505e640ae2f42bcb510c1a938095e2eb1732862b6e563d68915b400cba86",
+    "390-before-stress.jpg": "c41864d980ed845173f2444d31edcb293f4e62e1eba9ddd0a2c6d74d4764455c",
+    "reopened-native-scene.jpg": "600d1b921c2284e1db5c9ec65ab123b58ae31d6e229f4fe3e2565f078373f54d"
+  }
+}

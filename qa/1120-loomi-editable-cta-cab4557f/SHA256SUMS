@@ -1,0 +1,16 @@
+0456512419693556c74d0c5e495a96ee4c2aa46723b7587161edfa447b68d7a3  ./README.md
+92aada4e05791d901f0a2d1937a70f261b594fb064922ce076295547ff2e8926  ./compare_corner.py
+afa8ed4504f1785d203c9c291001a3bc97cd7a7d682db5b94e7c58f523f4d302  ./footer-option-01/browser.xml
+4b8c8bbe41a4b5ebd77a357ee9a0b3274916225af3e7f8d1fae71a575d18ca3c  ./footer-option-01/receipt.json
+ffd310e9ce4cf645b1719686396d7469e4b4142b2610c4b2cf67fe8ec364c215  ./footer-option-02/browser.xml
+0d5530cc7efdf12ee27d840e5b788f3b2ae6b76ed02629d1057456e3c3a427de  ./footer-option-02/receipt.json
+c20444e9d03fff78db981c41e24b53851d3a3ea72b640f8b5d0ac1ce7a9d07aa  ./loomi-cta-scale-comparison.jpg
+0ba8969e984a42629e0b0d2a0122a566946554aa9df3ec5ebe1a4ee05a039ef0  ./loopback.c
+8519b68c549b4afbc2baa994e1069dcdceea2d209e8ed2ca993d7bf999587b62  ./native-01/browser.xml
+38051fa20d259348864fb4e0a2f4ef8be65ebccd2fa2100ee61c4fc062ca7e90  ./native-01/receipt.json
+5dbcf614fe6255059897a79f9de4b27588a1e8cf4de9c519fcf7dd505ea86a38  ./native-02/browser.xml
+ce0a5ffb013fce0f3f915525127980a9fe67eec8c038b895c2cce238ef678583  ./native-02/receipt.json
+5781557f5b97f3501a2e13849a35ac752dd9e9d166f52e6a8209c10ee0447476  ./reopened-footer-alternative.jpg
+600d1b921c2284e1db5c9ec65ab123b58ae31d6e229f4fe3e2565f078373f54d  ./reopened-primary-cta.jpg
+bec70bed8c2c7975840d3df777b17a09385313e541201f4ba6596ee8c475aa3f  ./run.sh
+0c4919f5b2a875bcd969cf400f1d8b77a685a931a00b34a55c028b24e4f05265  ./test_loomi_mobile_edge.py
