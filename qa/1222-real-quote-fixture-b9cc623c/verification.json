@@ -1,0 +1,35 @@
+{
+  "baseline": {
+    "tests": 18,
+    "failures": 4,
+    "errors": 0,
+    "skipped": 0,
+    "failure_names": [
+      "test_confirm_timeout_does_not_generate[agent_loop]",
+      "test_confirm_timeout_does_not_generate[local_llm]",
+      "test_unattended_production_confirm_does_not_generate[agent_loop]",
+      "test_unattended_production_confirm_does_not_generate[local_llm]"
+    ]
+  },
+  "focused": {
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "failure_names": []
+  },
+  "adjacent": {
+    "tests": 65,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "failure_names": []
+  },
+  "pins": [
+    "b9cc623c32d7174bb47ac30a40b68c93e60ed85c",
+    "016efa9c45c8463ca3a4cd0512d8f625d8b353a3",
+    "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e"
+  ],
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/48075163268",
+  "actual_spend_usd": "0"
+}
