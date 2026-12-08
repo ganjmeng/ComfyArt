@@ -1157,6 +1157,17 @@ SPECS: dict[str, dict] = {
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
          "children": _IDS},
         ["width", "height"]),
+    "place_image": _tool(
+        "Place a new editable copy of an existing canvas image inside a frame without changing its source. "
+        "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
+        "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
+        "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id.",
+        {"id": _ID, "frame": _PLACE["frame"], **_REGION,
+         "crop": _schema(
+             {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
+             ["left", "top", "right", "bottom"],
+         )},
+        ["id", "frame", "x", "y", "width", "height", "crop"]),
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
         "(degrees), name (frames), text (text shapes), color (hex; text color or shape fill), opacity "

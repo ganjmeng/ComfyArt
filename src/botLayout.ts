@@ -1,4 +1,4 @@
-import { createShapeId, type Editor, type TLFrameShape, type TLShape, type TLShapeId } from 'tldraw'
+import { createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { settingsAtom } from './bot'
 import { placeInChatFrame } from './chatFrame'
@@ -169,6 +169,40 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     const center = editor.getViewportPageBounds().center
     editor.createShape<TLFrameShape>({ id, type: 'frame', x: Number(args.x ?? center.x - w / 2), y: Number(args.y ?? center.y - h / 2), props: { w, h, name: String(args.name ?? t('common.artboard')) } })
     if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
+    return { id }
+  },
+  place_image: (editor, args) => {
+    const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
+    const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
+    const asset = source?.type === 'image' && source.props.assetId ? editor.getAsset(source.props.assetId) : undefined
+    if (source?.type !== 'image' || asset?.type !== 'image' || !asset.props.src) throw new Error('source must be an image with an available canvas asset')
+    if (frame?.type !== 'frame') throw new Error('destination must be a frame')
+
+    const { x, y, width, height } = args
+    if (![x, y, width, height].every(Number.isFinite) || x < 0 || y < 0 || width <= 0 || height <= 0 ||
+        x + width > frame.props.w || y + height > frame.props.h) {
+      throw new Error('the destination rectangle must be inside the frame')
+    }
+    const { left, top, right, bottom } = args.crop ?? {}
+    if (![left, top, right, bottom].every(Number.isFinite) || left < 0 || top < 0 || right > 1 || bottom > 1 ||
+        left >= right || top >= bottom) {
+      throw new Error('crop must be ordered normalized bounds inside the original image')
+    }
+    const cropWidth = asset.props.w * (right - left)
+    const cropHeight = asset.props.h * (bottom - top)
+    if (![cropWidth, cropHeight].every(Number.isFinite) || cropWidth <= 0 || cropHeight <= 0 ||
+        Math.abs(width - height * cropWidth / cropHeight) > 0.5) {
+      throw new Error('the destination aspect ratio must match the cropped image')
+    }
+
+    const id = createShapeId()
+    editor.createShape<TLImageShape>({
+      id, type: 'image', parentId: frame.id, x, y,
+      props: {
+        assetId: asset.id, w: width, h: height, altText: source.props.altText,
+        crop: { topLeft: { x: left, y: top }, bottomRight: { x: right, y: bottom } },
+      },
+    })
     return { id }
   },
   update_shapes: (editor, args) => {

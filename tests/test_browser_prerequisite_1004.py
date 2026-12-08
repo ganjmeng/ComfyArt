@@ -152,8 +152,10 @@ class PageRig:
 
 
 def _assert_full_request(body):
-    assert len(body["tools"]) == 52
-    assert {tool["function"]["name"] for tool in body["tools"]} == set(CORE_MCP_TOOLS) | {local_llm.QUOTE_TOOL}
+    expected_tools = set(CORE_MCP_TOOLS) | {local_llm.QUOTE_TOOL}
+    tool_names = [tool["function"]["name"] for tool in body["tools"]]
+    assert len(tool_names) == len(expected_tools)
+    assert set(tool_names) == expected_tools
     sent_url = body["messages"][1]["content"][1]["image_url"]["url"]
     assert sent_url.startswith("data:image/jpeg;base64,")
     with Image.open(io.BytesIO(base64.b64decode(sent_url.split(",", 1)[1]))) as sent:
