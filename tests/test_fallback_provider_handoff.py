@@ -101,7 +101,7 @@ async def test_browser_substitution_does_not_reach_pricing_or_submit(ws, approve
     assert not ws["quotes"] and not ws["submits"] and ws["uploads"] == 0
 
 
-@pytest.mark.parametrize("interrupt", ["stop", "lease", "turn", "revoke", "provider"])
+@pytest.mark.parametrize("interrupt", ["stop", "lease", "turn", "revoke", "provider", "placement"])
 async def test_inflight_late_price_cannot_post_after_active_scope_changes(ws, approved, monkeypatch, interrupt):
     approve, handle, state = approved
     entered = asyncio.Event()
@@ -113,7 +113,13 @@ async def test_inflight_late_price_cannot_post_after_active_scope_changes(ws, ap
         return .17
 
     monkeypatch.setattr(wavespeed, "_quote_provider_payload", price)
-    key = approve()
+    current_placement = "feed"
+    if interrupt == "placement":
+        key = paid_handoff.issue(state.chat_id, handle, "", T2I, .17, frame=paid_handoff.primary_frame(INPUTS),
+                                 scope_current=lambda: current_placement == "feed")
+        paid_handoff.forward(key, state.chat_id, "generate_image", "", T2I, INPUTS)
+    else:
+        key = approve()
     pending = asyncio.create_task(run(key))
     await asyncio.wait_for(entered.wait(), 3)
     if interrupt == "stop":
@@ -124,12 +130,18 @@ async def test_inflight_late_price_cannot_post_after_active_scope_changes(ws, ap
         bot_turns.ACTIVE_TURNS.pop(state.chat_id)
     elif interrupt == "revoke":
         paid_handoff.finish(key)
+    elif interrupt == "placement":
+        current_placement = "story"
     else:
         monkeypatch.setattr(provider_admin, "_tool_record", lambda tool: {
             "revision": 1, "active": {"primary": {"provider": "replicate"}},
         })
     release.set()
-    assert (await pending).status == 400
+    reply = await pending
+    assert reply.status == 400
+    if interrupt == "placement":
+        assert json.loads(reply.body)["error"]["kind"] == "approvedQuoteChanged"
+        paid_handoff.finish(key)
     assert not ws["submits"] and ws["uploads"] == 0
 
 

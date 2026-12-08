@@ -2948,13 +2948,18 @@ class LocalLlmProvider(AgentProvider):
 
         placement = _placement_canvas(item.get("quote_args", item["args"]))
         placement_skill = placement[0]
-        agreed_placement = self._turn_placement_ratio(turn.chat_id, handle, placement_skill)
+        placement_scope = item.get("placement_scope")
+        if placement_scope is None:
+            agreed_placement = self._turn_placement_ratio(turn.chat_id, handle, placement_skill)
+
+            def placement_scope():
+                return self._turn_placement_ratio(turn.chat_id, handle, placement_skill) == agreed_placement
 
         def require_current():
             state = ACTIVE_TURNS.get(turn.chat_id)
             if state is None or state.handle is not handle or handle.stop_requested or not run.has_live_lease():
                 raise paid_handoff.HandoffRefused(primary=True)
-            if self._turn_placement_ratio(turn.chat_id, handle, placement_skill) != agreed_placement:
+            if not placement_scope():
                 raise paid_handoff.HandoffRefused(primary=True)
             if paid_handoff.reference_paths(turn.chat_id, item["args"]) != tuple(ref.path for ref in offer.references):
                 raise paid_handoff.HandoffRefused(primary=True)
@@ -3019,6 +3024,7 @@ class LocalLlmProvider(AgentProvider):
         proof = line.get("reference_proof")
         protected_primary = placement and (proof is not None or (
             _placement_primary_scope(name, frame_args) and not frame_args.get("refs")))
+        placement_scope = item.get("placement_scope") if protected_primary else None
         if protected_primary:
             item["primary_submitted"] = False
             model, cap = line.get("provider_model"), line.get("price_cap_usd")
@@ -3107,7 +3113,8 @@ class LocalLlmProvider(AgentProvider):
                     tool_args = args
                     if protected_primary:
                         handoff = paid_handoff.issue(turn.chat_id, handle, "", model, cap, references,
-                                                      frame=frame, ref_modes=modes, reprice=offer)
+                                                      frame=frame, ref_modes=modes, reprice=offer,
+                                                      scope_current=placement_scope)
                         tool_args = {**args, paid_handoff.KEY: handoff}
                     result_text, images = await self._mcp_call_tool(
                         session, turn.mcp_endpoint, name, tool_args)
@@ -3134,6 +3141,8 @@ class LocalLlmProvider(AgentProvider):
                                              priced_before_submit=increased_quote is not None)
                          if name == "generate_image" else None)
         native_result = _payload_of(result_text) or {}
+        placement_refused = (placement_scope is not None and submit_charge == "not_charged"
+                             and native_result.get("kind") == "approvedQuoteChanged" and not placement_scope())
         if protected_primary:
             item["primary_submitted"] = submit_charge is None and not tool_failed and _generation_submitted(native_result)
         if offer is not None and item["primary_submitted"]:
@@ -3161,7 +3170,7 @@ class LocalLlmProvider(AgentProvider):
                 viewed_canvas.add(view_key)
             elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
                 viewed_canvas.clear()
-        if not cached and increased_quote is None and not (
+        if not cached and increased_quote is None and not placement_refused and not (
                 name == "generate_video" and args.get("_reference_video") and tool_failed):
             done.append(_step_label(name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)
@@ -3858,6 +3867,8 @@ class LocalLlmProvider(AgentProvider):
                     continue
                 it["args"] = bound
                 it["quote_args"] = quote_args
+                if it["placement_skills"]:
+                    it["placement_scope"] = lambda skills=frozenset(it["placement_skills"]): placement_admits(skills)
             await run_mcp(i)
             if name in PAID_TOOLS and chunks[i] and (
                     it["primary_submitted"] if "primary_submitted" in it else not model_call_failed(

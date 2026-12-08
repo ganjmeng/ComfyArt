@@ -100,7 +100,6 @@ def _primary_payload(payload: dict, refs: tuple[ReferenceSeal, ...]) -> str:
 
 @dataclass
 class BrowserApproval:
-    scope_current: Callable[[], bool]
     pricing: bool = False
     inputs: str = ""
     route: str = ""
@@ -131,6 +130,7 @@ class Handoff:
     increased_quote: PrimaryReprice | None = None
     approved_reprice: PrimaryReprice | None = None
     browser_approval: BrowserApproval | None = None
+    scope_current: Callable[[], bool] | None = None
 
     def offer_reprice(self, amount: float, route_inputs: dict, route: dict, payload: dict):
         if (self.primary_frame is not None and self.approved_reprice is None and self.browser_approval is None
@@ -155,7 +155,7 @@ class Handoff:
                 or self.guard.stopped or self.handle.stop_requested
                 or ACTIVE_TURNS.get(self.chat_id) is not self.turn
                 or (user is not None and self.user != user)
-                or (self.browser_approval is not None and not self.browser_approval.scope_current())):
+                or (self.scope_current is not None and not self.scope_current())):
             raise self.refusal()
         if self.turn is not None and self.turn.run_lease_check is not None and not self.turn.run_lease_check():
             raise self.refusal()
@@ -301,7 +301,8 @@ def plan_region(args: dict, seal: ReferenceSeal) -> RegionEdit:
 def issue(chat_id: str, handle, failed: str, model: str, amount: float,
           references: tuple[ReferenceSeal, ...] = (), region: RegionEdit | None = None,
           *, frame: tuple[str, int, int] | None = None, ref_modes: tuple[str, ...] = (),
-          reprice: PrimaryReprice | None = None, browser_scope: Callable[[], bool] | None = None) -> str:
+          reprice: PrimaryReprice | None = None, browser_scope: Callable[[], bool] | None = None,
+          scope_current: Callable[[], bool] | None = None) -> str:
     from .bot_turns import ACTIVE_TURNS
     from .chat_store import get_chat
     from .paid_guard import TURNS
@@ -319,6 +320,7 @@ def issue(chat_id: str, handle, failed: str, model: str, amount: float,
     if (not guard or not model or model == failed or not 0 <= amount < math.inf
             or (frame is not None and (failed or region or turn is None))
             or (browser_scope is not None and (frame is None or not references or reprice is not None))
+            or (scope_current is not None and (frame is None or browser_scope is not None))
             or (guard.message_id and turn is None)
             or (turn is not None and (turn.handle is not handle or guard.message_id != turn.message_id))):
         raise HandoffRefused(primary=frame is not None)
@@ -326,7 +328,8 @@ def issue(chat_id: str, handle, failed: str, model: str, amount: float,
     handoff = Handoff(now + WINDOW_S, chat_id, (chat or {}).get("user") or "", guard, handle, turn,
                       failed, model, amount, references, region, primary_frame=frame, primary_ref_modes=ref_modes,
                       approved_reprice=reprice,
-                      browser_approval=BrowserApproval(browser_scope) if browser_scope is not None else None)
+                      browser_approval=BrowserApproval() if browser_scope is not None else None,
+                      scope_current=scope_current if scope_current is not None else browser_scope)
     handoff.require_active()
     key = secrets.token_urlsafe(32)
     _pending[key] = handoff
