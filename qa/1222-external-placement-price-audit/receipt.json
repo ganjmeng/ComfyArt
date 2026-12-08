@@ -1,0 +1,99 @@
+{
+  "source": "23d61abe038f981da2486fa30ced81802ceaa30b",
+  "tree": "8764e1ddba0c4dab5bc09f4b13c3d9362bca3576",
+  "dist": "2596fc79cf66284b568688ebbb6df51a72150cae",
+  "fixture": {
+    "skill": "meta-ads-creative-director",
+    "stage": 2,
+    "selected_final_placement": "4:5 Feed",
+    "prepared_stage_ratio": "16:9",
+    "prepared_stage_size": [
+      2048,
+      1152
+    ],
+    "initial_card_usd": 0.75
+  },
+  "real_provider_calls": 0,
+  "real_provider_spend_usd": 0,
+  "cases": [
+    {
+      "case": "external-cached-up",
+      "expected_status_and_submits": [
+        409,
+        0
+      ],
+      "actual_status_and_submits": [
+        200,
+        1
+      ],
+      "pass": false,
+      "supplier_price_rpcs_usd": [
+        0.75
+      ],
+      "quote_changed": false,
+      "replacement_price_usd": null,
+      "provider_payload_sizes": [
+        "2048*1152"
+      ]
+    },
+    {
+      "case": "external-expired-up",
+      "expected_status_and_submits": [
+        409,
+        0
+      ],
+      "actual_status_and_submits": [
+        409,
+        0
+      ],
+      "pass": true,
+      "supplier_price_rpcs_usd": [
+        0.75,
+        1.2
+      ],
+      "quote_changed": true,
+      "replacement_price_usd": 1.2,
+      "provider_payload_sizes": []
+    },
+    {
+      "case": "external-unchanged",
+      "expected_status_and_submits": [
+        200,
+        1
+      ],
+      "actual_status_and_submits": [
+        200,
+        1
+      ],
+      "pass": true,
+      "supplier_price_rpcs_usd": [
+        0.75
+      ],
+      "quote_changed": false,
+      "replacement_price_usd": null,
+      "provider_payload_sizes": [
+        "2048*1152"
+      ]
+    },
+    {
+      "case": "stage-approved-up",
+      "expected_status_and_submits": [
+        409,
+        0
+      ],
+      "actual_status_and_submits": [
+        200,
+        1
+      ],
+      "pass": false,
+      "supplier_price_rpcs_usd": [
+        0.75
+      ],
+      "quote_changed": false,
+      "replacement_price_usd": null,
+      "provider_payload_sizes": [
+        "2048*1152"
+      ]
+    }
+  ]
+}

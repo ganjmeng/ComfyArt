@@ -1,0 +1,11 @@
+{
+  "ready": true,
+  "baseline_node": 462,
+  "candidate_node": 463,
+  "baseline_unit": 6775,
+  "candidate_unit": 6776,
+  "added": [
+    "tests/test_chat_generation_outputs.py::test_chat_generation_output_attribution"
+  ],
+  "removed": []
+}
