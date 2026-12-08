@@ -1044,14 +1044,13 @@ def _av_fields(props: dict, required: set, inputs: dict, payload: dict) -> None:
         payload["language"] = "auto" if "auto" in lang else lang[0]
 
 
-# Live WaveSpeed marks `size` x-hidden on some edit models, including
-# wavespeed-ai/qwen-image-2.0/edit. build_payload used to skip that hidden
-# size field, so #828 exact-size skills refused to submit when a reference
-# image was attached. Only these two ids may send the hidden `size` field;
-# every other hidden field on every model is still dropped.
+# WaveSpeed marks the exact `width*height` field x-hidden on the Qwen 2.0 Edit
+# and Seedream 4.5 Edit catalog rows. Only these IDs opt into mapping a hidden
+# `size` from the canvas dimensions for quote and submission.
 HIDDEN_SIZE_ALLOWLIST = frozenset({
     "wavespeed-ai/qwen-image-2.0/edit",
     "wavespeed-ai/qwen-image-2.0/text-to-image",
+    "bytedance/seedream-v4.5/edit",
 })
 
 

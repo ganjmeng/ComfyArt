@@ -492,11 +492,11 @@ async def test_studio_auto_estimate_then_reference_does_not_use_a_stale_t2i_reco
 
 
 CASES = {
-    # before-after: a skill_size skill (extra coverage, not one of the four #953 sources)
+    # #1091: game-art remains a skill_size skill (extra coverage, not one of the four #953 sources)
     "auto": (
-        {"prompt": "beauty before after card", "skill": "before-after", "width": 1920, "height": 1080,
-         "ratio": "16:9", "model": QEDIT, "refs": ["loose:0"]},
-        "帮我做个前后对比，暗疮和肉色不均",
+        {"prompt": "mobile game UI home screen", "skill": "game-art", "width": 1024, "height": 1824,
+         "ratio": "9:16", "model": QEDIT, "refs": ["loose:0"]},
+        "帮我做一张游戏主界面",
     ),
     # user explicitly names the model
     "manual": (
@@ -537,7 +537,7 @@ async def test_agent_quote_and_history_agree(app_url, mock_ws, monkeypatch, case
     SHOT.mkdir(parents=True, exist_ok=True)
     upload = SHOT / "upload-subject.png"
     _label_png(upload, 480, 640, (100, 50, 80), "MOCK #953 uploaded subject")
-    dims = {"auto": (1920, 1080), "pose-fission": (1536, 2048)}.get(case, (1024, 1024))
+    dims = {"auto": (1024, 1824), "pose-fission": (1536, 2048)}.get(case, (1024, 1024))
     mock_ws["png"] = _label_png(SHOT / "mock-result.png", *dims, (32, 96, 64), "MOCK #953 (no paid call)")
     args, user = CASES[case]
     if isinstance(user, dict):
@@ -610,7 +610,7 @@ async def test_agent_quote_and_history_agree(app_url, mock_ws, monkeypatch, case
         if case == "auto":
             assert "你指定了这个模型" not in blob and "you named this model" not in blob.lower()
             assert any("Auto ·" in t for t in lines)
-            assert any("before-after" in t or "Qwen" in t for t in lines)
+            assert any("game-art" in t or "Qwen" in t for t in lines)
         elif case == "manual":
             assert "你指定了这个模型" not in blob and "you named this model" not in blob.lower()
             assert all("Auto ·" not in t for t in lines)
@@ -652,7 +652,7 @@ async def test_agent_quote_and_history_agree(app_url, mock_ws, monkeypatch, case
             if case == "auto":
                 assert "Auto ·" in label
                 assert "你指定了这个模型" not in tip_text and "you named this model" not in tip_text.lower()
-                assert "before-after" in tip_text or "1920" in tip_text or "Qwen" in tip_text
+                assert "game-art" in tip_text or "1024" in tip_text or "Qwen" in tip_text
             elif case == "manual":
                 assert "Auto ·" not in label
                 assert await tip.count() == 0

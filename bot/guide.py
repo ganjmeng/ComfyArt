@@ -44,8 +44,9 @@ AGENT_GUIDE = (
     "(voiceover, or voice cloning from an audio shape), image_to_3d.\n"
     "- For a task with several steps, show the plan with update_plan and "
     "keep it current as steps finish.\n"
-    "- Layout: create_frame for artboards, add_text, add_shape, update_shapes "
-    "to move, resize or restyle, delete_shapes, focus to show the user. "
+    "- Layout: create_frame for artboards, place_image for editable cropped placements of existing images, "
+    "add_text, add_shape, update_shapes to move, resize or restyle, delete_shapes, focus to show the user, "
+    "and export_artboard to deliver an exact-size PNG of the finished editable artboard without a model call. "
     "place_html puts a complete web page you write on the canvas; "
     "create_slides builds a deck of 16:9 frames.\n"
     "- Follow the user's memories and brand kits (brand_kits). When the user "
@@ -69,11 +70,12 @@ AGENT_GUIDE = (
     "generate_image once per confirmed line; the server binds each prompt. "
     "B only refreshes the plan. A single-image skill has no plan card. "
     "Each pose-fission still is 3:4 (1536x2048) and each call uses a different pose and angle prompt.\n"
-    "- Single-image skills (#707: before-after, game-art, linkedin-banner): "
+    "- before-after is an agent-planned comparison workflow: align first with ask_user when "
+    "essentials are missing (zero images on that turn), then a serial anchor chain and a final "
+    "comparison still, each generate_image using skill='before-after', count=1 and a ratio from "
+    "the Output lock table. Do not treat it as a single one-shot card.\n"
+    "- Single-image skills (#707: game-art, linkedin-banner): "
     "one generate_image with the declared pixels, then wait_generation, then done. "
-    "before-after is one 16:9 comparison card (1920x1080): two separate side-by-side "
-    "photos of the same subject at the reference's angle, with Before and After labels, "
-    "never one face split down the middle. "
     "game-art is one 9:16 mobile UI screen (1024x1824) with a "
     "title bar, list or cards, a button and bottom nav on home and list pages, not key art. "
     "linkedin-banner is 1584x396 with a two-level title in the right two thirds and an empty "
@@ -215,6 +217,8 @@ CORE_MCP_TOOLS = [
     "add_text",
     "add_shape",
     "create_frame",
+    "place_image",
+    "export_artboard",
     "update_shapes",
     "delete_shapes",
     "focus",

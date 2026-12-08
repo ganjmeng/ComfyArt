@@ -239,11 +239,14 @@ def test_uploaded_reference_does_not_override_the_template_size():
     brand = apply_generate({"skill": BRAND, "preset": "tech", "refs": ["shape:ref"], "prompt": "x"},
                            BRAND, user_text="做方向提案", ref_image=ref)
     assert (brand["width"], brand["height"], brand["ratio"]) == (1024, 1024, "1:1")
-    # #905 before-after still follows the reference card when the user names no ratio.
+    # #1091: before-after no longer remaps a reference card to USER_RATIOS; a named table ratio fills 2K.
     from ComfyArt.bot.skill_output import apply_generate as ag
     ba = ag({"skill": "before-after", "refs": ["shape:ref"], "prompt": "x"}, "before-after",
             user_text="做前后对比", ref_image=ref)
-    assert (ba["width"], ba["height"], ba["ratio"]) == (1024, 1280, "4:5")
+    assert "width" not in ba and "height" not in ba
+    ba45 = ag({"skill": "before-after", "refs": ["shape:ref"], "prompt": "x", "ratio": "4:5"},
+              "before-after", user_text="做前后对比", ref_image=ref)
+    assert (ba45["width"], ba45["height"], ba45["ratio"]) == (1638, 2048, "4:5")
 
 
 def test_user_ratio_still_wins_over_the_template_default():

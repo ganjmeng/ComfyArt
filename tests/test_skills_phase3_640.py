@@ -112,7 +112,11 @@ def test_new_skills_cut2_skeleton_categories_and_website_chip_sources():
         assert f"category: '{cat}'" in e, sid
         assert "instructions:" in e and "inputs:" in e, sid
         assert "name: t(" in e, sid
-        if sid == "restaurant-website":
+        if sid == "before-after":
+            # #1091: plaza default, no hardcoded beauty/home/fitness presets.
+            assert "plazaComposerDefault: true" in e, sid
+            assert "presets:" not in e, sid
+        elif sid == "restaurant-website":
             # #1129: plaza default agent_plan — no hardcoded presets or question templates.
             assert "plazaComposerDefault: true" in e and "presets:" not in e, sid
             assert e.index("plazaComposerDefault: true") < e.index("inputs:")

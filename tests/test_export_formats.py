@@ -63,7 +63,7 @@ def test_png_export_opens_with_scaled_size(exported):
     img.load()
     assert img.format == "PNG" and img.size == (1600, 1200)  # 800x600 frame at the default 2x
     assert img.convert("RGB").getpixel((10, 10)) == COLORS[(1600, 1200)]
-    assert {"ids": ["shape:f1"], "format": "png", "scale": 2, "background": False} in data["toImageCalls"]
+    assert {"ids": ["shape:f1"], "format": "png", "scale": 2, "pixelRatio": 1, "background": False} in data["toImageCalls"]
 
 
 @needs_node
@@ -85,7 +85,7 @@ def test_pdf_export_is_one_page_with_frame_size(exported):
     img = Image.open(io.BytesIO(raw[start:start + length]))
     img.load()
     assert img.format == "JPEG" and img.size == (800, 600)
-    assert {"ids": ["shape:f1"], "format": "jpeg", "scale": 1, "background": True} in data["toImageCalls"]
+    assert {"ids": ["shape:f1"], "format": "jpeg", "scale": 1, "pixelRatio": 1, "background": True} in data["toImageCalls"]
 
 
 @needs_node
@@ -119,7 +119,7 @@ def test_jpg_export_opens_with_scaled_size_and_background(exported):
     assert img.format == "JPEG" and img.size == (1600, 1200)
     assert all(abs(a - b) <= 4 for a, b in zip(img.getpixel((10, 10)), COLORS[(1600, 1200)]))
     # JPG has no alpha, so the dialog always asks for the canvas background
-    assert {"ids": ["shape:f1"], "format": "jpeg", "scale": 2, "background": True} in data["toImageCalls"]
+    assert {"ids": ["shape:f1"], "format": "jpeg", "scale": 2, "pixelRatio": 1, "background": True} in data["toImageCalls"]
 
 
 @needs_node
@@ -196,4 +196,6 @@ def test_pptx_one_ppr_per_paragraph_first_child(exported):
 def test_export_dialog_defaults_to_2x(exported):
     data, _ = exported
     assert data["defaults"] == ["png", 2]  # format and scale chips as the dialog first opens
-    assert data["result"]["default"]["calls"] == [{"ids": ["shape:f1"], "format": "png", "scale": 2, "background": False}]
+    assert data["result"]["default"]["calls"] == [
+        {"ids": ["shape:f1"], "format": "png", "scale": 2, "pixelRatio": 1, "background": False},
+    ]

@@ -36,7 +36,7 @@ pytestmark = pytest.mark.skipif(not any((ROOT / "dist").glob("index.html")), rea
 
 # Declared skill pixels. The pictures are solid local fixtures, not layouts and not supplier files.
 SKILLS = (
-    ("before-after", 1920, 1080, "16:9", (176, 48, 48)),
+    ("before-after", 2048, 1152, "16:9", (176, 48, 48)),
     ("pose-fission", 1536, 2048, "3:4", (36, 96, 168)),
     ("game-art", 1024, 1824, "9:16", (32, 128, 72)),
     ("linkedin-banner", 1584, 396, "4:1", (168, 120, 36)),

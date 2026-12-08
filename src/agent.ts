@@ -5,7 +5,7 @@ import { botEnabledAtom, logDirect, sendMessage, settingsAtom, type BotBlock } f
 import { capRefs, createGenerator, generate, genInfoOf, nearestRatio } from './generate'
 import { DURATIONS, VIDEO_RATIOS } from './genOptions'
 import { uploadImage, viewUrl, type RefKind } from './comfy'
-import { fileSrc, placeMedia, toMedia, type ErrorSink } from './jobs'
+import { fileSrc, freeSpot, placeMedia, toMedia, type ErrorSink } from './jobs'
 import { describeItem, itemImages, linkedKit, type LibraryItem } from './library'
 import { ask, ocrLines, parseJson, transcribeFile } from './llm'
 import { AUDIO, AUDIO_SIZE, type AudioShape } from './shapes/EmbedShapes'
@@ -60,15 +60,16 @@ export async function uploadRefs(editor: Editor, files: File[]) {
       docsAtom.set([...docsAtom.get(), { src: viewUrl(ref), name: f.name }])
       continue
     }
-    const center = editor.getViewportPageBounds().center
     let id: TLShapeId
     if (kind === 'audio') {
+      const [x, y] = freeSpot(editor, ...AUDIO_SIZE)
       id = createShapeId()
-      editor.createShape({ id, type: AUDIO, x: center.x - AUDIO_SIZE[0] / 2, y: center.y - AUDIO_SIZE[1] / 2, props: { src: viewUrl(ref), name: f.name } })
+      editor.createShape({ id, type: AUDIO, x, y, props: { src: viewUrl(ref), name: f.name } })
     } else {
       const m = await toMedia(ref, kind)
       const w = Math.min(m.w, REF_LONG)
-      id = placeMedia(editor, m, f.name, center.x - w / 2, center.y - w * m.h / m.w / 2, w)
+      const [x, y] = freeSpot(editor, w, w * m.h / m.w)
+      id = placeMedia(editor, m, f.name, x, y, w)
     }
     extraRefsAtom.set([...extraRefsAtom.get().filter((x) => x !== id), id])
   }

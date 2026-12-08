@@ -29,6 +29,7 @@ FLARE = "openai/gpt-image-2.5-flare/text-to-image"
 DEFAULT_T2I = "openai/gpt-image-2.6-flare/text-to-image"
 QWEN = VERIFIED["text_to_image"]
 QWEN_EDIT = VERIFIED["image_edit"]
+SEEDREAM_EDIT = "bytedance/seedream-v4.5/edit"
 SENT: list[tuple[str, dict]] = []
 # Recorded from a read-only GET of the live WaveSpeed catalog. Unit tests never
 # fetch that endpoint; re-check with scripts/check_wavespeed_fixture.py (not CI).
@@ -202,21 +203,19 @@ def test_fixture_qwen20_size_keeps_live_x_hidden():
 
     Does not call WaveSpeed. `wavespeed-ai/qwen-image-2.0/edit` size must stay x-hidden, matching live.
     """
-    assert set(LIVE_QWEN20_SIZE) == set(wavespeed.HIDDEN_SIZE_ALLOWLIST) == {QWEN_EDIT, QWEN}
     for mid, expected in LIVE_QWEN20_SIZE.items():
         got = _schema(FIXTURE[mid])["properties"]["size"]
         assert got == expected, f"{mid} fixture size drifted from the recorded live shape"
     assert _schema(FIXTURE[QWEN_EDIT])["properties"]["size"].get("x-hidden") is True
 
 
-def test_hidden_size_allowlist_only_covers_qwen_image_20():
-    """Live catalog marks qwen-image-2.0/edit size as x-hidden. Only the two allowlisted ids may submit it."""
+def test_hidden_size_allowlist_only_covers_verified_model_ids():
     hidden = {"properties": {"size": {
         "type": "string", "minimum": 256, "maximum": 4096, "x-hidden": True,
         "description": "Image dimensions in width*height format (e.g., 1024*1024, 1280*720)",
     }}}
     other = "bytedance/seedream-v5.0-pro/edit"
-    assert wavespeed.HIDDEN_SIZE_ALLOWLIST == frozenset({QWEN_EDIT, QWEN})
+    assert wavespeed.HIDDEN_SIZE_ALLOWLIST == frozenset({QWEN_EDIT, QWEN, SEEDREAM_EDIT})
     assert provider_submit(hidden, 1584, 396) == {}
     assert accepts_exact_pixels(hidden, 1584, 396) is False
     assert provider_submit(hidden, 1584, 396, other) == {}
@@ -225,6 +224,8 @@ def test_hidden_size_allowlist_only_covers_qwen_image_20():
     assert accepts_exact_pixels(hidden, 1584, 396, QWEN_EDIT) is True
     assert provider_submit(hidden, 1024, 1280, QWEN) == {"size": "1024*1280"}
     assert accepts_exact_pixels(hidden, 1024, 1824, QWEN) is True
+    assert provider_submit(hidden, 2048, 2048, SEEDREAM_EDIT) == {"size": "2048*2048"}
+    assert provider_submit(hidden, 2048, 2048, "bytedance/seedream-v4.5") == {}
     # Visible size still submits without being on the allowlist.
     visible = {"properties": {"size": {"type": "string", "minimum": 256, "maximum": 4096}}}
     assert provider_submit(visible, 1584, 396, other) == {"size": "1584*396"}
@@ -232,7 +233,6 @@ def test_hidden_size_allowlist_only_covers_qwen_image_20():
 
 @pytest.mark.parametrize("skill,w,h", [
     ("linkedin-banner", 1584, 396),
-    ("before-after", 1920, 1080),
     ("game-art", 1024, 1824),
 ])
 def test_relay_exact_skills_with_refs_submit_qwen_edit_size(relay, skill, w, h):
@@ -278,11 +278,13 @@ def test_build_payload_sends_allowlisted_hidden_size_only():
         "size": hidden_size,
         "foo": {"type": "string", "x-hidden": True},
     }}
-    inputs = {"prompt": "banner", "width": 1584, "height": 396}
+    inputs = {"prompt": "banner", "width": 1584, "height": 396, "foo": "never auto-map"}
     allowed = asyncio.run(wavespeed.build_payload(None, schema, inputs, QWEN_EDIT))
     assert allowed["size"] == "1584*396"
     assert allowed["prompt"] == "banner"
     assert "foo" not in allowed  # allowlist is only for size, not every hidden field
+    seedream = asyncio.run(wavespeed.build_payload(None, schema, inputs, SEEDREAM_EDIT))
+    assert seedream == {"size": "1584*396", "prompt": "banner"}
     blocked = asyncio.run(wavespeed.build_payload(None, schema, inputs, "bytedance/seedream-v5.0-pro/edit"))
     assert "size" not in blocked
     assert "foo" not in blocked
@@ -369,7 +371,7 @@ def test_exact_skills_pin_inventory():
     from ComfyArt.api.skill_size import EXACT_SKILLS
     pins = {s: skill_pin(s) for s in sorted(EXACT_SKILLS)}
     pinned = {s: p for s, p in pins.items() if p}
-    assert set(EXACT_SKILLS) == {"linkedin-banner", "before-after", "pose-fission", "game-art"}
+    assert set(EXACT_SKILLS) == {"linkedin-banner", "pose-fission", "game-art"}  # #1091: before-after left exact-size
     assert set(pinned) == {"pose-fission"}
     row = pinned["pose-fission"]
     assert row["model"] == PRO_EDIT
@@ -428,7 +430,6 @@ def test_relay_every_auto_models_pin_is_honoured_with_refs(relay, monkeypatch):
 
 
 @pytest.mark.parametrize("skill,w,h,size", [
-    ("before-after", 1920, 1080, "1920*1080"),
     ("game-art", 1024, 1824, "1024*1824"),
     ("linkedin-banner", 1584, 396, "1584*396"),
 ])
@@ -454,10 +455,8 @@ def test_select_model_without_catalog_does_not_block_unpinned_exact_skills():
     # fallback path used to do picked["model"] and throw on a block dict.
     cases = [
         {"prompt": "price/local_llm no-catalog path", "skill": "linkedin-banner"},
-        {"prompt": "price/local_llm no-catalog path", "skill": "before-after"},
         {"prompt": "price/local_llm no-catalog path", "skill": "game-art"},
         {"prompt": "price/local_llm no-catalog path", "skill": "linkedin-banner", "refs": ["shape:r"]},
-        {"prompt": "price/local_llm no-catalog path", "skill": "before-after", "refs": ["shape:r"]},
         {"prompt": "price/local_llm no-catalog path", "skill": "game-art", "refs": ["shape:r"]},
     ]
     for args in cases:
@@ -498,16 +497,16 @@ def test_relay_and_price_survive_when_catalog_raises(relay, monkeypatch):
     assert priced and priced != QWEN
 
 
-def test_relay_before_after_uses_exact_size_not_flare(relay):
-    out = _run("generate_image", prompt="beauty before after comparison banner", skill="before-after")
+def test_relay_before_after_is_not_on_exact_size_path(relay):
+    """#1091: before-after left EXACT_SKILLS; a named table ratio uses 2K pixels and the shared router."""
+    from ComfyArt.api.skill_size import EXACT_SKILLS
+    assert "before-after" not in EXACT_SKILLS
+    out = _run("generate_image", prompt="before after comparison banner", skill="before-after", ratio="16:9")
     assert SENT
     sent = SENT[-1][1]
-    assert sent["model"] == QWEN and sent.get("model") != FLARE
-    assert sent["size_lock"] is True and sent["size_candidates"] == [QWEN]
-    assert sent["width"] == 1920 and sent["height"] == 1080
-    assert out["model_choice"]["model"] == QWEN
-    assert out["model_choice"]["category"] == "skill_size"
-    assert out["provider_submit"] == {"size": "1920*1080"}
+    assert sent.get("width") == 2048 and sent.get("height") == 1152
+    assert sent.get("ratio") == "16:9"
+    assert out.get("model_choice", {}).get("category") != "skill_size"
 
 
 def test_size_lock_model_submits_without_joining_the_dropdown():

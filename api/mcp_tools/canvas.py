@@ -1,6 +1,10 @@
+import hashlib
+import io
 import logging
 
-from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
+from PIL import Image
+
+from ..auto_models import USER_NAMED_REASON, UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
@@ -161,7 +165,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     if action == "generate_image" and _exact_skill_missing_ref(args):
         return _need_person_photo_block()
     use_pin = _exact_skill_pin(args) if action == "generate_image" else None
-    if fallback_for and action == "generate_image" and args.get("skill") in EXACT_SKILLS and not use_pin:
+    named_exact_edit = (not use_pin and _running_feature(action, args) == "image_edit"
+                        and _named_image_edit(action, args) and _selected_edit_has_pixels(args))
+    locked_exact = args.get("skill") in EXACT_SKILLS and not use_pin
+    if fallback_for and action == "generate_image" and (named_exact_edit or locked_exact):
         # #707: do not retry a banner on a model that would snap 1584×396 to an aspect ratio.
         from ..skill_size import linkedin_fallback_block
         return linkedin_fallback_block(args, fallback_for)
@@ -202,7 +209,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
                 catalog = None
                 if args.get("size_lock"):
                     ratio_unverified = True
-        elif action == "generate_image" and args.get("size_lock"):
+        elif action == "generate_image" and (args.get("size_lock") or named_exact_edit):
             # #1148: same load as the exact-size branch, so a cold cache is warmed
             # before choose() and before resolve_model_choice reads cached_models().
             from .. import wavespeed
@@ -266,9 +273,15 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             args["size_lock_mode"] = RATIO_MODE
             args.pop("exact_size_pin", None)
             args.pop("size_candidates", None)
-    if choice and choice.get("category") == "references" and choice.get("edit_model") and "model" not in args:
-        # #974: keep the edit model on a size-locked refs call (see _auto_table_choice).
-        args = {**args, "edit_model": choice["edit_model"], "auto_model": True}
+    if choice and choice.get("category") == "references" and choice.get("edit_model"):
+        edit = choice["edit_model"]
+        if args.get("model") == edit:
+            # A named edit belongs to the edit graph, not the text-to-image workflow picker.
+            args = {**args, "edit_model": args["model"]}
+            args.pop("model")
+        elif "model" not in args:
+            # #974: keep the edit model on a size-locked reference call.
+            args = {**args, "edit_model": edit, "auto_model": True}
     if choice and choice.get("category") in ("skill", "skill_fallback"):
         args = _pin_args(args, choice)
     if multi_meta is not None:
@@ -462,8 +475,10 @@ def _skill_row(action: str, args: dict) -> dict | None:
     return None
 
 
-def _edit_ids() -> set:
-    return {m["id"] for m in load_config()["features"]["image_edit"]["models"]}
+def _edit_ids(cfg: dict | None = None) -> set[str]:
+    features = (cfg if cfg is not None else load_config()).get("features") or {}
+    edit = features.get("image_edit") or {}
+    return {model["id"] for model in edit.get("models") or []}
 
 
 def _t2i_ids() -> set:
@@ -639,6 +654,30 @@ def registered_ids(action: str) -> set[str]:
     return {m["id"] for m in (feats.get(feature) or {}).get("models") or []}
 
 
+def _named_image_edit(action: str, args: dict, cfg: dict | None = None) -> str:
+    if action != "generate_image":
+        return ""
+    named = named_or_none(args.get("model")) or ""
+    return named if named and named in _edit_ids(cfg) else ""
+
+
+def _selected_edit_has_pixels(args: dict) -> bool:
+    from ..skill_size import RATIO_MODE, pixels_of
+
+    return args.get("size_lock_mode") != RATIO_MODE and (bool(args.get("size_lock")) or pixels_of(args) is not None)
+
+
+def _edit_model_keeps_references(model: str, args: dict, catalog: dict) -> bool:
+    from .. import wavespeed
+
+    inputs = {"image": args.get("base"), "images": args.get("refs")}
+    requested = bool(inputs["image"]) + len(inputs["images"] or ())
+    schema = wavespeed._schema(catalog.get(model))
+    props = schema.get("properties") or {}
+    allowed = wavespeed.ref_count(props, inputs) if "images" in props else int("image" in props)
+    return allowed >= requested
+
+
 def unregistered_model(action: str, args: dict) -> str:
     """#734: the agent-passed model when the catalog does not register it for this tool, else ''."""
     # A skill row's declared exact-size model is not on the curated dropdown; keep it.
@@ -647,7 +686,7 @@ def unregistered_model(action: str, args: dict) -> str:
     model = named_or_none(args.get("model")) or ""
     if not model or not tool_feature(action):
         return ""
-    return "" if model in registered_ids(action) else model
+    return "" if model in registered_ids(action) or _named_image_edit(action, args) else model
 
 
 def _unregistered_reason(model: str) -> dict:
@@ -697,6 +736,7 @@ def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dic
     if action == "generate_image" and _exact_skill_missing_ref(args):
         return {"block": _need_person_photo_block(), "category": "need_person_photo", "auto": True}
     named = named_or_none(args.get("model"))
+    selected_edit = _named_image_edit(action, args, cfg)
     if action == "generate_image" and requests_gif(args):
         # #825: GIF / 动图 is text-to-image on GPT Image 2.6. Checked before refs, which otherwise
         # become an image_edit (edit has no gif) or could be read as a video.
@@ -708,7 +748,7 @@ def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dic
         if blocked:
             return {"model": "", "auto": True, "category": "svg_rejected", "svg_error": blocked, "reason": blocked["reason"]}
         return relabel_agent_filled_choice(svg_choice(named or ""), args, text)
-    if action == "generate_image" and not args.get("exact_size_pin"):
+    if action == "generate_image" and not args.get("exact_size_pin") and not selected_edit:
         # Before a skill pin and before the 2+ ref shortcut, so every skill follows
         # the same rule. An exact-pixel pin (the user asked for pixels) already returned.
         dense = dense_typography_choice(args, text)
@@ -718,15 +758,33 @@ def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dic
     if pin:
         return relabel_agent_filled_choice(_skill_choice(args, pin), args, text)
     from ..skill_size import EXACT_SKILLS, linkedin_decision
-    # A missing catalog must not be treated as {}. That would make unpinned
-    # exact-size skills look like they have no eligible model and get blocked.
-    # _price_call and local_llm fallback call _auto_choice without a catalog.
-    if action == "generate_image" and args.get("skill") in EXACT_SKILLS and catalog is not None:
-        decision = linkedin_decision(args, catalog, cfg or load_config())
+    if selected_edit and _running_feature(action, args) != "image_edit" and selected_edit not in _t2i_ids():
+        error = "这个编辑模型需要参考图。 / This image-edit model requires a reference image."
+        return {"block": {"status": "failed", "submitted": False, "model": selected_edit, "error": error}}
+    if selected_edit and not args.get("base") and any(
+        mode in ("canny", "lineart", "depth", "normal", "pose", "mlsd", "scribble", "softedge", "seg", "tile")
+        for mode in args.get("ref_modes") or ()
+    ):
+        error = "结构参考需要结构控制模型。 / Structure references require a structure-control model."
+        return {"block": {"status": "failed", "submitted": False, "model": selected_edit, "error": error}}
+    named_exact_edit = selected_edit and _running_feature(action, args) == "image_edit" and _selected_edit_has_pixels(args)
+    # Keep the legacy no-catalog Auto path, but require proof for a selected exact edit.
+    if named_exact_edit or (action == "generate_image" and args.get("skill") in EXACT_SKILLS and catalog is not None):
+        decision = linkedin_decision(args, catalog or {}, cfg or load_config())
         if decision.get("block"):
             return {"block": decision["block"], "category": "skill_size_block", "auto": True}
         choice = dict(decision["choice"])
-        choice["_exact_args"] = decision["args"]
+        kept = decision["args"]
+        if named_exact_edit:
+            if not _edit_model_keeps_references(selected_edit, args, catalog or {}):
+                error = (f"没有提交：{selected_edit} 无法接收全部参考图。"
+                         f" / Not submitted: {selected_edit} cannot accept all reference images.")
+                return {"block": {"status": "failed", "submitted": False, "model": selected_edit, "error": error}}
+            kept = {**kept, "edit_model": selected_edit}
+            kept.pop("model", None)
+            kept.pop("auto_model", None)
+            choice["edit_model"] = selected_edit
+        choice["_exact_args"] = kept
         return relabel_agent_filled_choice(choice, args, text)
     return relabel_agent_filled_choice(_auto_table_choice(action, args, cfg, schemas=catalog), args, text)
 
@@ -780,7 +838,7 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
                 quoted_snapshot = snap
     if unregistered_model(action, clean):
         clean = {k: v for k, v in clean.items() if k not in ("model", "auto_model")}
-    # Use the live/cached WaveSpeed catalog so exact-size skills (before-after, …)
+    # Use the live/cached WaveSpeed catalog so exact-size skills (linkedin-banner, …)
     # take the same skill_size path as generate_image. Tests and a warmed Full App
     # fill wavespeed.cached_models(); callers may also pass catalog= explicitly.
     if catalog is None:
@@ -788,6 +846,8 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         catalog = cached_models() or None
     text = user_text if user_text is not None else _current_user_text()
     choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
+    if choice.get("block") and _named_image_edit(action, clean):
+        return "", {"param_blocked": choice["block"]}
     if choice.get("block") or choice.get("svg_error"):
         return None
     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
@@ -848,7 +908,10 @@ def _auto_table_choice(action: str, args: dict, cfg: dict | None = None, schemas
     cfg = cfg or load_config()
     if action == "generate_image" and (args.get("refs") or args.get("base")):
         # refs/base run on image_edit (src/generate.ts). Auto (#133 ruling): 2+ refs -> the multi-reference row,
-        # else the edit default. A user-named (text-to-image) model keeps the page's edit default as before.
+        # else the edit default. A user-named text-to-image model still uses the edit default.
+        if named and named in _edit_ids(cfg):
+            return {"model": named, "edit_model": named, "auto": False, "category": "references",
+                    "reason": dict(USER_NAMED_REASON)}
         refs = len(args.get("refs") or [])
         if not named and refs >= 2:
             multi = load_table()["image_edit"]["multi_reference"]
@@ -911,7 +974,7 @@ SPECS: dict[str, dict] = {
         "prompt: detailed English description (put exact text to render in quotes). "
         + IMAGE_PROMPT_RULES + " ratio like 1:1, "
         "3:4, 16:9. width and height are pixels when a skill declares an exact canvas "
-        "(linkedin-banner 1584x396, before-after 1920x1080, game-art 1024x1824, pose-fission 1536x2048); "
+        "(linkedin-banner 1584x396, game-art 1024x1824, pose-fission 1536x2048); agent-planned skills (before-after and others) pass a ratio from their Output lock table and the server fills 2K pixels; "
         "pass them so the result is not the skill's type default. Known unpinned skills carry a typed "
         "default (16:9 1824x1024, 3:4 1024x1360, 1024x1024, ...); a custom/unknown skill with no "
         "canvas gets a neutral 1024x1024 (1:1) floor by the server. Never submit a skill run with no size. "
@@ -922,7 +985,8 @@ SPECS: dict[str, dict] = {
         "base: an image shape id to transform (image-to-image) with base_strength 0-100 (higher changes more). "
         "skill: the id of the skill you are running (e.g. pose-fission); a skill with a registered model runs on it. "
         "GIF / 动图: set output_format to gif (frame_count is clamped to 2-16, default 9; frame_duration_ms 20-2000, default 200). "
-        "Omit model unless the user named one; an omitted model and Auto use GPT Image 2.6 Flare, the image default. "
+        "Omit model unless the user named one. With refs or base, use a listed image-edit model; "
+        "an omitted model and Auto use the image default. "
         "A GIF with refs, base, image, or images is refused before any quote or generation: still-to-GIF is not supported. "
         "Do not attach those fields and do not call generate_video or animate_image for a GIF. Use a text-only prompt, "
         "or describe the picture in the prompt. "
@@ -1157,6 +1221,25 @@ SPECS: dict[str, dict] = {
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
          "children": _IDS},
         ["width", "height"]),
+    "place_image": _tool(
+        "Place a new editable copy of an existing canvas image inside a frame without changing its source. "
+        "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
+        "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
+        "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id.",
+        {"id": _ID, "frame": _PLACE["frame"], **_REGION,
+         "crop": _schema(
+             {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
+             ["left", "top", "right", "bottom"],
+         )},
+        ["id", "frame", "x", "y", "width", "height", "crop"]),
+    "export_artboard": _tool(
+        "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
+        "The required integer width and height must match the existing artboard and the physical PNG pixels. "
+        "Optional background=true includes the canvas background. Returns the saved PNG URL and the same "
+        "artboard id; the artboard and its editable children remain on the canvas.",
+        {"id": _ID, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+         "background": {"type": "boolean"}},
+        ["id", "width", "height"], timeout=SLOW_S),
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
         "(degrees), name (frames), text (text shapes), color (hex; text color or shape fill), opacity "
@@ -1235,12 +1318,36 @@ async def _list_models(args: dict) -> dict:
     return out
 
 
+async def _export_artboard(args: dict) -> dict:
+    from ...bot.ref_orientation import _src_bytes
+
+    result = await _relay_run("export_artboard", args, "", SLOW_S)
+    if (not isinstance(result, dict) or result.get("status") != "done" or result.get("format") != "png" or
+            result.get("id") != args.get("id") or (result.get("width"), result.get("height")) !=
+            (args.get("width"), args.get("height"))):
+        raise ValueError("artboard export returned no verified PNG")
+    data = _src_bytes(str(result.get("url") or ""))
+    if not data:
+        raise ValueError("exported artboard PNG could not be read")
+    try:
+        with Image.open(io.BytesIO(data)) as png:
+            matches = png.format == "PNG" and png.size == (args["width"], args["height"])
+            if matches:
+                png.verify()
+    except (OSError, SyntaxError) as e:
+        raise ValueError("exported artboard PNG could not be read") from e
+    if not matches:
+        raise ValueError("saved PNG dimensions do not match the artboard")
+    return {**result, "sha256": hashlib.sha256(data).hexdigest()}
+
+
 TOOLS: dict[str, dict] = {
     name: {"description": spec["description"], "inputSchema": spec["inputSchema"],
            "handler": _relay(name, **spec["relay"])}
     for name, spec in SPECS.items()
 }
 TOOLS["list_models"]["handler"] = _list_models
+TOOLS["export_artboard"]["handler"] = _export_artboard
 TOOLS["wait_generation"] = {
     "description": (
         "Wait for generations started by generate_image, generate_video and the edit tools. ids are the "

@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from typing import Optional
+from urllib.parse import parse_qs, urlsplit
 
 _CN_NUM = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
 _EN_NUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
@@ -24,6 +25,8 @@ _VIDEO_ACTION = re.compile(
     re.I,
 )
 _GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
+_CN_COUNTED_OUTPUT = r"(?:生成|画|做|制作|创作|设计|导出|出|写)(?:出|成)?\s*(?:只|仅)?\s*"
+_EN_COUNTED_OUTPUT = r"\b(?:generate|create|make|draw|render|design|produce|write|export)\s+(?:(?:exactly|only|just)\s+)?"
 _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
 # #1072: STEP 0 / material-gate replies ask the user to provide a reference image
 # without quoting or generating. That is a $0 waiting turn, not a missed delivery.
@@ -62,6 +65,7 @@ class SelfCheck:
     # between submit and wait. They are in flight, not missing, and must not be re-generated.
     pending: int = 0
     pending_ids: list = field(default_factory=list)
+    from_native_export: bool = False
 
     @property
     def applies(self) -> bool:
@@ -122,16 +126,26 @@ def parse_goal(text: str) -> Optional[Goal]:
     has_image = bool(re.search(_KINDS["image"][0], t) or re.search(rf"\b(?:{_KINDS['image'][1]})\b", t, re.I))
     has_video = bool(re.search(_KINDS["video"][0], t) or re.search(rf"\b(?:{_KINDS['video'][1]})\b", t, re.I))
     video_action = bool(_VIDEO_ACTION.search(t))
+    mentioned = None
     for kind, (zh, en) in _KINDS.items():
         if kind == "video" and has_image and not video_action:
             continue  # e.g. "为一段视频做封面图" / "thumbnail for one video": deliverable is the image
-        m = re.search(rf"(\d+|[一两二三四五六七八九十]{{1,2}})\s*(?:张|幅|个|段|条|组)?\s*(?:{zh})", t)
-        if m and _num(m.group(1)):
-            return Goal(kind, _num(m.group(1)))
-        m = re.search(rf"\b(\d+|a couple of|an?|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+"
-                      rf"(?:[\w-]+\s+){{0,3}}?(?:{en})\b", t, re.I)
-        if m and _num(m.group(1)):
-            return Goal(kind, _num(m.group(1)))
+        cn_count = rf"(\d+|[一两二三四五六七八九十]{{1,2}})\s*(?:张|幅|个|段|条|组)?\s*(?:{zh})"
+        en_count = (rf"\b(\d+|a couple of|an?|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+"
+                    rf"(?:[\w-]+\s+){{0,3}}?(?:{en})\b")
+        # A count attached to a creation action takes priority over counts of supplied inputs.
+        for prefix, pattern, flags in ((_CN_COUNTED_OUTPUT, cn_count, 0), (_EN_COUNTED_OUTPUT, en_count, re.I)):
+            requested = re.search(prefix + pattern, t, flags)
+            if requested and (count := _num(requested.group(1))):
+                return Goal(kind, count)
+        if mentioned is None:
+            for pattern, flags in ((cn_count, 0), (en_count, re.I)):
+                match = re.search(pattern, t, flags)
+                if match and (count := _num(match.group(1))):
+                    mentioned = Goal(kind, count)
+                    break
+    if mentioned:
+        return mentioned
     if has_video and has_image:
         # "让选中的图动起来做成视频" -> video; "为一期原创视频做封面图" -> image
         return Goal("video", 1) if video_action else Goal("image", 1)
@@ -185,7 +199,66 @@ def _asks_for_required_input(blocks: list[dict]) -> bool:
     return False
 
 
-def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) -> SelfCheck:
+def _local_export_url(url: object) -> bool:
+    if not isinstance(url, str) or not url.startswith("/api/view?"):
+        return False
+    try:
+        parts = urlsplit(url)
+        query = parse_qs(parts.query, keep_blank_values=True, strict_parsing=True, max_num_fields=3)
+    except ValueError:
+        return False
+    if parts.path != "/api/view" or parts.fragment or set(query) != {"filename", "subfolder", "type"}:
+        return False
+    if query["subfolder"] != ["comfyart"] or query["type"] != ["input"] or len(query["filename"]) != 1:
+        return False
+    name = query["filename"][0]
+    return name.lower().endswith(".png") and not name.startswith(".") and not any(
+        char in "/\\" or ord(char) < 32 or ord(char) == 127 for char in name
+    )
+
+
+def _artboard_exports(blocks: list[dict]) -> Optional[dict[str, tuple[int, int]]]:
+    """Match verified PNG receipts to the latest explicit export for each frame."""
+    from .local_llm import _json_obj, _tool_base
+
+    attempted = False
+    requests: dict[str, tuple[str, int, int]] = {}
+    latest: dict[str, str] = {}
+    exported: dict[str, tuple[int, int]] = {}
+    for b in blocks:
+        if not isinstance(b, dict) or _tool_base(str(b.get("name") or "")) != "export_artboard":
+            continue
+        kind = b.get("type")
+        if kind not in ("tool_use", "tool_result"):
+            continue
+        attempted = True
+        cid = b.get("id") if isinstance(b.get("id"), str) else ""
+        if kind == "tool_use":
+            args = b.get("input") if isinstance(b.get("input"), dict) else {}
+            frame, w, h = args.get("id"), args.get("width"), args.get("height")
+            if isinstance(frame, str) and frame.startswith("shape:") and len(frame) > len("shape:"):
+                latest[frame] = cid
+                exported.pop(frame, None)
+                if cid and type(w) is int and type(h) is int and w > 0 and h > 0:
+                    requests[cid] = (frame, w, h)
+            continue
+        if cid not in requests:
+            continue
+        frame, w, h = requests.pop(cid)
+        if b.get("status") != "success":
+            continue
+        data = _json_obj(str(b.get("text") or "")) or {}
+        if (latest.get(frame) == cid and data.get("id") == frame and data.get("status") == "done"
+                and data.get("format") == "png" and type(data.get("width")) is int and type(data.get("height")) is int
+                and (data["width"], data["height"]) == (w, h)
+                and isinstance(data.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", data["sha256"])
+                and _local_export_url(data.get("url"))):
+            exported[frame] = w, h
+    return exported if attempted else None
+
+
+def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
+          canvas_artboards: Optional[dict[str, tuple[int, int]]] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
@@ -198,6 +271,14 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
             goal = Goal(goal.kind, planned)
     sc = SelfCheck(goal)
     if not goal:
+        return sc
+    exports = _artboard_exports(blocks or []) if goal.kind == "image" else None
+    if exports is not None and not _quoted_or_generated(blocks):
+        sc.from_native_export = True
+        sc.generated = len(exports)
+        sc.canvas_checked = canvas_artboards is not None
+        sc.placed_ids = [frame for frame, size in exports.items() if (canvas_artboards or {}).get(frame) == size]
+        sc.placed = len(sc.placed_ids)
         return sc
     generated = 0
     text_out = 0
