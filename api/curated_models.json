@@ -54,7 +54,8 @@
       "wavespeed-ai/qwen-image/edit-lora",
       "openai/gpt-image-2.6-flare/edit",
       "openai/gpt-image-2.6-sunburst/edit",
-      "minimax/h3-image/edit", "wavespeed-ai/hidream-o1-image/edit"]},
+      "minimax/h3-image/edit", "wavespeed-ai/hidream-o1-image/edit"],
+      "route_only": ["wavespeed-ai/hidream-o1-image/edit"]},
     "text_to_video": {"needs": ["prompt"], "models": [
       "bytedance/seedance-2.0/text-to-video",
       "kwaivgi/kling-v3.0-std/text-to-video",

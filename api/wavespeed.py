@@ -172,7 +172,8 @@ def _headers() -> dict[str, str]:
 
 def load_curated() -> dict:
     """feature -> {"needs": [...], "models": [ids], "default"?: id} from api/curated_models.json (#95);
-    default = the explicit "default" (#134), else the first id."""
+    default = the explicit "default" (#134), else the first id.
+    Route-only entries stay registered for explicit calls and out of model discovery."""
     with open(CURATED, encoding="utf-8") as f:
         return json.load(f)["features"]
 
@@ -198,6 +199,8 @@ def apply_curation(cfg: dict, curated: dict) -> dict:
         feature["default"] = cur["default"] if cur.get("default") in cur["models"] + cur.get("more", []) else cur["models"][0]
         # #134: a default from 'more' (flare edit) is still offered in the agent's recommended view
         feature["recommended"] = list(cur["models"]) + ([feature["default"]] if feature["default"] not in cur["models"] else [])
+        if cur.get("route_only"):
+            feature["route_only"] = cur["route_only"]
     return cfg
 
 
@@ -424,7 +427,10 @@ async def grouped_models(refresh: bool = False) -> dict:
     out = {}
     for name, feature in cfg["features"].items():
         models = []
+        route_only = set(feature.get("route_only") or [])
         for entry in feature["models"]:
+            if entry["id"] in route_only:
+                continue
             m = meta.get(entry["id"]) or {}
             models.append({
                 "id": entry["id"],

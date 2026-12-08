@@ -105,6 +105,16 @@ async def test_dropdown_is_lovart_list_only(feature):
     assert {m.get("name") for m in f["models"]} <= allowed
 
 
+async def test_hidream_remains_registered_without_expanding_the_image_picker():
+    model = "wavespeed-ai/hidream-o1-image/edit"
+    assert model in canvas.registered_ids("edit_image")
+    assert canvas.unregistered_model("generate_image", {"model": model, "refs": ["shape:source"]}) == ""
+    assert canvas.unregistered_model("generate_image", {"model": model}) == model
+    picker = (await wavespeed.grouped_models())["image_edit"]
+    assert model not in picker["picker_order"]
+    assert model not in {entry["id"] for entry in picker["models"]}
+
+
 @pytest.mark.parametrize("feature", ["text_to_image", "image_edit", "text_to_video", "image_to_video", "image", "video"])
 async def test_footer_on_every_all_page_including_single(feature):
     """EL: 「共 N 个」 footer also when all=true fits on one page; every page under the cap."""

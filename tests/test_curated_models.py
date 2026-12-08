@@ -47,6 +47,9 @@ def test_more_is_disjoint_and_unique():
     for f, c in CURATED.items():
         more = c.get("more", [])
         assert len(more) == len(set(more)) and not set(more) & set(c["models"]), f
+        route_only = c.get("route_only", [])
+        assert len(route_only) == len(set(route_only)), f
+        assert set(route_only) <= set(more) - {c.get("default")}, f
 
 
 def test_curated_features_exist_and_sizes():
@@ -85,8 +88,9 @@ def test_product_defaults():
 async def test_picker_endpoint_data_is_curated():
     g = await wavespeed.grouped_models()
     for f, c in CURATED.items():
-        assert [m["id"] for m in g[f]["models"]] == c["models"] + c.get("more", [])
-        assert [m["id"] for m in g[f]["models"] if m["recommended"]] == [i for i in c["models"] + c.get("more", []) if i in _rec(c)]
+        visible = [mid for mid in c["models"] + c.get("more", []) if mid not in c.get("route_only", [])]
+        assert [m["id"] for m in g[f]["models"]] == visible
+        assert [m["id"] for m in g[f]["models"] if m["recommended"]] == [mid for mid in visible if mid in _rec(c)]
         assert all(m["vendor"] for m in g[f]["models"])
         assert [m["id"] for m in g[f]["models"] if m["default"]] == [c.get("default", c["models"][0])]
 
