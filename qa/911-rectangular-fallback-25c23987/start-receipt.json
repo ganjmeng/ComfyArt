@@ -1,0 +1,292 @@
+{
+  "pins": [
+    "25c23987d68ad05931db4abc69839de7faf452e0",
+    "d027cd4cd5600db9660d12a72270e5af93f0b574",
+    "59c838c41caff245fa4fcaefdf75d43fe53c0c92"
+  ],
+  "decision": "start",
+  "source_fixture_sha256": "1b9cbd37cc516f894e45ce85d966880bd84a7ab3ccd635b03bab9d6429fcb3fe",
+  "source_pixels": [
+    768,
+    544
+  ],
+  "expected_crop_sha256": "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6",
+  "expected_crop_box_xyxy": [
+    160,
+    58,
+    544,
+    442
+  ],
+  "rectangle": {
+    "x": 280,
+    "y": 190,
+    "w": 144,
+    "h": 120
+  },
+  "prices": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "price": 0.09,
+      "input": {
+        "resolution": "1k",
+        "aspect_ratio": "5:4"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "price": 0.09,
+      "input": {
+        "resolution": "1k",
+        "aspect_ratio": "1:1",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "price": 0.17,
+      "input": {
+        "resolution": "1k",
+        "aspect_ratio": "1:1",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "price": 0.17,
+      "input": {
+        "images": [
+          "http://127.0.0.1:<fixture-port>/cdn/regional-input-2.png"
+        ],
+        "aspect_ratio": "1:1",
+        "resolution": "1k",
+        "prompt": "Paint the instructed rectangle bright green. Keep everything else in the image unchanged."
+      }
+    }
+  ],
+  "uploads": [
+    {
+      "name": "legacy-crop-fixture.png",
+      "sha256": "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6",
+      "url": "http://127.0.0.1:<fixture-port>/cdn/regional-input-1.png",
+      "derived_crop_matches": true,
+      "pixels": [
+        384,
+        384
+      ],
+      "mode": "RGB"
+    },
+    {
+      "name": "crop.png",
+      "sha256": "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6",
+      "url": "http://127.0.0.1:<fixture-port>/cdn/regional-input-2.png",
+      "derived_crop_matches": true,
+      "pixels": [
+        384,
+        384
+      ],
+      "mode": "RGB"
+    }
+  ],
+  "events": [
+    [
+      "quote",
+      "openai/gpt-image-2.6-sunburst/edit",
+      0.09
+    ],
+    [
+      "answer",
+      [
+        "start"
+      ]
+    ],
+    [
+      "upload",
+      "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6"
+    ],
+    [
+      "submit",
+      "openai/gpt-image-2.6-sunburst/edit"
+    ],
+    [
+      "quote",
+      "openai/gpt-image-2.6-sunburst/edit",
+      0.09
+    ],
+    [
+      "result",
+      "primary-model-offline"
+    ],
+    [
+      "answer",
+      [
+        "yes"
+      ]
+    ],
+    [
+      "quote",
+      "openai/gpt-image-2.6-flare/edit",
+      0.17
+    ],
+    [
+      "answer",
+      [
+        "start"
+      ]
+    ],
+    [
+      "upload",
+      "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6"
+    ],
+    [
+      "quote",
+      "openai/gpt-image-2.6-flare/edit",
+      0.17
+    ],
+    [
+      "submit",
+      "openai/gpt-image-2.6-flare/edit"
+    ]
+  ],
+  "supplier_posts": [
+    [
+      "openai/gpt-image-2.6-sunburst/edit",
+      {
+        "images": [
+          "http://127.0.0.1:<fixture-port>/cdn/regional-input-1.png"
+        ],
+        "aspect_ratio": "1:1",
+        "resolution": "1k",
+        "prompt": "Paint the instructed rectangle bright green. Keep everything else in the image unchanged."
+      }
+    ],
+    [
+      "openai/gpt-image-2.6-flare/edit",
+      {
+        "images": [
+          "http://127.0.0.1:<fixture-port>/cdn/regional-input-2.png"
+        ],
+        "aspect_ratio": "1:1",
+        "resolution": "1k",
+        "prompt": "Paint the instructed rectangle bright green. Keep everything else in the image unchanged."
+      }
+    ]
+  ],
+  "backup_posts": [
+    {
+      "images": [
+        "http://127.0.0.1:<fixture-port>/cdn/regional-input-2.png"
+      ],
+      "aspect_ratio": "1:1",
+      "resolution": "1k",
+      "prompt": "Paint the instructed rectangle bright green. Keep everything else in the image unchanged."
+    }
+  ],
+  "terminal": "done",
+  "browser_run_requests": [
+    {
+      "inputs": {
+        "feature": "image_edit",
+        "image": "comfyart/region-transport-source.png [input]",
+        "mask": "comfyart/legacy-mask-fixture.png [input]",
+        "paste": {
+          "x": 160,
+          "y": 58,
+          "w": 384,
+          "h": 384
+        },
+        "prompt": "Paint the instructed rectangle bright green. Keep everything else in the image unchanged.",
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "confirmed": true
+      },
+      "protected_ticket_present": false
+    },
+    {
+      "inputs": {
+        "feature": "image_edit",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "image": "comfyart/region-transport-source.png [input]",
+        "region": {
+          "x": 280,
+          "y": 190,
+          "w": 144,
+          "h": 120
+        },
+        "prompt": "Paint the instructed rectangle bright green",
+        "confirmed": true
+      },
+      "protected_ticket_present": true
+    }
+  ],
+  "browser_image_uploads": 2,
+  "chat_shape_refs": [
+    {
+      "kind": "canvas-image",
+      "name": "region-transport-source.png"
+    }
+  ],
+  "handoff_checks": [
+    {
+      "step": "take",
+      "ok": true,
+      "rect": [
+        280,
+        190,
+        144,
+        120
+      ],
+      "approved_model": "openai/gpt-image-2.6-flare/edit",
+      "sealed_source_sha256": [
+        "1b9cbd37cc516f894e45ce85d966880bd84a7ab3ccd635b03bab9d6429fcb3fe"
+      ]
+    },
+    {
+      "step": "approved_paste",
+      "ok": true,
+      "source_sha256": "1b9cbd37cc516f894e45ce85d966880bd84a7ab3ccd635b03bab9d6429fcb3fe",
+      "box": {
+        "x": 160,
+        "y": 58,
+        "w": 384,
+        "h": 384
+      },
+      "mask_sha256": "0e9b79c10275421decab5990955e7c414bc7eda4993f7a6a2d5c2796360e59d4",
+      "crop_sha256": "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6"
+    }
+  ],
+  "native_result": {
+    "pixels": [
+      768,
+      544
+    ],
+    "sha256": "75d879fb8a7b7d0e4ad9532dd5d5f408b998ff805f3d14cd94cd921f29126d22",
+    "changed_pixels": 40690,
+    "changed_bounds_half_open": [
+      241,
+      151,
+      463,
+      349
+    ],
+    "outside_crop_changed_pixels": 0,
+    "independent_gaussian_composite_max_channel_error": 0,
+    "center_pixel_rgb": [
+      30,
+      240,
+      150
+    ],
+    "feather_probe_xy": [
+      274,
+      250
+    ],
+    "feather_probe_rgb": [
+      31,
+      136,
+      124
+    ]
+  },
+  "external_provider_requests": 0,
+  "supplier_cost_usd": "0"
+}

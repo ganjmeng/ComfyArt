@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="3" time="13.244"><testcase classname="" name="test_native_mask_fallback[start]" time="4.947" /><testcase classname="" name="test_native_mask_fallback[reprice]" time="3.741" /><testcase classname="" name="test_native_mask_fallback[replace-source]" time="3.743" /></testsuite></testsuites>
