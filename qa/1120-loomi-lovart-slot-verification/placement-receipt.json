@@ -1,0 +1,112 @@
+{
+  "project_url": "https://www.lovart.ai/canvas?projectId=2vok1gsgf9xc",
+  "observed_delivery_rows": 6,
+  "scope": "Archived Lovart assets reconstructed from its printed slots. Original master retained as its own stage.",
+  "slots_xywh": {
+    "top": [
+      229,
+      292,
+      622,
+      183
+    ],
+    "bottom": [
+      95,
+      1614,
+      890,
+      305
+    ],
+    "side": [
+      794,
+      506,
+      180,
+      407
+    ]
+  },
+  "fitted_xywh": {
+    "top": [
+      267,
+      292,
+      545,
+      183
+    ],
+    "bottom": [
+      95,
+      1617,
+      890,
+      299
+    ],
+    "side": [
+      794,
+      529,
+      180,
+      360
+    ]
+  },
+  "background_pixels": [
+    1080,
+    1920
+  ],
+  "source_hashes": {
+    "master": "1a6e6ecab7ee07d53c3e9cf668d0f9c0d9e45546c9b06e63e64ac4dc82241c15",
+    "background": "28bab383ce7bd3a1d60824585fba1680c46c71f13c851439cd31a861f9dd3edb",
+    "top": "c270f3241f69347f6bc9e875f7d4e6993111ac15850e724c3ed64a7d4dff25df",
+    "bottom": "43d5c096491d2638b904e05de4dabafdbea2d779fa68a542be7bca6f5f09431f",
+    "side": "69fe37487934fb7e29b372b8187d2d430e2f2be5fa36645e6206749b1aac8207"
+  },
+  "render_pixel_sha256": "9da90fdb2287bab8ebbd2a0108e15b43f26c24e0a77d36080b58adb17cbb1906",
+  "viewport_masks": {
+    "320": {
+      "viewport": [
+        320,
+        569
+      ],
+      "occlusion": {
+        "right_begins_at": 304,
+        "lower_begins_at": 456
+      },
+      "cta": {
+        "roi": [
+          245,
+          218,
+          282,
+          227
+        ],
+        "mark_pixels": 70,
+        "occluded_pixels": 0,
+        "mark_height_pixels": 4,
+        "right_clearance_pixels": 24
+      },
+      "footer_alpha128": {
+        "pixels": 9143,
+        "occluded_pixels": 9143
+      }
+    },
+    "390": {
+      "viewport": [
+        390,
+        693
+      ],
+      "occlusion": {
+        "right_begins_at": 374,
+        "lower_begins_at": 555
+      },
+      "cta": {
+        "roi": [
+          299,
+          266,
+          343,
+          277
+        ],
+        "mark_pixels": 115,
+        "occluded_pixels": 0,
+        "mark_height_pixels": 6,
+        "right_clearance_pixels": 33
+      },
+      "footer_alpha128": {
+        "pixels": 13440,
+        "occluded_pixels": 13440
+      }
+    }
+  },
+  "new_supplier_calls": 0
+}

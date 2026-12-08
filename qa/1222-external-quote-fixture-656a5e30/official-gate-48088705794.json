@@ -1,0 +1,350 @@
+{
+  "verified_at_utc": "2026-12-08T15:23:38+00:00",
+  "run_id": 48088705794,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48088705794/job/147556143869",
+  "variant": "exact-656a-1222-external-quote-fixture",
+  "runtime": {
+    "source": "656a5e3007051325d870bd822ac6752e4fb2102f",
+    "tree": "5a46fd8f5920330603eb260f56447fa7335aa314",
+    "dist": "074810d8df6fdd7c71e2fa8a53056cb38482fa37",
+    "official_dist_pin_utc": "2026-12-08T15:11:20.4622931Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16182426028,
+    "bytes": 291184,
+    "sha256": "0e8b6a3715290811b9d9127677f3242cd5ebfb23cd8af6757de70acb9b6907ae",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 29,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48088705794/artifacts/16182426028"
+  },
+  "gate_exit": 0,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6804,
+      "failed": 0,
+      "skipped": 26,
+      "collected": 6830
+    },
+    "E2E": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 215
+    }
+  },
+  "node_tests": 463,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 0,
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "new": [],
+    "matched_identities": []
+  },
+  "test_process_outcomes": [
+    "hosted1222externalfixture656a UNIT node-unit: 463 tests (node v24.22.3)",
+    "hosted1222externalfixture656a UNIT: 6651 passed, 20 skipped in 282.55s (0:04:42)",
+    "hosted1222externalfixture656a UNIT: 109 passed, 6 skipped in 49.69s",
+    "hosted1222externalfixture656a UNIT: 44 passed, 1 deselected in 20.58s",
+    "hosted1222externalfixture656a E2E: 214 passed in 319.16s (0:05:19)",
+    "hosted1222externalfixture656a E2E: 1 passed, 44 deselected in 4.05s"
+  ],
+  "workflow_path": ".github/workflows/1222-external-quote-fixture-original-gate.yml",
+  "workflow_blob": "b53aef6aa16867c84ecdbd633c612683f198a26b",
+  "workflow_sha": "0b280deb652a654628459a85c270bbd6cf2f02d9",
+  "workflow_parents": [
+    "656a5e3007051325d870bd822ac6752e4fb2102f"
+  ],
+  "candidate": {
+    "source": "656a5e3007051325d870bd822ac6752e4fb2102f",
+    "tree": "5a46fd8f5920330603eb260f56447fa7335aa314",
+    "dist": "074810d8df6fdd7c71e2fa8a53056cb38482fa37",
+    "parents": [
+      "2e4e62ff491c4424131b8c78f739f4f17ce10ca7"
+    ]
+  },
+  "commit_signature": {
+    "candidate": "unsigned",
+    "wrapper": "unsigned"
+  },
+  "execution": "GitHub loopback-only namespace with no provider credentials passed via env -i",
+  "workflow_conclusion": "success",
+  "known_s8_comparison": {
+    "identity": {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.]"
+    },
+    "observed_as_failure": false
+  },
+  "extra_previous_failure_comparison": {
+    "identity": {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_card_copy_is_the_locked_table"
+    },
+    "observed_as_failure": false
+  },
+  "separate_local_evidence": {
+    "quote_fixture_tests": {
+      "adjacent": {
+        "tests": 124,
+        "failures": 0
+      },
+      "green": {
+        "tests": 1,
+        "failures": 0
+      },
+      "red": {
+        "tests": 1,
+        "failures": 1
+      }
+    },
+    "bound_to_exact_runtime": true
+  },
+  "comparison_against_1223_b9cce": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48083385143/job/147537173635",
+    "same_dist": false,
+    "repeated": [],
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "additional": []
+  },
+  "dependency_install": {
+    "start_utc": "2026-12-08T15:03:08Z",
+    "end_utc": "2026-12-08T15:11:20Z",
+    "conclusion": "success",
+    "seconds": 492,
+    "dependency_log_lines": 852,
+    "network_signal_lines": 0,
+    "pip_success": true,
+    "npm_success": true
+  },
+  "offline_gate_started_utc": "2026-12-08T15:11:20Z"
+}
