@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="17.776" timestamp="2026-12-08T18:32:35.257254+00:00"><testcase classname="" name="test_composer_same_name_external_zip_creates_sona_crop" time="17.067" /></testsuite></testsuites>

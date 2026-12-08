@@ -31,3 +31,5 @@ python3 fixture/review_crops.py /tmp/sona-artboard-export /tmp/sona-artboard-rev
 [最终候选复验和回执](final/README.md)
 
 [导出意图修正后同一成品树的精确复验](intent-final/README.md)
+
+[最终精确候选截图、双语及同案复跑](scale-final/README.md)

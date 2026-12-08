@@ -1,0 +1,178 @@
+{
+  "zh": {
+    "pins": {
+      "head": "5688c56103d6388a81ae0fdb6419568218dfa175",
+      "tree": "e35d0b5eaf8aba0170a58c98fe07ea36bc63201c",
+      "dist": "c7a39b9c4fd499ae46f86c6a9ba21cbec3f531da"
+    },
+    "prompt": "导出这张画板",
+    "artifact": {
+      "status": "done",
+      "url": "/api/view?filename=SONA+%C2%B7+%E9%93%9D%E9%95%81%E5%90%88%E9%87%91.png&subfolder=comfyart&type=input",
+      "width": 220,
+      "height": 205,
+      "format": "png",
+      "sha256": "39d024c1a7458b5dcfe0674dc0bd0e402d73dcfefbdca6787ea1ab7de3f08877"
+    },
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 1,
+      "missing": 0,
+      "exported_artboards": 1
+    },
+    "selection_page_and_project_preserved": true,
+    "source_and_crop_unchanged": true,
+    "live_canvas_browser_checks": [
+      {
+        "tool": "get_canvas",
+        "same_project": true,
+        "selected": [
+          "shape:jK6I1eDBsjLvY_n7z-jns"
+        ],
+        "selected_frame": [
+          {
+            "id": "shape:jK6I1eDBsjLvY_n7z-jns",
+            "type": "frame",
+            "name": "SONA · 铝镁合金",
+            "x": 2230,
+            "y": -250,
+            "width": 220,
+            "height": 205
+          }
+        ]
+      },
+      {
+        "tool": "get_canvas",
+        "same_project": true,
+        "selected": [
+          "shape:jK6I1eDBsjLvY_n7z-jns"
+        ],
+        "selected_frame": [
+          {
+            "id": "shape:jK6I1eDBsjLvY_n7z-jns",
+            "type": "frame",
+            "name": "SONA · 铝镁合金",
+            "x": 2230,
+            "y": -250,
+            "width": 220,
+            "height": 205
+          }
+        ]
+      },
+      {
+        "tool": "get_canvas",
+        "same_project": true,
+        "selected": [
+          "shape:jK6I1eDBsjLvY_n7z-jns"
+        ],
+        "selected_frame": [
+          {
+            "id": "shape:jK6I1eDBsjLvY_n7z-jns",
+            "type": "frame",
+            "name": "SONA · 铝镁合金",
+            "x": 2230,
+            "y": -250,
+            "width": 220,
+            "height": 205
+          }
+        ]
+      }
+    ],
+    "loopback_scripted_model_requests": 3,
+    "provider_quotes": 0,
+    "provider_uploads": 0,
+    "provider_submits": 0,
+    "external_cost_usd": 0
+  },
+  "en": {
+    "pins": {
+      "head": "5688c56103d6388a81ae0fdb6419568218dfa175",
+      "tree": "e35d0b5eaf8aba0170a58c98fe07ea36bc63201c",
+      "dist": "c7a39b9c4fd499ae46f86c6a9ba21cbec3f531da"
+    },
+    "prompt": "Export this artboard as a 1× PNG.",
+    "artifact": {
+      "status": "done",
+      "url": "/api/view?filename=SONA+%C2%B7+%E9%93%9D%E9%95%81%E5%90%88%E9%87%91.png&subfolder=comfyart&type=input",
+      "width": 220,
+      "height": 205,
+      "format": "png",
+      "sha256": "39d024c1a7458b5dcfe0674dc0bd0e402d73dcfefbdca6787ea1ab7de3f08877"
+    },
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 1,
+      "missing": 0,
+      "exported_artboards": 1
+    },
+    "selection_page_and_project_preserved": true,
+    "source_and_crop_unchanged": true,
+    "live_canvas_browser_checks": [
+      {
+        "tool": "get_canvas",
+        "same_project": true,
+        "selected": [
+          "shape:C9uJuCvRsL4ZW2XVrdVg8"
+        ],
+        "selected_frame": [
+          {
+            "id": "shape:C9uJuCvRsL4ZW2XVrdVg8",
+            "type": "frame",
+            "name": "SONA · 铝镁合金",
+            "x": 2230,
+            "y": -250,
+            "width": 220,
+            "height": 205
+          }
+        ]
+      },
+      {
+        "tool": "get_canvas",
+        "same_project": true,
+        "selected": [
+          "shape:C9uJuCvRsL4ZW2XVrdVg8"
+        ],
+        "selected_frame": [
+          {
+            "id": "shape:C9uJuCvRsL4ZW2XVrdVg8",
+            "type": "frame",
+            "name": "SONA · 铝镁合金",
+            "x": 2230,
+            "y": -250,
+            "width": 220,
+            "height": 205
+          }
+        ]
+      },
+      {
+        "tool": "get_canvas",
+        "same_project": true,
+        "selected": [
+          "shape:C9uJuCvRsL4ZW2XVrdVg8"
+        ],
+        "selected_frame": [
+          {
+            "id": "shape:C9uJuCvRsL4ZW2XVrdVg8",
+            "type": "frame",
+            "name": "SONA · 铝镁合金",
+            "x": 2230,
+            "y": -250,
+            "width": 220,
+            "height": 205
+          }
+        ]
+      }
+    ],
+    "loopback_scripted_model_requests": 3,
+    "provider_quotes": 0,
+    "provider_uploads": 0,
+    "provider_submits": 0,
+    "external_cost_usd": 0
+  }
+}

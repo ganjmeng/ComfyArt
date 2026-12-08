@@ -1,4 +1,4 @@
-d85daf9bc7543653b6f1c9b86fa8b49e0357f49d6cc30772f73b2ac426031103  ./README.md
+a2ccf844ee20bfe8281c3951203dad4ae4f51f81a683a180bdd59b7689019a64  ./README.md
 fb7d32b2ff71f9c70d2986e854b24fd4e207bd39f563f6ca6245b7e13705b268  ./composer-delivery.jpg
 546f39758d4d513f8474fb4b87f6600e2dfad17ad29dfd98144f87b213754844  ./final/README.md
 d0171b3b8b69ea6646baf58c09cff9f10d4fcc38251a811b61a3e734486a635e  ./final/chromium.xml
@@ -16,5 +16,17 @@ f07b482af90bacd74a79f90af242b04c62a7545403f572096a95ce1d15abfa7d  ./native-compo
 52406a807ae3bcfdbf95572b2ce410793927f78a2eb0b542b75285bee5334965  ./receipt.json
 7824179e48f308d0d00d2758873ab6051c37df31bb629c2c56c5cfec666d0d0a  ./run-01-chromium.xml
 6021f5067a6417c0b12111d6b2293a6b562d50c87432a22a5257dbff1358fe09  ./run-02-chromium.xml
+60ccf8d669fe660b65c9778813c841cff43af5b49a70bcdab64587ee1cf20ea5  ./scale-final/README.md
+b71606fb2dcd1ef99aa1d196b037d124051dfb2a91a63ec86599f2608c731185  ./scale-final/chromium.xml
+9b9806c600725515ab049ea9da41b5936bef878a7dcae446678fb4f0032f9bf5  ./scale-final/ordinary/chromium.xml
+92d0fa559a0573b4175f110300fa167ed715786cad5baaee8403a179eab8ef96  ./scale-final/ordinary/en-composer-export.jpg
+0ba8969e984a42629e0b0d2a0122a566946554aa9df3ec5ebe1a4ee05a039ef0  ./scale-final/ordinary/fixture/loopback.c
+8bfb0baf34cbdf07e0bea9fe34025be978af789aedc2022497d69129b6db44a1  ./scale-final/ordinary/fixture/loopback_fixture.py
+eb40ef222c38c0b49a77c31b4c324357621742dc44a76abe3f6b3c7d8b3a7bfa  ./scale-final/ordinary/fixture/prior_export_helpers.py
+45f9fc75e864c28e8941a25436ef3bfe3173fbee236be2066639168fb9ca23d9  ./scale-final/ordinary/fixture/replay.sh
+ac35b31931d1c0c0a9d8fc62cc093f69a472ba30d7e7d169f1834ca985a68b53  ./scale-final/ordinary/fixture/test_ordinary_export.py
+73d9676fd6c30b90b1a1ff087760e8122e9684f04c34b6212d0c81f3d0a28d86  ./scale-final/ordinary/receipt.json
+7c0c8cc1905e513fd648c1cfbf7329ceb9efd4ff6d3c86add51b29133ad3f993  ./scale-final/ordinary/zh-composer-export.jpg
+4d8af02a64ade1f083a604eb5948f369a36b2319d312bd2953f142909f6e9c37  ./scale-final/receipt.json
 39d024c1a7458b5dcfe0674dc0bd0e402d73dcfefbdca6787ea1ab7de3f08877  ./sona-export-220x205.png
 b54b4c18879e56d028b356bd6159683a8064678eb9f732d53e9cacc1ca5627d3  ./toolbar-png-1x.jpg

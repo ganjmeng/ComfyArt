@@ -1,0 +1,21 @@
+{
+  "pins": {
+    "head": "5688c56103d6388a81ae0fdb6419568218dfa175",
+    "tree": "e35d0b5eaf8aba0170a58c98fe07ea36bc63201c",
+    "dist": "c7a39b9c4fd499ae46f86c6a9ba21cbec3f531da"
+  },
+  "native_crop_size": [
+    220,
+    205
+  ],
+  "published_crop_sha256": "39d024c1a7458b5dcfe0674dc0bd0e402d73dcfefbdca6787ea1ab7de3f08877",
+  "both_mcp_and_both_real_toolbar_downloads_equal_frozen_png": true,
+  "original_sha256_before_and_after": "fe91c4b178b5fa6b65c9255c31f88a395794338819a0ec4fff5d751e5007c58f",
+  "saved_and_reopened_exact_shape_records": true,
+  "verified_in_app_paths_and_persisted_metadata": true,
+  "local_model_requests": 8,
+  "provider_quotes": 0,
+  "provider_uploads": 0,
+  "provider_submits": 0,
+  "external_cost_usd": 0
+}
