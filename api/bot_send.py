@@ -124,7 +124,7 @@ def parse_preset_id(raw) -> str:
     return pid.strip()[:80] if isinstance(pid, str) else ""
 
 
-def compose_provider_text(text: str, *, skill_name: str = "", memory: str = "",
+def compose_provider_text(text: str, *, skill_name: str = "", skill_id: str = "", memory: str = "",
                           lines: list[str] = (), review: bool | None = None,
                           ref_image: bytes | None = None, preset_prompt: str = "",
                           preset_id: str = "") -> str:
@@ -133,19 +133,21 @@ def compose_provider_text(text: str, *, skill_name: str = "", memory: str = "",
     # No skill + empty text keeps the original line; typed text is never rewritten.
     # Kept inside this function: some tests exec it standalone.
     # #905: ref_image is forwarded to run_hint so a before-after lock can follow the card.
+    selected_skill = skill_id or skill_name
     if text:
         provider_text = text
-    elif skill_name:
+    elif selected_skill:
         provider_text = "Process the attached images with the selected skill."
     else:
         provider_text = "Look at the attached images and tell me what you see."
-    if skill_name:
+    if selected_skill:
         from ..bot.skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START, run_hint
-        hint = run_hint(skill_name, text or "", ref_image, preset_id=preset_id)
+        hint = run_hint(selected_skill, text or "", ref_image, preset_id=preset_id)
+        lookup_key = "id" if skill_id else "name"
         provider_text = (
-            f"Use the ComfyArt skill {skill_name!r} for this task: first call "
+            f"Use the ComfyArt skill {selected_skill!r} for this task: first call "
             f"the comfyart MCP tool skill with action='read' and "
-            f"name={skill_name!r}, then follow those instructions."
+            f"{lookup_key}={selected_skill!r}, then follow those instructions."
             + (f"\n{hint}" if hint else "")
             # #978: the template the user selected is part of this run's task, not display-only. It arrives
             # already interpolated by the client (values of this run); the base skill remains the read payload.

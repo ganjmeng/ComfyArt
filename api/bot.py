@@ -209,7 +209,9 @@ async def bot_send(request: web.Request) -> web.Response:
     can_see = provider.capabilities().attachments
     if (send_core.visual_refs(refs) or any(k["images"] for k in kits)) and not can_see:
         return error(f"{provider.label} cannot take images; pick another agent or remove the references", 400)
-    skill_name = str(body.get("skill") or "").strip()
+    raw_skill_id = body.get("skill_id")
+    skill_id = raw_skill_id.strip() if isinstance(raw_skill_id, str) else ""
+    skill_name = str(body.get("skill") or "").strip() or skill_id
     lang = str(body.get("lang") or "")
     notice_lang = lang if lang in ("zh", "en") else "zh"
     try:
@@ -230,7 +232,8 @@ async def bot_send(request: web.Request) -> web.Response:
     # #491: display-only chip (技能创建器) — rendered like a skill chip in the bubble, not added to provider_text
     chip_name = str(body.get("chip") or "").strip()[:80]
     if skill_name:
-        display_blocks.append({"type": "skill", "name": skill_name})
+        display_blocks.append({"type": "skill", "name": skill_name,
+                               **({"skill_id": skill_id} if skill_id else {})})
     elif chip_name:
         display_blocks.append({"type": "skill", "name": chip_name})
     if text:
@@ -240,7 +243,7 @@ async def bot_send(request: web.Request) -> web.Response:
     review_on = get_setting("bot-enable-review") is not False
     from ..bot.ref_orientation import first_image_bytes
     provider_text = send_core.compose_provider_text(
-        text, skill_name=skill_name, memory=str(body.get("memory") or ""),
+        text, skill_name=skill_name, skill_id=skill_id, memory=str(body.get("memory") or ""),
         lines=[*lines, *([context] if context else [])], review=review_on,
         ref_image=first_image_bytes(attachments) if skill_name else None,
         preset_prompt=send_core.parse_preset(body.get("preset")),

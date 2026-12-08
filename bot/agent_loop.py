@@ -167,8 +167,8 @@ _SKILL_START_RE = re.compile(r"Use the ComfyArt skill (['\"])(.+?)\1 for this ta
 
 
 def current_skill_from_messages(messages: list) -> str:
-    """#705: the skill a run was started from (api/bot_send.compose_provider_text puts it in the first user turn)."""
-    for m in messages or []:
+    """Recover the latest explicit skill selection in the model's messages."""
+    for m in reversed(messages or []):
         if m.get("role") != "user":
             continue
         c = m.get("content")
@@ -193,7 +193,8 @@ def current_skill_from_chat(chat_id: str) -> str:
     try:
         from ..api.skill_param_guard import context_from_chat
         from .skill_output import resolve
-        return resolve(context_from_chat(chat_id).skill) or ""
+        context = context_from_chat(chat_id)
+        return context.skill_id or resolve(context.skill) or ""
     except Exception:  # noqa: BLE001 — lookup must never break a turn
         return ""
 
