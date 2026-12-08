@@ -39,6 +39,24 @@ def test_parse_goal(text, kind, count):
     assert (g.kind, g.count) == (kind, count)
 
 
+@pytest.mark.parametrize(("text", "count"), [
+    ("请延续已确认的木语工坊 KIGU 白橡木书桌台面翻新对比。两张单态效果示意均已验收，文件一是翻新后，"
+     "文件二是轻微旧痕的翻新前。请只做一张 16:9 的静态左右等分终稿。左侧翻新前，右侧翻新后。"
+     "保留相同机位、自然窗边侧光、木纹走向和陶瓷笔筒摆位。沿用已确认的文字：翻新前、翻新后、木语工坊 KIGU、"
+     "效果示意 · 非实拍。暂不做滑动视频。", 1),
+    ("有两张参考图已确认。请生成三张同风格海报。", 3),
+    ("用两张已批准的图做一张静态终稿", 1),
+    ("请生成两张同风格海报。", 2),
+    ("Two reference pictures were approved. Create exactly one comparison image.", 1),
+    ("Use two approved pictures to make three editorial images.", 3),
+    ("原稿有 0 张图。Plan: two editorial images. 设计方案沿用原稿。", 2),
+])
+def test_self_check_counts_only_the_requested_image_outputs(text, count):
+    outcome = check(text, gen_blocks(count), canvas_ids=ids(count)).to_dict()
+    assert (outcome["expected"], outcome["placed"], outcome["missing"]) == (count, count, 0)
+    assert outcome["self_check"] == "pass"
+
+
 @pytest.mark.parametrize("text", ["什么是 LoRA？", "What is a seed?"])
 def test_pure_qa_is_not_checked(text):
     sc = check(text, [{"type": "text", "text": "A seed is ..."}])
