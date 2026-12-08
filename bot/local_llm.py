@@ -1058,6 +1058,13 @@ def _approved_image_row(run, args: dict, model_args: dict | None, chat_id: str, 
     return None
 
 
+def _placement_primary_scope(name: str, args: dict) -> bool:
+    from ..api.paid_handoff import applies
+
+    return (name == "generate_image" and _placement_canvas(args) is not None
+            and applies(name, args) and not (args.get("refs") or args.get("base")))
+
+
 def _image_attempt_key(run, args: dict, model_args: dict | None, chat_id: str) -> str:
     approved = _approved_image_row(run, args, model_args, chat_id, 0)
     if approved is None:
@@ -1200,6 +1207,8 @@ def _submit_charge(text: str) -> str | None:
     status_code = 0
     if isinstance(data, dict):
         kind = str(data.get("kind") or data.get("ws_kind") or "")
+        if kind == "approvedQuoteChanged" and data.get("submitted") is False:
+            return "not_charged"
         err = data.get("error")
         if isinstance(err, dict):
             kind = kind or str(err.get("kind") or "")
@@ -2904,6 +2913,22 @@ class LocalLlmProvider(AgentProvider):
         view_key = _view_canvas_key(name, args)
         view_unchanged = bool(view_key) and viewed_canvas is not None and view_key in viewed_canvas
         price = 0.0
+        from ..api import paid_handoff
+
+        frame_args = item.get("quote_args", args)
+        protected_primary = (run is not None and not item.get("replay")
+                             and _placement_primary_scope(name, frame_args))
+        if protected_primary:
+            line = _approved_image_row(run, frame_args, item.get("model_args"), turn.chat_id, 1) or {}
+            model, cap = line.get("provider_model"), line.get("price_cap_usd")
+            try:
+                frame = paid_handoff.primary_frame(json.loads(line["key"][2]))
+                if (not isinstance(model, str) or not model or type(cap) not in (int, float)
+                        or not 0 <= cap < float("inf") or frame != paid_handoff.primary_frame(args)):
+                    raise paid_handoff.HandoffRefused(primary=True)
+            except (KeyError, IndexError, TypeError, ValueError):
+                return await self._emit_result(item, _PLAN_REFUSE["zh" if lang == "zh" else "en"],
+                                               emit=emit, done=done, lang=lang, is_error=True)
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
 
@@ -2918,7 +2943,8 @@ class LocalLlmProvider(AgentProvider):
             action, text, price = await agent_loop.paid_gate(
                 run, name, args, ask, call_id=tc_id or "",
                 on_admitted=admission,
-                should_stop=lambda: handle.stop_requested)
+                should_stop=lambda: handle.stop_requested,
+                protected_handoff=protected_primary)
             if action != "call":
                 # #706: a skip with no text (quote / refuse that never said why) must not look like success.
                 shown = text or ""
@@ -2938,6 +2964,7 @@ class LocalLlmProvider(AgentProvider):
         await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
         tool_failed = False
         images: list[str] = []
+        handoff = None
         from .agent_loop import lease_heartbeat
         try:
             async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
@@ -2957,17 +2984,34 @@ class LocalLlmProvider(AgentProvider):
                         session, turn.mcp_endpoint, args, llm_model, handle)
                     result_text = _append_wait_refs_hint(result_text, lang)
                 else:
-                    if run is not None and name == "generate_video" and args.get("_reference_video"):
+                    if run is not None and (protected_primary or (name == "generate_video" and args.get("_reference_video"))):
                         from ..api.bot_turns import ACTIVE_TURNS
 
                         state = ACTIVE_TURNS.get(turn.chat_id)
                         if state is not None and state.handle is handle:
                             state.run_lease_check = run.has_live_lease
+                    tool_args = args
+                    if protected_primary:
+                        handoff = paid_handoff.issue(turn.chat_id, handle, "", model, cap, frame=frame)
+                        tool_args = {**args, paid_handoff.KEY: handoff}
                     result_text, images = await self._mcp_call_tool(
-                        session, turn.mcp_endpoint, name, args)
+                        session, turn.mcp_endpoint, name, tool_args)
+        except paid_handoff.HandoffRefused as exc:
+            result_text = json.dumps({"status": "failed", "submitted": False, "kind": exc.kind,
+                                      "fallback_blocked": True, "error": str(exc)}, ensure_ascii=False)
+            tool_failed = True
         except _NET_ERRORS as e:
             result_text = f"[error] {type(e).__name__}: {e}"
+            if handoff is not None:
+                result_text = json.dumps({"status": "unknown", "kind": "timeout", "possibly_billed": True,
+                                          "fallback_blocked": True, "error": result_text})
             tool_failed = True
+        finally:
+            if handoff is not None:
+                receipt = paid_handoff.receipt(handoff)
+                paid_handoff.finish(handoff)
+                if receipt is not None:
+                    price = receipt
         submit_charge = (note_submit_outcome(run, item.get("quote_args", args), result_text,
                                              model_args=item.get("model_args"), chat_id=turn.chat_id)
                          if name == "generate_image" else None)
@@ -3425,7 +3469,9 @@ class LocalLlmProvider(AgentProvider):
                                 run.confirmed_image_quote = (confirmation_id, image_units)
                                 run.confirmed_image_rows = [
                                     {"key": line.key, "raw_key": line.raw_key, "remaining": line.units,
-                                     "implicit": quote_item is None}
+                                     "implicit": quote_item is None,
+                                     **({"provider_model": line.model, "price_cap_usd": line.amount}
+                                        if line.units == 1 and line.source == "quote" else {})}
                                     for line in quote.lines if line.units > 0 and line.key[0] == "generate_image"
                                 ]
                             retry_approved = retry_image_quote and approved_images

@@ -17,11 +17,14 @@ IMAGE_INPUTS = ("image", "images", "base", "mask", "mask_image", "video", "audio
 REFERENCE_MODES = {"", "content", "style", "composition"}
 ERROR = ("已确认的备用型号或价格已失效，未提交、未扣费。请重新报价。 / "
          "The approved fallback model or price is no longer valid. Nothing was submitted or charged. Request a new quote.")
+PRIMARY_ERROR = ("已确认的生成报价已失效，未提交、未扣费。请重新报价。 / "
+                 "The approved generation quote is no longer valid. Nothing was submitted or charged. Request a new quote.")
 
 
 class HandoffRefused(ValueError):
-    def __init__(self):
-        super().__init__(ERROR)
+    def __init__(self, *, primary: bool = False):
+        super().__init__(PRIMARY_ERROR if primary else ERROR)
+        self.kind = "approvedQuoteChanged" if primary else "fallbackQuoteChanged"
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,11 @@ class Handoff:
     revoked: bool = False
     ratio: str = ""
     size: tuple[int, int] | None = None
+    primary_frame: tuple[str, int, int] | None = None
+    repriced_usd: float | None = None
+
+    def refusal(self) -> HandoffRefused:
+        return HandoffRefused(primary=self.primary_frame is not None)
 
     @property
     def feature(self) -> str:
@@ -84,9 +92,9 @@ class Handoff:
                 or self.guard.stopped or self.handle.stop_requested
                 or ACTIVE_TURNS.get(self.chat_id) is not self.turn
                 or (user is not None and self.user != user)):
-            raise HandoffRefused()
+            raise self.refusal()
         if self.turn is not None and self.turn.run_lease_check is not None and not self.turn.run_lease_check():
-            raise HandoffRefused()
+            raise self.refusal()
 
 
 _pending: dict[str, Handoff] = {}
@@ -96,6 +104,17 @@ def applies(tool: str, args: dict) -> bool:
     return tool == "edit_region" or (tool == "generate_image" and args.get("count", 1) == 1
             and not any(args.get(key) for key in ("images", "image", "mask", "composition_plan", "multi_angle_stage"))
             and str(args.get("output_format", "")).lower() not in ("svg", "gif"))
+
+
+def primary_frame(args: dict) -> tuple[str, int, int]:
+    if not isinstance(args, dict):
+        raise HandoffRefused(primary=True)
+    prompt, width, height = (args.get(key) for key in ("prompt", "width", "height"))
+    if (not applies("generate_image", args) or args.get("refs") or args.get("base")
+            or not isinstance(prompt, str) or not prompt.strip()
+            or any(type(value) is not int or value <= 0 for value in (width, height))):
+        raise HandoffRefused(primary=True)
+    return prompt, width, height
 
 
 def reference_paths(chat_id: str, args: dict, action: str = "generate_image") -> tuple[Path, ...]:
@@ -202,7 +221,8 @@ def plan_region(args: dict, seal: ReferenceSeal) -> RegionEdit:
 
 
 def issue(chat_id: str, handle, failed: str, model: str, amount: float,
-          references: tuple[ReferenceSeal, ...] = (), region: RegionEdit | None = None) -> str:
+          references: tuple[ReferenceSeal, ...] = (), region: RegionEdit | None = None,
+          *, frame: tuple[str, int, int] | None = None) -> str:
     from .bot_turns import ACTIVE_TURNS
     from .chat_store import get_chat
     from .paid_guard import TURNS
@@ -213,12 +233,13 @@ def issue(chat_id: str, handle, failed: str, model: str, amount: float,
             _pending.pop(key)
     guard, turn = TURNS.get(chat_id), ACTIVE_TURNS.get(chat_id)
     if (not guard or not model or model == failed or not 0 <= amount < math.inf
+            or (frame is not None and (failed or references or region or turn is None))
             or (guard.message_id and turn is None)
             or (turn is not None and (turn.handle is not handle or guard.message_id != turn.message_id))):
-        raise HandoffRefused()
+        raise HandoffRefused(primary=frame is not None)
     chat = get_chat(chat_id)
     handoff = Handoff(now + WINDOW_S, chat_id, (chat or {}).get("user") or "", guard, handle, turn,
-                      failed, model, amount, references, region)
+                      failed, model, amount, references, region, primary_frame=frame)
     handoff.require_active()
     key = secrets.token_urlsafe(32)
     _pending[key] = handoff
@@ -233,18 +254,24 @@ def forward(key: object, chat_id: str, action: str, failed: str, model: str, arg
             or reference_paths(chat_id, args, action) != tuple(ref.path for ref in handoff.references)
             or (handoff.region is not None and (args.get("id"), args.get("prompt"), _rect(args))
                 != (handoff.region.shape, handoff.region.prompt, handoff.region.rect))):
-        raise HandoffRefused()
+        raise handoff.refusal()
+    if handoff.primary_frame is not None and (action != "generate_image" or primary_frame(args) != handoff.primary_frame):
+        raise handoff.refusal()
     handoff.forwarded = True
     handoff.ratio = str(args.get("_strict_user_ratio_994") or args.get("ratio") or "")
     if args.get("width") and args.get("height"):
         handoff.size = (args["width"], args["height"])
-    return {"token": key, "model": model, "feature": handoff.feature, **({"region": True} if handoff.region else {})}
+    return {"token": key, "model": model, "feature": handoff.feature,
+            **({"region": True} if handoff.region else {}),
+            **({"primary": True} if handoff.primary_frame is not None else {})}
 
 
 def _lookup(key: object, user: str | None = None) -> Handoff:
     handoff = _pending.get(key) if isinstance(key, str) else None
-    if handoff is None or handoff.claimed:
+    if handoff is None:
         raise HandoffRefused()
+    if handoff.claimed:
+        raise handoff.refusal()
     handoff.require_active(user)
     return handoff
 
@@ -254,7 +281,7 @@ def take(key: object, user: str | None, inputs: dict) -> Handoff:
 
     handoff = _lookup(key, user)
     if not handoff.forwarded:
-        raise HandoffRefused()
+        raise handoff.refusal()
     handoff.claimed = True
     if handoff.region is not None:
         rect = inputs.get("region")
@@ -266,6 +293,9 @@ def take(key: object, user: str | None, inputs: dict) -> Handoff:
             raise HandoffRefused()
         return handoff
     params = inputs.get("params") if isinstance(inputs.get("params"), dict) else {}
+    if handoff.primary_frame is not None and (
+            primary_frame(inputs) != handoff.primary_frame or set(params) - {"quality"}):
+        raise handoff.refusal()
     images = inputs.get("images", [])
     other_media = tuple(key for key in IMAGE_INPUTS if key != "images")
     if (inputs.get("feature") != handoff.feature or inputs.get("model") != handoff.model
@@ -278,16 +308,21 @@ def take(key: object, user: str | None, inputs: dict) -> Handoff:
             or not isinstance(images, list)
             or tuple(_reference_path(value) for value in images) != tuple(ref.path for ref in handoff.references)
             or (handoff.size is not None and (inputs.get("width"), inputs.get("height")) != handoff.size)):
-        raise HandoffRefused()
+        raise handoff.refusal()
     if handoff.ratio:
         try:
             rw, rh = (int(part) for part in handoff.ratio.split(":"))
             w, h = inputs["width"], inputs["height"]
             if abs(w * rh / (h * rw) - 1) > 0.01:
-                raise HandoffRefused()
+                raise handoff.refusal()
         except (KeyError, TypeError, ValueError, ZeroDivisionError) as exc:
-            raise HandoffRefused() from exc
+            raise handoff.refusal() from exc
     return handoff
+
+
+def receipt(key: object) -> float | None:
+    handoff = _pending.get(key) if isinstance(key, str) else None
+    return handoff.repriced_usd if handoff is not None and handoff.primary_frame is not None else None
 
 
 def finish(key: str):

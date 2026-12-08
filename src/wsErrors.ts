@@ -36,6 +36,8 @@ export function mapUnknownError(raw: string): string {
   if (msg === ratioRefusal || msg === agentErrorText(ratioRefusal)) return ratioRefusal
   const fallbackRefusal = t('wsErr.fallbackQuoteChanged')
   if (msg === fallbackRefusal || msg === agentErrorText(fallbackRefusal)) return fallbackRefusal
+  const quoteRefusal = t('jobs.confirmPriceChanged')
+  if (msg === quoteRefusal || msg === agentErrorText(quoteRefusal)) return quoteRefusal
   if (OWN_ERROR_ALLOWLIST.has(msg) || isOwnSizeError(msg)) return msg
   logRawGenError(msg)
   return t('wsErr.generic')
@@ -43,6 +45,7 @@ export function mapUnknownError(raw: string): string {
 
 /** The readable message for a backend error kind, or null when the error is not a tagged WaveSpeed failure. */
 export function wsErrorText(kind: unknown, charged?: unknown, taskId?: unknown): string | null {
+  if (kind === 'approvedQuoteChanged') return t('jobs.confirmPriceChanged')
   if (typeof kind !== 'string' || !(KINDS as readonly string[]).includes(kind)) return null
   // #174: a timed-out task may still be billed; show the quoted amount when known, never auto-retry
   // #712: a run that may be billed with no image (no output / no task id) states the reason and the amount

@@ -2111,14 +2111,14 @@ async def submit(inputs: dict) -> str:
             route = _snapshot(inputs)
             route_inputs = inputs
             if not route.get("passthrough") and route.get("primary", {}).get("provider") != "wavespeed":
-                raise paid_handoff.HandoffRefused()
+                raise handoff.refusal()
             if handoff.region is not None:
                 original, box, mask, crop = await asyncio.to_thread(_approved_paste, handoff)
                 paste = {"orig": original, "mask": mask, "box": box}
                 inputs = {"feature": handoff.feature, "model": handoff.model, "width": box["w"], "height": box["h"],
                           "prompt": f"{handoff.region.prompt}. Keep everything else in the image unchanged."}
         except paid_handoff.HandoffRefused as exc:
-            raise WaveSpeedError(str(exc), 400, kind="fallbackQuoteChanged") from exc
+            raise WaveSpeedError(str(exc), 400, kind=exc.kind) from exc
     protected_video = reference_video.CONTRACT in inputs
     if protected_video:
         from .provider_admin import _confirm_user
@@ -2154,7 +2154,8 @@ async def submit(inputs: dict) -> str:
             model, model_choice = resolve_model_choice(feature, inputs)
         meta = (await catalog()).get(model)
     if handoff is not None and (model != handoff.model or feature != handoff.feature):
-        raise WaveSpeedError(paid_handoff.ERROR, 400, kind="fallbackQuoteChanged")
+        refusal = handoff.refusal()
+        raise WaveSpeedError(str(refusal), 400, kind=refusal.kind)
     _check_limits()
     validate_user_ratio(_schema(meta), inputs, model)
     if meta and needs_voice_sample(model, feature, _schema(meta), inputs):
@@ -2226,9 +2227,10 @@ async def submit(inputs: dict) -> str:
                 exact_price = await _quote_provider_payload(session, model, payload)
                 handoff.require_active()
                 if exact_price is None or exact_price > handoff.amount or _snapshot(route_inputs) != route:
-                    raise paid_handoff.HandoffRefused()
+                    raise handoff.refusal()
+                handoff.repriced_usd = exact_price
             except paid_handoff.HandoffRefused as exc:
-                raise WaveSpeedError(str(exc), 400, kind="fallbackQuoteChanged") from exc
+                raise WaveSpeedError(str(exc), 400, kind=exc.kind) from exc
         elif approved is not None and feature in ("text_to_image", "image_edit"):
             # A cached estimate can preflight the dialog, but only the supplier's
             # latest quote for the final body can authorize this submission.

@@ -195,9 +195,10 @@ def test_photorealistic_product_anchor_not_hijacked_by_recraft_logo_route():
 async def test_meta_placement_label_keeps_quote_and_submit_ratios_scoped(
     monkeypatch, user_text, stage, ratio, prompt, refs, expected,
 ):
-    from ComfyArt.api import wavespeed
+    from ComfyArt.api import bot_turns, paid_guard, paid_handoff, wavespeed
     from ComfyArt.api.bot_send import compose_provider_text
     from ComfyArt.api.mcp_tools import canvas
+    from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
     from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
     from ComfyArt.bot.providers import TurnHandle, TurnRequest
 
@@ -205,6 +206,12 @@ async def test_meta_placement_label_keeps_quote_and_submit_ratios_scoped(
     provider_text = compose_provider_text(user_text, skill_name=SID)
     turn = TurnRequest(chat_id="meta-phase-ratio", user_text=provider_text,
                        lang="zh", mcp_endpoint="http://127.0.0.1/mcp", model="fixture")
+    handle = TurnHandle()
+    monkeypatch.setitem(bot_turns.ACTIVE_TURNS, turn.chat_id,
+                       bot_turns._TurnState(handle, turn.chat_id, "placement-turn"))
+    monkeypatch.setattr(paid_guard, "TURNS", {})
+    paid_guard.begin_turn(turn.chat_id, text=user_text, provider_text=provider_text,
+                          message_id="placement-turn", lang="zh")
     quoted_steps = []
     submitted = []
     confirmations = []
@@ -242,7 +249,13 @@ async def test_meta_placement_label_keeps_quote_and_submit_ratios_scoped(
         return {"id": "local-fixture", "status": "submitted", "submitted": True}
 
     async def fixture_mcp(_session, _endpoint, name, args):
-        result = await canvas._relay_run(name, args, "", 20.0)
+        token = BOT_CHAT_ID.set(turn.chat_id)
+        try:
+            payload = dict(args)
+            handoff = payload.pop(paid_handoff.KEY, None)
+            result = await canvas._relay_run(name, payload, "", 20.0, handoff=handoff)
+        finally:
+            BOT_CHAT_ID.reset(token)
         return json.dumps(result), []
 
     monkeypatch.setattr(wavespeed, "catalog", fixture_catalog)
@@ -264,7 +277,7 @@ async def test_meta_placement_label_keeps_quote_and_submit_ratios_scoped(
             {"id": f"quote-{stage}", "function": {"name": "quote_plan", "arguments": json.dumps({"steps": steps})}},
             {"id": f"stage-{stage}", "function": {"name": "generate_image", "arguments": json.dumps(raw)}},
         ],
-        session=None, turn=turn, emit=emit, handle=TurnHandle(),
+        session=None, turn=turn, emit=emit, handle=handle,
         messages=[], done=[], lang="zh", skill_cache={},
         loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
         gate=_PlanGate(turn.chat_id), usage=None, llm_model="fixture",
@@ -275,6 +288,7 @@ async def test_meta_placement_label_keeps_quote_and_submit_ratios_scoped(
     assert observed == (expected, expected), f"stage={stage}"
     assert sent.get("refs", []) == quoted.get("refs", []) == refs
     assert sent.get("ref_modes", []) == quoted.get("ref_modes", []) == ["content"] * len(refs)
+    assert bool(sent.get(paid_handoff.KEY, {}).get("primary")) is (not refs)
 
 
 def test_meta_phase_defaults_and_explicit_global_scope():

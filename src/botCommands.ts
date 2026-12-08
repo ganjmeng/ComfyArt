@@ -209,7 +209,7 @@ function sizeLockCandidates(args: Args): string[] {
 
 async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
   const nativeVideo = video ? nativeVideoRun(editor, args) : undefined
-  const approved = args._paid_handoff as { model?: string; token?: string; feature?: string } | undefined
+  const approved = args._paid_handoff as { model?: string; token?: string; feature?: string; primary?: boolean } | undefined
   const models = agentModels(video)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
   // #707: a size lock always audits the file. An id that is not on the reference product dropdown
@@ -222,9 +222,10 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   let model: ModelDef | undefined
   if (approved !== undefined) {
     const refuse = () => {
-      const message = t('wsErr.fallbackQuoteChanged')
+      const message = t(approved?.primary ? 'jobs.confirmPriceChanged' : 'wsErr.fallbackQuoteChanged')
       onError(message)
-      return { ...agentError(message), kind: 'fallbackQuoteChanged', status: 'failed', submitted: false }
+      return { ...agentError(message), kind: approved?.primary ? 'approvedQuoteChanged' : 'fallbackQuoteChanged',
+        status: 'failed', submitted: false, fallback_blocked: true }
     }
     const edit = wantsRefs || !!args.base
     const modelId = edit ? args.edit_model : args.model
@@ -342,7 +343,14 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const outcome = await awaitSubmit(id)
   if (outcome === 'declined') return { ...COST_DECLINED }
   if (outcome === 'error') {
-    const err = resultsAtom.get()[id]?.error
+    const result = resultsAtom.get()[id]
+    const err = result?.error
+    if (approved?.primary && result?.pending) {
+      return { status: 'unknown', possibly_billed: true, fallback_blocked: true, error: err }
+    }
+    if (approved?.primary && err === t('jobs.confirmPriceChanged')) {
+      return { ...agentError(err), status: 'failed', submitted: false, fallback_blocked: true, kind: 'approvedQuoteChanged' }
+    }
     throw new Error(err ? agentErrorText(err) : 'generation submit failed')
   }
   let receipt: { task_id?: string } = {}

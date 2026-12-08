@@ -190,7 +190,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             else:
                 result = await _relay_run(action, args, fallback_for, timeout, placement=placement, handoff=handoff)
         except paid_handoff.HandoffRefused as exc:
-            return {"status": "failed", "error": str(exc), "submitted": False}
+            return {"status": "failed", "error": str(exc), "kind": exc.kind, "submitted": False,
+                    "fallback_blocked": True}
         except UnregisteredModel as e:
             # #712: an unregistered table model is an explicit error, never a silent swap to another model
             log.error("%s", e)
@@ -401,8 +402,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
         return _placement_refusal("placementChanged")
     if handoff is not None:
         from .. import paid_handoff
-        args[paid_handoff.KEY] = paid_handoff.forward(handoff, BOT_CHAT_ID.get() or "", action, fallback_for,
-                                                     str(args.get("edit_model") or args.get("model") or ""), args)
+        model = str(args.get("edit_model") or args.get("model") or (choice or {}).get("model") or "")
+        args[paid_handoff.KEY] = paid_handoff.forward(handoff, BOT_CHAT_ID.get() or "", action, fallback_for, model, args)
+        if args[paid_handoff.KEY].get("primary"):
+            args["model"] = model
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:
@@ -442,6 +445,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
         product_packaging.record_submitted(result)
     if handoff is not None and isinstance(result, dict) and (result.get("submitted") is False or result.get("possibly_billed")):
         return result
+    if handoff is not None and isinstance(result, dict) and result.get("ids"):
+        amount = paid_handoff.receipt(handoff)
+        if amount is not None:
+            result["provider_quote_usd"] = amount
     if choice and isinstance(result, dict) and not result.get("cancelled"):
         ran = result.get("model")
         if choice["auto"] and choice.get("category") != "skill_size" and "edit_model" not in choice and choice["category"] != "references" and ran and ran != choice["model"]:
