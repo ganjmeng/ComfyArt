@@ -2229,6 +2229,17 @@ async def submit(inputs: dict) -> str:
                     raise paid_handoff.HandoffRefused()
             except paid_handoff.HandoffRefused as exc:
                 raise WaveSpeedError(str(exc), 400, kind="fallbackQuoteChanged") from exc
+        elif approved is not None and feature in ("text_to_image", "image_edit"):
+            # A cached estimate can preflight the dialog, but only the supplier's
+            # latest quote for the final body can authorize this submission.
+            exact_price = await _quote_provider_payload(session, model, payload)
+            if exact_price is None or exact_price > approved:
+                raise _canvas_confirmation_error(
+                    f"{model}: confirm the price for this tier", exact_price,
+                    "unpriced" if exact_price is None else "quote", changed=True,
+                    tier=tier_label(payload), model=model, model_choice=model_choice,
+                    gif_note=str(inputs.get("gif_note") or ""), gif=_gif_confirm(inputs),
+                )
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:

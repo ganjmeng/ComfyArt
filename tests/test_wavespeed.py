@@ -561,6 +561,55 @@ async def test_canvas_confirmation_honors_the_price_shown_before_quote_expiry(ws
         await client.close()
 
 
+@pytest.mark.parametrize(("final_usd", "provider_size"), [
+    (0.75, "2048*1152"),
+    (0.65, "2048*1152"),
+    (1.20, "2048*1152"),
+    (1.20, "2304*1296"),
+    (None, "2048*1152"),
+])
+async def test_confirmed_still_reprices_the_provider_payload_inside_the_quote_cache(
+        bot_client, ws, final_usd, provider_size):
+    from ComfyArt.api import gen_ledger
+
+    path = "/comfyart/wavespeed/run"
+    job = {"feature": "text_to_image", "model": T2I, "prompt": "AEROBREW direction board",
+           "ratio": "16:9", "width": 2048, "height": 1152, "params": {"size": provider_size}}
+    ws["prices"][T2I] = 0.75
+    first = await bot_client.post(path, json={"inputs": job})
+    assert first.status == 409
+    approved = (await first.json())["error"]["confirm_usd"]
+    assert approved == 0.75 and ws["submits"] == []
+    assert ws["quotes"] == [{"model_id": T2I, "input": {"size": "2048*1152"}}]
+    # Keep the initial quote in the cache. The free reprice must use the same
+    # projected body that an accepted submit would send.
+    payload = {"prompt": job["prompt"], "size": provider_size}
+
+    def quote_final(body):
+        assert body == payload
+        return final_usd
+
+    ws["prices"][T2I] = quote_final
+    confirmed = {"inputs": {**job, "confirmed": True}, "confirmed_quote_usd": approved}
+    response = await bot_client.post(path, json=confirmed)
+    result = await response.json()
+    if final_usd is None or final_usd > approved:
+        assert response.status == 409 and ws["submits"] == []
+        assert result["error"]["kind"] == "confirm" and result["error"]["quote_changed"] is True
+        assert result["error"]["confirm_usd"] == final_usd
+        if final_usd is None:
+            assert result["error"]["unpriced"] is True
+            assert ws["quotes"][-1] == {"model_id": T2I, "input": payload}
+            return
+        confirmed["confirmed_quote_usd"] = final_usd
+        response = await bot_client.post(path, json=confirmed)
+        result = await response.json()
+    assert response.status == 200 and result["prompt_id"] == "ws:task1"
+    assert ws["quotes"][-1] == {"model_id": T2I, "input": payload}
+    assert ws["submits"] == [(T2I, payload)]
+    assert gen_ledger.run("task1")["quoted_usd"] == final_usd
+
+
 def _input_file(name, data=b"x"):
     import folder_paths
     os.makedirs(folder_paths.get_input_directory(), exist_ok=True)
