@@ -216,7 +216,10 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
     // #235: the plan card already approved these agent steps, so the server must not 409
     if (confirmed) inputs.confirmed = true
     const request = { inputs, ...(paidHandoff ? { _paid_handoff: paidHandoff } : {}) }
-    let ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify(request) })
+    let ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify(request) }).catch((err: unknown) => {
+      if (paidHandoff) throw new UncertainResultError(t('jobs.resultPendingHint'))
+      throw err
+    })
     let wsBody = await ws.json().catch(() => null)
     while (!paidHandoff && ws.status === 409 && (typeof wsBody?.error?.confirm_usd === 'number' || wsBody?.error?.unpriced)) {
       const price = wsBody?.error?.confirm_usd
@@ -252,6 +255,7 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
         },
       ))) throw new CostDeclined()
     }
+    if (paidHandoff && wsBody?.error?.kind === 'noTaskId') throw new UncertainResultError(t('jobs.resultPendingHint'))
     if (!ws.ok) throw new Error(promptError(wsBody, ws.status))
     if (typeof wsBody?.prompt_id !== 'string' || !wsBody.prompt_id) throw new UncertainResultError(t('jobs.resultPendingHint'))
     return String(wsBody.prompt_id)

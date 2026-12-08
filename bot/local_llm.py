@@ -3796,6 +3796,8 @@ class LocalLlmProvider(AgentProvider):
         from ..api import paid_handoff
         bound = paid_handoff.applies(tool, fb_args)
         references = ()
+        region = None
+        quote_args = fb_args
         if tool in PAID_TOOLS:
             agreed = await self._confirm_fallback(
                 session, endpoint, emit, lang, messages, done, failed, target)
@@ -3805,16 +3807,19 @@ class LocalLlmProvider(AgentProvider):
                 return
             if bound:
                 try:
-                    paths = paid_handoff.reference_paths(chat_id, fb_args)
+                    paths = paid_handoff.reference_paths(chat_id, fb_args, tool)
                     if paths:
                         references = await asyncio.to_thread(paid_handoff.seal_references, paths)
+                    if tool == "edit_region":
+                        region = await asyncio.to_thread(paid_handoff.plan_region, fb_args, references[0])
+                        quote_args = {**fb_args, "width": region.crop[2], "height": region.crop[3], "images": ["crop"]}
                 except paid_handoff.HandoffRefused:
                     await self._speak(messages, emit, paid_handoff.ERROR)
                     return
             # Switching the model is a new paid submit: it gets its own quote card and runs only
             # after Start. The confirmation of the failed call is never reused.
             approved_amount = await self._confirm_fallback_quote(turn, handle, run, messages, lang, tool,
-                                                                fb_args, target)
+                                                                quote_args, target)
             if approved_amount is None:
                 await self._speak(messages, emit, _no_switch_note(failed, target, lang))
                 return
@@ -3827,13 +3832,13 @@ class LocalLlmProvider(AgentProvider):
             async def ask(n, a, p, left):
                 return await self._confirm_over_quote(turn, handle, lang, n, p, left)
             action, _txt, price = await agent_loop.paid_gate(
-                run, tool, fb_args, ask, call_id=cid, should_stop=lambda: handle.stop_requested)
+                run, tool, quote_args, ask, call_id=cid, should_stop=lambda: handle.stop_requested)
             if action != "call":
                 return  # declined / stopping / pending: the fallback does not run and spends nothing
         handoff = ""
         try:
             if approved_amount is not None and bound:
-                handoff = paid_handoff.issue(chat_id, handle, failed, target, approved_amount, references)
+                handoff = paid_handoff.issue(chat_id, handle, failed, target, approved_amount, references, region)
             text = await self._run_fallback_tool(
                 session, endpoint, emit, lang, messages, done, tool, fb_args, handoff=handoff)
         except paid_handoff.HandoffRefused as exc:
@@ -3844,7 +3849,8 @@ class LocalLlmProvider(AgentProvider):
         if gated:
             agent_loop.paid_done(run, tool, fb_args, text, price, bool(model_call_failed(tool, fb_args, text)),
                                  call_id=cid,
-                                 billing_unknown=tool == "generate_image" and _submit_charge(text) == "possibly_billed")
+                                 billing_unknown=tool in {"generate_image", "edit_region"}
+                                 and _submit_charge(text) == "possibly_billed")
         _remember_generation(gens, tool, fb_args, text)
 
     async def send(self, turn: TurnRequest, emit: EmitFn,

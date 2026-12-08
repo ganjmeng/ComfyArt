@@ -178,12 +178,18 @@ export function regionGraph(image: string, crop: Crop, mask: string, prompt: str
   return wsBuilt({ feature: 'image_edit', custom: 'inpaint', image, mask, paste: crop, prompt: `${prompt}. ${keep}` })
 }
 
-export function editRegion(e: Editor, shape: TLImageShape, region: Crop, prompt: string, err: ErrorSink) {
+export function editRegion(e: Editor, shape: TLImageShape, region: Crop, prompt: string, err: ErrorSink,
+  approved?: { token: string; model: string }) {
   const src = source(e, shape)
   if (!src) return
+  const holder = spawnHolder(e, shape)
+  if (approved) {
+    void startJob(e, holder, cloud(wsBuilt({ feature: 'image_edit', model: approved.model, image: src.image, region, prompt })),
+      { name: t('actions.localEdit', src.name), paidHandoff: approved.token }, err)
+    return holder
+  }
   const crop = cropAround(region, src.w, src.h)
   const feather = Math.max(4, Math.min(crop.w, crop.h) * 0.04)
-  const holder = spawnHolder(e, shape)
   void startJob(e, holder, (async () => {
     const mask = await maskFile(crop.w, crop.h, (ctx) => {
       ctx.filter = `blur(${feather}px)`

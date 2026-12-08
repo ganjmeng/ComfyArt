@@ -356,17 +356,22 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   return { ids: [id], model: model.id, ...receipt, ...(video ? { duration } : {}), ...(exact ? { width: exact.w, height: exact.h } : {}), note: 'call wait_generation with these ids' }
 }
 
-async function started(editor: Editor, holder: TLShapeId | undefined) {
+async function started(editor: Editor, holder: TLShapeId | undefined, approvedModel?: string) {
   if (!holder) throw new Error('that shape has no source media to work on')
   const shape = editor.getShape(holder)!
   editor.updateShape({ id: holder, type: shape.type, meta: { ...shape.meta, quiet: true } })
   const outcome = await awaitSubmit(holder)
   if (outcome === 'declined') return { ...COST_DECLINED }
   if (outcome === 'error') {
-    const err = resultsAtom.get()[holder]?.error
+    const result = resultsAtom.get()[holder]
+    const err = result?.error
+    if (approvedModel && result?.pending) return { status: 'unknown', possibly_billed: true, fallback_blocked: true, error: err }
+    if (approvedModel && err === t('wsErr.fallbackQuoteChanged')) {
+      return { status: 'failed', submitted: false, kind: 'fallbackQuoteChanged', error: err }
+    }
     throw new Error(err ? agentErrorText(err) : 'generation submit failed')
   }
-  return { ids: [holder], note: 'call wait_generation with these ids' }
+  return { ids: [holder], ...(approvedModel ? { model: approvedModel } : {}), note: 'call wait_generation with these ids' }
 }
 
 function shapesWithSrc(editor: Editor, srcs: string[]): string[] {
@@ -436,7 +441,21 @@ const HANDLERS: Record<string, Handler> = {
   split_layers: (editor, args, onError) => started(editor, actions.splitLayers(editor, imageOf(editor, args.id), Number(args.layers) || 4, String(args.prompt ?? ''), onError)),
   change_angle: (editor, args, onError) => started(editor, actions.angles(editor, imageOf(editor, args.id), Number(args.horizontal) || 0, Number(args.vertical) || 0, Number(args.zoom ?? 5), onError)),
   replace_text: (editor, args, onError) => started(editor, actions.editText(editor, imageOf(editor, args.id), [[String(args.from), String(args.to)]], onError)),
-  edit_region: (editor, args, onError) => started(editor, actions.editRegion(editor, imageOf(editor, args.id), regionOf(args), String(args.prompt), onError)),
+  edit_region: (editor, args, onError) => {
+    const seal = args._paid_handoff as { token?: string; model?: string; feature?: string; region?: boolean } | undefined
+    let approved: { token: string; model: string } | undefined
+    if (seal !== undefined) {
+      const prefs = modelPrefsAtom.get()
+      const model = seal?.model
+      if (!seal?.token || !model || seal.feature !== 'image_edit' || !seal.region
+        || model !== (args.edit_model || args.model) || (!prefs.auto && !prefs.enabled.includes(model))
+        || !FEATURE_MODELS.image_edit?.some((entry) => entry.id === model)) {
+        return { status: 'failed', submitted: false, kind: 'fallbackQuoteChanged', error: t('wsErr.fallbackQuoteChanged') }
+      }
+      approved = { token: seal.token, model }
+    }
+    return started(editor, actions.editRegion(editor, imageOf(editor, args.id), regionOf(args), String(args.prompt), onError, approved), approved?.model)
+  },
   erase_region: (editor, args, onError) => started(editor, actions.eraseRegion(editor, imageOf(editor, args.id), regionOf(args), onError)),
   move_object: (editor, args, onError) => {
     if (!args.object && (args.x == null || args.y == null)) throw new Error('give object (what to move) or x/y (a point on it, image pixels)')

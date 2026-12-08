@@ -68,6 +68,8 @@ export interface WsInputs {
   custom?: string
   /** #45 region edit: crop box in image pixels; only this crop is edited, then pasted back with `mask` (crop-sized). */
   paste?: { x: number; y: number; w: number; h: number }
+  /** Source-pixel selection for an approved fallback. The server derives its crop and mask. */
+  region?: { x: number; y: number; w: number; h: number }
   /** #45 move object offset in image pixels (feature move_object). */
   dx?: number
   dy?: number

@@ -2,6 +2,7 @@
 from contextvars import ContextVar
 from dataclasses import dataclass
 import hashlib
+import io
 from pathlib import Path
 import math
 import os
@@ -40,6 +41,18 @@ class ReferenceSeal:
         return data
 
 
+@dataclass(frozen=True)
+class RegionEdit:
+    shape: str
+    prompt: str
+    rect: tuple[int, int, int, int]
+    crop: tuple[int, int, int, int]
+
+    @property
+    def box(self) -> dict:
+        return dict(zip(("x", "y", "w", "h"), self.crop))
+
+
 @dataclass
 class Handoff:
     expires_at: float
@@ -52,6 +65,7 @@ class Handoff:
     model: str
     amount: float
     references: tuple[ReferenceSeal, ...]
+    region: RegionEdit | None = None
     forwarded: bool = False
     claimed: bool = False
     revoked: bool = False
@@ -79,14 +93,22 @@ _pending: dict[str, Handoff] = {}
 
 
 def applies(tool: str, args: dict) -> bool:
-    return (tool == "generate_image" and args.get("count", 1) == 1
+    return tool == "edit_region" or (tool == "generate_image" and args.get("count", 1) == 1
             and not any(args.get(key) for key in ("images", "image", "mask", "composition_plan", "multi_angle_stage"))
             and str(args.get("output_format", "")).lower() not in ("svg", "gif"))
 
 
-def reference_paths(chat_id: str, args: dict) -> tuple[Path, ...]:
+def reference_paths(chat_id: str, args: dict, action: str = "generate_image") -> tuple[Path, ...]:
     from .bot_turns import delivered_user_reference_map
 
+    if action == "edit_region":
+        shape = args.get("id")
+        if not isinstance(shape, str) or not shape.startswith("shape:"):
+            raise HandoffRefused()
+        ref = delivered_user_reference_map(chat_id).get(shape) or {}
+        if ref.get("kind") != "image":
+            raise HandoffRefused()
+        return (_reference_path(ref.get("src")),)
     refs = args.get("refs", [])
     if not isinstance(refs, list):
         raise HandoffRefused()
@@ -142,8 +164,45 @@ def seal_references(paths: tuple[Path, ...]) -> tuple[ReferenceSeal, ...]:
     return tuple(seals)
 
 
+def _rect(args: dict, keys=("x", "y", "width", "height")) -> tuple[int, int, int, int]:
+    values = tuple(args.get(key) for key in keys)
+    if any(type(value) not in (int, float) or not -2**31 < value < 2**31 or int(value) != value for value in values):
+        raise HandoffRefused()
+    return tuple(map(int, values))
+
+
+def plan_region(args: dict, seal: ReferenceSeal) -> RegionEdit:
+    from PIL import Image
+    from .wavespeed import crop_around
+
+    rect = _rect(args)
+    prompt = args.get("prompt")
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise HandoffRefused()
+    x, y, width, height = rect
+    try:
+        with Image.open(io.BytesIO(seal.read())) as img:
+            if (img.format not in ("PNG", "JPEG") or "transparency" in img.info
+                    or getattr(img, "is_animated", False) or img.getexif().get(274, 1) != 1):
+                raise HandoffRefused()
+            w, h = img.size
+            img.load()
+            if "A" in img.getbands() and img.getchannel("A").getextrema() != (255, 255):
+                raise HandoffRefused()
+    except (OSError, Image.DecompressionBombError) as exc:
+        raise HandoffRefused() from exc
+    if x < 0 or y < 0 or width <= 0 or height <= 0 or x + width > w or y + height > h:
+        raise HandoffRefused()
+    crop = crop_around(dict(zip(("x", "y", "w", "h"), rect)), w, h)
+    # A full-size dimension can round down at an eight-pixel boundary. Keep the entire selection in the crop.
+    crop["w"], crop["h"] = max(crop["w"], width), max(crop["h"], height)
+    crop["x"] = max(x + width - crop["w"], min(crop["x"], x))
+    crop["y"] = max(y + height - crop["h"], min(crop["y"], y))
+    return RegionEdit(args["id"], prompt, rect, tuple(crop[key] for key in ("x", "y", "w", "h")))
+
+
 def issue(chat_id: str, handle, failed: str, model: str, amount: float,
-          references: tuple[ReferenceSeal, ...] = ()) -> str:
+          references: tuple[ReferenceSeal, ...] = (), region: RegionEdit | None = None) -> str:
     from .bot_turns import ACTIVE_TURNS
     from .chat_store import get_chat
     from .paid_guard import TURNS
@@ -159,7 +218,7 @@ def issue(chat_id: str, handle, failed: str, model: str, amount: float,
         raise HandoffRefused()
     chat = get_chat(chat_id)
     handoff = Handoff(now + WINDOW_S, chat_id, (chat or {}).get("user") or "", guard, handle, turn,
-                      failed, model, amount, references)
+                      failed, model, amount, references, region)
     handoff.require_active()
     key = secrets.token_urlsafe(32)
     _pending[key] = handoff
@@ -170,13 +229,16 @@ def forward(key: object, chat_id: str, action: str, failed: str, model: str, arg
     handoff = _lookup(key)
     if (handoff.forwarded or handoff.chat_id != chat_id or handoff.failed != failed or handoff.model != model
             or not applies(action, args)
-            or reference_paths(chat_id, args) != tuple(ref.path for ref in handoff.references)):
+            or (action == "edit_region") != (handoff.region is not None)
+            or reference_paths(chat_id, args, action) != tuple(ref.path for ref in handoff.references)
+            or (handoff.region is not None and (args.get("id"), args.get("prompt"), _rect(args))
+                != (handoff.region.shape, handoff.region.prompt, handoff.region.rect))):
         raise HandoffRefused()
     handoff.forwarded = True
     handoff.ratio = str(args.get("_strict_user_ratio_994") or args.get("ratio") or "")
     if args.get("width") and args.get("height"):
         handoff.size = (args["width"], args["height"])
-    return {"token": key, "model": model, "feature": handoff.feature}
+    return {"token": key, "model": model, "feature": handoff.feature, **({"region": True} if handoff.region else {})}
 
 
 def _lookup(key: object, user: str | None = None) -> Handoff:
@@ -194,6 +256,15 @@ def take(key: object, user: str | None, inputs: dict) -> Handoff:
     if not handoff.forwarded:
         raise HandoffRefused()
     handoff.claimed = True
+    if handoff.region is not None:
+        rect = inputs.get("region")
+        if (set(inputs) - {"feature", "model", "image", "region", "prompt", "confirmed"}
+                or inputs.get("feature") != handoff.feature or inputs.get("model") != handoff.model
+                or not isinstance(rect, dict) or _rect(rect, ("x", "y", "w", "h")) != handoff.region.rect
+                or _reference_path(inputs.get("image")) != handoff.references[0].path
+                or inputs.get("prompt") != handoff.region.prompt):
+            raise HandoffRefused()
+        return handoff
     params = inputs.get("params") if isinstance(inputs.get("params"), dict) else {}
     images = inputs.get("images", [])
     other_media = tuple(key for key in IMAGE_INPUTS if key != "images")

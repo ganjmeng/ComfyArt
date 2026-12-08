@@ -2073,7 +2073,7 @@ async def _quote_provider_payload(session: aiohttp.ClientSession, model: str, pa
 
 
 async def _approved_reference_urls(session: aiohttp.ClientSession, schema: dict,
-                                   handoff: paid_handoff.Handoff) -> list[str]:
+                                   handoff: paid_handoff.Handoff, crop: bytes | None = None) -> list[str]:
     props = schema.get("properties") or {}
     images = props.get("images")
     # WaveSpeed may publish only maxItems for the image array, as it does for Flare edit.
@@ -2082,7 +2082,8 @@ async def _approved_reference_urls(session: aiohttp.ClientSession, schema: dict,
     limit = images.get("maxItems")
     if isinstance(limit, int) and len(handoff.references) > limit:
         raise paid_handoff.HandoffRefused()
-    snapshots = await asyncio.to_thread(lambda: [(ref.path, ref.read()) for ref in handoff.references])
+    snapshots = ([("crop.png", crop)] if crop is not None else
+                 await asyncio.to_thread(lambda: [(ref.path, ref.read()) for ref in handoff.references]))
     urls = []
     for path, data in snapshots:
         handoff.require_active()
@@ -2099,13 +2100,21 @@ async def submit(inputs: dict) -> str:
     from . import reference_video
 
     handoff = None
+    paste = None
+    crop = None
     if handoff_key := paid_handoff.PROVIDER_KEY.get():
         from .provider_admin import _confirm_user, _snapshot
         try:
             handoff = paid_handoff.take(handoff_key, _confirm_user.get() or "", inputs)
             route = _snapshot(inputs)
+            route_inputs = inputs
             if not route.get("passthrough") and route.get("primary", {}).get("provider") != "wavespeed":
                 raise paid_handoff.HandoffRefused()
+            if handoff.region is not None:
+                original, box, mask, crop = await asyncio.to_thread(_approved_paste, handoff)
+                paste = {"orig": original, "mask": mask, "box": box}
+                inputs = {"feature": handoff.feature, "model": handoff.model, "width": box["w"], "height": box["h"],
+                          "prompt": f"{handoff.region.prompt}. Keep everything else in the image unchanged."}
         except paid_handoff.HandoffRefused as exc:
             raise WaveSpeedError(str(exc), 400, kind="fallbackQuoteChanged") from exc
     protected_video = reference_video.CONTRACT in inputs
@@ -2187,7 +2196,7 @@ async def submit(inputs: dict) -> str:
         schema = _schema(meta)
         if handoff is not None and handoff.references:
             try:
-                urls = await _approved_reference_urls(session, schema, handoff)
+                urls = await _approved_reference_urls(session, schema, handoff, crop)
                 payload = await build_payload(session, schema, {**inputs, "images": urls}, model)
                 if (payload.get("images") != urls
                         or any(key != "images" and key in payload for key in paid_handoff.IMAGE_INPUTS)):
@@ -2214,7 +2223,7 @@ async def submit(inputs: dict) -> str:
                 handoff.require_active()
                 exact_price = await _quote_provider_payload(session, model, payload)
                 handoff.require_active()
-                if exact_price is None or exact_price > handoff.amount or _snapshot(inputs) != route:
+                if exact_price is None or exact_price > handoff.amount or _snapshot(route_inputs) != route:
                     raise paid_handoff.HandoffRefused()
             except paid_handoff.HandoffRefused as exc:
                 raise WaveSpeedError(str(exc), 400, kind="fallbackQuoteChanged") from exc
@@ -2267,7 +2276,7 @@ async def submit(inputs: dict) -> str:
         await _record_submit_usage(task, model, feature, inputs, quoted_usd=exact_price)
     else:
         await _record_submit_usage(task, model, feature, inputs)  # #498 Usage ledger (submit quote)
-    return task
+    return _paste_job(task, **paste) if paste is not None else task
 
 
 
@@ -2448,25 +2457,50 @@ def move_erase_inputs(inputs: dict) -> dict:
     return {"feature": "erase_region", **({"confirmed": True} if inputs.get("confirmed") else {})}
 
 
+def _approved_paste(handoff: paid_handoff.Handoff) -> tuple[bytes, dict, bytes, bytes]:
+    from PIL import Image, ImageDraw, ImageFilter, ImageOps
+
+    region = handoff.region
+    orig = handoff.references[0].read()
+    box = region.box
+    x, y, w, h = region.rect
+    x, y = x - box["x"], y - box["y"]
+    selection = Image.new("L", (box["w"], box["h"]))
+    ImageDraw.Draw(selection).rectangle((x, y, x + w - 1, y + h - 1), fill=255)
+    selection = selection.filter(ImageFilter.GaussianBlur(max(4, min(selection.size) * 0.04)))
+    mask = Image.new("RGBA", selection.size, "white")
+    mask.putalpha(ImageOps.invert(selection))
+    buf = io.BytesIO()
+    mask.save(buf, format="PNG")
+    return orig, box, buf.getvalue(), _crop_rgb(orig, box)
+
+
+def _crop_rgb(orig: bytes, box: dict) -> bytes:
+    from PIL import Image
+
+    x, y = box["x"], box["y"]
+    buf = io.BytesIO()
+    with Image.open(io.BytesIO(orig)) as img:
+        img.convert("RGB").crop((x, y, x + box["w"], y + box["h"])).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _paste_job(task: str, orig: bytes, mask: bytes, box: dict) -> str:
+    group = f"pb-{task}"
+    _jobs[group] = {"paste": task, "orig": orig, "mask": mask, "box": box, "started": time.time(), "next_poll": 0.0, "done": False}
+    return group
+
+
 async def _submit_paste(inputs: dict) -> str:
     req, box, orig = await clipped_paste(inputs)  # 400 on an empty/out-of-bounds box, before anything is sent
-    import numpy as np
     full = mask_array(await _source_bytes(str(inputs.get("mask") or "")), (req["w"], req["h"]))
     ox, oy = box["x"] - req["x"], box["y"] - req["y"]
     m = full[oy:oy + box["h"], ox:ox + box["w"]]
     if bbox(m) is None:
         raise WaveSpeedError("region edit: the selection is empty", 400)
     mask = mask_png(m)
-    from PIL import Image
-    with Image.open(io.BytesIO(orig)) as img:
-        crop = img.convert("RGB").crop((box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"]))
-        buf = io.BytesIO()
-        crop.save(buf, format="PNG")
-    sub = {**region_inputs(inputs, box), "image": _save_input(buf.getvalue(), "crop")}
-    task = await submit(sub)
-    group = f"pb-{task}"
-    _jobs[group] = {"paste": task, "orig": orig, "mask": mask, "box": box, "started": time.time(), "next_poll": 0.0, "done": False}
-    return group
+    sub = {**region_inputs(inputs, box), "image": _save_input(_crop_rgb(orig, box), "crop")}
+    return _paste_job(await submit(sub), orig, mask, box)
 
 
 async def _submit_move(inputs: dict) -> str:

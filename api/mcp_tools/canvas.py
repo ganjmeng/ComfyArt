@@ -416,7 +416,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
     try:
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
     except BrowserReplyUncertain as exc:
-        if action != "generate_image":
+        if action != "generate_image" and not (action == "edit_region" and handoff is not None):
             raise
         unresolved = {
             "status": "unknown", "generation_succeeded": None, "kind": "timeout",
@@ -440,7 +440,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
             and paid_guard.mcp_turn_is_current()):
         # #963: image 1's returned shape is the anchor holder; wait_generation swaps in the placed shape.
         product_packaging.record_submitted(result)
-    if handoff is not None and isinstance(result, dict) and result.get("submitted") is False:
+    if handoff is not None and isinstance(result, dict) and (result.get("submitted") is False or result.get("possibly_billed")):
         return result
     if choice and isinstance(result, dict) and not result.get("cancelled"):
         ran = result.get("model")

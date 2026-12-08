@@ -15,6 +15,7 @@ import pytest
 from ComfyArt.api import bot_turns, chat_store, paid_guard, paid_handoff, provider_admin, wavespeed
 from ComfyArt.bot.providers import TurnHandle
 from test_wavespeed import EDIT, T2I, uncurated, ws  # noqa: F401
+from test_region_pasteback import fake_result, finish, noise, output, png
 
 FAILED_MODEL = "bytedance/seedream-v5.0-pro"
 INPUTS = {
@@ -33,12 +34,14 @@ def approved():
                           message_id=state.message_id, lang="en")
     issued = []
 
-    def approve(amount=.17, *, refs=None, model=T2I):
-        args = {"width": 1024, "height": 1024, "count": 1, **(refs or {})}
-        sealed = paid_handoff.seal_references(paid_handoff.reference_paths(chat_id, args))
-        key = paid_handoff.issue(chat_id, handle, FAILED_MODEL, model, amount, sealed)
+    def approve(amount=.17, *, refs=None, model=T2I, rect_args=None):
+        tool = "edit_region" if rect_args else "generate_image"
+        args = rect_args or {"width": 1024, "height": 1024, "count": 1, **(refs or {})}
+        sealed = paid_handoff.seal_references(paid_handoff.reference_paths(chat_id, args, tool))
+        region = paid_handoff.plan_region(args, sealed[0]) if rect_args else None
+        key = paid_handoff.issue(chat_id, handle, FAILED_MODEL, model, amount, sealed, region)
         issued.append(key)
-        handoff = paid_handoff.forward(key, chat_id, "generate_image", FAILED_MODEL, model, args)
+        handoff = paid_handoff.forward(key, chat_id, tool, FAILED_MODEL, model, args)
         return handoff["token"]
 
     try:
@@ -261,3 +264,78 @@ def test_only_delivered_image_urls_and_current_shape_ids_can_seed_a_reference_se
             paid_handoff.reference_paths(approved[2].chat_id, {"refs": [ref]})
     with pytest.raises(paid_handoff.HandoffRefused):
         paid_handoff.reference_paths(approved[2].chat_id, {"refs": ["loose:1"], "ref_modes": ["canny"]})
+
+
+@pytest.fixture
+def owned_region(approved):
+    folder = Path(folder_paths.get_input_directory())
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "region-original.png"
+    original = noise(600, 800)
+    path.write_bytes(png(original))
+    args = {"id": "shape:original", "x": 250, "y": 220, "width": 280, "height": 90, "prompt": "Make the selected area burgundy"}
+    chat_store.create_message(chat_id=approved[2].chat_id, role="user", blocks=[
+        {"type": "image", "shape": args["id"], "url": "/api/view?filename=region-original.png&type=input"},
+    ])
+    inputs = {"feature": "image_edit", "model": EDIT, "image": "region-original.png [input]", "confirmed": True,
+              "region": {"x": 250, "y": 220, "w": 280, "h": 90}, "prompt": args["prompt"]}
+    return path, original, args, inputs
+
+
+async def test_region_fallback_posts_only_the_priced_crop_and_pastes_on_the_original(ws, approved, owned_region, monkeypatch):
+    import numpy as np
+
+    _, original, args, inputs = owned_region
+    upload = wavespeed._upload
+    crops = []
+
+    async def inspect_crop(session, path, data=None, name=None):
+        crops.append(data)
+        return await upload(session, path, data, name)
+
+    monkeypatch.setattr(wavespeed, "_upload", inspect_crop)
+    fake_result(monkeypatch, np.full((512, 512, 3), 7, np.uint8))
+    ws["prices"][EDIT] = .16
+    key = approved[0](model=EDIT, rect_args=args)
+    response = await run(key, inputs)
+    assert response.status == 200
+    group = json.loads(response.body)["prompt_id"].removeprefix("ws:")
+    assert group == "pb-task1"
+    box = {"x": 182, "y": 73, "w": 416, "h": 384}
+    assert wavespeed._jobs[group]["box"] == box
+    (image,) = crops
+    assert np.array_equal(np.asarray(Image.open(BytesIO(image))), original[73:457, 182:598])
+    [(model, payload)] = ws["submits"]
+    assert model == EDIT and payload["images"] == ["https://cdn.test/up1.png"] and "mask_image" not in payload
+    assert ws["quotes"] == [{"model_id": model, "input": payload}]
+    mask = np.zeros(original.shape[:2], dtype=bool)
+    mask[73:457, 182:598] = wavespeed.mask_array(wavespeed._jobs[group]["mask"]) > 0
+    rendered = output(await finish(group))
+    assert rendered.shape == original.shape
+    assert np.array_equal(rendered[~mask], original[~mask])
+    assert (rendered[260:270, 380:400] == 7).all()
+    assert (await run(key, inputs)).status == 400 and len(ws["submits"]) == 1
+
+
+@pytest.mark.parametrize("change", ["source-bytes", "region", "prompt", "mask", "price", "missing-receipt"])
+async def test_region_fallback_rejects_changes_and_never_retries_unresolved_acceptance(ws, approved, owned_region, change):
+    path, original, args, inputs = owned_region
+    key = approved[0](model=EDIT, rect_args=args)
+    ws["prices"][EDIT] = .16
+    if change == "source-bytes":
+        path.write_bytes(png(original[::-1]))
+    elif change == "region":
+        inputs["region"]["x"] += 1
+    elif change == "prompt":
+        inputs["prompt"] += " differently"
+    elif change == "mask":
+        inputs["mask"] = inputs["image"]
+    elif change == "price":
+        ws["prices"][EDIT] = .25
+    elif change == "missing-receipt":
+        ws["no_id"] = True
+    response = await run(key, inputs)
+    assert (await run(key, inputs)).status == 400
+    assert json.loads(response.body)["error"]["kind"] == ("noTaskId" if change == "missing-receipt" else "fallbackQuoteChanged")
+    assert len(ws["submits"]) == int(change == "missing-receipt")
+    assert ws["uploads"] == len(ws["quotes"]) == int(change in {"price", "missing-receipt"})
