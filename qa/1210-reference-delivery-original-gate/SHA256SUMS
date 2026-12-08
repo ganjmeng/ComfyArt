@@ -1,4 +1,5 @@
-d2c913c96fbed81ad80edaf8a4830fd67119191528b5658d8d69c9e602cd5ed2  ./README.md
+2f51537d8b38fa5c7c82ab4f82532c662eb4d29f569cfc8ecf58df51ad79ed5b  ./README.md
 3d96879d79ddba5e1dce6817b52bf1684637cddfb655e321e7893aa4a6f5f837  ./exact-candidate.receipt.json
+97b89725f26eaf955b64e75cabc160312af6e54a2c7432480eb06f77288a1319  ./exact-fixture-rerun.receipt.json
 d7c1cccc97e2836fb3dd379018b1804807438ddffc1d7dd7157e2dba0a51c633  ./preset-bundle-red.log
 550d5dad99300a5d0ae9cffd97eb4389ca85b9e1a96cfbd8fd7cf5e827cfdc28  ./preset-fixture-green.xml

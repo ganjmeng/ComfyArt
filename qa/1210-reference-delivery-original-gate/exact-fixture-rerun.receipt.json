@@ -1,0 +1,204 @@
+{
+  "verified_at_utc": "2026-12-08T00:57:48+00:00",
+  "variant": "exact-candidate-fixture-repair",
+  "run_id": 47955842577,
+  "job_id": 147105468564,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47955842577/job/147105468564",
+  "gate_exit": 1,
+  "runtime": {
+    "candidate": "af552455b25185f400fe626cae2e66a475ecb031",
+    "tree": "68161439c1c7e2f7abfadba84395985a9b1a2f17",
+    "dist": "a282dd8a1d7c5165b41df72a3da6535347b565cf",
+    "dist_pin_official_log_utc": "2026-12-08T00:44:06.2133972Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "id": 16122490799,
+    "bytes": 314780,
+    "sha256": "a2f77072d89e5e00404fdeb6bb0a6bac68a946dcfdc8d4741dc638256164879f",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "local_path": "/workspace/attachments/0f675ffa-0ede-4b7c-a416-768998179e0f/gate1210-fixture-exact-official.zip"
+  },
+  "counts": {
+    "unit": {
+      "collected": 6554,
+      "passed": 6523,
+      "failed": 5,
+      "skipped": 26,
+      "node_tests": 462
+    },
+    "e2e": {
+      "collected": 214,
+      "passed": 202,
+      "failed": 12,
+      "skipped": 0
+    },
+    "tsc_passed": true,
+    "build_passed": true
+  },
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "candidate": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "matched": 17,
+    "missing": 0,
+    "new": 0,
+    "comparison_key": [
+      "stage",
+      "bucket",
+      "Pytest failure category",
+      "Pytest failure heading"
+    ]
+  },
+  "previous_exact": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47952905984/job/147095361601",
+    "candidate": "d967c580c2763b6f0a555db740e08bac89edd83a",
+    "previous_failures": 34,
+    "matched": 17,
+    "cleared": 17,
+    "new": 0,
+    "skip_summary_unchanged": true,
+    "receipt": "/workspace/scratch/comfyart-1210-exact-gate-47952905984/exact-candidate.receipt.json"
+  },
+  "fixture_repair": {
+    "commit_comparison": "https://github.com/ganjmeng/ComfyArt/compare/d967c580c2763b6f0a555db740e08bac89edd83a...af552455b25185f400fe626cae2e66a475ecb031",
+    "changed_paths": [
+      "tests/js/preset978/stubs.ts"
+    ],
+    "added_lines": 1,
+    "removed_lines": 0,
+    "cleared_node_ids": [
+      "tests/test_template_prompt_978.py::test_before_after_reference_without_user_ratio_follows_the_card_not_the_template",
+      "tests/test_template_prompt_978.py::test_before_after_three_templates_never_override_the_user_ratio[1:1-size1]",
+      "tests/test_template_prompt_978.py::test_before_after_three_templates_never_override_the_user_ratio[4:5-size0]",
+      "tests/test_template_prompt_978.py::test_before_after_three_templates_never_override_the_user_ratio[9:16-size2]",
+      "tests/test_template_prompt_978.py::test_every_builtin_preset_is_delivered_and_every_variable_is_defined",
+      "tests/test_template_prompt_978.py::test_interpolation_replaces_variables_and_drops_missing_ones",
+      "tests/test_template_prompt_978.py::test_motion_optional_fields_empty_leave_no_label_shell[en-labels0-Motion: slow push-in]",
+      "tests/test_template_prompt_978.py::test_motion_optional_fields_empty_leave_no_label_shell[zh-labels1-\\u8fd0\\u52a8\\u8981\\u6c42: slow push-in]",
+      "tests/test_template_prompt_978.py::test_no_template_send_is_unchanged[brandNoPreset]",
+      "tests/test_template_prompt_978.py::test_no_template_send_is_unchanged[brandUnknown]",
+      "tests/test_template_prompt_978.py::test_no_template_send_is_unchanged[posterNoPresets]",
+      "tests/test_template_prompt_978.py::test_product_tvc_optional_fields_empty_leave_no_label_shell[en-labels0-AURELIA 30ml serum]",
+      "tests/test_template_prompt_978.py::test_product_tvc_optional_fields_empty_leave_no_label_shell[zh-labels1-AURELIA 30ml serum]",
+      "tests/test_template_prompt_978.py::test_router_puts_the_template_into_the_agents_start_text",
+      "tests/test_template_prompt_978.py::test_short_style_preset_is_delivered_verbatim",
+      "tests/test_template_prompt_978.py::test_two_template_skills_deliver_prompt_with_values[en]",
+      "tests/test_template_prompt_978.py::test_two_template_skills_deliver_prompt_with_values[zh]"
+    ],
+    "collected_fixture_nodes_with_node_marker": 16,
+    "remaining_fixture_failures": 0
+  },
+  "remaining_normalized_failures": [
+    {
+      "stage": "E2E",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_cards_chips_bookmark[en-dark]"
+    },
+    {
+      "stage": "E2E",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_cards_chips_bookmark[en-light]"
+    },
+    {
+      "stage": "E2E",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_cards_chips_bookmark[zh-dark]"
+    },
+    {
+      "stage": "E2E",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_cards_chips_bookmark[zh-light]"
+    },
+    {
+      "stage": "E2E",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+    },
+    {
+      "stage": "E2E",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+    },
+    {
+      "stage": "E2E",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+    },
+    {
+      "stage": "E2E",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+    },
+    {
+      "stage": "E2E",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+    },
+    {
+      "stage": "E2E",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+    },
+    {
+      "stage": "E2E",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+    },
+    {
+      "stage": "E2E",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_locales_only_add_memory_retrieved_430"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "serial",
+      "category": "FAILURES",
+      "heading": "test_three_product_states_are_local_fixtures"
+    }
+  ]
+}
