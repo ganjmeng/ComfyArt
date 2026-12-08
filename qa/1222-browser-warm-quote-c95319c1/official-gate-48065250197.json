@@ -1,0 +1,266 @@
+{
+  "verified_at_utc": "2026-12-08T13:15:06+00:00",
+  "run_id": 48065250197,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48065250197/job/147473497977",
+  "variant": "exact-c953-browser-warm-quote",
+  "runtime": {
+    "source": "c95319c15af86c12fdcdd1a4a515a290539a73d5",
+    "tree": "869827a53d9cfb2649a6467ff4ad1e05e74b2d78",
+    "dist": "2596fc79cf66284b568688ebbb6df51a72150cae",
+    "official_dist_pin_utc": "2026-12-08T13:00:30.2678712Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16170512309,
+    "bytes": 291164,
+    "sha256": "25564c4f6c5c21d49eea1d5636a25609d9978c8e10ec6ff01b6b4d4883b6441d",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 29,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48065250197/artifacts/16170512309"
+  },
+  "gate_exit": 0,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6755,
+      "failed": 0,
+      "skipped": 26,
+      "collected": 6781
+    },
+    "E2E": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 215
+    }
+  },
+  "node_tests": 463,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 0,
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "new": [],
+    "matched_identities": []
+  },
+  "test_process_outcomes": [
+    "hosted9111222browserwarmquote UNIT node-unit: 463 tests (node v24.22.3)",
+    "hosted9111222browserwarmquote UNIT: 6602 passed, 20 skipped in 359.85s (0:05:59)",
+    "hosted9111222browserwarmquote UNIT: 109 passed, 6 skipped in 72.29s (0:01:12)",
+    "hosted9111222browserwarmquote UNIT: 44 passed, 1 deselected in 23.44s",
+    "hosted9111222browserwarmquote E2E: 214 passed in 346.91s (0:05:46)",
+    "hosted9111222browserwarmquote E2E: 1 passed, 44 deselected in 4.18s"
+  ],
+  "tracking_issue": 911,
+  "comparison_gates": {
+    "prior_card_lock_green": "https://github.com/ganjmeng/ComfyArt/actions/runs/48063158646",
+    "intermediate_node_registration_red": "https://github.com/ganjmeng/ComfyArt/actions/runs/48062297868",
+    "known_s8_reference": "https://github.com/ganjmeng/ComfyArt/actions/runs/48035991412"
+  },
+  "github_commit_signature": {
+    "source": {
+      "verified": false,
+      "reason": "unsigned",
+      "verified_at": null
+    },
+    "wrapper": {
+      "verified": false,
+      "reason": "unsigned",
+      "verified_at": null
+    }
+  },
+  "workflow_provenance": {
+    "upload_artifact": true,
+    "attest_build_provenance_configured": false
+  },
+  "workflow_git_blob": "08813e5ff9838dc418fc704d27ace73a26ac7c04",
+  "candidate_parent_sha": "0011b08bb0e8855cb116556832fff884124d45bb",
+  "workflow_parents": [
+    "c95319c15af86c12fdcdd1a4a515a290539a73d5"
+  ],
+  "workflow_head_sha": "cea056c2580b2d598d4f06a46f28550dd243e714",
+  "workflow_conclusion": "success",
+  "workflow_path": ".github/workflows/911-1222-browser-warm-quote-gate.yml",
+  "offline_isolation": "GitHub loopback-only network namespace, no provider credentials passed, env -i",
+  "scope": "Exact browser WaveSpeed image reprice on the final mapped supplier payload",
+  "known_s8_comparison": {
+    "identity": {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.]"
+    },
+    "observed_as_failure": false
+  },
+  "extra_previous_failure_comparison": {
+    "identity": {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_card_copy_is_the_locked_table"
+    },
+    "observed_as_failure": false
+  },
+  "separate_local_evidence": {
+    "bound_to_exact_runtime": true,
+    "focused_python_passed": 9,
+    "additional_external_mcp_relay_passed": 3,
+    "adjacent_contract_checks_passed": 234,
+    "chromium_loopback": {
+      "passed": 3,
+      "case_outcomes": [
+        {
+          "scenario": "rise-cancel",
+          "provider_price_seen_usd": 1.2,
+          "http_after_browser_approval": 409,
+          "loopback_provider_posts": 0,
+          "elapsed_seconds_since_initial_75_cent_card": 0.056,
+          "replacement_quote_cancelled": true,
+          "final_mapped_price_body_matches_submitted_body": null
+        },
+        {
+          "scenario": "stable",
+          "provider_price_seen_usd": 0.75,
+          "http_after_browser_approval": 200,
+          "loopback_provider_posts": 1,
+          "elapsed_seconds_since_initial_75_cent_card": 0.068,
+          "replacement_quote_cancelled": false,
+          "final_mapped_price_body_matches_submitted_body": true
+        },
+        {
+          "scenario": "lower",
+          "provider_price_seen_usd": 0.65,
+          "http_after_browser_approval": 200,
+          "loopback_provider_posts": 1,
+          "elapsed_seconds_since_initial_75_cent_card": 0.066,
+          "replacement_quote_cancelled": false,
+          "final_mapped_price_body_matches_submitted_body": true
+        }
+      ],
+      "baseline_increase_case_http": 200,
+      "baseline_increase_case_loopback_posts": 1,
+      "actual_provider_requests": 0,
+      "actual_spend_usd": "0"
+    }
+  }
+}
