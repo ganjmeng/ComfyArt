@@ -1,0 +1,184 @@
+{
+  "scope": "real Chromium command bus, native approvals and provider HTTP to loopback only",
+  "exact_candidate": [
+    "8528e8bf58d06e58a9fd396e0c8ab5c2beeb9656",
+    "f05f0bb8fda55b18695fd67b4ebc332f51291cd1",
+    "190571a405452f902e1489b26d9e9f6ab5fb36f7"
+  ],
+  "final_cases": {
+    "reprice": {
+      "pins": [
+        "8528e8bf58d06e58a9fd396e0c8ab5c2beeb9656",
+        "f05f0bb8fda55b18695fd67b4ebc332f51291cd1",
+        "190571a405452f902e1489b26d9e9f6ab5fb36f7"
+      ],
+      "flare_provider_posts": 0,
+      "flare_provider_prices_usd": [
+        0.17,
+        0.25
+      ],
+      "flare_browser_requests": 1,
+      "price_payload_equals_submit": null,
+      "localized_refusal": true,
+      "local_image_sha256": null,
+      "screenshots": {
+        "04-native-terminal.png": "7abfcdb8a7155fb66c1d13d8b82db14d205b899d2edd64382929fc3a0f35abb3"
+      },
+      "external_spend_usd": "0"
+    },
+    "start": {
+      "pins": [
+        "8528e8bf58d06e58a9fd396e0c8ab5c2beeb9656",
+        "f05f0bb8fda55b18695fd67b4ebc332f51291cd1",
+        "190571a405452f902e1489b26d9e9f6ab5fb36f7"
+      ],
+      "flare_provider_posts": 1,
+      "flare_provider_prices_usd": [
+        0.17,
+        0.17
+      ],
+      "flare_browser_requests": 1,
+      "price_payload_equals_submit": true,
+      "localized_refusal": false,
+      "local_image_sha256": "af0e275447e2f33723e3ac8b036537a525e28e3a3438ec004bc97b27110e00f3",
+      "screenshots": {
+        "04-native-terminal.png": "05b8cce6390b5447d6c045ba54fb4d1c774401631614afba381408c0fd8e41f1"
+      },
+      "external_spend_usd": "0"
+    },
+    "cancel": {
+      "pins": [
+        "8528e8bf58d06e58a9fd396e0c8ab5c2beeb9656",
+        "f05f0bb8fda55b18695fd67b4ebc332f51291cd1",
+        "190571a405452f902e1489b26d9e9f6ab5fb36f7"
+      ],
+      "flare_provider_posts": 0,
+      "flare_provider_prices_usd": [
+        0.17
+      ],
+      "flare_browser_requests": 0,
+      "price_payload_equals_submit": null,
+      "localized_refusal": false,
+      "local_image_sha256": null,
+      "screenshots": {
+        "04-native-terminal.png": "8d5c7ff930c474cd606038e4a896fa72cb1f8b99b260e1dfeed701ae4f10403d"
+      },
+      "external_spend_usd": "0"
+    },
+    "cap-one": {
+      "pins": [
+        "8528e8bf58d06e58a9fd396e0c8ab5c2beeb9656",
+        "f05f0bb8fda55b18695fd67b4ebc332f51291cd1",
+        "190571a405452f902e1489b26d9e9f6ab5fb36f7"
+      ],
+      "flare_provider_posts": 0,
+      "flare_provider_prices_usd": [],
+      "flare_browser_requests": 0,
+      "price_payload_equals_submit": null,
+      "localized_refusal": false,
+      "local_image_sha256": null,
+      "screenshots": {
+        "01-seedream-9-credit.png": "009e9f81889148b175c1e374ee72c45b99255cd5e3f00eaeadbcd7f1d4d906d0",
+        "02-cap-blocks-fallback.png": "a98b187c277684b911eede1d2b02a6232adcf707091adfa574aedf8709d08790"
+      },
+      "external_spend_usd": "0"
+    },
+    "disable": {
+      "pins": [
+        "8528e8bf58d06e58a9fd396e0c8ab5c2beeb9656",
+        "f05f0bb8fda55b18695fd67b4ebc332f51291cd1",
+        "190571a405452f902e1489b26d9e9f6ab5fb36f7"
+      ],
+      "flare_provider_posts": 0,
+      "flare_provider_prices_usd": [
+        0.17
+      ],
+      "flare_browser_requests": 0,
+      "price_payload_equals_submit": null,
+      "localized_refusal": true,
+      "local_image_sha256": null,
+      "screenshots": {
+        "04-native-terminal.png": "7abfcdb8a7155fb66c1d13d8b82db14d205b899d2edd64382929fc3a0f35abb3"
+      },
+      "external_spend_usd": "0"
+    },
+    "disable-empty": {
+      "pins": [
+        "8528e8bf58d06e58a9fd396e0c8ab5c2beeb9656",
+        "f05f0bb8fda55b18695fd67b4ebc332f51291cd1",
+        "190571a405452f902e1489b26d9e9f6ab5fb36f7"
+      ],
+      "flare_provider_posts": 0,
+      "flare_provider_prices_usd": [
+        0.17
+      ],
+      "flare_browser_requests": 0,
+      "price_payload_equals_submit": null,
+      "localized_refusal": true,
+      "local_image_sha256": null,
+      "screenshots": {
+        "04-native-terminal.png": "fb51b820cd409423e88dd78e5893376e3562caabb3348c9119e43f5ae89c46c4"
+      },
+      "external_spend_usd": "0"
+    }
+  },
+  "negative_controls": {
+    "c66_price_increase": {
+      "pins": [
+        "c66fa52d2b22deb2c0568ff662ec98abb2b4f318",
+        "7e92e629e95689d827c430bbbdf36b8e1dc1429b",
+        "a3469b43b677774f64de1e9a422ec7c3869bc091"
+      ],
+      "sha256": "d9b9722acd9e430d25eb5bd6ec5c853625704b214dd61d191437ac32e7941c2d",
+      "flare_provider_posts": 1,
+      "flare_provider_prices_usd": [
+        0.17
+      ],
+      "flare_browser_requests": 1,
+      "price_payload_equals_submit": false,
+      "localized_refusal": false,
+      "local_image_sha256": "af0e275447e2f33723e3ac8b036537a525e28e3a3438ec004bc97b27110e00f3",
+      "screenshots": {
+        "04-native-terminal.png": "d14068a64e0b0acbd7dd6d470ecb2ad0837c5535b27ff3fd4c94c5f03fdc623a"
+      },
+      "external_spend_usd": "0"
+    },
+    "dd41_empty_manual_allowlist": {
+      "pins": [
+        "dd41b0e45097d40198d157b80237f2ed0c300450",
+        "ce29e2585e843e7de7f7e35ab71ffb39952131e6",
+        "244a1cfee6a4fa117cee18efb01386354aa2c1e9"
+      ],
+      "sha256": "953fad018f1c7bbc768817d4eb1d011bb3f124e7263482fe0febf7f2b26c4f98",
+      "flare_provider_posts": 1,
+      "flare_provider_prices_usd": [
+        0.17,
+        0.17
+      ],
+      "flare_browser_requests": 1,
+      "price_payload_equals_submit": true,
+      "localized_refusal": false,
+      "local_image_sha256": "af0e275447e2f33723e3ac8b036537a525e28e3a3438ec004bc97b27110e00f3",
+      "screenshots": {
+        "04-native-terminal.png": "05b8cce6390b5447d6c045ba54fb4d1c774401631614afba381408c0fd8e41f1"
+      },
+      "external_spend_usd": "0"
+    }
+  },
+  "junit": "8528-final/browser.xml",
+  "fixture": "fixture-final/run.sh",
+  "external_spend_usd": "0",
+  "images_stayed_local": true,
+  "local_tests": {
+    "targeted": 513,
+    "chromium": 6,
+    "builds_identical": true,
+    "typecheck_passed": true
+  },
+  "original_gate_run": "https://github.com/ganjmeng/ComfyArt/actions/runs/48049746671",
+  "pending": [
+    "Reference image and masked edit fallback binding",
+    "External MCP quote parity",
+    "Real supplier acceptance"
+  ]
+}
