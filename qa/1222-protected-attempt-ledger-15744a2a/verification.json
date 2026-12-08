@@ -1,0 +1,33 @@
+{
+  "source": "15744a2a2fbe32e00062b8517a9ed82fb1bd1f2e",
+  "tree": "45bdeba59b043f1d2631733e0f00f9a94de15ad6",
+  "dist": "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e",
+  "baseline": "997a4969159a4e50100539570ba8d45bd9864134",
+  "python_baseline": {
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "python_candidate": {
+    "tests": 151,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "chromium_baseline": {
+    "tests": 2,
+    "failures": 2,
+    "errors": 0,
+    "skipped": 0
+  },
+  "chromium_candidate": {
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/48069717494",
+  "supplier_network": "loopback only",
+  "actual_usd": "0"
+}
