@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="9.707" timestamp="2026-12-08T14:09:04.311076+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_native_product_reference_guard_public_copy[zh]" time="4.928"><failure message="AssertionError: localized public copy missing or internal arguments exposed&#10;assert (False)">../../local-stage2-chromium.rFnIfB/fixture/test_local_product_ref_copy.py:122: in test_native_product_reference_guard_public_copy
+    assert native["public_copy_visible"] and not native["internal_markers_visible"], "localized public copy missing or internal arguments exposed"
+E   AssertionError: localized public copy missing or internal arguments exposed
+E   assert (False)</failure></testcase><testcase classname="" name="test_native_product_reference_guard_public_copy[en]" time="4.112"><failure message="AssertionError: localized public copy missing or internal arguments exposed&#10;assert (False)">../../local-stage2-chromium.rFnIfB/fixture/test_local_product_ref_copy.py:122: in test_native_product_reference_guard_public_copy
+    assert native["public_copy_visible"] and not native["internal_markers_visible"], "localized public copy missing or internal arguments exposed"
+E   AssertionError: localized public copy missing or internal arguments exposed
+E   assert (False)</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,31 @@
+{
+  "pins": [
+    "6d54b8d99884a57de98dfa781fd8a09a0a2a944e",
+    "e2349e8e6ca9e77cf555b4d8b1246c8c75f22774",
+    "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e"
+  ],
+  "public_guard": {
+    "tests": 2,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "baseline_guard": {
+    "tests": 2,
+    "errors": 0,
+    "failures": 2,
+    "skipped": 0
+  },
+  "native_reprice": {
+    "tests": 4,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "focused_previous_failures": 2,
+  "focused_passes": 2,
+  "adjacent_passes": 178,
+  "external_provider_requests": 0,
+  "actual_spend_usd": "0",
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/48078454395"
+}

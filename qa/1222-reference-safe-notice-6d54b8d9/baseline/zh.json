@@ -1,0 +1,39 @@
+{
+  "pins": [
+    "1883e2f367bab504e51a4fb9bf2c2d7ac2f6c4a2",
+    "cfeb4319a1b70b19093120ad04504a8fbd49ede4",
+    "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e"
+  ],
+  "lang": "zh",
+  "native": {
+    "app_uploads": 1,
+    "app_generation_requests": 0,
+    "public_copy_visible": false,
+    "internal_markers_visible": [
+      "loose:0",
+      "generate_image",
+      "put the shape id in refs"
+    ]
+  },
+  "guard_calls": [
+    {
+      "upload_required": true,
+      "omitted_ref_args": true,
+      "private_refusal": true,
+      "external": false
+    }
+  ],
+  "forwarded_refs": [
+    [
+      "loose:0",
+      "first-content-sample.png"
+    ]
+  ],
+  "reference_sha256": "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+  "private_planner_received_required_id_tool_and_field": true,
+  "supplier_uploads": 0,
+  "supplier_generation_posts": 0,
+  "supplier_polls": 0,
+  "external_provider_requests": 0,
+  "actual_spend_usd": "0"
+}
