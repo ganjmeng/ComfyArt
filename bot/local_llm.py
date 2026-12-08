@@ -2988,7 +2988,7 @@ class LocalLlmProvider(AgentProvider):
                         shown, notice = explained
                 await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
                 await emit(BotEvent(
-                    t="tool_result", name=name, text=shown, id=tc_id,
+                    t="tool_result", name=name, text=notice or shown, id=tc_id,
                     is_error=bool(notice) or shown.startswith(("[error]", "[tool error]")),
                     detail="" if notice else ("cancelled" if action == "skip" else "")))
                 if notice:
@@ -3084,7 +3084,7 @@ class LocalLlmProvider(AgentProvider):
         # #421: model/payload failures (not only transport) must be is_error so the UI
         # shows a failed step instead of the success/done generation row.
         await emit(BotEvent(
-            t="tool_result", name=name, text=result_text, id=tc_id,
+            t="tool_result", name=name, text=user_notice or result_text, id=tc_id,
             is_error=tool_failed or model_failed or rejected,
             detail="cancelled" if _CANCEL_RE.search(result_text) else ""))
         if user_notice:

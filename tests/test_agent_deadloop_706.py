@@ -165,6 +165,43 @@ async def test_model_refusal_is_surfaced_and_not_silently_switched(monkeypatch, 
     assert any(e.t == "notify" and "没有提交" in e.text for e in ev)
 
 
+@pytest.mark.parametrize("outcome", ["quote-refused", "billing-unknown", "empty-skip"])
+async def test_non_submission_tool_result_separates_public_copy_from_model_instruction(
+        monkeypatch, store, outcome):
+    from ComfyArt.bot import agent_loop
+
+    if outcome == "empty-skip":
+        async def skip(*_args, **_kwargs):
+            return "skip", "", 0.0
+
+        monkeypatch.setattr(agent_loop, "paid_gate", skip)
+    raw = {"status": "failed", "submitted": False, "fallback_blocked": True,
+           "kind": "approvedQuoteChanged", "error": "需要重新报价"}
+    if outcome == "billing-unknown":
+        raw = {"status": "unknown", "kind": "noTaskId", "possibly_billed": True,
+               "fallback_blocked": True, "error": "未收到供应商回执"}
+    recorded = []
+    paid_done = agent_loop.paid_done
+
+    def capture_paid_done(*args, **kwargs):
+        recorded.append(kwargs["billing_unknown"])
+        return paid_done(*args, **kwargs)
+
+    monkeypatch.setattr(agent_loop, "paid_done", capture_paid_done)
+    r = Rig(monkeypatch, [calls(("generate_image", GEN_ARGS)), reply("已告知")], store=store,
+            mcp=lambda *_args: json.dumps(raw, ensure_ascii=False))
+    _, events = await r.send("画板", goal="")
+    public = next(e for e in events if e.t == "tool_result" and e.name == "generate_image")
+    notice = next(e for e in events if e.t == "notify" and e.text)
+    [private] = [m["content"] for m in r.requests[-1] if m["role"] == "tool"]
+    assert len(r.paid_mcp()) == (0 if outcome == "empty-skip" else 1)
+    assert recorded == ([] if outcome == "empty-skip" else [outcome == "billing-unknown"])
+    assert public.is_error and public.text == notice.text
+    assert public.text in private and private.startswith("[tool error]")
+    assert "请告诉用户" in private or "请把这个原因原文告诉用户" in private
+    assert "请告诉用户" not in public.text and "请把这个原因原文告诉用户" not in public.text
+
+
 async def test_rpc_unknown_tool_is_not_an_empty_result(monkeypatch) -> None:
     provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
 
