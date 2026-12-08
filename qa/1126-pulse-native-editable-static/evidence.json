@@ -1,0 +1,169 @@
+{
+  "verified": true,
+  "scope": "pulse09_static_native_exact_size_and_readability",
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "provider_cost_usd": "0",
+  "supplier_raw_size_hold": true,
+  "archived_pending_motion_controls": [
+    "title",
+    "metal",
+    "background"
+  ],
+  "source_original_sha256": "3d8f99e4ec97b7b7305e8693b5daace965ef1e95adc67c4c303921ef9ae7391a",
+  "source_pixels": [
+    1440,
+    2560
+  ],
+  "source_crop": "none",
+  "ratio_preserved": true,
+  "native_geometry_scale": 0.8,
+  "baseline": {
+    "id": "shape:Y3fH0z2LRW-y1BheqDo5Z",
+    "status": "done",
+    "url": "/api/view?filename=PULSE+09+%C2%B7+full-frame+size+baseline.png&subfolder=comfyart&type=input",
+    "width": 1152,
+    "height": 2048,
+    "format": "png",
+    "sha256": "9ff45a3a97f35be5819b0a3d91c9d2138e3ea18eb0b016092d74424f84fd81ed"
+  },
+  "delivery": {
+    "id": "shape:qWOmM638SaDtMMlPlAqUE",
+    "status": "done",
+    "url": "/api/view?filename=PULSE+09+%C2%B7+editable+static+revision.png&subfolder=comfyart&type=input",
+    "width": 1152,
+    "height": 2048,
+    "format": "png",
+    "sha256": "a7e1ba79d941d980d78ae66188f5935dff0c4ad3137d283c47da045d379fd598"
+  },
+  "editable_type_layers": [
+    {
+      "id": "shape:47FHkoIB0tD-9wpaaQe30",
+      "type": "ca-text",
+      "parent": "shape:qWOmM638SaDtMMlPlAqUE",
+      "x": 93,
+      "y": 1455,
+      "w": 964,
+      "h": null,
+      "text": "PULSE 09",
+      "font": "DejaVu Sans Condensed, sans-serif",
+      "size": 181,
+      "weight": 700,
+      "letter": 1,
+      "fillType": null,
+      "stops": null,
+      "angle": null,
+      "fill": null,
+      "crop": null,
+      "asset": null
+    },
+    {
+      "id": "shape:ROcXl_u94xLWjM3V9WkJG",
+      "type": "ca-text",
+      "parent": "shape:qWOmM638SaDtMMlPlAqUE",
+      "x": 98,
+      "y": 1653,
+      "w": 964,
+      "h": null,
+      "text": "· WINTER LIVE",
+      "font": "DejaVu Sans Condensed, sans-serif",
+      "size": 114,
+      "weight": 700,
+      "letter": 1.2,
+      "fillType": null,
+      "stops": null,
+      "angle": null,
+      "fill": null,
+      "crop": null,
+      "asset": null
+    },
+    {
+      "id": "shape:9mhnSI1Tw_MYjfSVX5NK5",
+      "type": "ca-text",
+      "parent": "shape:qWOmM638SaDtMMlPlAqUE",
+      "x": 98,
+      "y": 1882,
+      "w": 962,
+      "h": null,
+      "text": "2026.12.20 SHANGHAI",
+      "font": "DejaVu Sans Mono, monospace",
+      "size": 57,
+      "weight": 700,
+      "letter": 1.6,
+      "fillType": null,
+      "stops": null,
+      "angle": null,
+      "fill": null,
+      "crop": null,
+      "asset": null
+    }
+  ],
+  "native_fade": {
+    "id": "shape:hesWej_RrZmJjoqFtY0nh",
+    "type": "ca-shape",
+    "parent": "shape:qWOmM638SaDtMMlPlAqUE",
+    "x": 0,
+    "y": 1434,
+    "w": 1152,
+    "h": 614,
+    "text": null,
+    "font": null,
+    "size": null,
+    "weight": null,
+    "letter": null,
+    "fillType": "linear",
+    "stops": [
+      {
+        "offset": 0,
+        "color": "#07131f00"
+      },
+      {
+        "offset": 0.095,
+        "color": "#07141f42"
+      },
+      {
+        "offset": 0.215,
+        "color": "#07141fff"
+      },
+      {
+        "offset": 0.7,
+        "color": "#0b2030"
+      },
+      {
+        "offset": 1,
+        "color": "#060f19"
+      }
+    ],
+    "angle": 90,
+    "fill": "#07141f",
+    "crop": null,
+    "asset": null
+  },
+  "pixel_identity_above_y": 1434,
+  "unchanged_above_fade_pixel_count": 1651968,
+  "required_safe_insets": [
+    88,
+    89,
+    1064,
+    1958
+  ],
+  "source_bytes_preserved_after_reopen": true,
+  "native_byte_equal_after_reopened_1x": true,
+  "fresh_project_restored": true,
+  "supplier_uploads": 0,
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "video_submits": 0,
+  "tool_calls": {
+    "create_frame": 2,
+    "place_image": 2,
+    "export_artboard": 2,
+    "add_shape": 3,
+    "add_text": 3,
+    "focus": 3
+  },
+  "blocked": []
+}

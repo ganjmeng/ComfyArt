@@ -1,0 +1,155 @@
+{
+  "pins": {
+    "head": "94dcc27fd906bdb7ad1f4903fb00c67b1fd4e83b",
+    "tree": "abb95d7e63ba59ba738389e7fc6dfd697b8f26fa",
+    "dist": "324948986ab12e802d1f7003ad06117c492c1cd0"
+  },
+  "four_originals": [
+    {
+      "role": "anchor",
+      "frame": "shape:9aqwvfm3k08y2_19oZzr3",
+      "image": "shape:5RfoeahpGrBPI4qkSpjGO",
+      "label": "shape:E6SSPH57qJyqLV0eKzBc5",
+      "label_geometry": [
+        16,
+        623,
+        800,
+        72
+      ],
+      "text": [
+        "shape:AfKl8MEcNdDVSZMpf6Aa5",
+        "shape:0z8wCNIXRXD_MScCTwY6D"
+      ],
+      "image_geometry": [
+        16,
+        16,
+        800,
+        599
+      ],
+      "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5"
+    },
+    {
+      "role": "hero",
+      "frame": "shape:GpvJKi8G1OQjGqRLVkq_i",
+      "image": "shape:iCwFboXD3NJky7HdHfnvn",
+      "label": "shape:p7WeW5UN3gXz_nsTbexfI",
+      "label_geometry": [
+        888,
+        474,
+        800,
+        72
+      ],
+      "text": [
+        "shape:at4e8z2E34ocCl0b6ZVB6",
+        "shape:_j-3UwnZf0YoocpOj-Wop"
+      ],
+      "image_geometry": [
+        888,
+        16,
+        800,
+        450
+      ],
+      "source_sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e"
+    },
+    {
+      "role": "benefits",
+      "frame": "shape:esm6P56VAlsWK204r1alp",
+      "image": "shape:sp8i19FbN6HVjcVGOBsau",
+      "label": "shape:A0FkyR3UKeKFM2MwwniqS",
+      "label_geometry": [
+        16,
+        1206,
+        800,
+        72
+      ],
+      "text": [
+        "shape:ywnvk3jiMdgMyiPoNeP-l",
+        "shape:tarZC098C2Iu-ptMmWynq"
+      ],
+      "image_geometry": [
+        16,
+        748,
+        800,
+        450
+      ],
+      "source_sha256": "fe91c4b178b5fa6b65c9255c31f88a395794338819a0ec4fff5d751e5007c58f"
+    },
+    {
+      "role": "specifications",
+      "frame": "shape:CFxi5gcP7HrDP9-fZED1L",
+      "image": "shape:BeqRfos4-eHAcgTkzSIf1",
+      "label": "shape:UvpLxPNjg8jTJ5uEX8BKt",
+      "label_geometry": [
+        888,
+        1206,
+        800,
+        72
+      ],
+      "text": [
+        "shape:PKOTEV0VdgysXtqOvffr3",
+        "shape:eSwy-zQCHEOaJRO79f2-u"
+      ],
+      "image_geometry": [
+        888,
+        748,
+        800,
+        450
+      ],
+      "source_sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5"
+    }
+  ],
+  "top_level_frames": 4,
+  "separate_editable_text_layers": 8,
+  "separate_label_backplates": 4,
+  "preview_theme": "dark",
+  "label_background": "#e8edf1",
+  "label_text_colors": [
+    "#172333",
+    "#465468"
+  ],
+  "independent_frame_move_verified": true,
+  "edit_survived_reopen": true,
+  "paid_pngs_verified_before_and_after_reopen": true,
+  "initial_layout_restored": true,
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "provider_fees_usd": 0,
+  "blocked_external_requests": [],
+  "tool_calls": [
+    "get_canvas",
+    "get_canvas",
+    "create_frame",
+    "update_shapes",
+    "add_shape",
+    "add_text",
+    "add_text",
+    "get_canvas",
+    "get_canvas",
+    "create_frame",
+    "update_shapes",
+    "add_shape",
+    "add_text",
+    "add_text",
+    "get_canvas",
+    "get_canvas",
+    "create_frame",
+    "update_shapes",
+    "add_shape",
+    "add_text",
+    "add_text",
+    "get_canvas",
+    "get_canvas",
+    "create_frame",
+    "update_shapes",
+    "add_shape",
+    "add_text",
+    "add_text",
+    "get_canvas",
+    "update_shapes",
+    "get_canvas",
+    "get_canvas",
+    "update_shapes",
+    "get_canvas",
+    "focus"
+  ]
+}

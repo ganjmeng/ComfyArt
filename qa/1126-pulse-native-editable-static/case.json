@@ -1,0 +1,32 @@
+{
+  "scope": "pulse09_static_native_exact_size_and_readability",
+  "source": {
+    "path": "qa/1126-pulse09-real-static-3bd24bff/supplier-original.png",
+    "sha256": "3d8f99e4ec97b7b7305e8693b5daace965ef1e95adc67c4c303921ef9ae7391a",
+    "pixels": [
+      1440,
+      2560
+    ]
+  },
+  "lovart": {
+    "path": "911/lovart-ai/motion-poster-generator/originals/turn2-01.png",
+    "sha256": "b50b83c166188001a96cb404f1085ab1092d755327a52a2371526224dc21c612",
+    "pixels": [
+      1152,
+      2048
+    ]
+  },
+  "target": [
+    1152,
+    2048
+  ],
+  "exact_copy": [
+    "PULSE 09 · WINTER LIVE",
+    "2026.12.20 SHANGHAI"
+  ],
+  "motion_controls_unanswered": [
+    "title",
+    "metal",
+    "background"
+  ]
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests">
+  <testsuite name="pytest" errors="0" failures="0" skipped="0" tests="2" time="8.606" timestamp="2026-12-08T04:32:27.193081+00:00">
+    <testcase classname="" name="test_historical_source_and_receipts" time="0.048" />
+    <testcase classname="" name="test_native_artboards_keep_paid_bytes_and_editable_layers" time="7.954" />
+  </testsuite>
+</testsuites>

@@ -6993,7 +6993,7 @@
         "currentPaidRealOriginals": 5,
         "currentStaticComparisonImages": 4
       },
-      "observed": "The historical replay retained the Lovart product bytes and sent three neutral local placeholders. The separate b53bd57 paid benchmark generated a new anchor and three real sections. Independent reviewers accepted the anchor, hero and features. Its original specification image omitted the three approved current values, so one separately approved paid repair replaced only that board. All five exact originals replayed locally without supplier spend. The official 1109 Draft and the default planner have separate release evidence. Draft d56d766a reproduces the official gate with no new failures relative to main and 17 inherited ones.",
+      "observed": "The historical replay retained the Lovart product bytes and sent three neutral local placeholders. The separate b53bd57 paid benchmark generated a new anchor and three real sections. Independent reviewers accepted the anchor, hero and features. Its original specification image omitted the three approved current values, so one separately approved paid repair replaced only that board. All five exact originals replayed locally without supplier spend. The official 1109 Draft and the default planner have separate release evidence. Draft d56d766a reproduces the official gate with no new failures relative to main and 17 inherited ones. A zero-spend native replay restores the same paid anchor, hero, benefits and repaired specifications in four independently movable frames. Dark-mode gray caption plates with eight editable text objects resolve the first-pass readability counterexample; the four embedded paid PNGs are byte-identical after reopen. The text inside the original PNGs stays rasterized and formal release signoff remains open.",
       "acceptance": [
         "Keep the 4:3 product source distinct from three 16:9 final screen concepts. Preserve its cylinder, upper knurled knob, mesh and wordmark across Hero, features and comparison.",
         "Check original-source identity in all three requests and after Continue. Missing source must stop before quote. A product anchor alone must not satisfy a requested final section.",
@@ -7397,6 +7397,36 @@
               "official_sha256_verified": "e9b08a469a4f7a42aafbe7c95a85cf657a0265c6a9d7bb2a36a1901a20fb74da",
               "zip_crc_verified": true
             }
+          },
+          {
+            "path": "../1109-sona-four-native-artboards/native-09/receipt.json",
+            "checks": {
+              "pins.head": "94dcc27fd906bdb7ad1f4903fb00c67b1fd4e83b",
+              "top_level_frames": 4,
+              "separate_editable_text_layers": 8,
+              "separate_label_backplates": 4,
+              "preview_theme": "dark",
+              "label_background": "#e8edf1",
+              "label_text_colors": [
+                "#172333",
+                "#465468"
+              ],
+              "independent_frame_move_verified": true,
+              "edit_survived_reopen": true,
+              "paid_pngs_verified_before_and_after_reopen": true,
+              "initial_layout_restored": true,
+              "supplier_quotes": 0,
+              "supplier_submits": 0,
+              "provider_fees_usd": 0,
+              "four_originals.0.role": "anchor",
+              "four_originals.0.source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+              "four_originals.1.role": "hero",
+              "four_originals.1.source_sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+              "four_originals.2.role": "benefits",
+              "four_originals.2.source_sha256": "fe91c4b178b5fa6b65c9255c31f88a395794338819a0ec4fff5d751e5007c58f",
+              "four_originals.3.role": "specifications",
+              "four_originals.3.source_sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5"
+            }
           }
         ],
         "files": [
@@ -7495,9 +7525,26 @@
               2560,
               1440
             ]
+          },
+          {
+            "path": "../1109-sona-four-native-artboards/native-09/dark-caption-comparison.jpg",
+            "sha256": "7fa69ed273e083ad12708282b7956e8251319537b4a47ad56ca2f97b77e9f320",
+            "jpegPixels": [
+              1010,
+              259
+            ]
+          },
+          {
+            "path": "../1109-sona-four-native-artboards/native-09/native-four-artboards.jpg",
+            "sha256": "31371a7222863c0cdd3660f58d463c14d44fe246a68bc8352d8decf3b668ce66",
+            "jpegPixels": [
+              1540,
+              1080
+            ]
           }
         ]
-      }
+      },
+      "latestVisualComparison": "../1109-sona-four-native-artboards/native-09/native-four-artboards.jpg"
     },
     {
       "skill": "youtube-channel-banner",
@@ -10618,7 +10665,7 @@
         }
       ],
       "leftScope": "Three actual paid Lovart direction board PNGs with an unanswered chooser. No historical independent final.",
-      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance. The public Agent MCP replay delivers the editable palettes between generation and the original protected unselected direction card; the card remains bound to the verified paid originals.",
+      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance. The public Agent MCP replay delivers the editable palettes between generation and the original protected unselected direction card; the card remains bound to the verified paid originals. A later native replay preserves the A board with an adjacent editable swatch panel and completes the B/C footers. Three 2560×1440 frames and the A panel reopen with unchanged export bytes. B/C mobile-size labels and picker rehydration remain open; the original direction card stayed unselected and the production planner has no new approval.",
       "expected": {
         "leftPaidDirectionBoards": 3,
         "leftDirectionBoardPixels": [
@@ -11069,6 +11116,47 @@
                 "submit_disabled": true
               }
             }
+          },
+          {
+            "path": "../1100-yebai-editable-abc-b0d10906/receipt.json",
+            "checks": {
+              "pin.0": "b0d10906119358a977a044d1f130b6bfb05d8dcc",
+              "boards.A.footer_only_diff": null,
+              "boards.B.footer_only_diff": [
+                369,
+                1376,
+                2204,
+                1412
+              ],
+              "boards.C.footer_only_diff": [
+                369,
+                1376,
+                2240,
+                1412
+              ],
+              "boards.A-palette.pixels": [
+                2560,
+                136
+              ],
+              "public_mcp_calls.add_text": 18,
+              "all_frame_exports_byte_equal": true,
+              "original_picker_remained_unselected": true,
+              "picker_rehydrated_after_reopen": false,
+              "direction_options.selected": [],
+              "direction_options.submit_disabled": true,
+              "archive_reply_rows": 3,
+              "stage_two_quotes": 0,
+              "external_provider_requests": 0,
+              "new_cost_usd": 0,
+              "boards.A.before_reopen_png_sha256": "5308b4b9a574c426a4ad311baf550c70b11b89efdaa2d20994fe9c8db2f03739",
+              "boards.A.after_reopen_png_sha256": "5308b4b9a574c426a4ad311baf550c70b11b89efdaa2d20994fe9c8db2f03739",
+              "boards.B.before_reopen_png_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c",
+              "boards.B.after_reopen_png_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c",
+              "boards.C.before_reopen_png_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55",
+              "boards.C.after_reopen_png_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55",
+              "boards.A-palette.before_reopen_png_sha256": "a61f6cbcb3331a586f73eeb99fbebc92499b3fb02849d342df6b3b1c1d5af21b",
+              "boards.A-palette.after_reopen_png_sha256": "a61f6cbcb3331a586f73eeb99fbebc92499b3fb02849d342df6b3b1c1d5af21b"
+            }
           }
         ],
         "files": [
@@ -11231,9 +11319,26 @@
               2560,
               1440
             ]
+          },
+          {
+            "path": "../1100-yebai-editable-abc-b0d10906/a-palette-native.png",
+            "sha256": "a61f6cbcb3331a586f73eeb99fbebc92499b3fb02849d342df6b3b1c1d5af21b",
+            "pngPixels": [
+              2560,
+              136
+            ]
+          },
+          {
+            "path": "../1100-yebai-editable-abc-b0d10906/b-c-native-footer-detail.jpg",
+            "sha256": "e521b58d2505504aea226c0c7351028246c0c541a6cc3eb74431381d61b872f7",
+            "jpegPixels": [
+              1484,
+              193
+            ]
           }
         ]
-      }
+      },
+      "latestVisualComparison": "../1100-yebai-editable-abc-b0d10906/lovart-yebai-editable-preview.jpg"
     },
     {
       "skill": "pose-fission",
@@ -11496,7 +11601,7 @@
         "rightSameCaseCanvasReplayIndexed": false,
         "motionControlsSubmitted": false
       },
-      "observed": "Lovart used 15 credits to produce a cold metallic poster with a compact high-contrast title, then stopped with motion bounds unselected. Current ComfyArt Ready PR has CI evidence; the gate and static review on the older SHA cannot establish any matching output, charges or motion quality.",
+      "observed": "Lovart produced the archived static poster and then stopped at unanswered motion controls. ComfyArt's same-brief WaveSpeed still was charged US$0.09 and holds at its physical 1440×2560 size. An exact 1152×2048 native derivative uses a full-frame scaled asset with editable title and date, readable at 390 px, and byte-exact reopen. The motion answers and any video job remain outstanding.",
       "acceptance": [
         "Validate the exact static file or the same approved brief. Check metallic body legibility, title and date at mobile scale, and exact 9:16.",
         "Confirm one separately approved still and stop on a zero-prefill card covering title overlap, object movement and background effects. Keep video disabled in Stage 1.",
@@ -11570,6 +11675,37 @@
               "live_native.completed_before_test_wait_deadline": false,
               "live_native.video_submits": 0
             }
+          },
+          {
+            "path": "../1126-pulse-native-editable-static/evidence.json",
+            "checks": {
+              "pins.0": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+              "source_original_sha256": "3d8f99e4ec97b7b7305e8693b5daace965ef1e95adc67c4c303921ef9ae7391a",
+              "source_pixels": [
+                1440,
+                2560
+              ],
+              "source_crop": "none",
+              "ratio_preserved": true,
+              "supplier_raw_size_hold": true,
+              "delivery.width": 1152,
+              "delivery.height": 2048,
+              "delivery.sha256": "a7e1ba79d941d980d78ae66188f5935dff0c4ad3137d283c47da045d379fd598",
+              "editable_type_layers.0.text": "PULSE 09",
+              "editable_type_layers.1.text": "· WINTER LIVE",
+              "editable_type_layers.2.text": "2026.12.20 SHANGHAI",
+              "unchanged_above_fade_pixel_count": 1651968,
+              "native_byte_equal_after_reopened_1x": true,
+              "archived_pending_motion_controls": [
+                "title",
+                "metal",
+                "background"
+              ],
+              "supplier_uploads": 0,
+              "supplier_submits": 0,
+              "video_submits": 0,
+              "provider_cost_usd": "0"
+            }
           }
         ],
         "files": [
@@ -11616,11 +11752,19 @@
               1440,
               2560
             ]
+          },
+          {
+            "path": "../1126-pulse-native-editable-static/mobile-390-comparison.jpg",
+            "sha256": "f55f19e6cd5ca89c04e66013bea89d141a728d709fb29612fdefcbd618d32e97",
+            "jpegPixels": [
+              1226,
+              760
+            ]
           }
         ]
       },
       "currentHead": "29acb96bcddca280366b3a2c1f1e3d28569c7802",
-      "latestVisualComparison": "../1126-pulse09-real-static-3bd24bff/paired-originals.jpg"
+      "latestVisualComparison": "../1126-pulse-native-editable-static/desktop-stage-comparison.jpg"
     },
     {
       "skill": "live-promo-decor",
