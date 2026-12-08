@@ -126,16 +126,27 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   if (blockHiddenSkill(skill)) return
   const linked = linkedKit(editor.getDocumentSettings().meta.brandKit)
   if (linked && !kits.some((k) => k.id === linked.id)) kits = [...kits, linked]
+  const looseDraft = opts?.loose ?? []
   const frame = refLinkedOf(editor) ? refFrameOf(editor) : null
   if (frame) {
     const { media, notes } = refFrameContents(editor, frame)
-    const extra = media.filter((s): s is RefShape => isRefShape(s) && !refs.some((r) => r.id === s.id))
-    const attached = refs.length + (opts?.loose?.length ?? 0)
+    const loosePositions = new Map(looseDraft.map((ref, index) => [ref.src, index + 1]))
+    const reused = new Set<number>()
+    const extra = media.filter((shape): shape is RefShape => {
+      if (!isRefShape(shape) || refs.some((ref) => ref.id === shape.id)) return false
+      const src = shape.type === 'image' ? srcOf(editor, shape) : null
+      const position = src === null ? undefined : loosePositions.get(src)
+      if (position === undefined) return true
+      reused.add(position)
+      return false
+    })
+    const attached = refs.length + looseDraft.length
     const first = attached + 1
     const last = attached + extra.length
     const items = extra.length ? ` Attached ${first === last ? `item ${first} comes` : `items ${first}-${last} come`} from it.` : ''
+    const existing = reused.size ? ` Already attached reference items from it: ${[...reused].sort((a, b) => a - b).join(', ')}.` : ''
     const said = notes.length ? ` Notes in it: ${notes.map((n) => `"${n}"`).join('; ')}.` : ''
-    if (items || said) context = [context, `[Linked reference frame "${frame.props.name}" (${frame.id}): follow it as the reference for this work.${items}${said}]`].filter(Boolean).join('\n')
+    if (items || existing || said) context = [context, `[Linked reference frame "${frame.props.name}" (${frame.id}): follow it as the reference for this work.${items}${existing}${said}]`].filter(Boolean).join('\n')
     refs = [...refs, ...extra]
   }
   const canvasRefs = (await Promise.all(refs.map(async (r) => {
@@ -146,7 +157,7 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     return [{ id: r.id, src, name: mediaName(editor, r), kind, ...(transcript ? { transcript } : {}) }]
   }))).flat()
   const prepared = projectReferences(editor)
-  const loose = (opts?.loose ?? []).map((l, i) => {
+  const loose = looseDraft.map((l, i) => {
     const ref = l.referenceKey ? prepared.find((item) => referenceKey(item) === l.referenceKey && item.src === l.src) : undefined
     const notes = ref?.notes ?? l.notes
     return { id: `loose:${i}` as TLShapeId, src: l.src, name: ref ? referenceName(ref) : l.name,
