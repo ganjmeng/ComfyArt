@@ -4,13 +4,13 @@
 
 | 用例 | 当前 ComfyArt 证据 | 待对标或交付 |
 | --- | --- | --- |
-| 稚拙插画 #1213 | 具名 Flare 一次实付出一张方图，黑白线稿和「今日续命」清楚，杯高 2.01 倍对目标 3 倍。Midjourney 受理失败反例与零扣账单独立归档。 | 原生派生将杯高与人物高修为 3.21，杯和标题不改，右手之外的另一只手仍不清楚。已核到 Lovart Childlike Daily Doodles 的风格交集，同案画幅、动作、文案及真图仍待。 [原生比例修正](../1213-native-paid-scale-repair/README.md) · [Lovart 现行卡](../911-lovart-identity-and-m21-20261208/README.md) [冻结输入与实付](../naive-illustration-jin-ri-xu-ming/README.md) |
+| 稚拙插画 #1213 | 具名 Flare 一次实付出一张方图，黑白线稿和「今日续命」清楚，杯高 2.01 倍对目标 3 倍。Midjourney 受理失败反例与零扣账单独立归档。 | 原生派生将杯高与人物高修为 3.21，杯和标题像素保持原样，只看得清一只手。已核到 Lovart Childlike Daily Doodles 的风格交集，同案画幅、动作、文案及真图仍待。 [原生比例修正](../1213-native-paid-scale-repair/README.md) · [Lovart 现行卡](../911-lovart-identity-and-m21-20261208/README.md) [冻结输入与实付](../naive-illustration-jin-ri-xu-ming/README.md) |
 | 营造 #1214 | 同一迪化街照片有右侧实付海报，以及源资产同 SHA 的 1536×2048 原生可编辑终稿。两侧进度独立。 | 供应商实付款图的物理尺寸与小招牌保真暂缓；取得 Lovart 同范围、同源原件。本轮 Explore 的 For you 搜索「营造」无结果。 [检索范围](../911-lovart-identity-and-m21-20261208/README.md) [参考、实付和原生派生](../911-identity-case-inputs/yingzao/README.md) |
 | 布艺 #1215 | 1024×1024 实付图尺寸准，五织物、缝线和刺绣清楚。书封面积约 44%，剪刀尖出画。 | 核 Lovart 同范围入口，并按同简报取得真图核构图。本轮 Explore 的 For you 搜索 fabric collage 无结果。 [检索范围](../911-lovart-identity-and-m21-20261208/README.md) [冻结与实付](../911-identity-case-inputs/fabric-collage/paid/README.md) |
 | #24 M21 动画 | 同源真 5 秒静音转绘，画布及 SHA 回放已实播。 | Lovart 仍停在 264 积分报价，双方成片审阅待补。冻结海边文案与实拍室内场景分别保留。Lovart 计划另带主、辅两张风格图，右侧已证单视频实付。原生方向顺序可传递，现行 Wan 正式上限把这类混合参考停在上传前。 [顺序和计价回放](../1098-mixed-reference-capability/REPORT.md) [供应商实付原件](../1098-m21-real-animation-5072e1d7/README.md) |
 | #29 YouTube 横幅 | 双侧真方向板；右侧下排网格裁切，像素规格不同。 | 真实右侧方向仍未选。已用真右板验证 A/A 底图报价取消，以及使用左旧底图的精排回放。独立右模型底图与实际带字横幅继续待验。 [双回放](../1110-real-board-next-stage-replay/README.md) [同阶段实付](../1110-youtube-paid-board-1d06dd0c/README.md) |
 | #32 星穹剑姬 | 透明锚点通过、HiDream 开屏重拍及精确 1080×1920 原生画板留档。 | 原始 1088×1920 保持严格尺寸 HOLD，继续核角色脸部与光影。Banner 冷官价为 US$0.04，2048×1152 PNG、唯一角色锚点，原生取消及 105 秒回环已证，真实任务待授权。当前分页修订精确 Gate 新增失败为零，仍有 16 项历史失败。 [横幅报价](../1122-banner-approved-anchor-preflight/REVIEW.md) · [Gate](../911-goal-gates/47979165698-exact.receipt.json) [开屏对照](../1122-real-hidream-splash-8a63b236/README.md) |
-| #36 Loomi | 真母版、同参考的无字背景，背景实际尺寸 HOLD。 | 三个透明贴片及整套交付待验。 [实付背景](../1120-text-free-background-real-fe603918/README.md) |
+| #36 Loomi | 真母版、同参考的实付无字原件。基于原件裁切得到精确 1152×2048 画布，保住衣服像素，叠加三张各自可导出的透明贴片和七个可编辑文字层，重开导出同 SHA。 [原生布局与透明贴片](../1120-native-transparent-stickers/README.md) | 实付背景本身保持严格物理尺寸 HOLD。贴片与整体方案已做构图对照，逐片正式审图及阶段签收待完成。 [实付背景](../1120-text-free-background-real-fe603918/README.md) |
 | #37 LinkedIn | 双真方向板；右侧人像泄漏、内嵌条幅尺寸 HOLD。从实付原件三处纹理派生三条原生可编辑 1856×464、左下安全区与九处可编辑文字；重开导出同 SHA。 [真板对照与原生派生](../1118-native-paid-board-repair/README.md) | 方向仍未选，真实 4:1 终稿待验。 [实付对照](../1118-alex-chen-native-eaab099c/README.md) · [可编辑原型](../1118-editable-direction-layout-eaab099c/README.md) |
 
 其他技能的剩余签收条件、阶段 HOLD 与精确 Gate 按逐项表推进。三项仍待核的 Lovart 技能身份保留历史来源。若走通用 Agent，以同案创意输出独立记录。 [身份归档](../unranked-skill-identity-88237e6b/README.md) · [验收台账](REPORT.md)
@@ -18,3 +18,5 @@
 ## 参考图片交接
 
 #1196 Draft 22078216 在技能广场和首页选 Agent 技能两条入口均通过原生测试。图片按角色和顺序进入项目参考抽屉，重开保留用途，明确发送时传递原件。旧链接仍可在草稿恢复。 [广场入口](../1196-marketplace-reference-handoff-22078216/README.md) · [首页入口](../1196-home-picked-reference-native-22078216/README.md)
+
+官方精确 Gate 匹配 17 项历史失败，新增 0 项，原始退出码 1。标准 CI 的 `test` 通过，Draft 等待正式评审签收。 [官方回执](../911-goal-gates/47980730024-exact.receipt.json)
