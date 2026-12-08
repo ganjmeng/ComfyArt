@@ -2731,21 +2731,24 @@ class LocalLlmProvider(AgentProvider):
         return "cancel"
 
     @staticmethod
-    def _turn_placement_ratio(chat_id: str, handle: TurnHandle, skill: str) -> str | None:
+    def _turn_placement_answer(chat_id: str, handle: TurnHandle, skill: str) -> tuple[dict | None, str | None]:
         from ..api.bot_asks import QUESTION_KIND
         from ..api.bot_turns import ACTIVE_TURNS
-        from .skill_output import confirmed_placement_ratio
+        from .skill_output import latest_placement_answer
 
         state = ACTIVE_TURNS.get(chat_id)
         if state is None or getattr(state, "handle", None) is not handle:
-            return None
-        return confirmed_placement_ratio(skill, (
+            return None, None
+        return latest_placement_answer(skill, (
             block for block in reversed(state.blocks)
             if block.get("type") == "ask" and block.get("kind") == QUESTION_KIND
-            and block.get("status") == "answered"
         ))
 
-    def _prepared_plan_steps(self, raw_steps, turn, run, *, placement_ratio: str | None = None) -> list:
+    @staticmethod
+    def _turn_placement_ratio(chat_id: str, handle: TurnHandle, skill: str) -> str | None:
+        return LocalLlmProvider._turn_placement_answer(chat_id, handle, skill)[1]
+
+    def _prepared_plan_steps(self, raw_steps, turn, run, *, placement_ratio_for, placement_active_skill: str) -> list:
         """quote_plan steps as they will be submitted: an image step gets the same skill sizing and
         model pin as its tool call, so the card prices what runs. Each keeps the key of the model's
         own arguments (`_raw_key`) for the plan gate."""
@@ -2762,16 +2765,17 @@ class LocalLlmProvider(AgentProvider):
             new["_raw_key"] = canon_key(tool, raw_args, "", plan=True, plan_position=position)
             if _tool_base(tool) == "generate_image":
                 try:
-                    from .skill_output import apply_generate
+                    from .skill_output import apply_generate, required_placement_skill
                     from .ref_orientation import ref_image_bytes
                     _ut = getattr(turn, "user_text", "") or ""
                     prepared = apply_generate(
-                        dict(raw_args), getattr(run, "current_skill", "") if run is not None else "",
+                        dict(raw_args), getattr(run, "current_skill", "")
+                        or required_placement_skill(raw_args, placement_active_skill),
                         user_text=_ut,
                         ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
                         confirmed_images=confirmed_quote_budget(run)[1],
-                        placement_ratio=placement_ratio)
+                        placement_ratio=placement_ratio_for(raw_args))
                 except Exception:
                     _log.warning("[ComfyArt/local-llm] quote step prep failed; pricing as written", exc_info=True)
                     prepared = dict(raw_args)
@@ -2942,7 +2946,7 @@ class LocalLlmProvider(AgentProvider):
         accepted_single = 0  # #707: a second generate in the same step is still the extra call
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
-        from .skill_output import output_of
+        from .skill_output import explicit_placement_ratio, output_of, required_placement_skill
 
         tool_names = {_tool_base(str((call.get("function") or {}).get("name") or "")) for call in tool_calls}
         paid_tools = PAID_TOOLS | {QUOTE_TOOL}
@@ -2952,8 +2956,31 @@ class LocalLlmProvider(AgentProvider):
             defer_paid = bool(row.get("placement_card_labels"))
         else:
             defer_paid = False
-        # Quote and tool preparation use the same verified user answer snapshot.
-        placement_ratio = self._turn_placement_ratio(chat_id, handle, current_skill)
+        # Quote and tool preparation use the same verified placement for each dependent skill.
+        placement_snapshot = {}
+        placement_prompt = ("请先确认这张投放图的版位或明确成图比例。本次未提交生成。"
+                            if lang == "zh" else
+                            "Choose a placement or specify the final image's aspect ratio. No image was submitted.")
+        placement_changed = ("投放版位已变更，请按当前选择重新报价。本次未提交生成。"
+                             if lang == "zh" else
+                             "The placement changed. Get a new quote for the current choice. No image was submitted.")
+        placement_active_skill = current_skill or _resolve_active_skill(run_for_plan, messages, chat_id)
+        placement_ratio = self._turn_placement_ratio(chat_id, handle, placement_active_skill)
+
+        def current_placement(skill):
+            block, ratio = self._turn_placement_answer(chat_id, handle, skill)
+            if block is not None:
+                return block.get("ask_id"), ratio
+            return None, explicit_placement_ratio(skill, getattr(turn, "goal_text", "") or "")
+
+        def placement_ratio_for(args):
+            skill = required_placement_skill(args, placement_active_skill)
+            if not skill:
+                return placement_ratio
+            if skill not in placement_snapshot:
+                placement_snapshot[skill] = current_placement(skill)
+            return placement_snapshot[skill][1]
+
         has_quote = not defer_paid and any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
         for tool_call in tool_calls:
@@ -2980,6 +3007,7 @@ class LocalLlmProvider(AgentProvider):
                 filled = autofill_skill_read(run, name, args)
                 if filled is not args:
                     args = filled
+            placement_skills = set()
             if _tool_base(name) == "generate_image":
                 # #707: declared skill pixels, then the shot prompt, before the #706 identity check
                 # so multi-shot calls differ by angle and a repeated placeholder does not look identical.
@@ -2991,14 +3019,27 @@ class LocalLlmProvider(AgentProvider):
                 # #905/#911: image 1 (first of refs: canvas shape or file, else the turn's
                 # attachment) is passed through; apply_generate uses it for before-after
                 # card orientation and for FOLLOW_REF_SIZES skills (clothing-swap).
-                args = apply_generate(args, current_skill, user_text=_ut,
+                ratio = placement_ratio_for(args)
+                skill = required_placement_skill(args, placement_active_skill)
+                if skill:
+                    placement_skills.add(skill)
+                args = apply_generate(args, current_skill or skill, user_text=_ut,
                                       ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
                                       current_preset=getattr(run, "current_preset", "") if run is not None else "",
                                       confirmed_images=confirmed_quote_budget(run)[1],
-                                      placement_ratio=placement_ratio)
+                                      placement_ratio=ratio)
                 preview, early_refuse = bind_generate(run, args, consume=False)
                 if not early_refuse:
                     args = preview
+            elif name == QUOTE_TOOL and isinstance(args.get("steps"), list):
+                for step in args["steps"]:
+                    if not isinstance(step, dict) or _tool_base(str(step.get("tool") or "")) != "generate_image":
+                        continue
+                    step_args = step.get("arguments")
+                    if isinstance(step_args, dict) and (skill := required_placement_skill(
+                            step_args, placement_active_skill)):
+                        placement_skills.add(skill)
+                        placement_ratio_for(step_args)
             if _tool_base(name) == "ask_user" and current_skill:
                 from .skill_output import strip_ask_preselect
                 args = strip_ask_preselect(args, current_skill)
@@ -3049,6 +3090,7 @@ class LocalLlmProvider(AgentProvider):
                 replay = previous.get("status") in ("done", "pending", "unknown")
             parsed.append({"name": name, "args": args, "model_args": model_args, "id": tc_id,
                            "skill_key": skill_key, "cached": cached, "reject": reject, "replay": replay,
+                           "placement_skills": placement_skills,
                            **({"skip": skip} if skip else {})})
 
         from .shot_plan import bind_generate
@@ -3064,8 +3106,18 @@ class LocalLlmProvider(AgentProvider):
         for it in parsed:
             if it["name"] == "generate_image" and not it.get("deferred") and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
-        quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL and not it.get("deferred")), None)
+        def placement_admits(skills):
+            return all(placement_snapshot[skill][1]
+                       and placement_snapshot[skill] == current_placement(skill) for skill in skills)
+
         chunks: list[Optional[list]] = [None] * len(parsed)
+        for i, it in enumerate(parsed):
+            if (not it.get("deferred") and not it["replay"]
+                    and any(not placement_snapshot[skill][1] for skill in it["placement_skills"])):
+                chunks[i] = await self._emit_result(
+                    it, placement_prompt, emit=emit, done=done, lang=lang, is_error=True)
+        quote_item = next((it for i, it in enumerate(parsed)
+                           if it["name"] == QUOTE_TOOL and not it.get("deferred") and chunks[i] is None), None)
 
         ran: list[int] = []
 
@@ -3081,7 +3133,7 @@ class LocalLlmProvider(AgentProvider):
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
-            if it.get("deferred"):
+            if it.get("deferred") or chunks[i] is not None:
                 continue
             if it.get("reject"):
                 chunks[i] = await self._emit_result(
@@ -3153,12 +3205,16 @@ class LocalLlmProvider(AgentProvider):
         if covered:
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
+            quoted_placements = set()
             if quote_item is not None:
-                steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, run,
-                                                  placement_ratio=placement_ratio)
+                steps = self._prepared_plan_steps(
+                    quote_item["args"].get("steps"), turn, run, placement_ratio_for=placement_ratio_for,
+                    placement_active_skill=placement_active_skill)
+                quoted_placements.update(quote_item["placement_skills"])
             else:
                 steps = []
                 for it in paid:
+                    quoted_placements.update(it["placement_skills"])
                     st = self._implicit_step(it, lang)
                     st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
                     steps.append(st)
@@ -3172,13 +3228,16 @@ class LocalLlmProvider(AgentProvider):
                 quote_options = {"active_skill": active_skill}
                 if requires_start:
                     quote_options["force_confirm"] = True
-                quote = await self._quote_steps(steps, lang, **quote_options)
+                if placement_admits(quoted_placements):
+                    quote = await self._quote_steps(steps, lang, **quote_options)
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
                 quote_error = f"[error] {type(e).__name__}: {e}"
                 decision = "error"
             else:
-                if requires_start and (quote is None or not quote.ask):
+                if not placement_admits(quoted_placements):
+                    quote_error, decision = placement_changed, "error"
+                elif requires_start and (quote is None or not quote.ask):
                     quote_error = confirmation_required
                     decision = "error"
                 elif quote is None:
@@ -3196,6 +3255,9 @@ class LocalLlmProvider(AgentProvider):
                     narrowed = False
                     rest = steps
                     while True:
+                        if not placement_admits(quoted_placements):
+                            quote_error, decision = placement_changed, "error"
+                            break
                         spec = quote.ask_spec()
                         try:
                             choice = "unattended" if unattended else await self._confirm_plan(
@@ -3208,12 +3270,18 @@ class LocalLlmProvider(AgentProvider):
                         confirmation_id = str(spec.get("confirmation_id") or "")
                         if handle.stop_requested:
                             return TurnResult(aborted=True, usage=usage)
+                        if choice in {"start", "expired"} and not placement_admits(quoted_placements):
+                            quote_error, decision = placement_changed, "error"
+                            break
                         if choice == "expired" and requotes < MAX_REQUOTES:
                             # The card outlived its lifetime. The same frozen steps are priced again
                             # and a new live card replaces it; the expired Start approved nothing.
                             requotes += 1
                             from .plan_quote import REQUOTED_TEXT
                             await emit(BotEvent(t="notify", text=REQUOTED_TEXT["zh" if lang == "zh" else "en"]))
+                            if not placement_admits(quoted_placements):
+                                quote_error, decision = placement_changed, "error"
+                                break
                             # Only what has not been sent yet is priced again: a step this chat
                             # already submitted under an earlier Start is never quoted a second time.
                             sent = loop.get("submitted") or set()
@@ -3221,6 +3289,9 @@ class LocalLlmProvider(AgentProvider):
                             narrowed = False
                             try:
                                 fresh = await self._quote_steps(all_steps, lang, **quote_options)
+                                if not placement_admits(quoted_placements):
+                                    quote_error, decision = placement_changed, "error"
+                                    break
                                 if fresh is not None and sent and len(fresh.lines) == len(all_steps):
                                     # Line keys are the plan-gate keys, the same space the submitted set uses.
                                     rest = [st for st, ln in zip(all_steps, fresh.lines) if ln.key not in sent]
@@ -3370,6 +3441,10 @@ class LocalLlmProvider(AgentProvider):
                 continue  # do not emit a paid row: the user stopped before anything ran
             if name in PAID_TOOLS and handle.stop_requested:
                 continue  # #419: stopped before this step was submitted: skip it, no row, no charge, no placeholder
+            if it["placement_skills"] and not placement_admits(it["placement_skills"]):
+                chunks[i] = await self._emit_result(
+                    it, placement_changed, emit=emit, done=done, lang=lang, is_error=True)
+                continue
             if name in PAID_TOOLS and gate.blocks(name, it["args"], it.get("model_args")):
                 chunks[i] = await self._emit_result(
                     it, _PLAN_REFUSE[lang_key], emit=emit, done=done, lang=lang, is_error=True)
