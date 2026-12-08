@@ -22,8 +22,10 @@
 ```bash
 SONA_EXPECTED_HEAD=6ec7847141434157e695f83ef6a3499e85e8bb1d \
 SONA_EXPECTED_DIST=c7a39b9c4fd499ae46f86c6a9ba21cbec3f531da \
-  ./fixture/replay.sh /path/to/exact/ComfyArt /tmp/sona-artboard-export /path/to/supplier-benefits.png
+  bash ./fixture/replay.sh /path/to/exact/ComfyArt /tmp/sona-artboard-export /path/to/supplier-benefits.png
 python3 fixture/review_crops.py /tmp/sona-artboard-export /tmp/sona-artboard-review
 ```
 
 运行器使用项目 Python 测试依赖、Playwright、系统 Chromium 和回环网络。用 `SONA_PYTHON` 或 `SONA_EXTRA_PYTHONPATH` 指定本机依赖位置。
+
+[最终候选复验和回执](final/README.md)

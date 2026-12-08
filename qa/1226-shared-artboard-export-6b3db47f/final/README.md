@@ -5,3 +5,5 @@
 MCP 和真实工具栏在重开前后的四份 220×205 PNG 全部匹配冻结 SHA-256 `39d024c1a7458b5dcfe0674dc0bd0e402d73dcfefbdca6787ea1ab7de3f08877`。原图 SHA、裁片坐标、同源资产与导出元数据均通过保留检查。供应商报价、上传、提交和新增费用均为零。
 
 [最终候选回执](receipt.json) · [最终候选 Chromium](chromium.xml) · [相同构建的配对截图、PNG 和回放](../README.md)
+
+另按归档中的 `bash ./fixture/replay.sh` 运行一轮。仍从两条公开路径在重开前后获得四份与冻结基线相同的 PNG。[评审包复跑回执](packaged-replay-receipt.json)

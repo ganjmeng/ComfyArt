@@ -1,7 +1,8 @@
-287aa18c4b77507809ac7f2db4172a0094b55976805a78b582a09082491f8572  ./README.md
+2d5c6e7c444f90c8817cbc860e228764dfc262024f7daa627de7b2e60a587e8e  ./README.md
 fb7d32b2ff71f9c70d2986e854b24fd4e207bd39f563f6ca6245b7e13705b268  ./composer-delivery.jpg
-86ba552d6b70529ec2dafe91cba058ed3d2b8fb3da5edd40312f5a7f39ad7b32  ./final/README.md
+546f39758d4d513f8474fb4b87f6600e2dfad17ad29dfd98144f87b213754844  ./final/README.md
 d0171b3b8b69ea6646baf58c09cff9f10d4fcc38251a811b61a3e734486a635e  ./final/chromium.xml
+5dd7d110e87c2eeb24130de017dd33b94de2a8bc3e1468d3b916dd2b6d5daf7b  ./final/packaged-replay-receipt.json
 66b2683f2e0f0c8d69795b21367f53fe05abc4ec7e3bddf48d1b6bc5336ed9ad  ./final/receipt.json
 0ba8969e984a42629e0b0d2a0122a566946554aa9df3ec5ebe1a4ee05a039ef0  ./fixture/loopback.c
 8bfb0baf34cbdf07e0bea9fe34025be978af789aedc2022497d69129b6db44a1  ./fixture/loopback_fixture.py
