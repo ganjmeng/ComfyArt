@@ -11,7 +11,7 @@
 | --- | --- |
 | ![默认阈值下等待 10 积分报价确认](quote-confirmation.png) | ![取消后原生界面显示未扣费](quote-cancelled.png) |
 
-整轮使用仅回环网络、固定规划及模拟供应商，真实供应商请求和费用为零。候选的原版官方 Gate 已启动，三个正式 Draft 仍使用各自的原精确头。 [原版运行](https://github.com/ganjmeng/ComfyArt/actions/runs/47995823478)
+整轮使用仅回环网络、固定规划及模拟供应商，真实供应商请求和费用为零。官方完整 Gate 退出 0。Python 单测 6557 通过、26 跳过，浏览器 215/215，Node 462 项通过。归档 ZIP 已验 SHA-256 和 CRC，17 项历史失败均未再出现。三个正式 Draft 继续使用各自精确头，正式签收待记录。 [官方完整回执](../911-goal-gates/47995823478-shared-quote-stop-lease.json) [原版运行](https://github.com/ganjmeng/ComfyArt/actions/runs/47995823478)
 
 ## 重放
 

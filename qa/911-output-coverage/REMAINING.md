@@ -38,4 +38,4 @@
 
 #1207 当前 Draft 同树在普通回环 20/20 通过。沿 #1184 夹具控制晚到顺序，两种语言均复现第五次模拟提交；已有 #1184 组合两种语言均止于四次，普通回归 26/26。发布继续依赖已有共享停止提交。 [精确头与受控回执](../1207-s8-current-head-loopback/README.md)
 
-已有 Stop、长续租与显式确认三项的同树组合 6d5565ef 在 134 条报价与重报、2 条双语受控停止、26 条续租与相邻回归以及原生确认取消中全部通过。正式 Draft 保持各自精确头。 [同树回执和截图](../1184-1207-1216-compat-6d5565ef/README.md) · [官方完整门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47995823478)
+已有 Stop、长续租与显式确认三项的同树组合 6d5565ef 在 134 条报价与重报、2 条双语受控停止、26 条续租与相邻回归以及原生确认取消中全部通过。同 dist 组合官方完整 Gate 退出 0，6557 项 Python 单测、215 项浏览器、462 项 Node 测试通过，历史 17 项无复现。正式 Draft 保持各自精确头，等待签收。 [官方完整回执](../911-goal-gates/47995823478-shared-quote-stop-lease.json) · [同树回执和截图](../1184-1207-1216-compat-6d5565ef/README.md) · [官方完整门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47995823478)
