@@ -6,6 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from skill_media_fixture import (
+    THUMBNAIL_FILE, YINGZAO_EXAMPLE_URL, YINGZAO_MEDIA, assert_skill_image, capture_skill_media,
+)
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401  (fixtures)
 from test_e2e_skill_cards_494 import _open
 
@@ -101,12 +104,12 @@ STAGE = """() => { const st = document.querySelector('[data-testid=skill-run-exa
 async def test_example_stage_contain_no_crop(app_url, skill, portrait):  # noqa: F811
     """Lovart stage: whole image visible (contain), centered, on #f4f4f4 - portrait must not overflow/crop."""
     async with pw.async_playwright() as p:
-        browser, pg = await _open(p, app_url, "zh", "light")
+        browser, pg = await _open(p, app_url, "zh", "light", media=YINGZAO_MEDIA)
         await _modal(pg, skill)
         if skill in ("cover-design-director", "banner-design-director"):  # #575 lead example is the wash mp4 → select the first still
             await pg.locator('[data-testid="skill-run-example-thumb"][data-media="image"]').first.click()
-        await pg.wait_for_function("() => { const i = document.querySelector('[data-testid=skill-run-example-stage] img');"
-                                   " return i && i.complete && i.naturalWidth > 0 }", timeout=60000)
+        stage = pg.get_by_test_id("skill-run-example-stage")
+        await assert_skill_image(stage.locator("img"), YINGZAO_EXAMPLE_URL, (1536, 2048))
         r = await pg.evaluate(STAGE)
         assert r["fit"] == "contain" and r["pos"] == "50% 50%"
         assert r["bg"] == "rgb(244, 244, 244)"
@@ -120,6 +123,20 @@ async def test_example_stage_contain_no_crop(app_url, skill, portrait):  # noqa:
         cw, ch = nw * k, nh * k
         assert cw <= sw + 0.5 and ch <= sh + 0.5
         assert abs(ch - sh) < 1 if portrait else abs(cw - sw) < 1  # fills the limiting axis
+        await capture_skill_media(stage, "541-yingzao-portrait")
+        await browser.close()
+
+
+async def test_yingzao_stage_rejects_a_landscape_at_the_pinned_url(app_url):  # noqa: F811
+    media = {**YINGZAO_MEDIA, YINGZAO_EXAMPLE_URL: THUMBNAIL_FILE}
+    async with pw.async_playwright() as p:
+        browser, pg = await _open(p, app_url, "zh", "light", media=media)
+        await _modal(pg, "yingzao")
+        stage = pg.get_by_test_id("skill-run-example-stage")
+        with pytest.raises(AssertionError, match=r"image natural size \(1600, 898\), expected \(1536, 2048\)"):
+            await assert_skill_image(stage.locator("img"), YINGZAO_EXAMPLE_URL, (1536, 2048))
+        assert (await pg.evaluate(STAGE))["fit"] == "contain"
+        await capture_skill_media(stage, "541-yingzao-wrong-landscape")
         await browser.close()
 
 
