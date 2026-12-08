@@ -1,0 +1,158 @@
+{
+  "pins": [
+    "fb75c0934c80ad09ec3b3d137bad3141246d25fd",
+    "1867b3a869063ecd461a97b1010c146f5a4891c0",
+    "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e"
+  ],
+  "scenario": "provider-503",
+  "candidate": true,
+  "ref_sha256_order": [
+    "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+    "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de"
+  ],
+  "phase": 2,
+  "placement": "Feed 4:5",
+  "app_upload_count": 2,
+  "sent_ref_aliases": [
+    [
+      "loose:0",
+      "first-content-sample.png"
+    ],
+    [
+      "loose:1",
+      "second-content-sample.png"
+    ]
+  ],
+  "browser_run": [
+    {
+      "status": 502,
+      "kind": "noTaskId",
+      "message": "WaveSpeed did not return a request id, so the result cannot be fetched (submit returned HTTP 503); may have been charged about (quoted price) $0.75",
+      "has_internal_ticket": true,
+      "feature": "image_edit",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "width": 2048,
+      "height": 1152,
+      "images": [
+        "first-content-sample.png",
+        "second-content-sample.png"
+      ]
+    }
+  ],
+  "tool_results": [
+    {
+      "tool": "generate_image",
+      "status": "unknown",
+      "kind": null,
+      "submitted": null,
+      "possibly_billed": true,
+      "fallback_blocked": true,
+      "provider_quote_usd": null
+    }
+  ],
+  "canvas": {
+    "pending_holders": 1,
+    "delivered_images": 0,
+    "ledger_reason": "submit returned HTTP 503"
+  },
+  "provider_price": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "16:9",
+        "images": [
+          "ref-1",
+          "ref-2"
+        ]
+      },
+      "usd": 0.75
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "images": [
+          "http://127.0.0.1:41377/cdn/content-ref-1.png",
+          "http://127.0.0.1:41377/cdn/content-ref-2.png"
+        ],
+        "aspect_ratio": "16:9",
+        "resolution": "2k",
+        "prompt": "AEROBREW Mini engineering direction board based on the two content samples in their given order."
+      },
+      "usd": 0.75
+    }
+  ],
+  "provider_uploads": [
+    {
+      "name": "first-content-sample.png",
+      "sha256": "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+      "url": "http://127.0.0.1:41377/cdn/content-ref-1.png"
+    },
+    {
+      "name": "second-content-sample.png",
+      "sha256": "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de",
+      "url": "http://127.0.0.1:41377/cdn/content-ref-2.png"
+    }
+  ],
+  "provider_submits": [
+    [
+      "openai/gpt-image-2.6-flare/edit",
+      {
+        "images": [
+          "http://127.0.0.1:41377/cdn/content-ref-1.png",
+          "http://127.0.0.1:41377/cdn/content-ref-2.png"
+        ],
+        "aspect_ratio": "16:9",
+        "resolution": "2k",
+        "prompt": "AEROBREW Mini engineering direction board based on the two content samples in their given order."
+      }
+    ]
+  ],
+  "handoff": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "feature": "image_edit",
+      "sealed_refs": [
+        "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+        "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de"
+      ]
+    }
+  ],
+  "timeline": [
+    [
+      "answer",
+      [
+        "A"
+      ]
+    ],
+    [
+      "price",
+      0.75
+    ],
+    [
+      "answer",
+      [
+        "start"
+      ]
+    ],
+    [
+      "upload",
+      "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08"
+    ],
+    [
+      "upload",
+      "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de"
+    ],
+    [
+      "price",
+      0.75
+    ],
+    [
+      "post",
+      "openai/gpt-image-2.6-flare/edit"
+    ]
+  ],
+  "supplier_poll_count": 0,
+  "external_provider_requests": 0,
+  "actual_spend_usd": "0"
+}

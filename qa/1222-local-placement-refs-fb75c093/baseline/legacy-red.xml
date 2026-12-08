@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="6.842" timestamp="2026-12-08T13:39:32.809373+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_local_stage2_two_attachment_caps[rise-1.2]" time="6.147"><failure message="AssertionError: assert ('openai/gpt-i...text-to-image' == 'openai/gpt-i....6-flare/edit'&#10;  &#10;  - openai/gpt-image-2.6-flare/edit&#10;  ?                             ^ ^&#10;  + openai/gpt-image-2.6-flare/text-to-image&#10;  ?                            + ^^^^^^ ^^^^)">../../local-stage2-chromium.ZiM8Q4/fixture/test_local_stage2_price.py:228: in test_local_stage2_two_attachment_caps
+    assert browser[0]["model"] == EDIT and browser[0]["feature"] == "image_edit"
+E   AssertionError: assert ('openai/gpt-i...text-to-image' == 'openai/gpt-i....6-flare/edit'
+E     
+E     - openai/gpt-image-2.6-flare/edit
+E     ?                             ^ ^
+E     + openai/gpt-image-2.6-flare/text-to-image
+E     ?                            + ^^^^^^ ^^^^)</failure></testcase></testsuite></testsuites>

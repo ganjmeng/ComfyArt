@@ -1,0 +1,84 @@
+{
+  "pins": [
+    "15744a2a2fbe32e00062b8517a9ed82fb1bd1f2e",
+    "45bdeba59b043f1d2631733e0f00f9a94de15ad6",
+    "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e"
+  ],
+  "scenario": "rise",
+  "candidate": false,
+  "ref_sha256_order": [
+    "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+    "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de"
+  ],
+  "phase": 2,
+  "placement": "Feed 4:5",
+  "app_upload_count": 2,
+  "sent_ref_aliases": [
+    [
+      "loose:0",
+      "first-content-sample.png"
+    ],
+    [
+      "loose:1",
+      "second-content-sample.png"
+    ]
+  ],
+  "browser_run": [
+    {
+      "status": 400,
+      "kind": null,
+      "message": "unknown model 'openai/gpt-image-2.6-flare/text-to-image' for image_edit; valid ids: openai/gpt-image-2/edit, google/nano-banana-2.1/edit, bytedance/seedream-v5.0-pro/edit, openai/gpt-image-2.5-sunburst/edit, bytedance/seedream-v5.0-lite/edit, alibaba/qwen-image-3.0/edit, google/nano-banana-pro/edit, google/nano-banana-2/edit, google/nano-banana-2-lite/edit, openai/gpt-image-2.5-flare/edit, openai/gpt-image-1.5/edit, bytedance/seedream-v4.5/edit, bytedance/seedream-v4/edit, luma/uni-v1/edit, black-forest-labs/flux-3/image-edit, wavespeed-ai/flux-2-pro/edit, wavespeed-ai/flux-2-max/edit, alibaba/qwen-image-3.0-pro/edit, ideogram-ai/ideogram-v4.5/edit, wavespeed-ai/qwen-image/edit-lora, openai/gpt-image-2.6-flare/edit, openai/gpt-image-2.6-sunburst/edit, minimax/h3-image/edit (default openai/gpt-image-2.6-flare/edit)",
+      "has_internal_ticket": false,
+      "feature": "image_edit",
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "width": 2048,
+      "height": 1152,
+      "images": [
+        "first-content-sample.png",
+        "second-content-sample.png"
+      ]
+    }
+  ],
+  "tool_results": [],
+  "canvas": {
+    "delivered_images": 0
+  },
+  "provider_price": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "16:9",
+        "images": [
+          "ref-1",
+          "ref-2"
+        ]
+      },
+      "usd": 0.75
+    }
+  ],
+  "provider_uploads": [],
+  "provider_submits": [],
+  "handoff": [],
+  "timeline": [
+    [
+      "answer",
+      [
+        "A"
+      ]
+    ],
+    [
+      "price",
+      0.75
+    ],
+    [
+      "answer",
+      [
+        "start"
+      ]
+    ]
+  ],
+  "supplier_poll_count": 0,
+  "external_provider_requests": 0,
+  "actual_spend_usd": "0"
+}

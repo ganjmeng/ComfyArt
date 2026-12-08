@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="8.230" timestamp="2026-12-08T13:41:06.342799+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_local_stage2_two_attachment_caps[missing-file-0.75]" time="7.561"><failure message="AssertionError: ('fallbackQuoteChanged', {'removed_source_sha256': '65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08', 'placeholder_count': 1, 'shape_types': ['frame', 'generator']})&#10;assert 'fallbackQuoteChanged' == 'approvedQuoteChanged'&#10;  &#10;  - approvedQuoteChanged&#10;  + fallbackQuoteChanged">../../local-stage2-chromium.59ibB4/fixture/test_local_stage2_price.py:254: in test_local_stage2_two_attachment_caps
+    assert error["kind"] == "approvedQuoteChanged", (error["kind"], canvas)
+E   AssertionError: ('fallbackQuoteChanged', {'removed_source_sha256': '65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08', 'placeholder_count': 1, 'shape_types': ['frame', 'generator']})
+E   assert 'fallbackQuoteChanged' == 'approvedQuoteChanged'
+E     
+E     - approvedQuoteChanged
+E     + fallbackQuoteChanged</failure></testcase></testsuite></testsuites>

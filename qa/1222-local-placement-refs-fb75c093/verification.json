@@ -1,0 +1,190 @@
+{
+  "source": "fb75c0934c80ad09ec3b3d137bad3141246d25fd",
+  "tree": "1867b3a869063ecd461a97b1010c146f5a4891c0",
+  "dist": "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e",
+  "python": {
+    "tests": 167,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "parent_python": {
+    "tests": 166,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "parent_adjacent": {
+    "tests": 78,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "chromium": {
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "missing_chromium": {
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "missing_chromium_baseline": {
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "cases": {
+    "rise": {
+      "wire": {
+        "status": 400,
+        "kind": "approvedQuoteChanged",
+        "message": "已确认的生成报价已失效，未提交、未扣费。请重新报价。 / The approved generation quote is no longer valid. Nothing was submitted or charged. Request a new quote.",
+        "has_internal_ticket": true,
+        "feature": "image_edit",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "width": 2048,
+        "height": 1152,
+        "images": [
+          "first-content-sample.png",
+          "second-content-sample.png"
+        ]
+      },
+      "canvas": {
+        "placeholder_count": 0,
+        "delivered_images": 0
+      },
+      "paid_post_count": 0,
+      "supplier_polls": 0,
+      "price_usd": 1.2
+    },
+    "same": {
+      "wire": {
+        "status": 200,
+        "kind": null,
+        "message": null,
+        "has_internal_ticket": true,
+        "feature": "image_edit",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "width": 2048,
+        "height": 1152,
+        "images": [
+          "first-content-sample.png",
+          "second-content-sample.png"
+        ]
+      },
+      "canvas": {
+        "delivered_images": 1
+      },
+      "paid_post_count": 1,
+      "supplier_polls": 1,
+      "price_usd": 0.75
+    },
+    "lower": {
+      "wire": {
+        "status": 200,
+        "kind": null,
+        "message": null,
+        "has_internal_ticket": true,
+        "feature": "image_edit",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "width": 2048,
+        "height": 1152,
+        "images": [
+          "first-content-sample.png",
+          "second-content-sample.png"
+        ]
+      },
+      "canvas": {
+        "delivered_images": 1
+      },
+      "paid_post_count": 1,
+      "supplier_polls": 1,
+      "price_usd": 0.65
+    },
+    "provider-503": {
+      "wire": {
+        "status": 502,
+        "kind": "noTaskId",
+        "message": "WaveSpeed did not return a request id, so the result cannot be fetched (submit returned HTTP 503); may have been charged about (quoted price) $0.75",
+        "has_internal_ticket": true,
+        "feature": "image_edit",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "width": 2048,
+        "height": 1152,
+        "images": [
+          "first-content-sample.png",
+          "second-content-sample.png"
+        ]
+      },
+      "canvas": {
+        "pending_holders": 1,
+        "delivered_images": 0,
+        "ledger_reason": "submit returned HTTP 503"
+      },
+      "paid_post_count": 1,
+      "supplier_polls": 0,
+      "price_usd": 0.75
+    }
+  },
+  "missing": {
+    "baseline": {
+      "wire": {
+        "status": 400,
+        "kind": "fallbackQuoteChanged",
+        "message": "已确认的备用型号或价格已失效，未提交、未扣费。请重新报价。 / The approved fallback model or price is no longer valid. Nothing was submitted or charged. Request a new quote.",
+        "has_internal_ticket": true,
+        "feature": "image_edit",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "width": 2048,
+        "height": 1152,
+        "images": [
+          "first-content-sample.png",
+          "second-content-sample.png"
+        ]
+      },
+      "canvas": {
+        "removed_source_sha256": "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+        "placeholder_count": 1,
+        "shape_types": [
+          "frame",
+          "generator"
+        ]
+      },
+      "provider_uploads": 0,
+      "paid_post_count": 0
+    },
+    "candidate": {
+      "wire": {
+        "status": 400,
+        "kind": "approvedQuoteChanged",
+        "message": "已确认的生成报价已失效，未提交、未扣费。请重新报价。 / The approved generation quote is no longer valid. Nothing was submitted or charged. Request a new quote.",
+        "has_internal_ticket": true,
+        "feature": "image_edit",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "width": 2048,
+        "height": 1152,
+        "images": [
+          "first-content-sample.png",
+          "second-content-sample.png"
+        ]
+      },
+      "canvas": {
+        "removed_source_sha256": "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+        "placeholder_count": 0,
+        "shape_types": [
+          "frame"
+        ]
+      },
+      "provider_uploads": 0,
+      "paid_post_count": 0
+    }
+  },
+  "actual_spend_usd": "0",
+  "external_provider_requests": 0,
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/48073102878"
+}

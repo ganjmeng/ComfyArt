@@ -1,0 +1,81 @@
+{
+  "pins": [
+    "15744a2a2fbe32e00062b8517a9ed82fb1bd1f2e",
+    "45bdeba59b043f1d2631733e0f00f9a94de15ad6",
+    "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e"
+  ],
+  "scenario": "rise",
+  "candidate": false,
+  "ref_sha256_order": [
+    "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+    "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de"
+  ],
+  "phase": 2,
+  "placement": "Feed 4:5",
+  "app_upload_count": 2,
+  "sent_ref_aliases": [
+    [
+      "loose:0",
+      "first-content-sample.png"
+    ],
+    [
+      "loose:1",
+      "second-content-sample.png"
+    ]
+  ],
+  "browser_run": [
+    {
+      "status": 400,
+      "kind": null,
+      "has_internal_ticket": false,
+      "feature": "image_edit",
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "width": 2048,
+      "height": 1152,
+      "images": [
+        "first-content-sample.png",
+        "second-content-sample.png"
+      ]
+    }
+  ],
+  "tool_results": [],
+  "canvas": {},
+  "provider_price": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "16:9",
+        "images": [
+          "ref-1",
+          "ref-2"
+        ]
+      },
+      "usd": 0.75
+    }
+  ],
+  "provider_uploads": [],
+  "provider_submits": [],
+  "handoff": [],
+  "timeline": [
+    [
+      "answer",
+      [
+        "A"
+      ]
+    ],
+    [
+      "price",
+      0.75
+    ],
+    [
+      "answer",
+      [
+        "start"
+      ]
+    ]
+  ],
+  "supplier_poll_count": 0,
+  "external_provider_requests": 0,
+  "actual_spend_usd": "0"
+}
