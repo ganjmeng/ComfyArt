@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="6.966" timestamp="2026-12-08T00:35:02.387869+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_editable_comparison_persists_and_exports" time="6.551"><failure message="AssertionError: assert ('PNG' == 'PNG'&#10;  &#10;    PNG and (4096, 2304) == (2048, 1152)&#10;  &#10;  At index 0 diff: 4096 != 2048&#10;  Use -v to get more diff)">../../comfyart-1092-kigu-native-layout/test_native_layout.py:144: in test_editable_comparison_persists_and_exports
+    await export_panel(page, "first-native-1x.png")
+../../comfyart-1092-kigu-native-layout/test_native_layout.py:63: in export_panel
+    assert image.format == "PNG" and image.size == (2048, 1152)
+E   AssertionError: assert ('PNG' == 'PNG'
+E     
+E       PNG and (4096, 2304) == (2048, 1152)
+E     
+E     At index 0 diff: 4096 != 2048
+E     Use -v to get more diff)</failure></testcase></testsuite></testsuites>

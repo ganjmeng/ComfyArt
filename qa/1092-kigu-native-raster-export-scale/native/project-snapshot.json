@@ -1,0 +1,539 @@
+{
+  "document": {
+    "store": {
+      "shape:proof-after-label": {
+        "x": 1458,
+        "y": 1028,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:proof-after-label",
+        "type": "ca-text",
+        "parentId": "shape:proof-comparison-board",
+        "props": {
+          "w": 156,
+          "h": 48,
+          "text": "翻新后",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 36,
+          "color": "#342820",
+          "stroke": "",
+          "align": "center",
+          "letter": 0,
+          "line": 1.24,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "index": "a84xn",
+        "typeName": "shape"
+      },
+      "shape:proof-comparison-board": {
+        "x": 1484,
+        "y": 203,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:proof-comparison-board",
+        "type": "frame",
+        "parentId": "page:page",
+        "props": {
+          "w": 2048,
+          "h": 1152,
+          "name": "木语工坊 KIGU · 静态对照",
+          "color": "black"
+        },
+        "index": "a3yCn",
+        "typeName": "shape"
+      },
+      "shape:proof-panel-0": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:proof-panel-0",
+        "type": "image",
+        "parentId": "shape:proof-comparison-board",
+        "props": {
+          "w": 1024,
+          "h": 1152,
+          "assetId": "asset:zOVMKqXnik8ORC657jj5O",
+          "playing": true,
+          "url": "",
+          "crop": {
+            "topLeft": {
+              "x": 0.015555555555555564,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0.9044444444444444,
+              "y": 1
+            }
+          },
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a1Grr",
+        "typeName": "shape"
+      },
+      "shape:proof-brand": {
+        "x": 178,
+        "y": 48,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:proof-brand",
+        "type": "ca-text",
+        "parentId": "shape:proof-comparison-board",
+        "props": {
+          "w": 340,
+          "h": 47,
+          "text": "木语工坊 KIGU",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 35,
+          "color": "#fff6e1",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.24,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "index": "a9GvX",
+        "typeName": "shape"
+      },
+      "shape:proof-panel-1": {
+        "x": 1024,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:proof-panel-1",
+        "type": "image",
+        "parentId": "shape:proof-comparison-board",
+        "props": {
+          "w": 1024,
+          "h": 1152,
+          "assetId": "asset:VFK7rZo6E4fB_u4vkyaNM",
+          "playing": true,
+          "url": "",
+          "crop": {
+            "topLeft": {
+              "x": 0.015555555555555564,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0.9044444444444444,
+              "y": 1
+            }
+          },
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a29Wn",
+        "typeName": "shape"
+      },
+      "shape:proof-before-label": {
+        "x": 434,
+        "y": 1028,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:proof-before-label",
+        "type": "ca-text",
+        "parentId": "shape:proof-comparison-board",
+        "props": {
+          "w": 156,
+          "h": 48,
+          "text": "翻新前",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 36,
+          "color": "#342820",
+          "stroke": "",
+          "align": "center",
+          "letter": 0,
+          "line": 1.24,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "index": "a72Rz",
+        "typeName": "shape"
+      },
+      "shape:proof-disclosure-chip": {
+        "x": 1787,
+        "y": 1096,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 0.67,
+        "meta": {},
+        "id": "shape:proof-disclosure-chip",
+        "type": "ca-shape",
+        "parentId": "shape:proof-comparison-board",
+        "props": {
+          "w": 237,
+          "h": 34,
+          "kind": "rect",
+          "fill": "#1f1915",
+          "radius": 6,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "index": "a6BAf",
+        "typeName": "shape"
+      },
+      "shape:proof-disclosure": {
+        "x": 1796,
+        "y": 1099,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:proof-disclosure",
+        "type": "ca-text",
+        "parentId": "shape:proof-comparison-board",
+        "props": {
+          "w": 214,
+          "h": 31,
+          "text": "效果示意 · 非实拍",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 23,
+          "color": "#fff6e1",
+          "stroke": "",
+          "align": "right",
+          "letter": 0,
+          "line": 1.24,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "index": "aADU5",
+        "typeName": "shape"
+      },
+      "shape:GTnS0DPmg4ocuXIBZLKoD": {
+        "x": 851.5,
+        "y": 203.5,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:GTnS0DPmg4ocuXIBZLKoD",
+        "type": "image",
+        "props": {
+          "w": 512,
+          "h": 512,
+          "assetId": "asset:VFK7rZo6E4fB_u4vkyaNM",
+          "playing": true,
+          "url": "",
+          "crop": null,
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "parentId": "page:page",
+        "index": "a2Jvf",
+        "typeName": "shape"
+      },
+      "shape:xQfxdGHaxvHLwdIcYi3IE": {
+        "x": 299.5,
+        "y": 203.5,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:xQfxdGHaxvHLwdIcYi3IE",
+        "type": "image",
+        "props": {
+          "w": 512,
+          "h": 512,
+          "assetId": "asset:zOVMKqXnik8ORC657jj5O",
+          "playing": true,
+          "url": "",
+          "crop": null,
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "parentId": "page:page",
+        "index": "a1932",
+        "typeName": "shape"
+      },
+      "asset:zOVMKqXnik8ORC657jj5O": {
+        "id": "asset:zOVMKqXnik8ORC657jj5O",
+        "typeName": "asset",
+        "type": "image",
+        "props": {
+          "name": "approved-before.jpg",
+          "src": "/api/view?filename=approved-before.jpg&subfolder=comfyart&type=input",
+          "w": 2048,
+          "h": 2048,
+          "mimeType": "image/png",
+          "isAnimated": false
+        },
+        "meta": {}
+      },
+      "user:L0UGDelnkpAOgUVZZMg9I": {
+        "name": "",
+        "color": "#FF802B",
+        "imageUrl": "",
+        "meta": {},
+        "id": "user:L0UGDelnkpAOgUVZZMg9I",
+        "typeName": "user"
+      },
+      "shape:proof-divider": {
+        "x": 1023,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 0.65,
+        "meta": {},
+        "id": "shape:proof-divider",
+        "type": "ca-shape",
+        "parentId": "shape:proof-comparison-board",
+        "props": {
+          "w": 2,
+          "h": 1152,
+          "kind": "rect",
+          "fill": "#f6eede",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "index": "a3V2v",
+        "typeName": "shape"
+      },
+      "shape:proof-before-chip": {
+        "x": 433,
+        "y": 1020,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 0.9,
+        "meta": {},
+        "id": "shape:proof-before-chip",
+        "type": "ca-shape",
+        "parentId": "shape:proof-comparison-board",
+        "props": {
+          "w": 158,
+          "h": 60,
+          "kind": "rect",
+          "fill": "#f5e8ce",
+          "radius": 12,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "index": "a4Xrr",
+        "typeName": "shape"
+      },
+      "page:page": {
+        "meta": {},
+        "id": "page:page",
+        "name": "页面 1",
+        "index": "a1",
+        "typeName": "page"
+      },
+      "document:document": {
+        "gridSize": 10,
+        "name": "",
+        "meta": {
+          "brandKit": null
+        },
+        "id": "document:document",
+        "typeName": "document"
+      },
+      "asset:VFK7rZo6E4fB_u4vkyaNM": {
+        "id": "asset:VFK7rZo6E4fB_u4vkyaNM",
+        "typeName": "asset",
+        "type": "image",
+        "props": {
+          "name": "approved-after.jpg",
+          "src": "/api/view?filename=approved-after.jpg&subfolder=comfyart&type=input",
+          "w": 2048,
+          "h": 2048,
+          "mimeType": "image/png",
+          "isAnimated": false
+        },
+        "meta": {}
+      },
+      "shape:proof-after-chip": {
+        "x": 1457,
+        "y": 1020,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 0.9,
+        "meta": {},
+        "id": "shape:proof-after-chip",
+        "type": "ca-shape",
+        "parentId": "shape:proof-comparison-board",
+        "props": {
+          "w": 158,
+          "h": 60,
+          "kind": "rect",
+          "fill": "#f5e8ce",
+          "radius": 12,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "index": "a5WhA",
+        "typeName": "shape"
+      }
+    },
+    "schema": {
+      "schemaVersion": 2,
+      "sequences": {
+        "com.tldraw.store": 5,
+        "com.tldraw.asset": 1,
+        "com.tldraw.camera": 1,
+        "com.tldraw.document": 2,
+        "com.tldraw.instance": 26,
+        "com.tldraw.instance_page_state": 5,
+        "com.tldraw.page": 1,
+        "com.tldraw.instance_presence": 6,
+        "com.tldraw.pointer": 1,
+        "com.tldraw.shape": 4,
+        "com.tldraw.user": 1,
+        "com.tldraw.asset.image": 6,
+        "com.tldraw.asset.video": 5,
+        "com.tldraw.asset.bookmark": 2,
+        "com.tldraw.shape.group": 0,
+        "com.tldraw.shape.text": 4,
+        "com.tldraw.shape.bookmark": 2,
+        "com.tldraw.shape.draw": 5,
+        "com.tldraw.shape.geo": 12,
+        "com.tldraw.shape.note": 13,
+        "com.tldraw.shape.line": 5,
+        "com.tldraw.shape.arrow": 8,
+        "com.tldraw.shape.highlight": 4,
+        "com.tldraw.shape.embed": 4,
+        "com.tldraw.shape.image": 5,
+        "com.tldraw.shape.frame": 1,
+        "com.tldraw.shape.generator": 2,
+        "com.tldraw.shape.comment": 0,
+        "com.tldraw.shape.doodle": 0,
+        "com.tldraw.shape.ca-text": 2,
+        "com.tldraw.shape.ca-shape": 3,
+        "com.tldraw.shape.ca-lottie": 0,
+        "com.tldraw.shape.ca-model": 0,
+        "com.tldraw.shape.ca-html": 0,
+        "com.tldraw.shape.ca-audio": 0,
+        "com.tldraw.shape.ca-mockup": 0,
+        "com.tldraw.shape.ca-genblock": 0,
+        "com.tldraw.shape.ca-qr": 0,
+        "com.tldraw.shape.video": 4,
+        "com.tldraw.binding.arrow": 1
+      }
+    }
+  },
+  "session": {
+    "version": 0,
+    "currentPageId": "page:page",
+    "exportBackground": true,
+    "isFocusMode": false,
+    "isDebugMode": false,
+    "isToolLocked": false,
+    "isGridMode": false,
+    "pageStates": [
+      {
+        "pageId": "page:page",
+        "camera": {
+          "x": -1350.6612410986775,
+          "y": 178.33062054933873,
+          "z": 0.47998046875
+        },
+        "selectedShapeIds": [
+          "shape:proof-comparison-board"
+        ],
+        "focusedGroupId": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "label": "旧版 1x 实际下载",
+    "pixels": [
+      4096,
+      2304
+    ],
+    "sha256": "35dff5bb5fa18f8b8caf7a1aebd2a41b3166b6bc951cb1573b76ab43b2e0ca9e"
+  },
+  {
+    "label": "修复后 1x 实际下载",
+    "pixels": [
+      2048,
+      1152
+    ],
+    "sha256": "0464001ab05182a2f396d13c130a2a7a40e89ce7608c9bf2bddc9237afcafc4a"
+  }
+]

@@ -1,0 +1,194 @@
+{
+  "verified": true,
+  "pins": {
+    "head": "24f90c5d3f395aa95006cc2461d8972d9426907d",
+    "tree": "166877fef30a6ef692e163c6a6e1fa9af50361e6",
+    "dist": "8c75a41b6172456c20ad80210123a1456ce72c6b"
+  },
+  "board": {
+    "board": {
+      "id": "shape:proof-comparison-board",
+      "w": 2048,
+      "h": 1152,
+      "name": "木语工坊 KIGU · 静态对照"
+    },
+    "sources": [
+      {
+        "id": "shape:GTnS0DPmg4ocuXIBZLKoD",
+        "x": 851.5,
+        "y": 203.5,
+        "crop": null,
+        "asset": {
+          "id": "asset:VFK7rZo6E4fB_u4vkyaNM",
+          "src": "/api/view?filename=approved-after.jpg&subfolder=comfyart&type=input",
+          "name": "approved-after.jpg",
+          "w": 2048,
+          "h": 2048,
+          "mimeType": "image/png"
+        }
+      },
+      {
+        "id": "shape:xQfxdGHaxvHLwdIcYi3IE",
+        "x": 299.5,
+        "y": 203.5,
+        "crop": null,
+        "asset": {
+          "id": "asset:zOVMKqXnik8ORC657jj5O",
+          "src": "/api/view?filename=approved-before.jpg&subfolder=comfyart&type=input",
+          "name": "approved-before.jpg",
+          "w": 2048,
+          "h": 2048,
+          "mimeType": "image/png"
+        }
+      }
+    ],
+    "images": [
+      {
+        "id": "shape:proof-panel-0",
+        "parent": "shape:proof-comparison-board",
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 1152,
+        "crop": {
+          "topLeft": {
+            "x": 0.015555555555555564,
+            "y": 0
+          },
+          "bottomRight": {
+            "x": 0.9044444444444444,
+            "y": 1
+          }
+        },
+        "asset": {
+          "id": "asset:zOVMKqXnik8ORC657jj5O",
+          "src": "/api/view?filename=approved-before.jpg&subfolder=comfyart&type=input",
+          "name": "approved-before.jpg",
+          "w": 2048,
+          "h": 2048,
+          "mimeType": "image/png"
+        }
+      },
+      {
+        "id": "shape:proof-panel-1",
+        "parent": "shape:proof-comparison-board",
+        "x": 1024,
+        "y": 0,
+        "w": 1024,
+        "h": 1152,
+        "crop": {
+          "topLeft": {
+            "x": 0.015555555555555564,
+            "y": 0
+          },
+          "bottomRight": {
+            "x": 0.9044444444444444,
+            "y": 1
+          }
+        },
+        "asset": {
+          "id": "asset:VFK7rZo6E4fB_u4vkyaNM",
+          "src": "/api/view?filename=approved-after.jpg&subfolder=comfyart&type=input",
+          "name": "approved-after.jpg",
+          "w": 2048,
+          "h": 2048,
+          "mimeType": "image/png"
+        }
+      }
+    ],
+    "text": [
+      {
+        "id": "shape:proof-before-label",
+        "parent": "shape:proof-comparison-board",
+        "text": "翻新前",
+        "size": 36
+      },
+      {
+        "id": "shape:proof-after-label",
+        "parent": "shape:proof-comparison-board",
+        "text": "翻新后",
+        "size": 36
+      },
+      {
+        "id": "shape:proof-brand",
+        "parent": "shape:proof-comparison-board",
+        "text": "木语工坊 KIGU",
+        "size": 35
+      },
+      {
+        "id": "shape:proof-disclosure",
+        "parent": "shape:proof-comparison-board",
+        "text": "效果示意 · 非实拍",
+        "size": 23
+      }
+    ],
+    "vector_ids": [
+      "shape:proof-divider",
+      "shape:proof-before-chip",
+      "shape:proof-after-chip",
+      "shape:proof-disclosure-chip"
+    ]
+  },
+  "source_hashes_before_then_after": [
+    "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+    "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782"
+  ],
+  "source_asset_ids_reused": true,
+  "native_text_editable_after_reload": true,
+  "project_save_statuses": [
+    200,
+    200
+  ],
+  "canvas_provider_run_requests": [],
+  "supplier_submits": 0,
+  "supplier_quotes": 0,
+  "assembly_implementation": "External test fixture using only existing editor APIs.",
+  "exports": [
+    {
+      "name": "first-native-1x.png",
+      "format": "PNG",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "sha256": "0464001ab05182a2f396d13c130a2a7a40e89ce7608c9bf2bddc9237afcafc4a"
+    },
+    {
+      "name": "reopened-native-1x.png",
+      "format": "PNG",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "sha256": "0464001ab05182a2f396d13c130a2a7a40e89ce7608c9bf2bddc9237afcafc4a"
+    },
+    {
+      "name": "reopened-native-2x.png",
+      "format": "PNG",
+      "pixels": [
+        4096,
+        2304
+      ],
+      "sha256": "3b1f396e2f25cbd071ea7794e0929e22cf9aa5d82c212624cac5f60bfb43067d"
+    },
+    {
+      "name": "reopened-native-1x.jpg",
+      "format": "JPG",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "sha256": "272a598afb528565d1ffdae571bbb627dae626b52774343ba315eaa78f7acf2a"
+    },
+    {
+      "name": "reopened-native-1x.pdf",
+      "format": "PDF",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "sha256": "e013e9a52c82ce55418bbb1f3984eae4cbd6a19267c416546a334013ee7d30a1"
+    }
+  ],
+  "exports_decode_to_identical_pixels": true
+}
