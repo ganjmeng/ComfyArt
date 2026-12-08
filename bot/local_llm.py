@@ -2457,6 +2457,12 @@ class LocalLlmProvider(AgentProvider):
             video_price = await self._price_one(plan["model"],
                                                {**reference_video.priced_fields(plan), reference_video.CONTRACT: plan})
             return video_price[0] if isinstance(video_price, tuple) else video_price
+        if args.get("fallback_for"):
+            step = self._implicit_step({"name": name, "args": args}, "en")
+            quote = await self._quote_steps([step], "en", force_confirm=True)
+            if quote is None or not quote.units or quote.price_state != "quote":
+                raise ValueError("The routed fallback has no exact price")
+            return quote.total
         args = _call_price_params(args)  # #953: display-only keys stay out of routing/pricing
         model = str(args.get("model") or "")
         if not model:
@@ -3693,19 +3699,20 @@ class LocalLlmProvider(AgentProvider):
 
     async def _confirm_fallback_quote(self, turn, handle, run, messages, lang: str, tool: str,
                                       fb_args: dict, target: str) -> bool:
-        """True when the fallback submit may go: a fresh quote card got Start, or the fresh quote
-        needs no card. A quote that fails, no live turn, Cancel or expiry do not submit."""
-        if turn is None:
+        """Require a fresh exact quote and Start for a billable model switch."""
+        if turn is None or handle.stop_requested:
             return False
         step = self._implicit_step({"name": tool, "args": fb_args}, lang)
         step["model"] = target
         try:
             active_skill = _resolve_active_skill(run, messages, getattr(turn, 'chat_id', '') or '')
-            quote = await self._quote_steps([step], lang, active_skill=active_skill)
+            quote = await self._quote_steps([step], lang, active_skill=active_skill, force_confirm=True)
         except Exception:
             _log.exception("[ComfyArt/local-llm] fallback quote failed")
             return False
-        if quote is None or not quote.ask:
+        if handle.stop_requested or quote is None or not quote.units or quote.price_state != "quote":
+            return False
+        if quote.total == 0 and self._threshold() > 0:
             return True
         spec = quote.ask_spec()
         if run is not None and run.mode == "unattended":
@@ -3715,10 +3722,11 @@ class LocalLlmProvider(AgentProvider):
         except Exception:
             _log.exception("[ComfyArt/local-llm] fallback confirm failed")
             return False
-        if choice == "start":
-            from ..api import paid_guard
-            paid_guard.allow_planned_cap(turn.chat_id, quote.units)
-        return choice == "start" and not handle.stop_requested
+        if choice != "start" or handle.stop_requested:
+            return False
+        from ..api import paid_guard
+        paid_guard.allow_planned_cap(turn.chat_id, quote.units)
+        return True
 
     async def _maybe_model_fallback(self, session: aiohttp.ClientSession, endpoint: str,
                                     handle: TurnHandle, emit: EmitFn, lang: str,

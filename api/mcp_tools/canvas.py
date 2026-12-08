@@ -192,21 +192,15 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     # A missing person photo is refused there; this early return covers the fallback path too.
     if action == "generate_image" and _exact_skill_missing_ref(args):
         return _need_person_photo_block()
-    use_pin = _exact_skill_pin(args) if action == "generate_image" else None
-    if fallback_for and action == "generate_image" and args.get("skill") in EXACT_SKILLS and not use_pin:
-        # #707: do not retry a banner on a model that would snap 1584×396 to an aspect ratio.
-        from ..skill_size import linkedin_fallback_block
-        return linkedin_fallback_block(args, fallback_for)
     if action == "generate_video" and "_reference_video" in args:
         if fallback_for:
             from ..reference_video import ReferenceVideoRefused
             return ReferenceVideoRefused().result()
         choice = None
     elif fallback_for:
-        # #236: switch once, to a different model from the #133 table. Never submit the failed model again.
-        choice = _fallback_choice(action, args, fallback_for)
-        if not choice or choice["model"] == fallback_for:
-            return _same_model_block(fallback_for)
+        choice, refusal = _fallback_route(action, args, fallback_for)
+        if refusal is not None:
+            return refusal
         if "edit_model" in choice:
             args.pop("model", None)
             args.pop("auto_model", None)
@@ -215,8 +209,6 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             args.pop("edit_model", None)
             args["model"] = choice["model"]
             args["auto_model"] = True
-        if (args.get("edit_model") or args.get("model")) == fallback_for:
-            return _same_model_block(fallback_for)
     else:
         requested = unregistered_model(action, args)
         if requested:
@@ -450,6 +442,17 @@ def _running_feature(action: str, args: dict) -> str | None:
     if action == "generate_image" and (args.get("refs") or args.get("base")):
         return "image_edit"
     return tool_feature(action)
+
+
+def _fallback_route(action: str, args: dict, failed: str) -> tuple[dict, dict | None]:
+    from ..skill_size import EXACT_SKILLS, linkedin_fallback_block
+    if action == "generate_image" and args.get("skill") in EXACT_SKILLS and not _exact_skill_pin(args):
+        return {}, linkedin_fallback_block(args, failed)
+    choice = _fallback_choice(action, args, failed) or {}
+    model = choice.get("edit_model") or choice.get("model")
+    if not model or model == failed:
+        return {}, _same_model_block(failed)
+    return choice, None
 
 
 def _fallback_choice(action: str, args: dict, failed: str) -> dict | None:
@@ -826,13 +829,14 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if not isinstance(args, dict):
         return None
     clean = dict(args)
+    fallback_for = str(clean.pop("fallback_for", "") or "")
     if action == "generate_video":
         from .. import reference_video
         refusal = clean.pop(reference_video.REFUSAL, None)
         if refusal == "missing_source" or reference_video.missing_source(clean):
             return "", {"param_blocked": reference_video.source_needed()}
         if reference_video.requested(clean):
-            if refusal:
+            if refusal or fallback_for:
                 return "", {"param_blocked": reference_video.ReferenceVideoRefused().result()}
             try:
                 plan = clean.get(reference_video.CONTRACT)
@@ -873,16 +877,21 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
             snap = multi_meta.get("setup_snapshot")
             if isinstance(snap, dict):
                 quoted_snapshot = snap
-    if unregistered_model(action, clean):
-        clean = {k: v for k, v in clean.items() if k not in ("model", "auto_model")}
     # Use the live/cached WaveSpeed catalog so exact-size skills (before-after, …)
     # take the same skill_size path as generate_image. Tests and a warmed Full App
     # fill wavespeed.cached_models(); callers may also pass catalog= explicitly.
     if catalog is None:
         from ..wavespeed import cached_models
         catalog = cached_models() or None
-    text = user_text if user_text is not None else _current_user_text()
-    choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
+    if fallback_for:
+        choice, refusal = _fallback_route(action, clean, fallback_for)
+        if refusal is not None:
+            return "", {"param_blocked": refusal}
+    else:
+        if unregistered_model(action, clean):
+            clean = {k: v for k, v in clean.items() if k not in ("model", "auto_model")}
+        text = user_text if user_text is not None else _current_user_text()
+        choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
     if choice.get("block") or choice.get("svg_error"):
         return None
     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
