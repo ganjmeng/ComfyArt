@@ -2298,7 +2298,7 @@
       "leftOriginal": "originals/turn2-01.png",
       "leftOriginalSha256": "41e053415fdf246fec929fe772356f32b5ec029a0e14ce4234c18bfc9c5389a7",
       "leftScope": "Five genuine product stills, including the 2016×1344 two-product anchor. The page stopped at Code ready.",
-      "observed": "The one paid right anchor reached the canvas byte-identically, with legible KuroBrew on both products. Its dial, all-metal handle and crank grinder differ from Lovart's numeric display, wood handle and transparent hopper. The second quote was cancelled. The live right-hand proof covers the anchor and its use in the unapproved quote. Four extension images in the repeatable replay are stubs.",
+      "observed": "The one paid right anchor reached the canvas byte-identically, with legible KuroBrew on both products. Its dial, all-metal handle and crank grinder differ from Lovart's numeric display, wood handle and transparent hopper. The second quote was cancelled. The live right-hand proof covers the anchor and its use in the unapproved quote. Four extension images in the repeatable replay are stubs. The same frozen product prompt selects Flare in quote and MCP relay before the ratio guard. Two independent standalone logo controls with post-ground descriptions retain Recraft. A pre-existing long soft line-wrap control is retained as a boundary.",
       "expected": {
         "anchor": {
           "ratio": "3:2",
@@ -2421,6 +2421,25 @@
             "checks": {
               "before.cap": 4,
               "after.effective_cap": 5
+            }
+          },
+          {
+            "path": "../1178-applied-wordmark-release-1d542a87/independent/fixed-candidate.json",
+            "checks": {
+              "head": "1d542a87bbbdab75a04fcbef8bee919be94c435c",
+              "supplier_calls": 0,
+              "cases.0.quote_category": "default",
+              "cases.0.relay_choice_category": "default",
+              "cases.1.quote_category": "default",
+              "cases.1.relay_choice_category": "default",
+              "cases.2.quote_category": "logo",
+              "cases.2.relay_choice_category": "logo",
+              "cases.6.quote_category": "logo",
+              "cases.6.relay_choice_category": "logo",
+              "cases.7.quote_category": "logo",
+              "cases.7.relay_choice_category": "logo",
+              "cases.9.quote_category": "default",
+              "cases.9.relay_choice_category": "default"
             }
           }
         ],
@@ -3049,7 +3068,7 @@
           "garment"
         ]
       },
-      "observed": "Lovart spent 19 credits for one 1536×2048 clothing swap. The US$0.117 historical provider PNG was returned at 1664×2224 and rejected by the old exact-pixel app rule. Draft bded93d5 now replays that same PNG onto the canvas with the original two ordered refs and one Start. Fresh generation and release acceptance remain pending. A native exact 1536×2048 crop removes only 2.67 source pixels at each vertical end. It restores from the unchanged paid asset and repeats the same export bytes without repainting the garment. The normalized high-brightness print span on the paid original remains about 11% narrower and 20% shorter than the Lovart original. This is a threshold-based span, not a sharpness measure.",
+      "observed": "Lovart spent 19 credits for one 1536×2048 clothing swap. The US$0.117 historical provider PNG was returned at 1664×2224 and rejected by the old exact-pixel app rule. Draft bded93d5 now replays that same PNG onto the canvas with the original two ordered refs and one Start. Fresh generation and release acceptance remain pending. A native exact 1536×2048 crop removes only 2.67 source pixels at each vertical end. It restores from the unchanged paid asset and repeats the same export bytes without repainting the garment. The normalized high-brightness print span on the paid original remains about 11% narrower and 20% shorter than the Lovart original. This is a threshold-based span, not a sharpness measure. The reversible print layer improves bright-ink width and height against the same-size Lovart image at four thresholds. All sampled chain-protection and alpha-exterior pixels remain unchanged. Detail and texture seams around the chain retain HOLD.",
       "acceptance": [
         "The person reference comes first, the replacement garment second, even across separate uploads.",
         "Replace the full upper garment. Preserve the reference person, stance, framing, trousers and accessories, and keep the royal-blue color, cut, printed panel and era-consistent lighting.",
@@ -3187,6 +3206,99 @@
                 117
               ]
             }
+          },
+          {
+            "path": "../1119-native-print-registration/portrait-receipt.json",
+            "checks": {
+              "export_sha256": "5756f3dbd43ad0314f0c13ebb8f1fd3d827247655971bd74b958177c166cd7f1",
+              "target_png_pixels": [
+                1536,
+                2048
+              ],
+              "changed_pixel_count": 30954,
+              "changed_outside_alpha_mask": 0,
+              "changed_in_necklace_protection_bands": 0,
+              "reopened_native_png_same_bytes": true,
+              "provider_quotes": 0,
+              "provider_tasks": 0,
+              "original_after_reopen_sha256_same": true
+            }
+          },
+          {
+            "path": "../1119-native-print-registration/repeat.receipt.json",
+            "checks": {
+              "export_sha256": "5756f3dbd43ad0314f0c13ebb8f1fd3d827247655971bd74b958177c166cd7f1",
+              "target_png_pixels": [
+                1536,
+                2048
+              ],
+              "changed_pixel_count": 30954,
+              "changed_outside_alpha_mask": 0,
+              "changed_in_necklace_protection_bands": 0,
+              "reopened_native_png_same_bytes": true,
+              "provider_quotes": 0,
+              "provider_tasks": 0,
+              "original_after_reopen_sha256_same": true
+            }
+          },
+          {
+            "path": "../1119-native-print-registration/print-comparison.json",
+            "checks": {
+              "Lovart · original": {
+                "92": [
+                  224,
+                  135
+                ],
+                "100": [
+                  223,
+                  135
+                ],
+                "110": [
+                  222,
+                  135
+                ],
+                "120": [
+                  221,
+                  134
+                ]
+              },
+              "ComfyArt · paid, sized": {
+                "92": [
+                  200,
+                  109
+                ],
+                "100": [
+                  198,
+                  108
+                ],
+                "110": [
+                  198,
+                  107
+                ],
+                "120": [
+                  197,
+                  108
+                ]
+              },
+              "ComfyArt · editable test": {
+                "92": [
+                  219,
+                  128
+                ],
+                "100": [
+                  218,
+                  128
+                ],
+                "110": [
+                  218,
+                  128
+                ],
+                "120": [
+                  217,
+                  127
+                ]
+              }
+            }
           }
         ],
         "files": [
@@ -3264,6 +3376,46 @@
             "jpegPixels": [
               1440,
               1010
+            ]
+          },
+          {
+            "path": "../1119-native-print-registration/comparison.jpg",
+            "sha256": "e14f6c694fe05e2a5678f16f2eafc6615cd69be84d88108aebc8432336665747",
+            "jpegPixels": [
+              1025,
+              313
+            ]
+          },
+          {
+            "path": "../1119-native-print-registration/reopened-portrait.jpg",
+            "sha256": "1e524f6c2470fba73078acbbd74c35c1e47448ba8bfb200b22ff6c82e29a0931",
+            "jpegPixels": [
+              1440,
+              1010
+            ]
+          },
+          {
+            "path": "../1119-native-print-registration/exact-portrait.png",
+            "sha256": "5756f3dbd43ad0314f0c13ebb8f1fd3d827247655971bd74b958177c166cd7f1",
+            "pngPixels": [
+              1536,
+              2048
+            ]
+          },
+          {
+            "path": "../1119-native-print-registration/original-garment-print-layer.png",
+            "sha256": "7347c7f7a564440dff5b09b0098c2363e9bc68f6f9b183120042f80bcf79fb57",
+            "pngPixels": [
+              243,
+              151
+            ]
+          },
+          {
+            "path": "../1119-native-print-registration/garment-only-counterexample.jpg",
+            "sha256": "b11ce0a3d91aaf5276f236a2fe9283d4474fff784b1fa2b1a6e2dab58c6dab8d",
+            "jpegPixels": [
+              1025,
+              313
             ]
           }
         ]
@@ -13430,7 +13582,7 @@
       ],
       "countAsVisualPass": false,
       "leftScope": "Six historical original outputs. Shared Lovart account balance dropped 86; exact single-run debit cannot be attributed.",
-      "observed": "Lovart archived a real composite and independent RGBA stickers. ComfyArt's paid master and text-free background are recorded; the 1536×2752 background retains a strict size HOLD. A native 1152×2048 derivative adds three transparent stickers and seven editable text layers. Its revised dark wordmark backing and larger CTA maintain garment pixels. Exact re-export and fresh-project restoration passed at zero additional cost. Formal sticker and release signoff remains open.",
+      "observed": "Lovart archived a real composite and independent RGBA stickers. ComfyArt's paid master and text-free background are recorded; the 1536×2752 background retains a strict size HOLD. A native 1152×2048 derivative adds three transparent stickers and seven editable text layers. Its revised dark wordmark backing and larger CTA maintain garment pixels. Exact re-export and fresh-project restoration passed at zero additional cost. Formal sticker and release signoff remains open. Both mobile widths retain all CTA pixels under a 16 px simulated right rail using a reversible native sticker rearrangement. Reopened output retains an identical hash across two runs and all shirt pixels are unchanged. No platform overlay or supplier size acceptance is inferred.",
       "expected": {
         "leftOriginalCount": 6,
         "leftTransparentStickerCount": 3,
@@ -13543,6 +13695,35 @@
               "project_restored_under_new_id": true,
               "native_reopened_1x_bytes_equal": true,
               "actual_external_cost_usd": "0"
+            }
+          },
+          {
+            "path": "../1120-loomi-mobile-edge/receipt.json",
+            "checks": {
+              "pixels": [
+                1152,
+                2048
+              ],
+              "changed_shirt_pixels": 0,
+              "changes_outside_moved_sticker_slots": 0,
+              "provider_submissions": 0,
+              "provider_quotes": 0,
+              "reopened_export_sha256": "94789447d107f8919245fc55c4d87a2359169bec8d54c83fae0c5bd6ab99e897",
+              "mobile.320.rail_px": 16,
+              "mobile.390.rail_px": 16,
+              "mobile.320.before.ink_in_simulated_right_rail": 19,
+              "mobile.320.after.ink_in_simulated_right_rail": 0,
+              "mobile.390.before.ink_in_simulated_right_rail": 17,
+              "mobile.390.after.ink_in_simulated_right_rail": 0
+            }
+          },
+          {
+            "path": "../1120-loomi-mobile-edge/repeat-sha.json",
+            "checks": {
+              "run-03.initial_export_sha256": "94789447d107f8919245fc55c4d87a2359169bec8d54c83fae0c5bd6ab99e897",
+              "run-03.saved_reopened_png_sha256": "94789447d107f8919245fc55c4d87a2359169bec8d54c83fae0c5bd6ab99e897",
+              "run-04.initial_export_sha256": "94789447d107f8919245fc55c4d87a2359169bec8d54c83fae0c5bd6ab99e897",
+              "run-04.saved_reopened_png_sha256": "94789447d107f8919245fc55c4d87a2359169bec8d54c83fae0c5bd6ab99e897"
             }
           }
         ],
@@ -13689,6 +13870,38 @@
             "jpegPixels": [
               826,
               765
+            ]
+          },
+          {
+            "path": "../1120-loomi-mobile-edge/loomi-320-edge-before-after.jpg",
+            "sha256": "5a963847800bb340231961d93e8c50f12f64e06ff7a7c34b3483f45c9095e6a1",
+            "jpegPixels": [
+              706,
+              718
+            ]
+          },
+          {
+            "path": "../1120-loomi-mobile-edge/loomi-390-edge-before-after.jpg",
+            "sha256": "41b7ce795d5ba8a94dc1d181f67f83fb6abe48cc7d52584e6a8bb72b86163c88",
+            "jpegPixels": [
+              846,
+              842
+            ]
+          },
+          {
+            "path": "../1120-loomi-mobile-edge/reopened-native-scene.jpg",
+            "sha256": "ef1c7455ef8c5abf75e6722c62c409591f3de8c3610a21da83254f8f8f4085ee",
+            "jpegPixels": [
+              1512,
+              960
+            ]
+          },
+          {
+            "path": "../1120-loomi-mobile-edge/loomi-mobile-reflow-1x.png",
+            "sha256": "94789447d107f8919245fc55c4d87a2359169bec8d54c83fae0c5bd6ab99e897",
+            "pngPixels": [
+              1152,
+              2048
             ]
           }
         ]

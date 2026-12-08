@@ -1,0 +1,22 @@
+{
+  "run-03": {
+    "initial_export_sha256": "94789447d107f8919245fc55c4d87a2359169bec8d54c83fae0c5bd6ab99e897",
+    "saved_reopened_png_sha256": "94789447d107f8919245fc55c4d87a2359169bec8d54c83fae0c5bd6ab99e897",
+    "junit": "native-chromium-03.xml",
+    "png_pixels": [
+      1152,
+      2048
+    ],
+    "suppliers": 0
+  },
+  "run-04": {
+    "initial_export_sha256": "94789447d107f8919245fc55c4d87a2359169bec8d54c83fae0c5bd6ab99e897",
+    "saved_reopened_png_sha256": "94789447d107f8919245fc55c4d87a2359169bec8d54c83fae0c5bd6ab99e897",
+    "junit": "native-chromium-04.xml",
+    "png_pixels": [
+      1152,
+      2048
+    ],
+    "suppliers": 0
+  }
+}

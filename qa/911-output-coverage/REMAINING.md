@@ -17,7 +17,7 @@
 | #29 YouTube 横幅 | 双侧真方向板；右侧下排网格裁切，像素规格不同。 | 真实右侧方向仍未选。已用真右板验证 A/A 底图报价取消，以及使用左旧底图的精排回放。独立右模型底图与实际带字横幅继续待验。 [双回放](../1110-real-board-next-stage-replay/README.md) [同阶段实付](../1110-youtube-paid-board-1d06dd0c/README.md)  右底行约 66.64% 高色差，左最后 28 行为零；实际笔触/叶形碰边。 [原件边界](../1110-youtube-c-boundary-1d06dd0c/README.md) |
 | #32 星穹剑姬 | 透明锚点通过、HiDream 开屏重拍及精确 1080×1920 原生画板留档。复用实付透明角色和开屏圣殿裁片试排 2048×1152 横幅，两句可编辑文字重开同 SHA。 [400 px 横幅真图对照](../1122-xingqiong-native-banner-study/README.md) | 原始开屏尺寸 HOLD。早期近景仍欠剑尖。全身稿已保留剑尖，斜掠剑光和宫殿纵深仍待。冷官价 US$0.04，唯一角色锚点，原生取消及 105 秒回环已证，正式真实任务待授权。 [横幅报价](../1122-banner-approved-anchor-preflight/REVIEW.md) · [Gate](../911-goal-gates/47979165698-exact.receipt.json) · [开屏对照](../1122-real-hidream-splash-8a63b236/README.md)  同原件测得透明剑尖完整但原生裁切少约 65.64% 剑轴，立绘轴约 63°，Lovart 光轴约 20°；当前裁片无连续倒影台阶。 [轨迹和亮度实测](../1122-banner-geometry-audit/README.md)  新增两可撤销泛光层，400 px 左下亮度 P90 28.37→94.01，字底和角色未变，原剑缺口与宫殿纵深仍 HOLD。 [泛光](../1122-native-banner-glow-study/README.md)  全身备选在同一实付锚点上完整保留剑尖，离底 148 px。人物较近景小 36%，挥剑、斜光、纵深和整体仍 HOLD。 [横幅三联图与原生重开](../1122-native-whole-character-banner/README.md) |
 | #34 Pulse 09 | 实付静帧同源完整等比适配 1152×2048，标题与日期三层原生可改，390 px 可读，重开导出同 SHA。 [桌面与手机真图对照](../1126-pulse-native-editable-static/README.md) | 1440×2560 实付原件尺寸差异保留。Lovart 的金属主体更集中，动画的标题、金属、背景三个范围仍待答，零视频提交。  独立候选恢复被默认 Try 绕过的模板入口。中英原片回放各通过，两套旧模板可播放且首帧字段正确。Pulse 09 动效仍待答。 [默认入口、模板原片和回放](../1126-motion-template-entry-a85b592e/README.md)  工程候选 [Draft #1218](https://github.com/ganjmeng/ComfyArt/pull/1218) 标准 CI 通过，正式角色待审。  #1218 与共享停止/续租/显式报价定向 14/14，双语原片播放 2/2。含 Reference 的试验初次一次点选超时，整组复跑 6/6。 [组合回执](../1218-shared-gate-compatibility/receipt.md) |
-| #36 Loomi | 真母版、同参考的实付无字原件。精确 1152×2048 原生派生保住衣服像素，三张可独立导出的透明贴片和七个可编辑文字层均可重开。浅底字标加底牌，390 px 宽侧贴 CTA 墨迹高约 8→14 px，改版重新导出同 SHA。 [原生贴片对照](../1120-native-transparent-stickers/README.md) · [可读性前后截图和回放](../1120-loomi-sticker-readability/README.md) | 实付背景本身保持严格物理尺寸 HOLD，逐片正式审图及整套签收待完成。 [实付背景](../1120-text-free-background-real-fe603918/README.md) |
+| #36 Loomi | 真母版、同参考的实付无字原件。精确 1152×2048 原生派生保住衣服像素，三张可独立导出的透明贴片和七个可编辑文字层均可重开。浅底字标加底牌，390 px 宽侧贴 CTA 墨迹高约 8→14 px，改版重新导出同 SHA。 [原生贴片对照](../1120-native-transparent-stickers/README.md) · [可读性前后截图和回放](../1120-loomi-sticker-readability/README.md) | 实付背景本身保持严格物理尺寸 HOLD，逐片正式审图及整套签收待完成。 [实付背景](../1120-text-free-background-real-fe603918/README.md)  同实付图在 320/390 px 的模拟 16 px 右缘中消除 CTA 遮挡，服装源像素不变。 [原生重排](../1120-loomi-mobile-edge/README.md) |
 | #37 LinkedIn | 双真方向板；右侧人像泄漏、内嵌条幅尺寸 HOLD。依据 Lovart 历史 C 案取同案实付板纹理，独立制作精确 1584×396 原生比较预览，三处文案可编辑、左下头像区留空、重开同 SHA。 [三案方向板](../1118-native-paid-board-repair/README.md) · [C 案历史终图与原生预览](../1118-linkedin-native-c-comparison/README.md) 原生 C 案职位行在 320 px 模拟压力裁切下由 5.77 提高到 8.17 px，唯一变化区域为职位行。实际右方向仍未选。 [本轮回执](../1118-linkedin-c-mobile-readability/README.md) | 右侧实际方向仍未选，真实 4:1 终稿待验。LinkedIn 线上裁切与正式交付待验。 [实付反例](../1118-alex-chen-native-eaab099c/README.md) |
 
 其他技能的剩余签收条件、阶段 HOLD 与精确 Gate 按逐项表推进。三项仍待核的 Lovart 技能身份保留历史来源。若走通用 Agent，以同案创意输出独立记录。 [身份归档](../unranked-skill-identity-88237e6b/README.md) · [验收台账](REPORT.md)
@@ -40,7 +40,7 @@
 
 已有 Stop、长续租与显式确认三项的同树组合 6d5565ef 在 134 条报价与重报、2 条双语受控停止、26 条续租与相邻回归以及原生确认取消中全部通过。同 dist 组合官方完整 Gate 退出 0，6557 项 Python 单测、215 项浏览器、462 项 Node 测试通过，历史 17 项无复现。正式 Draft 保持各自精确头，等待签收。 [官方完整回执](../911-goal-gates/47995823478-shared-quote-stop-lease.json) · [同树回执和截图](../1184-1207-1216-compat-6d5565ef/README.md) · [官方完整门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47995823478)
 
-#39 换装原实付为 1664×2224，独立原生 1536×2048 两次重开和复跑同 SHA。亮色印墨相对 Lovart 较窄 11%、较矮约 20%，精确尺寸不改变印花保真 HOLD。 [三真图、复跑与量化](../1119-native-exact-portrait/README.md)
+#39 换装原实付为 1664×2224，独立原生 1536×2048 两次重开和复跑同 SHA。亮色印墨相对 Lovart 较窄 11%、较矮约 20%，精确尺寸不改变印花保真 HOLD。 [三真图、复跑与量化](../1119-native-exact-portrait/README.md) 独立贴片现覆盖 218×128 px 对左侧 223×135 px，保护带零变化，项链旁仍可见纹理断点。 [同案对照](../1119-native-print-registration/README.md)
 
 #1216 独立同源候选 6d5565ef 新增正向的原生确认。确认前零请求；点击继续返回 202，唯一匹配模拟提交，画布和下载同 SHA。 [原生 Start](../1216-native-explicit-start-6d5565ef/README.md)
 
@@ -51,3 +51,5 @@ Reference 和共享报价的跨候选组合 d90f0c18 保留 Reference dist。仅
 ## 画布直接生成的过期报价
 
 #1044 主干在模拟首报 US$0.75、缓存过期后 US$1.20 时返回 200 并提交。候选 `1b57cff1` 在实际提交使用的同一路由上重新计算，涨价预先 409；原生 62→120 积分截图中，取消是零提交，新确认仅一次提交。自定义模型和分镜精确合计也通过。最初候选 161 项定向与两条原生通过，标准 CI 两个词典锁定断言失败。精确头 `a2e613e1` 将新增双语键纳入固定预期，236 定向、2 原生和标准 CI 通过。正式签收待。 [代码与回放](../1044-canvas-requote-1b57cff1/README.md) · [精确 CI](../1044-canvas-requote-release-a2e613e1/README.md)
+
+#1178 修订共享选模的两个白底字标反例。381 条定向及实际报价、转接 11 案留档，精确头的正式角色签收待记录。 [修订及冻结用例](../1178-applied-wordmark-release-1d542a87/independent/FIX-REPORT.md)

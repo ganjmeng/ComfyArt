@@ -1,0 +1,161 @@
+{
+  "pins": {
+    "head": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "tree": "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "dist": "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  },
+  "scope": "localized editable print layer from the shared photographed garment reference",
+  "source": {
+    "name": "supplier-original.png",
+    "pixels": [
+      1664,
+      2224
+    ],
+    "sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192"
+  },
+  "references_and_lovart_hashes_verified": true,
+  "physical_source_crop": [
+    0,
+    2.666667,
+    1664,
+    2221.333333
+  ],
+  "removed_source_pixels_each_end": 2.666667,
+  "target_png_pixels": [
+    1536,
+    2048
+  ],
+  "export_sha256": "5756f3dbd43ad0314f0c13ebb8f1fd3d827247655971bd74b958177c166cd7f1",
+  "edit_layers": {
+    "placed_original": 1,
+    "added_text": 0,
+    "garment_repairs": 1
+  },
+  "original_and_placement_share_asset": true,
+  "garment_reference": {
+    "name": "garment-input.png",
+    "pixels": [
+      960,
+      970
+    ],
+    "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165"
+  },
+  "garment_source_crop": {
+    "x": 330,
+    "y": 278,
+    "width": 314,
+    "height": 181
+  },
+  "native_layer_bounds": {
+    "x": 666,
+    "y": 503,
+    "width": 243,
+    "height": 151
+  },
+  "baseline": {
+    "sha256": "f68575d42c7e3f0d426b2cf85525145f4381fe5151abda3ae46dd248e56b2231"
+  },
+  "layer_sha256": "7347c7f7a564440dff5b09b0098c2363e9bc68f6f9b183120042f80bcf79fb57",
+  "changed_pixel_count": 30954,
+  "changed_outside_alpha_mask": 0,
+  "changed_in_necklace_protection_bands": 0,
+  "chain_paths_yx": [
+    [
+      [
+        500,
+        755
+      ],
+      [
+        520,
+        760
+      ],
+      [
+        540,
+        766
+      ],
+      [
+        560,
+        770
+      ],
+      [
+        580,
+        774
+      ],
+      [
+        600,
+        779
+      ],
+      [
+        620,
+        782
+      ],
+      [
+        640,
+        787
+      ],
+      [
+        660,
+        790
+      ]
+    ],
+    [
+      [
+        500,
+        834
+      ],
+      [
+        520,
+        831
+      ],
+      [
+        540,
+        827
+      ],
+      [
+        560,
+        823
+      ],
+      [
+        580,
+        819
+      ],
+      [
+        600,
+        815
+      ],
+      [
+        620,
+        811
+      ],
+      [
+        640,
+        806
+      ],
+      [
+        660,
+        801
+      ]
+    ]
+  ],
+  "original_after_reopen_sha256_same": true,
+  "reopened_native_png_same_bytes": true,
+  "source_crop_sampling_rgb_mean_abs_diff": {
+    "whole": 0.42,
+    "face_and_hair": 0.517,
+    "print": 0.848,
+    "heart_and_chain": 0.678,
+    "floor": 0.491
+  },
+  "provider_quotes": 0,
+  "provider_tasks": 0,
+  "new_provider_cost_usd": "0",
+  "tool_calls": [
+    "create_frame",
+    "place_image",
+    "export_artboard",
+    "place_image",
+    "export_artboard",
+    "export_artboard",
+    "focus"
+  ]
+}

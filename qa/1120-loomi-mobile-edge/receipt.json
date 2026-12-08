@@ -1,0 +1,175 @@
+{
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "scope": "native composition, 16 CSS px simulated right rail, no platform claim",
+  "source_sha256": {
+    "background": "056c5e2e249019582376a204dd17ab486431a308daf64284417341229c30fbb2",
+    "top": "7abbd83fa0b428114a6e8d9bd887551bec6240983bbde1dd3f521a4e6eaa5c3d",
+    "side": "4fe4fe746af7746f6f0f996c1056a9ba24b42abee936819048ebb05bf1952017",
+    "bottom": "ce57b1608c54e6bc8ddbc7be3ea6a1f142ff6b7dd0c29e3f54d267c5a25194a7"
+  },
+  "pixels": [
+    1152,
+    2048
+  ],
+  "background_export_sha256": "7580a9c0dc3899ab88797e43f9faa96a5b8b89e9736a50eae06b5428341ffa5d",
+  "prior_export_sha256": "8b9df56271835d3f3d88601b8fd719a82f81559207d049929e7b30b057e20de6",
+  "reframed_export_sha256": "94789447d107f8919245fc55c4d87a2359169bec8d54c83fae0c5bd6ab99e897",
+  "reopened_export_sha256": "94789447d107f8919245fc55c4d87a2359169bec8d54c83fae0c5bd6ab99e897",
+  "shirt_box_xyxy": [
+    126,
+    590,
+    890,
+    1520
+  ],
+  "changed_shirt_pixels": 0,
+  "changes_outside_moved_sticker_slots": 0,
+  "before_boxes_xywh": {
+    "top": [
+      96,
+      70,
+      960,
+      320
+    ],
+    "side": [
+      895,
+      1007,
+      252,
+      504
+    ],
+    "bottom": [
+      96,
+      1635,
+      960,
+      320
+    ]
+  },
+  "after_boxes_xywh": {
+    "top": [
+      96,
+      70,
+      960,
+      320
+    ],
+    "side": [
+      842,
+      1340,
+      252,
+      504
+    ],
+    "bottom": [
+      96,
+      1675,
+      960,
+      320
+    ]
+  },
+  "mobile": {
+    "320": {
+      "before": {
+        "search_box_xyxy": [
+          254,
+          361,
+          314,
+          374
+        ],
+        "ink_bbox_xyxy": [
+          255,
+          363,
+          311,
+          373
+        ],
+        "ink_height_px": 10,
+        "ink_count": 177,
+        "ink_in_simulated_right_rail": 19
+      },
+      "after": {
+        "search_box_xyxy": [
+          239,
+          453,
+          299,
+          466
+        ],
+        "ink_bbox_xyxy": [
+          241,
+          455,
+          296,
+          466
+        ],
+        "ink_height_px": 11,
+        "ink_count": 185,
+        "ink_in_simulated_right_rail": 0
+      },
+      "rail_px": 16
+    },
+    "390": {
+      "before": {
+        "search_box_xyxy": [
+          309,
+          440,
+          382,
+          455
+        ],
+        "ink_bbox_xyxy": [
+          311,
+          441,
+          379,
+          455
+        ],
+        "ink_height_px": 14,
+        "ink_count": 309,
+        "ink_in_simulated_right_rail": 17
+      },
+      "after": {
+        "search_box_xyxy": [
+          291,
+          553,
+          364,
+          568
+        ],
+        "ink_bbox_xyxy": [
+          293,
+          554,
+          362,
+          567
+        ],
+        "ink_height_px": 13,
+        "ink_count": 311,
+        "ink_in_simulated_right_rail": 0
+      },
+      "rail_px": 16
+    }
+  },
+  "paid_original_size_hold": true,
+  "provider_quotes": 0,
+  "provider_submissions": 0,
+  "external_browser_requests": 0,
+  "new_cost_usd": 0,
+  "native_calls": [
+    "create_frame",
+    "place_image",
+    "export_artboard",
+    "place_image",
+    "place_image",
+    "place_image",
+    "export_artboard",
+    "update_shapes",
+    "export_artboard",
+    "export_artboard",
+    "focus"
+  ],
+  "image_sha256": {
+    "320-after-right-rail.jpg": "ef01fe0622d0871c49132642b27d38429fb47573d3dd5844170db12317c3d582",
+    "320-after-scene.jpg": "a62aeaa25cfd876c9a3048e3be456932dcf8b007508b7f29d722e4533a4eedf4",
+    "320-before-right-rail.jpg": "3268817558788abe5aa290d3db95bad49c234e7e5f5663efaa35b6e5cc1c002c",
+    "320-before-scene.jpg": "d2904506c67caef37c6d6ea1224f8b19c621f7d929bb9393d9fb8bcfd87fdcec",
+    "390-after-right-rail.jpg": "ccf58fbcd08e14333fc92f8fb0bd61a94e64d6bb94aa304ed7d90314b90111ef",
+    "390-after-scene.jpg": "bb4fdb20c82e962a8a702326ee9ec6ded34b02d8a6ef43a3bf4065d29358d233",
+    "390-before-right-rail.jpg": "92acc2eadde1fb870dd0f4ba08643a9e08a6d406fc811df6552d592a1c827a1d",
+    "390-before-scene.jpg": "21acaa74d35e43020b86c884822d65f935faedc8514d2cb058ec4e29af893dda",
+    "reopened-native-scene.jpg": "ef1c7455ef8c5abf75e6722c62c409591f3de8c3610a21da83254f8f8f4085ee"
+  }
+}

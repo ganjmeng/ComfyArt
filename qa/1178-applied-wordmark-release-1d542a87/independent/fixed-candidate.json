@@ -1,0 +1,273 @@
+{
+  "head": "1d542a87bbbdab75a04fcbef8bee919be94c435c",
+  "tree": "6f98417db251bdb6d459e8c58bd751fa15b67ad9",
+  "fixture_sha256": "be125d196b438259d79d89a9a345c78ba238c80f9248ab077a1fa6da6a5e906b",
+  "driver": "real quote_route and generate_image relay handler with frozen catalogue, mocked browser dispatch",
+  "supplier_calls": 0,
+  "cases": [
+    {
+      "case": "frozen",
+      "expected": "openai/gpt-image-2.6-flare/text-to-image",
+      "prompt": "Luxury product still-life photograph for a premium specialty coffee equipment brand. Two main products standing side by side at eye level on a dark textured stone surface with a soft reflection: a matte black gooseneck pour-over temperature-control kettle with a slim precision handle and a small round temperature dial, and a matte black hand grinder with a knurled cylindrical body and a slim crank arm. Both products fill most of the frame height, shot straight on at eye level, generous negative space above. The exact wordmark \"KuroBrew\" is engraved in small clean sans-serif letters on the kettle body, short and legible. Backdrop: deep charcoal near-black seamless wall, low-key directional side light from the upper left, soft falloff, fine film grain, subtle warm highlight on metal edges. Minimal dark industrial aesthetic, no pedestal, no props, no plants, no page layout, no navigation bar, no buttons, no watermark, no extra labels.",
+      "quote_model": "openai/gpt-image-2.6-flare/text-to-image",
+      "quote_category": "default",
+      "quote_reason": "the default model for general image generation",
+      "quote_pixels": [
+        null,
+        null
+      ],
+      "quote_ratio": null,
+      "quote_resolution": null,
+      "relay_choice": "openai/gpt-image-2.6-flare/text-to-image",
+      "relay_choice_category": "default",
+      "relay_reason": "the default model for general image generation",
+      "relay_model_argument": null,
+      "relay_auto_model": true,
+      "relay_pixels": [
+        null,
+        null
+      ],
+      "relay_ratio": null
+    },
+    {
+      "case": "frozen_locked_3_2",
+      "expected": "openai/gpt-image-2.6-flare/text-to-image",
+      "prompt": "Luxury product still-life photograph for a premium specialty coffee equipment brand. Two main products standing side by side at eye level on a dark textured stone surface with a soft reflection: a matte black gooseneck pour-over temperature-control kettle with a slim precision handle and a small round temperature dial, and a matte black hand grinder with a knurled cylindrical body and a slim crank arm. Both products fill most of the frame height, shot straight on at eye level, generous negative space above. The exact wordmark \"KuroBrew\" is engraved in small clean sans-serif letters on the kettle body, short and legible. Backdrop: deep charcoal near-black seamless wall, low-key directional side light from the upper left, soft falloff, fine film grain, subtle warm highlight on metal edges. Minimal dark industrial aesthetic, no pedestal, no props, no plants, no page layout, no navigation bar, no buttons, no watermark, no extra labels.",
+      "quote_model": "openai/gpt-image-2.6-flare/text-to-image",
+      "quote_category": "default",
+      "quote_reason": "the default model for general image generation",
+      "quote_pixels": [
+        2048,
+        1366
+      ],
+      "quote_ratio": "3:2",
+      "quote_resolution": "2k",
+      "relay_choice": "openai/gpt-image-2.6-flare/text-to-image",
+      "relay_choice_category": "default",
+      "relay_reason": "the default model for general image generation",
+      "relay_model_argument": null,
+      "relay_auto_model": true,
+      "relay_pixels": [
+        2048,
+        1366
+      ],
+      "relay_ratio": "3:2"
+    },
+    {
+      "case": "frozen_wrapped_host",
+      "expected": "openai/gpt-image-2.6-flare/text-to-image",
+      "prompt": "Luxury product still-life photograph for a premium specialty coffee equipment brand. Two main products standing side by side at eye level on a dark textured stone surface with a soft reflection: a matte black gooseneck pour-over temperature-control kettle with a slim precision handle and a small round temperature dial, and a matte black hand grinder with a knurled cylindrical body and a slim crank arm. Both products fill most of the frame height, shot straight on at eye level, generous negative space above. The exact wordmark \"KuroBrew\" is engraved in small clean sans-serif letters\non the kettle body, short and legible. Backdrop: deep charcoal near-black seamless wall, low-key directional side light from the upper left, soft falloff, fine film grain, subtle warm highlight on metal edges. Minimal dark industrial aesthetic, no pedestal, no props, no plants, no page layout, no navigation bar, no buttons, no watermark, no extra labels.",
+      "quote_model": "recraft-ai/recraft-v3",
+      "quote_category": "logo",
+      "quote_reason": "this is a logo, icon or vector-style task",
+      "quote_pixels": [
+        null,
+        null
+      ],
+      "quote_ratio": null,
+      "quote_resolution": null,
+      "relay_choice": "recraft-ai/recraft-v3",
+      "relay_choice_category": "logo",
+      "relay_reason": "this is a logo, icon or vector-style task",
+      "relay_model_argument": "recraft-ai/recraft-v3",
+      "relay_auto_model": true,
+      "relay_pixels": [
+        null,
+        null
+      ],
+      "relay_ratio": null
+    },
+    {
+      "case": "standalone_logo",
+      "expected": "recraft-ai/recraft-v3",
+      "prompt": "Design a standalone wordmark \"KuroBrew\" in small clean sans-serif letters on a plain white background.",
+      "quote_model": "recraft-ai/recraft-v3",
+      "quote_category": "logo",
+      "quote_reason": "this is a logo, icon or vector-style task",
+      "quote_pixels": [
+        null,
+        null
+      ],
+      "quote_ratio": null,
+      "quote_resolution": null,
+      "relay_choice": "recraft-ai/recraft-v3",
+      "relay_choice_category": "logo",
+      "relay_reason": "this is a logo, icon or vector-style task",
+      "relay_model_argument": "recraft-ai/recraft-v3",
+      "relay_auto_model": true,
+      "relay_pixels": [
+        null,
+        null
+      ],
+      "relay_ratio": null
+    },
+    {
+      "case": "standalone_logo_explicit_auto",
+      "expected": "recraft-ai/recraft-v3",
+      "prompt": "Design a standalone wordmark \"KuroBrew\" in small clean sans-serif letters on a plain white background.",
+      "quote_model": "recraft-ai/recraft-v3",
+      "quote_category": "logo",
+      "quote_reason": "this is a logo, icon or vector-style task",
+      "quote_pixels": [
+        null,
+        null
+      ],
+      "quote_ratio": null,
+      "quote_resolution": null,
+      "relay_choice": "recraft-ai/recraft-v3",
+      "relay_choice_category": "logo",
+      "relay_reason": "this is a logo, icon or vector-style task",
+      "relay_model_argument": "auto",
+      "relay_auto_model": true,
+      "relay_pixels": [
+        null,
+        null
+      ],
+      "relay_ratio": null
+    },
+    {
+      "case": "white_background_under_soft_light",
+      "expected": "recraft-ai/recraft-v3",
+      "prompt": "A standalone wordmark \"N\" is engraved in small clean sans-serif letters on a white background under soft light.",
+      "quote_model": "recraft-ai/recraft-v3",
+      "quote_category": "logo",
+      "quote_reason": "this is a logo, icon or vector-style task",
+      "quote_pixels": [
+        null,
+        null
+      ],
+      "quote_ratio": null,
+      "quote_resolution": null,
+      "relay_choice": "recraft-ai/recraft-v3",
+      "relay_choice_category": "logo",
+      "relay_reason": "this is a logo, icon or vector-style task",
+      "relay_model_argument": "recraft-ai/recraft-v3",
+      "relay_auto_model": true,
+      "relay_pixels": [
+        null,
+        null
+      ],
+      "relay_ratio": null
+    },
+    {
+      "case": "white_background_beneath_spotlight",
+      "expected": "recraft-ai/recraft-v3",
+      "prompt": "A standalone wordmark \"N\" is engraved in small clean sans-serif letters on a white background beneath a spotlight.",
+      "quote_model": "recraft-ai/recraft-v3",
+      "quote_category": "logo",
+      "quote_reason": "this is a logo, icon or vector-style task",
+      "quote_pixels": [
+        null,
+        null
+      ],
+      "quote_ratio": null,
+      "quote_resolution": null,
+      "relay_choice": "recraft-ai/recraft-v3",
+      "relay_choice_category": "logo",
+      "relay_reason": "this is a logo, icon or vector-style task",
+      "relay_model_argument": "recraft-ai/recraft-v3",
+      "relay_auto_model": true,
+      "relay_pixels": [
+        null,
+        null
+      ],
+      "relay_ratio": null
+    },
+    {
+      "case": "white_background_with_border",
+      "expected": "recraft-ai/recraft-v3",
+      "prompt": "A standalone wordmark \"N\" is engraved in small clean sans-serif letters on a white background bordered by a fine black line.",
+      "quote_model": "recraft-ai/recraft-v3",
+      "quote_category": "logo",
+      "quote_reason": "this is a logo, icon or vector-style task",
+      "quote_pixels": [
+        null,
+        null
+      ],
+      "quote_ratio": null,
+      "quote_resolution": null,
+      "relay_choice": "recraft-ai/recraft-v3",
+      "relay_choice_category": "logo",
+      "relay_reason": "this is a logo, icon or vector-style task",
+      "relay_model_argument": "recraft-ai/recraft-v3",
+      "relay_auto_model": true,
+      "relay_pixels": [
+        null,
+        null
+      ],
+      "relay_ratio": null
+    },
+    {
+      "case": "white_background_with_soft_light",
+      "expected": "recraft-ai/recraft-v3",
+      "prompt": "A standalone wordmark \"N\" is engraved in small clean sans-serif letters on a white background with soft light.",
+      "quote_model": "recraft-ai/recraft-v3",
+      "quote_category": "logo",
+      "quote_reason": "this is a logo, icon or vector-style task",
+      "quote_pixels": [
+        null,
+        null
+      ],
+      "quote_ratio": null,
+      "quote_resolution": null,
+      "relay_choice": "recraft-ai/recraft-v3",
+      "relay_choice_category": "logo",
+      "relay_reason": "this is a logo, icon or vector-style task",
+      "relay_model_argument": "recraft-ai/recraft-v3",
+      "relay_auto_model": true,
+      "relay_pixels": [
+        null,
+        null
+      ],
+      "relay_ratio": null
+    },
+    {
+      "case": "applied_enamel_badge",
+      "expected": "openai/gpt-image-2.6-flare/text-to-image",
+      "prompt": "A wordmark \"N\" is engraved in small clean sans-serif letters on a curved enamel badge.",
+      "quote_model": "openai/gpt-image-2.6-flare/text-to-image",
+      "quote_category": "default",
+      "quote_reason": "the default model for general image generation",
+      "quote_pixels": [
+        null,
+        null
+      ],
+      "quote_ratio": null,
+      "quote_resolution": null,
+      "relay_choice": "openai/gpt-image-2.6-flare/text-to-image",
+      "relay_choice_category": "default",
+      "relay_reason": "the default model for general image generation",
+      "relay_model_argument": null,
+      "relay_auto_model": true,
+      "relay_pixels": [
+        null,
+        null
+      ],
+      "relay_ratio": null
+    },
+    {
+      "case": "manual_recraft",
+      "expected": "recraft-ai/recraft-v3",
+      "prompt": "Luxury product still-life photograph for a premium specialty coffee equipment brand. Two main products standing side by side at eye level on a dark textured stone surface with a soft reflection: a matte black gooseneck pour-over temperature-control kettle with a slim precision handle and a small round temperature dial, and a matte black hand grinder with a knurled cylindrical body and a slim crank arm. Both products fill most of the frame height, shot straight on at eye level, generous negative space above. The exact wordmark \"KuroBrew\" is engraved in small clean sans-serif letters on the kettle body, short and legible. Backdrop: deep charcoal near-black seamless wall, low-key directional side light from the upper left, soft falloff, fine film grain, subtle warm highlight on metal edges. Minimal dark industrial aesthetic, no pedestal, no props, no plants, no page layout, no navigation bar, no buttons, no watermark, no extra labels.",
+      "quote_model": "recraft-ai/recraft-v3",
+      "quote_category": "user",
+      "quote_reason": "you named this model",
+      "quote_pixels": [
+        null,
+        null
+      ],
+      "quote_ratio": null,
+      "quote_resolution": null,
+      "relay_choice": "recraft-ai/recraft-v3",
+      "relay_choice_category": "user",
+      "relay_reason": "you named this model",
+      "relay_model_argument": "recraft-ai/recraft-v3",
+      "relay_auto_model": null,
+      "relay_pixels": [
+        null,
+        null
+      ],
+      "relay_ratio": null
+    }
+  ]
+}

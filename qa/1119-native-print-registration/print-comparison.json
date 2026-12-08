@@ -1,0 +1,70 @@
+{
+  "Lovart · original": {
+    "92": [
+      224,
+      135
+    ],
+    "100": [
+      223,
+      135
+    ],
+    "110": [
+      222,
+      135
+    ],
+    "120": [
+      221,
+      134
+    ]
+  },
+  "ComfyArt · paid, sized": {
+    "92": [
+      200,
+      109
+    ],
+    "100": [
+      198,
+      108
+    ],
+    "110": [
+      198,
+      107
+    ],
+    "120": [
+      197,
+      108
+    ]
+  },
+  "ComfyArt · editable test": {
+    "92": [
+      219,
+      128
+    ],
+    "100": [
+      218,
+      128
+    ],
+    "110": [
+      218,
+      128
+    ],
+    "120": [
+      217,
+      127
+    ]
+  },
+  "measurement": {
+    "artboard_px": [
+      1536,
+      2048
+    ],
+    "crop_xyxy": [
+      646,
+      518,
+      926,
+      664
+    ],
+    "values": "[width, height] of bright ink at 1–99% coordinate spans",
+    "scope": "Bright ink coverage does not measure complete drawing, sharpness, or line proximity."
+  }
+}
