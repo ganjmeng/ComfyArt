@@ -2298,7 +2298,7 @@
       "leftOriginal": "originals/turn2-01.png",
       "leftOriginalSha256": "41e053415fdf246fec929fe772356f32b5ec029a0e14ce4234c18bfc9c5389a7",
       "leftScope": "Five genuine product stills, including the 2016×1344 two-product anchor. The page stopped at Code ready.",
-      "observed": "The one paid right anchor reached the canvas byte-identically, with legible KuroBrew on both products. Its dial, all-metal handle and crank grinder differ from Lovart's numeric display, wood handle and transparent hopper. The second quote was cancelled. The live right-hand proof covers the anchor and its use in the unapproved quote. Four extension images in the repeatable replay are stubs. The same frozen product prompt selects Flare in quote and MCP relay before the ratio guard. Two independent standalone logo controls with post-ground descriptions retain Recraft. A pre-existing long soft line-wrap control is retained as a boundary.",
+      "observed": "The one paid right anchor reached the canvas byte-identically, with legible KuroBrew on both products. Its dial, all-metal handle and crank grinder differ from Lovart's numeric display, wood handle and transparent hopper. The second quote was cancelled. The live right-hand proof covers the anchor and its use in the unapproved quote. An earlier mock replay used four stubs. Later 74cbd378 delivered four paid extensions after one anchor upload, with four original canvas bytes and a reconciled US$0.414. A later paid detail passes the burr role. Lovart shows stronger reflected material, and bilingual responsive site parity remains pending. The same frozen product prompt selects Flare in quote and MCP relay before the ratio guard. Two independent standalone logo controls with post-ground descriptions retain Recraft. A pre-existing long soft line-wrap control is retained as a boundary.",
       "expected": {
         "anchor": {
           "ratio": "3:2",
@@ -2319,8 +2319,8 @@
         "Compare the anchor at equal crop for legible wordmarks, eye-level framing, dark industrial material and clear product silhouettes.",
         "Verify anchor identity through all four real extensions, then inspect a bilingual page before claiming website parity."
       ],
-      "proof": "../live1149-anchored-2b113820/VISUAL-BASELINE.md",
-      "visualComparison": "../live1149-anchored-2b113820/anchor-comparison.jpg",
+      "proof": "../1149-kurobrew-four-paid-74cbd378/README.md",
+      "visualComparison": "../1149-kurobrew-four-paid-74cbd378/real-sequence-comparison.jpg",
       "archiveReplay": "../offline1149-74cbd378-stages/REPORT.md",
       "evidence": {
         "receipts": [
@@ -2441,6 +2441,36 @@
               "cases.9.quote_category": "default",
               "cases.9.relay_choice_category": "default"
             }
+          },
+          {
+            "path": "../1149-kurobrew-four-paid-74cbd378/paid/evidence.json",
+            "checks": {
+              "pin": "74cbd378a97faa655e626afdac1e5283ae80e7d4",
+              "start.status": 202,
+              "confirmed_usd": 0.414,
+              "wallet_delta_usd": 0.414,
+              "source.sha256": "a0d1a96a004868c64082add25464f0b0432976605b463d1ff7bbef8e2ec37e25",
+              "terminal.0.status": "done",
+              "terminal.0.self_check.placed": 4
+            }
+          },
+          {
+            "path": "../1149-kurobrew-four-paid-74cbd378/replay/published-paid-pixels-parity.json",
+            "checks": {
+              "verified": true,
+              "new_spend_usd": 0,
+              "source_evidence_sha256": "a81e1fdbcbd93d9c6e1dbe8a269698d89dba2c0155887bdd0b74a8f66c0a0538"
+            }
+          },
+          {
+            "path": "../1149-kurobrew-burr-fcee11d6/paid/evidence.json",
+            "checks": {
+              "pin.0": "fcee11d612f474a4b8d862c7b3c6b27e6d2f5c95",
+              "start.status": 202,
+              "wallet_delta_usd": 0.1035,
+              "outputs.6c28d71129774f7e8152b92e7b8a123f.sha256": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498",
+              "source_sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15"
+            }
           }
         ],
         "files": [
@@ -2458,6 +2488,22 @@
             "pngPixels": [
               2016,
               1344
+            ]
+          },
+          {
+            "path": "../1149-kurobrew-four-paid-74cbd378/real-sequence-comparison.jpg",
+            "sha256": "828f8d1541d9b3d4bac7a3142342e6cb639d86b7be166937ab4766894351f9ae",
+            "jpegPixels": [
+              1468,
+              850
+            ]
+          },
+          {
+            "path": "../1149-kurobrew-burr-fcee11d6/paid-comparison.jpg",
+            "sha256": "be885772c244c0100148fa6d31c7f484ee94536cdd00f3fa8c387a18c82f546e",
+            "jpegPixels": [
+              1370,
+              550
             ]
           }
         ]
@@ -2490,13 +2536,13 @@
         "ratio": "3:4",
         "imageCount": 1
       },
-      "observed": "Lovart delivered one 1536×2048 garment photo for 17 credits. The historical right still passed Product for this side-facing direction, with a paler background and flatter light. Draft c2c0217 replayed the paid archive via the native browser with one approval and one original-byte placement. A paid run of the current default options and release sign-off are pending.",
+      "observed": "Lovart delivered one 1536×2048 garment photo for 17 credits. The historical right still passed Product for this side-facing direction, with a paler background and flatter light. Draft c2c0217 replayed the paid archive via the native browser with one approval and one original-byte placement. Independent dac5b42e delivered the same garment at default A/A/A then A and passed the garment stage. The native run lost its lease after delivery and lacks a posted wallet delta. The formal release remains pending.",
       "acceptance": [
         "Keep the royal-blue garment body, graphic, drop shoulder and oversized silhouette.",
         "Frame the torso through the upper thighs in side-facing three-quarter view. Keep added typography out of the photograph."
       ],
-      "proof": "../911-historical-portraits/REPORT.md#27-服装棚拍",
-      "visualComparison": "../../911/ours/studio-model/main-dbed74e1-optC-color/lr.png",
+      "proof": "../1107-studio-default-real-dac5b42e/README.md",
+      "visualComparison": "../1107-studio-default-real-dac5b42e/review/paid-original-comparison.jpg",
       "productSignoff": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-6806336851",
       "evidence": {
         "receipts": [
@@ -2570,6 +2616,24 @@
               "terminal.self_check.missing": 0,
               "verification.passed": 1
             }
+          },
+          {
+            "path": "../1107-studio-default-real-dac5b42e/live/evidence.json",
+            "checks": {
+              "candidate.head": "dac5b42e75ad18ac11f09e6f9adafd39ad6f7ab1",
+              "reference_sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+              "left_original_sha256": "9510e99f23b97a174abf53bc464950856e782f07ad4483f3c8ceb910319e5a3b",
+              "raw.sha256": "ee95de95e4853082cb7054d27e2ed6dc7669054af9dc58af9ae1555658097c93",
+              "raw.pixels": [
+                1664,
+                2224
+              ],
+              "start.0.status": 202,
+              "supplier_price_usd": 0.1035,
+              "supplier_task": "ddd9c6ae7fae4c13a51956c9d46c1189",
+              "terminal.0.status": "error",
+              "terminal.0.run.status": "lease_lost"
+            }
           }
         ],
         "files": [
@@ -2599,6 +2663,14 @@
             "pngPixels": [
               960,
               970
+            ]
+          },
+          {
+            "path": "../1107-studio-default-real-dac5b42e/review/paid-original-comparison.jpg",
+            "sha256": "42e06539847028410c657c0fe2ea2eadb3d9fdc2beb057ebcf0e823eb49f1664",
+            "jpegPixels": [
+              1288,
+              460
             ]
           }
         ]
@@ -2631,13 +2703,13 @@
         "ratio": "3:4",
         "imageCount": 1
       },
-      "observed": "Lovart produced one 1536×2048 still for 15 credits. The historical right still preserved copy space and the white backdrop; wardrobe and crop differed. The draft b1b0037 replayed the original PNG via two questions, one approval and one original-byte placement. Current paid and release acceptance are pending.",
+      "observed": "Lovart produced one 1536×2048 still for 15 credits. The historical right still preserved copy space and the white backdrop; wardrobe and crop differed. The draft b1b0037 replayed the original PNG via two questions, one approval and one original-byte placement. Two paid A/A deliveries are recorded. The corrected 4f0f78d2 sample matches Lovart's white copy zone and passes single-still composition review. Actual 1664×2224 differs from the requested 1536×2048; exact size and release acceptance remain open.",
       "acceptance": [
         "Retain a clean white background, a left-biased shoulder portrait and usable copy space to its right and above.",
         "Keep the image free of brand names, numbers, prices and text."
       ],
-      "proof": "../911-historical-portraits/REPORT.md#28-电商模特底图",
-      "visualComparison": "../../911/ours/ai-model/tip-743ed6f2e/lr.png",
+      "proof": "../1104-ai-model-copy-space-4f0f78d2/README.md",
+      "visualComparison": "../1104-ai-model-copy-space-4f0f78d2/review/paid-original-comparison.jpg",
       "productSignoff": "https://github.com/ganjmeng/ComfyArt/issues/911#issuecomment-6800311990",
       "evidence": {
         "receipts": [
@@ -2698,6 +2770,37 @@
               "terminal.auto_continue": 0,
               "terminal.self_check.placed": 1
             }
+          },
+          {
+            "path": "../1104-ai-model-copy-space-4f0f78d2/live/evidence.json",
+            "checks": {
+              "candidate.head": "4f0f78d2d0ff849795dea6493315913322ca86dc",
+              "start.status": 202,
+              "wait_result.status": "done",
+              "wait_result.placed": true,
+              "provider.status": "completed",
+              "source_ref_count": 0,
+              "wallet_delta_usd": 0.09,
+              "requested_pixels": [
+                1536,
+                2048
+              ],
+              "downloaded_pixels": [
+                1664,
+                2224
+              ],
+              "supplier_original.sha256": "d44523ce1b30f37d8d524dd8e4fb5cc4125ded79b67e65a2aa4c5e75f6c5dc77",
+              "output_pixel_match": false
+            }
+          },
+          {
+            "path": "../1104-ai-model-copy-space-4f0f78d2/review/pixel-measurements.json",
+            "checks": {
+              "ComfyArt / revised framing.sha256": "d44523ce1b30f37d8d524dd8e4fb5cc4125ded79b67e65a2aa4c5e75f6c5dc77",
+              "ComfyArt / revised framing.right_28pct_upper_75pct_white_fraction_y250": 1.0,
+              "Lovart / original.right_28pct_upper_75pct_white_fraction_y250": 1.0,
+              "ComfyArt / first native.right_28pct_upper_75pct_white_fraction_y250": 0.66243
+            }
           }
         ],
         "files": [
@@ -2727,6 +2830,14 @@
             "pngPixels": [
               880,
               1184
+            ]
+          },
+          {
+            "path": "../1104-ai-model-copy-space-4f0f78d2/review/paid-original-comparison.jpg",
+            "sha256": "7df65022333c183d04ac87c4bb01c5344631c663fa624a4f1f1730184c3bd7b3",
+            "jpegPixels": [
+              1288,
+              460
             ]
           }
         ]
@@ -13367,18 +13478,18 @@
       "expected": {
         "leftPaidOriginals": 4,
         "rightLegacyAlternativeSourcePaidOriginals": 4,
-        "rightSameSourcePaidOriginals": 0,
+        "rightSameSourcePaidOriginals": 4,
         "countAsVisualPass": false
       },
-      "observed": "White-wall subject/outfit and architecture stay recognizable across four distinct poses. The frames labeled seven-tenths and half-size each include shoes. Four legacy right JPGs are true paid street scenes with a different subject and source. The current right same-source four-slot delivery and exact-head review remain open.",
+      "observed": "White-wall subject/outfit and architecture stay recognizable across four distinct poses. The frames labeled seven-tenths and half-size each include shoes. Four legacy right JPGs are true paid street scenes with a different subject and source. Four paid white-wall outputs reached canvases and replay with matching original bytes and balanced US$0.504. Slots 01 and 04 passed the scoped review. Slots 02 and 03 remain on visual HOLD. A paid 03 retake improved the viewpoint but still fails simultaneous crop and natural-stride expectations.",
       "acceptance": [
         "Send and verify the frozen source bytes, confirm one itemized four-shot quote and preserve four distinct on-canvas slot receipts.",
         "Across all four shoots preserve facial identity, top, pants, bag, necklace, white wall, fluted column and light direction.",
         "Verify actual approved output ratio and separate viewing crops; review foot visibility, pose distinctness, and blur at download resolution.",
         "Review true same-source outputs and ledger before visual acceptance; historical street scenes cover earlier implementation only."
       ],
-      "proof": "../1117-pose-originals/README.md",
-      "visualComparison": "../1117-pose-originals/README.md",
+      "proof": "../1117-pose-fission-paid-8cde3ad3/README.md",
+      "visualComparison": "../1117-pose-fission-paid-8cde3ad3/comparison.jpg",
       "evidence": {
         "receipts": [
           {
@@ -13476,6 +13587,45 @@
               ],
               "comfyart.historical_889.actual_usd": 0.252,
               "comfyart.historical_889.deliveries": 2
+            }
+          },
+          {
+            "path": "../1117-pose-fission-paid-8cde3ad3/paid/receipt.json",
+            "checks": {
+              "pin.head": "8cde3ad3bc8aa12be8ceb4c7b8cf2fe487d54353",
+              "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+              "terminal.status": "done",
+              "placements.0.sha256": "40360237343320d34cf80c787995cb681d2109b6484a8f567a9a40bd5854ad39",
+              "placements.1.sha256": "c85dedecc93925933bd2f8de6e9c0252ab4c02fdb50910893698ffa7d0506bfd",
+              "placements.2.sha256": "12d838c3608366c87e77ec0b7508328c1000134a98bdb4601e200b90de243145",
+              "placements.3.sha256": "5069dc194db2e582027981b8ddb45e8bd7e5e7733a2096315d763350e6992e41",
+              "balance_delta_usd": 0.504,
+              "usage_matches_balance_delta": true
+            }
+          },
+          {
+            "path": "../1117-pose-fission-paid-8cde3ad3/replay/receipt.json",
+            "checks": {
+              "pin.head": "8cde3ad3bc8aa12be8ceb4c7b8cf2fe487d54353",
+              "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+              "terminal.status": "done",
+              "placements.0.sha256": "40360237343320d34cf80c787995cb681d2109b6484a8f567a9a40bd5854ad39",
+              "placements.1.sha256": "c85dedecc93925933bd2f8de6e9c0252ab4c02fdb50910893698ffa7d0506bfd",
+              "placements.2.sha256": "12d838c3608366c87e77ec0b7508328c1000134a98bdb4601e200b90de243145",
+              "placements.3.sha256": "5069dc194db2e582027981b8ddb45e8bd7e5e7733a2096315d763350e6992e41",
+              "provider_spend_usd": 0
+            }
+          },
+          {
+            "path": "../1117-pose-fission-viewpoint-2bbc0043/paid/receipt.json",
+            "checks": {
+              "pin.head": "2bbc00435c570cbb50542eca401768be681fff94",
+              "source_sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+              "balance_delta_usd": 0.126,
+              "usage_matches_balance_delta": true,
+              "terminal.status": "done",
+              "placements.0.slot": "03",
+              "placements.0.sha256": "fff268ea21557ecc01a78e1b483bfb61d868f009aafdcad1a402d03fd51df09f"
             }
           }
         ],
@@ -13587,6 +13737,22 @@
           {
             "path": "../../911/lovart-ai/pose-fission/notes.txt",
             "sha256": "7564423b8c86d32f9fcf938adb7a571f736586afdbf1264f0fc63794943be71b"
+          },
+          {
+            "path": "../1117-pose-fission-paid-8cde3ad3/comparison.jpg",
+            "sha256": "ff6e2ba904e36a75e8c0dac7333820120bfeb9f348124acc487a33f591f17bc6",
+            "jpegPixels": [
+              1376,
+              1024
+            ]
+          },
+          {
+            "path": "../1117-pose-fission-viewpoint-2bbc0043/comparison-viewpoint.jpg",
+            "sha256": "959778ef68f6c2eb8e5cab96a6cf785eb0bfda5586f152b862f3458611156f3d",
+            "jpegPixels": [
+              1152,
+              554
+            ]
           }
         ]
       }

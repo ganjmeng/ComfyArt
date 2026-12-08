@@ -55,3 +55,5 @@ Reference 和共享报价的跨候选组合 d90f0c18 保留 Reference dist。仅
 #1178 修订共享选模的两个白底字标反例。381 条定向及实际报价、转接 11 案留档，精确头的正式角色签收待记录。 [修订及冻结用例](../1178-applied-wordmark-release-1d542a87/independent/FIX-REPORT.md)
 
 #1218 含 Reference 的宽组合精确 2258c61e 已取得官方结果，原版 Gate 退出 0，Python/浏览器/Node 通过 6603/215/462。正式 Draft 与 Pulse 动效仍按各自范围记录。 [官方验证](../911-goal-gates/48014665118-1218-reference-wide.public.json)
+
+[49 项真实效果与同案范围](SCOPE.md)
