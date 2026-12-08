@@ -1,0 +1,27 @@
+{
+  "source": "0011b08bb0e8855cb116556832fff884124d45bb",
+  "tree": "425d8d723918e01ffddb5525f371c0e48cbd9686",
+  "dist": "2596fc79cf66284b568688ebbb6df51a72150cae",
+  "parent": "4de556503d0a2cca337f3b59e35d571e152fbe61",
+  "known_original_gate": 48060221512,
+  "locked_fixture": "tests/test_agent_budget_391_el.py::test_card_copy_is_the_locked_table",
+  "previous_locked_rows_unchanged": 11,
+  "red": {
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0,
+    "sha256": "1b0a87b4f9900539a8b1afaa57c24d7bf7909363019615cc5e8eefb0dd28ebb4"
+  },
+  "green": {
+    "tests": 72,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "sha256": "28166b34a55f8e952bacd071bd1cfd792ca0d2f736a16520825ed76d65344338"
+  },
+  "independently_run_node_cases_passed": 4,
+  "runtime_changes": 0,
+  "supplier_requests": 0,
+  "supplier_charge_usd": 0
+}
