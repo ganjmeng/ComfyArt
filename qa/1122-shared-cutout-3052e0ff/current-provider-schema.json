@@ -1,0 +1,52 @@
+{
+  "method": "GET",
+  "url": "https://api.wavespeed.ai/api/v3/models",
+  "http": 200,
+  "time_utc": "2026-12-08T00:29:40.071886+00:00",
+  "catalog_response_sha256": "3e872589d1da822ac6ff9bf1df8457b1932aa3462d1567aa3d60fcecb7b540d8",
+  "models": [
+    {
+      "id": "wavespeed-ai/image-background-remover",
+      "base_price_usd": 0.004,
+      "request_fields": [
+        {
+          "image": {
+            "description": "The URL of the image to generate an image from.",
+            "type": "string"
+          }
+        }
+      ],
+      "response_fields": [
+        []
+      ],
+      "description": "Powerful AI background remover that outputs high-quality transparent PNGs for e-commerce, graphics, and design. Ready-to-use REST inference API, best performance, no coldstarts, affordable pricing."
+    },
+    {
+      "id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+      "base_price_usd": 0.03,
+      "request_fields": [
+        {
+          "prompt": {
+            "description": "Text prompt describing the desired image, supports Chinese and English (max 800 characters)",
+            "type": "string"
+          },
+          "seed": {
+            "description": "Random seed for reproducibility (-1 for random, 0-2147483647 for specific seed)",
+            "type": "integer"
+          },
+          "size": {
+            "default": "1024*1024",
+            "description": "Image dimensions in width*height format (e.g., 1024*1024, 1280*720)",
+            "maximum": 4096,
+            "minimum": 256,
+            "type": "string"
+          }
+        }
+      ],
+      "response_fields": [
+        []
+      ],
+      "description": "Qwen Image 2.0 text-to-image model with enhanced image quality and improved prompt understanding. Ready-to-use REST inference API, best performance, no cold starts, affordable pricing."
+    }
+  ]
+}

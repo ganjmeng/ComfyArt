@@ -1,0 +1,103 @@
+From 3052e0ffbc329681c15fad0eb6991dc562bdc406 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Tue, 8 Dec 2026 00:28:07 +0000
+Subject: [PATCH] Use the configured cutout model for quotes and execution
+
+---
+ api/mcp_tools/canvas.py | 26 ++++++++++++++++++++++++++
+ tests/test_auto_pick.py | 31 +++++++++++++++++++++++++++++++
+ 2 files changed, 57 insertions(+)
+
+diff --git a/api/mcp_tools/canvas.py b/api/mcp_tools/canvas.py
+index 61d3efea..d375167a 100644
+--- a/api/mcp_tools/canvas.py
++++ b/api/mcp_tools/canvas.py
+@@ -33,6 +33,23 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
+     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
+ 
+ 
++def _cutout_route(args: dict) -> tuple[str, dict | None]:
++    """Use the same configured remover that the browser's cutout job uses."""
++    from ..wavespeed import WaveSpeedError, resolve_model
++
++    if not isinstance(args.get("id"), str) or not args["id"].strip():
++        kind, message = "missingReference", "Select an image for background removal."
++    else:
++        try:
++            return resolve_model("remove_background", named_or_none(args.get("model"))), None
++        except WaveSpeedError as error:
++            kind, message = "unregisteredModel", str(error)
++    return "", {
++        "status": "failed", "generation_succeeded": False, "submitted": False,
++        "kind": kind, "error": message, "user_message": message,
++    }
++
++
+ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
+     async def handler(args: dict) -> dict:
+         args = dict(args)
+@@ -43,6 +60,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
+             args = resolve_loose_refs(args, BOT_CHAT_ID.get() or "")
+         except ValueError as e:
+             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
++        if action == "remove_background":
++            model, blocked = _cutout_route(args)
++            if blocked:
++                return blocked
++            # The browser forwards an explicit tool model to the underlying job.
++            args["model"] = model
+         if action == "generate_image":
+             # youtube-channel-banner: dry-run 精确排版 copy before any paid base call; then
+             # one 16:9 2k image per step + the stage's fixed clause (no-text base etc.).
+@@ -757,6 +780,9 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog:
+     """
+     if not isinstance(args, dict):
+         return None
++    if action == "remove_background":
++        model, blocked = _cutout_route(args)
++        return model, {"param_blocked": blocked} if blocked else {}
+     clean = dict(args)
+     multi_meta = None
+     quoted_plan = None
+diff --git a/tests/test_auto_pick.py b/tests/test_auto_pick.py
+index 6c6f5181..723af125 100644
+--- a/tests/test_auto_pick.py
++++ b/tests/test_auto_pick.py
+@@ -70,6 +70,37 @@ def test_user_named_model_wins():
+     assert SENT[-1][1]["model"] == "alibaba/qwen-image-3.0/text-to-image"
+ 
+ 
++@pytest.mark.parametrize("named", [None, "ideogram-ai/remove-background"])
++def test_cutout_quote_matches_the_configured_or_explicit_submit_model(monkeypatch, named):
++    from ComfyArt.api import wavespeed
++
++    catalog = wavespeed.load_config()
++    catalog["features"]["remove_background"]["default"] = "bria/remove-background"
++    monkeypatch.setattr(wavespeed, "load_config", lambda: catalog)
++    args = {"id": "shape:approved"}
++    if named:
++        args["model"] = named
++    model = named or "bria/remove-background"
++    assert canvas.quote_route("remove_background", args) == (model, {})
++    assert run("remove_background", **args)["ids"] == ["shape:g1"]
++    assert SENT == [("remove_background", {"id": "shape:approved", "model": model})]
++
++
++@pytest.mark.parametrize("args,kind", [
++    ({"id": "shape:a", "model": "wavespeed-ai/qwen-image-2.0/text-to-image"}, "unregisteredModel"),
++    ({}, "missingReference"),
++])
++def test_cutout_invalid_route_is_blocked_before_approval_or_submit(monkeypatch, args, kind):
++    async def unexpected_approval(label):
++        pytest.fail(f"Invalid cutout reached approval: {label}")
++
++    monkeypatch.setattr(canvas, "maybe_ask_run_approval", unexpected_approval)
++    model, meta = canvas.quote_route("remove_background", args)
++    response = run("remove_background", **args)
++    assert model == "" and response == meta["param_blocked"]
++    assert response["kind"] == kind and response["submitted"] is False and not SENT
++
++
+ def test_reply_states_model_and_reason_zh_en():
+     note = run("generate_image", prompt="Photorealistic portrait")["model_choice"]["note"]
+     assert note.startswith("用了 bytedance/seedream-v5.0-pro，因为") and "Used bytedance/seedream-v5.0-pro because" in note

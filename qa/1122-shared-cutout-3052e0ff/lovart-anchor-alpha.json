@@ -1,0 +1,29 @@
+{
+  "format": "PNG",
+  "mode": "RGBA",
+  "pixels": [
+    1344,
+    2016
+  ],
+  "pixels_match": true,
+  "alpha_extrema": [
+    0,
+    254
+  ],
+  "clear_pixels": 1004486,
+  "solid_pixels": 1406804,
+  "subject_bbox": [
+    67,
+    16,
+    1279,
+    1999
+  ],
+  "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "alpha_screen_pass": true,
+  "sha256": "365e8ab3fc1f8f5d4056d9c642516f1848930ec766254d2d839c33ccdbdee7d4"
+}

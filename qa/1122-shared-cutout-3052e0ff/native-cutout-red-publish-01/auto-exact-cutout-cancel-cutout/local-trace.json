@@ -1,0 +1,233 @@
+{
+  "planner_tool_results": [],
+  "quote_route": [
+    {
+      "tool": "generate_image",
+      "args": {
+        "skill": "game-art",
+        "stage": 1,
+        "ratio": "2:3",
+        "count": 1,
+        "width": 1366,
+        "height": 2048,
+        "output_format": "png",
+        "prompt": "为二次元幻想RPG原创限定角色「星穹剑姬」做一张全身立绘。星辉圣殿·白金紫，成年女剑士，安静重心偏移的站姿。留出四周空间，头发、双脚和整个剑身均在画内。瓷白铠甲长裙配缎面铂金甲边和窄紫晶内衬。银紫头发在后颈用小星结扎起。一把不对称三尖护手长剑在身体侧面斜向下，和轮廓留出可抠图的空隙，剑刃泛低调紫光。清晰日式动画线稿、克制的紫色阴影和浅金属高光，服装装甲结构连贯。孤立人物，PNG 含真正透明背景，肢体和武器间隙也透明。无背景环境、无投影、无文字数字、无徽标。",
+        "size_lock": true
+      },
+      "resolved": [
+        "wavespeed-ai/qwen-image-2.0/text-to-image",
+        {
+          "skill": "game-art",
+          "stage": 1,
+          "ratio": "2:3",
+          "count": 1,
+          "width": 1366,
+          "height": 2048,
+          "output_format": "png",
+          "prompt": "为二次元幻想RPG原创限定角色「星穹剑姬」做一张全身立绘。星辉圣殿·白金紫，成年女剑士，安静重心偏移的站姿。留出四周空间，头发、双脚和整个剑身均在画内。瓷白铠甲长裙配缎面铂金甲边和窄紫晶内衬。银紫头发在后颈用小星结扎起。一把不对称三尖护手长剑在身体侧面斜向下，和轮廓留出可抠图的空隙，剑刃泛低调紫光。清晰日式动画线稿、克制的紫色阴影和浅金属高光，服装装甲结构连贯。孤立人物，PNG 含真正透明背景，肢体和武器间隙也透明。无背景环境、无投影、无文字数字、无徽标。",
+          "size_lock": true,
+          "_model_choice": {
+            "model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+            "auto": true,
+            "category": "skill_size",
+            "skill": "game-art",
+            "reason": {
+              "zh": "game-art 需要 1366×2048，wavespeed-ai/qwen-image-2.0/text-to-image 的 size 字段能按这个宽高提交",
+              "en": "game-art needs 1366×2048, and wavespeed-ai/qwen-image-2.0/text-to-image accepts that exact size"
+            },
+            "requested_size": {
+              "width": 1366,
+              "height": 2048
+            },
+            "provider_submit": {
+              "size": "1366*2048"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tool": "remove_background",
+      "args": {
+        "id": "shape:1fWME-BpUAppyZk4SbUTQ"
+      },
+      "resolved": null
+    }
+  ],
+  "quote_objects": [
+    {
+      "threshold_usd": 100.0,
+      "ask": true,
+      "units": 1,
+      "total_usd": 0.03,
+      "lines": [
+        {
+          "text": "角色立绘锚点（全身·透明底） · Auto · Qwen Image 2.0（game-art 需要 1366×2048，wavespeed-ai/qwen-image-2.0/text-to-image 的 size 字段能按这个宽高提交）",
+          "price": "3 积分",
+          "unpriced": false,
+          "reason": "live",
+          "units": 1
+        }
+      ]
+    },
+    {
+      "threshold_usd": 100.0,
+      "ask": true,
+      "units": 1,
+      "total_usd": 0.0,
+      "lines": [
+        {
+          "text": "仅对已落板的角色底图去背景 · 自动",
+          "price": "未定价",
+          "unpriced": true,
+          "reason": "dearest_model",
+          "units": 1
+        }
+      ]
+    }
+  ],
+  "price_input": [
+    {
+      "model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+      "inputs": {
+        "ratio": "2:3",
+        "output_format": "png",
+        "width": 1366,
+        "height": 2048
+      }
+    }
+  ],
+  "browser_run": [
+    {
+      "payload": {
+        "inputs": {
+          "feature": "text_to_image",
+          "model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+          "prompt": "为二次元幻想RPG原创限定角色「星穹剑姬」做一张全身立绘。星辉圣殿·白金紫，成年女剑士，安静重心偏移的站姿。留出四周空间，头发、双脚和整个剑身均在画内。瓷白铠甲长裙配缎面铂金甲边和窄紫晶内衬。银紫头发在后颈用小星结扎起。一把不对称三尖护手长剑在身体侧面斜向下，和轮廓留出可抠图的空隙，剑刃泛低调紫光。清晰日式动画线稿、克制的紫色阴影和浅金属高光，服装装甲结构连贯。孤立人物，PNG 含真正透明背景，肢体和武器间隙也透明。无背景环境、无投影、无文字数字、无徽标。",
+          "width": 1366,
+          "height": 2048,
+          "png": false,
+          "size_lock": true,
+          "model_choice": {
+            "model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+            "auto": true,
+            "category": "skill_size",
+            "skill": "game-art",
+            "reason": {
+              "zh": "game-art 需要 1366×2048，wavespeed-ai/qwen-image-2.0/text-to-image 的 size 字段能按这个宽高提交",
+              "en": "game-art needs 1366×2048, and wavespeed-ai/qwen-image-2.0/text-to-image accepts that exact size"
+            },
+            "requested_size": {
+              "width": 1366,
+              "height": 2048
+            },
+            "provider_submit": {
+              "size": "1366*2048"
+            },
+            "note": "用了 wavespeed-ai/qwen-image-2.0/text-to-image，因为game-art 需要 1366×2048，wavespeed-ai/qwen-image-2.0/text-to-image 的 size 字段能按这个宽高提交。/ Used wavespeed-ai/qwen-image-2.0/text-to-image because game-art needs 1366×2048, and wavespeed-ai/qwen-image-2.0/text-to-image accepts that exact size."
+          },
+          "auto_model": true,
+          "confirmed": true
+        }
+      },
+      "status": 200,
+      "result": {
+        "prompt_id": "ws:task1"
+      }
+    }
+  ],
+  "browser_blocked_origins": [
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "raw.githubusercontent.com"
+  ],
+  "price_wire": [
+    {
+      "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+      "input": {
+        "size": "1366*2048"
+      }
+    }
+  ],
+  "supplier_submits": [
+    [
+      "wavespeed-ai/qwen-image-2.0/text-to-image",
+      {
+        "size": "1366*2048",
+        "prompt": "为二次元幻想RPG原创限定角色「星穹剑姬」做一张全身立绘。星辉圣殿·白金紫，成年女剑士，安静重心偏移的站姿。留出四周空间，头发、双脚和整个剑身均在画内。瓷白铠甲长裙配缎面铂金甲边和窄紫晶内衬。银紫头发在后颈用小星结扎起。一把不对称三尖护手长剑在身体侧面斜向下，和轮廓留出可抠图的空隙，剑刃泛低调紫光。清晰日式动画线稿、克制的紫色阴影和浅金属高光，服装装甲结构连贯。孤立人物，PNG 含真正透明背景，肢体和武器间隙也透明。无背景环境、无投影、无文字数字、无徽标。"
+      }
+    ]
+  ],
+  "native_submit_route_count": 1,
+  "developer_decision": "cancel-cutout",
+  "poll_media": true,
+  "new_provider_cost_usd": 0
+}
