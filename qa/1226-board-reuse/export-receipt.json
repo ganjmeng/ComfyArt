@@ -1,0 +1,47 @@
+{
+  "baseline_build": "2cb445a634f89e07b7fd6b1d8d776a653c30f6bf",
+  "joined_build": {
+    "head": "6367679b4a0e347e786e3de6f9f3a6602ee7f231",
+    "tree": "909fbfe44cf52390c5c9bf6546c35d0663a26654",
+    "dist": "7e482409e0220c71b6ab33482058dfb1a9e5e19e"
+  },
+  "selected_scale": 1,
+  "expected_size": [
+    876,
+    1216
+  ],
+  "baseline": {
+    "before_sha256": "cf9b14cac57524e2dff8f4bebcdc75c2bdc4cbc0dce40dba8504bf6e90f4fe0b",
+    "after_sha256": "5ded1eebd865265e6519e68bd624030238757f1cf30771e0e9e3ab94043621fd",
+    "size": [
+      1752,
+      2432
+    ],
+    "changed_bbox": [
+      822,
+      92,
+      1151,
+      150
+    ]
+  },
+  "joined": {
+    "before_sha256": "e6df0bb3e0a3ff993147b15aeeb6d6e14af9d5b43b5564aa5e3ca157165f1a24",
+    "after_sha256": "4dcdb1f694c5db1bf9de23504dfb94a53ace868557b2251f980c887596ac54f4",
+    "size": [
+      876,
+      1216
+    ],
+    "changed_bbox": [
+      411,
+      46,
+      576,
+      76
+    ]
+  },
+  "historical_raster_sha256": "7a70828ca67ba8ba3dfb0a862041539be8495a47fb85403aef8ce6abc962586c",
+  "target_frame_frozen_before_start": true,
+  "spare_generated_frame_count": 0,
+  "user_blank_preserved": true,
+  "real_vendor_requests": 0,
+  "real_spend_usd": 0
+}

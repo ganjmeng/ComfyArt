@@ -1,0 +1,47 @@
+{
+  "pins": [
+    "331059cb5862e6c28a9d94999e15cb4fdf378ad6",
+    "f068c661a0a58ec83915406e36eb38b63badb4fb",
+    "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+  ],
+  "stage": "archived_paid_boards_local_choice_and_quote_cancel",
+  "project_reopened_to_blank_chat": true,
+  "original_board_shapes_restored": true,
+  "history_opened_original_chat": true,
+  "same_pending_ask_visible": true,
+  "thumbnail_sha256_in_order": [
+    "57e37bc50c315e5ea6f834988bd251457821765722c96810743daeccaef0984e",
+    "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+    "8d6664cb8425ac08738dec23a77692b4946d539697b608e686bf92798ab336a2"
+  ],
+  "selected": [],
+  "submit_disabled": true,
+  "reopen_loopback_quotes": 0,
+  "reopen_loopback_tasks": 0,
+  "reopen_loopback_uploads": 0,
+  "external_spend_usd": "0",
+  "tester_choice": "B",
+  "choice_response": 202,
+  "same_run": true,
+  "persisted_B_only_source_sha256": "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+  "new_quote_reference_count": 1,
+  "prepared_size": [
+    1536,
+    2048
+  ],
+  "prepared_reference_mode": "content",
+  "quote_visible_in_reopened_chat": true,
+  "quote_response": 202,
+  "cancel_status": "user_stop:quote_declined",
+  "stage_two_submissions": 0,
+  "stage_two_uploads": 0,
+  "stage_two_generation_commands": 0,
+  "stage_two_loopback_price_calls": 1,
+  "app_canvas_source_count_after_cancel": 3,
+  "stage_two_new_paid_tool_usage_rows": 0,
+  "canvas_sha256_after_cancel": [
+    "57e37bc50c315e5ea6f834988bd251457821765722c96810743daeccaef0984e",
+    "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+    "8d6664cb8425ac08738dec23a77692b4946d539697b608e686bf92798ab336a2"
+  ]
+}
