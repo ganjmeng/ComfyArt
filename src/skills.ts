@@ -1563,15 +1563,20 @@ export function skillFeaturedCases(skills: Skill[]): SkillFeaturedCase[] {
 export function skillRunParams(skill: Skill, values: SkillValues, presetId?: string | null): Record<string, string | string[]> {
   const lines: string[] = []
   const refs: string[] = []
+  const refRoles: string[] = []
   for (const f of skill.inputs ?? []) {
     const v = values[f.key]?.trim()
     if (!v) continue
-    if (f.type === 'image') { refs.push(v); continue }
+    if (f.type === 'image') {
+      refs.push(v)
+      refRoles.push(loc(f.label))
+      continue
+    }
     const shown = f.type === 'select' ? loc(f.options?.find((o) => o.value === v)?.label ?? { zh: v }) : v
     lines.push(`${loc(f.label)}: ${shown}`)
   }
   const preset = presetId ? skill.presets?.find((p) => p.id === presetId) : undefined
-  return { skill: skill.id, mode: 'agent', ask: lines.join('\n') || skill.name, ...(preset ? { preset: preset.id } : {}), ...(refs.length ? { ref: refs } : {}) }
+  return { skill: skill.id, mode: 'agent', ask: lines.join('\n') || skill.name, ...(preset ? { preset: preset.id } : {}), ...(refs.length ? { ref: refs, refRole: refRoles } : {}) }
 }
 
 /** #748 §C — left tiles: explicit skill.media[] wins; else derived from presets (image/video; preset.stack → stack children). */

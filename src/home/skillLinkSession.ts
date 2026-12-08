@@ -2,6 +2,7 @@
 import { draftAtom, looseRefsAtom } from '../agent'
 import { refFromUrl, refKind } from '../comfy'
 import { currentProject } from '../notices'
+import { referenceKey, referenceName, type ProjectReference } from '../projectReferences'
 import { t } from '../i18n'
 import { attachSkill, hiddenSkillNotice, loadSkills, skillAtom, skillNoticeAtom, type Skill } from '../skills'
 import {
@@ -94,13 +95,17 @@ export function applyLooseRefsFromHandoff(urls: string[]) {
   looseRefsAtom.set(looseRefsFromHandoff(urls))
 }
 
-/** Apply a fresh ?skill= handoff after attachSkill: composer-only refs + draft. Never places canvas shapes. */
-export function applySkillLinkHandoff(text: string, refs: string[]) {
+/** Apply a fresh skill handoff after attaching the skill; prepared items keep their project identity. */
+export function applySkillLinkHandoff(text: string, refs: string[], prepared: ProjectReference[] = []) {
   const s = store()
   // last-opened-link-wins: drop any earlier link's restore (including other projects) first
   if (s) clearAllSkillLinkRestores(s)
   draftAtom.set(text)
-  looseRefsAtom.set(refs.length ? looseRefsFromHandoff(refs) : [])
+  const bySrc = new Map(prepared.map((ref) => [ref.src, ref]))
+  looseRefsAtom.set(looseRefsFromHandoff(refs).map((ref) => {
+    const item = bySrc.get(ref.src)
+    return item ? { src: ref.src, name: referenceName(item), referenceKey: referenceKey(item) } : ref
+  }))
   const project = currentProject()
   persistReady = true
   if (s && project) {
