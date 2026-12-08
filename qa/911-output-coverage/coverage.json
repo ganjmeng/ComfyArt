@@ -311,7 +311,7 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1092-kigu-before-after/receipt.json",
-      "lovartComparison": "Three true Lovart originals with 42 credits. ComfyArt has matched scoped After and Before approvals on a source-locked pair. Final visual acceptance remains open.",
+      "lovartComparison": "Three true Lovart originals paid at 42 credits. ComfyArt matched scoped After and Before approvals on a source-locked pair. The real Final is held for size, surface detail and copy.",
       "rightOfficialAfterPrice": {
         "receipt": "1092-kigu-after-official-649c5773/native-official/evidence.json",
         "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
@@ -322,7 +322,7 @@
       "latestPaidBenchmark": {
         "source": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
         "receipt": "1092-kigu-after-official-649c5773/native-live/evidence.json",
-        "real_provider_outputs": 6,
+        "real_provider_outputs": 7,
         "confirmed_usd": 0.09,
         "requested_pixels": [
           2048,
@@ -412,7 +412,9 @@
         "standalone_head": "d967c580c2763b6f0a555db740e08bac89edd83a",
         "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47952905984",
         "scoped_tests": 206,
-        "scope": "Real After/Before sources, synthetic final native Start, and official exact quote with zero-cost Cancel."
+        "scope": "Real After/Before sources, synthetic final native Start, and official exact quote with zero-cost Cancel.",
+        "actual_live_receipt": "1092-kigu-final-live-4fce9242/checked-live-receipt.json",
+        "actual_live_scope": "One genuine paid Final, source and canvas byte match, 2560×1440 against 2048×1152, design and QA HOLD."
       }
     },
     {

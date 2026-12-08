@@ -7862,9 +7862,9 @@
         "rightLoopbackImages": 3,
         "rightActualProviderOriginals": 0,
         "countAsVisualPass": false,
-        "currentPaidRealOriginals": 6
+        "currentPaidRealOriginals": 7
       },
-      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation. One actual paid After was dual-reviewed at $0.09. Real supplier and canvas bytes match but are 1920 square instead of 2048; tighter composition and physical size remain HOLD. Zero Stage 2 quote. A zero-fee native Chromium replay faithfully reproduces the same paid PNG and undersize HOLD. A second true After recovered from its already accepted Seedream job is physically 2048² JPEG. An over-literal cup position instruction produced a wall-mounted object and leaves first-stage aesthetic review HOLD. The archived Seedream JPEG replays byte-identically through native browser placement at 2048×2048 with no external cost; the incorrect wall-mounted cup remains held. Third After through exact Seedream v4.5 delivered verified 2048² JPEG natively at USD 0.04. Two reviewers confirmed the cup now stands at tabletop and the window light crosses the wood. Added saucer, bracket and curtain keep the anchor at HOLD. Fourth actual After delivered a byte-identical 2048² JPEG natively at USD 0.04. Two reviewers passed the sole Before source scope: flat-base freestanding cup, side-lit continuous grain, plain wall and clean straight desk. The darker cup-foot mark and tighter harder light remain visible deltas. Before and Final still open. Third and fourth true JPEGs have identical supplier-to-canvas byte replays with no external spend or stage-two quote. A generic selected-edit routing candidate passed exact Seedream Edit quote/native start and zero-submit cancel. The only imported source is the approved real After JPEG, independently bound byte-for-byte to the synthetic Before replay. The actual provider catalog marks Seedream Edit size hidden. The first official Before attempt stopped before pricing or source upload; keep the guard and the exact live schema as negative proof. The first same-source paid Before is a byte-identical 2048² JPEG at USD 0.04. Geometry, reference binding and changes to the cup marks pass. Visual fairness HOLD because table legs and apron darkened and the pale oak is nearly black. Final has zero quotes. A mild-wear retry from the same sole After produced an exact 2048² JPEG at USD 0.04. Two visual reviewers pass single-stage Before: shallow wear and translucent rings preserve the oak and near-static desk legs, window and cup. Final has zero quotes and is open. Final frozen replay exposed a shared reference-overlap and count bug. The corrected path has two distinct hit targets and one synthetic output with a passing self-check. Official Final quote and Cancel verified at USD 0.04 for one 2048×1152 image with two ordered references. Confirmed spend, uploads and tasks for Cancel were zero.",
+      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation. One actual paid After was dual-reviewed at $0.09. Real supplier and canvas bytes match but are 1920 square instead of 2048; tighter composition and physical size remain HOLD. Zero Stage 2 quote. A zero-fee native Chromium replay faithfully reproduces the same paid PNG and undersize HOLD. A second true After recovered from its already accepted Seedream job is physically 2048² JPEG. An over-literal cup position instruction produced a wall-mounted object and leaves first-stage aesthetic review HOLD. The archived Seedream JPEG replays byte-identically through native browser placement at 2048×2048 with no external cost; the incorrect wall-mounted cup remains held. Third After through exact Seedream v4.5 delivered verified 2048² JPEG natively at USD 0.04. Two reviewers confirmed the cup now stands at tabletop and the window light crosses the wood. Added saucer, bracket and curtain keep the anchor at HOLD. Fourth actual After delivered a byte-identical 2048² JPEG natively at USD 0.04. Two reviewers passed the sole Before source scope: flat-base freestanding cup, side-lit continuous grain, plain wall and clean straight desk. The darker cup-foot mark and tighter harder light remain visible deltas. Before and Final still open. Third and fourth true JPEGs have identical supplier-to-canvas byte replays with no external spend or stage-two quote. A generic selected-edit routing candidate passed exact Seedream Edit quote/native start and zero-submit cancel. The only imported source is the approved real After JPEG, independently bound byte-for-byte to the synthetic Before replay. The actual provider catalog marks Seedream Edit size hidden. The first official Before attempt stopped before pricing or source upload; keep the guard and the exact live schema as negative proof. The first same-source paid Before is a byte-identical 2048² JPEG at USD 0.04. Geometry, reference binding and changes to the cup marks pass. Visual fairness HOLD because table legs and apron darkened and the pale oak is nearly black. Final has zero quotes. A mild-wear retry from the same sole After produced an exact 2048² JPEG at USD 0.04. Two visual reviewers pass single-stage Before: shallow wear and translucent rings preserve the oak and near-static desk legs, window and cup. Final has zero quotes and is open. Final frozen replay exposed a shared reference-overlap and count bug. The corrected path has two distinct hit targets and one synthetic output with a passing self-check. Official Final quote and Cancel verified at USD 0.04 for one 2048×1152 image with two ordered references. Confirmed spend, uploads and tasks for Cancel were zero. One actual Final used the two approved sources in order at USD 0.04. Supplier and canvas JPEGs match by SHA and one output passed the count check. The physical delivery was 2560×1440 against 2048×1152, the After oak grain was weakened, typography too heavy, and the disclosure says 效果示示 · 非实拍. Dual review HOLD.",
       "acceptance": [
         "Keep the 1:1 original After and Before states and the 16:9 equal-split output traceable without introducing extra media.",
         "Confirm matching camera, grain orientation, pot location and side lighting. Read both panel labels and the disclosure in downsized review.",
@@ -8874,6 +8874,30 @@
               "supplier_submits": 0,
               "supplier_uploads": 0
             }
+          },
+          {
+            "path": "../1092-kigu-final-live-4fce9242/checked-live-receipt.json",
+            "checks": {
+              "expected_pixels": [
+                2048,
+                1152
+              ],
+              "delivered_pixels": [
+                2560,
+                1440
+              ],
+              "exact_pixels": false,
+              "provider_task": "bf41b82ee33a4381877130429b3af760",
+              "native_starts": 1,
+              "supplier_uploads": 2,
+              "supplier_submits": 1,
+              "provider_and_canvas_match": true,
+              "usage_usd": "0.04",
+              "wallet_delta_usd": "0.04",
+              "native_image_self_check.expected": 1,
+              "native_image_self_check.placed": 1,
+              "disclosure_delivered": "效果示示 · 非实拍"
+            }
           }
         ],
         "files": [
@@ -8976,6 +9000,14 @@
           {
             "path": "../1092-kigu-before-mild-wear-7e20216f/live/canvas-original.jpg",
             "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b"
+          },
+          {
+            "path": "../1092-kigu-final-live-4fce9242/supplier-original.jpg",
+            "jpegPixels": [
+              2560,
+              1440
+            ],
+            "sha256": "574ad2dd2065efb016a79103dfa92109b4fb5e970b3bb2ec06a5d32e48ac238b"
           }
         ]
       }
