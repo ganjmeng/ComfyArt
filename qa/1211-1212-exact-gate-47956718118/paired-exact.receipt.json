@@ -1,0 +1,52 @@
+{
+  "run_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47956718118",
+  "baseline_job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+  "baseline_normalized_failures": 17,
+  "identities_matched_both": 17,
+  "new_failures_by_pr": {
+    "1211": 0,
+    "1212": 0
+  },
+  "receipts": [
+    {
+      "pull_request": 1211,
+      "path": "1211-exact.receipt.json",
+      "gate_exit": 1,
+      "outcomes": {
+        "UNIT": {
+          "passed": 6520,
+          "failed": 5,
+          "skipped": 26,
+          "collected": 6551
+        },
+        "E2E": {
+          "passed": 202,
+          "failed": 12,
+          "skipped": 0,
+          "collected": 214
+        }
+      },
+      "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47956718118/job/147108417252"
+    },
+    {
+      "pull_request": 1212,
+      "path": "1212-exact.receipt.json",
+      "gate_exit": 1,
+      "outcomes": {
+        "UNIT": {
+          "passed": 6516,
+          "failed": 5,
+          "skipped": 26,
+          "collected": 6547
+        },
+        "E2E": {
+          "passed": 202,
+          "failed": 12,
+          "skipped": 0,
+          "collected": 214
+        }
+      },
+      "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47956718118/job/147108417613"
+    }
+  ]
+}
