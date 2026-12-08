@@ -22,16 +22,6 @@ SKILL = "brand-identity-director"
 FINAL_RATIOS = ("3:4", "3:4", "1:1", "16:9")
 
 
-class _Asking:
-    ask = True
-    total = 0.16
-    units = 4
-    cancel_text = "已取消"
-
-    def ask_spec(self):
-        return {"questions": [{"id": "confirm", "options": [{"id": "start", "label": "开始"}]}]}
-
-
 def _script_for(stage):
     def script(messages, n):
         if n == 0 and stage == "first":
@@ -70,8 +60,12 @@ async def _run(monkeypatch, *, budget: bool, price: str, confirm: str, stage: st
         # still has to be confirmed before a submit.
         monkeypatch.setattr(rig.p, "_price_one", LocalLlmProvider._price_one.__get__(rig.p, LocalLlmProvider))
     elif price == "ask":
-        async def asking(steps, lang, *, active_skill=None):
-            return _Asking()
+        build_quote = rig.p._quote_steps
+
+        async def asking(steps, lang, *, active_skill=None, force_confirm=False):
+            # Use the real line/price contract with Rig's offline pricer. The
+            # explicit confirmation gate should run even under the price threshold.
+            return await build_quote(steps, lang, active_skill=active_skill, force_confirm=True)
 
         monkeypatch.setattr(rig.p, "_quote_steps", asking)
 
