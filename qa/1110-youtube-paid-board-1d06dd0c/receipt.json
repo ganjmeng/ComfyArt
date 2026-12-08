@@ -1,0 +1,43 @@
+{
+  "pins": {
+    "head": "1d06dd0c193e6540c267cb1253e19fcad4cd4305",
+    "tree": "4fbf825027946ff3db0d4270410fb913f9551b11",
+    "dist": "b02f447fb6f603830b250d8f7a8b602c765ec45d"
+  },
+  "provider": {
+    "model": "openai/gpt-image-2.6-sunburst/text-to-image",
+    "task": "49d200638d184c80ab5172f1520a615f",
+    "confirmed_usd": "0.09",
+    "wallet_delta_usd": "0.09000",
+    "usage_usd": "0.09",
+    "native_starts": 1,
+    "submissions": 1,
+    "uploads": 0
+  },
+  "original": {
+    "sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+    "canvas_sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+    "pixels": [
+      2560,
+      1440
+    ]
+  },
+  "controls": {
+    "native_start_http": 202,
+    "pre_and_post_acceptance_price_requests": 2,
+    "selected_direction": false,
+    "direction_previews_decoded": 3,
+    "stage_two_quoted": false
+  },
+  "lovart": {
+    "board_sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+    "board_pixels": [
+      2048,
+      1152
+    ]
+  },
+  "visual_review": {
+    "status": "HOLD",
+    "scope": "Three-direction board only. Accurate visible copy and three distinct directions. Exact 16:9 but provider pixels are 2560×1440 instead of 2048×1152; lower workflow grid cropped; B is more fantastical than reference."
+  }
+}

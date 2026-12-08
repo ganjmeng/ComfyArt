@@ -1,0 +1,78 @@
+{
+  "verified_at_utc": "2026-12-08T02:32:29+00:00",
+  "scope": "Local loopback-only replay on isolated sparse checkouts. Guard overlay uses all three unchanged #1184 commits. Original hosted #1120 result is separately preserved.",
+  "official_red_receipt": "47968924924-exact.receipt.json",
+  "source": "fe603918fcb9b8c0c092996e1e0ec822e512642e",
+  "source_tree": "91cc6f327b45070527ef1757412484a77fd76a6f",
+  "dist_identical": "494707b42ab6eabf43dc52e7a6bd7e957a929b1a",
+  "shared_guard": {
+    "pr": 1184,
+    "source": "abaf51b3d5249b2e5c5f28650cbf7c10a2a41015",
+    "base": "9db927553255a86a232e4efd698da977db7cac9e",
+    "applied_cleanly": true
+  },
+  "local_candidate": {
+    "repo": "/workspace/scratch/comfyart-1120-readiness/ComfyArt",
+    "ref": "refs/heads/codex/local-1120-1184-guard-validation",
+    "source": "ee09c34001146f0abc918fa8be847ed8b0e85a9d",
+    "tree": "de93c733fe35b655dcee99de84cb58cfcddefed7",
+    "dist": "494707b42ab6eabf43dc52e7a6bd7e957a929b1a"
+  },
+  "runner": "../replay-1120-1184-loopback.sh",
+  "results": {
+    "controlled_exact": {
+      "passed": 0,
+      "failed": 2,
+      "junit": "controlled-exact.xml",
+      "mock_submits": {
+        "zh": 5,
+        "en": 5
+      },
+      "fifth_accepted": true
+    },
+    "controlled_shared": {
+      "passed": 2,
+      "failed": 0,
+      "junit": "controlled-shared.xml",
+      "mock_submits": {
+        "zh": 4,
+        "en": 4
+      },
+      "fifth_accepted": false
+    },
+    "ordinary_shared": {
+      "passed": 58,
+      "failed": 0,
+      "junit": "ordinary-shared.xml"
+    },
+    "provider_ui_shared": {
+      "passed": 11,
+      "failed": 0,
+      "junit": "provider-ui-shared.xml"
+    },
+    "native_browser": {
+      "passed": 1,
+      "failed": 0,
+      "junit": "native-browser/browser.xml"
+    }
+  },
+  "native_browser": {
+    "approval_http": 202,
+    "stop_http": 200,
+    "assistant_status": "aborted",
+    "backend_relay_calls": 0,
+    "browser_paid_commands": 0,
+    "supplier": {
+      "quotes": 0,
+      "submits": 0,
+      "uploads": 0
+    },
+    "canvas_images": 0,
+    "screenshots": {
+      "native-browser/01-approved-stop-visible.png": "aa9a80e5a211ffa4660478d9f82245d5df7fbc093cc0fc05d5ca9d91c786cb06",
+      "native-browser/02-stopped-native-refusal.png": "e0995bf2d1cf971c84760b58c0aad06a2b8befb3ee6a1c5dbac2e81d60c7d832"
+    }
+  },
+  "supplier_spend_usd": 0,
+  "verification_level": "Local component and browser verification. The local composed source has no hosted Gate receipt yet."
+}

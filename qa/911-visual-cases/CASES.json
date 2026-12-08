@@ -7791,6 +7791,24 @@
               "mode": "original-png",
               "implicit_board": false
             }
+          },
+          {
+            "path": "../1110-youtube-paid-board-1d06dd0c/receipt.json",
+            "checks": {
+              "pins.head": "1d06dd0c193e6540c267cb1253e19fcad4cd4305",
+              "provider.task": "49d200638d184c80ab5172f1520a615f",
+              "provider.wallet_delta_usd": "0.09000",
+              "provider.usage_usd": "0.09",
+              "provider.native_starts": 1,
+              "provider.submissions": 1,
+              "original.sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+              "original.canvas_sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+              "original.pixels": [
+                2560,
+                1440
+              ],
+              "visual_review.status": "HOLD"
+            }
           }
         ],
         "files": [
@@ -7857,9 +7875,19 @@
               1440,
               900
             ]
+          },
+          {
+            "path": "../1110-youtube-paid-board-1d06dd0c/supplier-original.png",
+            "sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+            "pngPixels": [
+              2560,
+              1440
+            ]
           }
         ]
-      }
+      },
+      "currentHead": "1d06dd0c193e6540c267cb1253e19fcad4cd4305",
+      "latestVisualComparison": "../1110-youtube-paid-board-1d06dd0c/paired-originals.jpg"
     },
     {
       "skill": "before-after",

@@ -13,7 +13,7 @@
     "frozen_evidence_cases": 46,
     "frozen_cases": 46,
     "archive_identity_review_cases": 3,
-    "verified_real_output_review_minimum": 43
+    "verified_real_output_review_minimum": 44
   },
   "rows": [
     {
@@ -657,7 +657,7 @@
       "pr": 1110,
       "lovart": "方向板、无字底图，停在 Code ready",
       "lovartArchive": "911/lovart-ai/youtube-channel-banner",
-      "exactHead": "69f9057768b4c1a2cfa9459e9011f8224218a18e",
+      "exactHead": "1d06dd0c193e6540c267cb1253e19fcad4cd4305",
       "proof": [
         "i1105#issuecomment-7456405145",
         "i911#issuecomment-6845366241"
@@ -668,7 +668,19 @@
       "validationGateStatus": "seventeen_known_inherited_plus_one_reproduced_shared_paid_guard; same_dist_comparator_pass",
       "followupIssue": 1183,
       "historicalOriginalsReceipt": "qa/1110-youtube-banner-originals/receipt.json",
-      "lovartComparison": "Two paid Lovart source PNGs and a 2560×1440 native ComfyArt layout replayed from the same background. No Lovart typeset final; current provider checks are open."
+      "lovartComparison": "Same frozen brief and first three-direction board stage. One paid source-free ComfyArt PNG delivered and byte-identical on canvas; 2560×1440 against the 2048×1152 Lovart board. The three directions and copy are legible, but physical pixels and bottom grid crop fail strict visual scope. Later background and the Lovart typeset final remain unverified.",
+      "currentRealOutput": {
+        "receipt": "1110-youtube-paid-board-1d06dd0c/receipt.json",
+        "task": "49d200638d184c80ab5172f1520a615f",
+        "supplier_and_native_sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+        "supplier_pixels": [
+          2560,
+          1440
+        ],
+        "confirmed_usd": "0.09",
+        "visual_scope": "Three-direction board only. Accurate visible copy and three distinct directions. Exact 16:9 but provider pixels are 2560×1440 instead of 2048×1152; lower workflow grid cropped; B is more fantastical than reference.",
+        "formal_signoff": false
+      }
     },
     {
       "rank": 30,
