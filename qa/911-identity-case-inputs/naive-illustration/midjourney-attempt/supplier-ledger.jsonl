@@ -1,0 +1,6 @@
+{"event": "initial_native_price", "model": "midjourney/text-to-image", "tier": {"aspect_ratio": "1:1"}, "amount_usd": "0.1", "http": 200}
+{"event": "released", "ask_id": "cfa4365d06884bc4ad693e671455f7ac", "source_count": 0}
+{"event": "dispatch_contract_check", "path": "/api/v3/midjourney/text-to-image", "scalar_keys": ["aspect_ratio", "prompt"], "aspect_ratio": "1:1", "prompt_sha256": "9eb4a7a319eb9926d12ee47c630ab516175deac64d989b6ca07b2c867557d2a9"}
+{"event": "post_start_price_recheck", "model": "midjourney/text-to-image", "tier": {"aspect_ratio": "1:1"}, "amount_usd": "0.1", "http": 200}
+{"event": "generation_attempt", "ask_id": "cfa4365d06884bc4ad693e671455f7ac", "source_count": 0, "raw_url_input_count": 0, "literal_hash_input_count": 0, "prompt_sha256": "9eb4a7a319eb9926d12ee47c630ab516175deac64d989b6ca07b2c867557d2a9"}
+{"event": "generation_accepted", "task": "590fb03297d74cbf9efe37ed80322981"}

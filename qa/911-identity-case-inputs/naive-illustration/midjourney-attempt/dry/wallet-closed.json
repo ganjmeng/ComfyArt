@@ -1,0 +1,1 @@
+{"task": "task1", "paid": false, "wallet_delta_usd": "0.0", "usage": {"task_id": "task1", "provider": "wavespeed", "model": "midjourney/text-to-image", "feature": "text_to_image", "quoted_usd": 0.1, "submitted_at": 1796699179.46502, "status": "completed", "generation_succeeded": true, "outputs": 1, "finished_at": 1796699179.5554514}}

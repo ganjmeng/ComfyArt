@@ -1,0 +1,15 @@
+{
+  "task": "590fb03297d74cbf9efe37ed80322981",
+  "submitted_once": true,
+  "reconciliation": "GET status and GET balance only",
+  "status_http": 200,
+  "balance_http": 200,
+  "provider_status": "failed",
+  "provider_outputs": 0,
+  "provider_error": "Upstream service could not complete the request. Please try again later.",
+  "wallet_delta_usd": "0.00000",
+  "exclusive_wallet_window": true,
+  "original_available": false,
+  "price_quote_usd": "0.10",
+  "status_response_sha256": "9a14501cf6a7d7f2aa842e81b5fc7c98a4db131099388f363af586b8f2e0ee1c"
+}

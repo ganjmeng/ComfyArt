@@ -1,0 +1,65 @@
+{
+  "scope": "one actual right-side Start; upstream failed before output",
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "frozen_brief_sha256": "21051259078efd9f4762d4830e8891590f0dabd8506c3e9ff21ed42482a49a05",
+  "implicit_right_preset": "line",
+  "price_probe_usd": "0.10",
+  "post_start_price_probe_usd": "0.10",
+  "native_start_http": 202,
+  "native_starts": 1,
+  "provider_model": "midjourney/text-to-image",
+  "provider_tier": {
+    "aspect_ratio": "1:1"
+  },
+  "typed_logical_pixels": [
+    1024,
+    1024
+  ],
+  "supplier_task": "590fb03297d74cbf9efe37ed80322981",
+  "supplier_submit_count": 1,
+  "source_count": 0,
+  "upload_count": 0,
+  "external_llm_calls": 0,
+  "usage": {
+    "task_id": "590fb03297d74cbf9efe37ed80322981",
+    "provider": "wavespeed",
+    "model": "midjourney/text-to-image",
+    "feature": "text_to_image",
+    "quoted_usd": 0.1,
+    "submitted_at": 1796699237.4459789,
+    "status": "failed",
+    "generation_succeeded": false,
+    "kind": "failed",
+    "reason": "WaveSpeed task failed: Upstream service could not complete the request. Please try again later.",
+    "cost_usd": null,
+    "possibly_billed": false,
+    "finished_at": 1796699258.9120498
+  },
+  "status_confirmation": {
+    "task": "590fb03297d74cbf9efe37ed80322981",
+    "submitted_once": true,
+    "reconciliation": "GET status and GET balance only",
+    "status_http": 200,
+    "balance_http": 200,
+    "provider_status": "failed",
+    "provider_outputs": 0,
+    "provider_error": "Upstream service could not complete the request. Please try again later.",
+    "wallet_delta_usd": "0.00000",
+    "exclusive_wallet_window": true,
+    "original_available": false,
+    "price_quote_usd": "0.10",
+    "status_response_sha256": "9a14501cf6a7d7f2aa842e81b5fc7c98a4db131099388f363af586b8f2e0ee1c"
+  },
+  "original_count": 0,
+  "canvas_image_count": 0,
+  "raw_native_artifact_sha256": null,
+  "real_cost_usd": "0.00000",
+  "wallet_exclusive": true,
+  "visual_outcome": "hold_no_right_original",
+  "calibration": "One local green dispatch control, one official native delivery remains red.",
+  "raw_run_evidence_sha256": "14568335b09d0988bc44e7186cead3faf84e59f02c1c906742eb31edb8108bc1"
+}

@@ -1,0 +1,31 @@
+FFF...F                                                                  [100%]
+=================================== FAILURES ===================================
+______________ test_user_requested_price_is_a_boolean_tool_option ______________
+tests/test_explicit_quote_1213.py:65: in test_user_requested_price_is_a_boolean_tool_option
+    assert properties["require_confirmation"]["type"] == "boolean"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'require_confirmation'
+_____ test_explicit_single_quote_waits_and_requotes_before_matching_start ______
+tests/test_explicit_quote_1213.py:73: in test_explicit_single_quote_waits_and_requotes_before_matching_start
+    assert [card["total"] for card in state["cards"]] == ["10 credits", "12 credits"]
+E   AssertionError: assert [] == ['10 credits', '12 credits']
+E     
+E     Right contains 2 more items, first extra item: '10 credits'
+E     Use -v to get more diff
+________ test_explicit_single_quote_cancel_withholds_a_batched_generate ________
+tests/test_explicit_quote_1213.py:93: in test_explicit_single_quote_cancel_withholds_a_batched_generate
+    assert [card["total"] for card in state["cards"]] == ["10 credits"]
+E   AssertionError: assert [] == ['10 credits']
+E     
+E     Right contains one more item: '10 credits'
+E     Use -v to get more diff
+__________ test_non_paid_steps_cannot_authorize_an_unquoted_paid_call __________
+tests/test_explicit_quote_1213.py:111: in test_non_paid_steps_cannot_authorize_an_unquoted_paid_call
+    assert not state["cards"] and not state["prices"] and not state["submits"]
+E   assert (not [] and not [0.1])
+=========================== short test summary info ============================
+FAILED tests/test_explicit_quote_1213.py::test_user_requested_price_is_a_boolean_tool_option
+FAILED tests/test_explicit_quote_1213.py::test_explicit_single_quote_waits_and_requotes_before_matching_start
+FAILED tests/test_explicit_quote_1213.py::test_explicit_single_quote_cancel_withholds_a_batched_generate
+FAILED tests/test_explicit_quote_1213.py::test_non_paid_steps_cannot_authorize_an_unquoted_paid_call
+4 failed, 3 passed in 0.60s

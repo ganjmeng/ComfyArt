@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "pins": [
+    "29f8d4340bae224355ae14cdd70702c52ab0653c",
+    "db12200ba5ee12ceb522f3c71ac93fdc6abdcb56",
+    "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  ],
+  "threshold_credits": 50,
+  "quote_credits": 10,
+  "provider_model": "midjourney/text-to-image",
+  "driver": "scripted planner with loopback-only price",
+  "card_text": "确认费用\n\n本次费用为 10 积分。确定开始吗？\n\n单张方形稚拙线稿 · Auto · Midjourney（这是动漫 / 插画 / 艺术风格任务）\n10 积分\n总价\n10 积分\n取消\n继续生成",
+  "explicit_confirmation": true,
+  "cancel_http": 202,
+  "cancel_turn_code": "user_stop:quote_declined",
+  "supplier_submits": 0,
+  "provider_price_requests": 1,
+  "supplier_uploads": 0,
+  "external_spend_usd": 0
+}
