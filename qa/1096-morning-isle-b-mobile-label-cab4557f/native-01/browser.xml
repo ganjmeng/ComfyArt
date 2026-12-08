@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="19.779" timestamp="2026-12-08T13:31:55.031841+00:00"><testcase classname="" name="test_morning_isle_comps_preserve_b_crop_and_reopen" time="19.046" /></testsuite></testsuites>

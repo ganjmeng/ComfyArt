@@ -1,0 +1,74 @@
+{
+  "source": "15744a2a2fbe32e00062b8517a9ed82fb1bd1f2e",
+  "tree": "45bdeba59b043f1d2631733e0f00f9a94de15ad6",
+  "dist": "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e",
+  "brief_sha256": "16d5296c3e8c0bada295d1662b84e57cd33fdfec667c159a3fe7ca796427dd55",
+  "chromium": {
+    "tests": 5,
+    "failures": 0,
+    "errors": 0
+  },
+  "reopen": {
+    "no-receipt": {
+      "pending_holders": 1,
+      "delivered_images": 0,
+      "ledger_diagnostic": {
+        "reason": "WaveSpeed did not return a task id",
+        "quoted_usd": 0.75,
+        "actual_cost_usd": null,
+        "count": 1
+      },
+      "reopened_pending_holders": 1,
+      "restored_history_card": true,
+      "visible_continue_actions": 0,
+      "manual_continue": [
+        {
+          "locale": "zh",
+          "status": 409,
+          "code": "paid_unconfirmed",
+          "message": "供应商尚未确认任务结果或扣费。本次运行已暂停，以免重复提交。请先核对画布和供应商用量。"
+        },
+        {
+          "locale": "en",
+          "status": 409,
+          "code": "paid_unconfirmed",
+          "message": "The provider hasn't confirmed the task result or charge. This run is paused to avoid a duplicate submission. Check the canvas and provider usage."
+        }
+      ],
+      "new_model_calls": 0,
+      "new_mcp_calls": 0,
+      "new_supplier_posts": 0
+    },
+    "provider-503": {
+      "pending_holders": 1,
+      "delivered_images": 0,
+      "ledger_diagnostic": {
+        "reason": "submit returned HTTP 503",
+        "quoted_usd": 0.75,
+        "actual_cost_usd": null,
+        "count": 1
+      },
+      "reopened_pending_holders": 1,
+      "restored_history_card": true,
+      "visible_continue_actions": 0,
+      "manual_continue": [
+        {
+          "locale": "zh",
+          "status": 409,
+          "code": "paid_unconfirmed",
+          "message": "供应商尚未确认任务结果或扣费。本次运行已暂停，以免重复提交。请先核对画布和供应商用量。"
+        },
+        {
+          "locale": "en",
+          "status": 409,
+          "code": "paid_unconfirmed",
+          "message": "The provider hasn't confirmed the task result or charge. This run is paused to avoid a duplicate submission. Check the canvas and provider usage."
+        }
+      ],
+      "new_model_calls": 0,
+      "new_mcp_calls": 0,
+      "new_supplier_posts": 0
+    }
+  },
+  "actual_usd": "0"
+}

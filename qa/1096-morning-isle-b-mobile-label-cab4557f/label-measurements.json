@@ -1,0 +1,150 @@
+{
+  "scope": "mobile stage-B derivative only, same exact source and crop, on-screen simulation",
+  "same_stage_lovart_original_sha256": "43a16eb69de0bafd7f24553b6b5eb79cee3b005951e00fd4bdfeee729ef7e035",
+  "same_stage_comfyart_paid_original_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+  "same_stage_comparison_crops_xyxy": [
+    [
+      0,
+      675,
+      1344,
+      1339
+    ],
+    [
+      0,
+      780,
+      1568,
+      1568
+    ]
+  ],
+  "paid_replay_source_sha256": "da51224db2db5031a4f609e4f6cea9d99799f4690a2290942cdd195734e19302",
+  "baseline_mobile_sha256": "f692a0dee749935a4902bd61ff56928cdb733b0865055e56cdd0a8867427d428",
+  "candidate_mobile_sha256": "556c152a39ce71d22ba1800be7b72ce79d790db3eb2889fe1fc712fd5da4339d",
+  "paid_reference_crop_xyxy": [
+    848,
+    796,
+    1568,
+    1540
+  ],
+  "ink_angle_degrees": 22,
+  "label_origin_on_source": [
+    1160,
+    1020
+  ],
+  "rotated_text_windows_xyxy": {
+    "brand_zh": [
+      10,
+      2,
+      184,
+      37
+    ],
+    "brand_en": [
+      10,
+      40,
+      182,
+      62
+    ]
+  },
+  "ink_detection": "blue minus red >=16 and BT.709 Y-prime <145 inside each frozen region",
+  "mobile_frame_pixels": [
+    640,
+    800
+  ],
+  "before_image_xywh": [
+    110,
+    346,
+    420,
+    434
+  ],
+  "after_image_xywh": [
+    50,
+    222,
+    540,
+    558
+  ],
+  "measurements": {
+    "320": {
+      "before": {
+        "viewport_pixels": [
+          320,
+          400
+        ],
+        "photo_width_at_viewport": 210.0,
+        "source_linear_magnification_at_viewport": 0.291667,
+        "label": {
+          "brand_zh": {
+            "dark_blue_ink_pixels": 169,
+            "p05_to_p95_perpendicular_ink_support_px": 7.254,
+            "projected_label_window_perpendicular_px": 10.208
+          },
+          "brand_en": {
+            "dark_blue_ink_pixels": 31,
+            "p05_to_p95_perpendicular_ink_support_px": 2.276,
+            "projected_label_window_perpendicular_px": 6.417
+          }
+        }
+      },
+      "after": {
+        "viewport_pixels": [
+          320,
+          400
+        ],
+        "photo_width_at_viewport": 270.0,
+        "source_linear_magnification_at_viewport": 0.375,
+        "label": {
+          "brand_zh": {
+            "dark_blue_ink_pixels": 256,
+            "p05_to_p95_perpendicular_ink_support_px": 9.019,
+            "projected_label_window_perpendicular_px": 13.125
+          },
+          "brand_en": {
+            "dark_blue_ink_pixels": 62,
+            "p05_to_p95_perpendicular_ink_support_px": 3.931,
+            "projected_label_window_perpendicular_px": 8.25
+          }
+        }
+      }
+    },
+    "390": {
+      "before": {
+        "viewport_pixels": [
+          390,
+          488
+        ],
+        "photo_width_at_viewport": 255.9375,
+        "source_linear_magnification_at_viewport": 0.355469,
+        "label": {
+          "brand_zh": {
+            "dark_blue_ink_pixels": 232,
+            "p05_to_p95_perpendicular_ink_support_px": 8.764,
+            "projected_label_window_perpendicular_px": 12.441
+          },
+          "brand_en": {
+            "dark_blue_ink_pixels": 49,
+            "p05_to_p95_perpendicular_ink_support_px": 3.469,
+            "projected_label_window_perpendicular_px": 7.82
+          }
+        }
+      },
+      "after": {
+        "viewport_pixels": [
+          390,
+          488
+        ],
+        "photo_width_at_viewport": 329.0625,
+        "source_linear_magnification_at_viewport": 0.457031,
+        "label": {
+          "brand_zh": {
+            "dark_blue_ink_pixels": 392,
+            "p05_to_p95_perpendicular_ink_support_px": 11.91,
+            "projected_label_window_perpendicular_px": 15.996
+          },
+          "brand_en": {
+            "dark_blue_ink_pixels": 96,
+            "p05_to_p95_perpendicular_ink_support_px": 5.036,
+            "projected_label_window_perpendicular_px": 10.055
+          }
+        }
+      }
+    }
+  }
+}

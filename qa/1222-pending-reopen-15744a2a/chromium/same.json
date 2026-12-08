@@ -1,0 +1,119 @@
+{
+  "pins": [
+    "15744a2a2fbe32e00062b8517a9ed82fb1bd1f2e",
+    "45bdeba59b043f1d2631733e0f00f9a94de15ad6",
+    "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e"
+  ],
+  "scenario": "same",
+  "user_answer": "Feed 4:5",
+  "planned_phase": 2,
+  "refs": 0,
+  "browser_run": [
+    {
+      "status": 200,
+      "kind": null
+    }
+  ],
+  "browser_requests": [
+    {
+      "has_internal_ticket": true,
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "width": 2048,
+      "height": 1152
+    }
+  ],
+  "tool_results": [
+    {
+      "tool": "generate_image",
+      "content": {
+        "ids": [
+          "shape:D7JLy3mrRhkRlSJfDITd7"
+        ],
+        "model": "openai/gpt-image-2.6-flare/text-to-image",
+        "width": 2048,
+        "height": 1152,
+        "note": "call wait_generation with these ids",
+        "provider_quote_usd": 0.75,
+        "model_choice": {
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "auto": true,
+          "category": "skill_size",
+          "reason": {
+            "zh": "meta-ads-creative-director 技能固定模型",
+            "en": "meta-ads-creative-director skill pinned model"
+          },
+          "skill": "meta-ads-creative-director",
+          "note": "用了 openai/gpt-image-2.6-flare/text-to-image，因为meta-ads-creative-director 技能固定模型。/ Used openai/gpt-image-2.6-flare/text-to-image because meta-ads-creative-director skill pinned model."
+        }
+      }
+    },
+    {
+      "tool": "wait_generation",
+      "content": {
+        "status": "done",
+        "results": [
+          {
+            "id": "shape:D7JLy3mrRhkRlSJfDITd7",
+            "status": "done",
+            "placed": true,
+            "generation_succeeded": true,
+            "delivered": 1,
+            "urls": [
+              "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+            ],
+            "shapes": [
+              "shape:OxqZjZe4epuXBxFXqW0RO"
+            ],
+            "job_id": "shape:D7JLy3mrRhkRlSJfDITd7",
+            "prompt": "AEROBREW Mini staged engineering board request. Offline transport fixture.",
+            "label": "AEROBREW Mini staged engineering board request. Offline transport fixture.",
+            "shape_id": "shape:OxqZjZe4epuXBxFXqW0RO"
+          }
+        ]
+      }
+    }
+  ],
+  "canvas_result": {},
+  "provider_prices": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "16:9"
+      },
+      "usd": 0.75
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "input": {
+        "aspect_ratio": "16:9",
+        "resolution": "2k",
+        "prompt": "AEROBREW Mini staged engineering board request. Offline transport fixture."
+      },
+      "usd": 0.75
+    }
+  ],
+  "paid_submits": [
+    [
+      "openai/gpt-image-2.6-flare/text-to-image",
+      {
+        "aspect_ratio": "16:9",
+        "resolution": "2k",
+        "prompt": "AEROBREW Mini staged engineering board request. Offline transport fixture."
+      }
+    ]
+  ],
+  "provider_uploads": 0,
+  "actions": [
+    [
+      "A"
+    ],
+    [
+      "start"
+    ]
+  ],
+  "external_requests": 0,
+  "actual_usd": "0",
+  "fixture_receipt_http": 200,
+  "supplier_poll_count": 1
+}
