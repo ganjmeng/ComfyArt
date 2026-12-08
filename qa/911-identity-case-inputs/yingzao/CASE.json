@@ -1,0 +1,64 @@
+{
+  "case_id": "911-yingzao-dihua-facades-v1",
+  "skill": "yingzao",
+  "name": "营造·在地编辑海报",
+  "status": "input_frozen",
+  "identity_baseline": {
+    "comfyart": "yingzao",
+    "lovart_exact_skill_id": null,
+    "lovart_same_brief_comparator_route": null,
+    "archived_gallery_issue": 812,
+    "archived_gallery_pr": 814,
+    "existing_archive_is_a_same_case_result": false
+  },
+  "references": [
+    {
+      "slot": 1,
+      "mode": "content",
+      "name": "yingzao-dihua-reference.jpg",
+      "mime": "image/jpeg",
+      "pixels": [2400, 1800],
+      "bytes": 1596320,
+      "sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+      "author": "lumoplank",
+      "subject": "Historic shophouse façades, Dihua Street, Dadaocheng, Taipei",
+      "commons_page_id": 195962821,
+      "commons_revision_id": 1297862306,
+      "license": "CC0-1.0",
+      "reviewed_source_license": "cc-zero",
+      "original_file": "dadaocheng-source.jpg",
+      "original_pixels": [4000, 3000],
+      "original_sha256": "593a3d73f8d385305e90fe0bbfb45a54e05b2d07185f9ebff0a67c60f92b80ce"
+    }
+  ],
+  "brief": {
+    "path": "brief-zh.txt",
+    "sha256": "621ec5b66ac288c55a9ff60ecabb32b1b64884c42d07d8179fbc5dbf4eb2471a",
+    "locale": "zh-TW",
+    "locked_visible_copy": [
+      "臺北 · 大稻埕",
+      "立面之間",
+      "迪化街街屋觀察",
+      "紅磚柱、灰泥浮雕與木窗，構成連續的街屋立面。"
+    ]
+  },
+  "output": {
+    "format": "image",
+    "ratio": "3:4",
+    "pixels": [1536, 2048],
+    "count": 1,
+    "retain_independent_original_reference": true
+  },
+  "mobile_review": {
+    "preview_pixels": [384, 512],
+    "body_min_ink_height_px": 12,
+    "main_title_min_ink_height_px": 30,
+    "min_text_contrast_ratio": 4.5,
+    "local_type_study_only": "typography-proof.json"
+  },
+  "observed_external_calls": {
+    "supplier_submissions": 0,
+    "paid_cost_usd": "0",
+    "frozen_paired_output_count": 0
+  }
+}

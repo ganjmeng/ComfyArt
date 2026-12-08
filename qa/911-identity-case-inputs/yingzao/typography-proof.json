@@ -1,0 +1,101 @@
+{
+  "study_scope": "deterministic local typography and crop study only",
+  "paired_output_count": 0,
+  "pillow": "13.0.0",
+  "source_sha256": "593a3d73f8d385305e90fe0bbfb45a54e05b2d07185f9ebff0a67c60f92b80ce",
+  "shared_upload_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+  "shared_upload_pixels": [
+    2400,
+    1800
+  ],
+  "shared_upload_bytes": 1596320,
+  "normalization": "JPEG, full uncropped frame, Lanczos, quality 91, 4:4:4, metadata omitted",
+  "canvas_pixels": [
+    1536,
+    2048
+  ],
+  "mobile_pixels": [
+    384,
+    512
+  ],
+  "photo_box_px": [
+    104,
+    569,
+    1328,
+    996
+  ],
+  "safe_area_side_px": 94,
+  "photo_canvas_area_fraction": "0.420",
+  "type": [
+    {
+      "id": "location",
+      "text": "臺北 · 大稻埕",
+      "family": "Noto Sans CJK TC",
+      "font_px": 50,
+      "bounds_px": [
+        104,
+        112,
+        426,
+        160
+      ],
+      "ink_height_at_width_384": 12.0,
+      "contrast_ratio": 6.96
+    },
+    {
+      "id": "title",
+      "text": "立面之間",
+      "family": "Noto Serif CJK TC",
+      "font_px": 151,
+      "bounds_px": [
+        96,
+        206,
+        700,
+        349
+      ],
+      "ink_height_at_width_384": 35.75,
+      "contrast_ratio": 13.09
+    },
+    {
+      "id": "subtitle",
+      "text": "迪化街街屋觀察",
+      "family": "Noto Sans CJK TC",
+      "font_px": 61,
+      "bounds_px": [
+        106,
+        418,
+        533,
+        477
+      ],
+      "ink_height_at_width_384": 14.75,
+      "contrast_ratio": 13.09
+    },
+    {
+      "id": "body",
+      "text": "紅磚柱、灰泥浮雕與木窗，",
+      "family": "Noto Sans CJK TC",
+      "font_px": 55,
+      "bounds_px": [
+        106,
+        1663,
+        766,
+        1716
+      ],
+      "ink_height_at_width_384": 13.25,
+      "contrast_ratio": 13.09
+    },
+    {
+      "id": "body2",
+      "text": "構成連續的街屋立面。",
+      "family": "Noto Sans CJK TC",
+      "font_px": 55,
+      "bounds_px": [
+        106,
+        1748,
+        656,
+        1801
+      ],
+      "ink_height_at_width_384": 13.25,
+      "contrast_ratio": 13.09
+    }
+  ]
+}

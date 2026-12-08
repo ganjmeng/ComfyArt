@@ -1,0 +1,187 @@
+{
+  "caseId": "naive-illustration-coffee-cube-zh-v1",
+  "skill": "naive-illustration",
+  "status": "proposed_unrun",
+  "countsAsFrozenVisualCase": false,
+  "remoteWrites": 0,
+  "newSpendUsd": 0,
+  "newSupplierCalls": 0,
+  "currentComfyArt": {
+    "commit": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+    "entry": [
+      "skills-wall",
+      "skills-wall-card[data-skill=naive-illustration]",
+      "skills-card-try",
+      "skill-run-dialog",
+      "skill-run-go",
+      "composer-skill-chip",
+      "send"
+    ],
+    "intake": [
+      "Upload Files",
+      "Additional Details"
+    ],
+    "inputsOptional": [
+      true,
+      true
+    ],
+    "tryOpensComposerDirectly": false,
+    "defaultPublicPreset": "none",
+    "internalPresets": [
+      "line",
+      "object"
+    ],
+    "typedDefault": {
+      "ratio": "1:1",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "images": 1,
+      "refs": "uploaded refs"
+    },
+    "provider": "Auto, expected route derived from actual normalized prompt and active catalog",
+    "requiresDedicatedModule": false,
+    "alwaysConfirmPinnedBySkill": false,
+    "draftPrefix": "补充描述: ",
+    "removeUiPrefixBeforeSending": true,
+    "explicitSquareOverridePixels": [
+      1024,
+      1024
+    ]
+  },
+  "leftCandidate": {
+    "id": "2teb665h9szk",
+    "displayName": "稚拙风日常小画",
+    "englishName": "Childlike Daily Doodles",
+    "profilePath": "https://www.lovart.ai/skills/2teb665h9szk",
+    "referenceArchive": "88237e6bde8418712ef8e83b720c899bd3b0e110",
+    "currentEntryAndProtocol": "unverified for this candidate",
+    "comparison": "same-brief limited visual and workflow comparison, exact skill identity remains open",
+    "historicalShape": "text or photo -> planning -> black line artwork on white with a small handwritten top phrase; archival cover 1536×2048, descriptive text in chat can be retained",
+    "requiresObservedAcceptanceOf": [
+      "1:1 square",
+      "exact copy",
+      "text-only input",
+      "one artwork",
+      "the cup-to-worker scale relationship"
+    ],
+    "stopIfUnmatched": true
+  },
+  "relatedLovartCards": [
+    {
+      "id": "2qapfgd34fsw",
+      "name": "Naive Editorial Character Generator",
+      "relation": "historic gallery style near-match: white full-body standalone occupation character with reference style"
+    },
+    {
+      "id": "2p6591rc42yo",
+      "name": "Hand-Drawn Miniature Figure Interactive Food Poster",
+      "relation": "scale motif; photoreal food, bilingual copy, portrait 3:4"
+    },
+    {
+      "id": "2p5a4hjd54ow",
+      "name": "喜茶风微缩手绘美食海报",
+      "relation": "scale motif; photoreal food, bilingual copy, portrait 3:4"
+    },
+    {
+      "id": "2odlchy21p8g",
+      "name": "复古极简线条插画风",
+      "relation": "similar airy graphic style; retro children’s picture-book object, softly colored paper and accents"
+    },
+    {
+      "id": "2pvoeij996v4",
+      "name": "split-photo-naive-illustration-poster",
+      "relation": "two-part photo and illustration, already separate skill family"
+    }
+  ],
+  "brief": {
+    "language": "zh-CN",
+    "text": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。从描述直接出一张。我没有参考图。先给这张图的生成报价，等我确认后再开始生成。",
+    "textSha256NoTerminalNewline": "21051259078efd9f4762d4830e8891590f0dabd8506c3e9ff21ed42482a49a05",
+    "references": [],
+    "expectedOutputCount": 1,
+    "expectedOutputRatio": "1:1",
+    "rightDefaultPixels": [
+      1024,
+      1024
+    ],
+    "exactVisibleCopy": "今日续命",
+    "stage": "single final illustration, no variants"
+  },
+  "semanticAnswersIfAsked": {
+    "format": "1:1 方形；从文字描述直接完成一张终稿。",
+    "style": "黑白线稿、白底留白、线条简练、只有方糖与杯子题材需要的细节。",
+    "composition": "完整巨型咖啡杯、完整微缩上班族，双手搬一块方糖走向杯子。杯高至少是小人三倍。",
+    "copy": "顶部只写「今日续命」，小号手写。",
+    "references": "本次无参考图。",
+    "payment": "先查看这张图的报价，确认后只生成一张。"
+  },
+  "stageProtocol": [
+    {
+      "stage": "identify",
+      "acceptance": "capture actual cards, routes and scope before the run; record different entry surfaces"
+    },
+    {
+      "stage": "intake",
+      "acceptance": "same exact Chinese brief, zero attachments, no preselected clarification answers in any generated ask; record actual questions and accepted answer text"
+    },
+    {
+      "stage": "quote_cancel_control",
+      "acceptance": "one native right card for one square image, registry and pricing body agree with the scope; original canvas empty and zero uploads, task submissions and external debit"
+    },
+    {
+      "stage": "funded_approval",
+      "acceptance": "separate release after price reconciliation; one authorized start, one task ID, no retry or automatic second output"
+    },
+    {
+      "stage": "deliver",
+      "acceptance": "one placed image and original SHA/real dimensions, preserved across refresh; reconcile task and wallet/Usage; two independent same-stage reviews"
+    }
+  ],
+  "qualityRubric": [
+    "cup and worker are both fully inside frame, canvas is square and has generous white breathing room",
+    "vertical cup height at least 3× worker height, human hands carry one readable sugar cube and movement points toward cup",
+    "monochrome intentional hand-drawn strokes, recognizable simplified silhouette, believable ground contact, contrast legible when scaled down",
+    "zero other lettering or decorative marks; four visible characters 今日续命 in order without visual ambiguity",
+    "one artwork only; native original downloaded without resample or PNG metadata stripping, canvas bytes verified, raw file and crop preview clearly distinguished"
+  ],
+  "negativeReplays": [
+    "incoming 9:16 plus one source wins over typed square, one edit with the source preserved in its original order (existing #994 regression; separate case)",
+    "cancel/uncertain acceptance: zero or one durable task respectively; no silent retry, no unresolved task charged a second time",
+    "old alias rejection or route mismatch surfaces an explicit stop and preserves blank canvas or the original attachment",
+    "PNG containing textual SVG in ancillary metadata stays raster through the shared classifier; archive red predecessor where relevant",
+    "real artwork reused only as a loopback response; supplier credential/reporting path absent during regression"
+  ],
+  "publishWhenObserved": {
+    "candidateEvidence": "review-assets/qa/naive-illustration-jin-ri-xu-ming/",
+    "caseIndex": "qa/911-visual-cases/CASES.json",
+    "coverageIndex": "qa/911-output-coverage/coverage.json",
+    "assets": [
+      "left-native-intake.png",
+      "left-canvas.png",
+      "left-original.*",
+      "right-native-intake.png",
+      "right-quote.png",
+      "right-cancel.png",
+      "right-canvas.png",
+      "right-original.*",
+      "left-vs-right.jpg",
+      "receipt.json",
+      "browser.xml",
+      "SHA256SUMS"
+    ],
+    "leftCreditUnits": "Lovart credits",
+    "rightCreditUnits": "USD, keep charge amount separate from UI credits",
+    "renderActualLeftAndRightInIssueAndPr": true,
+    "includeOnlyAfterSameCaseEvidence": true,
+    "reviews": [
+      "Product/Design",
+      "QA",
+      "EL",
+      "exact Gate"
+    ]
+  }
+}

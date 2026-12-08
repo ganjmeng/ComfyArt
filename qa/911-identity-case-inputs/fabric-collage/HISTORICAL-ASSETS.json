@@ -1,0 +1,101 @@
+{
+  "verifiedAssets": [
+    {
+      "skill": "naive-illustration",
+      "role": "archived-near-match-comparison",
+      "localFile": "existing/naive-illustration/archive-comparison.jpg",
+      "source": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/728a78f49739834a5b8e3cd914be5f61de6f4bcf/673/r1/LR-naive-cover.jpg",
+      "revision": "728a78f49739834a5b8e3cd914be5f61de6f4bcf",
+      "gitBlob": "535268d49e849daa77dba268d0da6c43549d4ccd",
+      "sha256": "4753aa2ad73ea10aa16ad74cb271228914440413c2f5d21eaf49cff4e09ed91e",
+      "bytes": 314082,
+      "pixels": [
+        2132,
+        800
+      ],
+      "format": "JPEG",
+      "countAsCurrentResult": false
+    },
+    {
+      "skill": "naive-illustration",
+      "role": "historical-cover",
+      "localFile": "existing/naive-illustration/historical-cover.webp",
+      "source": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/15e9bdad271dc2cb0ac1a1c8621927c161ca9299/673/wash/naive-illustration/cover.webp",
+      "revision": "15e9bdad271dc2cb0ac1a1c8621927c161ca9299",
+      "gitBlob": "ccf4b9ff394fad653ed881a61621ad49f755b8e0",
+      "sha256": "1cdb8f0fa26db18dbc0c8cc5b1ef5dc7cb8949cdf28913b1869471eae3b3b792",
+      "bytes": 415356,
+      "pixels": [
+        2048,
+        1536
+      ],
+      "format": "WEBP",
+      "countAsCurrentResult": false
+    },
+    {
+      "skill": "yingzao",
+      "role": "own-gold",
+      "localFile": "existing/yingzao/own-gold.webp",
+      "source": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/b84ab51b402b2e2ef0102c5b97d7bca8f41ea0a1/812/gold/yingzao.webp",
+      "revision": "b84ab51b402b2e2ef0102c5b97d7bca8f41ea0a1",
+      "gitBlob": "97cd88a70deb36d7383742a050f8ec38c34e7035",
+      "sha256": "2fc00d89d288cae4b1f0d5fa3077a75526131b69749f3d690b442bcecadbe055",
+      "bytes": 375498,
+      "pixels": [
+        2048,
+        1536
+      ],
+      "format": "WEBP",
+      "countAsCurrentResult": false
+    },
+    {
+      "skill": "yingzao",
+      "role": "historical-cover",
+      "localFile": "existing/yingzao/historical-cover.webp",
+      "source": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/b84ab51b402b2e2ef0102c5b97d7bca8f41ea0a1/812/wash/yingzao/cover.webp",
+      "revision": "b84ab51b402b2e2ef0102c5b97d7bca8f41ea0a1",
+      "gitBlob": "a23a9d749ab888e75833f64f4cbd771bc71a9064",
+      "sha256": "8ba8c5afee7261223d630ed2866c7735d74e9ba8e8658cbffcf6ee081e40046a",
+      "bytes": 424422,
+      "pixels": [
+        2048,
+        1536
+      ],
+      "format": "WEBP",
+      "countAsCurrentResult": false
+    },
+    {
+      "skill": "fabric-collage",
+      "role": "own-gold",
+      "localFile": "existing/fabric-collage/own-gold.webp",
+      "source": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/b84ab51b402b2e2ef0102c5b97d7bca8f41ea0a1/812/gold/fabric-collage.webp",
+      "revision": "b84ab51b402b2e2ef0102c5b97d7bca8f41ea0a1",
+      "gitBlob": "878f1a64982d33e46dbe156aad8c0ad51b3de4e7",
+      "sha256": "19884e7726350099ebd8480f97c771ae228b6e4047afaf724c2004e536829683",
+      "bytes": 816874,
+      "pixels": [
+        2048,
+        1536
+      ],
+      "format": "WEBP",
+      "countAsCurrentResult": false
+    },
+    {
+      "skill": "fabric-collage",
+      "role": "historical-cover",
+      "localFile": "existing/fabric-collage/historical-cover.webp",
+      "source": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/b84ab51b402b2e2ef0102c5b97d7bca8f41ea0a1/812/wash/fabric-collage/cover.webp",
+      "revision": "b84ab51b402b2e2ef0102c5b97d7bca8f41ea0a1",
+      "gitBlob": "396907ccc40d10e85ce9c15f62312e8d838f36e2",
+      "sha256": "c56860aeab97cdf6e7e44f2aa5242403d719f32369ddea2a74b2aedeeb2b2889",
+      "bytes": 737130,
+      "pixels": [
+        2048,
+        1536
+      ],
+      "format": "WEBP",
+      "countAsCurrentResult": false
+    }
+  ],
+  "countsAsFrozenVisualResult": false
+}
