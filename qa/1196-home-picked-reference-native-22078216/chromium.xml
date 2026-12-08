@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="13.394" timestamp="2026-12-08T03:44:29.044950+00:00"><testcase classname="tests.test_e2e_home_picked_reference_handoff" name="test_home_pick_preserves_references_without_reupload_and_old_link_stays_composer_only" time="12.900" /></testsuite></testsuites>

@@ -1,0 +1,45 @@
+{
+  "candidate": "899a9db0791404d9f7ef11784eb838d00af0e526",
+  "tree": "e321edd07122b593a041c6d43136ed02e94cd765",
+  "dist": "f7b7ee9c088e78766b44d826d95896d4f3ec4d97",
+  "issue": 1121,
+  "pull_request": 1122,
+  "skill": "game-art",
+  "original_product_brief": "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。",
+  "lovart_choices": [
+    "A",
+    "ABC",
+    "A"
+  ],
+  "lovart_project_id": "2xqo0fwlojy8",
+  "lovart_banner_sha256": "9344f24691552e652cbf7feba5ab50d809df6df1f680587d59dc7455ca05e167",
+  "lovart_anchor_sha256": "365e8ab3fc1f8f5d4056d9c642516f1848930ec766254d2d839c33ccdbdee7d4",
+  "lovart_upstream_reference_payload_archived": false,
+  "anchor": {
+    "sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+    "dimensions": [
+      1366,
+      2048
+    ],
+    "mode": "RGBA",
+    "provider_task": "ce2edf65f5e849ffb5b6998fe0ea2030"
+  },
+  "exact_editable_copy": [
+    "星穹剑姬",
+    "全新限定 即将上线"
+  ],
+  "case": {
+    "role": "16:9 横版 Banner",
+    "ratio": "16:9",
+    "target_pixels": [
+      2048,
+      1152
+    ],
+    "frozen_continuation_brief": "用同一张已验收的透明角色锚点，单独做一张16:9横版宣传Banner，精确2048×1152。角色在右，标题和副标在左，只使用「星穹剑姬」和「全新限定 即将上线」，文字保持可编辑。",
+    "continuation_brief": "用同一张已验收的透明角色锚点，单独做一张16:9横版宣传Banner，精确2048×1152。角色在右，标题和副标在左，只使用「星穹剑姬」和「全新限定 即将上线」，文字保持可编辑。 本轮模型指定为 wavespeed-ai/hidream-o1-image/edit。",
+    "earlier_background_prompt": "参照唯一原件保留同一女剑士脸部、银紫发、白金护甲与三尖护手长剑。横版星辉圣殿，角色放在右部，剑光有克制的横向引导。左侧留大块平静的深紫圣殿光雾作为独立文案区，剑光和高亮窗花不穿过文案。白金紫层次清晰，手和剑尖保留边界余量。整张无文字、数字、标志、徽标。",
+    "background_prompt": "仅用随附的已验收透明原件确认同一女剑士身份。保留脸型和眼睛、银紫发、白金肩甲与胸甲、紫晶内衬和三尖护手，以同一把长剑改成有动作的横版半身至大腿近景。人物位于右侧，头肩和持剑手清晰，转身迎向镜头，长发沿右缘展开。剑从右侧持剑手向左下方横斜延伸，紫色剑光经过左下前景，留下头顶与剑尖呼吸空间。星辉圣殿用近柱、中层倒映石阶、深处星穹拱环和暖白侧光建立透视，白金高光、深紫阴影、紫晶线条明确分层，视线先落到脸再循剑势。左侧中上留约四成宽的深紫低细节文案留白，左下承接剑光，亮点、剑光和窗纹避开左侧排字区。整幅只出场景和人物，绝无文字、数字、标志、徽标或类似字形。无边框。",
+    "request_model": "wavespeed-ai/hidream-o1-image/edit",
+    "request_format": "png"
+  }
+}

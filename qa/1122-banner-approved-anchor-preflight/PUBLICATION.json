@@ -1,0 +1,10 @@
+{
+  "publication_scope": "official quotes and no-charge native replays",
+  "lovart_banner_original": "911/lovart-ai/game-art/originals/turn2-02.png",
+  "comfyart_input_original": "qa/1122-xingqiong-real-alpha-3052e0ff/supplier-original.png",
+  "comfyart_banner_original": null,
+  "vendor_quote_usd": "0.04",
+  "authorized_scope_now": "no charges",
+  "editable_deliverable_status": "requires a real Banner first",
+  "published_metrics_should_exclude": ["mock images", "simulated wallet balances", "private provider credentials"]
+}

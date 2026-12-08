@@ -1,0 +1,2 @@
+{"event": "catalog_get", "http": 200}
+{"event": "price", "http": 200, "model_id": "wavespeed-ai/hidream-o1-image/edit", "input": {"size": "2048*1152", "images": ["ref-1"], "output_format": "png"}, "amount_usd": "0.04"}

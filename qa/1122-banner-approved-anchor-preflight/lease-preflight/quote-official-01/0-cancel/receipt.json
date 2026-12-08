@@ -1,0 +1,124 @@
+{
+  "verified": true,
+  "pins": [
+    "899a9db0791404d9f7ef11784eb838d00af0e526",
+    "e321edd07122b593a041c6d43136ed02e94cd765",
+    "f7b7ee9c088e78766b44d826d95896d4f3ec4d97"
+  ],
+  "mode": "official",
+  "variant": "16:9 横版 Banner",
+  "step": "banner_only",
+  "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+  "source_provider_task": "ce2edf65f5e849ffb5b6998fe0ea2030",
+  "source_shape_id": "shape:wNVGWM60O-XS6MqR6MEDg",
+  "same_original_retained": true,
+  "predecessor_receipt_hashes": {
+    "anchor_cutout": "b74cbe7c67dd8cd3f445fe253c46daa7945307d946039b0ff360f9e66a6ace5e",
+    "source_generation": "431fea04fc92402013d22c035483f62f66a2be04f7f673c8ff2981c01ee36f17",
+    "splash_provider_hold": "dc7764db4f146b996b7c48b4d9b5c9854868769432e13766b1efd9a0c19804ed",
+    "splash_native_layout": "62de9f55a9295447acde9817ece6a1a7abbc421a9e5e7e265fe95ac7facded33"
+  },
+  "predecessor_billing": {
+    "source_task": "3e5b15d33c864251b3276ed45a89125f",
+    "source_usage_deduct_usd": "0.03",
+    "cutout_task": "ce2edf65f5e849ffb5b6998fe0ea2030",
+    "cutout_wallet_delta_usd": "0.004",
+    "prior_splash_task": "60c75e7839434c84ba95cf10d872eb72",
+    "prior_splash_usd": "0.04",
+    "prior_splash_provider_pixels": [
+      1088,
+      1920
+    ],
+    "prior_splash_artboard_pixels": [
+      1080,
+      1920
+    ]
+  },
+  "copy": [
+    "星穹剑姬",
+    "全新限定 即将上线"
+  ],
+  "copy_application": "editable typography after background approval",
+  "brief_sha256": "07836ef72d2609d217ad0c0588042666e2828c45bdcb31fbdc5d216b0c34a86e",
+  "frozen_brief_sha256": "208a1f82c1ba546b81215761996b731fb0e77f19a3e018a3b1a2c77cab03d98d",
+  "lovart_banner_sha256": "9344f24691552e652cbf7feba5ab50d809df6df1f680587d59dc7455ca05e167",
+  "prompt_sha256": "633678482faf69e86619b736bb84626a0361e2a446471ebe6ebf8b3c8157b746",
+  "scenario_sha256": "3d1f0bdeb99f051e7097f2f2000404ed97cf32126149a11f65e5a7fcc12d5a41",
+  "target_pixels": [
+    2048,
+    1152
+  ],
+  "actual_output_pixels": null,
+  "price_attempts": 1,
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "8cb3e1296dcd470da962a12a06a523b9",
+    "status": "pending",
+    "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "16:9 横版 Banner 2048×1152 · Hidream O1 Image",
+        "price": "4 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "4 积分",
+    "price_state": "quote",
+    "created_at": 1796701263.8382103,
+    "expires_at": 1796701863.8382103
+  },
+  "provider_price": {
+    "http": 200,
+    "model_id": "wavespeed-ai/hidream-o1-image/edit",
+    "input": {
+      "size": "2048*1152",
+      "images": [
+        "ref-1"
+      ],
+      "output_format": "png"
+    },
+    "amount_usd": "0.04"
+  },
+  "catalog": {
+    "exact_submit_size": "2048*1152",
+    "catalog_model_id": "wavespeed-ai/hidream-o1-image/edit",
+    "reference_field": "images",
+    "property_names": [
+      "images",
+      "output_format",
+      "prompt",
+      "seed",
+      "size"
+    ]
+  },
+  "cold_quote_catalog_reads": 1,
+  "external_media_uploads": 0,
+  "external_media_submits": 0,
+  "browser_generations": 0,
+  "later_quotes": 0,
+  "stop": "user_stop:quote_declined",
+  "official_wallet_observed": false,
+  "spend_usd": "0",
+  "cancel": {
+    "ask_id": "8cb3e1296dcd470da962a12a06a523b9",
+    "selected": [
+      "cancel"
+    ],
+    "http": 202
+  }
+}

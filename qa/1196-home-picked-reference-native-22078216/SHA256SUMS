@@ -1,0 +1,9 @@
+7d97a86b03b7d17726852d6f8ab00820972ac3d5b78143f84b369e439b14e30f  ./README.md
+d255c440c616e626fb30f80ac6c12620f9ea664d16dd68c66a35528c9c311fc3  ./chromium.xml
+a5e6dc8fba54e7738f7c47f82b36107efa6110194b66b89c132a5aa7b7b2cdab  ./fixture/chromium_here.py
+0ba8969e984a42629e0b0d2a0122a566946554aa9df3ec5ebe1a4ee05a039ef0  ./fixture/loopback.c
+b108143678f05d4e9e3cf14eec515cf9f3ec62576f13d3ca7d5fc777040f5b61  ./fixture/reference-run.sh
+a782ce77eb6a9eb8a4cb255b2acd175d01131d9f1e5b0ac7e28dcfb12846df06  ./fixture/test_e2e_home_picked_reference_handoff.py
+8cb168747a061a2c34b067ff859a460165b4c7e6bf5a16bb7aa1c03ef7f5ef24  ./home-picked-project-references.png
+c829623516f84c39a919c41f8a308885afb841fe1200569e933a62c9a0b0d243  ./home-picked-reference-receipt.json
+e61515ffabc57d0a3719d8c5239a95560b230f5ac5346e343d8190db4ca6f36c  ./legacy-project-after-two-refreshes.png

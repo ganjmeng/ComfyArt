@@ -1,0 +1,73 @@
+{
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "source": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+  "export": "a269ebe3d9febbd6cf84980ebc4fe767aac499fb9bad164bc4d5209079e7caba",
+  "pixels": [
+    1024,
+    1024
+  ],
+  "threshold_gray_below": 75,
+  "original_ink_heights_px": [
+    388,
+    193
+  ],
+  "derived_ink_heights_px": [
+    388,
+    121
+  ],
+  "derived_ratio": 3.206611570247934,
+  "source_regions": {
+    "cup": [
+      393,
+      390,
+      908,
+      801
+    ],
+    "worker_and_sugar": [
+      151,
+      570,
+      366,
+      793
+    ],
+    "paper": [
+      155,
+      287,
+      370,
+      510
+    ],
+    "title": [
+      340,
+      152,
+      684,
+      266
+    ]
+  },
+  "worker_target": [
+    251,
+    646,
+    387,
+    787
+  ],
+  "active_layers": [
+    "shape:2hHEYarvm2exauea6IHc_",
+    "shape:KEB9c6S5w7HjDBL60fHeJ",
+    "shape:3c2pxOEW_VxGr_DRJ-GUu"
+  ],
+  "same_native_asset": true,
+  "title_and_cup_pixels_unchanged": true,
+  "reopened_same_1x_png": true,
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "external_cost_usd": "0",
+  "mcp_calls": {
+    "create_frame": 1,
+    "place_image": 3,
+    "focus": 2,
+    "export_artboard": 2
+  },
+  "remaining_visual_hold": "Only one hand is distinguishable"
+}

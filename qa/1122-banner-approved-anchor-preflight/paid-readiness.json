@@ -1,0 +1,28 @@
+{
+  "scope": "one_banner_only",
+  "permission": "quote_only_in_current_turn",
+  "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+  "source_count": 1,
+  "reference_order": ["accepted_transparent_character"],
+  "reference_mode": "content",
+  "provider_model": "wavespeed-ai/hidream-o1-image/edit",
+  "provider_dimensions": [2048, 1152],
+  "provider_format": "png",
+  "target_native_text_shapes": ["星穹剑姬", "全新限定 即将上线"],
+  "preconfirm_checks": [
+    "Exact clean pinned candidate and PNG edit route; complete shared lease-heartbeat fix and 105-second zero-cost replay on the same candidate before authorization.",
+    "Reconcile prior attempts and accepted IDs; confirm exclusive wallet opening against the immediately preceding reconciled closing record.",
+    "Fresh single-row official price bound to same candidate brief, prompt, model, dimensions, format and source shape SHA; exact cost and cap must be approved for this run.",
+    "Deny all unrelated steps, named-model fallback, additional sources, uploads before confirmation, and duplicate or non-Start browser answers."
+  ],
+  "postconfirm_checks": [
+    "Require one matching official price recheck before one source upload; compare the actual uploaded bytes with the accepted SHA.",
+    "Require same model, exact size, PNG, one upload URL, and frozen visual prompt at submit; reserve the durable submit attempt atomically.",
+    "Persist the first accepted task ID durably. An accepted ID permits read-only query of the same ID; a reserved attempt of unknown outcome permits reconciliation only.",
+    "Compare original download SHA with native canvas bytes, PNG encoding and 2048×1152 decoded dimensions; record one Usage and wallet debit."
+  ],
+  "reject_if": ["unexpected balance", "price drift", "duplicate reservation", "route or reference drift", "unexpected later stage"],
+  "auto_retry_allowed": false,
+  "further_derivative_jobs_allowed": false,
+  "actual_banner_media": null
+}

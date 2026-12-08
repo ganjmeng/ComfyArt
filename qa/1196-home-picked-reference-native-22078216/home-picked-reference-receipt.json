@@ -1,0 +1,22 @@
+{
+  "original_byte_sha256_in_draft_order": [
+    "f19c0305733df6947a3f22bc7d0a52644c21e0020bf3c5a8430af8c56192fcaf",
+    "7afb934985d919e114525ba82d77d30f7a144706be26bfa0d8c65861c37b98f7"
+  ],
+  "local_upload_count": 2,
+  "local_chat_send_count": 1,
+  "sent_reference_ids": [
+    "loose:0",
+    "loose:1"
+  ],
+  "sent_reference_notes": [
+    "Use this as the composition reference.",
+    ""
+  ],
+  "home_project_reloads": 1,
+  "legacy_project_reloads": 2,
+  "legacy_project_drawer_entries": 0,
+  "legacy_project_additional_uploads_or_sends": 0,
+  "supplier_quotes": 0,
+  "supplier_jobs": 0
+}

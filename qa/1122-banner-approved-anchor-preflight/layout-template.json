@@ -1,0 +1,20 @@
+{
+  "stage": "after_review_of_real_banner",
+  "frame_pixels": [2048, 1152],
+  "background_offset": [0, 0],
+  "background_resize_allowed": false,
+  "background_source_count": 1,
+  "texts": [
+    {"text": "星穹剑姬", "font": "Noto Serif CJK SC", "position": [108, 335], "maximum_width": 830, "font_size": 160, "fill": "#fae8bf"},
+    {"text": "全新限定 即将上线", "font": "Noto Sans CJK SC", "position": [112, 620], "maximum_width": 760, "font_size": 58, "fill": "#f4e2c4"}
+  ],
+  "checks": [
+    "Two editable native text objects are children of the Banner frame.",
+    "The original RGBA reference remains a separate native asset.",
+    "Supplier original and native background asset bytes match.",
+    "Adjust position only after checking actual art and archive actual rectangles.",
+    "The real image contains no generated letters or artifacts under the title.",
+    "Headline and subtitle read on a 400 px wide export thumbnail.",
+    "Saved-open-again 1× export is exact 2048×1152 PNG and byte identical."
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "pins": [
+    "eadf276ec8fd614a92bf9a0c8888d29e7ee3838d",
+    "2fb067b3f539a64837cf089a9a622ac96c75f5f7",
+    "f7b7ee9c088e78766b44d826d95896d4f3ec4d97"
+  ],
+  "fixture_mode": "credential_free_stop_before_api",
+  "transport": {
+    "feature": "image_edit",
+    "model": "wavespeed-ai/hidream-o1-image/edit",
+    "width": 2048,
+    "height": 1152,
+    "params": {
+      "output_format": "png"
+    },
+    "size_lock": true,
+    "images": [
+      "comfyart/accepted-transparent-xingqiong.png [input]"
+    ],
+    "png": false,
+    "prompt_sha256": "633678482faf69e86619b736bb84626a0361e2a446471ebe6ebf8b3c8157b746"
+  },
+  "provider_submits": 0,
+  "spend_usd": "0",
+  "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066"
+}
