@@ -1,0 +1,39 @@
+{
+  "skill_selected": "field-note-qa",
+  "same_name_decoy": "field-note-qa-alt",
+  "skill_restored_in_existing_chat": "field-note-qa",
+  "first_attachment_roles": [
+    "prepared contrast",
+    "linked brand"
+  ],
+  "current_chat_after_reopen_attachment_roles": [
+    "linked brand"
+  ],
+  "prepared_source_sha256": "57e37bc50c315e5ea6f834988bd251457821765722c96810743daeccaef0984e",
+  "brand_source_sha256": "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+  "first_planner_images": [
+    {
+      "sha256": "afea2373c1ec4b8e2c86d40c8887b7a246bf310ddb132606cc667b32b0545d61",
+      "size": [
+        1568,
+        882
+      ]
+    },
+    {
+      "sha256": "2c77314458c527b696e43e565500bfd8ddce260e45abb8c91b06bf138c133251",
+      "size": [
+        1568,
+        882
+      ]
+    }
+  ],
+  "reference_note": "仅作构图对照，使用 B 案品牌色。",
+  "editable_layer": {
+    "type": "ca-text",
+    "before": "野白电台 · YEBAI LAB",
+    "after": "野白电台 · 暗房田野",
+    "color": "#0F2232",
+    "same_layer": true
+  },
+  "paid_actions": []
+}
