@@ -4,6 +4,7 @@ import logging
 import re
 import time
 from typing import Optional
+from urllib.parse import urlencode
 
 from server import PromptServer
 
@@ -48,8 +49,9 @@ def broadcast(event: str, payload: dict) -> None:
     PromptServer.instance.send_sync("comfyart-bot", {"event": event, **payload})
 
 
-def _mcp_endpoint(chat_id: str) -> str:
-    return f"http://127.0.0.1:{PromptServer.instance.port}/comfyart/mcp?bot_chat={chat_id}"
+def _mcp_endpoint(chat_id: str, message_id: str) -> str:
+    query = urlencode({"bot_chat": chat_id, "bot_turn": message_id})
+    return f"http://127.0.0.1:{PromptServer.instance.port}/comfyart/mcp?{query}"
 
 
 def _comfy_mcp_argv() -> list[str]:
@@ -432,7 +434,8 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
     comfy_mcp_argv = _comfy_mcp_argv()
     paid_guard.begin_turn(chat_id, text=text,
                           provider_text=provider_text if provider_text is not None else text,
-                          lang=lang, on_stop=paid_guard.stop_later(provider, state.handle))
+                          lang=lang, on_stop=paid_guard.stop_later(provider, state.handle),
+                          message_id=state.message_id)
     try:
         result = await provider.send(
             TurnRequest(
@@ -440,7 +443,7 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                 user_text=provider_text if provider_text is not None else text,
                 resume_token=chat.get("resume_token"),
                 history=history,
-                mcp_endpoint=_mcp_endpoint(chat_id),
+                mcp_endpoint=_mcp_endpoint(chat_id, state.message_id),
                 allowed_tools=_allowed_tools(comfy_mcp_argv),
                 attachments=attachments or [],
                 model=provider_model(chat["provider"]),
