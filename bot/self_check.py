@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from typing import Optional
+from urllib.parse import parse_qs, urlsplit
 
 _CN_NUM = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
 _EN_NUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
@@ -64,6 +65,7 @@ class SelfCheck:
     # between submit and wait. They are in flight, not missing, and must not be re-generated.
     pending: int = 0
     pending_ids: list = field(default_factory=list)
+    from_native_export: bool = False
 
     @property
     def applies(self) -> bool:
@@ -197,7 +199,66 @@ def _asks_for_required_input(blocks: list[dict]) -> bool:
     return False
 
 
-def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) -> SelfCheck:
+def _local_export_url(url: object) -> bool:
+    if not isinstance(url, str) or not url.startswith("/api/view?"):
+        return False
+    try:
+        parts = urlsplit(url)
+        query = parse_qs(parts.query, keep_blank_values=True, strict_parsing=True, max_num_fields=3)
+    except ValueError:
+        return False
+    if parts.path != "/api/view" or parts.fragment or set(query) != {"filename", "subfolder", "type"}:
+        return False
+    if query["subfolder"] != ["comfyart"] or query["type"] != ["input"] or len(query["filename"]) != 1:
+        return False
+    name = query["filename"][0]
+    return name.lower().endswith(".png") and not name.startswith(".") and not any(
+        char in "/\\" or ord(char) < 32 or ord(char) == 127 for char in name
+    )
+
+
+def _artboard_exports(blocks: list[dict]) -> Optional[dict[str, tuple[int, int]]]:
+    """Match verified PNG receipts to the latest explicit export for each frame."""
+    from .local_llm import _json_obj, _tool_base
+
+    attempted = False
+    requests: dict[str, tuple[str, int, int]] = {}
+    latest: dict[str, str] = {}
+    exported: dict[str, tuple[int, int]] = {}
+    for b in blocks:
+        if not isinstance(b, dict) or _tool_base(str(b.get("name") or "")) != "export_artboard":
+            continue
+        kind = b.get("type")
+        if kind not in ("tool_use", "tool_result"):
+            continue
+        attempted = True
+        cid = b.get("id") if isinstance(b.get("id"), str) else ""
+        if kind == "tool_use":
+            args = b.get("input") if isinstance(b.get("input"), dict) else {}
+            frame, w, h = args.get("id"), args.get("width"), args.get("height")
+            if isinstance(frame, str) and frame.startswith("shape:") and len(frame) > len("shape:"):
+                latest[frame] = cid
+                exported.pop(frame, None)
+                if cid and type(w) is int and type(h) is int and w > 0 and h > 0:
+                    requests[cid] = (frame, w, h)
+            continue
+        if cid not in requests:
+            continue
+        frame, w, h = requests.pop(cid)
+        if b.get("status") != "success":
+            continue
+        data = _json_obj(str(b.get("text") or "")) or {}
+        if (latest.get(frame) == cid and data.get("id") == frame and data.get("status") == "done"
+                and data.get("format") == "png" and type(data.get("width")) is int and type(data.get("height")) is int
+                and (data["width"], data["height"]) == (w, h)
+                and isinstance(data.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", data["sha256"])
+                and _local_export_url(data.get("url"))):
+            exported[frame] = w, h
+    return exported if attempted else None
+
+
+def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
+          canvas_artboards: Optional[dict[str, tuple[int, int]]] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
@@ -210,6 +271,14 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) 
             goal = Goal(goal.kind, planned)
     sc = SelfCheck(goal)
     if not goal:
+        return sc
+    exports = _artboard_exports(blocks or []) if goal.kind == "image" else None
+    if exports is not None and not _quoted_or_generated(blocks):
+        sc.from_native_export = True
+        sc.generated = len(exports)
+        sc.canvas_checked = canvas_artboards is not None
+        sc.placed_ids = [frame for frame, size in exports.items() if (canvas_artboards or {}).get(frame) == size]
+        sc.placed = len(sc.placed_ids)
         return sc
     generated = 0
     text_out = 0

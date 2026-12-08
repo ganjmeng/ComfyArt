@@ -929,11 +929,11 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def emit_budget() -> None:
         await emit(BotEvent(t="run_budget", input={"run_id": ctx.run_id, **ctx.budget.ui()}))
 
-    async def canvas_ids() -> Optional[set]:
+    async def canvas_shapes() -> Optional[list[dict]]:
         """#383: read the live canvas (free, read-only, no block) so a shape that was reported
         but is no longer on the canvas does not count. None when the read is unavailable."""
         pre = sc_mod.check(ctx.goal, ctx.blocks)
-        if not pre.applies or not pre.placed_ids:
+        if not pre.applies or not (pre.placed_ids or (pre.from_native_export and pre.generated)):
             return None
         try:
             raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
@@ -943,10 +943,15 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         shapes = data.get("shapes") if isinstance(data, dict) else None
         if not isinstance(shapes, list):
             return None
-        return {str(s.get("id")) for s in shapes if isinstance(s, dict) and s.get("id")}
+        return [s for s in shapes if isinstance(s, dict) and s.get("id")]
 
     async def goal_check() -> sc_mod.SelfCheck:
-        return sc_mod.check(ctx.goal, ctx.blocks, await canvas_ids())
+        shapes = await canvas_shapes()
+        if shapes is None:
+            return sc_mod.check(ctx.goal, ctx.blocks)
+        artboards = {str(s["id"]): (s["width"], s["height"]) for s in shapes if s.get("type") == "frame"
+                     and type(s.get("width")) is int and type(s.get("height")) is int}
+        return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes}, canvas_artboards=artboards)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
         check = await goal_check()
@@ -1124,7 +1129,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             if not tool_calls:
                 check = await goal_check()
                 if check.applies and not check.passed:
-                    if not ctx.selfcheck_nudged:
+                    if not check.from_native_export and not ctx.selfcheck_nudged:
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
                         messages.append(_assistant_history_message(message, content or ""))
