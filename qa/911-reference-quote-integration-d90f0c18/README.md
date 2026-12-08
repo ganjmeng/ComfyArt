@@ -17,6 +17,8 @@
 
 [结构化回执](receipt.json) · [报价 JUnit](focused.xml) · [Reference JUnit](reference.xml) · [确认 JUnit](start.xml) · [官方门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47998493931)
 
+官方原版 Gate 退出 0，6570 项 Python 单测、215 项浏览器、462 项 Node 通过。原 ZIP 经 SHA-256 与 CRC 验证，已知 17 项历史均不再出现。正式 Draft、主干和签收仍保留现有状态。 [官方回执](../911-goal-gates/47998493931-reference-shared-quote-integration.json)
+
 ## 复跑
 
 用 `d90f0c18` 和其原 dist 的干净 checkout，依赖、浏览器路径可通过运行脚本的变量指定。两个脚本仅允许本机回环。

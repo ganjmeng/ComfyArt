@@ -15,15 +15,15 @@
 
 ![重开后的原生画布及 2048×1152 画板](native-glow-reopened.jpg)
 
-离线 Chromium 1/1。画板重开后原生 1× PNG 的 SHA-256 为 `ced306c4e153832149206d84a97c38581a5570072c67333016c136d16d97e107`，与初次导出逐字节一致。删掉两层泛光再导出，逐字节恢复基线 `9b0294f5a15f24cc53d3b3ae3ba9bb9a0a04bb8238daf02956446573751f2b88`。本次供应商报价、任务、外部请求和新增费用均为零。 [机器读数和文件 SHA](evidence.json) · [Chromium 回执](browser.xml) · [原生布局参数](case.json)
+两次独立离线 Chromium 均 1/1，提供的基线快照已复跑。画板重开后原生 1× PNG 的 SHA-256 为 `ced306c4e153832149206d84a97c38581a5570072c67333016c136d16d97e107`，与初次导出及独立复跑均逐字节一致。删掉两层泛光再导出，逐字节恢复基线 `9b0294f5a15f24cc53d3b3ae3ba9bb9a0a04bb8238daf02956446573751f2b88`。本次供应商报价、任务、外部请求和新增费用均为零。 [机器读数和文件 SHA](evidence.json) · [首次 Chromium 回执](browser.xml) · [复跑](browser-replay.xml) · [原生布局参数](case.json)
 
 ## 本机回放
 
-以干净的 `cab4557f` checkout、既有 `native-03/project-snapshot.json` 与两张原件运行。运行环境只允许回环访问，脚本核验基线，图层保存，重开与删除还原。
+以干净的 `cab4557f` checkout、既有 `native-03/project-snapshot.json` （公开包里为 `fixture/baseline-project.json`）与两张原件运行。运行环境只允许回环访问，脚本核验基线，图层保存，重开与删除还原。
 
 ```bash
 bash run.sh /path/to/pinned/ComfyArt \
-  /path/to/native-03/project-snapshot.json \
+  fixture/baseline-project.json \
   /path/to/qa/1122-xingqiong-real-alpha-3052e0ff/supplier-original.png \
   /path/to/qa/1122-real-hidream-splash-8a63b236/supplier-original.png \
   /tmp/xingqiong-glow-replay

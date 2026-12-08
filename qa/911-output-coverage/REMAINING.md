@@ -44,4 +44,4 @@
 
 #1216 独立同源候选 6d5565ef 新增正向的原生确认。确认前零请求；点击继续返回 202，唯一匹配模拟提交，画布和下载同 SHA。 [原生 Start](../1216-native-explicit-start-6d5565ef/README.md)
 
-Reference 和共享报价的跨候选组合 d90f0c18 保留 Reference dist。仅报价文案冲突已处理。147 项报价与重报、2 项参考画布和 1 项正向确认通过。原生两张参考相隔 40 px，报价仍等人工同意。 [组合回执](../911-reference-quote-integration-d90f0c18/README.md) · [官方完整门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47998493931)
+Reference 和共享报价的跨候选组合 d90f0c18 保留 Reference dist。仅报价文案冲突已处理。147 项报价与重报、2 项参考画布和 1 项正向确认通过。原生两张参考相隔 40 px，报价仍等人工同意。官方完整 Gate 退出 0，6570 项单测、215 项浏览器与 462 项 Node 通过，17 项历史均无复现。正式 Draft 签收待记录。 [原版 ZIP 核验](../911-goal-gates/47998493931-reference-shared-quote-integration.json) [组合回执](../911-reference-quote-integration-d90f0c18/README.md) · [官方完整门禁](https://github.com/ganjmeng/ComfyArt/actions/runs/47998493931)

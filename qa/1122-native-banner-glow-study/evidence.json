@@ -83,5 +83,8 @@
     "add_shape": 2,
     "delete_shapes": 1
   },
-  "blocked": []
+  "blocked": [],
+  "replay_seed_sha256": "1e2034b71a25adf23847fc424451e6c62cdbe13e7ba3eb986674f85e4393a956",
+  "independent_runs": 2,
+  "repeat_export_sha256_matches": true
 }

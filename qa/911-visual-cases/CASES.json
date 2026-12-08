@@ -14038,7 +14038,10 @@
               "supplier_quotes": 0,
               "supplier_submits": 0,
               "external_provider_requests": 0,
-              "supplier_fees_usd": "0"
+              "supplier_fees_usd": "0",
+              "independent_runs": 2,
+              "repeat_export_sha256_matches": true,
+              "replay_seed_sha256": "1e2034b71a25adf23847fc424451e6c62cdbe13e7ba3eb986674f85e4393a956"
             }
           }
         ],

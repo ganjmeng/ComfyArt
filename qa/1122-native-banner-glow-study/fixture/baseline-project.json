@@ -1,0 +1,544 @@
+{
+  "document": {
+    "store": {
+      "shape:QXhPeWnmIYiu6Hycm5ajD": {
+        "x": 0,
+        "y": 942,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:QXhPeWnmIYiu6Hycm5ajD",
+        "type": "ca-shape",
+        "props": {
+          "w": 2048,
+          "h": 210,
+          "kind": "rect",
+          "fill": "#110e27",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "linear",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#120d2300"
+            },
+            {
+              "offset": 0.57,
+              "color": "#100c233c"
+            },
+            {
+              "offset": 1,
+              "color": "#100a21b7"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:9fkQOGJGw2ihYXVAihxFb",
+        "index": "a5zsUV",
+        "typeName": "shape"
+      },
+      "shape:Jf8QsCYuqGyfqGJ41spyL": {
+        "x": 112,
+        "y": 342,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:Jf8QsCYuqGyfqGJ41spyL",
+        "type": "ca-text",
+        "props": {
+          "w": 827,
+          "h": 0,
+          "text": "星穹剑姬",
+          "font": "Noto Serif CJK SC",
+          "weight": 700,
+          "size": 169,
+          "color": "#f8e3b4",
+          "stroke": "",
+          "align": "left",
+          "letter": 3,
+          "line": 1.13,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:9fkQOGJGw2ihYXVAihxFb",
+        "index": "a8R52",
+        "typeName": "shape"
+      },
+      "asset:r96XoF10uj6auzLqdpVd1": {
+        "id": "asset:r96XoF10uj6auzLqdpVd1",
+        "typeName": "asset",
+        "type": "image",
+        "props": {
+          "name": "archived-paid-xingqiong-splash.png",
+          "src": "/api/view?filename=archived-paid-xingqiong-splash.png&subfolder=comfyart&type=input",
+          "w": 1088,
+          "h": 1920,
+          "mimeType": "image/png",
+          "isAnimated": false
+        },
+        "meta": {}
+      },
+      "shape:00kdo_UhUCx41X45Nm6kA": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:00kdo_UhUCx41X45Nm6kA",
+        "type": "image",
+        "parentId": "shape:9fkQOGJGw2ihYXVAihxFb",
+        "props": {
+          "w": 2048,
+          "h": 1152,
+          "assetId": "asset:r96XoF10uj6auzLqdpVd1",
+          "playing": true,
+          "url": "",
+          "crop": {
+            "topLeft": {
+              "x": 0.3860294117647059,
+              "y": 0.21197916666666666
+            },
+            "bottomRight": {
+              "x": 1,
+              "y": 0.40768229166666664
+            }
+          },
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a1fcr",
+        "typeName": "shape"
+      },
+      "shape:TwiY7EeTzDqndQrm18MzV": {
+        "x": 121,
+        "y": 574,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:TwiY7EeTzDqndQrm18MzV",
+        "type": "ca-shape",
+        "props": {
+          "w": 639,
+          "h": 2,
+          "kind": "rect",
+          "fill": "#a88d66",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:9fkQOGJGw2ihYXVAihxFb",
+        "index": "a6a7f",
+        "typeName": "shape"
+      },
+      "shape:Kgpb590a1kNFG_2tODCO3": {
+        "x": 121,
+        "y": 610,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:Kgpb590a1kNFG_2tODCO3",
+        "type": "ca-text",
+        "props": {
+          "w": 751,
+          "h": 0,
+          "text": "全新限定 即将上线",
+          "font": "Noto Sans CJK SC",
+          "weight": 700,
+          "size": 54,
+          "color": "#ead1a5",
+          "stroke": "",
+          "align": "left",
+          "letter": 4,
+          "line": 1.13,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:9fkQOGJGw2ihYXVAihxFb",
+        "index": "a95f6",
+        "typeName": "shape"
+      },
+      "user:oX56012Q-UEQOZJiv0izQ": {
+        "name": "",
+        "color": "#E34BA9",
+        "imageUrl": "",
+        "meta": {},
+        "id": "user:oX56012Q-UEQOZJiv0izQ",
+        "typeName": "user"
+      },
+      "shape:9fkQOGJGw2ihYXVAihxFb": {
+        "x": 1080,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {
+          "exported": {
+            "url": "/api/view?filename=%E6%98%9F%E7%A9%B9%E5%89%91%E5%A7%AC+%C2%B7+%E5%8E%9F%E7%94%9F%E6%A8%AA%E5%B9%85%E8%AF%95%E6%8E%92.png&subfolder=comfyart&type=input",
+            "width": 2048,
+            "height": 1152,
+            "format": "png"
+          }
+        },
+        "id": "shape:9fkQOGJGw2ihYXVAihxFb",
+        "type": "frame",
+        "props": {
+          "w": 2048,
+          "h": 1152,
+          "name": "星穹剑姬 · 原生横幅试排",
+          "color": "black"
+        },
+        "parentId": "page:page",
+        "index": "a3VA6",
+        "typeName": "shape"
+      },
+      "asset:sdn3BQcXYiUagXzhZYder": {
+        "id": "asset:sdn3BQcXYiUagXzhZYder",
+        "typeName": "asset",
+        "type": "image",
+        "props": {
+          "name": "archived-paid-xingqiong-anchor.png",
+          "src": "/api/view?filename=archived-paid-xingqiong-anchor.png&subfolder=comfyart&type=input",
+          "w": 1366,
+          "h": 2048,
+          "mimeType": "image/png",
+          "isAnimated": false
+        },
+        "meta": {}
+      },
+      "shape:OIzC4q7Ymv-Z2Z9tGDQla": {
+        "x": 920,
+        "y": 15,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:OIzC4q7Ymv-Z2Z9tGDQla",
+        "type": "image",
+        "parentId": "shape:9fkQOGJGw2ihYXVAihxFb",
+        "props": {
+          "w": 1033.2,
+          "h": 1136.52,
+          "assetId": "asset:sdn3BQcXYiUagXzhZYder",
+          "playing": true,
+          "url": "",
+          "crop": {
+            "topLeft": {
+              "x": 0.034407027818448024,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0.9348462664714495,
+              "y": 0.66064453125
+            }
+          },
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a4Hzk",
+        "typeName": "shape"
+      },
+      "shape:8wWz5lWVeFnKNw-CzKgxG": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:8wWz5lWVeFnKNw-CzKgxG",
+        "type": "ca-shape",
+        "props": {
+          "w": 2048,
+          "h": 1152,
+          "kind": "rect",
+          "fill": "#0c081a",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "linear",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#0a0719ed"
+            },
+            {
+              "offset": 0.3,
+              "color": "#110b25c4"
+            },
+            {
+              "offset": 0.52,
+              "color": "#21143860"
+            },
+            {
+              "offset": 0.72,
+              "color": "#20113130"
+            },
+            {
+              "offset": 1,
+              "color": "#0e0a2240"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 0,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:9fkQOGJGw2ihYXVAihxFb",
+        "index": "a2hMz",
+        "typeName": "shape"
+      },
+      "shape:DLdvPNTFQXFlaWhinAHit": {
+        "x": 123,
+        "y": 574,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:DLdvPNTFQXFlaWhinAHit",
+        "type": "ca-shape",
+        "props": {
+          "w": 118,
+          "h": 3,
+          "kind": "rect",
+          "fill": "#f1d7a5",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:9fkQOGJGw2ihYXVAihxFb",
+        "index": "a7RY2",
+        "typeName": "shape"
+      },
+      "page:page": {
+        "meta": {},
+        "id": "page:page",
+        "name": "Page 1",
+        "index": "a1",
+        "typeName": "page"
+      },
+      "document:document": {
+        "gridSize": 10,
+        "name": "",
+        "meta": {
+          "brandKit": null
+        },
+        "id": "document:document",
+        "typeName": "document"
+      },
+      "shape:pi1PDz031aq-LZcag2IVw": {
+        "x": 851.5,
+        "y": 7.735294117647072,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:pi1PDz031aq-LZcag2IVw",
+        "type": "image",
+        "props": {
+          "w": 512,
+          "h": 903.5294117647059,
+          "assetId": "asset:r96XoF10uj6auzLqdpVd1",
+          "playing": true,
+          "url": "",
+          "crop": null,
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "parentId": "page:page",
+        "index": "a26Sn",
+        "typeName": "shape"
+      },
+      "shape:Zuwga6tlkurQMISTZfpYj": {
+        "x": 299.5,
+        "y": 75.68740849194728,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:Zuwga6tlkurQMISTZfpYj",
+        "type": "image",
+        "props": {
+          "w": 512,
+          "h": 767.6251830161054,
+          "assetId": "asset:sdn3BQcXYiUagXzhZYder",
+          "playing": true,
+          "url": "",
+          "crop": null,
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "parentId": "page:page",
+        "index": "a1iOv",
+        "typeName": "shape"
+      },
+      "shape:kLfDIycvlc4RWb6_32H_y": {
+        "x": 1005,
+        "y": -160,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:kLfDIycvlc4RWb6_32H_y",
+        "type": "ca-shape",
+        "props": {
+          "w": 1080,
+          "h": 1150,
+          "kind": "ellipse",
+          "fill": "#675399",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "radial",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#a080c77c"
+            },
+            {
+              "offset": 0.5,
+              "color": "#7061a345"
+            },
+            {
+              "offset": 1,
+              "color": "#51377800"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 0,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:9fkQOGJGw2ihYXVAihxFb",
+        "index": "a3y2A",
+        "typeName": "shape"
+      }
+    },
+    "schema": {
+      "schemaVersion": 2,
+      "sequences": {
+        "com.tldraw.store": 5,
+        "com.tldraw.asset": 1,
+        "com.tldraw.camera": 1,
+        "com.tldraw.document": 2,
+        "com.tldraw.instance": 26,
+        "com.tldraw.instance_page_state": 5,
+        "com.tldraw.page": 1,
+        "com.tldraw.instance_presence": 6,
+        "com.tldraw.pointer": 1,
+        "com.tldraw.shape": 4,
+        "com.tldraw.user": 1,
+        "com.tldraw.asset.image": 6,
+        "com.tldraw.asset.video": 5,
+        "com.tldraw.asset.bookmark": 2,
+        "com.tldraw.shape.group": 0,
+        "com.tldraw.shape.text": 4,
+        "com.tldraw.shape.bookmark": 2,
+        "com.tldraw.shape.draw": 5,
+        "com.tldraw.shape.geo": 12,
+        "com.tldraw.shape.note": 13,
+        "com.tldraw.shape.line": 5,
+        "com.tldraw.shape.arrow": 8,
+        "com.tldraw.shape.highlight": 4,
+        "com.tldraw.shape.embed": 4,
+        "com.tldraw.shape.image": 5,
+        "com.tldraw.shape.frame": 1,
+        "com.tldraw.shape.generator": 2,
+        "com.tldraw.shape.comment": 0,
+        "com.tldraw.shape.doodle": 0,
+        "com.tldraw.shape.ca-text": 2,
+        "com.tldraw.shape.ca-shape": 3,
+        "com.tldraw.shape.ca-lottie": 0,
+        "com.tldraw.shape.ca-model": 0,
+        "com.tldraw.shape.ca-html": 0,
+        "com.tldraw.shape.ca-audio": 0,
+        "com.tldraw.shape.ca-mockup": 0,
+        "com.tldraw.shape.ca-genblock": 0,
+        "com.tldraw.shape.ca-qr": 0,
+        "com.tldraw.shape.video": 4,
+        "com.tldraw.binding.arrow": 1
+      }
+    }
+  },
+  "session": {
+    "version": 0,
+    "currentPageId": "page:page",
+    "exportBackground": true,
+    "isFocusMode": false,
+    "isDebugMode": false,
+    "isToolLocked": false,
+    "isGridMode": false,
+    "pageStates": [
+      {
+        "pageId": "page:page",
+        "camera": {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        "selectedShapeIds": [],
+        "focusedGroupId": null
+      }
+    ]
+  }
+}
