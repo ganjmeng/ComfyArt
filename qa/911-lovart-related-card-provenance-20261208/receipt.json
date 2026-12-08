@@ -1,0 +1,202 @@
+{
+  "collection_bytes": 11807466,
+  "collection_sha256": "429105ab9399535394b31013759c8e5e5683f6da647d62b2ccdb856b5ff40b24",
+  "collection_git_blob": "997aa6138afb7f8729adae13164546807649dd00",
+  "cards_scanned": 671,
+  "scope": "frozen_feed_card_metadata_only",
+  "literal_card_hits": {
+    "今日续命": 0,
+    "今日續命": 0,
+    "立面之間": 0,
+    "迪化街": 0,
+    "大稻埕": 0,
+    "dihua": 0,
+    "dadaocheng": 0,
+    "thread & wool": 0
+  },
+  "related_cards": {
+    "2pv4e5kg0fsw": {
+      "issue": 1214,
+      "index": 148,
+      "title": "City Architectural Field Archive",
+      "skill_asset": "2pkwqsi959fk",
+      "version_asset": "2pl0pgc8hs00",
+      "image_required_by_archived_form": true,
+      "highlight_dimensions": [
+        [
+          1086,
+          1448
+        ],
+        [
+          1086,
+          1448
+        ],
+        [
+          1086,
+          1448
+        ],
+        [
+          3547,
+          4730
+        ],
+        [
+          3547,
+          4730
+        ],
+        [
+          3547,
+          4730
+        ],
+        [
+          3547,
+          4730
+        ],
+        [
+          3547,
+          4730
+        ],
+        [
+          3547,
+          4730
+        ],
+        [
+          3547,
+          4730
+        ]
+      ],
+      "highlight_filenames": [
+        "SE8vxPK4xAEc9xCb.png",
+        "tg2zeYdoeH8uXkyj.png",
+        "u232W0T92LCkkW2h.png",
+        "vDGkHIDyMz6hAcZF.png",
+        "b4GEXcp2vAHlhkr8.png",
+        "Dxi8DHxje1AW3cbN.png",
+        "zKMYWukyL18UgjCN.png",
+        "XFS5Hlq1wqGVDAC5.png",
+        "0YtpdUaC3LLAWdIh.png",
+        "jmdcRYvs2h8nDhuR.png"
+      ],
+      "matches_shared_brief": false
+    },
+    "2uvfbra4r280": {
+      "issue": 1215,
+      "index": 278,
+      "title": "Felt Pet Portrait",
+      "skill_asset": "2uvf7ms828lc",
+      "version_asset": "2uvf7n04qo00",
+      "image_required_by_archived_form": true,
+      "highlight_dimensions": [
+        [
+          2048,
+          1152
+        ]
+      ],
+      "highlight_filenames": [
+        "iVgIxlmX8262ut36.webp"
+      ],
+      "matches_shared_brief": false
+    },
+    "2teb665h9szk": {
+      "issue": 1213,
+      "index": 440,
+      "title": "Childlike Daily Doodles",
+      "skill_asset": "2tea5xc9pbls",
+      "version_asset": "2tea5xmbslq8",
+      "image_required_by_archived_form": true,
+      "highlight_dimensions": [
+        [
+          1536,
+          2048
+        ]
+      ],
+      "highlight_filenames": [
+        "KjbydAPIvgEVz4ZJ.png"
+      ],
+      "matches_shared_brief": false
+    },
+    "2qapfgd34fsw": {
+      "issue": 1213,
+      "index": 441,
+      "title": "Naive Editorial Character Generator",
+      "skill_asset": "2qame3wy4zr4",
+      "version_asset": "2qanvwsbs16o",
+      "image_required_by_archived_form": true,
+      "highlight_dimensions": [
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ],
+        [
+          2048,
+          2048
+        ]
+      ],
+      "highlight_filenames": [
+        "3GOjGwXFyMGLRkGN.png",
+        "SW2nFTDdNWHCwgYn.png",
+        "C3dFxfmwYfF3hlm2.png",
+        "IELPdUPszDGRpxiY.webp"
+      ],
+      "matches_shared_brief": false
+    },
+    "2pacb1eevqww": {
+      "issue": 1214,
+      "index": 490,
+      "title": "Photo to RISO Editorial Poster",
+      "skill_asset": "2pabdbq7xzb4",
+      "version_asset": "2pabdbym3p4w",
+      "image_required_by_archived_form": true,
+      "highlight_dimensions": [
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ]
+      ],
+      "highlight_filenames": [
+        "pUkGNNG6HjC9LPdI.png",
+        "VECU18nUvXEyExLR.png",
+        "u2p2ehn1qkHPmIJ4.png",
+        "ld3xqriXzMJRreVd.png",
+        "eGbfZkNY69IVcyKd.png",
+        "0s6AfDskzWKcZgT3.png",
+        "IjEK5NeGWz82fyg1.png"
+      ],
+      "matches_shared_brief": false
+    }
+  },
+  "same_case_originals_recovered": 0,
+  "provider_quotes": 0,
+  "provider_submits": 0
+}

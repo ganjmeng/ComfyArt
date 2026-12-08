@@ -13076,7 +13076,7 @@
         "workingGameDelivered": false,
         "rightActualTransparentAnchorVerified": true
       },
-      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open. The local main transplant b65e1cdf with the shared quote fix passes three native branches. Unsupported precise Sunburst no longer reaches a paid estimate or any task; Auto Qwen keeps the synthetic exact route. Local candidate only; actual alpha and dual linked deliveries open. Warmed official price USD 0.03, one actual Qwen task and one exact-task deduction. Supplier re-download and zero-fee canvas replay matched SHA. The 1366×2048 RGB source passed scoped source aesthetics; alpha and derivative media are pending. The native paid run reached done; the original wrapper then failed by assuming the unnumbered brief returned a placed self-check key. Independent official cutout Cancel was zero cost. The approved RGB SHA alone reached one paid remover task. Usage, wallet and official deduction each equal USD 0.004. The genuine 1366×2048 RGBA PNG matched canvas byte-for-byte. Scoped dual visual pass on the complete sword, boots and pale hair, with no floor shadow. The Lovart original has more dynamic hair, ribbons and gold ornament.  The HiDream paid opening remains held at its original 1088×1920, with a distinct native exact 1080×1920 composition. The linked 2048×1152 banner official quote was cancelled at US$0.04. The 105-second simulated delivery verifies leases and protocol only. No live right banner is recorded. An editable, byte-stable 2048×1152 banner layout study reuses the paid alpha anchor and the paid splash crop. At 400 px both copy lines are legible, while full sword tip, left diagonal energy and palace depth remain HOLD. The supplier banner stays unsubmitted. Native crop and alpha pixel probing establish a missing blade tip. Manual estimates put the lost shaft-centerline at about 65.64%, the anchor shaft at about 63.13° and the Lovart glow at about 19.94°. The extent of palace depth and the actual supplier banner remain open. Two removable ambient layers bring the native lower-left 400 px luma P90 from 28.37 to 94.01 without changing either copy, the portrait layers or the cropped sword. The exact baseline returns when both layers are removed. Supplier banner, full sweeping blade and palace depth remain HOLD.",
+      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open. The local main transplant b65e1cdf with the shared quote fix passes three native branches. Unsupported precise Sunburst no longer reaches a paid estimate or any task; Auto Qwen keeps the synthetic exact route. Local candidate only; actual alpha and dual linked deliveries open. Warmed official price USD 0.03, one actual Qwen task and one exact-task deduction. Supplier re-download and zero-fee canvas replay matched SHA. The 1366×2048 RGB source passed scoped source aesthetics; alpha and derivative media are pending. The native paid run reached done; the original wrapper then failed by assuming the unnumbered brief returned a placed self-check key. Independent official cutout Cancel was zero cost. The approved RGB SHA alone reached one paid remover task. Usage, wallet and official deduction each equal USD 0.004. The genuine 1366×2048 RGBA PNG matched canvas byte-for-byte. Scoped dual visual pass on the complete sword, boots and pale hair, with no floor shadow. The Lovart original has more dynamic hair, ribbons and gold ornament.  The HiDream paid opening remains held at its original 1088×1920, with a distinct native exact 1080×1920 composition. The linked 2048×1152 banner official quote was cancelled at US$0.04. The 105-second simulated delivery verifies leases and protocol only. No live right banner is recorded. An editable, byte-stable 2048×1152 banner layout study reuses the paid alpha anchor and the paid splash crop. At 400 px both copy lines are legible, while full sword tip, left diagonal energy and palace depth remain HOLD. The supplier banner stays unsubmitted. Native crop and alpha pixel probing establish a missing blade tip. Manual estimates put the lost shaft-centerline at about 65.64%, the anchor shaft at about 63.13° and the Lovart glow at about 19.94°. The extent of palace depth and the actual supplier banner remain open. Two removable ambient layers bring the native lower-left 400 px luma P90 from 28.37 to 94.01 without changing either copy, the portrait layers or the cropped sword. The exact baseline returns when both layers are removed. Supplier banner, full sweeping blade and palace depth remain HOLD. A separate 2048×1152 native full-figure layout includes every original nontransparent pixel in the source crop and restores the blade tip (148 px from the bottom). The static body appears about 36% smaller than the near crop. Two independent browser runs restore the same export. Turning pose, sweeping sword light, hall depth and overall banner acceptance remain HOLD.",
       "acceptance": [
         "Use the approved white-gold/violet Star Hall style, transparent full-body anchor, 9:16 splash and 16:9 banner, named copy only.",
         "Track the source anchor identity, distinct quote and actual output bytes for each promotional variant. Verify that the same armor, hairstyle and weapon read across the two crops.",
@@ -14043,6 +14043,36 @@
               "repeat_export_sha256_matches": true,
               "replay_seed_sha256": "1e2034b71a25adf23847fc424451e6c62cdbe13e7ba3eb986674f85e4393a956"
             }
+          },
+          {
+            "path": "../1122-native-whole-character-banner/receipt.json",
+            "checks": {
+              "verified": true,
+              "native_delivery.width": 2048,
+              "native_delivery.height": 1152,
+              "native_delivery.sha256": "4e88894f45b5478e83dfa50cc3cc6c8b1affd6fbe920d334d1be25d2e832388a",
+              "source_bytes_after_reopen.anchor": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+              "source_bytes_after_reopen.splash": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+              "full_character_geometry.source_alpha_pixels_included": 927356,
+              "full_character_geometry.source_alpha_pixels_omitted": 0,
+              "full_character_geometry.tip_bottom_margin_px": 148.16,
+              "full_character_geometry.rendered_tip_peak_channel_difference": 57,
+              "full_character_geometry.rendered_figure_bbox_xyxy": [
+                1151,
+                50,
+                1766,
+                1093
+              ],
+              "actor_restoration_byte_equal": true,
+              "same_png_both_runs": true,
+              "native_byte_equal_after_reopened_1x": true,
+              "title_edit_and_restore_verified": true,
+              "independent_chromium_runs": 2,
+              "joint_banner_quality_status": "hold",
+              "supplier_quotes": 0,
+              "supplier_submits": 0,
+              "supplier_fees_usd": "0"
+            }
           }
         ],
         "files": [
@@ -14169,11 +14199,35 @@
               1170,
               743
             ]
+          },
+          {
+            "path": "../1122-native-whole-character-banner/xingqiong-whole-character-2048x1152.png",
+            "sha256": "4e88894f45b5478e83dfa50cc3cc6c8b1affd6fbe920d334d1be25d2e832388a",
+            "pngPixels": [
+              2048,
+              1152
+            ]
+          },
+          {
+            "path": "../1122-native-whole-character-banner/lovart-near-crop-whole-character.jpg",
+            "sha256": "dddd0c6edd3c49666fa34d4506a9ebe2968b0e8c12ec2cfd189d76a0f071ea78",
+            "jpegPixels": [
+              1256,
+              297
+            ]
+          },
+          {
+            "path": "../1122-native-whole-character-banner/reopened-whole-character.jpg",
+            "sha256": "3f4f71feb4a7b720f09925abba76a0171581d83fc7b31f77f5a3a2ae9ecf212d",
+            "jpegPixels": [
+              1170,
+              743
+            ]
           }
         ]
       },
       "currentHead": "5d0dd49f423b03b46f7115599a8e4d3444e3515e",
-      "latestVisualComparison": "../1122-real-hidream-splash-8a63b236/paired-originals.jpg"
+      "latestVisualComparison": "../1122-native-whole-character-banner/lovart-near-crop-whole-character.jpg"
     },
     {
       "skill": "yingzao",
@@ -14192,7 +14246,7 @@
           2048
         ]
       },
-      "observed": "One paid ComfyArt poster under the exact frozen Dihua Street brief and same CC0 source. Four text strings and facade composition are legible; physical size and small architectural signage fidelity remain held. Paired Lovart output is unavailable. The independently verified generic native 1536×2048 layout keeps the complete original source and four editable Traditional Chinese layers. Resizing the paid raster would still retain altered shop signage. The exact skill output and Lovart parity remain HOLD.",
+      "observed": "One paid ComfyArt poster under the exact frozen Dihua Street brief and same CC0 source. Four text strings and facade composition are legible; physical size and small architectural signage fidelity remain held. Paired Lovart output is unavailable. The independently verified generic native 1536×2048 layout keeps the complete original source and four editable Traditional Chinese layers. Resizing the paid raster would still retain altered shop signage. The exact skill output and Lovart parity remain HOLD. The frozen 671-card Lovart feed fixes the nearest card identities (2pv4e5kg0fsw, 2pacb1eevqww) and their archived form and specimen sizes. These are neighboring styles without the exact brief and originals.",
       "acceptance": [
         "Use the exact license-verified CC0 derivative as the sole reference, retaining independent original bytes.",
         "One 1536×2048 3:4 poster. All four frozen Traditional Chinese texts intact and visible at 384px width.",
@@ -14308,6 +14362,94 @@
               "yingzao.full_skill_hold": true,
               "yingzao.lovart_same_brief_original_available": false
             }
+          },
+          {
+            "path": "../911-lovart-related-card-provenance-20261208/receipt.json",
+            "checks": {
+              "cards_scanned": 671,
+              "collection_git_blob": "997aa6138afb7f8729adae13164546807649dd00",
+              "same_case_originals_recovered": 0,
+              "provider_quotes": 0,
+              "provider_submits": 0,
+              "related_cards.2pv4e5kg0fsw.skill_asset": "2pkwqsi959fk",
+              "related_cards.2pv4e5kg0fsw.version_asset": "2pl0pgc8hs00",
+              "related_cards.2pv4e5kg0fsw.highlight_dimensions": [
+                [
+                  1086,
+                  1448
+                ],
+                [
+                  1086,
+                  1448
+                ],
+                [
+                  1086,
+                  1448
+                ],
+                [
+                  3547,
+                  4730
+                ],
+                [
+                  3547,
+                  4730
+                ],
+                [
+                  3547,
+                  4730
+                ],
+                [
+                  3547,
+                  4730
+                ],
+                [
+                  3547,
+                  4730
+                ],
+                [
+                  3547,
+                  4730
+                ],
+                [
+                  3547,
+                  4730
+                ]
+              ],
+              "related_cards.2pv4e5kg0fsw.image_required_by_archived_form": true,
+              "related_cards.2pacb1eevqww.skill_asset": "2pabdbq7xzb4",
+              "related_cards.2pacb1eevqww.version_asset": "2pabdbym3p4w",
+              "related_cards.2pacb1eevqww.highlight_dimensions": [
+                [
+                  1536,
+                  2048
+                ],
+                [
+                  1536,
+                  2048
+                ],
+                [
+                  1536,
+                  2048
+                ],
+                [
+                  1536,
+                  2048
+                ],
+                [
+                  1536,
+                  2048
+                ],
+                [
+                  1536,
+                  2048
+                ],
+                [
+                  1536,
+                  2048
+                ]
+              ],
+              "related_cards.2pacb1eevqww.image_required_by_archived_form": true
+            }
           }
         ]
       },
@@ -14331,7 +14473,7 @@
           1024
         ]
       },
-      "observed": "One 1024×1024 paid ComfyArt original. Five material textures, needlework, visible fray, and THREAD & WOOL pass right-side review. Book rectangle area is about 44% vs the requested about 60%; scissors tips run off the frame. Lovart output needed for parity. A human-reviewed outer rectangle measures about 44.75%; the simulated centered crop needed for 60% cuts thread and scissors. The missing scissor tips are absent from the real source, so a crop cannot close the hold.",
+      "observed": "One 1024×1024 paid ComfyArt original. Five material textures, needlework, visible fray, and THREAD & WOOL pass right-side review. Book rectangle area is about 44% vs the requested about 60%; scissors tips run off the frame. Lovart output needed for parity. A human-reviewed outer rectangle measures about 44.75%; the simulated centered crop needed for 60% cuts thread and scissors. The missing scissor tips are absent from the real source, so a crop cannot close the hold. The frozen 671-card Lovart feed fixes the nearest card identities (2uvfbra4r280) and their archived form and specimen sizes. These are neighboring styles without the exact brief and originals.",
       "acceptance": [
         "Use same zero-reference handmade desktop swatch-book brief and one physical 1024×1024 original.",
         "Verify denim twill, corduroy, knit loops, coarse olive weave, plaid cotton, visible stitches, and exact THREAD & WOOL text.",
@@ -14410,6 +14552,25 @@
               "fabric.full_skill_hold": true,
               "fabric.lovart_same_brief_original_available": false
             }
+          },
+          {
+            "path": "../911-lovart-related-card-provenance-20261208/receipt.json",
+            "checks": {
+              "cards_scanned": 671,
+              "collection_git_blob": "997aa6138afb7f8729adae13164546807649dd00",
+              "same_case_originals_recovered": 0,
+              "provider_quotes": 0,
+              "provider_submits": 0,
+              "related_cards.2uvfbra4r280.skill_asset": "2uvf7ms828lc",
+              "related_cards.2uvfbra4r280.version_asset": "2uvf7n04qo00",
+              "related_cards.2uvfbra4r280.highlight_dimensions": [
+                [
+                  2048,
+                  1152
+                ]
+              ],
+              "related_cards.2uvfbra4r280.image_required_by_archived_form": true
+            }
           }
         ]
       },
@@ -14439,7 +14600,7 @@
           1024
         ]
       },
-      "observed": "Under the unchanged creative text and a separately named Flare model choice, one paid, same-byte square result. Four Chinese characters, worker and cup are clear; cup/worker height 2.0104 vs 3.0 and one hand occluded. Visual HOLD. Earlier failed Midjourney task separate. A native derivative from the same paid bytes reaches 3.21 with exact cup and title pixels and a byte-identical reopen. The one-hand visibility HOLD remains; the Lovart candidate is a style match without a confirmed same-brief output.",
+      "observed": "Under the unchanged creative text and a separately named Flare model choice, one paid, same-byte square result. Four Chinese characters, worker and cup are clear; cup/worker height 2.0104 vs 3.0 and one hand occluded. Visual HOLD. Earlier failed Midjourney task separate. A native derivative from the same paid bytes reaches 3.21 with exact cup and title pixels and a byte-identical reopen. The one-hand visibility HOLD remains; the Lovart candidate is a style match without a confirmed same-brief output. The frozen 671-card Lovart feed fixes the nearest card identities (2teb665h9szk, 2qapfgd34fsw) and their archived form and specimen sizes. These are neighboring styles without the exact brief and originals.",
       "acceptance": [
         "Use exactly one 1024×1024 monochrome story illustration and no reference media.",
         "Keep the entire coffee cup and office worker visible. The cup is at least three times the person's height, both hands visibly carry a single cube, and the top copy is exactly 今日续命.",
@@ -14555,6 +14716,46 @@
               "reopened_same_1x_png": true,
               "remaining_visual_hold": "Only one hand is distinguishable",
               "external_cost_usd": "0"
+            }
+          },
+          {
+            "path": "../911-lovart-related-card-provenance-20261208/receipt.json",
+            "checks": {
+              "cards_scanned": 671,
+              "collection_git_blob": "997aa6138afb7f8729adae13164546807649dd00",
+              "same_case_originals_recovered": 0,
+              "provider_quotes": 0,
+              "provider_submits": 0,
+              "related_cards.2teb665h9szk.skill_asset": "2tea5xc9pbls",
+              "related_cards.2teb665h9szk.version_asset": "2tea5xmbslq8",
+              "related_cards.2teb665h9szk.highlight_dimensions": [
+                [
+                  1536,
+                  2048
+                ]
+              ],
+              "related_cards.2teb665h9szk.image_required_by_archived_form": true,
+              "related_cards.2qapfgd34fsw.skill_asset": "2qame3wy4zr4",
+              "related_cards.2qapfgd34fsw.version_asset": "2qanvwsbs16o",
+              "related_cards.2qapfgd34fsw.highlight_dimensions": [
+                [
+                  1536,
+                  2048
+                ],
+                [
+                  1536,
+                  2048
+                ],
+                [
+                  1536,
+                  2048
+                ],
+                [
+                  2048,
+                  2048
+                ]
+              ],
+              "related_cards.2qapfgd34fsw.image_required_by_archived_form": true
             }
           }
         ]
