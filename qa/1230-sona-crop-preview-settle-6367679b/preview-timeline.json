@@ -1,0 +1,888 @@
+{
+  "timeline": {
+    "before_focus": {
+      "zoom": 0.19695393056475263,
+      "efficient_zoom": 0.19695393056475263,
+      "dpr": 1,
+      "wheel": "pan",
+      "images": {
+        "alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            }
+          ]
+        }
+      },
+      "actual_offset_ms": null
+    },
+    "first_100pct_0ms": {
+      "zoom": 1,
+      "efficient_zoom": 1,
+      "dpr": 1,
+      "wheel": "pan",
+      "images": {
+        "alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            }
+          ]
+        }
+      },
+      "actual_offset_ms": 0.0
+    },
+    "first_100pct_600ms": {
+      "zoom": 1,
+      "efficient_zoom": 1,
+      "dpr": 1,
+      "wheel": "pan",
+      "images": {
+        "alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            },
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            },
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            },
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        }
+      },
+      "actual_offset_ms": 600.9
+    },
+    "first_100pct_1200ms": {
+      "zoom": 1,
+      "efficient_zoom": 1,
+      "dpr": 1,
+      "wheel": "pan",
+      "images": {
+        "alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        }
+      },
+      "actual_offset_ms": 1202.2
+    },
+    "same_zoom_1200ms": {
+      "zoom": 1,
+      "efficient_zoom": 1,
+      "dpr": 1,
+      "wheel": "pan",
+      "images": {
+        "alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 512,
+              "size": [
+                512,
+                288
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 512,
+              "size": [
+                512,
+                288
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 512,
+              "size": [
+                512,
+                288
+              ],
+              "loaded": true
+            }
+          ]
+        }
+      },
+      "actual_offset_ms": 1201.2
+    },
+    "wheel_stop_0ms": {
+      "zoom": 0.43046721,
+      "efficient_zoom": 0.43046721,
+      "dpr": 1,
+      "wheel": "pan",
+      "images": {
+        "alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 512,
+              "size": [
+                512,
+                288
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 512,
+              "size": [
+                512,
+                288
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 512,
+              "size": [
+                512,
+                288
+              ],
+              "loaded": true
+            }
+          ]
+        }
+      },
+      "actual_offset_ms": 0.0
+    },
+    "wheel_stop_600ms": {
+      "zoom": 0.43046721,
+      "efficient_zoom": 0.43046721,
+      "dpr": 1,
+      "wheel": "pan",
+      "images": {
+        "alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 1024,
+              "size": [
+                1024,
+                576
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 1024,
+              "size": [
+                1024,
+                576
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 1024,
+              "size": [
+                1024,
+                576
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            }
+          ]
+        }
+      },
+      "actual_offset_ms": 600.9
+    },
+    "wheel_stop_1200ms": {
+      "zoom": 0.43046721,
+      "efficient_zoom": 0.43046721,
+      "dpr": 1,
+      "wheel": "pan",
+      "images": {
+        "alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 1024,
+              "size": [
+                1024,
+                576
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 1024,
+              "size": [
+                1024,
+                576
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 1024,
+              "size": [
+                1024,
+                576
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 256,
+              "size": [
+                256,
+                144
+              ],
+              "loaded": true
+            }
+          ]
+        }
+      },
+      "actual_offset_ms": 1202.6
+    },
+    "fixed_100_again_1200ms": {
+      "zoom": 1,
+      "efficient_zoom": 1,
+      "dpr": 1,
+      "wheel": "pan",
+      "images": {
+        "alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "view",
+              "cap": null,
+              "size": [
+                2560,
+                1440
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_alloy": {
+          "width": 220,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 512,
+              "size": [
+                512,
+                288
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_sound": {
+          "width": 290,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 512,
+              "size": [
+                512,
+                288
+              ],
+              "loaded": true
+            }
+          ]
+        },
+        "uncropped_battery": {
+          "width": 240,
+          "source": [
+            2560,
+            1440
+          ],
+          "image_nodes": [
+            {
+              "route": "thumb",
+              "cap": 512,
+              "size": [
+                512,
+                288
+              ],
+              "loaded": true
+            }
+          ]
+        }
+      },
+      "actual_offset_ms": 1200.9
+    }
+  },
+  "responses": [
+    {
+      "phase": "focus",
+      "route": "view",
+      "cap": null,
+      "status": 200
+    },
+    {
+      "phase": "same-asset-uncropped",
+      "route": "thumb",
+      "cap": 512,
+      "status": 200
+    },
+    {
+      "phase": "wheel",
+      "route": "thumb",
+      "cap": 1024,
+      "status": 200
+    }
+  ]
+}
