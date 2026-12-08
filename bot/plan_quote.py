@@ -78,8 +78,8 @@ _PROMPT_ONE = {
 # A skill whose output row declares always_confirm shows the card under the line too.
 # Below the line the card must not claim the confirm limit was reached.
 _PROMPT_ALWAYS = {
-    "zh": "这次生成 {total} 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
-    "en": "This generation is {total} credits. Every paid generation in this skill needs your confirmation. Start now?",
+    "zh": "这次生成 {total}。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "en": "This generation is {total}. Every paid generation in this skill needs your confirmation. Start now?",
 }
 # Shown when a confirm card passed its declared lifetime before Start.
 EXPIRED_TEXT = {
@@ -814,8 +814,8 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         prompt = (_PROMPT_ONE if len(lines) == 1 else _PROMPT)[lang].format(
             n=len(lines), total=total_credits, threshold=ui_credits(threshold))
         # Under the line, an always_confirm skill does not claim the limit was reached.
-        if always and total < float(threshold) and lines and not any_estimate:
-            prompt = _PROMPT_ALWAYS[lang].format(total=total_credits)
+        if always and total < float(threshold):
+            prompt = _PROMPT_ALWAYS[lang].format(total=total_text)
     if any(ln.reason == "list_price" for ln in lines):
         question = "确定开始吗？" if lang == "zh" else "Start?"
         gap = "" if lang == "zh" else " "  # en: "…lower. Start?", never "…lower.Start?"

@@ -222,7 +222,9 @@ async def bot_send(request: web.Request) -> web.Response:
         return error(user_notice("unbounded_multimodal", notice_lang), 400)
     except ValueError as e:
         return error(str(e), 400)
-    display_blocks = [{"type": r["kind"], "url": r["src"], "shape": r["id"]} for r in refs]
+    display_blocks = [{"type": r["kind"], "url": r["src"], "shape": r["id"],
+                       **({"name": r["name"]} if r["id"].startswith("loose:") and r["name"] else {}),
+                       **({"notes": r["notes"]} if r.get("notes") else {})} for r in refs]
     display_blocks += [{"type": "file", "url": d["src"], "name": d["name"]} for d in docs]
     display_blocks += [{"type": "kit", "name": k["name"]} for k in kits]
     # #491: display-only chip (技能创建器) — rendered like a skill chip in the bubble, not added to provider_text

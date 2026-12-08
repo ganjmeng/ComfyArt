@@ -97,6 +97,7 @@ def refs_from_blocks(blocks: list[dict]) -> list[dict]:
             "name": str(b.get("name") or ""),
             "kind": kind,
             "transcript": str(b.get("transcript") or ""),
+            **({"notes": b["notes"][:1000]} if kind == "image" and isinstance(b.get("notes"), str) else {}),
         })
     return out
 
@@ -113,11 +114,15 @@ _LOOSE_REF_KEYS = (
 
 
 def loose_src_map(chat_id: str) -> dict[str, str]:
-    """loose:N → upload URL from this chat's messages. A later message wins."""
+    """Resolve aliases from messages delivered to the planner of this chat."""
     if not chat_id:
         return {}
     found: dict[str, str] = {}
     for msg in chat_store.list_messages(chat_id):
+        # A queued message has not been sent to the model. It must not replace
+        # a live turn's reference after its quote card has been shown.
+        if msg["role"] != "user" or msg["status"] != "done":
+            continue
         for r in refs_from_blocks(msg.get("blocks") or []):
             rid, src = r.get("id") or "", r.get("src") or ""
             if _LOOSE_ID.match(rid) and src:
@@ -176,9 +181,10 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
             continue
         frames = (f" Its picture shows {sheet_frames} frames across the video; "
                   f"call view_video for more.") if kind == "video" else ""
+        notes = f" User's intended use: {json.dumps(r['notes'], ensure_ascii=False)}." if r.get("notes") else ""
         lines.append(
             f"[Attached {kind} {i + 1}{label}: {target} — {src}. "
-            f"Use the shape id with edit tools or as a generation ref.{frames}]")
+            f"Use the shape id with edit tools or as a generation ref.{frames}{notes}]")
     return lines
 
 
@@ -225,7 +231,7 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
         skip.add(current["parent_id"])
     history = []
     for row in rows:
-        if row["id"] in skip or row["role"] not in ("user", "assistant"):
+        if row["id"] in skip or row["role"] not in ("user", "assistant") or row["status"] == "queued":
             continue
         text = blocks_text(row["blocks"])
         refs = refs_from_blocks(row["blocks"])

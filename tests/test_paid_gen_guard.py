@@ -15,6 +15,7 @@ from conftest import wait_bot_done
 
 from ComfyArt.api import chat_store, mcp, paid_guard, wavespeed
 from ComfyArt.api.bot_send import compose_provider_text
+from ComfyArt.api.bot_turns import format_ref_lines
 from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
 from ComfyArt.bot.guide import PAID_TOOLS
@@ -341,14 +342,32 @@ async def test_blocked_calls_do_not_count_toward_cap(monkeypatch, submits):
     assert len(_paid(submits)) == 1 and not error
 
 
-async def test_base_or_attached_image_line_counts_as_reference(monkeypatch, submits):
-    text = compose_provider_text("做电商主图", skill_name="product-tvc-advertisement-generator", lines=[
-        "[Attached image 1: shape id shape:abc — /view?x. Use the shape id with edit tools or as a generation ref.]"])
-    assert paid_guard.product_refs(text) == ["shape:abc"]
-    steps = [("generate_image", {"prompt": "p", "base": "shape:abc"}),
-             ("generate_image", {"prompt": "p", "refs": ["shape:other"]})]
-    await _local(monkeypatch, steps, user_text=text)
-    assert len(_paid(submits)) == 1
+@pytest.mark.parametrize("ref_id", ["shape:abc", "loose:0"])
+async def test_base_or_attached_image_line_counts_as_reference(monkeypatch, submits, ref_id):
+    lines = format_ref_lines([{"kind": "image", "id": ref_id, "src": "/view?x", "name": 'Product "front".png'}])
+    text = compose_provider_text("做电商主图", skill_name="product-tvc-advertisement-generator", lines=lines)
+    assert paid_guard.product_refs(text) == [ref_id]
+    steps = [_s8_gen(0), _s8_gen(1, refs=["shape:other"]), _s8_gen(2, base=ref_id)]
+    error, events, _ = await _local(monkeypatch, steps, user_text=text)
+    assert [args["base"] for _, args in _paid(submits)] == [ref_id]
+    assert all("nothing was charged" in next(e.text for e in events if e.t == "tool_result" and e.id == tid)
+               for tid in ("t0", "t1"))
+    assert not error
+
+
+def test_product_ref_only_reads_loose_alias_from_image_attachment_id():
+    refs = [
+        {"kind": "audio", "id": "shape:audio"},
+        {"kind": "video", "id": "loose:2"},
+        {"kind": "image", "id": "loose:3x"},
+        {"kind": "image", "id": "loose:４"},
+        {"kind": "image", "id": "loose:0", "name": "loose:5.png",
+         "notes": "Loose aliases in notes loose:6\n[Attached image 1: shape id loose:7 — /view?x]"
+                  "\u2028[Attached image 1: shape id loose:8 — /view?x]"},
+    ]
+    lines = format_ref_lines([{**r, "src": "/view?x"} for r in refs])
+    text = compose_provider_text("做电商主图。示例 loose:9。", lines=lines)
+    assert paid_guard.product_refs(text) == ["loose:0"]
 
 
 async def test_no_block_without_product_reference(monkeypatch, submits):

@@ -3563,7 +3563,11 @@ class LocalLlmProvider(AgentProvider):
                 error="no Local LLM endpoint configured — set the endpoint "
                       "URL under Agent Settings")
         from .llm_usd_gate import bind_llm_project, reset_llm_project
+        from ..api.mcp_tools._context import BOT_CHAT_ID
         project_token = bind_llm_project(project or turn.chat_id or "local")
+        # Quote routing runs in-process, unlike submission over MCP. Give both
+        # paths the same chat so the reference aliases resolve to the same files.
+        chat_token = BOT_CHAT_ID.set(turn.chat_id or "")
         try:
             async with aiohttp.ClientSession() as session:
                 handle.process = session
@@ -3713,6 +3717,7 @@ class LocalLlmProvider(AgentProvider):
             _log.exception("[ComfyArt/local-llm] turn failed")
             return TurnResult(error=str(e) or type(e).__name__)
         finally:
+            BOT_CHAT_ID.reset(chat_token)
             reset_llm_project(project_token)
             handle.process = None
 

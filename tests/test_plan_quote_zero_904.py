@@ -83,6 +83,20 @@ async def test_a_zero_confirm_line_still_asks_for_a_real_spend():
     assert quote is not None and quote.ask is True
 
 
+async def test_forced_estimate_below_threshold_describes_confirmation_without_limit_claim():
+    async def estimate(_model, _inputs):
+        return 0.07, "estimate", "list_price"
+
+    async def no_models(_feature):
+        return []
+
+    quote = await build_quote([_step("Portrait", "generate_image", POSTER, prompt="p")], "zh",
+                              threshold=0.5, pricer=estimate, models_for=no_models, force_confirm=True)
+    assert quote is not None and quote.ask
+    assert "约 7 积分" in quote.prompt
+    assert "确认线" not in quote.prompt
+
+
 # --- an unknown price is not 0 credits: it always asks -----------------------
 
 async def test_unpriced_paid_step_asks_without_a_numeric_total():
