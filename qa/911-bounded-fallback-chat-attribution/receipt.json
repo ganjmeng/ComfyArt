@@ -1,0 +1,107 @@
+{
+  "comparison": "preview attribution after a successful model fallback",
+  "transport": "native Chromium with synthetic local supplier transport",
+  "image_source": "synthetic checkerboard and loopback edit",
+  "base": {
+    "pins": [
+      "25c23987d68ad05931db4abc69839de7faf452e0",
+      "d027cd4cd5600db9660d12a72270e5af93f0b574",
+      "59c838c41caff245fa4fcaefdf75d43fe53c0c92"
+    ],
+    "gate": "expected assertion failure",
+    "start": {
+      "decision": "start",
+      "terminal": "done",
+      "external_provider_requests": 0,
+      "supplier_cost_usd": "0",
+      "preview_count": 1,
+      "preview": {
+        "labels": [
+          "Auto · GPT Image 2.6 Sunburst",
+          "Auto · GPT Image 2.6 Flare"
+        ],
+        "failed": [
+          false,
+          false
+        ],
+        "preceding_count": 1,
+        "owner_label": "Auto · GPT Image 2.6 Sunburst"
+      },
+      "raw_dimensions": [
+        768,
+        544
+      ],
+      "raw_sha256": "75d879fb8a7b7d0e4ad9532dd5d5f408b998ff805f3d14cd94cd921f29126d22",
+      "backup_attempts": 1
+    }
+  },
+  "candidate": {
+    "pins": [
+      "2cfcd5d25a317514b172cef909010c1a451764cf",
+      "191718bead2a3f6acb24fcdfff0d6eccd3224560",
+      "2596fc79cf66284b568688ebbb6df51a72150cae"
+    ],
+    "gate": "3 passed",
+    "start": {
+      "decision": "start",
+      "terminal": "done",
+      "external_provider_requests": 0,
+      "supplier_cost_usd": "0",
+      "preview_count": 1,
+      "preview": {
+        "labels": [
+          "Auto · GPT Image 2.6 Sunburst",
+          "Auto · GPT Image 2.6 Flare"
+        ],
+        "failed": [
+          true,
+          false
+        ],
+        "preceding_count": 2,
+        "owner_label": "Auto · GPT Image 2.6 Flare",
+        "canvas_view_matches": true,
+        "raw_sha256": "75d879fb8a7b7d0e4ad9532dd5d5f408b998ff805f3d14cd94cd921f29126d22"
+      },
+      "raw_dimensions": [
+        768,
+        544
+      ],
+      "raw_sha256": "75d879fb8a7b7d0e4ad9532dd5d5f408b998ff805f3d14cd94cd921f29126d22",
+      "backup_attempts": 1
+    },
+    "reprice": {
+      "decision": "reprice",
+      "terminal": "error",
+      "external_provider_requests": 0,
+      "supplier_cost_usd": "0",
+      "preview_count": 0,
+      "preview": null,
+      "raw_dimensions": null,
+      "raw_sha256": null,
+      "backup_attempts": 0
+    },
+    "replace_source": {
+      "decision": "replace-source",
+      "terminal": "error",
+      "external_provider_requests": 0,
+      "supplier_cost_usd": "0",
+      "preview_count": 0,
+      "preview": null,
+      "raw_dimensions": null,
+      "raw_sha256": null,
+      "backup_attempts": 0
+    }
+  },
+  "checks": {
+    "node": 4,
+    "python": 30,
+    "typecheck": true,
+    "rebuild_same_tree": true
+  },
+  "screenshot_crop": {
+    "left": 0,
+    "top": 124,
+    "width": 400,
+    "height": 533
+  }
+}
