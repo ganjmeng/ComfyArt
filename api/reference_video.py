@@ -205,13 +205,41 @@ def pricing_profile(model: str) -> dict:
     return wavespeed.load_config().get("reference_video_pricing", {}).get(model, {})
 
 
+def _qualified_image_sources(plan: dict, profile: dict) -> bool:
+    image_refs = plan["references"]["reference_images"]
+    if not image_refs:
+        return True
+    mixed = profile.get("mixed_images") or {}
+    sources = (plan.get("sources") or {}).get("reference_images") or []
+    if (
+        not mixed.get("qualification") or len(sources) != len(image_refs)
+        or len(image_refs) > mixed["max_images"]
+        or len(plan["references"]["reference_videos"]) != mixed["reference_video_count"]
+        or any(plan[field] != mixed[field] for field in ("resolution", "ratio", "duration"))
+    ):
+        return False
+
+    from PIL import Image
+
+    for source in sources:
+        path = wavespeed._local_path(source)
+        if not path:
+            return False
+        try:
+            with Image.open(path, formats=(mixed["image_format"],)) as image:
+                image.verify()
+        except (OSError, SyntaxError, Image.DecompressionBombError):
+            return False
+    return True
+
+
 def published_cap(plan: dict, profile: dict) -> float | None:
     """Price only a local, measurable source using the provider's published billing units."""
     rate = profile.get("published_usd_per_second", {}).get(plan["resolution"])
     refs = (plan.get("sources") or {}).get("reference_videos") or []
     if (profile.get("kind") != PUBLISHED_DURATION_PROFILE or rate is None or not refs
             or plan["generate_audio"] is not profile.get("generate_audio")
-            or any(plan["references"].get(role) for role in ("reference_images", "reference_audios"))):
+            or plan["references"].get("reference_audios") or not _qualified_image_sources(plan, profile)):
         return None
     import av
     from .bot_media import MEDIA_ERRORS, video_duration

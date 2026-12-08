@@ -469,3 +469,79 @@ async def test_direct_mcp_source_video_skill_needs_an_attached_source(monkeypatc
     finally:
         MCP_EXTERNAL.reset(token)
     assert result == reference_video.source_needed()
+
+
+@pytest.fixture
+def mixed_style_inputs(browser_inputs):
+    import folder_paths
+    from PIL import Image
+
+    plan = browser_inputs[reference_video.CONTRACT]
+    chat = reference_video._relay_contracts[plan["seal"]].chat_id
+    folder = Path(folder_paths.get_input_directory())
+    styles = [("primary.png", "#0c2d50"), ("secondary.png", "#d5bb31")]
+    for name, color in styles:
+        Image.new("RGB", (256, 256), color).save(folder / name)
+    shapes = [f"shape:{name}" for name, _ in styles]
+    chat_store.create_message(chat_id=chat, role="user", blocks=[
+        {"type": "image", "url": f"/api/view?filename={name}&type=input", "shape": shape}
+        for shape, (name, _) in zip(shapes, styles, strict=True)
+    ])
+    return chat, shapes, [f"{name} [input]" for name, _ in styles]
+
+
+@pytest.mark.parametrize("count", [1, 2])
+@pytest.mark.parametrize("exact_price", [0.99, None, 1.100001])
+async def test_mixed_reference_price_cap_and_actual_payload(ws, browser_inputs, mixed_style_inputs, monkeypatch, count, exact_price):
+    chat, shapes, paths = mixed_style_inputs
+    raw = {**ARGUMENTS, "reference_images": shapes[:count]}
+    plan = reference_video.prepare(raw, MODEL_CATALOG, chat)[reference_video.CONTRACT]
+    assert await wavespeed.quote_detail(WAN, {reference_video.CONTRACT: plan}) == (1.10, "estimate", "list_price")
+    assert ws["uploads"] == 0 and not ws["quotes"] and not ws["submits"]
+    inputs = {**browser_inputs, "reference_images": paths[:count],
+              reference_video.CONTRACT: reference_video.sealed(plan, chat)}
+    changed = {**inputs, "reference_images": list(reversed(paths[:count])) if count == 2 else paths[1:]}
+    with pytest.raises(wavespeed.WaveSpeedError):
+        await wavespeed.submit(changed)
+    assert ws["uploads"] == 0 and not ws["quotes"] and not ws["submits"]
+
+    uploads = []
+    upload = wavespeed._upload
+
+    async def record_upload(session, path, *args, **kwargs):
+        uploads.append(Path(path).name)
+        return await upload(session, path, *args, **kwargs)
+
+    monkeypatch.setattr(wavespeed, "_upload", record_upload)
+    ws["prices"][WAN] = exact_price
+    if exact_price == 0.99:
+        first, repeat = await asyncio.gather(wavespeed.submit(inputs), wavespeed.submit(inputs), return_exceptions=True)
+        assert sum(result == "task1" for result in (first, repeat)) == 1
+        assert sum(isinstance(result, wavespeed.WaveSpeedError) for result in (first, repeat)) == 1
+    else:
+        with pytest.raises(wavespeed.WaveSpeedError, match="above the confirmed limit"):
+            await wavespeed.submit(inputs)
+        assert ws["submits"] == []
+    [actual_quote] = ws["quotes"]
+    actual_payload = actual_quote["input"]
+    assert actual_quote["model_id"] == WAN
+    assert ws["uploads"] == count + 1
+    assert uploads == ["primary.png", "secondary.png"][:count] + ["m21.mp4"]
+    assert actual_payload["reference_videos"] == [f"https://cdn.test/up{count + 1}.png"]
+    assert actual_payload["reference_images"] == [f"https://cdn.test/up{i}.png" for i in range(1, count + 1)]
+    assert actual_payload["generate_audio"] is False
+    if exact_price == 0.99:
+        assert ws["submits"] == [(WAN, actual_payload)]
+    with pytest.raises(wavespeed.WaveSpeedError):
+        await wavespeed.submit(inputs)
+    assert len(ws["quotes"]) == 1
+
+
+@pytest.mark.parametrize("change", [{"duration": 6}, {"ratio": "16:9"}, {"resolution": "480p"},
+                                     {"reference_videos": [SHAPE, SHAPE]},
+                                     {"reference_images": ["shape:primary.png"] * 3}])
+def test_unverified_mixed_reference_scope_is_unpriced(mixed_style_inputs, change):
+    chat, shapes, _ = mixed_style_inputs
+    args = {**ARGUMENTS, "reference_images": shapes, **change}
+    plan = reference_video.prepare(args, MODEL_CATALOG, chat)[reference_video.CONTRACT]
+    assert plan["price_cap_usd"] is None
