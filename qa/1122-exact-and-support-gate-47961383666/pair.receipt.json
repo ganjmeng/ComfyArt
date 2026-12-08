@@ -1,0 +1,69 @@
+{
+  "run_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47961383666",
+  "workflow_wrapper": "297f42e7a5eac1ed30af511fcdb001a2dd3c10d0",
+  "baseline_job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+  "same_dist": "67b4201d3b6ab1fc72daf591f1621183fb3db052",
+  "support_overlay": {
+    "upstream": "8b25a9675431bec62c420cb8263806a193969558",
+    "patch_matches_upstream_after_ignoring_index_and_hunk_coordinates": true,
+    "commit_count": 1,
+    "changed_files": 23
+  },
+  "candidates": {
+    "exact": {
+      "receipt": "47961383666-exact.receipt.json",
+      "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47961383666/job/147124367457",
+      "source": "2e882032b5679ceb54a1ea9dd4eb2c737d10fba4",
+      "tree": "26f1339db2cb7e1df915320cee9d2839e790432f",
+      "original_gate_exit": 1,
+      "baseline_failures_seen": 16,
+      "baseline_failures_absent": 1,
+      "other_failures": [],
+      "counts": {
+        "UNIT": {
+          "passed": 6580,
+          "failed": 4,
+          "skipped": 26,
+          "collected": 6610
+        },
+        "E2E": {
+          "passed": 202,
+          "failed": 12,
+          "skipped": 0,
+          "collected": 214
+        }
+      }
+    },
+    "support": {
+      "receipt": "47961383666-support.receipt.json",
+      "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47961383666/job/147124367793",
+      "source": "7e138b8648ef611b7bfa5846a218d15024107a50",
+      "tree": "0f4c739e42a764b340a34956396566dc081730ab",
+      "original_gate_exit": 1,
+      "baseline_failures_seen": 0,
+      "baseline_failures_absent": 17,
+      "other_failures": [
+        {
+          "stage": "UNIT",
+          "bucket": "pure",
+          "category": "FAILURES",
+          "heading": "test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.]"
+        }
+      ],
+      "counts": {
+        "UNIT": {
+          "passed": 6599,
+          "failed": 1,
+          "skipped": 26,
+          "collected": 6626
+        },
+        "E2E": {
+          "passed": 215,
+          "failed": 0,
+          "skipped": 0,
+          "collected": 215
+        }
+      }
+    }
+  }
+}
