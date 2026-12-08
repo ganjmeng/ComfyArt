@@ -1017,13 +1017,40 @@ def _fail_sentence(charge: str, lang: str) -> str:
     return _SUBMIT_FAIL_NOT_CHARGED[lk]
 
 
+def _placement_canvas(args: dict) -> tuple | None:
+    from .skill_output import output_of, resolve
+
+    skill = resolve(args.get("skill"))
+    row = output_of(skill) or {}
+    stage = str(args.get("stage") or "")
+    if stage not in (row.get("agent_ratio_stages") or {}) or not row.get("placement_card_labels"):
+        return None
+    return (skill, stage, args.get("ratio"), args.get("width"), args.get("height"))
+
+
+def _quoted_placement_canvas_matches(args: dict, quote_key: tuple) -> bool:
+    """Only opted-in placement stages require canvas agreement on a raw-key fallback."""
+    canvas = _placement_canvas(args)
+    if canvas is None:
+        return True
+    if len(quote_key) != 3 or quote_key[0] != "generate_image":
+        return False
+    try:
+        prepared = json.loads(quote_key[2])
+    except (TypeError, ValueError):
+        return False
+    return isinstance(prepared, dict) and _placement_canvas(prepared) == canvas
+
+
 def _approved_image_row(run, args: dict, model_args: dict | None, chat_id: str, units: int) -> dict | None:
     if not run.confirmed_image_rows:
         return None
     key, raw_key = _quote_call_keys("generate_image", args, model_args, chat_id)
     for row in run.confirmed_image_rows:
-        if (tuple(row.get("key") or ()) == key
-                or (raw_key is not None and tuple(row.get("raw_key") or ()) == raw_key)):
+        approved_key = tuple(row.get("key") or ())
+        if (approved_key == key
+                or (raw_key is not None and tuple(row.get("raw_key") or ()) == raw_key
+                    and _quoted_placement_canvas_matches(args, approved_key))):
             remaining = row.get("remaining")
             if type(remaining) is int and remaining >= units:
                 return row
@@ -1899,7 +1926,13 @@ class _PlanGate:
         if not self.strict or name not in PAID_TOOLS:
             return False
         key, raw_key = _quote_call_keys(name, args, model_args, self.chat_id)
-        return key not in self.keys and raw_key not in self.raw_keys
+        if key in self.keys:
+            return False
+        if raw_key not in self.raw_keys:
+            return True
+        if name == "generate_image" and _placement_canvas(args) is not None:
+            return not any(_quoted_placement_canvas_matches(args, approved) for approved in self.keys)
+        return False
 
 
 TEST_TIMEOUT_S = 10.0
