@@ -1,0 +1,58 @@
+{
+  "source": {
+    "file": "board-02.png",
+    "sha256": "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+    "size": [
+      2560,
+      1440
+    ]
+  },
+  "existing_project_history": "no kit; isolated QA kit created for this run",
+  "palette": {
+    "background": "#070E12",
+    "primary": "#0F2232",
+    "secondary": "#423F35",
+    "accent": "#C97714",
+    "text": "#D3B690"
+  },
+  "source_delivery": {
+    "stored_raw_sha256": "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+    "planner_image": {
+      "size": [
+        1568,
+        882
+      ],
+      "sha256": "2c77314458c527b696e43e565500bfd8ddce260e45abb8c91b06bf138c133251",
+      "mean_absolute_rgb_delta": [
+        0.129,
+        0.0844,
+        0.2486
+      ]
+    }
+  },
+  "linked": true,
+  "after_unlink": null,
+  "library_item_retained": true,
+  "tools": [
+    "get_canvas",
+    "brand_kits"
+  ],
+  "paid_actions": [],
+  "planner_images_by_turn": [
+    [
+      {
+        "size": [
+          1568,
+          882
+        ],
+        "sha256": "2c77314458c527b696e43e565500bfd8ddce260e45abb8c91b06bf138c133251",
+        "mean_absolute_rgb_delta": [
+          0.129,
+          0.0844,
+          0.2486
+        ]
+      }
+    ],
+    []
+  ]
+}
