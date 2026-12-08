@@ -1,0 +1,36 @@
+{
+  "asset_commit": "bd043d4cff5019fc4117b5b2f3a33ae437015a28",
+  "baseline": "29acb96bcddca280366b3a2c1f1e3d28569c7802",
+  "candidate": "a85b592e83afa8fd387426a24c1d887857b757a2",
+  "asset_urls_identical": true,
+  "asset_data": [
+    {
+      "file": "01-poster-animation.mp4",
+      "bytes": 5313277,
+      "sha256": "b95f51d741c261d5c0611f580987308f618deae037aa9f8b1fafb0f06ad043bb",
+      "git_blob": "33cb17aa4def05a225fc8387925a005484a39ae2",
+      "url": "https://github.com/ganjmeng/ComfyArt/blob/bd043d4cff5019fc4117b5b2f3a33ae437015a28/569/wash/motion/templates/01-poster-animation.mp4"
+    },
+    {
+      "file": "02-first-to-last-frame-animation.mp4",
+      "bytes": 1650509,
+      "sha256": "26fb586605639510020ecb7f558fce5ea4a9a9025267ac5b13be2eb99b9a62d5",
+      "git_blob": "52f876fcf82c0fc9f8e2a95469a86095c6c43c80",
+      "url": "https://github.com/ganjmeng/ComfyArt/blob/bd043d4cff5019fc4117b5b2f3a33ae437015a28/569/wash/motion/templates/02-first-to-last-frame-animation.mp4"
+    },
+    {
+      "file": "01-poster-animation.webp",
+      "bytes": 700546,
+      "sha256": "af34c021350b8cb39f420c6c0b155f49e92ac0fb628c84b40757705af27adab3",
+      "git_blob": "ce807dd8d0a516d610df8ec99766c81895f853ea",
+      "url": "https://github.com/ganjmeng/ComfyArt/blob/bd043d4cff5019fc4117b5b2f3a33ae437015a28/569/wash/motion/templates/01-poster-animation.webp"
+    },
+    {
+      "file": "02-first-to-last-frame-animation.webp",
+      "bytes": 154652,
+      "sha256": "59a6c2759ef7339a7f6547dc50ea91cc24a964afa05721b8582daeca654ac683",
+      "git_blob": "b9a09f3e8aba575c524278f58b0a3c54119df180",
+      "url": "https://github.com/ganjmeng/ComfyArt/blob/bd043d4cff5019fc4117b5b2f3a33ae437015a28/569/wash/motion/templates/02-first-to-last-frame-animation.webp"
+    }
+  ]
+}

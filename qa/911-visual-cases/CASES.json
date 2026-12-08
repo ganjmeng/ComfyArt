@@ -12514,7 +12514,7 @@
         "rightSameCaseCanvasReplayIndexed": false,
         "motionControlsSubmitted": false
       },
-      "observed": "Lovart produced the archived static poster and then stopped at unanswered motion controls. ComfyArt's same-brief WaveSpeed still was charged US$0.09 and holds at its physical 1440×2560 size. An exact 1152×2048 native derivative uses a full-frame scaled asset with editable title and date, readable at 390 px, and byte-exact reopen. The motion answers and any video job remain outstanding.",
+      "observed": "Lovart produced the archived static poster and then stopped at unanswered motion controls. ComfyArt's same-brief WaveSpeed still was charged US$0.09 and holds at its physical 1440×2560 size. An exact 1152×2048 native derivative uses a full-frame scaled asset with editable title and date, readable at 390 px, and byte-exact reopen. The motion answers and any video job remain outstanding. An isolated product candidate restoring the explicit template entrance keeps the normal plaza Try in the Composer. The baseline fails the template button on both languages. The candidate plays both pinned actual template clips in Chromium (1112×834 and 720×1280), verifies the differing start-frame field, and does not submit. This is a template accessibility recovery, not delivery of the frozen Pulse 09 motion stage.",
       "acceptance": [
         "Validate the exact static file or the same approved brief. Check metallic body legibility, title and date at mobile scale, and exact 9:16.",
         "Confirm one separately approved still and stop on a zero-prefill card covering title overlap, object movement and background effects. Keep video disabled in Stage 1.",
@@ -12619,6 +12619,81 @@
               "video_submits": 0,
               "provider_cost_usd": "0"
             }
+          },
+          {
+            "path": "../1126-motion-template-entry-a85b592e/receipt.json",
+            "checks": {
+              "source": "a85b592e83afa8fd387426a24c1d887857b757a2",
+              "tree": "d71b2117867321b8f9a7173d024edbe3595d9957",
+              "dist": "d4245aa2543af1b0f68efa0e8eaec1b04e57875e",
+              "baseline": "29acb96bcddca280366b3a2c1f1e3d28569c7802",
+              "tests.red.failures": 2,
+              "tests.synthetic.tests": 2,
+              "tests.synthetic.failures": 0,
+              "tests.actual.tests": 2,
+              "tests.actual.failures": 0,
+              "tests.adjacent.tests": 13,
+              "tests.adjacent.failures": 0,
+              "production_asset_refs_unchanged": true,
+              "real_supplier_requests": 0,
+              "external_spend_usd": 0
+            }
+          },
+          {
+            "path": "../1126-motion-template-entry-a85b592e/actual-zh.json",
+            "checks": {
+              "language": "zh",
+              "default_try": "composer",
+              "template_entry_used_keyboard": true,
+              "template_entry_kept_plaza_route": true,
+              "packaging_control_has_no_template_entry": true,
+              "templates.0.playback_verified": true,
+              "templates.0.fixture_pixels": [
+                1112,
+                834
+              ],
+              "templates.0.start_frame": false,
+              "templates.1.playback_verified": true,
+              "templates.1.fixture_pixels": [
+                720,
+                1280
+              ],
+              "templates.1.start_frame": true,
+              "fixture_type": "pinned_review_assets_originals",
+              "local_uploads": 0,
+              "chat_sends": 0,
+              "mock_supplier_quotes": 0,
+              "mock_supplier_submits": 0,
+              "external_spend_usd": 0
+            }
+          },
+          {
+            "path": "../1126-motion-template-entry-a85b592e/actual-en.json",
+            "checks": {
+              "language": "en",
+              "default_try": "composer",
+              "template_entry_used_keyboard": true,
+              "template_entry_kept_plaza_route": true,
+              "packaging_control_has_no_template_entry": true,
+              "templates.0.playback_verified": true,
+              "templates.0.fixture_pixels": [
+                1112,
+                834
+              ],
+              "templates.0.start_frame": false,
+              "templates.1.playback_verified": true,
+              "templates.1.fixture_pixels": [
+                720,
+                1280
+              ],
+              "templates.1.start_frame": true,
+              "fixture_type": "pinned_review_assets_originals",
+              "local_uploads": 0,
+              "chat_sends": 0,
+              "mock_supplier_quotes": 0,
+              "mock_supplier_submits": 0,
+              "external_spend_usd": 0
+            }
           }
         ],
         "files": [
@@ -12672,6 +12747,38 @@
             "jpegPixels": [
               1226,
               760
+            ]
+          },
+          {
+            "path": "../1126-motion-template-entry-a85b592e/before-plaza.png",
+            "sha256": "d5b7dd6ae9d5a30f6d2738cb4d110b479b443070b352675ec34f6cc6cea84675",
+            "pngPixels": [
+              350,
+              334
+            ]
+          },
+          {
+            "path": "../1126-motion-template-entry-a85b592e/after-plaza.png",
+            "sha256": "3790bf8e2e431af21140f99302faff0f8903f428bc78f638af16d7ecc98a7a03",
+            "pngPixels": [
+              350,
+              334
+            ]
+          },
+          {
+            "path": "../1126-motion-template-entry-a85b592e/actual-t1-zh.png",
+            "sha256": "125aa9c8cd8ce7ca11a3d5081f6b0a0819fc57f08ddf205545f8be16ffa6d5b6",
+            "pngPixels": [
+              1134,
+              820
+            ]
+          },
+          {
+            "path": "../1126-motion-template-entry-a85b592e/actual-t2-zh.png",
+            "sha256": "1194870ca01a289958f1bec99abf5390afae3d3a10d31da67bd417ef8d47857f",
+            "pngPixels": [
+              1134,
+              820
             ]
           }
         ]

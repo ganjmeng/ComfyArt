@@ -16,7 +16,7 @@ python -m unittest discover -s qa/911-visual-cases -p test_check_replays.py
 
 野白核对原生 A/B/C 方向板和附属色板的重开 SHA，保留原会话未选及另页待答卡未自动恢复的观察。SONA 核对四张实付原件、暗色铭牌、八个可编辑文字层和重开后的移动与编辑。Pulse 核对 1152×2048 原生静帧、文案、手机缩览及三项未答动效。三组保留历史实付原件和其验收范围，原生回放均零供应商费用。 [野白](../1100-yebai-editable-abc-b0d10906/README.md) · [SONA](../1109-sona-four-native-artboards/README.md) · [Pulse](../1126-pulse-native-editable-static/README.md)
 
-栖木咖啡新增 Lovart 八张只读原件的尺寸和 SHA 回执。野白另验从「历史对话」恢复同一待答卡和三张有序原件缩略图。LinkedIn 的 C 案比较预览核对头像区、320 px 裁切及重开，方向卡仍未选；星穹剑姬的横幅试排核对双真源与两层文案，剑尖、斜掠剑光及建筑纵深保留 HOLD。最新 49 项包含 272 条回执检查和 429 条媒体检查。 [栖木咖啡](../1019-lovart-eight-originals-20261208/README.md) · [野白继承待答卡](../1100-yebai-history-card-recovery/README.md) · [LinkedIn C 案](../1118-linkedin-native-c-comparison/README.md) · [星穹剑姬横幅](../1122-xingqiong-native-banner-study/README.md)
+栖木咖啡新增 Lovart 八张只读原件的尺寸和 SHA 回执。野白另验从「历史对话」恢复同一待答卡和三张有序原件缩略图。LinkedIn 的 C 案比较预览核对头像区、320 px 裁切及重开，方向卡仍未选；星穹剑姬的横幅试排核对双真源与两层文案，剑尖、斜掠剑光及建筑纵深保留 HOLD。最新 49 项包含 275 条回执检查和 433 条媒体检查。 [栖木咖啡](../1019-lovart-eight-originals-20261208/README.md) · [野白继承待答卡](../1100-yebai-history-card-recovery/README.md) · [LinkedIn C 案](../1118-linkedin-native-c-comparison/README.md) · [星穹剑姬横幅](../1122-xingqiong-native-banner-study/README.md)
 
 在同一冻结库新增 LinkedIn C 案职位行的 320 px 红绿守卫、营造同实拍编辑与尺寸反例、布艺裁切仍缺画内剪刀的量化反例，以及 M21 普通上传的路径身份核对。 [LinkedIn C 案](../1118-linkedin-c-mobile-readability/README.md) · [两项审图](../911-native-vs-generated-hold-20261208/README.md) · [M21 上传身份](../1098-normal-upload-identity/README.md)
 
@@ -68,3 +68,5 @@ BrewNote 移动应用视觉从 Lovart 原画布取回三个方向的 PNG，从 W
 晨屿 B 案新增同一实付来源的 21:9 宽屏和独立手机画板，锁定直接居中裁切失去 CTA 的反例和原生重开回放。 [宽屏、手机与原生重开](../1096-morning-isle-b-native-breakpoints/README.md)
 
 新增野白 320/390 触控全屏和倍率反例，以及 SONA 原生 HTML 预览的首屏→规格、三档布局与重开键盘回归。 [野白](../1100-yebai-native-mobile-b0d10906/README.md) · [SONA](../1109-sona-native-cta-specs/README.md)
+
+动态海报增加两语实际模板原片播放、默认 Composer 回归与源码候选指纹。 [默认入口、模板原片和回放](../1126-motion-template-entry-a85b592e/README.md)

@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="18.517" timestamp="2026-12-08T06:31:45.141818+00:00"><testcase classname="" name="test_default_composer_and_explicit_template_playback[zh-light-\u52a8\u6001\u6d77\u62a5-\u6a21\u677f]" time="9.446"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: element(s) not found &#10;Call log:&#10;  - Expect &quot;to_be_visible&quot; with timeout 4000ms&#10;  - waiting for get_by_test_id(&quot;skills-wall&quot;).locator(&quot;[data-testid=\&quot;skills-wall-card\&quot;][data-skill=\&quot;motion-poster-generator\&quot;]&quot;).get_by_role(&quot;button&quot;, name=&quot;模板&quot;, exact=True)&#10;&#10;Aria snapshot:&#10;- navigation:&#10;  - img &quot;Loomi&quot;&#10;  - button &quot;收起侧边栏&quot;&#10;  - button &quot;新建项目&quot;&#10;  - button &quot;首页&quot;&#10;  - button &quot;项目&quot;&#10;  - button &quot;技能&quot;&#10;  - button &quot;我的素材&quot;&#10;  - button &quot;设计日程&quot;&#10;[+391 more lines; full report in element text]">../fixture/test_motion_templates_plaza.py:64: in test_default_composer_and_explicit_template_playback
+    await expect(entry).to_be_visible(timeout=4000)
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" with timeout 4000ms
+E     - waiting for get_by_test_id("skills-wall").locator("[data-testid=\"skills-wall-card\"][data-skill=\"motion-poster-generator\"]").get_by_role("button", name="模板", exact=True)
+E   
+E
+</failure></testcase><testcase classname="" name="test_default_composer_and_explicit_template_playback[en-dark-Motion Poster-Templates]" time="8.655"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: element(s) not found &#10;Call log:&#10;  - Expect &quot;to_be_visible&quot; with timeout 4000ms&#10;  - waiting for get_by_test_id(&quot;skills-wall&quot;).locator(&quot;[data-testid=\&quot;skills-wall-card\&quot;][data-skill=\&quot;motion-poster-generator\&quot;]&quot;).get_by_role(&quot;button&quot;, name=&quot;Templates&quot;, exact=True)&#10;&#10;Aria snapshot:&#10;- navigation:&#10;  - img &quot;Loomi&quot;&#10;  - button &quot;Collapse sidebar&quot;&#10;  - button &quot;New Project&quot;&#10;  - button &quot;Home&quot;&#10;  - button &quot;Projects&quot;&#10;  - button &quot;Skills&quot;&#10;[+393 more lines; full report in element text]">../fixture/test_motion_templates_plaza.py:64: in test_default_composer_and_explicit_template_playback
+    await expect(entry).to_be_visible(timeout=4000)
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" with timeout 4000ms
+E     - waiting for get_by_test_id("skills-wall").locator("[data-testid=\"skills-wall-card\"][data-skill=\"motion-poster-generator\"]").get_by_role("button", name="Templates", exact=True)
+E   
+E
+</failure></testcase></testsuite></testsuites>

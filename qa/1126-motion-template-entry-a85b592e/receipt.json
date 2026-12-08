@@ -1,0 +1,36 @@
+{
+  "source": "a85b592e83afa8fd387426a24c1d887857b757a2",
+  "tree": "d71b2117867321b8f9a7173d024edbe3595d9957",
+  "dist": "d4245aa2543af1b0f68efa0e8eaec1b04e57875e",
+  "baseline": "29acb96bcddca280366b3a2c1f1e3d28569c7802",
+  "tests": {
+    "red": {
+      "tests": 2,
+      "errors": 0,
+      "failures": 2,
+      "skipped": 0
+    },
+    "synthetic": {
+      "tests": 2,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "actual": {
+      "tests": 2,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "adjacent": {
+      "tests": 13,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    }
+  },
+  "units_for_screenshots": "native Chromium at 1440\u00d7900",
+  "production_asset_refs_unchanged": true,
+  "real_supplier_requests": 0,
+  "external_spend_usd": 0
+}
