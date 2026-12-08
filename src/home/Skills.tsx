@@ -45,12 +45,13 @@ export const CHIP_LABEL: Record<SkillChipId, string> = {
  *  Favorite **count** is never shown (membership-only store); cover bookmark toggle stays.
  *  Personal tab reuses this with layout="row": square cover left, title + one-line description right, no author. */
 function SkillWallCard({
-  skill, fav, onFav, onTry, usage = 0, layout = 'wall',
+  skill, fav, onFav, onTry, onTemplates, usage = 0, layout = 'wall',
 }: {
   skill: Skill
   fav: boolean
   onFav: () => void
   onTry: () => void
+  onTemplates?: (preset: string) => void
   usage?: number
   layout?: 'wall' | 'row'
 }) {
@@ -65,6 +66,7 @@ function SkillWallCard({
   const showImg = !!src && failedSrc !== src
   const row = layout === 'row'
   const kind = videoSrc ? 'video' : 'image'
+  const template = skill.plazaTemplateEntry && skill.presets?.[0]?.id
   const playVideo = () => skillCoverVideoHover(videoRef.current, 'enter')
   const stopVideo = () => skillCoverVideoHover(videoRef.current, 'leave')
   return (
@@ -138,6 +140,11 @@ function SkillWallCard({
                 <span className="ca-icon" aria-hidden="true">{Icons.play}</span>
                 {t('home.skillsUsageShort', usage)}
               </span>
+            )}
+            {onTemplates && template && hasSkillDialog(skill, template) && (
+              <button type="button" className="ca-landing__link ca-swall__templates" onClick={() => onTemplates(template)}>
+                {t('skillRun.templates')}
+              </button>
             )}
           </div>
         )}
@@ -333,6 +340,7 @@ export function Skills() {
                   onFav={() => onFav(s.id)}
                   usage={usageMap[s.id] ?? 0}
                   onTry={() => tryCard(s)}
+                  onTemplates={(preset) => setRunning({ id: s.id, preset })}
                 />
               ))}
             </div>

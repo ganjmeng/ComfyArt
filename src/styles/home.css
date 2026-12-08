@@ -830,6 +830,7 @@ body { background: var(--ca-float); }
 .ca-swall__author { display: flex; align-items: center; gap: 6px; margin-top: 4px; min-width: 0; color: var(--ca-text-2);
   font: 400 12px/18px var(--ca-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ca-swall__author-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ca-swall__templates { flex: none; margin-inline-start: auto; padding: 0 4px; }
 .ca-swall__stat {
   display: inline-flex; align-items: center; gap: 3px; flex: none; margin-left: 2px;
   color: var(--ca-muted); font: 400 12px/18px var(--ca-font);
