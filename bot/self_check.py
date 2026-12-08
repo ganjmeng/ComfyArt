@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from typing import Optional
+from urllib.parse import parse_qs, urlsplit
 
 _CN_NUM = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
 _EN_NUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
@@ -24,6 +25,27 @@ _VIDEO_ACTION = re.compile(
     re.I,
 )
 _GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
+_EXPORT_REQUEST = re.compile(
+    r"(?:^|[，,。.!?；;\n]|并|然后|最后|\b(?:and|then)\s+)\s*"
+    r"(?:(?:请|麻烦)?(?:帮我|给我)\s*|(?:请|麻烦)\s*|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
+    r"(?:[先只]?导出|[把将][^，。；\n]{1,60}导出|export\b)",
+    re.I,
+)
+_EXPORT_TARGET = re.compile(r"画板|\bartboards?\b|(?<![a-z])png(?![a-z0-9])", re.I)
+_ARTBOARD_COUNT = re.compile(
+    r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|个)?\s*画板"
+    r"|\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+(?:selected\s+)?artboards?\b",
+    re.I,
+)
+_OTHER_EXPORT = re.compile(
+    r"(?<![a-z])(?:jpe?g|pdf|svg|pptx?|webp|gif)(?![a-z0-9])"
+    r"|整张画布|整个画布|整页|全部画板|所有画板|\b(?:entire|whole)\s+(?:canvas|page)\b|\ball artboards\b",
+    re.I,
+)
+_EXPORT_DIMENSIONS = re.compile(r"(?<![\d.])\d+\s*[×x]\s*\d+(?![\d.])", re.I)
+_EXPORT_SCALE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?|\.\d+)\s*[×x](?!\s*\d)", re.I)
+_NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|过)|\b(?:re)?generate\b", re.I)
+_NO_GENERATION = re.compile(r"(?:不要|不用|无需|别|不必)(?:再|重新)?\s*$|\b(?:do not|don't|never|without)\s*$", re.I)
 _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
 # #1072: STEP 0 / material-gate replies ask the user to provide a reference image
 # without quoting or generating. That is a $0 waiting turn, not a missed delivery.
@@ -62,6 +84,16 @@ class SelfCheck:
     # between submit and wait. They are in flight, not missing, and must not be re-generated.
     pending: int = 0
     pending_ids: list = field(default_factory=list)
+    # None denotes a generation check. Zero denotes an attempted export with no valid receipt.
+    exported_artboards: Optional[int] = None
+
+    @property
+    def from_native_export(self) -> bool:
+        return self.exported_artboards is not None
+
+    @property
+    def deliverable_count(self) -> int:
+        return self.generated if self.exported_artboards is None else self.exported_artboards
 
     @property
     def applies(self) -> bool:
@@ -71,13 +103,13 @@ class SelfCheck:
     def passed(self) -> bool:
         if not self.goal:
             return True
-        return self.generated >= self.goal.count and self.placed >= self.goal.count
+        return self.deliverable_count >= self.goal.count and self.placed >= self.goal.count
 
     @property
     def missing(self) -> int:
         if not self.goal:
             return 0
-        return max(0, self.goal.count - min(self.generated, self.placed) - self.pending)
+        return max(0, self.goal.count - min(self.deliverable_count, self.placed) - self.pending)
 
     @property
     def in_flight(self) -> bool:
@@ -95,6 +127,8 @@ class SelfCheck:
                "kind": self.goal.kind,
                "expected": self.goal.count, "generated": self.generated, "placed": self.placed,
                "missing": self.missing, "placed_ids": list(self.placed_ids)}
+        if self.exported_artboards is not None:
+            out["exported_artboards"] = self.exported_artboards
         if self.pending:
             out["pending"] = self.pending
             out["pending_ids"] = list(self.pending_ids)
@@ -185,11 +219,113 @@ def _asks_for_required_input(blocks: list[dict]) -> bool:
     return False
 
 
-def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) -> SelfCheck:
+def _local_export_url(url: object) -> bool:
+    if not isinstance(url, str) or not url.startswith("/api/view?"):
+        return False
+    try:
+        parts = urlsplit(url)
+        query = parse_qs(parts.query, keep_blank_values=True, strict_parsing=True, max_num_fields=3)
+    except ValueError:
+        return False
+    if parts.path != "/api/view" or parts.fragment or set(query) != {"filename", "subfolder", "type"}:
+        return False
+    if query["subfolder"] != ["comfyart"] or query["type"] != ["input"] or len(query["filename"]) != 1:
+        return False
+    name = query["filename"][0]
+    return name.lower().endswith(".png") and not name.startswith(".") and not any(
+        char in "/\\" or ord(char) < 32 or ord(char) == 127 for char in name
+    )
+
+
+def _artboard_exports(blocks: list[dict]) -> Optional[dict[str, tuple[int, int]]]:
+    """Match verified PNG receipts to the latest explicit export for each frame."""
+    from .local_llm import _json_obj, _tool_base
+
+    attempted = False
+    requests: dict[str, tuple[str, int, int]] = {}
+    latest: dict[str, str] = {}
+    exported: dict[str, tuple[int, int]] = {}
+    for b in blocks:
+        if not isinstance(b, dict) or _tool_base(str(b.get("name") or "")) != "export_artboard":
+            continue
+        kind = b.get("type")
+        if kind not in ("tool_use", "tool_result"):
+            continue
+        attempted = True
+        cid = b.get("id") if isinstance(b.get("id"), str) else ""
+        if kind == "tool_use":
+            args = b.get("input") if isinstance(b.get("input"), dict) else {}
+            frame, w, h = args.get("id"), args.get("width"), args.get("height")
+            if isinstance(frame, str) and frame.startswith("shape:") and len(frame) > len("shape:"):
+                latest[frame] = cid
+                exported.pop(frame, None)
+                if cid and type(w) is int and type(h) is int and w > 0 and h > 0:
+                    requests[cid] = (frame, w, h)
+            continue
+        if cid not in requests:
+            continue
+        frame, w, h = requests.pop(cid)
+        if b.get("status") != "success":
+            continue
+        data = _json_obj(str(b.get("text") or "")) or {}
+        if (latest.get(frame) == cid and data.get("id") == frame and data.get("status") == "done"
+                and data.get("format") == "png" and type(data.get("width")) is int and type(data.get("height")) is int
+                and (data["width"], data["height"]) == (w, h)
+                and isinstance(data.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", data["sha256"])
+                and _local_export_url(data.get("url"))):
+            exported[frame] = w, h
+    return exported if attempted else None
+
+
+def _native_exports(
+    goal_text: str, goal: Optional[Goal], blocks: list[dict],
+) -> tuple[Optional[Goal], dict[str, tuple[int, int]]]:
+    from .local_llm import _json_obj, _tool_base
+
+    text = goal_text or ""
+    if _quoted_or_generated(blocks) or any(
+        not _NO_GENERATION.search(text[:match.start()]) for match in _NEW_IMAGE.finditer(text)
+    ):
+        return None, {}
+    if _EXPORT_REQUEST.search(text) and _EXPORT_TARGET.search(text):
+        request = _EXPORT_DIMENSIONS.sub(" ", text)
+        if _OTHER_EXPORT.search(request) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(request)):
+            return None, {}
+        count = _ARTBOARD_COUNT.search(request)
+        requested = _num(count.group(1) or count.group(2)) if count else 1
+        if not requested:
+            return None, {}
+        if request != text:
+            goal = parse_goal(request)
+        expected = max(requested, goal.count) if goal and goal.kind == "image" else requested
+        return Goal("image", expected), _artboard_exports(blocks) or {}
+
+    exports = _artboard_exports(blocks) if goal and goal.kind == "image" else None
+    if not exports:
+        return None, {}
+    # An ordinary design request can deliver a board authored in this run. Exporting a pre-existing
+    # board by itself only counts when the user requested that export.
+    authored = {
+        data.get("id") for block in blocks if isinstance(block, dict) and block.get("type") == "tool_result"
+        and block.get("status") == "success" and _tool_base(str(block.get("name") or "")) == "create_frame"
+        and (data := _json_obj(str(block.get("text") or ""))) and isinstance(data.get("id"), str)
+    }
+    current = {frame: size for frame, size in exports.items() if frame in authored}
+    return (goal, current) if current else (None, {})
+
+
+def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
+          canvas_artboards: Optional[dict[str, tuple[int, int]]] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
     goal = parse_goal(goal_text)
+    native_goal, exports = _native_exports(goal_text, goal, blocks or [])
+    if native_goal:
+        sc = SelfCheck(native_goal, exported_artboards=len(exports), canvas_checked=canvas_artboards is not None)
+        sc.placed_ids = [frame for frame, size in exports.items() if (canvas_artboards or {}).get(frame) == size]
+        sc.placed = len(sc.placed_ids)
+        return sc
     if goal:
         planned = confirmed_plan_count(blocks, goal.kind)
         if planned > goal.count:
@@ -335,6 +471,10 @@ _PENDING_SUFFIX = {"zh": "另有 {pending} {unit}已提交仍在生成。", "en"
 def missing_note(sc: SelfCheck, lang: str) -> str:
     lk = "zh" if lang == "zh" else "en"
     assert sc.goal
+    if sc.from_native_export:
+        if lk == "zh":
+            return f"画板导出核对未通过。已核实 {sc.placed} 张，仍缺 {sc.missing} 张。"
+        return f"Artboard export check incomplete. Verified {sc.placed}, still missing {sc.missing}."
     unit = {"image": "张", "video": "段", "text": "条"}[sc.goal.kind]
     if sc.in_flight:
         return _PENDING_TEXT[lk].format(exp=sc.goal.count, kind=_KIND_LABEL[lk][sc.goal.kind], unit=unit,

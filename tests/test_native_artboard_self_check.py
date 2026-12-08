@@ -1,0 +1,215 @@
+"""Accept only persisted PNG export receipts backed by an editable live artboard."""
+
+import json
+
+import pytest
+
+from ComfyArt.bot import local_llm
+from ComfyArt.bot.self_check import check
+from test_agent_budget_391 import Rig, calls, card, reply, stop_of
+from test_self_check_383 import gen_blocks
+
+GOAL = "请做一张静态左右等分翻新对照终稿，并导出 1× PNG。"
+FRAME = "shape:comparison"
+TOOL = "export_artboard"
+REQUEST = {"id": FRAME, "width": 2048, "height": 1152}
+RECEIPT = {
+    **REQUEST,
+    "status": "done",
+    "format": "png",
+    "sha256": "a" * 64,
+    "url": "/api/view?filename=final.png&subfolder=comfyart&type=input",
+}
+
+
+def export_blocks(receipt=RECEIPT, *, request=REQUEST, call="export-one", result_status="success"):
+    return [
+        {"type": "tool_use", "name": TOOL, "id": call, "input": request},
+        {"type": "tool_result", "name": TOOL, "id": call, "status": result_status, "text": json.dumps(receipt)},
+    ]
+
+
+@pytest.mark.parametrize("canvas", ["frame", "missing", "image", "resized", "unavailable"])
+async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_retry(monkeypatch, canvas):
+    def mcp(name, args, _index):
+        if name == TOOL:
+            assert args == REQUEST
+            return json.dumps(RECEIPT)
+        if name == "get_canvas":
+            if canvas == "unavailable":
+                return json.dumps({"error": "canvas read unavailable"})
+            shape = {**REQUEST, "type": "image" if canvas == "image" else "frame"}
+            if canvas == "resized":
+                shape["width"] = 2038
+            return json.dumps({"shapes": [] if canvas == "missing" else [shape]})
+        pytest.fail(f"Unexpected tool call: {name}")
+
+    def script(_messages, index):
+        steps = (calls((TOOL, REQUEST)), reply("终稿已导出。"))
+        assert index < len(steps), "native export check must not request another LLM step"
+        return steps[index]
+
+    rig = Rig(monkeypatch, script, mcp=mcp)
+    monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL})
+    result, events = await rig.send(GOAL)
+    assert rig.n == 2 and not rig.paid_mcp()
+    assert len([action for action, _ in rig.mcp if action == TOOL]) == 1
+    assert len([action for action, _ in rig.mcp if action == "get_canvas"]) == 2
+    summary = result.run["self_check"]
+    live = canvas == "frame"
+    assert summary["expected"] == summary["exported_artboards"] == 1
+    assert summary["generated"] == 0
+    assert summary["self_check"] == ("pass" if live else "fail")
+    assert summary["placed"] == int(live)
+    assert summary["placed_ids"] == ([FRAME] if live else [])
+    assert stop_of(result)["code"] == ("done" if live else "stuck:self_check_failed")
+    if live:
+        assert card(events)["copy"]["zh"]["body"] == "已导出 1 张画板。"
+        assert card(events)["copy"]["en"]["body"] == "Exported 1 artboard."
+
+
+@pytest.mark.parametrize("edit", [
+    {"id": "shape:another"}, {"width": 1920}, {"width": 2048.0}, {"height": False},
+    {"status": "processing"}, {"format": "jpeg"}, {"sha256": ""}, {"sha256": "A" * 64},
+    {"url": "https://attacker.example/api/view?filename=final.png&subfolder=comfyart&type=input"},
+    {"url": "/api/other?filename=final.png&subfolder=comfyart&type=input"},
+    {"url": "/api/view?filename=..%2Ffinal.png&subfolder=comfyart&type=input"},
+    {"url": "/api/view?filename=final.jpg&subfolder=comfyart&type=input"},
+    {"url": "/api/view?filename=final.png&subfolder=comfyart&type=output"},
+    {"url": "/api/view?filename=final.png&subfolder=elsewhere&type=input"},
+    {"url": "/api/view?filename=final.png&subfolder=comfyart&type=input&type=output"},
+])
+def test_rejects_unmatched_or_noncanonical_png_receipts(edit):
+    sc = check(GOAL, export_blocks({**RECEIPT, **edit}), canvas_artboards={FRAME: (2048, 1152)})
+    assert sc.from_native_export and sc.exported_artboards == sc.generated == sc.placed == 0
+    assert sc.missing == 1 and not sc.passed
+
+
+def test_requires_a_matching_use_and_deduplicates_each_frame():
+    no_use = export_blocks()[1:]
+    sc = check(GOAL, no_use, canvas_artboards={FRAME: (2048, 1152)})
+    assert sc.exported_artboards == sc.generated == sc.placed == 0
+    again = export_blocks(call="new-export")
+    sc = check("请导出两张画板。", export_blocks() + again, canvas_artboards={FRAME: (2048, 1152)})
+    assert sc.exported_artboards == sc.placed == sc.missing == 1
+    assert sc.generated == 0
+    assert sc.placed_ids == [FRAME]
+
+
+def test_late_receipt_cannot_replace_a_later_failed_export():
+    old = export_blocks()
+    latest = export_blocks(call="new-export", result_status="error")
+    sc = check(GOAL, [old[0], *latest, old[1]], canvas_artboards={FRAME: (2048, 1152)})
+    assert sc.exported_artboards == sc.generated == sc.placed == 0
+    sc = check(GOAL, [*old, *latest], canvas_artboards={FRAME: (2048, 1152)})
+    assert sc.exported_artboards == sc.generated == sc.placed == 0
+
+
+@pytest.mark.parametrize("frame_map", [None, {}, {FRAME: (2048, 1153)}])
+def test_file_receipt_needs_a_live_frame_with_same_size(frame_map):
+    sc = check(GOAL, export_blocks(), canvas_ids={FRAME}, canvas_artboards=frame_map)
+    assert sc.exported_artboards == 1 and sc.generated == sc.placed == 0 and sc.missing == 1
+    assert sc.canvas_checked is (frame_map is not None) and not sc.passed
+
+
+def test_frames_and_cropped_clones_are_not_native_exports():
+    blocks = [
+        {"type": "tool_result", "name": "create_frame", "status": "success", "text": json.dumps({"id": FRAME})},
+        {"type": "tool_result", "name": "place_image", "status": "success",
+         "text": json.dumps({**RECEIPT, "id": "shape:intermediate-crop"})},
+    ]
+    sc = check("请只做一张静态左右等分翻新对照终稿。", blocks,
+               canvas_ids={FRAME, "shape:intermediate-crop"}, canvas_artboards={FRAME: (2048, 1152)})
+    assert not sc.from_native_export and sc.generated == sc.placed == 0 and not sc.passed
+
+
+def test_png_export_cannot_satisfy_a_separate_paid_stage():
+    paid_quote = [{"type": "tool_use", "name": "quote_plan", "input": {"steps": [
+        {"tool": "generate_image", "arguments": {"count": 1}},
+    ]}}]
+    sc = check(GOAL, paid_quote + export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert not sc.from_native_export and sc.generated == sc.placed == 0 and not sc.passed
+    sc = check(GOAL, gen_blocks(1) + export_blocks(), canvas_ids={FRAME}, canvas_artboards={FRAME: (2048, 1152)})
+    assert not sc.from_native_export and sc.generated == 1 and sc.placed == 0 and not sc.passed
+    sc = check(GOAL, gen_blocks(1) + export_blocks(), canvas_ids={"shape:0-0"})
+    assert not sc.from_native_export and sc.generated == sc.placed == 1 and sc.passed
+
+
+@pytest.mark.parametrize("prompt", [
+    "导出这张画板",
+    "请把这张画板导出PNG",
+    "请导出这张画板，不要重新生成。",
+    "Export this artboard as a 1× PNG.",
+    "Export this 2048 x 1152 artboard as a 1.0× PNG.",
+    "Please export this artboard without regenerating it.",
+])
+def test_explicit_export_uses_its_own_requirement_in_both_languages(prompt):
+    sc = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert sc.applies and sc.passed and sc.exported_artboards == 1 and sc.generated == 0
+    missing = check(prompt, [])
+    assert missing.applies and not missing.passed and missing.from_native_export and missing.missing == 1
+
+
+@pytest.mark.parametrize("prompt", [
+    "Generate one image.",
+    "请生成一张新图片，再导出PNG。",
+    "Generate one image and export the artboard as a PNG.",
+    "请做一张静态左右等分翻新对照终稿。",
+    "Export this artboard as a 2× PNG.",
+    "Export this artboard as a 1.5× PNG.",
+    "Export this artboard as a PDF.",
+    "把画板导出为PDF。",
+])
+def test_a_prior_artboard_cannot_replace_generation_authoring_or_another_format(prompt):
+    sc = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert not sc.from_native_export
+    assert not sc.applies or not sc.passed
+
+
+def test_ordinary_design_can_include_an_export_of_an_artboard_authored_this_run():
+    prompt = "请做一张静态左右等分翻新对照终稿。"
+    frame = {"type": "tool_result", "name": "create_frame", "status": "success", "text": json.dumps({"id": FRAME})}
+    sc = check(prompt, [frame, *export_blocks()], canvas_artboards={FRAME: (2048, 1152)})
+    assert sc.applies and sc.passed and sc.from_native_export and sc.generated == 0
+
+    asked_for_generation = check("Generate one image.", [frame, *export_blocks()], canvas_artboards={FRAME: (2048, 1152)})
+    assert asked_for_generation.applies and not asked_for_generation.passed and not asked_for_generation.from_native_export
+
+
+@pytest.mark.parametrize("prompt", ["导出这张画板", "Export this artboard as a 1× PNG."])
+async def test_missing_explicit_export_cannot_nudge_the_model_to_generate(monkeypatch, prompt):
+    def script(_messages, index):
+        assert index == 0, "a missing native export must not trigger another model step"
+        return reply("Done.")
+
+    rig = Rig(monkeypatch, script)
+    result, events = await rig.send(prompt)
+    assert rig.n == 1 and not rig.paid_mcp()
+    assert stop_of(result)["code"] == "stuck:self_check_failed"
+    assert result.run["self_check"]["exported_artboards"] == 0
+    assert card(events)["copy"]["en"]["body"] == "Artboard export check incomplete. Verified 0, still missing 1."
+
+
+async def test_removed_frame_between_checks_cannot_emit_a_done_receipt(monkeypatch):
+    reads = 0
+
+    def mcp(name, args, _index):
+        nonlocal reads
+        if name == TOOL:
+            assert args == REQUEST
+            return json.dumps(RECEIPT)
+        if name == "get_canvas":
+            reads += 1
+            frame = {**REQUEST, "type": "frame"}
+            return json.dumps({"shapes": [frame] if reads == 1 else []})
+        pytest.fail(f"Unexpected tool call: {name}")
+
+    def script(_messages, index):
+        return (calls((TOOL, REQUEST)), reply("Done."))[index]
+
+    rig = Rig(monkeypatch, script, mcp=mcp)
+    monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL})
+    result, events = await rig.send(GOAL)
+    assert reads == 2 and not rig.paid_mcp()
+    assert stop_of(result)["code"] == "stuck:self_check_failed"
+    assert card(events)["self_check"]["placed"] == 0

@@ -2,6 +2,7 @@ import { createShapeId, type Editor, type TLFrameShape, type TLShape, type TLSha
 
 import { settingsAtom } from './bot'
 import { placeInChatFrame } from './chatFrame'
+import { uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset } from './jobs'
@@ -170,6 +171,33 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     editor.createShape<TLFrameShape>({ id, type: 'frame', x: Number(args.x ?? center.x - w / 2), y: Number(args.y ?? center.y - h / 2), props: { w, h, name: String(args.name ?? t('common.artboard')) } })
     if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
     return { id }
+  },
+  export_artboard: async (editor, args) => {
+    const frame = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
+    if (frame?.type !== 'frame' || !editor.getSortedChildIdsForParent(frame.id).length) {
+      throw new Error('export requires a non-empty artboard')
+    }
+    const { width, height } = args
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 ||
+        frame.props.w !== width || frame.props.h !== height) {
+      throw new Error('export width and height must match the artboard at 1x')
+    }
+    const { blob } = await exportImage(editor, [frame.id], {
+      format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
+    })
+    const image = await createImageBitmap(blob)
+    const matches = image.width === width && image.height === height
+    image.close()
+    if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
+    const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
+    const url = viewUrl(await uploadImage(blob, `${name}.png`))
+    const current = editor.getShape<TLFrameShape>(frame.id)
+    if (!current || current.props.w !== width || current.props.h !== height) {
+      throw new Error('artboard size changed during export')
+    }
+    const delivery = { url, width, height, format: 'png' }
+    editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: delivery } })
+    return { id: frame.id, status: 'done', ...delivery }
   },
   update_shapes: (editor, args) => {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
