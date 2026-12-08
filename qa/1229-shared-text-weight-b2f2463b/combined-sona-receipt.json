@@ -1,0 +1,40 @@
+{
+  "raw_sources": {
+    "lovart_spec_sha256": "616cd2e067bed30166836c9d91da6441ac41dbe6eba946f28fdf9bef4f406b06",
+    "comfyart_spec_sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5"
+  },
+  "raster_size": [
+    2560,
+    1440
+  ],
+  "control_has_original_pixels": true,
+  "edit_bbox": [
+    752,
+    398,
+    890,
+    474
+  ],
+  "changed_pixels": 10088,
+  "changed_pixels_outside_bbox": 0,
+  "export_reopen_sha256": "a5dd4ba91c3fd9d2a464a35aa1e5d1d0df1800bd684a0b33ce9681d611625f60",
+  "overlay": {
+    "new_label": "项目",
+    "types": [
+      "ca-shape",
+      "ca-text"
+    ],
+    "fill": "#787e89",
+    "font": "Noto Sans CJK SC",
+    "weight": 700
+  },
+  "supplier_requests": [],
+  "shared_tools": [
+    "create_frame",
+    "update_shapes",
+    "focus",
+    "add_shape",
+    "add_text",
+    "focus",
+    "focus"
+  ]
+}
