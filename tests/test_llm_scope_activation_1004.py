@@ -8,6 +8,7 @@ import pytest
 
 from ComfyArt.api import provider_admin
 from ComfyArt.bot import llm_scope_activation as activation, llm_usd_gate as gate, local_llm
+from ComfyArt.bot.llm_call_guard import LLM_CALL_CONFIG
 from test_llm_activation_manifest_1004 import candidate as old_candidate
 from test_llm_input_envelope_1004 import offline, body, FakeSocketSession, DefaultRig
 from test_llm_usd_gate import URL, _route
@@ -322,7 +323,7 @@ async def test_actual_default_builder_catalog_and_mcp_helpers_through_only_fake_
         assert {"ask_user","get_canvas","memory","generate_image"} <= set(activation.default_tools())
         sent_url = payload["messages"][1]["content"][1]["image_url"]["url"]
         assert sent_url.startswith("data:image/jpeg;base64,")
-    if thinking: assert wire[1]["thinking"]=={"type":"enabled"} and wire[1]["max_tokens"]==65536
+    if thinking: assert wire[1]["thinking"]=={"type":"enabled"} and wire[1]["max_tokens"]==LLM_CALL_CONFIG["chat_max_tokens"]
     state=gate.ledger_state(rig.path)
     assert state["control_state"]["attempts_total"]==len(wire) and state["inflight"]==0
 
