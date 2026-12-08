@@ -4,7 +4,7 @@ import { createShapeId, useValue, type Editor, type TLImageShape } from 'tldraw'
 import { attachProjectReference, availableDraftReferences, looseRefsAtom, srcOf } from '../agent'
 import { imageUrl, refFromUrl, uploadImage, viewUrl } from '../comfy'
 import { createGenerator, generate } from '../generate'
-import { type ErrorSink, errorText, placeMedia, toMedia } from '../jobs'
+import { type ErrorSink, errorText, freeSpot, placeMedia, toMedia } from '../jobs'
 import { ask, stripThink } from '../llm'
 import { downloadUrl } from '../psd'
 import type { GeneratorShape } from '../shapes/GeneratorShape'
@@ -119,9 +119,9 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
   }
   const toCanvas = async (r: ProjectReference) => {
     const m = await toMedia(refFromUrl(r.src), 'image')
-    const c = editor.getViewportPageBounds().center
     const w = Math.min(400, m.w)
-    placeMedia(editor, m, referenceName(r), c.x - w / 2, c.y - w * m.h / m.w / 2, w)
+    const [x, y] = freeSpot(editor, w, w * m.h / m.w)
+    placeMedia(editor, m, referenceName(r), x, y, w)
   }
 
   return (
