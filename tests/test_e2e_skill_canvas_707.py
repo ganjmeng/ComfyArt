@@ -153,7 +153,7 @@ async def _until(fn, timeout=25.0):
 def _auto_banner_args() -> dict:
     """The args the linkedin auto path sends to the page. Not a hand-built card."""
     decision = linkedin_decision(
-        {"prompt": "local auto banner", "skill": "linkedin-banner", "width": 1584, "height": 396},
+        {"prompt": "local auto banner", "skill": "linkedin-banner", "width": 1584, "height": 396, "ratio": "4:1"},
         FIXTURE, wavespeed.load_config())
     assert "block" not in decision
     args = decision["args"]
@@ -209,6 +209,11 @@ async def test_auto_entry_respects_disabled_qwen_and_does_not_call_upstream(app_
         assert mock_ws["submits"] == []
 
         await page.evaluate("() => window.__comfyartE2E.setPrefs({ auto: true, enabled: [] })")
+        # A non-preset ratio needs matching provider-locked pixels; neither rejection queues work.
+        assert (await command({**args, "size_lock": False, "size_candidates": [], "model": "", "auto_model": True}))["ok"] is False
+        assert (await command({**args, "height": 400}))["ok"] is False
+        assert mock_ws["submits"] == []
+
         allowed = await command(args)
         assert mock_ws["submits"], allowed
         model, payload = mock_ws["submits"][-1]
