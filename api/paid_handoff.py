@@ -328,8 +328,13 @@ def take(key: object, user: str | None, inputs: dict) -> Handoff:
                                                    "scenes", "_reference_video"))
             or any(key in params for key in IMAGE_INPUTS)
             or not isinstance(images, list)
-            or tuple(_reference_path(value) for value in images) != tuple(ref.path for ref in handoff.references)
             or (handoff.size is not None and (inputs.get("width"), inputs.get("height")) != handoff.size)):
+        raise handoff.refusal()
+    try:
+        paths = tuple(_reference_path(value) for value in images)
+    except HandoffRefused as exc:
+        raise handoff.refusal() from exc
+    if paths != tuple(ref.path for ref in handoff.references):
         raise handoff.refusal()
     if handoff.ratio:
         try:

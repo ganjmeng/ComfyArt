@@ -20,7 +20,7 @@ from test_wavespeed import EDIT, T2I, uncurated, ws  # noqa: F401
 
 
 @pytest.mark.parametrize("scenario", [
-    "equal", "lower", "rise", "quote-bytes", "relay-bytes", "relay-order", "modes",
+    "equal", "lower", "rise", "quote-bytes", "relay-bytes", "relay-missing", "relay-order", "modes",
     "expired", "503", "legacy-style", "legacy-structure", "legacy-base", "legacy-unowned",
     "normalized-single",
 ])
@@ -80,6 +80,8 @@ async def test_local_placement_refs_keep_a_single_approved_submit(monkeypatch, w
         assert seal["model"] == args["edit_model"] == EDIT
         if scenario == "relay-bytes":
             replace_source()
+        if scenario == "relay-missing":
+            Path(folder_paths.get_input_directory(), "first.png").unlink()
         if scenario == "expired":
             paid_handoff._pending[seal["token"]].expires_at = 0
         payload = {"feature": "image_edit", "model": args["edit_model"], "prompt": args["prompt"],
@@ -146,7 +148,7 @@ async def test_local_placement_refs_keep_a_single_approved_submit(monkeypatch, w
     assert all(paid_handoff.KEY not in (event.input or {}) for event in events if event.t == "tool_use")
     token = request[paid_handoff.KEY]["token"]
     assert (await browser_run(token)).status == 400
-    if scenario in ("relay-bytes", "relay-order", "modes", "expired"):
+    if scenario in ("relay-bytes", "relay-missing", "relay-order", "modes", "expired"):
         assert (status, body["error"]["kind"]) == (400, "approvedQuoteChanged")
         assert no_media_activity() and not uploaded and len(ws["quotes"]) == 1
         return
