@@ -1,0 +1,237 @@
+{
+  "source": "0687c190925d7b6643e76c3caade4b68217dceac",
+  "tree": "0251f7b5ce4cb4ecb02a67f6c5992c7416c7b965",
+  "dist": "190571a405452f902e1489b26d9e9f6ab5fb36f7",
+  "code_control": {
+    "source": "8528e8bf58d06e58a9fd396e0c8ab5c2beeb9656",
+    "prior_mismatched_model_quote_green": false,
+    "assertion": "A different model’s quote must not be confirmed"
+  },
+  "local": {
+    "targeted_passed": 622,
+    "targeted_skipped": 1,
+    "chromium_passed": 6,
+    "provider_paid_calls": 0
+  },
+  "chromium": {
+    "reprice": {
+      "backup_credits": 17,
+      "backup_submit_count_after_answer": 0,
+      "receipt_sha256": "4cdaa0cfc39c69d0579012ba505f7d38ea5a4fab690212505515abe7372c548b",
+      "providers_submitted": [
+        "bytedance/seedream-v5.0-pro"
+      ],
+      "actual_price_requests": [
+        [
+          "bytedance/seedream-v5.0-pro",
+          0.09
+        ],
+        [
+          "bytedance/seedream-v5.0-pro",
+          0.09
+        ],
+        [
+          "openai/gpt-image-2.6-flare/text-to-image",
+          0.17
+        ],
+        [
+          "openai/gpt-image-2.6-flare/text-to-image",
+          0.25
+        ]
+      ],
+      "mock_canvas_sha256": null,
+      "screenshot_sha256": {
+        "04-native-terminal.png": "fb51b820cd409423e88dd78e5893376e3562caabb3348c9119e43f5ae89c46c4",
+        "01-seedream-9-credit.png": "ddafc7d93758fe0a04e0ef7a15d030e3e7729b5f15994b0232ede7d3da248d49",
+        "02-native-switch-option.png": "e1526b4787678c91ff8d679cf5581e856b24f3e9211f8379be2e807d419dc37f",
+        "03-flare-17-before-answer.png": "5b264de1f99fc3a099115cf65a2d696598ac3f328b95113083d77e3bdfa9266c"
+      }
+    },
+    "start": {
+      "backup_credits": 17,
+      "backup_submit_count_after_answer": 1,
+      "receipt_sha256": "8a678038a9d84d73780699c72915ba274051fd561a4f2594e9b548662f23b2fc",
+      "providers_submitted": [
+        "bytedance/seedream-v5.0-pro",
+        "openai/gpt-image-2.6-flare/text-to-image"
+      ],
+      "actual_price_requests": [
+        [
+          "bytedance/seedream-v5.0-pro",
+          0.09
+        ],
+        [
+          "bytedance/seedream-v5.0-pro",
+          0.09
+        ],
+        [
+          "openai/gpt-image-2.6-flare/text-to-image",
+          0.17
+        ],
+        [
+          "openai/gpt-image-2.6-flare/text-to-image",
+          0.17
+        ]
+      ],
+      "mock_canvas_sha256": "af0e275447e2f33723e3ac8b036537a525e28e3a3438ec004bc97b27110e00f3",
+      "last_flare_quote_input_equals_submit": true,
+      "screenshot_sha256": {
+        "04-native-terminal.png": "6836625fce58b20b158b5b874445f4964bfa36a8993dddfe5ac377ee00a01e39",
+        "01-seedream-9-credit.png": "6e13ced4f2f8c8a75dead0f8a7a0fc0bef7a355dd8bb580ec9b3ae10002e37de",
+        "02-native-switch-option.png": "e1526b4787678c91ff8d679cf5581e856b24f3e9211f8379be2e807d419dc37f",
+        "03-flare-17-before-answer.png": "5b264de1f99fc3a099115cf65a2d696598ac3f328b95113083d77e3bdfa9266c"
+      }
+    },
+    "cancel": {
+      "backup_credits": 17,
+      "backup_submit_count_after_answer": 0,
+      "receipt_sha256": "31381087bd0f170b479af6fd6deaed53a46f19b435bb67c2a6857209816a43f6",
+      "providers_submitted": [
+        "bytedance/seedream-v5.0-pro"
+      ],
+      "actual_price_requests": [
+        [
+          "bytedance/seedream-v5.0-pro",
+          0.09
+        ],
+        [
+          "bytedance/seedream-v5.0-pro",
+          0.09
+        ],
+        [
+          "openai/gpt-image-2.6-flare/text-to-image",
+          0.17
+        ]
+      ],
+      "mock_canvas_sha256": null,
+      "screenshot_sha256": {
+        "04-native-terminal.png": "e5a4aee282b2446601c3bc296b8ffbbf95a3ef911d64791e13649ec6308612bd",
+        "01-seedream-9-credit.png": "47a08fdd6cfef862749fe352f3924bd23a9ab985bc60d5349145992fb563ccba",
+        "02-native-switch-option.png": "e1526b4787678c91ff8d679cf5581e856b24f3e9211f8379be2e807d419dc37f",
+        "03-flare-17-before-answer.png": "5b264de1f99fc3a099115cf65a2d696598ac3f328b95113083d77e3bdfa9266c"
+      }
+    },
+    "cap-one": {
+      "receipt_sha256": "c144d910be781cb8aabc5a223933265a035c360c5b16c761f0c3fdc79d11c46f",
+      "providers_submitted": null,
+      "backup_submit_count_after_answer": 0,
+      "actual_price_requests": [
+        [
+          "bytedance/seedream-v5.0-pro",
+          0.09
+        ],
+        [
+          "bytedance/seedream-v5.0-pro",
+          0.09
+        ]
+      ],
+      "mock_canvas_sha256": null,
+      "screenshot_sha256": {
+        "02-cap-blocks-fallback.png": "142eca9c3b283d2dee4649d132ee7dfbadcb7d60501611232b7f4240bd3e838d",
+        "01-seedream-9-credit.png": "009e9f81889148b175c1e374ee72c45b99255cd5e3f00eaeadbcd7f1d4d906d0"
+      }
+    },
+    "disable": {
+      "backup_credits": 17,
+      "backup_submit_count_after_answer": 0,
+      "receipt_sha256": "e416a46ffb24796f162b07f58c15fe3dfa3cc9dfbce1f9306df71e6d3dff6dec",
+      "providers_submitted": [
+        "bytedance/seedream-v5.0-pro"
+      ],
+      "actual_price_requests": [
+        [
+          "bytedance/seedream-v5.0-pro",
+          0.09
+        ],
+        [
+          "bytedance/seedream-v5.0-pro",
+          0.09
+        ],
+        [
+          "openai/gpt-image-2.6-flare/text-to-image",
+          0.17
+        ]
+      ],
+      "mock_canvas_sha256": null,
+      "screenshot_sha256": {
+        "04-native-terminal.png": "7abfcdb8a7155fb66c1d13d8b82db14d205b899d2edd64382929fc3a0f35abb3",
+        "01-seedream-9-credit.png": "47a08fdd6cfef862749fe352f3924bd23a9ab985bc60d5349145992fb563ccba",
+        "02-native-switch-option.png": "e1526b4787678c91ff8d679cf5581e856b24f3e9211f8379be2e807d419dc37f",
+        "03-flare-17-before-answer.png": "1798df2fb1d55eab8215f148bc043bdeeb3b85d55c746be9cd0a903a11e59c5c"
+      }
+    },
+    "disable-empty": {
+      "backup_credits": 17,
+      "backup_submit_count_after_answer": 0,
+      "receipt_sha256": "abd3e2085cecf50474c24d38b32ae120f54a8d49092963cd77626381a0d381a7",
+      "providers_submitted": [
+        "bytedance/seedream-v5.0-pro"
+      ],
+      "actual_price_requests": [
+        [
+          "bytedance/seedream-v5.0-pro",
+          0.09
+        ],
+        [
+          "bytedance/seedream-v5.0-pro",
+          0.09
+        ],
+        [
+          "openai/gpt-image-2.6-flare/text-to-image",
+          0.17
+        ]
+      ],
+      "mock_canvas_sha256": null,
+      "screenshot_sha256": {
+        "04-native-terminal.png": "fb51b820cd409423e88dd78e5893376e3562caabb3348c9119e43f5ae89c46c4",
+        "01-seedream-9-credit.png": "c5b6091a4494d2d791a28a40f21bcf731c5a7aa20236acca70f1bfb07d3186ba",
+        "02-native-switch-option.png": "e1526b4787678c91ff8d679cf5581e856b24f3e9211f8379be2e807d419dc37f",
+        "03-flare-17-before-answer.png": "5b264de1f99fc3a099115cf65a2d696598ac3f328b95113083d77e3bdfa9266c"
+      }
+    }
+  },
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/48051779824",
+  "negative_controls": {
+    "c66_price_increase": {
+      "pins": [
+        "c66fa52d2b22deb2c0568ff662ec98abb2b4f318",
+        "7e92e629e95689d827c430bbbdf36b8e1dc1429b",
+        "a3469b43b677774f64de1e9a422ec7c3869bc091"
+      ],
+      "sha256": "d9b9722acd9e430d25eb5bd6ec5c853625704b214dd61d191437ac32e7941c2d",
+      "flare_provider_posts": 1,
+      "flare_provider_prices_usd": [
+        0.17
+      ],
+      "flare_browser_requests": 1,
+      "price_payload_equals_submit": false,
+      "localized_refusal": false,
+      "local_image_sha256": "af0e275447e2f33723e3ac8b036537a525e28e3a3438ec004bc97b27110e00f3",
+      "screenshots": {
+        "04-native-terminal.png": "d14068a64e0b0acbd7dd6d470ecb2ad0837c5535b27ff3fd4c94c5f03fdc623a"
+      },
+      "external_spend_usd": "0"
+    },
+    "dd41_empty_manual_allowlist": {
+      "pins": [
+        "dd41b0e45097d40198d157b80237f2ed0c300450",
+        "ce29e2585e843e7de7f7e35ab71ffb39952131e6",
+        "244a1cfee6a4fa117cee18efb01386354aa2c1e9"
+      ],
+      "sha256": "953fad018f1c7bbc768817d4eb1d011bb3f124e7263482fe0febf7f2b26c4f98",
+      "flare_provider_posts": 1,
+      "flare_provider_prices_usd": [
+        0.17,
+        0.17
+      ],
+      "flare_browser_requests": 1,
+      "price_payload_equals_submit": true,
+      "localized_refusal": false,
+      "local_image_sha256": "af0e275447e2f33723e3ac8b036537a525e28e3a3438ec004bc97b27110e00f3",
+      "screenshots": {
+        "04-native-terminal.png": "05b8cce6390b5447d6c045ba54fb4d1c774401631614afba381408c0fd8e41f1"
+      },
+      "external_spend_usd": "0"
+    }
+  }
+}
