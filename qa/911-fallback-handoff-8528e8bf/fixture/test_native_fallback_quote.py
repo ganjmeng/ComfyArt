@@ -75,7 +75,7 @@ async def mock_ws(monkeypatch, fresh_user_dir):
         yield state
 
 
-@pytest.mark.parametrize("decision", ["reprice", "start", "cancel", "cap-one", "disable"])
+@pytest.mark.parametrize("decision", ["reprice", "start", "cancel", "cap-one", "disable", "disable-empty"])
 async def test_model_switch_has_separate_native_quote(app_url, mock_ws, local_agent, ws_forward, monkeypatch, decision):
     out = Path(os.environ["FALLBACK_QUOTE_OUT"]) / decision
     out.mkdir(parents=True)
@@ -177,13 +177,14 @@ async def test_model_switch_has_separate_native_quote(app_url, mock_ws, local_ag
             if decision == "reprice":
                 mock_ws["price"][FLARE] = 0.25
                 mock_ws["timeline"].append({"loopback_price_changed": 0.25, "after_visible_credits": 17})
-            if decision == "disable":
-                preference_probe = await page.evaluate("""() => {
+            if decision in ("disable", "disable-empty"):
+                preference_probe = await page.evaluate("""(empty) => {
                     const hook = window.__comfyartE2E;
                     const listed = hook.listed();
-                    hook.setPrefs({auto: true, enabled: listed.filter(id => id !== 'openai/gpt-image-2.6-flare/text-to-image')});
-                    return { listed, blocked: 'openai/gpt-image-2.6-flare/text-to-image' };
-                }""")
+                    const enabled = empty ? [] : ['bytedance/seedream-v5.0-pro'];
+                    hook.setPrefs({auto: false, enabled});
+                    return { auto: false, enabled, listed, blocked: 'openai/gpt-image-2.6-flare/text-to-image' };
+                }""", decision == "disable-empty")
             else:
                 preference_probe = None
             selected = "cancel" if decision == "cancel" else "start"
@@ -215,11 +216,13 @@ async def test_model_switch_has_separate_native_quote(app_url, mock_ws, local_ag
                 "provider_backup_posts": attempted, "last_flare_quote_input_equals_submit": last_quote_matches_submit,
                 "preference_probe": preference_probe, "terminal_page": body[-10000:],
                 "external_generation": 0, "external_cost_usd": "0"}, ensure_ascii=False, indent=2) + "\n")
-            if decision in ("reprice", "disable"):
+            if decision in ("reprice", "disable", "disable-empty"):
                 assert submit_models == [SEEDREAM] and not attempted, (submit_models, attempted, final_prices)
+                assert "已确认的备用型号或价格已失效，未提交、未扣费。请重新报价。" in body, body[-3000:]
                 if decision == "reprice":
                     assert final_prices[-1]["price"] == 0.25, final_prices
-                    assert re.search(r"失效|未提交|未扣费|no longer valid", body, re.I), body[-3000:]
+                if decision in ("disable", "disable-empty"):
+                    assert canvas_calls == [SEEDREAM] and len(final_prices) == 1, (canvas_calls, final_prices)
             else:
                 assert submit_models == ([SEEDREAM, FLARE] if decision == "start" else [SEEDREAM]), submit_models
                 assert len(attempted) == (1 if decision == "start" else 0), attempted
