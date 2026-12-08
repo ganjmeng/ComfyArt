@@ -1,0 +1,52 @@
+{
+  "pins": [
+    "ed06ea6400201ac1f04ad6a486614a62caa16c89",
+    "c352e52aa47c500edc082c164a5a7e6858d56388",
+    "bd7f04ec71091a69c724d06eb642885e5afe6fce"
+  ],
+  "source_ffprobe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_type": "video",
+        "width": 960,
+        "height": 960,
+        "duration": "5.041667"
+      },
+      {
+        "codec_type": "audio",
+        "channels": 2,
+        "duration": "5.056000"
+      }
+    ],
+    "format": {
+      "duration": "5.056000"
+    }
+  },
+  "official_placeholder_price": {
+    "kind": "price",
+    "parameters": {
+      "model_id": "alibaba/wan-3.0/reference-to-video",
+      "input": {
+        "duration": 5,
+        "resolution": "720p",
+        "aspect_ratio": "1:1",
+        "reference_videos": [
+          "ref-1"
+        ],
+        "generate_audio": false
+      }
+    },
+    "http": 400,
+    "code": 400,
+    "message": "field \"reference_videos\" must be an HTTP/HTTPS URL or valid base64 (raw or data URI)",
+    "amount_usd": null
+  },
+  "price_state_pre_start": "unpriced",
+  "quote_display": "确认费用\n\n这次生成的价格暂未确定，需要你确认后按实际价格执行。确定开始吗？\n\n源视频转绘 2D 赛璐璐 · 5 秒 · 静音 · 1:1 · 5 s · 720p · 静音 · Wan 3.0\n未定价\n总价\n未定价\n取消\n继续生成",
+  "start_clicked": false,
+  "stopped_at": "quote_cancelled",
+  "supplier_media_submissions": 0,
+  "verified": true
+}

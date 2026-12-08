@@ -1,0 +1,197 @@
+{
+  "verified_at_utc": "2026-12-08T02:23:04+00:00",
+  "run_id": 47968397743,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47968397743/job/147147924466",
+  "variant": "exact",
+  "runtime": {
+    "source": "249345ac5cd11056f6aa6a6da2a860c9a5a67942",
+    "tree": "beaa323647b94b43d535625e45dcdeeddd2103bf",
+    "dist": "67b4201d3b6ab1fc72daf591f1621183fb3db052",
+    "official_dist_pin_utc": "2026-12-08T02:10:14.1429105Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16127996981,
+    "archive_path": "/workspace/attachments/913d25d7-6537-4a05-8a68-bc535d28198a/gate-1122-fixed-pinned-goal-official.zip",
+    "bytes": 308584,
+    "sha256": "25161f613b771d15e1c74d02f2681446ef756e29c82e7751e61514180ebfac57",
+    "sha256_verified": true,
+    "zip_crc_verified": true
+  },
+  "gate_exit": 1,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6582,
+      "failed": 4,
+      "skipped": 26,
+      "collected": 6612
+    },
+    "E2E": {
+      "passed": 202,
+      "failed": 12,
+      "skipped": 0,
+      "collected": 214
+    }
+  },
+  "node_tests": 462,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 16,
+    "absent": [
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      }
+    ],
+    "new": [],
+    "matched_identities": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ]
+  },
+  "pull_request": 1122,
+  "previous_exact": {
+    "receipt": "47965719385-exact.receipt.json",
+    "same_dist": true,
+    "historical_identities_unchanged": true,
+    "fixed_nodes": [
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_portrait_studio_and_self_check_match_pinned_sha256[bot/self_check.py]"
+      }
+    ],
+    "source_change": "Refresh the pinned SHA-256 of bot/self_check.py in tests/test_product_packaging_flow.py after the parser change.",
+    "pinned_sha256": "9a78a8b4c1d203cef313ef399087cff6b7099ef29e75ffbc145094378e01d4f3"
+  },
+  "pull_request_state": {
+    "observed_at_utc": "2026-12-08T02:23:30+00:00",
+    "head_matches_exact": true,
+    "draft": true,
+    "mergeable": true,
+    "submitted_github_reviews": 0,
+    "formal_role_signoffs_observed": 0,
+    "standard_ci": {
+      "workflow": "provider-settings",
+      "run_id": 47968404635,
+      "job_id": 147147947852,
+      "check": "test",
+      "conclusion": "success"
+    }
+  }
+}

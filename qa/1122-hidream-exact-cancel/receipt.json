@@ -1,0 +1,115 @@
+{
+  "verified": true,
+  "pins": [
+    "3ba977d957dbf5342ab51490b3763cdfca3c72cb",
+    "1c8bbce48ddeaad6c469d853eacd592b43304908",
+    "67b4201d3b6ab1fc72daf591f1621183fb3db052"
+  ],
+  "mode": "official",
+  "variant": "9:16 开屏",
+  "step": "splash_only",
+  "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+  "source_provider_task": "ce2edf65f5e849ffb5b6998fe0ea2030",
+  "source_shape_id": "shape:-bAjzjZaU7oNHpnTif9Ms",
+  "same_original_retained": true,
+  "predecessor_receipt_hashes": {
+    "anchor_cutout": "bf5cea50c317d7f7f5b14991398f46e46f34497a218163e6e15540bdffb520e1",
+    "source_generation": "431fea04fc92402013d22c035483f62f66a2be04f7f673c8ff2981c01ee36f17",
+    "splash_start": "b1b693042f9dd3efa1674b6356d559ebb8c3d62475b36809b135033df32444ce",
+    "splash_cancel": "4a29b2b90f041173aa1ec5783107c482fcc3f947f804de7ec9e1a62e4ebd2ed4",
+    "paid_splash_hold": "7c36496b7b8787e1b97d532c5e859f480740277bcbcadd3d566b6f916922d935"
+  },
+  "predecessor_billing": {
+    "source_task": "3e5b15d33c864251b3276ed45a89125f",
+    "source_usage_deduct_usd": "0.03",
+    "cutout_task": "ce2edf65f5e849ffb5b6998fe0ea2030",
+    "cutout_wallet_delta_usd": "0.004",
+    "paid_prior_splash_task": "ae35e846789445bd831429653009989a",
+    "paid_prior_splash_usd": "0.03"
+  },
+  "copy": [
+    "星穹剑姬",
+    "全新限定 即将上线"
+  ],
+  "copy_application": "editable typography after background approval",
+  "brief_sha256": "787febe06018cff377f7419be80c3bf355c37f2529c8b8d540749b940ef7b0a7",
+  "prompt_sha256": "ff80842c9b2148f17073f0b6c9fcdf09a805c357209492d63579025a39c4dc83",
+  "scenario_sha256": "e6ec291b1df6b013bfffdd2cdaa4553bcc76306d9fe9644ead656b858e1f41c2",
+  "target_pixels": [
+    1080,
+    1920
+  ],
+  "actual_output_pixels": null,
+  "price_attempts": 1,
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "e00da0aeca1844cab0aca455ab9d8ea9",
+    "status": "pending",
+    "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "9:16 开屏 1080×1920 · Hidream O1 Image",
+        "price": "4 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "4 积分",
+    "price_state": "quote",
+    "created_at": 1796696589.125564,
+    "expires_at": 1796697189.125564
+  },
+  "provider_price": {
+    "http": 200,
+    "model_id": "wavespeed-ai/hidream-o1-image/edit",
+    "input": {
+      "size": "1080*1920",
+      "images": [
+        "ref-1"
+      ],
+      "output_format": "png"
+    },
+    "amount_usd": "0.04"
+  },
+  "catalog": {
+    "exact_submit_size": "1080*1920",
+    "catalog_model_id": "wavespeed-ai/hidream-o1-image/edit",
+    "reference_field": "images",
+    "property_names": [
+      "images",
+      "output_format",
+      "prompt",
+      "seed",
+      "size"
+    ]
+  },
+  "cold_quote_catalog_reads": 1,
+  "external_media_uploads": 0,
+  "external_media_submits": 0,
+  "browser_generations": 0,
+  "later_quotes": 0,
+  "stop": "user_stop:quote_declined",
+  "official_wallet_observed": false,
+  "spend_usd": "0",
+  "cancel": {
+    "ask_id": "e00da0aeca1844cab0aca455ab9d8ea9",
+    "selected": [
+      "cancel"
+    ],
+    "http": 202
+  }
+}

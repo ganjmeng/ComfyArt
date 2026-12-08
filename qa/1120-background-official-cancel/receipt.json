@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "supplier_mode": "official_price_only",
+  "pins": [
+    "fe603918fcb9b8c0c092996e1e0ec822e512642e",
+    "91cc6f327b45070527ef1757412484a77fd76a6f",
+    "494707b42ab6eabf43dc52e7a6bd7e957a929b1a"
+  ],
+  "brief": "确认这版红调爆点展台合成母版。先拆一张 9:16 无字背景，沿用同一宝蓝印花T恤和展台，三个贴片稍后再做。",
+  "model_prompt": "只交付 1 张 9:16 的 Loomi 红调直播间背景。图一只作宝蓝印花短袖商品的形制、衣色与胸前印花参考。图二为已选定的直播合成母版，严格沿用其红金阶梯展台、中心取景、暖金聚光和画面光影。保留单件同款宝蓝印花圆领短袖，无人、居中陈列，保留清晰的原商品印花。去除母版顶部标题和商标、右侧星形价格标签、底部保障贴片以及所有推广文字。自然补全它们覆盖的展台背景，不留模糊框、边缘残字或新增装饰贴，预留后续顶、右、底透明贴片的留白。",
+  "binding": {
+    "product": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+    "master": "5b6fe39a9f317c10fe46a30446397f0583d84569d075fb0074ce7e635664cf64",
+    "left_background": "28bab383ce7bd3a1d60824585fba1680c46c71f13c851439cd31a861f9dd3edb",
+    "ordered_canvas_refs": [
+      "shape:IXcIBYTY88M55zDXv1NyD",
+      "shape:574ymL-CdIk9mIP3k1A3x"
+    ]
+  },
+  "price": {
+    "model": "google/nano-banana-2.1/edit",
+    "parameters": {
+      "resolution": "2k",
+      "aspect_ratio": "9:16",
+      "images": [
+        "ref-1",
+        "ref-2"
+      ]
+    },
+    "amount_usd": "0.0576",
+    "http": 200
+  },
+  "supplier_uploads": 0,
+  "supplier_submissions": 0,
+  "native_cancel_http": 202,
+  "wallet_delta_usd": "0"
+}

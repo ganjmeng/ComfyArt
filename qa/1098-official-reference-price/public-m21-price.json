@@ -1,0 +1,27 @@
+{
+  "endpoint": "https://api.wavespeed.ai/api/v3/model/price",
+  "method": "POST",
+  "http": 200,
+  "code": 200,
+  "message": "success",
+  "amount_usd": 0.99,
+  "parameters": {
+    "model_id": "alibaba/wan-3.0/reference-to-video",
+    "input": {
+      "duration": 5,
+      "resolution": "720p",
+      "aspect_ratio": "1:1",
+      "reference_videos": [
+        "https://raw.githubusercontent.com/ganjmeng/ComfyArt/2b1bb4f87936cbb2668492bdd020043cc9467909/qa/97-real-skills/M21.mp4"
+      ],
+      "generate_audio": false
+    }
+  },
+  "source_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+  "source_seconds": "5.056",
+  "published_billable_seconds": 11,
+  "published_price_usd": "0.99",
+  "matches_published_billing_rule": true,
+  "supplier_media_uploads": 0,
+  "supplier_generation_tasks": 0
+}
