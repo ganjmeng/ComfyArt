@@ -1,0 +1,8 @@
+a15efaebb062eeb9a81040999a9a7d1efaa0404ed6cdfac7bc7f6692588ab022  ./README.md
+68398ed13af68c1a67f3d2e5eeecc26fcab77867e8af65a2b57d41dbaa47c808  ./browser.xml
+1881f6acda2bd521f575018ca5cdf26a0ca8e556917c07ab59f2b00fd933e20e  ./cancel/01-native-intake.png
+4ffa5d35b2507fd407540be13a2b40bb0a4067808fe1c55b84d39edb17d1ed71  ./cancel/02-static-quote.png
+2fe1101c5f62c1189dcd531e875780503d969e0a8be93dd8d4b811264c3fc019  ./cancel/03-cancelled-blank-canvas.png
+ea5b3beb2bbe994fc71dd30befc6465ec29f073674b3eaaeb4ce66c1f351c763  ./loopback/browser.xml
+eeecda39d5a1d23664e9b6329c2cd2cfa8d577d0c9b4c127e6530d347086db7e  ./loopback/start-evidence.json
+640bf657d389282fa5b5bae13c5ee302bf0a65692cc5234f188c15550c27f82b  ./summary.json

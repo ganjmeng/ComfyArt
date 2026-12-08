@@ -1,0 +1,36 @@
+{
+  "title": "Xingqiong Splash background only",
+  "pins": [
+    "2fe247ad750723f6146eb7894f428f56a6b3918e",
+    "26f1339db2cb7e1df915320cee9d2839e790432f",
+    "67b4201d3b6ab1fc72daf591f1621183fb3db052"
+  ],
+  "verified_official_cancel_receipt_sha256": "e7d87226ba41b305fa6324a88a0c6590ee0f75a026fa4362dd3e3b9df858ffea",
+  "scenario_sha256": "b17f657373ec56ff6278e68a1f8358ef3bbe47b7fcd2dde431ef024a21b083f6",
+  "target_pixels": [
+    1080,
+    1920
+  ],
+  "source_count": 1,
+  "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+  "source_provider_task": "ce2edf65f5e849ffb5b6998fe0ea2030",
+  "model": "wavespeed-ai/qwen-image-2.0/edit",
+  "expected_quote_input": {
+    "size": "1080*1920",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "expected_quote_usd": "0.03",
+  "brief_sha256": "0c7555a48235ac314ae7ba4813d7eb361b4ab479d42640b78f727fe1eaa13e68",
+  "prompt_sha256": "83f2f14020c5c5cba77e942a5bddd209149a965f8edf48f671652c5d2dd835cf",
+  "expected_editable_copy": [
+    "星穹剑姬",
+    "全新限定 即将上线"
+  ],
+  "release_authorized": false,
+  "native_starts": 0,
+  "derivative_roles_excluded": [
+    "16:9 Banner"
+  ]
+}

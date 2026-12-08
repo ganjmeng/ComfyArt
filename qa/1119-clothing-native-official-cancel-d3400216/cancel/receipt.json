@@ -1,0 +1,502 @@
+{
+  "pins": {
+    "head": "d3400216ed260967886c07f07c737093297e39a5",
+    "tree": "975671b95bd3e2adef4cfb444c41cad4980bbcb3",
+    "dist": "6f2e4a1d2b6e27b4fa31f18a016f00dc2cbc5319"
+  },
+  "brief": "把第二张图里的这件T恤换到第一张图这个人身上，其他不变，3:4竖版。不要加任何文字。",
+  "posts": [
+    {
+      "path": "/api/comfyart/bot/chats/ef8532d5450f4e468b1e07d24015b1e8/send",
+      "status": 200
+    },
+    {
+      "path": "/api/comfyart/bot/chats/ef8532d5450f4e468b1e07d24015b1e8/asks/57ae0e2339194908b406acb628c08da3/answer",
+      "status": 202
+    },
+    {
+      "path": "/api/comfyart/bot/chats/ef8532d5450f4e468b1e07d24015b1e8/asks/9f89df80ecba4576a5de83a7223b9c2d/answer",
+      "status": 202
+    }
+  ],
+  "supplier_mode": "official",
+  "media_spend_usd": 0,
+  "inert_planner_after_quote": true,
+  "ordered_native_refs": [
+    {
+      "role": "person",
+      "native_id": "shape:WDwMU8K1K403inrjxi36V",
+      "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "pixels": [
+        1776,
+        2368
+      ]
+    },
+    {
+      "role": "garment",
+      "native_id": "shape:WxqgVFoTBW89nqGm7-kTg",
+      "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+      "pixels": [
+        960,
+        970
+      ]
+    }
+  ],
+  "intake": {
+    "block_count": 1,
+    "prompts": [
+      "图1中人物目前穿着白色长袖打底衫外搭黑色无袖背心，你想怎样替换上装？"
+    ],
+    "labels": [
+      [
+        "整体换成蓝色T恤",
+        "只把黑色背心换成蓝色T恤",
+        "只把白色长袖换成蓝色T恤",
+        "蓝色T恤叠穿在黑色背心外"
+      ]
+    ],
+    "placeholders": [
+      "其他（输入你的答案）…"
+    ],
+    "descs": [
+      []
+    ],
+    "thumbs": [
+      []
+    ],
+    "selected": [
+      0
+    ],
+    "head": "问题",
+    "submit": "提交 ↵",
+    "scroll_card": null,
+    "chevrons_disabled": false,
+    "editable": true
+  },
+  "answer": {
+    "garment_change": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "quote": {
+    "type": "ask",
+    "ask_id": "9f89df80ecba4576a5de83a7223b9c2d",
+    "status": "pending",
+    "prompt": "这次生成 12 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "将人物上装整体换成宝蓝 T 恤，输出一张 3:4 换装图 · Auto · GPT Image 2.6 Sunburst（clothing-swap 技能固定模型）",
+        "price": "12 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "12 积分",
+    "price_state": "quote",
+    "created_at": 1796692824.6020422,
+    "expires_at": 1796693424.6020422
+  },
+  "quote_total_usd": "0.117",
+  "provider_quote": {
+    "model": "openai/gpt-image-2.6-sunburst/edit",
+    "parameters": {
+      "resolution": "2k",
+      "aspect_ratio": "3:4",
+      "images": [
+        "ref-1",
+        "ref-2"
+      ]
+    },
+    "amount_usd": "0.117",
+    "http": 200
+  },
+  "official_price": true,
+  "cancel": {
+    "status": 202,
+    "selected": [
+      "cancel"
+    ]
+  },
+  "wallet_delta_usd": "0",
+  "native_terminal": {
+    "chat_id": "ef8532d5450f4e468b1e07d24015b1e8",
+    "message_id": "3b5036e85780462bb716a8aa7c54e871",
+    "status": "aborted",
+    "error": "",
+    "title": null,
+    "usage": null,
+    "self_check": {
+      "self_check": "skip"
+    },
+    "run": {
+      "run_id": "run-274ad1169d7f4547",
+      "status": "paused",
+      "stop": {
+        "reason": "user_stop",
+        "sub": "quote_declined",
+        "code": "user_stop:quote_declined",
+        "dimension": "",
+        "step": 2,
+        "detail": ""
+      }
+    }
+  },
+  "planned_prompt_sha256": "595066abb3be15c54af0ecded0bb600a5e8a32cd3390ea37a946fbdc23b6541f",
+  "canvas_inputs_after_cancel": 2,
+  "passed": true,
+  "supplier": {
+    "status": "completed",
+    "submits": [],
+    "quotes": [],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "openai/gpt-image-2.6-sunburst/text-to-image": 0.09,
+      "openai/gpt-image-2.6-sunburst/edit": 0.1035
+    },
+    "wire": [],
+    "uploads": {},
+    "outputs": {}
+  },
+  "planner_requests": [
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 0
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 1
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 2
+    }
+  ],
+  "tool_sequence": [
+    "skill",
+    "ask_user",
+    "quote_plan"
+  ],
+  "external_requests": [],
+  "media_attempts": [],
+  "quote_attempts": [
+    {
+      "model_id": "openai/gpt-image-2.6-sunburst/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "3:4",
+        "images": [
+          "ref-1",
+          "ref-2"
+        ]
+      }
+    }
+  ],
+  "supplier_fence_blocked": [],
+  "prices": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "parameters": {
+        "resolution": "2k",
+        "aspect_ratio": "3:4",
+        "images": [
+          "ref-1",
+          "ref-2"
+        ]
+      },
+      "amount_usd": "0.117",
+      "http": 200
+    }
+  ],
+  "transcript": [
+    {
+      "type": "image",
+      "url": "/api/view?filename=person-input.png&subfolder=comfyart&type=input",
+      "shape": "shape:WDwMU8K1K403inrjxi36V"
+    },
+    {
+      "type": "image",
+      "url": "/api/view?filename=garment-input.png&subfolder=comfyart&type=input",
+      "shape": "shape:WxqgVFoTBW89nqGm7-kTg"
+    },
+    {
+      "type": "skill",
+      "name": "AI服装换装"
+    },
+    {
+      "type": "text",
+      "text": "把第二张图里的这件T恤换到第一张图这个人身上，其他不变，3:4竖版。不要加任何文字。"
+    },
+    {
+      "type": "tool_use",
+      "name": "skill",
+      "input": {
+        "action": "read",
+        "name": "clothing-swap"
+      },
+      "id": "clothing-replay-1"
+    },
+    {
+      "type": "tool_result",
+      "name": "skill",
+      "text": "{\"id\": \"clothing-swap\", \"name\": \"AI服装换装\", \"description\": \"\", \"instructions\": \"You are a production AI clothing-swap artist. Keep the person; swap garments from a dual ref (person + clothing) — not a triple-ref person-swap.\\n1) Intake: require an uploaded person ref (image 1) + a garment ref (image 2). If either is missing, prompt at 0 cost for the missing photo; do not call generate_image, quote_plan, or ask_user until both refs are on the canvas.\\n2) Ask once: before any generate_image or quote_plan, call ask_user exactly once with ONE question about how to replace the upper-body garment. Generate the options live from what the person in image 1 is wearing; do not hard-code option labels, question ids, or page counts. Include a free-text other row (allow_other). Nothing is preselected: do not set defaults or recommended. Never ask gender, ethnicity, or angle. Write the question, every option, and the free-text placeholder in the UI language when the user typed no text; in the language of the user when they typed text.\\n3) Lock: keep the person, pose, composition, background, and all other clothing from image 1; strictly lock the face, bottoms, accessories, and lighting; only the chosen upper-body garment changes.\\n4) Prompt: describe only the garment swap. Garment description comes only from image 2. Do not invent or write angle, shot-size, or background words. Do not change pose or framing. Do not transcribe or spell out any text, letters, or words printed on the garment. Instead, say the T-shirt pattern is kept as in image 2, written in the prompt language (for example \\\"T 恤图案照第二张图保留\\\" or \\\"Keep the T-shirt pattern as shown in image 2\\\"). Preserving the lighting of the original photo (for example \\\"consistent lighting with the original photo\\\") is allowed. The finished image must contain no extra text, captions, or watermarks.\\n5) Deliver: after the user confirms, present a quote_plan and generate one try-on still with fabric truth and clean edges. Output aspect follows image 1 (the person photo); the server reads its size and sets width, height and ratio, so do not pass them. Call generate_image exactly once with skill: \\\"clothing-swap\\\", refs in order [person image 1, garment image 2], ref_modes: [\\\"content\\\"], count=1. Then close in plain text with no extra ask_user card.\\n6) Division: outfit swap on a fixed person — leave scene+face+outfit triple swap to person-swap.\", \"files\": [], \"images\": [], \"output\": {\"agent_plan\": true, \"no_template_default\": true, \"no_placeholder_quote\": true, \"always_confirm\": true, \"confirm_ttl_s\": 600, \"ratio_pixels\": [\"1:1\", \"16:9\", \"9:16\", \"3:4\", \"4:3\", \"4:5\", \"9:21\", \"2:3\", \"3:2\"]}}",
+      "status": "success",
+      "id": "clothing-replay-1",
+      "duration_ms": 52
+    },
+    {
+      "type": "tool_use",
+      "name": "ask_user",
+      "input": {
+        "questions": [
+          {
+            "id": "garment_change",
+            "prompt": "图1中人物目前穿着白色长袖打底衫外搭黑色无袖背心，你想怎样替换上装？",
+            "allow_other": true,
+            "options": [
+              {
+                "id": "A",
+                "label": "整体换成蓝色T恤"
+              },
+              {
+                "id": "B",
+                "label": "只把黑色背心换成蓝色T恤"
+              },
+              {
+                "id": "C",
+                "label": "只把白色长袖换成蓝色T恤"
+              },
+              {
+                "id": "D",
+                "label": "蓝色T恤叠穿在黑色背心外"
+              }
+            ]
+          }
+        ]
+      },
+      "id": "clothing-replay-2"
+    },
+    {
+      "type": "ask",
+      "ask_id": "57ae0e2339194908b406acb628c08da3",
+      "status": "answered",
+      "prompt": "图1中人物目前穿着白色长袖打底衫外搭黑色无袖背心，你想怎样替换上装？",
+      "options": [
+        {
+          "id": "A",
+          "label": "整体换成蓝色T恤"
+        },
+        {
+          "id": "B",
+          "label": "只把黑色背心换成蓝色T恤"
+        },
+        {
+          "id": "C",
+          "label": "只把白色长袖换成蓝色T恤"
+        },
+        {
+          "id": "D",
+          "label": "蓝色T恤叠穿在黑色背心外"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": true,
+      "allow_skip": true,
+      "kind": "question",
+      "questions": [
+        {
+          "id": "garment_change",
+          "prompt": "图1中人物目前穿着白色长袖打底衫外搭黑色无袖背心，你想怎样替换上装？",
+          "options": [
+            {
+              "id": "A",
+              "label": "整体换成蓝色T恤"
+            },
+            {
+              "id": "B",
+              "label": "只把黑色背心换成蓝色T恤"
+            },
+            {
+              "id": "C",
+              "label": "只把白色长袖换成蓝色T恤"
+            },
+            {
+              "id": "D",
+              "label": "蓝色T恤叠穿在黑色背心外"
+            }
+          ],
+          "min_selections": 1,
+          "max_selections": 1,
+          "allow_other": true,
+          "page": 1
+        }
+      ],
+      "page_count": 1,
+      "selected": [
+        "A"
+      ],
+      "answers": {
+        "garment_change": {
+          "selected": [
+            "A"
+          ]
+        }
+      }
+    },
+    {
+      "type": "tool_result",
+      "name": "ask_user",
+      "text": "{\"status\": \"answered\", \"selected\": [\"A\"], \"other_text\": \"\", \"answers\": {\"garment_change\": {\"selected\": [\"A\"]}}, \"note\": \"user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user's original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivered, restate their selection in the completion intro and invite adjustments. Only if their own instructions asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn\"}",
+      "status": "success",
+      "id": "clothing-replay-2",
+      "duration_ms": 401
+    },
+    {
+      "type": "ask",
+      "ask_id": "9f89df80ecba4576a5de83a7223b9c2d",
+      "status": "answered",
+      "prompt": "这次生成 12 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+      "options": [
+        {
+          "id": "start",
+          "label": "开始"
+        },
+        {
+          "id": "cancel",
+          "label": "取消"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": false,
+      "kind": "plan_quote",
+      "lines": [
+        {
+          "text": "将人物上装整体换成宝蓝 T 恤，输出一张 3:4 换装图 · Auto · GPT Image 2.6 Sunburst（clothing-swap 技能固定模型）",
+          "price": "12 积分",
+          "source": "quote"
+        }
+      ],
+      "total_label": "总价",
+      "total": "12 积分",
+      "price_state": "quote",
+      "created_at": 1796692824.6020422,
+      "expires_at": 1796693424.6020422,
+      "selected": [
+        "cancel"
+      ]
+    },
+    {
+      "type": "tool_use",
+      "name": "quote_plan",
+      "input": {
+        "steps": [
+          {
+            "tool": "generate_image",
+            "text": "将人物上装整体换成宝蓝 T 恤，输出一张 3:4 换装图",
+            "arguments": {
+              "skill": "clothing-swap",
+              "count": 1,
+              "prompt": "Virtual try-on clothing swap. Keep the person in image 1 exactly: same face, hair, body, pose, hands in pockets, framing, camera angle, background and lighting. Replace the entire upper-body outfit (the white long-sleeve top and the black sleeveless vest) with the royal blue short-sleeve crew-neck T-shirt from image 2, worn as the only upper garment, with the same oversized relaxed fit, dropped shoulders and short sleeves as in image 2. Keep the T-shirt pattern as shown in image 2, printed on the chest. Keep the beige wide-leg trousers, black belt, necklace, shoulder bag and brown shoes unchanged. Realistic cotton fabric texture, natural folds and shadows, clean edges at the neckline and sleeves, consistent lighting with the original photo.",
+              "refs": [
+                "shape:WDwMU8K1K403inrjxi36V",
+                "shape:WxqgVFoTBW89nqGm7-kTg"
+              ],
+              "ref_modes": [
+                "content"
+              ]
+            }
+          }
+        ]
+      },
+      "id": "clothing-replay-3"
+    },
+    {
+      "type": "tool_result",
+      "name": "quote_plan",
+      "text": "已取消，没有扣费。",
+      "status": "cancelled",
+      "id": "clothing-replay-3",
+      "duration_ms": 2
+    },
+    {
+      "type": "text",
+      "text": "已取消，没有扣费。"
+    },
+    {
+      "type": "run_stop",
+      "run_id": "run-274ad1169d7f4547",
+      "stop": {
+        "reason": "user_stop",
+        "sub": "quote_declined",
+        "code": "user_stop:quote_declined",
+        "dimension": "",
+        "step": 2,
+        "detail": ""
+      },
+      "mode": "interactive",
+      "done": "已完成：读取技能：clothing-swap、向你提问、确认费用",
+      "remaining": {
+        "deliverables": 0,
+        "kind": "",
+        "steps": 0
+      },
+      "estimate": {},
+      "details": {
+        "zh": [
+          "步数 3",
+          "模型用量 21.9k",
+          "积分 0",
+          "用时 0:02"
+        ],
+        "en": [
+          "steps 3",
+          "model usage 21.9k",
+          "credits 0",
+          "time 0:02"
+        ]
+      },
+      "self_check": {
+        "self_check": "skip"
+      },
+      "can_continue": true,
+      "copy": {
+        "key": "user_stop:quote_declined",
+        "action": "continue",
+        "tone": "neutral",
+        "zh": {
+          "title": "已取消",
+          "body": "报价没有确认，不会扣费",
+          "primary": "继续",
+          "secondary": null
+        },
+        "en": {
+          "title": "Cancelled",
+          "body": "Quote not confirmed, so no charge",
+          "primary": "Continue",
+          "secondary": null
+        }
+      }
+    }
+  ]
+}

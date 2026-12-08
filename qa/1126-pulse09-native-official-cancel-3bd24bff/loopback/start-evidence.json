@@ -1,0 +1,135 @@
+{
+  "verified": true,
+  "mode": "loopback-start",
+  "supplier_actual_usd": 0,
+  "lovart_original": {
+    "path": "911/lovart-ai/motion-poster-generator/originals/turn2-01.png",
+    "kind": "lovart_true_static_poster",
+    "bytes": 3793223,
+    "sha256": "b50b83c166188001a96cb404f1085ab1092d755327a52a2371526224dc21c612",
+    "git_blob_sha": "cfa34e8fa3ddbe79e5b3d244170b6f38c382f917",
+    "pixels": [
+      1152,
+      2048
+    ],
+    "mode": "RGB"
+  },
+  "brief": "为独立电子音乐厂牌「PULSE 09」冬季演出季制作一张动态海报，主标题「PULSE 09 · WINTER LIVE」，副标题「2026.12.20 SHANGHAI」，冷调金属液态光影与高对比排版，适配竖版社媒宣发。",
+  "choices": {
+    "source": {
+      "selected": [
+        "A"
+      ]
+    },
+    "format_duration": {
+      "selected": [
+        "A"
+      ]
+    },
+    "audio": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "2888326726574f5c80878bd9992d81c1",
+    "status": "pending",
+    "prompt": "这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "静态主视觉 · Auto · GPT Image 2.6 Sunburst（motion-poster-generator 技能固定模型）",
+        "price": "9 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "9 积分",
+    "price_state": "quote",
+    "created_at": 1796692194.4851143,
+    "expires_at": 1796692794.4851143
+  },
+  "choice_http": 202,
+  "supplier_price_input": {
+    "model_id": "openai/gpt-image-2.6-sunburst/text-to-image",
+    "input": {
+      "resolution": "2k",
+      "aspect_ratio": "9:16"
+    }
+  },
+  "shape": {
+    "shape": "shape:vu8a7KuUZyx6MsEhljMs_",
+    "pixels": [
+      1152,
+      2048
+    ],
+    "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+  },
+  "simulated_original_sha256": "7a9e7a97a1c8df7e7df18e1b85e1b0be216ce481b57494eaf9f540badc856e5f",
+  "unanswered_motion_questions": [
+    "title",
+    "metal",
+    "background"
+  ],
+  "tool_order": [
+    "ask_user",
+    "update_plan",
+    "quote_plan",
+    "generate_image",
+    "wait_generation",
+    "update_plan",
+    "ask_user"
+  ],
+  "mcp": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "ask_user",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "generate_image",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "wait_generation",
+      "error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "error": false
+    }
+  ],
+  "quote_count": 1,
+  "static_supplier_submits": 1,
+  "video_supplier_submits": 0,
+  "native_paid_browser_job_count": 1,
+  "turns": []
+}
