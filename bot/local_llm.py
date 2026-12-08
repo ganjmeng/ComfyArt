@@ -1018,13 +1018,40 @@ def _fail_sentence(charge: str, lang: str) -> str:
     return _SUBMIT_FAIL_NOT_CHARGED[lk]
 
 
+def _placement_canvas(args: dict) -> tuple | None:
+    from .skill_output import output_of, resolve
+
+    skill = resolve(args.get("skill"))
+    row = output_of(skill) or {}
+    stage = str(args.get("stage") or "")
+    if stage not in (row.get("agent_ratio_stages") or {}) or not row.get("placement_card_labels"):
+        return None
+    return (skill, stage, args.get("ratio"), args.get("width"), args.get("height"))
+
+
+def _quoted_placement_canvas_matches(args: dict, quote_key: tuple) -> bool:
+    """Only opted-in placement stages require canvas agreement on a raw-key fallback."""
+    canvas = _placement_canvas(args)
+    if canvas is None:
+        return True
+    if len(quote_key) != 3 or quote_key[0] != "generate_image":
+        return False
+    try:
+        prepared = json.loads(quote_key[2])
+    except (TypeError, ValueError):
+        return False
+    return isinstance(prepared, dict) and _placement_canvas(prepared) == canvas
+
+
 def _approved_image_row(run, args: dict, model_args: dict | None, chat_id: str, units: int) -> dict | None:
     if not run.confirmed_image_rows:
         return None
     key, raw_key = _quote_call_keys("generate_image", args, model_args, chat_id)
     for row in run.confirmed_image_rows:
-        if (tuple(row.get("key") or ()) == key
-                or (raw_key is not None and tuple(row.get("raw_key") or ()) == raw_key)):
+        approved_key = tuple(row.get("key") or ())
+        if (approved_key == key
+                or (raw_key is not None and tuple(row.get("raw_key") or ()) == raw_key
+                    and _quoted_placement_canvas_matches(args, approved_key))):
             remaining = row.get("remaining")
             if type(remaining) is int and remaining >= units:
                 return row
@@ -1956,7 +1983,13 @@ class _PlanGate:
         if not self.strict or name not in PAID_TOOLS:
             return False
         key, raw_key = _quote_call_keys(name, args, model_args, self.chat_id)
-        return key not in self.keys and raw_key not in self.raw_keys
+        if key in self.keys:
+            return False
+        if raw_key not in self.raw_keys:
+            return True
+        if name == "generate_image" and _placement_canvas(args) is not None:
+            return not any(_quoted_placement_canvas_matches(args, approved) for approved in self.keys)
+        return False
 
 
 TEST_TIMEOUT_S = 10.0
@@ -2760,7 +2793,23 @@ class LocalLlmProvider(AgentProvider):
             return "start"
         return "cancel"
 
-    def _prepared_plan_steps(self, raw_steps, turn, run, *, active_skill="", video_catalog=None) -> list:
+    @staticmethod
+    def _turn_placement_ratio(chat_id: str, handle: TurnHandle, skill: str) -> str | None:
+        from ..api.bot_asks import QUESTION_KIND
+        from ..api.bot_turns import ACTIVE_TURNS
+        from .skill_output import confirmed_placement_ratio
+
+        state = ACTIVE_TURNS.get(chat_id)
+        if state is None or getattr(state, "handle", None) is not handle:
+            return None
+        return confirmed_placement_ratio(skill, (
+            block for block in reversed(state.blocks)
+            if block.get("type") == "ask" and block.get("kind") == QUESTION_KIND
+            and block.get("status") == "answered"
+        ))
+
+    def _prepared_plan_steps(self, raw_steps, turn, run, *, active_skill="", video_catalog=None,
+                             placement_ratio: str | None = None) -> list:
         """quote_plan steps as they will be submitted: an image step gets the same skill sizing and
         model pin as its tool call, so the card prices what runs. Each keeps the key of the model's
         own arguments (`_raw_key`) for the plan gate."""
@@ -2786,7 +2835,8 @@ class LocalLlmProvider(AgentProvider):
                         user_text=_ut,
                         ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
-                        confirmed_images=confirmed_quote_budget(run)[1])
+                        confirmed_images=confirmed_quote_budget(run)[1],
+                        placement_ratio=placement_ratio)
                 except Exception:
                     _log.warning("[ComfyArt/local-llm] quote step prep failed; pricing as written", exc_info=True)
                     prepared = dict(raw_args)
@@ -2989,7 +3039,19 @@ class LocalLlmProvider(AgentProvider):
         accepted_single = 0  # #707: a second generate in the same step is still the extra call
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
-        has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
+        from .skill_output import output_of
+
+        tool_names = {_tool_base(str((call.get("function") or {}).get("name") or "")) for call in tool_calls}
+        paid_tools = PAID_TOOLS | {QUOTE_TOOL}
+        current_skill = getattr(run_for_plan, "current_skill", "")
+        if "ask_user" in tool_names and tool_names & paid_tools:
+            row = output_of(_resolve_active_skill(run_for_plan, messages, chat_id)) or {}
+            defer_paid = bool(row.get("placement_card_labels"))
+        else:
+            defer_paid = False
+        # Quote and tool preparation use the same verified user answer snapshot.
+        placement_ratio = self._turn_placement_ratio(chat_id, handle, current_skill)
+        has_quote = not defer_paid and any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
         for tool_call in tool_calls:
             if handle.stop_requested:
@@ -2997,6 +3059,9 @@ class LocalLlmProvider(AgentProvider):
             fn = tool_call.get("function") or {}
             name = str(fn.get("name") or "")
             tc_id = str(tool_call.get("id") or "")
+            if defer_paid and _tool_base(name) in paid_tools:
+                parsed.append({"name": name, "id": tc_id, "deferred": True})
+                continue
             raw_args = fn.get("arguments") or "{}"
             try:
                 args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
@@ -3040,7 +3105,8 @@ class LocalLlmProvider(AgentProvider):
                 args = apply_generate(args, current_skill, user_text=_ut,
                                       ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
                                       current_preset=getattr(run, "current_preset", "") if run is not None else "",
-                                      confirmed_images=confirmed_quote_budget(run)[1])
+                                      confirmed_images=confirmed_quote_budget(run)[1],
+                                      placement_ratio=placement_ratio)
                 preview, early_refuse = bind_generate(run, args, consume=False)
                 if not early_refuse:
                     args = preview
@@ -3099,7 +3165,7 @@ class LocalLlmProvider(AgentProvider):
 
         from .shot_plan import bind_generate
         for it in parsed:
-            if it["name"] != "generate_image":
+            if it["name"] != "generate_image" or it.get("deferred"):
                 continue
             _bound, refuse = bind_generate(run_for_plan, it["args"], consume=False)
             if refuse:
@@ -3108,9 +3174,9 @@ class LocalLlmProvider(AgentProvider):
         # refusal BEFORE any budget quote/approval, never a silently typed call.
         from .skill_output import RATIO_REFUSAL_994
         for it in parsed:
-            if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
+            if it["name"] == "generate_image" and not it.get("deferred") and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
-        quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
+        quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL and not it.get("deferred")), None)
         explicit_confirmation = quote_item is not None and quote_item["args"].get("require_confirmation") is True
         chunks: list[Optional[list]] = [None] * len(parsed)
 
@@ -3134,6 +3200,8 @@ class LocalLlmProvider(AgentProvider):
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
+            if it.get("deferred"):
+                continue
             if it.get("reject"):
                 chunks[i] = await self._emit_result(
                     it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)
@@ -3176,6 +3244,17 @@ class LocalLlmProvider(AgentProvider):
             if it["name"] not in PAID_TOOLS and it["name"] != QUOTE_TOOL:
                 await run_mcp(i)
 
+        # The planner must see the actual answer before it prepares a paid call.
+        # These results close its original tool IDs without making a quote or spending a gate.
+        if defer_paid:
+            note = ("请先读取问询的结果，再为本轮重新准备付费操作。" if lang == "zh"
+                    else "Read the question result and prepare a fresh paid call in your next response.")
+            content = json.dumps({"status": "deferred", "reason": "awaiting_user_answer", "note": note},
+                                 ensure_ascii=False)
+            for i, it in enumerate(parsed):
+                if it.get("deferred"):
+                    chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or it["name"], "content": content}]
+
         paid = [it for i, it in enumerate(parsed)
                 if chunks[i] is None and it["name"] in PAID_TOOLS and not it.get("refuse")]
         decision = ""
@@ -3211,7 +3290,8 @@ class LocalLlmProvider(AgentProvider):
                 ):
                     video_catalog = await reference_video.catalog()
                 steps = self._prepared_plan_steps(
-                    raw_steps, turn, run, active_skill=active_skill, video_catalog=video_catalog)
+                    raw_steps, turn, run, active_skill=active_skill, video_catalog=video_catalog,
+                    placement_ratio=placement_ratio)
             else:
                 steps = []
                 for it in paid:

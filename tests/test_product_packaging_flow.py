@@ -510,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "8636eed7f26fdabb69a7eb939a8f4fee01b31a5b28d2f69128f11412d9ad2849",  # #1098 verified native video billing profile
-    "bot/skill_output.py": "a34bc89953c318d8e6ce5dd211413b4f8ba9ad0afd9a641edaf607e25bd91ff0",  # #1123 premium-website on main@dcb59a87 ratio scope
+    "bot/skill_output.py": "6b4d202ebdf693060ce35631966d4b54bbf45e37e0d961b563337785e6dff231",  # shared native video and verified placement output contracts
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "8926bf13c1ab059f7055c5c20430e0351f173434520d736d400104a0d77c656c",  # #1097 source-video awaiting-input copy
 }
