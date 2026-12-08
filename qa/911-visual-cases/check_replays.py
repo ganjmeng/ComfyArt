@@ -60,6 +60,9 @@ def jpeg_pixels(stream: BinaryIO):
 
 
 def check_evidence(evidence):
+    if not evidence["receipts"] and not evidence["files"]:
+        raise ValueError("no receipt or media entries")
+
     for receipt in evidence["receipts"]:
         path = evidence_file(receipt["path"])
         record = json.loads(path.read_text(encoding="utf-8"))
@@ -101,8 +104,8 @@ def main():
     if len(case_names) != len(set(case_names)):
         parser.error("duplicate skill in CASES.json")
     evidence = {case["skill"]: case["evidence"] for case in manifest["cases"] if "evidence" in case}
-    parser.add_argument("skills", nargs="*", metavar="skill", help="default: all supported evidence")
-    names = parser.parse_args().skills or list(evidence)
+    parser.add_argument("skills", nargs="*", metavar="skill", help="default: all manifest cases")
+    names = parser.parse_args().skills or case_names
     unknown = set(names) - evidence.keys()
     if unknown:
         parser.error(f"no verifiable evidence for {', '.join(sorted(unknown))}")

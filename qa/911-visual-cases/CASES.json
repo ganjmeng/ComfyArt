@@ -7553,7 +7553,7 @@
         ],
         "rightPaidProviderCalls": 0
       },
-      "observed": "Historical Lovart used 45 credits. Loopback Chromium replays reused its two original byte streams, matched the placed-board content reference and produced a byte-identical original 2560×1440 native composition twice with no charge. Exact PR remains Draft.",
+      "observed": "Historical Lovart used 45 credits. Loopback Chromium replays reused its two original byte streams, matched the placed-board content reference and produced a byte-identical original 2560×1440 native composition twice with no charge. Exact PR remains Draft. Two native loopback checks use the byte-exact paid right board. The next-stage quote was cancelled before upload. Separate typesetting used the archived Lovart base and reproduced the safe-zone PNG, while actual right direction choice and final delivery remain open.",
       "acceptance": [
         "Reproduce the frozen skill-plaza Try entry, two unselected A/A/A then A/A rounds and two accepted native Starts.",
         "Verify that selection pauses after the first board and that the second fixture submission references the actual placed board.",
@@ -7808,6 +7808,23 @@
                 1440
               ],
               "visual_review.status": "HOLD"
+            }
+          },
+          {
+            "path": "../1110-real-board-next-stage-replay/receipt.json",
+            "checks": {
+              "comfyart_board.paid_task": "49d200638d184c80ab5172f1520a615f",
+              "comfyart_board.strict_visual_verdict": "hold",
+              "comfyart_board.actual_direction_answered": false,
+              "stage_two_cancel.cancel_http": 202,
+              "stage_two_cancel.base_supplier_submits": 0,
+              "stage_two_cancel.post_cancel_board_matches_shape_and_original": true,
+              "compose_control.mock_base_source_sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+              "compose_control.actual_local_final_sha256": "f9b57981f4a37c6e2e5f5649c4cf54afb9d96d52898ec1d9d6db66ea57df8615",
+              "compose_control.ink.text_area_clear": true,
+              "compose_control.right_native_supplier_final": false,
+              "real_right_base_submitted": false,
+              "external_cost_usd": "0"
             }
           }
         ],
@@ -9345,7 +9362,7 @@
         "currentPaidRealOriginals": 2,
         "currentPaidLabelEdits": 5
       },
-      "observed": "The true Lovart board compares three ocean-side product compositions. Current Chromium replay preserves the same formal stop with synthetic media. A separate fixture confirms one approved 21:9 edit from the actual board content, including upload hash, plus guarded continuation behavior. Independent candidate a2f90b66 generated and placed one paid original without selecting a direction. The left and right are matched through the unanswered direction card. Both reviewers held visual acceptance because only the middle panel contains the full copy and only the outside panels contain the product. The targeted second paid board delivered all 12 copy groups and one consistent bottle across the three directions. Reviewers found an extra icon and unsupported 330 mL on the labels. Both paid originals replay with identical bytes. Full visual acceptance remains on hold. The paid native label-only edit cleared unapproved label ink with zero changes outside the browser mask. The canvas replay reproduces the same provider-crop bytes for zero spend. Paper seams preserve the full visual hold, including in an inward-feather replay. An isolated paid C-label crop retained unapproved print despite scoped native paste and zero differences outside the mask; exact-byte replay retains this negative result. Visible-ink instructions led to three scoped paid removals, each exactly replayed in Chromium. B/C pass paper continuity. A visibly seams with p90 8.42 and remains HOLD. The native compositor replays all three disjoint patches with zero outside-mask changes and zero additional fees. Separate local gradient-domain color harmonization passes A close-up with no out-of-mask change and zero new cost. Shared production integration remains open. Shared backend e71c7f7c on main applies opt-in harmonization through the existing masked paste endpoint. Credless replay uses true previously paid bytes and matches both exact default and reviewed harmonized hashes. Native Chromium verified the generic Blend edges control against the same paid A raw: default and opt-in reproduce their respective exact SHA, with en/zh and Move isolation.",
+      "observed": "The true Lovart board compares three ocean-side product compositions. Current Chromium replay preserves the same formal stop with synthetic media. A separate fixture confirms one approved 21:9 edit from the actual board content, including upload hash, plus guarded continuation behavior. Independent candidate a2f90b66 generated and placed one paid original without selecting a direction. The left and right are matched through the unanswered direction card. Both reviewers held visual acceptance because only the middle panel contains the full copy and only the outside panels contain the product. The targeted second paid board delivered all 12 copy groups and one consistent bottle across the three directions. Reviewers found an extra icon and unsupported 330 mL on the labels. Both paid originals replay with identical bytes. Full visual acceptance remains on hold. The paid native label-only edit cleared unapproved label ink with zero changes outside the browser mask. The canvas replay reproduces the same provider-crop bytes for zero spend. Paper seams preserve the full visual hold, including in an inward-feather replay. An isolated paid C-label crop retained unapproved print despite scoped native paste and zero differences outside the mask; exact-byte replay retains this negative result. Visible-ink instructions led to three scoped paid removals, each exactly replayed in Chromium. B/C pass paper continuity. A visibly seams with p90 8.42 and remains HOLD. The native compositor replays all three disjoint patches with zero outside-mask changes and zero additional fees. Separate local gradient-domain color harmonization passes A close-up with no out-of-mask change and zero new cost. Shared production integration remains open. Shared backend e71c7f7c on main applies opt-in harmonization through the existing masked paste endpoint. Credless replay uses true previously paid bytes and matches both exact default and reviewed harmonized hashes. Native Chromium verified the generic Blend edges control against the same paid A raw: default and opt-in reproduce their respective exact SHA, with en/zh and Move isolation. The three same-board paper edits passed scoped review as native layers. The board reopens at 1568×2352 with identical export bytes; the selected-direction 21:9 final remains open.",
       "acceptance": [
         "Keep a 2:3 multi-direction board separate from a final 21:9 banner and verify that the first direction card has no preselection.",
         "For an approved final, preserve board identity, explicit ratio and independently approved quote. Resume once with the original source, and fail without submissions when the chosen reference or stored user intent changes.",
@@ -10134,6 +10151,32 @@
               "external_supplier_calls": 0,
               "new_supplier_spend_usd": 0
             }
+          },
+          {
+            "path": "../1096-morning-isle-editable-abc-e66dc498/native-editable-board-receipt.json",
+            "checks": {
+              "candidate.head": "e66dc498dc1a275dd960cfa4bc2993677a926889",
+              "role_order": [
+                "A",
+                "B",
+                "C"
+              ],
+              "frame_pixels": [
+                1568,
+                2352
+              ],
+              "layers.0.asset_bytes_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+              "layers.1.paper_p90": 2.79,
+              "layers.2.paper_p90": 3.35,
+              "layers.3.paper_p90": 4.79,
+              "one_x_initial_export_sha256": "da51224db2db5031a4f609e4f6cea9d99799f4690a2290942cdd195734e19302",
+              "one_x_reopened_export_sha256": "da51224db2db5031a4f609e4f6cea9d99799f4690a2290942cdd195734e19302",
+              "independent_a_move_and_restore_verified": true,
+              "changed_pixels_outside_union": 0,
+              "external_supplier_calls": 0,
+              "new_spend_usd": "0",
+              "historical_c_failed_result_sha256_excluded": "ed0c740529de00ccde4554e6583fd492b5a1d8c0c15d27ec10bdf9aff811c15b"
+            }
           }
         ],
         "files": [
@@ -10304,9 +10347,18 @@
               1568,
               2352
             ]
+          },
+          {
+            "path": "../1096-morning-isle-editable-abc-e66dc498/lovart-vs-reopened-abc.jpg",
+            "sha256": "0253b0d4156807e0c4658030eac03fed4d6fe8eca3bbbb72f78f82bf21801921",
+            "jpegPixels": [
+              1290,
+              1010
+            ]
           }
         ]
-      }
+      },
+      "latestVisualComparison": "../1096-morning-isle-editable-abc-e66dc498/lovart-vs-reopened-abc.jpg"
     },
     {
       "skill": "anim-2d",
@@ -10328,7 +10380,7 @@
         }
       },
       "leftScope": "One exact M21 input and a stop at the unapproved quote above the historical spending cap; zero historical output.",
-      "observed": "Lovart remained at 1145 credits. The exact Draft replays the same input at the quote boundary and tests a separate zero-spend mock continuation.",
+      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded.",
       "expected": {
         "leftPaidOutputs": 0,
         "leftQuoteCreditsPerVideo": 264,
@@ -10446,6 +10498,29 @@
               "offline_exact_bytes_native_replay.sha256": "0cecad0b96775a2c605ff0bdcbbdec906a2c5a4a175ddf77bc52e3ef03aa6a61",
               "offline_exact_bytes_native_replay.native_playback.playing": true,
               "offline_exact_bytes_native_replay.paid_cost_usd": 0
+            }
+          },
+          {
+            "path": "../1098-m21-mixed-provider-contract/CONTRACT.json",
+            "checks": {
+              "reviewed_head": "04bfb86f4f0fe1c1bc99165ebdd3dabf50a78043",
+              "scope.logical_media_roles_in_order": [
+                "base_video",
+                "primary_style_image",
+                "corroborating_style_image"
+              ],
+              "primary_route.authenticated_mixed_price_usd": null,
+              "primary_route.active_mixed_generation_enabled": false,
+              "verified_source_only_account_scope.paid_provider_task": "4512a0f3eade49648dbb3f5af9be1618",
+              "verified_source_only_account_scope.reference_image_count": 0,
+              "verified_source_only_account_scope.one_task_billed_usd": "0.99",
+              "verified_source_only_account_scope.output_dimensions": [
+                960,
+                960
+              ],
+              "verified_source_only_account_scope.output_seconds": 5,
+              "verified_source_only_account_scope.output_audio_tracks": 0,
+              "live_actions_in_this_review.provider_generation": 0
             }
           }
         ],
@@ -11627,7 +11702,7 @@
       ],
       "countAsVisualPass": false,
       "leftScope": "Six historical original outputs. Shared Lovart account balance dropped 86; exact single-run debit cannot be attributed.",
-      "observed": "Original files contain three independent RGBA stickers. Exact open Draft passed standard CI; no exact full gate, full workflow replay or paid effect is verified.",
+      "observed": "Lovart archived a real composite and independent RGBA stickers. ComfyArt's paid master and text-free background are recorded; the 1536×2752 background retains a strict size HOLD. A native 1152×2048 derivative adds three transparent stickers and seven editable text layers. Its revised dark wordmark backing and larger CTA maintain garment pixels. Exact re-export and fresh-project restoration passed at zero additional cost. Formal sticker and release signoff remains open.",
       "expected": {
         "leftOriginalCount": 6,
         "leftTransparentStickerCount": 3,
@@ -11712,6 +11787,34 @@
               "later_quotes": 0,
               "wallet_delta_usd": "0.0576",
               "native_usage_usd": "0.0576"
+            }
+          },
+          {
+            "path": "../1120-loomi-sticker-readability/receipt.json",
+            "checks": {
+              "revised_composite_sha256": "8b9df56271835d3f3d88601b8fd719a82f81559207d049929e7b30b057e20de6",
+              "paid_original_size_hold_preserved": true,
+              "shirt_roi_pixels_changed": 0,
+              "sticker_pixels.top": [
+                1920,
+                640
+              ],
+              "sticker_pixels.side": [
+                1024,
+                2048
+              ],
+              "sticker_pixels.bottom": [
+                1920,
+                640
+              ],
+              "editable_text_layers": 7,
+              "wordmark_contrast_ratios_srgb.light_background_before": 1.22,
+              "wordmark_contrast_ratios_srgb.native_burgundy_backing_after": 11.82,
+              "390px_cta_raster_before.ink_height": 8,
+              "390px_cta_raster_after.ink_height": 14,
+              "project_restored_under_new_id": true,
+              "native_reopened_1x_bytes_equal": true,
+              "actual_external_cost_usd": "0"
             }
           }
         ],
@@ -11851,6 +11954,14 @@
               1536,
               2752
             ]
+          },
+          {
+            "path": "../1120-loomi-sticker-readability/390px-before-after.jpg",
+            "sha256": "c335de69bfad23c9feac802c79db089eecf6f45dcee581866a5ec1287c47ee69",
+            "jpegPixels": [
+              826,
+              765
+            ]
           }
         ]
       },
@@ -11912,7 +12023,7 @@
           396
         ]
       },
-      "observed": "The two stages show 70 and 15 credits; 19 between observations is unassigned. Exact Draft standard CI verified. Last referenced full gate failed on a predecessor; no current complete two-stage replay verified.",
+      "observed": "The original paid ComfyArt board has three fictional portraits and preview frames around 5.5:1; it remains HOLD. Native composition from textures in that exact source created three independent 1856×464 frames, nine editable copy layers and no portraits; the 2048×1536 board reopened at the same SHA. Lovart chose C for a separate final. ComfyArt remains at an unselected direction card and its 1584×396 true final is pending.",
       "acceptance": [
         "Freeze raw JPEG and direction-board PNG with exact pixel dimensions.",
         "Preserve initial empty chooser, actual C selection and distinct billing windows.",
@@ -11993,6 +12104,21 @@
               "direction_selection": [],
               "visual_findings.any_invented_portraits": true,
               "visual_findings.final_output_present": false
+            }
+          },
+          {
+            "path": "../1118-native-paid-board-repair/evidence.json",
+            "checks": {
+              "source_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+              "exact_png_sha256": "f396a15e93241406edb2331504f13f85e610810815073242510edd02c3ca5428",
+              "reopened_ui_1x_matches": true,
+              "board.width": 2048,
+              "board.height": 1536,
+              "editable_copy_count": 9,
+              "portraits": 0,
+              "selected_direction": null,
+              "external_cost_usd": "0",
+              "supplier_submissions": 0
             }
           }
         ],
@@ -12076,6 +12202,14 @@
               2048,
               1536
             ]
+          },
+          {
+            "path": "../1118-native-paid-board-repair/alex-chen-native-repaired-board.png",
+            "sha256": "f396a15e93241406edb2331504f13f85e610810815073242510edd02c3ca5428",
+            "pngPixels": [
+              2048,
+              1536
+            ]
           }
         ]
       },
@@ -12107,7 +12241,7 @@
         "workingGameDelivered": false,
         "rightActualTransparentAnchorVerified": true
       },
-      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open. The local main transplant b65e1cdf with the shared quote fix passes three native branches. Unsupported precise Sunburst no longer reaches a paid estimate or any task; Auto Qwen keeps the synthetic exact route. Local candidate only; actual alpha and dual linked deliveries open. Warmed official price USD 0.03, one actual Qwen task and one exact-task deduction. Supplier re-download and zero-fee canvas replay matched SHA. The 1366×2048 RGB source passed scoped source aesthetics; alpha and derivative media are pending. The native paid run reached done; the original wrapper then failed by assuming the unnumbered brief returned a placed self-check key. Independent official cutout Cancel was zero cost. The approved RGB SHA alone reached one paid remover task. Usage, wallet and official deduction each equal USD 0.004. The genuine 1366×2048 RGBA PNG matched canvas byte-for-byte. Scoped dual visual pass on the complete sword, boots and pale hair, with no floor shadow. The Lovart original has more dynamic hair, ribbons and gold ornament. Opening/banner pending.",
+      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open. The local main transplant b65e1cdf with the shared quote fix passes three native branches. Unsupported precise Sunburst no longer reaches a paid estimate or any task; Auto Qwen keeps the synthetic exact route. Local candidate only; actual alpha and dual linked deliveries open. Warmed official price USD 0.03, one actual Qwen task and one exact-task deduction. Supplier re-download and zero-fee canvas replay matched SHA. The 1366×2048 RGB source passed scoped source aesthetics; alpha and derivative media are pending. The native paid run reached done; the original wrapper then failed by assuming the unnumbered brief returned a placed self-check key. Independent official cutout Cancel was zero cost. The approved RGB SHA alone reached one paid remover task. Usage, wallet and official deduction each equal USD 0.004. The genuine 1366×2048 RGBA PNG matched canvas byte-for-byte. Scoped dual visual pass on the complete sword, boots and pale hair, with no floor shadow. The Lovart original has more dynamic hair, ribbons and gold ornament.  The HiDream paid opening remains held at its original 1088×1920, with a distinct native exact 1080×1920 composition. The linked 2048×1152 banner official quote was cancelled at US$0.04. The 105-second simulated delivery verifies leases and protocol only. No live right banner is recorded.",
       "acceptance": [
         "Use the approved white-gold/violet Star Hall style, transparent full-body anchor, 9:16 splash and 16:9 banner, named copy only.",
         "Track the source anchor identity, distinct quote and actual output bytes for each promotional variant. Verify that the same armor, hairstyle and weapon read across the two crops.",
@@ -12943,6 +13077,32 @@
               "one_x_reopen_byte_parity": true,
               "export_sha256": "1529a2c140feb533e2d7bd761b1000d793bddd14674a9f86d52d53a817a5b5d9"
             }
+          },
+          {
+            "path": "../1122-banner-approved-anchor-preflight/lease-preflight/quote-official-01/0-cancel/receipt.json",
+            "checks": {
+              "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+              "target_pixels": [
+                2048,
+                1152
+              ],
+              "actual_output_pixels": null,
+              "provider_price.amount_usd": "0.04",
+              "cancel.http": 202,
+              "external_media_uploads": 0,
+              "external_media_submits": 0,
+              "spend_usd": "0"
+            }
+          },
+          {
+            "path": "../1122-banner-approved-anchor-preflight/one-shot/dry-01/0-start/receipt.json",
+            "checks": {
+              "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+              "synthetic": true,
+              "long_wait_seconds": 105.001,
+              "successful_lease_renewals": 6,
+              "external_cost_usd": "0"
+            }
           }
         ],
         "files": [
@@ -13235,7 +13395,7 @@
           1024
         ]
       },
-      "observed": "Under the unchanged creative text and a separately named Flare model choice, one paid, same-byte square result. Four Chinese characters, worker and cup are clear; cup/worker height 2.0104 vs 3.0 and one hand occluded. Visual HOLD. Earlier failed Midjourney task separate.",
+      "observed": "Under the unchanged creative text and a separately named Flare model choice, one paid, same-byte square result. Four Chinese characters, worker and cup are clear; cup/worker height 2.0104 vs 3.0 and one hand occluded. Visual HOLD. Earlier failed Midjourney task separate. A native derivative from the same paid bytes reaches 3.21 with exact cup and title pixels and a byte-identical reopen. The one-hand visibility HOLD remains; the Lovart candidate is a style match without a confirmed same-brief output.",
       "acceptance": [
         "Use exactly one 1024×1024 monochrome story illustration and no reference media.",
         "Keep the entire coffee cup and office worker visible. The cup is at least three times the person's height, both hands visibly carry a single cube, and the top copy is exactly 今日续命.",
@@ -13247,6 +13407,14 @@
           {
             "path": "../naive-illustration-jin-ri-xu-ming/flare/paid/supplier-original.png",
             "sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+            "pngPixels": [
+              1024,
+              1024
+            ]
+          },
+          {
+            "path": "../1213-native-paid-scale-repair/native-size-study.png",
+            "sha256": "a269ebe3d9febbd6cf84980ebc4fe767aac499fb9bad164bc4d5209079e7caba",
             "pngPixels": [
               1024,
               1024
@@ -13320,6 +13488,29 @@
               ],
               "external_llm_requests": 0,
               "paid_source_receipt_sha256": "554b084f61b734ded8bc962cce722e920aa6e7da0213684fd6455a51fec04012"
+            }
+          },
+          {
+            "path": "../1213-native-paid-scale-repair/receipt.json",
+            "checks": {
+              "source": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+              "export": "a269ebe3d9febbd6cf84980ebc4fe767aac499fb9bad164bc4d5209079e7caba",
+              "pixels": [
+                1024,
+                1024
+              ],
+              "original_ink_heights_px": [
+                388,
+                193
+              ],
+              "derived_ink_heights_px": [
+                388,
+                121
+              ],
+              "title_and_cup_pixels_unchanged": true,
+              "reopened_same_1x_png": true,
+              "remaining_visual_hold": "Only one hand is distinguishable",
+              "external_cost_usd": "0"
             }
           }
         ]
