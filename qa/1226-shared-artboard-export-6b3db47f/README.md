@@ -29,3 +29,5 @@ python3 fixture/review_crops.py /tmp/sona-artboard-export /tmp/sona-artboard-rev
 运行器使用项目 Python 测试依赖、Playwright、系统 Chromium 和回环网络。用 `SONA_PYTHON` 或 `SONA_EXTRA_PYTHONPATH` 指定本机依赖位置。
 
 [最终候选复验和回执](final/README.md)
+
+[导出意图修正后同一成品树的精确复验](intent-final/README.md)
