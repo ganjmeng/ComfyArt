@@ -4,9 +4,9 @@
 
 原生交互准备一条原始视频和两张有序风格图。两张图保存在 Reference 区，画布原视频可见。最终确认绑定已送达参考的顺序和字节、明确美元报价及当前运行租约。确认前零上传。引用内容或美元报价被替换时拒绝提交，后续队列引用不会覆盖原卡。若已知实际供应商任务后等候超时，保留该任务 ID 以便核账和避免重复提交。
 
-![候选的项目 Reference 与未遮挡的视频](native-prepared-references.png)
+![候选的项目 Reference 和输入框中的视频附件](native-prepared-references.png)
 
-![候选原生三文件确认卡](native-mixed-quote.png)
+![候选原生三文件确认卡，源视频落板可见](native-mixed-quote.png)
 
 ![旧实付单源输出在候选画布实际播放](native-video-playback.png)
 
