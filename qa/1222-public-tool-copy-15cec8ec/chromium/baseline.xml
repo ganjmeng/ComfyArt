@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="11.363" timestamp="2026-12-08T13:46:40.454651+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_local_stage2_two_attachment_caps[rise-1.2]" time="6.128"><failure message="AssertionError: private model instruction reached the visible tool row&#10;assert '请把这个原因原文告诉用户' not in '3\nMeta广告创意...确认当前费用。尚未提交。'&#10;  &#10;  '请把这个原因原文告诉用户' is contained here:&#10;    前费用。尚未提交。。请把这个原因原文告诉用户，不要用相同参数再次调用 generate_image。&#10;  ?           ++++++++++++&#10;    生成图像没有提交，未扣费。原因：报价已更新，请确认当前费用。尚未提交。&#10;    &#10;    本机参考图报价回放结束。本机参考图报价回放结束。...&#10;  &#10;  ...Full output truncated, use '-vv' to show">../../local-stage2-chromium.YLzeYn/fixture/test_local_stage2_price.py:287: in test_local_stage2_two_attachment_caps
+    assert private_instruction not in body, "private model instruction reached the visible tool row"
+E   AssertionError: private model instruction reached the visible tool row
+E   assert '请把这个原因原文告诉用户' not in '3\nMeta广告创意...确认当前费用。尚未提交。'
+E     
+E     '请把这个原因原文告诉用户' is contained here:
+E       前费用。尚未提交。。请把这个原因原文告诉用户，不要用相同参数再次调用 generate_image。
+E     ?           ++++++++++++
+E       生成图像没有提交，未扣费。原因：报价已更新，请确认当前费用。尚未提交。
+E       
+E       本机参考图报价回放结束。本机参考图报价回放结束。...
+E     
+E     ...Full output truncated, use '-vv' to show</failure></testcase><testcase classname="" name="test_local_stage2_two_attachment_caps[provider-503-0.75]" time="4.600"><failure message="AssertionError: private model instruction reached the visible tool row&#10;assert '请告诉用户，要重试必须重新确认' not in '3\nMeta广告创意...r production'&#10;  &#10;  '请告诉用户，要重试必须重新确认' is contained here:&#10;    结果，请勿重复提交 请告诉用户，要重试必须重新确认。&#10;    未能确认图像生成结果，扣费情况未知。请先查看画布与任务记录。详情：结果待确认 暂时无法确认处理结果，请勿重复提交&#10;    结果待确认&#10;    供应商尚未确认任务结果或扣费。本次运行已暂停，以免重复提交。请先核对画布和供应商用量。&#10;    详情...&#10;  &#10;  ...Full output truncated, use '-vv' to show">../../local-stage2-chromium.YLzeYn/fixture/test_local_stage2_price.py:287: in test_local_stage2_two_attachment_caps
+    assert private_instruction not in body, "private model instruction reached the visible tool row"
+E   AssertionError: private model instruction reached the visible tool row
+E   assert '请告诉用户，要重试必须重新确认' not in '3\nMeta广告创意...r production'
+E     
+E     '请告诉用户，要重试必须重新确认' is contained here:
+E       结果，请勿重复提交 请告诉用户，要重试必须重新确认。
+E       未能确认图像生成结果，扣费情况未知。请先查看画布与任务记录。详情：结果待确认 暂时无法确认处理结果，请勿重复提交
+E       结果待确认
+E       供应商尚未确认任务结果或扣费。本次运行已暂停，以免重复提交。请先核对画布和供应商用量。
+E       详情...
+E     
+E     ...Full output truncated, use '-vv' to show</failure></testcase></testsuite></testsuites>

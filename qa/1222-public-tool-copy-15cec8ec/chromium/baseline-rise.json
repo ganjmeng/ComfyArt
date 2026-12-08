@@ -1,0 +1,142 @@
+{
+  "pins": [
+    "fb75c0934c80ad09ec3b3d137bad3141246d25fd",
+    "1867b3a869063ecd461a97b1010c146f5a4891c0",
+    "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e"
+  ],
+  "scenario": "rise",
+  "candidate": true,
+  "ref_sha256_order": [
+    "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+    "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de"
+  ],
+  "phase": 2,
+  "placement": "Feed 4:5",
+  "app_upload_count": 2,
+  "sent_ref_aliases": [
+    [
+      "loose:0",
+      "first-content-sample.png"
+    ],
+    [
+      "loose:1",
+      "second-content-sample.png"
+    ]
+  ],
+  "browser_run": [
+    {
+      "status": 400,
+      "kind": "approvedQuoteChanged",
+      "message": "已确认的生成报价已失效，未提交、未扣费。请重新报价。 / The approved generation quote is no longer valid. Nothing was submitted or charged. Request a new quote.",
+      "has_internal_ticket": true,
+      "feature": "image_edit",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "width": 2048,
+      "height": 1152,
+      "images": [
+        "first-content-sample.png",
+        "second-content-sample.png"
+      ]
+    }
+  ],
+  "tool_results": [
+    {
+      "tool": "generate_image",
+      "status": "failed",
+      "kind": "approvedQuoteChanged",
+      "submitted": false,
+      "possibly_billed": null,
+      "fallback_blocked": true,
+      "provider_quote_usd": null
+    }
+  ],
+  "canvas": {
+    "placeholder_count": 0,
+    "delivered_images": 0,
+    "public_reason_visible": true,
+    "model_instruction_visible": true
+  },
+  "provider_price": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "16:9",
+        "images": [
+          "ref-1",
+          "ref-2"
+        ]
+      },
+      "usd": 0.75
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "images": [
+          "http://127.0.0.1:38769/cdn/content-ref-1.png",
+          "http://127.0.0.1:38769/cdn/content-ref-2.png"
+        ],
+        "aspect_ratio": "16:9",
+        "resolution": "2k",
+        "prompt": "AEROBREW Mini engineering direction board based on the two content samples in their given order."
+      },
+      "usd": 1.2
+    }
+  ],
+  "provider_uploads": [
+    {
+      "name": "first-content-sample.png",
+      "sha256": "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+      "url": "http://127.0.0.1:38769/cdn/content-ref-1.png"
+    },
+    {
+      "name": "second-content-sample.png",
+      "sha256": "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de",
+      "url": "http://127.0.0.1:38769/cdn/content-ref-2.png"
+    }
+  ],
+  "provider_submits": [],
+  "handoff": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "feature": "image_edit",
+      "sealed_refs": [
+        "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+        "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de"
+      ]
+    }
+  ],
+  "timeline": [
+    [
+      "answer",
+      [
+        "A"
+      ]
+    ],
+    [
+      "price",
+      0.75
+    ],
+    [
+      "answer",
+      [
+        "start"
+      ]
+    ],
+    [
+      "upload",
+      "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08"
+    ],
+    [
+      "upload",
+      "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de"
+    ],
+    [
+      "price",
+      1.2
+    ]
+  ],
+  "supplier_poll_count": 0,
+  "external_provider_requests": 0,
+  "actual_spend_usd": "0"
+}

@@ -1,0 +1,58 @@
+{
+  "source": "15cec8ec654ee1364d00e0baee5a3819fefd376b",
+  "tree": "265ab9e66b5d0d3613f2126bdbdc2a01d016807e",
+  "dist": "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e",
+  "baseline": {
+    "tests": 2,
+    "errors": 0,
+    "failures": 2,
+    "skipped": 0
+  },
+  "candidate": {
+    "tests": 2,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "python_baseline_failures": 3,
+  "python_candidate_passes": 3,
+  "python_adjacent_passes": 110,
+  "scenarios": {
+    "rise": {
+      "http": 400,
+      "before": {
+        "placeholder_count": 0,
+        "delivered_images": 0,
+        "public_reason_visible": true,
+        "model_instruction_visible": true
+      },
+      "after": {
+        "placeholder_count": 0,
+        "delivered_images": 0,
+        "public_reason_visible": true,
+        "model_instruction_visible": false
+      },
+      "paid_post_count": 0
+    },
+    "provider-503": {
+      "http": 502,
+      "before": {
+        "pending_holders": 1,
+        "delivered_images": 0,
+        "ledger_reason": "submit returned HTTP 503",
+        "public_reason_visible": true,
+        "model_instruction_visible": true
+      },
+      "after": {
+        "pending_holders": 1,
+        "delivered_images": 0,
+        "ledger_reason": "submit returned HTTP 503",
+        "public_reason_visible": true,
+        "model_instruction_visible": false
+      },
+      "paid_post_count": 1
+    }
+  },
+  "actual_spend_usd": "0",
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/48074053436"
+}
