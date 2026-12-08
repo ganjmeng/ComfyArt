@@ -1,0 +1,25 @@
+{
+  "new_spend_usd": "0",
+  "new_provider_tasks": 0,
+  "equal_display_width_px": 410,
+  "sources": [
+    {
+      "role": "Lovart · direction board",
+      "path": "911/lovart-ai/20261202-meta-ads/stage1-raw-2.png",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "sha256": "44764ce06baa706a824579d89f8b5a35c7d549ab06d5b9d18eb56e9891aa8c75"
+    },
+    {
+      "role": "ComfyArt · direction board",
+      "path": "qa/pr1058-6a936dd1/raw-2-direction-board.png",
+      "pixels": [
+        1712,
+        2144
+      ],
+      "sha256": "6f28b725256a1192feb941cf527dde2ace32f6670e891703ead476f75cc95d03"
+    }
+  ]
+}
