@@ -248,6 +248,10 @@ def test_locales_only_add_memory_retrieved_430():
         "src/locales/zh.json": "报价已更新，请确认当前费用。尚未提交。",
         "src/locales/en.json": "The quote has been updated. Review the current cost. Nothing has been submitted.",
     }
+    fallback_refusal = {
+        "src/locales/zh.json": "已确认的备用型号或价格已失效，未提交、未扣费。请重新报价。",
+        "src/locales/en.json": "The approved fallback model or price is no longer valid. Nothing was submitted or charged. Request a new quote.",
+    }
     for p, v, draft_position, billing_unknown in (
         ("src/locales/zh.json", "记忆已读取", "草稿附件第 {0} 项", "扣费情况未知"),
         ("src/locales/en.json", "Memory retrieved", "Draft attachment {0}", "Billing unknown"),
@@ -258,6 +262,7 @@ def test_locales_only_add_memory_retrieved_430():
         # #1144 added a separate Usage label. Pin its copy alongside the existing keys.
         assert cur.pop("settings.usageUnknownCost") == billing_unknown
         assert cur.pop("jobs.confirmPriceChanged") == quote_changed_copy[p]
+        assert cur.pop("wsErr.fallbackQuoteChanged") == fallback_refusal[p]
         cur.pop("chatMessage.memoryUpdated")  # #441: › moved to an svg
         cur.pop("chatMessage.memoryUpdating", None)
         for k in allow:
