@@ -1,0 +1,26 @@
+{
+  "scope": "Built-in Agent, verified same-turn placement choice, loopback-only. Isolated code-review branch.",
+  "source": "a44b2fac8f4a9de21cd2e99a2a533c8c27e7a213",
+  "tree": "f4cda0cd302846cb15b5bb21327f0e069038e866",
+  "dist": "483dcd9ed6f4a5b1c152cbdd7715d680ae926f9c",
+  "code": "https://github.com/ganjmeng/ComfyArt/commit/a44b2fac8f4a9de21cd2e99a2a533c8c27e7a213",
+  "formal_draft_source": "61fbbe9e43a3153a310073760d61d2ce749c11c8",
+  "stage_ratios": [
+    "1:1",
+    "16:9",
+    "4:5"
+  ],
+  "unit_and_contract_passed": 810,
+  "native_passed": 5,
+  "local_final_quote_canceled": true,
+  "same_batch_deferred": [
+    "ask_user+quote_plan",
+    "ask_user+generate_image"
+  ],
+  "stale_approval_control_local_submissions": 1,
+  "stale_approval_fixed_local_submissions": 0,
+  "real_provider_new_calls": 0,
+  "new_external_cost_usd": "0",
+  "right_live_final_generated": false,
+  "external_agent_harness_verified": false
+}

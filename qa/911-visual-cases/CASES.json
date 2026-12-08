@@ -5561,7 +5561,7 @@
           1800
         ]
       },
-      "observed": "Historical signed ComfyArt scope ends at Stage 1B, ahead of Lovart's selected paid primary visual. The finished product designs are distinct across services. The right product anchor persists across its own four directions. The original Lovart Stage 1A square PNG is now recovered from the existing project, with no credits used. The right 1831×2289 original differs in lid, ring illumination, knurl and branding detail. Existing historical scoped sign-off remains, while precise physical dimension and product identity comparisons remain HOLD. A paid right Stage 2 counterpart is unavailable. Stage-scoped candidate quotes and submits a square product anchor, a 16:9 comparison board, and each of three selected final aspects in a provider-free replay. The historic physical board mismatch and unselected final persist.",
+      "observed": "Historical signed ComfyArt scope ends at Stage 1B, ahead of Lovart's selected paid primary visual. The finished product designs are distinct across services. The right product anchor persists across its own four directions. The original Lovart Stage 1A square PNG is now recovered from the existing project, with no credits used. The right 1831×2289 original differs in lid, ring illumination, knurl and branding detail. Existing historical scoped sign-off remains, while precise physical dimension and product identity comparisons remain HOLD. A paid right Stage 2 counterpart is unavailable. Stage-scoped candidate quotes and submits a square product anchor, a 16:9 comparison board, and each of three selected final aspects in a provider-free replay. The historic physical board mismatch and unselected final persist. The isolated built-in Agent board quote keeps its 16:9 stage and a verified 4:5 placement on the final quote. Same-batch paid preparation defers and a stale approval no longer submits. All checks were loopback-only.",
       "acceptance": [
         "Wait for the one independently generated anchor before requesting the single right-side 2×2 board, and bind its existing identity in both the quote and generation.",
         "Check the stage 1 images against their own provider files and keep the product lid, light ring, charging port and wrap visually coherent across the right board.",
@@ -5675,6 +5675,31 @@
               "comparison.full_release_visual_pass": false,
               "comparison.right_stage2_paid_original_available": false,
               "comparison.sha256": "ca9ffff4ca70c321097fe962bada256a6a491a8f84e5b61e4488ef682823e20e"
+            }
+          },
+          {
+            "path": "../1223-native-placement-authority/receipt.json",
+            "checks": {
+              "source": "a44b2fac8f4a9de21cd2e99a2a533c8c27e7a213",
+              "tree": "f4cda0cd302846cb15b5bb21327f0e069038e866",
+              "dist": "483dcd9ed6f4a5b1c152cbdd7715d680ae926f9c",
+              "stage_ratios": [
+                "1:1",
+                "16:9",
+                "4:5"
+              ],
+              "native_passed": 5,
+              "unit_and_contract_passed": 810,
+              "local_final_quote_canceled": true,
+              "same_batch_deferred": [
+                "ask_user+quote_plan",
+                "ask_user+generate_image"
+              ],
+              "stale_approval_fixed_local_submissions": 0,
+              "real_provider_new_calls": 0,
+              "new_external_cost_usd": "0",
+              "right_live_final_generated": false,
+              "external_agent_harness_verified": false
             }
           }
         ],
@@ -11876,7 +11901,7 @@
         }
       },
       "leftScope": "One exact M21 input and a stop at the unapproved quote above the historical spending cap; zero historical output.",
-      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input. Authenticated official reads at one video plus zero, one, or two ordered pricing control PNGs all return US$0.99, with no wallet delta. Native candidate allows the bounded mixed input with final exact repricing and immutable confirmation; genuine mixed output remains unavailable. A frontend-only Reference merge with exact M21 backend keeps two distinct draft references and one unobscured original video at quote. The backend three-way merge conflicts and remains out of this smoke. Complete backend integration a433b633 resolves the earlier merge conflict and binds delivered reference order, exact original bytes, explicit USD and active lease to the final submit. Chromium and backend tests preserve this scope and the earlier paid single-source output. The candidate has produced no new mixed output. Exact original official Gate exit is 1; Python/browser/Node pass counts are 6661/214/462. The first official Gate failed two checks. Test-only be44c45a corrects the intentionally changed catalog SHA pin and waits for Yingzao to attach before checking its visible label. All 98 focused cases and the two portable delay-fixture tests pass. Exact second official Gate after two test-only changes exit is 0. A test-only standalone Draft update 0a7d73dc corrected a stale catalog hash. One test reproduces the old failure; 302 focused tests and exact standard CI pass. Its production tree is not the full shared integration. No paid mixed output is claimed. An isolated clean-built combination with the direct Canvas reprice path preserves explicit Start and approved amounts per request. 250 focused tests include reference video coverage; three native snapshots cover the Canvas reprice and Agent confirmation with mock transport. No new paid or mixed media is claimed.",
+      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input. Authenticated official reads at one video plus zero, one, or two ordered pricing control PNGs all return US$0.99, with no wallet delta. Native candidate allows the bounded mixed input with final exact repricing and immutable confirmation; genuine mixed output remains unavailable. A frontend-only Reference merge with exact M21 backend keeps two distinct draft references and one unobscured original video at quote. The backend three-way merge conflicts and remains out of this smoke. Complete backend integration a433b633 resolves the earlier merge conflict and binds delivered reference order, exact original bytes, explicit USD and active lease to the final submit. Chromium and backend tests preserve this scope and the earlier paid single-source output. The candidate has produced no new mixed output. Exact original official Gate exit is 1; Python/browser/Node pass counts are 6661/214/462. The first official Gate failed two checks. Test-only be44c45a corrects the intentionally changed catalog SHA pin and waits for Yingzao to attach before checking its visible label. All 98 focused cases and the two portable delay-fixture tests pass. Exact second official Gate after two test-only changes exit is 0. A test-only standalone Draft update 0a7d73dc corrected a stale catalog hash. One test reproduces the old failure; 302 focused tests and exact standard CI pass. Its production tree is not the full shared integration. No paid mixed output is claimed. An isolated clean-built combination with the direct Canvas reprice path preserves explicit Start and approved amounts per request. 250 focused tests include reference video coverage; three native snapshots cover the Canvas reprice and Agent confirmation with mock transport. No new paid or mixed media is claimed. The combined authentic GitHub Gate recorded two unit failures and no E2E failures. This combination is separate from the public video Draft.",
       "expected": {
         "leftPaidOutputs": 0,
         "leftQuoteCreditsPerVideo": 264,
@@ -12303,6 +12328,24 @@
               "explicit_agent.browser_download_png_sha256": "9e4af5cd55f1e01346762549ea6b659f131551e1aac127159da9dd40e2d683b6",
               "real_supplier_calls": 0,
               "external_spend_usd": 0
+            }
+          },
+          {
+            "path": "../911-goal-gates/48032138892-911-quote-surface-join-exact.public.json",
+            "checks": {
+              "run_id": 48032138892,
+              "runtime.source": "584491aded8b86468e19c2e0e5a62bc6a75bd99b",
+              "runtime.dist": "caeb5fb7cc42ca94de2f8c6a8577ff36f5fb43b0",
+              "gate_exit": 1,
+              "outcomes.UNIT.passed": 6664,
+              "outcomes.UNIT.failed": 2,
+              "outcomes.E2E.passed": 215,
+              "outcomes.E2E.failed": 0,
+              "node_tests": 462,
+              "archive.sha256_verified": true,
+              "archive.zip_crc_verified": true,
+              "archive.entries_crc_verified": 29,
+              "baseline.matched": 1
             }
           }
         ],
