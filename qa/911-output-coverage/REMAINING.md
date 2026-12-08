@@ -31,7 +31,7 @@
 
 独立组合 `e69d9779` 与 #1196 使用同一 dist。合并 #1160、#1162、#1164 到验证候选后，官方原版 Gate 退出 0，消除全部 17 项历史失败，新增为零。Python 单测 6544 通过、26 跳过，浏览器 E2E 215/215，Node 462 项通过。正式 #1196 仍在原精确头 `22078216`，独立组合与发布签收分别记账。 [官方哈希与运行回执](../911-goal-gates/47983999311-reference-shared-exact.public.json)
 
-后续 Draft #1217 基于 #1196 正式精确头，关联画框的重复原图从三引用恢复为两引用，首个用途和画框备注保留。两张等大参考显式落板从完全重叠改为相隔 40 px，重开可分别选中。Chromium 8/8，新增供应商请求与费用均为零。官方分别运行 8d0b0a0f 和依赖齐全的同 dist 3cbb5aa0。 [Draft](https://github.com/ganjmeng/ComfyArt/pull/1217) · [前后图与用例](../1196-reference-composition-8d0b0a0f/README.md) · [原版 Gate](https://github.com/ganjmeng/ComfyArt/actions/runs/47992778838)
+后续 Draft #1217 基于 #1196 正式精确头，关联画框的重复原图从三引用恢复为两引用，首个用途和画框备注保留。两张等大参考显式落板从完全重叠改为相隔 40 px，重开可分别选中。Chromium 8/8，新增供应商请求与费用均为零。官方精确 8d0b0a0f 复现 17 项已有失败，新增 0，原始退出 1。含 #1160、#1162、#1164 的同 dist 候选 3cbb5aa0 退出 0，6544 项单测、215 项浏览器和 462 项 Node 通过。 [精确回执](../911-goal-gates/47992778838-reference-composition-exact.json) · [同 dist 回执](../911-goal-gates/47992778838-reference-composition-support.json)。 [Draft](https://github.com/ganjmeng/ComfyArt/pull/1217) · [前后图与用例](../1196-reference-composition-8d0b0a0f/README.md) · [原版 Gate](https://github.com/ganjmeng/ComfyArt/actions/runs/47992778838)
 
 ## 续租与停止边界
 

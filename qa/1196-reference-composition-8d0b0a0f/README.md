@@ -15,7 +15,7 @@
 
 新版 `8d0b0a0f` 整合 Chromium 8/8，包含两个修复入口、画框大小与开关、广场、首页和旧链接。两条新增场景单独补跑 2/2。旧版两条各 1 红，分别冒出第三个引用和 -192 px 的边界间距。定向回放只允许本机回环，供应商报价、任务和新增费用均为零。 [机器回执](receipt.json)
 
-同 dist 辅助候选 `3cbb5aa0` 叠加 #1160、#1162、#1164，生产前端路径与 `8d0b0a0f` 相同。官方原版完整门禁分别执行两个精确源码树。 [官方运行](https://github.com/ganjmeng/ComfyArt/actions/runs/47992778838) · [精确指纹](official-gate.pins)
+同 dist 辅助候选 `3cbb5aa0` 叠加 #1160、#1162、#1164，生产前端路径与 `8d0b0a0f` 相同。官方原版完整门禁的 Draft 精确头匹配 17 项历史，同 dist 组合退出 0，新增失败为零。 [精确回执](../911-goal-gates/47992778838-reference-composition-exact.json) · [同 dist 回执](../911-goal-gates/47992778838-reference-composition-support.json)。 [官方运行](https://github.com/ganjmeng/ComfyArt/actions/runs/47992778838) · [精确指纹](official-gate.pins)
 
 Lovart 冻结的蜡笔肖像仍用于验收项目参考栏和画布分离。两张控制图用于测 ComfyArt 合同与位置，历史视觉成品证据另见 #1196。 [原有 Lovart 与 ComfyArt 真图对照](../1196-reference-acceptance-review/REPORT.md)
 
