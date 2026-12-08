@@ -15,10 +15,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - source: 8528e8bf58d06e58a9fd396e0c8ab5c2beeb9656
-            tree: f05f0bb8fda55b18695fd67b4ebc332f51291cd1
+          - source: 6b279e612a9d845a436b9095c1a47e13c47ed0a0
+            tree: 92fa68ce690adc27ac735a33121c94f297828d31
             dist: 190571a405452f902e1489b26d9e9f6ab5fb36f7
-            tag: hosted911fallbackhandoff
+            tag: hosted911fallbackscoped
     env:
       GATE_SOURCE: ${{ matrix.source }}
       GATE_TREE: ${{ matrix.tree }}

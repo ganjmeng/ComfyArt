@@ -418,6 +418,24 @@ async def test_unpriced_or_estimated_fallback_stays_unsubmitted(monkeypatch, pag
     assert [a.get("model") for a in _gens(page)] == [SEEDREAM]
 
 
+async def test_switch_refuses_a_quote_for_a_different_model(monkeypatch, page):
+    actual_route = LocalLlmProvider._quote_route
+
+    def stale_target(tool, args, position=0):
+        clean = {key: value for key, value in args.items() if key != "fallback_for"}
+        return actual_route(tool, clean, position)
+
+    async def unexpected_card(*args, **kwargs):
+        pytest.fail("A different model's quote must not be confirmed")
+
+    monkeypatch.setattr(LocalLlmProvider, "_quote_route", staticmethod(stale_target))
+    monkeypatch.setattr(LocalLlmProvider, "_threshold", lambda self: 0.5)
+    monkeypatch.setattr(LocalLlmProvider, "_confirm_plan", unexpected_card)
+    await _turn(monkeypatch, [("generate_image", {"prompt": PORTRAIT})], user_text="画写实人像",
+                prices={SEEDREAM: 0.09, FLARE: 0.17})
+    assert [args.get("model") for args in _gens(page)] == [SEEDREAM]
+
+
 # ---------------------------------------------------------------- approved quote_plan releases its calls
 
 @pytest.mark.parametrize("budget", [True, False], ids=["agent_loop", "local_llm"])

@@ -3714,7 +3714,8 @@ class LocalLlmProvider(AgentProvider):
         except Exception:
             _log.exception("[ComfyArt/local-llm] fallback quote failed")
             return None
-        if handle.stop_requested or quote is None or not quote.units or quote.price_state != "quote":
+        if (handle.stop_requested or quote is None or not quote.units or quote.price_state != "quote"
+                or len(quote.lines) != 1 or quote.lines[0].model != target):
             return None
         if quote.total == 0 and self._threshold() > 0:
             return quote.lines[0].amount
