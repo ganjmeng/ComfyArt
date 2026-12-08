@@ -1,4 +1,8 @@
+import hashlib
+import io
 import logging
+
+from PIL import Image
 
 from ..auto_models import USER_NAMED_REASON, UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
@@ -1215,6 +1219,25 @@ SPECS: dict[str, dict] = {
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
          "children": _IDS},
         ["width", "height"]),
+    "place_image": _tool(
+        "Place a new editable copy of an existing canvas image inside a frame without changing its source. "
+        "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
+        "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
+        "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id.",
+        {"id": _ID, "frame": _PLACE["frame"], **_REGION,
+         "crop": _schema(
+             {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
+             ["left", "top", "right", "bottom"],
+         )},
+        ["id", "frame", "x", "y", "width", "height", "crop"]),
+    "export_artboard": _tool(
+        "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
+        "The required integer width and height must match the existing artboard and the physical PNG pixels. "
+        "Optional background=true includes the canvas background. Returns the saved PNG URL and the same "
+        "artboard id; the artboard and its editable children remain on the canvas.",
+        {"id": _ID, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+         "background": {"type": "boolean"}},
+        ["id", "width", "height"], timeout=SLOW_S),
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
         "(degrees), name (frames), text (text shapes), color (hex; text color or shape fill), opacity "
@@ -1293,12 +1316,36 @@ async def _list_models(args: dict) -> dict:
     return out
 
 
+async def _export_artboard(args: dict) -> dict:
+    from ...bot.ref_orientation import _src_bytes
+
+    result = await _relay_run("export_artboard", args, "", SLOW_S)
+    if (not isinstance(result, dict) or result.get("status") != "done" or result.get("format") != "png" or
+            result.get("id") != args.get("id") or (result.get("width"), result.get("height")) !=
+            (args.get("width"), args.get("height"))):
+        raise ValueError("artboard export returned no verified PNG")
+    data = _src_bytes(str(result.get("url") or ""))
+    if not data:
+        raise ValueError("exported artboard PNG could not be read")
+    try:
+        with Image.open(io.BytesIO(data)) as png:
+            matches = png.format == "PNG" and png.size == (args["width"], args["height"])
+            if matches:
+                png.verify()
+    except (OSError, SyntaxError) as e:
+        raise ValueError("exported artboard PNG could not be read") from e
+    if not matches:
+        raise ValueError("saved PNG dimensions do not match the artboard")
+    return {**result, "sha256": hashlib.sha256(data).hexdigest()}
+
+
 TOOLS: dict[str, dict] = {
     name: {"description": spec["description"], "inputSchema": spec["inputSchema"],
            "handler": _relay(name, **spec["relay"])}
     for name, spec in SPECS.items()
 }
 TOOLS["list_models"]["handler"] = _list_models
+TOOLS["export_artboard"]["handler"] = _export_artboard
 TOOLS["wait_generation"] = {
     "description": (
         "Wait for generations started by generate_image, generate_video and the edit tools. ids are the "
