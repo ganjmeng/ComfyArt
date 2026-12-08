@@ -94,7 +94,7 @@ VIDEO = {
     "motion-poster-generator", "anim-2d", "animated-poster",
 }
 FOLLOW_REF = set()
-MULTI_ASSET = {"creator-identity", "live-promo-decor"}
+MULTI_ASSET = {"creator-identity"}
 TYPED = (SQUARE_1024 | TAOBAO | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS | PHONE
          | CRT | VIDEO | FOLLOW_REF | MULTI_ASSET)
 
@@ -108,7 +108,6 @@ PROVISIONAL = {
     "anim-2d": "still ratio pending visual review; current 16:9",
     "animated-poster": "still ratio pending visual review; current 3:4",
     "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
-    "live-promo-decor": "asset set pending visual review; current 3x 9:16",
 }
 PROVISIONAL_CURRENT = {
     "photo-split-poster": (1638, 2048, "4:5", 1),
@@ -118,14 +117,11 @@ PROVISIONAL_CURRENT = {
     "anim-2d": (2048, 1152, "16:9", 1),
     "animated-poster": (1536, 2048, "3:4", 1),
     "creator-identity": (1024, 1024, "1:1", 3),
-    "live-promo-decor": (1152, 2048, "9:16", 3),
 }
 
 CALLS = {
     "creator-identity": [
         (1024, 1024, "1:1"), (2048, 1152, "16:9"), (1024, 1024, "1:1")],
-    "live-promo-decor": [
-        (1152, 2048, "9:16"), (1152, 2048, "9:16"), (1152, 2048, "9:16")],
     "ppt-visual": [
         (2048, 1152, "16:9"), (2048, 1152, "16:9"), (2048, 1152, "16:9")],
     "product-website": [
@@ -161,9 +157,9 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert len(ids) == 49
     assert len(declared) == 43  # #911 multi-angle is interactive, not a static delivery row
     assert [sid for sid in ids if sid not in declared and sid != "universal-multi-angle-grid"] == PINNED_MISSING
-    assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
+    assert TYPED == set(declared) - {
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
-        "linkedin-banner", "clothing-swap", "brand-identity-director",
+        "linkedin-banner", "clothing-swap", "brand-identity-director", "live-promo-decor",
         "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "premium-website", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
@@ -497,7 +493,7 @@ def test_explicit_size_wins_only_for_a_custom_floor():
 def test_provisional_rows_are_explicit_not_final():
     """Design 6874380577: these values are TODO, not a product contract."""
     assert set(PROVISIONAL) == set(PROVISIONAL_CURRENT)
-    assert len(PROVISIONAL) == 8  # #1123 premium-website left the provisional table for agent_plan (main counted 9)
+    assert len(PROVISIONAL) == 7  # #1114 live-promo-decor uses agent_plan.
     for sid, note in PROVISIONAL.items():
         row = OUTPUTS[sid]
         assert row.get("provisional") == note, sid
