@@ -1,0 +1,23 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_pins_sizes_and_model_tables_match_pinned_sha256[api/wavespeed_models.json] _
+tests/test_portrait_studio_flow.py:541: in test_pins_sizes_and_model_tables_match_pinned_sha256
+    assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == PINNED_SHA256[path], path
+E   AssertionError: api/wavespeed_models.json
+E   assert '8636eed7f26f...11412d9ad2849' == '43f3c7e43064...a557d08b2eae2'
+E     
+E     - 43f3c7e4306475d3a10ed37369e8301c02bce2b8ff53c27244fa557d08b2eae2
+E     + 8636eed7f26fdabb69a7eb939a8f4fee01b31a5b28d2f69128f11412d9ad2849
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_portrait_studio_flow.py::test_pins_sizes_and_model_tables_match_pinned_sha256[api/wavespeed_models.json]
+1 failed, 1 warning in 0.26s

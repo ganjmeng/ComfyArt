@@ -1,0 +1,444 @@
+{
+  "measured_utc": "2026-12-08 09:07:43 UTC",
+  "main": "9db927553255a86a232e4efd698da977db7cac9e",
+  "total": 18,
+  "drafts": 14,
+  "ready": 4,
+  "standard_test_pass": 18,
+  "github_review_submissions": 0,
+  "source_files_and_review_scan_prior_to_test_only_1098_update": true,
+  "prs": [
+    {
+      "n": 1098,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "0a7d73dc47f4422529451b9a500223894c53a1ec",
+      "draft": true,
+      "mergeable": true,
+      "title": "[#911 #24] anim-2d: live-action video -> flat 2D cel-shaded conversion (Closes #1097)",
+      "run": 48025930684,
+      "job": [
+        [
+          147338449140,
+          "test",
+          "success",
+          "0a7d73dc47f4422529451b9a500223894c53a1ec"
+        ]
+      ],
+      "reviews": [],
+      "comments": 8,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "96f4db4aaef380229a08b23be729048365fa6491",
+      "source_file_count": 7,
+      "dist_file_count": 23
+    },
+    {
+      "n": 1126,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "29acb96bcddca280366b3a2c1f1e3d28569c7802",
+      "draft": false,
+      "mergeable": true,
+      "title": "fix(#1125): #911 #34 motion-poster-generator 动态海报纯文门禁与 agent_plan",
+      "run": 47962893912,
+      "job": [
+        [
+          147129502802,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 7,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "29acb96bcddca280366b3a2c1f1e3d28569c7802",
+      "source_file_count": 1,
+      "dist_file_count": 5
+    },
+    {
+      "n": 1160,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "88f3a1498be0cb06f8b7fa36528e3f1b99d2be60",
+      "draft": false,
+      "mergeable": true,
+      "title": "fix: require a fresh Start for new image batches and retries",
+      "run": 47573388369,
+      "job": [
+        [
+          145841128074,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "88f3a1498be0cb06f8b7fa36528e3f1b99d2be60",
+      "source_file_count": 0,
+      "dist_file_count": 0
+    },
+    {
+      "n": 1162,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "734998cf43a1248d874c7afe1b3210683da48e81",
+      "draft": false,
+      "mergeable": true,
+      "title": "test: measure visible question-card text at wrap boundaries",
+      "run": 47566120356,
+      "job": [
+        [
+          145818141571,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "734998cf43a1248d874c7afe1b3210683da48e81",
+      "source_file_count": 0,
+      "dist_file_count": 0
+    },
+    {
+      "n": 1164,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "e37b7e099410574ef5e6f8fbb4ed8ac72343d8ed",
+      "draft": false,
+      "mergeable": true,
+      "title": "test: restore offline skill media and SVG browser coverage",
+      "run": 47568230673,
+      "job": [
+        [
+          145824811021,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "e37b7e099410574ef5e6f8fbb4ed8ac72343d8ed",
+      "source_file_count": 0,
+      "dist_file_count": 0
+    },
+    {
+      "n": 1178,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "1d542a87bbbdab75a04fcbef8bee919be94c435c",
+      "draft": true,
+      "mergeable": true,
+      "title": "修复带修饰语的产品刻字路由",
+      "run": 48009865475,
+      "job": [
+        [
+          147284902195,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "1d542a87bbbdab75a04fcbef8bee919be94c435c",
+      "source_file_count": 0,
+      "dist_file_count": 0
+    },
+    {
+      "n": 1184,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "abaf51b3d5249b2e5c5f28650cbf7c10a2a41015",
+      "draft": true,
+      "mergeable": true,
+      "title": "[#1183] 将迟到的付费 MCP 请求绑定到原运行轮次",
+      "run": 47668225482,
+      "job": [
+        [
+          146141023892,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "abaf51b3d5249b2e5c5f28650cbf7c10a2a41015",
+      "source_file_count": 0,
+      "dist_file_count": 0
+    },
+    {
+      "n": 1196,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "22078216d1b358fa172a6f1ca838ce940eb1a7e8",
+      "draft": true,
+      "mergeable": true,
+      "title": "feat(references): prepare project references beside the canvas (#1195)",
+      "run": 47980736068,
+      "job": [
+        [
+          147189144906,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "22078216d1b358fa172a6f1ca838ce940eb1a7e8",
+      "source_file_count": 17,
+      "dist_file_count": 26
+    },
+    {
+      "n": 1202,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "873c63426a876828dde18b9aa5f834bbb4743191",
+      "draft": true,
+      "mergeable": true,
+      "title": "fix: 按选定倍率导出 PNG 和 JPG",
+      "run": 47774642682,
+      "job": [
+        [
+          146478895427,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "873c63426a876828dde18b9aa5f834bbb4743191",
+      "source_file_count": 1,
+      "dist_file_count": 3
+    },
+    {
+      "n": 1207,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "3a62f27198dc8a2e842eddba395b0ca5c03600c6",
+      "draft": true,
+      "mergeable": true,
+      "title": "fix(#395): keep agent leases valid while tools wait",
+      "run": 47824158758,
+      "job": [
+        [
+          146646017790,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "3a62f27198dc8a2e842eddba395b0ca5c03600c6",
+      "source_file_count": 0,
+      "dist_file_count": 0
+    },
+    {
+      "n": 1212,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "ac1b75ccd049c37559d6a82a77e1c9b91540fd23",
+      "draft": true,
+      "mergeable": true,
+      "title": "fix(#911): honor the selected scale for raster exports",
+      "run": 48013836569,
+      "job": [
+        [
+          147297963994,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "ac1b75ccd049c37559d6a82a77e1c9b91540fd23",
+      "source_file_count": 1,
+      "dist_file_count": 3
+    },
+    {
+      "n": 1216,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "29f8d4340bae224355ae14cdd70702c52ab0653c",
+      "draft": true,
+      "mergeable": true,
+      "title": "fix(#911): honor explicit quote confirmation across skill workflows",
+      "run": 47976765531,
+      "job": [
+        [
+          147175938849,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "29f8d4340bae224355ae14cdd70702c52ab0653c",
+      "source_file_count": 0,
+      "dist_file_count": 0
+    },
+    {
+      "n": 1217,
+      "base": "codex/project-reference-preparation",
+      "base_sha": "22078216d1b358fa172a6f1ca838ce940eb1a7e8",
+      "head": "8d0b0a0f5bb561c7db99f49ab675f11659401c7c",
+      "draft": true,
+      "mergeable": true,
+      "title": "fix(references): keep one original per linked frame and separate canvas placements",
+      "run": 47993082529,
+      "job": [
+        [
+          147229760678,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "8d0b0a0f5bb561c7db99f49ab675f11659401c7c",
+      "source_file_count": 2,
+      "dist_file_count": 5
+    },
+    {
+      "n": 1218,
+      "base": "fix/1125-motion-poster-generator",
+      "base_sha": "29acb96bcddca280366b3a2c1f1e3d28569c7802",
+      "head": "a85b592e83afa8fd387426a24c1d887857b757a2",
+      "draft": true,
+      "mergeable": true,
+      "title": "fix(skills): restore the motion poster template entry",
+      "run": 48004472074,
+      "job": [
+        [
+          147267257895,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "a85b592e83afa8fd387426a24c1d887857b757a2",
+      "source_file_count": 3,
+      "dist_file_count": 7
+    },
+    {
+      "n": 1220,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "bacdfb86f78634d35a1defadcb943c8a8fb809f2",
+      "draft": true,
+      "mergeable": true,
+      "title": "fix(canvas): add touch access to fit selection",
+      "run": 48007260187,
+      "job": [
+        [
+          147276368605,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "bacdfb86f78634d35a1defadcb943c8a8fb809f2",
+      "source_file_count": 1,
+      "dist_file_count": 27
+    },
+    {
+      "n": 1221,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "a2e613e13a14bb50ecc18eef5dc183a0d9b994e0",
+      "draft": true,
+      "mergeable": true,
+      "title": "fix(canvas): reconfirm jobs when the exact quote increases",
+      "run": 48008022334,
+      "job": [
+        [
+          147278850999,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "a2e613e13a14bb50ecc18eef5dc183a0d9b994e0",
+      "source_file_count": 3,
+      "dist_file_count": 23
+    },
+    {
+      "n": 1223,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "61fbbe9e43a3153a310073760d61d2ce749c11c8",
+      "draft": true,
+      "mergeable": true,
+      "title": "按 Agent 阶段约束 Meta 投放比例",
+      "run": 48011340409,
+      "job": [
+        [
+          147289746931,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "61fbbe9e43a3153a310073760d61d2ce749c11c8",
+      "source_file_count": 1,
+      "dist_file_count": 5
+    },
+    {
+      "n": 1225,
+      "base": "main",
+      "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+      "head": "9a160bdc41a5462abba56b9007407e12e6888de6",
+      "draft": true,
+      "mergeable": true,
+      "title": "保留原生 HTML 预览的页内锚点",
+      "run": 48013979732,
+      "job": [
+        [
+          147298440354,
+          "test",
+          "success",
+          null
+        ]
+      ],
+      "reviews": [],
+      "comments": 0,
+      "reviewers": [],
+      "source_head_for_prior_review_scan": "9a160bdc41a5462abba56b9007407e12e6888de6",
+      "source_file_count": 3,
+      "dist_file_count": 8
+    }
+  ]
+}

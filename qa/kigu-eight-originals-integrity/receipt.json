@@ -1,0 +1,109 @@
+{
+  "project": "https://www.lovart.ai/canvas?projectId=2wplut92uozk",
+  "download_receipt_sha256": "e321a337a1a949b460d95abac95e8472f0fa1a1ca907d97cab57e0e4f88e9025",
+  "files_verified": 8,
+  "assets": [
+    {
+      "role": "moodboard",
+      "filename": "01-moodboard.png",
+      "project_asset": "qr3o56vnRIG3c6p1.png",
+      "dimensions": [
+        2048,
+        1152
+      ],
+      "mode": "RGB",
+      "bytes": 3834018,
+      "sha256": "c8a816a5ead8c69e11e3817bb3e86ef930892f8cc9a71c587597e7fe3c29bc88"
+    },
+    {
+      "role": "logo_a",
+      "filename": "XKOvw6SDbPIs4nbL.png",
+      "project_asset": "XKOvw6SDbPIs4nbL.png",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "bytes": 5288083,
+      "sha256": "14b05c73d9d63105a5b934d4b71de8a0c3df467aaebd0e0060733f1364d3388b"
+    },
+    {
+      "role": "logo_b",
+      "filename": "97RzV4R80d83HNjL.png",
+      "project_asset": "97RzV4R80d83HNjL.png",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "bytes": 5504827,
+      "sha256": "f9b65377cf6d9f2847963606f54fbd9a2c2bbfa39666e3ca2fc8fb8dded03c00"
+    },
+    {
+      "role": "logo_c",
+      "filename": "MjCrTIpauE3qdOo4.png",
+      "project_asset": "MjCrTIpauE3qdOo4.png",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "bytes": 5267307,
+      "sha256": "08e4119bd2e5f177edd0a881cb51676d9b3d198cdc68220f60026d0000a5718e"
+    },
+    {
+      "role": "guidelines",
+      "filename": "DOISl4Rpm2BlxtFR.png",
+      "project_asset": "DOISl4Rpm2BlxtFR.png",
+      "dimensions": [
+        1536,
+        2048
+      ],
+      "mode": "RGBA",
+      "bytes": 4306942,
+      "sha256": "cba52529f27a2a99b37c0e0b3a315b77c69bf55779f15e29a13515e02ccd83b7"
+    },
+    {
+      "role": "cup",
+      "filename": "qz9HsxX1rxBwDXUe.png",
+      "project_asset": "qz9HsxX1rxBwDXUe.png",
+      "dimensions": [
+        1536,
+        2048
+      ],
+      "mode": "RGB",
+      "bytes": 4485004,
+      "sha256": "8a35a0bb5d4c4af8ea9378696dada3950638a4a9ea2b0dd0a6c65a366345bb57"
+    },
+    {
+      "role": "paper_bag",
+      "filename": "IFgSJ0OPTIA5PbUi.png",
+      "project_asset": "IFgSJ0OPTIA5PbUi.png",
+      "dimensions": [
+        1536,
+        2048
+      ],
+      "mode": "RGB",
+      "bytes": 4929471,
+      "sha256": "6c1a9405337b3b04fbe06415805fca2adf9fda8a16c4365660a97063ac014de6"
+    },
+    {
+      "role": "storefront",
+      "filename": "m1FHSEjVqWIqcVzD.png",
+      "project_asset": "m1FHSEjVqWIqcVzD.png",
+      "dimensions": [
+        2048,
+        1152
+      ],
+      "mode": "RGB",
+      "bytes": 4619387,
+      "sha256": "a6a6446d47ad2a8b86591d50c437a66aefc4e896671224d68fdd20d006d4df9d"
+    }
+  ],
+  "total_bytes": 38235039,
+  "legacy_generation_credits": 142,
+  "current_validation_supplier_calls": 0,
+  "current_validation_credits": 0,
+  "right_signed_composite_count": 5,
+  "right_originals_recovered": 0
+}

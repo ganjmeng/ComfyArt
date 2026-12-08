@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.271" timestamp="2026-12-08T09:04:56.135323+00:00" hostname="4d55aa9dc3e4"><testcase classname="tests.test_portrait_studio_flow" name="test_pins_sizes_and_model_tables_match_pinned_sha256[api/wavespeed_models.json]" time="0.003"><failure message="AssertionError: api/wavespeed_models.json&#10;assert '8636eed7f26f...11412d9ad2849' == '43f3c7e43064...a557d08b2eae2'&#10;  &#10;  - 43f3c7e4306475d3a10ed37369e8301c02bce2b8ff53c27244fa557d08b2eae2&#10;  + 8636eed7f26fdabb69a7eb939a8f4fee01b31a5b28d2f69128f11412d9ad2849">tests/test_portrait_studio_flow.py:541: in test_pins_sizes_and_model_tables_match_pinned_sha256
+    assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == PINNED_SHA256[path], path
+E   AssertionError: api/wavespeed_models.json
+E   assert '8636eed7f26f...11412d9ad2849' == '43f3c7e43064...a557d08b2eae2'
+E     
+E     - 43f3c7e4306475d3a10ed37369e8301c02bce2b8ff53c27244fa557d08b2eae2
+E     + 8636eed7f26fdabb69a7eb939a8f4fee01b31a5b28d2f69128f11412d9ad2849</failure></testcase></testsuite></testsuites>

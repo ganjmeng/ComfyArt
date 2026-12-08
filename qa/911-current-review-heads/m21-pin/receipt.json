@@ -1,0 +1,36 @@
+{
+  "pr": 1098,
+  "base": "96f4db4aaef380229a08b23be729048365fa6491",
+  "head": "0a7d73dc47f4422529451b9a500223894c53a1ec",
+  "tree": "694c97c9d8e8283878a1de5fe137fecfb1b62523",
+  "dist": "bd7f04ec71091a69c724d06eb642885e5afe6fce",
+  "same_dist_as_base": true,
+  "changed_paths": [
+    "tests/test_portrait_studio_flow.py"
+  ],
+  "waveSpeed_catalog_sha256": "8636eed7f26fdabb69a7eb939a8f4fee01b31a5b28d2f69128f11412d9ad2849",
+  "red": {
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "green": {
+    "tests": 302,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "standard_run": 48025930684,
+  "standard_job": 147338449140,
+  "standard_job_conclusion": "success",
+  "draft": true,
+  "supplier_calls": 0,
+  "supplier_spend_usd": 0,
+  "independent_full_integration": {
+    "head": "be44c45a91eb30872a75a024288c1dfc70101c4c",
+    "dist": "ebcbd2d898ecb437fd5d91826faa9f9a849fffc4",
+    "run": 48022008235,
+    "exit": 0
+  }
+}
