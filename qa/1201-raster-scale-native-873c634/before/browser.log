@@ -1,0 +1,20 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________________ test_raster_scales_on_artboard_toolbar ____________________
+../fixture/test_1201_native_export.py:155: in test_raster_scales_on_artboard_toolbar
+    assert not mismatches, [(row["style"],row["format"],row["scale_label"],
+E   AssertionError: [('regular', 'PNG', '1x', [640, 632], [1280, 1264]), ('regular', 'PNG', '2x', [1280, 1264], [2560, 2528]), ('regular',...4]), ('regular', 'JPEG', '2x', [1280, 1264], [2560, 2528]), ('regular', 'JPEG', '3x', [1920, 1896], [3840, 3792]), ...]
+E   assert not [{'style': 'regular', 'format': 'PNG', 'scale_label': '1x', 'scale_on': 'true', ...}, {'style': 'regular', 'format': '...', 'scale_on': 'true', ...}, {'style': 'regular', 'format': 'JPEG', 'scale_label': '3x', 'scale_on': 'true', ...}, ...]
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_raster_scales_on_artboard_toolbar - AssertionError: [('regular'...
+1 failed, 1 warning in 54.79s

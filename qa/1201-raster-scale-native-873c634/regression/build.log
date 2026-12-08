@@ -1,0 +1,132 @@
+
+> comfyart@1.0.1 build
+> tsc --noEmit && vite build --outDir ../rebuilt-dist
+
+vite v8.3.4 building client environment for production...
+transforming...
+✓ 3264 modules transformed.
+rendering chunks...
+computing gzip size...
+../rebuilt-dist/index.html                                                       1.67 kB │ gzip:   0.55 kB
+../rebuilt-dist/assets/ku-B2Sk4hPT.json                                          4.44 kB │ gzip:   1.33 kB
+../rebuilt-dist/assets/ca-enclosed-LXkdEwyJ.woff2                                5.20 kB
+../rebuilt-dist/assets/mascot-lv2-avatar-9UUT1vcj.png                            5.88 kB
+../rebuilt-dist/assets/mascot-lv3-avatar-CG3mixD9.png                            6.24 kB
+../rebuilt-dist/assets/my-2Tr1b_KD.json                                          7.35 kB │ gzip:   1.57 kB
+../rebuilt-dist/assets/mascot-lv1-avatar-BnqXfcdf.png                            8.02 kB
+../rebuilt-dist/assets/deepseek-NEbu8M-F.svg                                    10.63 kB │ gzip:   4.26 kB
+../rebuilt-dist/assets/mascot-lv2-dna-a-CP8iL-BY.png                            14.12 kB
+../rebuilt-dist/assets/mascot-lv3-dna-a-CY7betod.png                            14.99 kB
+../rebuilt-dist/assets/mascot-lv1-dna-a-DqwCFxGl.png                            16.99 kB
+../rebuilt-dist/assets/zh-cn-CMSyGugv.json                                      23.27 kB │ gzip:   6.89 kB
+../rebuilt-dist/assets/zh-tw-ByyT5viK.json                                      23.36 kB │ gzip:   6.90 kB
+../rebuilt-dist/assets/main-UFaHbMiP.json                                       23.48 kB │ gzip:   5.92 kB
+../rebuilt-dist/assets/da-B9KANnZF.json                                         24.28 kB │ gzip:   6.65 kB
+../rebuilt-dist/assets/id-LnxaTwnH.json                                         24.36 kB │ gzip:   6.43 kB
+../rebuilt-dist/assets/no-qtvxDBNL.json                                         24.37 kB │ gzip:   6.67 kB
+../rebuilt-dist/assets/ms-Do1_3hLD.json                                         24.49 kB │ gzip:   6.51 kB
+../rebuilt-dist/assets/sv-DW_ERTyK.json                                         24.74 kB │ gzip:   6.72 kB
+../rebuilt-dist/assets/nl-Y3XleGXS.json                                         24.96 kB │ gzip:   6.70 kB
+../rebuilt-dist/assets/so-DC3w7gRc.json                                         25.10 kB │ gzip:   7.00 kB
+../rebuilt-dist/assets/hr-BQGWB2ie.json                                         25.14 kB │ gzip:   6.93 kB
+../rebuilt-dist/assets/sl-CtuH4TkD.json                                         25.16 kB │ gzip:   6.83 kB
+../rebuilt-dist/assets/fi-BCQxpIjv.json                                         25.31 kB │ gzip:   6.99 kB
+../rebuilt-dist/assets/tr-D0ct1D6_.json                                         25.33 kB │ gzip:   6.89 kB
+../rebuilt-dist/assets/pt-pt-17O8M9pI.json                                      25.41 kB │ gzip:   6.76 kB
+../rebuilt-dist/assets/gl-vrkiUu3h.json                                         25.42 kB │ gzip:   6.75 kB
+../rebuilt-dist/assets/ca-C_nIY_4F.json                                         25.59 kB │ gzip:   6.92 kB
+../rebuilt-dist/assets/pt-br-DC7zCAec.json                                      25.61 kB │ gzip:   6.79 kB
+../rebuilt-dist/assets/cs-CquRzfk7.json                                         25.61 kB │ gzip:   7.05 kB
+../rebuilt-dist/assets/tl-Cy6IuQSK.json                                         25.62 kB │ gzip:   6.63 kB
+../rebuilt-dist/assets/de-B_nwpjG1.json                                         25.73 kB │ gzip:   6.86 kB
+../rebuilt-dist/assets/it-KZy3yKsZ.json                                         25.80 kB │ gzip:   6.72 kB
+../rebuilt-dist/assets/es-Bhc_bmeq.json                                         25.82 kB │ gzip:   6.79 kB
+../rebuilt-dist/assets/ro-D7KMdO4j.json                                         25.91 kB │ gzip:   7.00 kB
+../rebuilt-dist/assets/pl-1_F6IAmL.json                                         25.93 kB │ gzip:   7.21 kB
+../rebuilt-dist/assets/ko-kr-2VHs6zoS.json                                      26.09 kB │ gzip:   7.16 kB
+../rebuilt-dist/assets/fr-BANlAxiP.json                                         26.28 kB │ gzip:   6.94 kB
+../rebuilt-dist/assets/hu-CSDtPM60.json                                         26.65 kB │ gzip:   7.42 kB
+../rebuilt-dist/assets/vi-BM3fpYVT.json                                         27.61 kB │ gzip:   7.15 kB
+../rebuilt-dist/assets/ja-jib8E8s6.json                                         27.73 kB │ gzip:   7.18 kB
+../rebuilt-dist/assets/gemini-cli-BYkEpiWr.svg                                  27.79 kB │ gzip:  14.02 kB
+../rebuilt-dist/assets/he-Cbs_esD0.json                                         28.13 kB │ gzip:   7.23 kB
+../rebuilt-dist/assets/ar-P3aa2h5E.json                                         29.73 kB │ gzip:   7.38 kB
+../rebuilt-dist/assets/fa-5vA2jCM-.json                                         31.29 kB │ gzip:   7.60 kB
+../rebuilt-dist/assets/ur--cNZnz6d.json                                         31.37 kB │ gzip:   7.63 kB
+../rebuilt-dist/assets/uk-DaA3Baul.json                                         34.43 kB │ gzip:   8.24 kB
+../rebuilt-dist/assets/ru-dnpFaFDs.json                                         34.52 kB │ gzip:   8.05 kB
+../rebuilt-dist/assets/el-WxyKg_1I.json                                         34.59 kB │ gzip:   8.56 kB
+../rebuilt-dist/assets/gu-in-gOfacM1R.json                                      36.79 kB │ gzip:   7.72 kB
+../rebuilt-dist/assets/th-DKh1ZSRA.json                                         37.72 kB │ gzip:   7.62 kB
+../rebuilt-dist/assets/mr-Dc296qjG.json                                         37.75 kB │ gzip:   7.79 kB
+../rebuilt-dist/assets/pa-BrrRrzSl.json                                         37.81 kB │ gzip:   7.86 kB
+../rebuilt-dist/assets/km-kh-DFV3DieB.json                                      37.86 kB │ gzip:   7.87 kB
+../rebuilt-dist/assets/hi-in-ChrwvjH3.json                                      39.09 kB │ gzip:   7.85 kB
+../rebuilt-dist/assets/bn-Og3C6tQP.json                                         39.70 kB │ gzip:   7.91 kB
+../rebuilt-dist/assets/kn-BpRxvrp3.json                                         41.58 kB │ gzip:   7.86 kB
+../rebuilt-dist/assets/ne-Cf0Yp29y.json                                         42.28 kB │ gzip:   7.88 kB
+../rebuilt-dist/assets/te-BRUl9-mk.json                                         42.48 kB │ gzip:   8.26 kB
+../rebuilt-dist/assets/ta-BYvM4JUC.json                                         44.04 kB │ gzip:   7.98 kB
+../rebuilt-dist/assets/ml-CYbF5wgo.json                                         44.32 kB │ gzip:   8.23 kB
+../rebuilt-dist/assets/IBMPlexMono-Bold-DXjtWYQI.woff2                          46.68 kB
+../rebuilt-dist/assets/IBMPlexMono-Medium-B772pXP5.woff2                        46.72 kB
+../rebuilt-dist/assets/IBMPlexMono-BoldItalic-BgXsX49L.woff2                    50.62 kB
+../rebuilt-dist/assets/IBMPlexMono-MediumItalic-DcUpDvfM.woff2                  51.34 kB
+../rebuilt-dist/assets/hermes-DSWXVa-C.svg                                      54.59 kB │ gzip:  22.02 kB
+../rebuilt-dist/assets/0_merged-B4vR05nz.svg                                    55.47 kB │ gzip:  15.40 kB
+../rebuilt-dist/assets/IBMPlexSans-Bold-CDYgCOW4.woff2                          63.01 kB
+../rebuilt-dist/assets/IBMPlexSans-BoldItalic-BgMlRJc-.woff2                    66.63 kB
+../rebuilt-dist/assets/IBMPlexSans-Medium-BQLKo0ot.woff2                        66.74 kB
+../rebuilt-dist/assets/IBMPlexSerif-Bold-DfPAuzEv.woff2                         68.94 kB
+../rebuilt-dist/assets/IBMPlexSans-MediumItalic-SdO5NnXo.woff2                  71.20 kB
+../rebuilt-dist/assets/IBMPlexSerif-Medium-BpRXNayp.woff2                       72.60 kB
+../rebuilt-dist/assets/IBMPlexSerif-BoldItalic-IdHRMZmK.woff2                   73.99 kB
+../rebuilt-dist/assets/IBMPlexSerif-MediumItalic-Bj_1Y4Ju.woff2                 77.90 kB
+../rebuilt-dist/assets/hermes-dark-Cp9HiJBM.svg                                 80.42 kB │ gzip:  29.27 kB
+../rebuilt-dist/assets/Shantell_Sans-Informal_Bold-CHc5U8I8.woff2              151.26 kB
+../rebuilt-dist/assets/Shantell_Sans-Informal_Bold_Italic-ci_cB_6_.woff2       152.33 kB
+../rebuilt-dist/assets/Shantell_Sans-Informal_Regular-DT813UET.woff2           153.50 kB
+../rebuilt-dist/assets/Shantell_Sans-Informal_Regular_Italic-FZdkI0Vo.woff2    155.42 kB
+../rebuilt-dist/assets/ProviderAdmin-NTUODo4Y.css                                4.83 kB │ gzip:   1.32 kB
+../rebuilt-dist/assets/HomeApp-DjpXKGDV.css                                     68.18 kB │ gzip:  11.82 kB
+../rebuilt-dist/assets/App-BiW3kEB2.css                                         78.42 kB │ gzip:  14.69 kB
+../rebuilt-dist/assets/index-BYm7AS_L.css                                      164.16 kB │ gzip:  29.14 kB
+../rebuilt-dist/assets/bot-DPzNCbEz.js                                           0.04 kB │ gzip:   0.06 kB
+../rebuilt-dist/assets/theme-B7pOu1ew.js                                         0.04 kB │ gzip:   0.06 kB
+../rebuilt-dist/assets/wavespeedKey-D-nyZ5MD.js                                  0.05 kB │ gzip:   0.07 kB
+../rebuilt-dist/assets/sanitizeSvg-BxuEKIh-.js                                   0.05 kB │ gzip:   0.06 kB
+../rebuilt-dist/assets/wavespeed-r3-JIudM.js                                     0.05 kB │ gzip:   0.07 kB
+../rebuilt-dist/assets/memoryBudget-Bmb5kXfV.js                                  0.07 kB │ gzip:   0.08 kB
+../rebuilt-dist/assets/projects-B-fI_69k.js                                      0.07 kB │ gzip:   0.08 kB
+../rebuilt-dist/assets/__vite-browser-external-B-LWd8Ru.js                       0.07 kB │ gzip:   0.09 kB
+../rebuilt-dist/assets/__vite-browser-external-L2UwHSOb.js                       0.09 kB │ gzip:   0.10 kB
+../rebuilt-dist/assets/theme-D4kyUxk7.js                                         0.88 kB │ gzip:   0.50 kB
+../rebuilt-dist/assets/rolldown-runtime-pP25SEvz.js                              0.98 kB │ gzip:   0.56 kB
+../rebuilt-dist/assets/loomiLoader-K8v0RjSX.js                                   0.99 kB │ gzip:   0.55 kB
+../rebuilt-dist/assets/wavespeed-Cu7fKbsF.js                                     1.00 kB │ gzip:   0.57 kB
+../rebuilt-dist/assets/brand-BoZb-7MO.js                                         1.12 kB │ gzip:   0.57 kB
+../rebuilt-dist/assets/memoryStore-BKQJiNAj.js                                   1.47 kB │ gzip:   0.79 kB
+../rebuilt-dist/assets/memoryBudget-CQO99-F5.js                                  2.07 kB │ gzip:   1.13 kB
+../rebuilt-dist/assets/projects-Bne-ja6G.js                                      2.23 kB │ gzip:   1.07 kB
+../rebuilt-dist/assets/STLLoader-BRGsvDCh.js                                     2.84 kB │ gzip:   1.38 kB
+../rebuilt-dist/assets/index-BTpgpIbb.js                                         2.88 kB │ gzip:   1.29 kB
+../rebuilt-dist/assets/sanitizeSvg-B4lIbzor.js                                   6.62 kB │ gzip:   3.00 kB
+../rebuilt-dist/assets/PLYLoader-DkD9GOCg.js                                     8.31 kB │ gzip:   3.08 kB
+../rebuilt-dist/assets/OBJLoader-Bxhux16M.js                                     8.60 kB │ gzip:   2.84 kB
+../rebuilt-dist/assets/three.module-CkUKHLAD.js                                  9.71 kB │ gzip:   3.01 kB
+../rebuilt-dist/assets/OrbitControls-FVd6dJc8.js                                19.86 kB │ gzip:   4.42 kB
+../rebuilt-dist/assets/GLTFLoader-CSha_jNA.js                                   45.24 kB │ gzip:  13.47 kB
+../rebuilt-dist/assets/bot-B-yAxM2C.js                                          47.81 kB │ gzip:  17.42 kB
+../rebuilt-dist/assets/FBXLoader-BIJv_L6u.js                                    49.86 kB │ gzip:  16.62 kB
+../rebuilt-dist/assets/comfy-BeVn13Vu.js                                        59.99 kB │ gzip:  21.52 kB
+../rebuilt-dist/assets/HomeApp-vxiqbM5O.js                                      77.46 kB │ gzip:  20.45 kB
+../rebuilt-dist/assets/i18n-5dm_az_W.js                                        194.78 kB │ gzip:  65.73 kB
+../rebuilt-dist/assets/paper-core-DDYRMi-X.js                                  209.32 kB │ gzip:  72.41 kB
+../rebuilt-dist/assets/preload-helper-Q51xa8B4.js                              220.28 kB │ gzip:  68.85 kB
+../rebuilt-dist/assets/lottie-DzdlpJte.js                                      306.34 kB │ gzip:  77.58 kB
+../rebuilt-dist/assets/ProviderAdmin-DaGB-Yy5.js                               530.13 kB │ gzip: 158.50 kB
+../rebuilt-dist/assets/three.module-B_JFgyCS.js                                730.65 kB │ gzip: 185.67 kB
+../rebuilt-dist/assets/App-JTAYuEIp.js                                       1,169.94 kB │ gzip: 372.08 kB
+../rebuilt-dist/assets/dist-esm-sgMAIalL.js                                  1,705.08 kB │ gzip: 509.06 kB
+
+✓ built in 1.27s

@@ -11332,7 +11332,7 @@
         }
       ],
       "leftScope": "Three actual paid Lovart direction board PNGs with an unanswered chooser. No historical independent final.",
-      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance. The public Agent MCP replay delivers the editable palettes between generation and the original protected unselected direction card; the card remains bound to the verified paid originals. A later native replay preserves the A board with an adjacent editable swatch panel and completes the B/C footers. Three 2560×1440 frames and the A panel reopen with unchanged export bytes. B/C mobile-size labels and picker rehydration remain open; the original direction card stayed unselected and the production planner has no new approval. The blank chat on project reopen is the start page. Selecting the saved conversation restores the identical pending direction card and byte-matching paid A/B/C thumbnails on the exact Draft and paid replay candidate. The card stays unselected and no later stage is authorized. Two companion boards for genuine paid B/C originals improve 320 px palette readability (3.70 to 16.65 equivalent CSS px). Each 640×632 normal export reopens at its original PNG hash with editable text, leaving the old boards and the unanswered direction checkpoint intact. Separate B and C native palettes both present five readable swatches in actual 320/390 touch slideshow. Shift+2 focuses selected artboards; the touch Zoom menu lacks a selection focus command. With the Export dialog explicitly showing PNG 1x and browser DPR 1, the downloaded 640×632 artboard is 1280×1264. This reproduces tracked #1201 on the real paid-source palette. Source direction board hashes and choices remain unchanged.",
+      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance. The public Agent MCP replay delivers the editable palettes between generation and the original protected unselected direction card; the card remains bound to the verified paid originals. A later native replay preserves the A board with an adjacent editable swatch panel and completes the B/C footers. Three 2560×1440 frames and the A panel reopen with unchanged export bytes. B/C mobile-size labels and picker rehydration remain open; the original direction card stayed unselected and the production planner has no new approval. The blank chat on project reopen is the start page. Selecting the saved conversation restores the identical pending direction card and byte-matching paid A/B/C thumbnails on the exact Draft and paid replay candidate. The card stays unselected and no later stage is authorized. Two companion boards for genuine paid B/C originals improve 320 px palette readability (3.70 to 16.65 equivalent CSS px). Each 640×632 normal export reopens at its original PNG hash with editable text, leaving the old boards and the unanswered direction checkpoint intact. Separate B and C native palettes both present five readable swatches in actual 320/390 touch slideshow. Shift+2 focuses selected artboards; the touch Zoom menu lacks a selection focus command. With the Export dialog explicitly showing PNG 1x and browser DPR 1, the downloaded 640×632 artboard is 1280×1264. This reproduces tracked #1201 on the real paid-source palette. Source direction board hashes and choices remain unchanged. The same tracked dialog bug was independently exercised on controlled 640×632 regular and styled frames. On main all 12 PNG/JPG scale choices are doubled. The existing #1202 exact 873c6342 candidate produces 640×632, 1280×1264, and 1920×1896 at 1x, 2x, and 3x. Slideshow raster dimensions agree between both builds. This proves the shared dialog correction on #1202; the archived Wild White paid palette touch evidence remains on its own candidate.",
       "expected": {
         "leftPaidDirectionBoards": 3,
         "leftDirectionBoardPixels": [
@@ -11950,6 +11950,326 @@
               ],
               "mobile.C-390.identical_export_artboard_pixels": true
             }
+          },
+          {
+            "path": "../1201-raster-scale-native-873c634/before/receipt.json",
+            "checks": {
+              "head": "9db927553255a86a232e4efd698da977db7cac9e",
+              "fixture_dimensions": [
+                640,
+                632
+              ],
+              "provider_calls": 0,
+              "slideshow_asset_dimensions": [
+                2560,
+                2528
+              ],
+              "device_pixel_ratio": 2,
+              "runs.0.style": "regular",
+              "runs.0.format": "PNG",
+              "runs.0.scale_label": "1x",
+              "runs.0.scale_on": "true",
+              "runs.0.expected_dimensions": [
+                640,
+                632
+              ],
+              "runs.0.physical_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.1.style": "regular",
+              "runs.1.format": "PNG",
+              "runs.1.scale_label": "2x",
+              "runs.1.scale_on": "true",
+              "runs.1.expected_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.1.physical_dimensions": [
+                2560,
+                2528
+              ],
+              "runs.2.style": "regular",
+              "runs.2.format": "PNG",
+              "runs.2.scale_label": "3x",
+              "runs.2.scale_on": "true",
+              "runs.2.expected_dimensions": [
+                1920,
+                1896
+              ],
+              "runs.2.physical_dimensions": [
+                3840,
+                3792
+              ],
+              "runs.3.style": "regular",
+              "runs.3.format": "JPEG",
+              "runs.3.scale_label": "1x",
+              "runs.3.scale_on": "true",
+              "runs.3.expected_dimensions": [
+                640,
+                632
+              ],
+              "runs.3.physical_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.4.style": "regular",
+              "runs.4.format": "JPEG",
+              "runs.4.scale_label": "2x",
+              "runs.4.scale_on": "true",
+              "runs.4.expected_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.4.physical_dimensions": [
+                2560,
+                2528
+              ],
+              "runs.5.style": "regular",
+              "runs.5.format": "JPEG",
+              "runs.5.scale_label": "3x",
+              "runs.5.scale_on": "true",
+              "runs.5.expected_dimensions": [
+                1920,
+                1896
+              ],
+              "runs.5.physical_dimensions": [
+                3840,
+                3792
+              ],
+              "runs.6.style": "styled",
+              "runs.6.format": "PNG",
+              "runs.6.scale_label": "1x",
+              "runs.6.scale_on": "true",
+              "runs.6.expected_dimensions": [
+                640,
+                632
+              ],
+              "runs.6.physical_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.7.style": "styled",
+              "runs.7.format": "PNG",
+              "runs.7.scale_label": "2x",
+              "runs.7.scale_on": "true",
+              "runs.7.expected_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.7.physical_dimensions": [
+                2560,
+                2528
+              ],
+              "runs.8.style": "styled",
+              "runs.8.format": "PNG",
+              "runs.8.scale_label": "3x",
+              "runs.8.scale_on": "true",
+              "runs.8.expected_dimensions": [
+                1920,
+                1896
+              ],
+              "runs.8.physical_dimensions": [
+                3840,
+                3792
+              ],
+              "runs.9.style": "styled",
+              "runs.9.format": "JPEG",
+              "runs.9.scale_label": "1x",
+              "runs.9.scale_on": "true",
+              "runs.9.expected_dimensions": [
+                640,
+                632
+              ],
+              "runs.9.physical_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.10.style": "styled",
+              "runs.10.format": "JPEG",
+              "runs.10.scale_label": "2x",
+              "runs.10.scale_on": "true",
+              "runs.10.expected_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.10.physical_dimensions": [
+                2560,
+                2528
+              ],
+              "runs.11.style": "styled",
+              "runs.11.format": "JPEG",
+              "runs.11.scale_label": "3x",
+              "runs.11.scale_on": "true",
+              "runs.11.expected_dimensions": [
+                1920,
+                1896
+              ],
+              "runs.11.physical_dimensions": [
+                3840,
+                3792
+              ]
+            }
+          },
+          {
+            "path": "../1201-raster-scale-native-873c634/after/receipt.json",
+            "checks": {
+              "head": "873c63426a876828dde18b9aa5f834bbb4743191",
+              "fixture_dimensions": [
+                640,
+                632
+              ],
+              "provider_calls": 0,
+              "slideshow_asset_dimensions": [
+                2560,
+                2528
+              ],
+              "device_pixel_ratio": 2,
+              "runs.0.style": "regular",
+              "runs.0.format": "PNG",
+              "runs.0.scale_label": "1x",
+              "runs.0.scale_on": "true",
+              "runs.0.expected_dimensions": [
+                640,
+                632
+              ],
+              "runs.0.physical_dimensions": [
+                640,
+                632
+              ],
+              "runs.1.style": "regular",
+              "runs.1.format": "PNG",
+              "runs.1.scale_label": "2x",
+              "runs.1.scale_on": "true",
+              "runs.1.expected_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.1.physical_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.2.style": "regular",
+              "runs.2.format": "PNG",
+              "runs.2.scale_label": "3x",
+              "runs.2.scale_on": "true",
+              "runs.2.expected_dimensions": [
+                1920,
+                1896
+              ],
+              "runs.2.physical_dimensions": [
+                1920,
+                1896
+              ],
+              "runs.3.style": "regular",
+              "runs.3.format": "JPEG",
+              "runs.3.scale_label": "1x",
+              "runs.3.scale_on": "true",
+              "runs.3.expected_dimensions": [
+                640,
+                632
+              ],
+              "runs.3.physical_dimensions": [
+                640,
+                632
+              ],
+              "runs.4.style": "regular",
+              "runs.4.format": "JPEG",
+              "runs.4.scale_label": "2x",
+              "runs.4.scale_on": "true",
+              "runs.4.expected_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.4.physical_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.5.style": "regular",
+              "runs.5.format": "JPEG",
+              "runs.5.scale_label": "3x",
+              "runs.5.scale_on": "true",
+              "runs.5.expected_dimensions": [
+                1920,
+                1896
+              ],
+              "runs.5.physical_dimensions": [
+                1920,
+                1896
+              ],
+              "runs.6.style": "styled",
+              "runs.6.format": "PNG",
+              "runs.6.scale_label": "1x",
+              "runs.6.scale_on": "true",
+              "runs.6.expected_dimensions": [
+                640,
+                632
+              ],
+              "runs.6.physical_dimensions": [
+                640,
+                632
+              ],
+              "runs.7.style": "styled",
+              "runs.7.format": "PNG",
+              "runs.7.scale_label": "2x",
+              "runs.7.scale_on": "true",
+              "runs.7.expected_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.7.physical_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.8.style": "styled",
+              "runs.8.format": "PNG",
+              "runs.8.scale_label": "3x",
+              "runs.8.scale_on": "true",
+              "runs.8.expected_dimensions": [
+                1920,
+                1896
+              ],
+              "runs.8.physical_dimensions": [
+                1920,
+                1896
+              ],
+              "runs.9.style": "styled",
+              "runs.9.format": "JPEG",
+              "runs.9.scale_label": "1x",
+              "runs.9.scale_on": "true",
+              "runs.9.expected_dimensions": [
+                640,
+                632
+              ],
+              "runs.9.physical_dimensions": [
+                640,
+                632
+              ],
+              "runs.10.style": "styled",
+              "runs.10.format": "JPEG",
+              "runs.10.scale_label": "2x",
+              "runs.10.scale_on": "true",
+              "runs.10.expected_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.10.physical_dimensions": [
+                1280,
+                1264
+              ],
+              "runs.11.style": "styled",
+              "runs.11.format": "JPEG",
+              "runs.11.scale_label": "3x",
+              "runs.11.scale_on": "true",
+              "runs.11.expected_dimensions": [
+                1920,
+                1896
+              ],
+              "runs.11.physical_dimensions": [
+                1920,
+                1896
+              ]
+            }
           }
         ],
         "files": [
@@ -12247,6 +12567,38 @@
             "jpegPixels": [
               320,
               760
+            ]
+          },
+          {
+            "path": "../1201-raster-scale-native-873c634/before/regular-png-selected-1x.png",
+            "sha256": "90400bc0313b4c58a80cbc493bc347485ea9c7f7cf24d61d208c4e953da1733b",
+            "pngPixels": [
+              780,
+              1688
+            ]
+          },
+          {
+            "path": "../1201-raster-scale-native-873c634/after/styled-jpg-selected-1x.png",
+            "sha256": "9f360a56a486cd4ab95fce9d26dc9a7c83ed6d2ca0f71dd5cf4b425ade9a8fd2",
+            "pngPixels": [
+              780,
+              1688
+            ]
+          },
+          {
+            "path": "../1201-raster-scale-native-873c634/before/regular-1x.png",
+            "sha256": "b12d2229157070dc888d04838cb1afbadf14086a5df22e6c3639dd6d3e7252e3",
+            "pngPixels": [
+              1280,
+              1264
+            ]
+          },
+          {
+            "path": "../1201-raster-scale-native-873c634/after/regular-1x.png",
+            "sha256": "3fb91a0afeb7a5e91c3325e93d81816ea07bcd274cd657d0d1ed5ffffaa7e0ff",
+            "pngPixels": [
+              640,
+              632
             ]
           }
         ]
