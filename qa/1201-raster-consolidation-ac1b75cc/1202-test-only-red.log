@@ -1,0 +1,73 @@
+....FF......                                                             [100%]
+=================================== FAILURES ===================================
+_ test_pdf_export_is_one_page_with_matching_image_dimensions[pdf-1-expected0] __
+
+exported = ({'result': {'png': {'errors': [], 'closed': True, 'files': ['Export_ test_1.png'], 'calls': [{'ids': [...], 'format':...': 'jpeg', 'scale': 2, 'background': True}, ...], 'net': []}, PosixPath('/tmp/pytest-of-agent/pytest-991/export0/out'))
+name = 'pdf', scale = 1, expected = (800, 600)
+
+    @needs_node
+    @pytest.mark.parametrize(("name", "scale", "expected"), [("pdf", 1, (800, 600)), ("pdf-2x", 2, (1600, 1200))])
+    def test_pdf_export_is_one_page_with_matching_image_dimensions(exported, name, scale, expected):
+        data, out = exported
+        assert data["result"][name]["files"] == ["Export_ test_1.pdf"]
+        raw = (out / f"{name}-Export_ test_1.pdf").read_bytes()
+        assert raw.startswith(b"%PDF-1.4") and raw.rstrip().endswith(b"%%EOF")
+        assert re.findall(rb"/Type /Page\b", raw) == [b"/Type /Page"]
+        assert b"/Count 1" in raw and f"/MediaBox [0 0 {expected[0]} {expected[1]}]".encode() in raw
+        # xref offsets point at the objects they name, so readers can open it
+        xref = int(re.search(rb"startxref\n(\d+)", raw).group(1))
+        assert raw[xref:xref + 4] == b"xref"
+        offsets = [int(m) for m in re.findall(rb"(\d{10}) 00000 n", raw)]
+        for n, off in enumerate(offsets, start=1):
+            assert raw[off:off + len(f"{n} 0 obj")] == f"{n} 0 obj".encode()
+        image = re.search(rb"/Subtype /Image /Width (\d+) /Height (\d+)[^\n]*/DCTDecode /Length (\d+) >>\nstream\n", raw)
+        assert image
+        width, height, length = map(int, image.groups())
+        start = image.end()
+        with Image.open(io.BytesIO(raw[start:start + length])) as img:
+            assert img.format == "JPEG"
+>           assert img.size == (width, height) == expected
+E           assert (1600, 1200) == (800, 600)
+E             
+E             At index 0 diff: 1600 != 800
+E             Use -v to get more diff
+
+tests/test_export_formats.py:102: AssertionError
+_ test_pdf_export_is_one_page_with_matching_image_dimensions[pdf-2x-2-expected1] _
+
+exported = ({'result': {'png': {'errors': [], 'closed': True, 'files': ['Export_ test_1.png'], 'calls': [{'ids': [...], 'format':...': 'jpeg', 'scale': 2, 'background': True}, ...], 'net': []}, PosixPath('/tmp/pytest-of-agent/pytest-991/export0/out'))
+name = 'pdf-2x', scale = 2, expected = (1600, 1200)
+
+    @needs_node
+    @pytest.mark.parametrize(("name", "scale", "expected"), [("pdf", 1, (800, 600)), ("pdf-2x", 2, (1600, 1200))])
+    def test_pdf_export_is_one_page_with_matching_image_dimensions(exported, name, scale, expected):
+        data, out = exported
+        assert data["result"][name]["files"] == ["Export_ test_1.pdf"]
+        raw = (out / f"{name}-Export_ test_1.pdf").read_bytes()
+        assert raw.startswith(b"%PDF-1.4") and raw.rstrip().endswith(b"%%EOF")
+        assert re.findall(rb"/Type /Page\b", raw) == [b"/Type /Page"]
+        assert b"/Count 1" in raw and f"/MediaBox [0 0 {expected[0]} {expected[1]}]".encode() in raw
+        # xref offsets point at the objects they name, so readers can open it
+        xref = int(re.search(rb"startxref\n(\d+)", raw).group(1))
+        assert raw[xref:xref + 4] == b"xref"
+        offsets = [int(m) for m in re.findall(rb"(\d{10}) 00000 n", raw)]
+        for n, off in enumerate(offsets, start=1):
+            assert raw[off:off + len(f"{n} 0 obj")] == f"{n} 0 obj".encode()
+        image = re.search(rb"/Subtype /Image /Width (\d+) /Height (\d+)[^\n]*/DCTDecode /Length (\d+) >>\nstream\n", raw)
+        assert image
+        width, height, length = map(int, image.groups())
+        start = image.end()
+        with Image.open(io.BytesIO(raw[start:start + length])) as img:
+            assert img.format == "JPEG"
+>           assert img.size == (width, height) == expected
+E           assert (3200, 2400) == (1600, 1200)
+E             
+E             At index 0 diff: 3200 != 1600
+E             Use -v to get more diff
+
+tests/test_export_formats.py:102: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_export_formats.py::test_pdf_export_is_one_page_with_matching_image_dimensions[pdf-1-expected0]
+FAILED tests/test_export_formats.py::test_pdf_export_is_one_page_with_matching_image_dimensions[pdf-2x-2-expected1]
+2 failed, 10 passed in 0.92s
+pytest_exit=1

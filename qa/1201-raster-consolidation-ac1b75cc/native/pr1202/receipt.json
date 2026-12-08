@@ -1,0 +1,147 @@
+{
+  "head": "873c63426a876828dde18b9aa5f834bbb4743191",
+  "tree": "a06dbaf94cdd5507c9de931de243e04ed234983c",
+  "dist": "556367f619b803f34dfb716793244f89eb569ef0",
+  "default_dialog_png_2x": {
+    "bytes": 21732,
+    "sha256": "577a8c4e1ecbc5e1173d14fb72ab412d77c39c1fd76e603a71f536a40d3415f0",
+    "format": "PNG",
+    "dimensions": [
+      640,
+      480
+    ],
+    "samples_rgb": [
+      [
+        244,
+        218,
+        219
+      ],
+      [
+        220,
+        225,
+        248
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "pdf_1x": {
+    "bytes": 28122,
+    "sha256": "6f680c89467fb8b0208f8474c4e97632248ed9aca1eaed7d30c1fca87a0114d1",
+    "media_box_points": [
+      320,
+      240
+    ],
+    "xobject_dictionary_pixels": [
+      320,
+      240
+    ],
+    "embedded_jpeg": {
+      "format": "JPEG",
+      "dimensions": [
+        640,
+        480
+      ],
+      "samples_rgb": [
+        [
+          244,
+          218,
+          219
+        ],
+        [
+          220,
+          225,
+          247
+        ],
+        [
+          253,
+          255,
+          254
+        ]
+      ],
+      "bytes": 27444,
+      "sha256": "cb9e04987e68d5cd29b41a0f1a5ef65633fa7d10fa4d52046c10471a3b660577"
+    },
+    "poppler_render_72dpi": {
+      "format": "PNG",
+      "dimensions": [
+        320,
+        240
+      ],
+      "samples_rgb": [
+        [
+          253,
+          255,
+          254
+        ],
+        [
+          246,
+          230,
+          230
+        ],
+        [
+          248,
+          236,
+          236
+        ]
+      ],
+      "stderr": ""
+    }
+  },
+  "clipboard_png": {
+    "bytes": 18281,
+    "sha256": "4cbebd27f22eaa54060ccb738771558f645a6fd71f457e7a7c9d509c9f626ab0",
+    "format": "PNG",
+    "dimensions": [
+      640,
+      480
+    ],
+    "samples_rgb": [
+      [
+        244,
+        218,
+        219
+      ],
+      [
+        220,
+        225,
+        248
+      ],
+      [
+        252,
+        255,
+        254
+      ]
+    ]
+  },
+  "direct_context_png": {
+    "bytes": 20937,
+    "sha256": "72ce387330b2e7f5ad1e314698a0f7c9618e4e12f5c9b27468a9cbacc10f2588",
+    "format": "PNG",
+    "dimensions": [
+      640,
+      480
+    ],
+    "samples_rgb": [
+      [
+        244,
+        218,
+        219
+      ],
+      [
+        220,
+        225,
+        248
+      ],
+      [
+        252,
+        255,
+        254
+      ]
+    ]
+  },
+  "provider_calls": 0
+}

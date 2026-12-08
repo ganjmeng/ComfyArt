@@ -1,0 +1,449 @@
+{
+  "main": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+    "default_dialog_png_2x": {
+      "bytes": 55063,
+      "sha256": "f0d53f5d419223edb5b0850cf898e0b564c5d2bbc985e6752e43d202d7f3f5f1",
+      "format": "PNG",
+      "dimensions": [
+        1280,
+        960
+      ],
+      "samples_rgb": [
+        [
+          244,
+          218,
+          219
+        ],
+        [
+          220,
+          225,
+          248
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "direct_context_png": {
+      "bytes": 20937,
+      "sha256": "72ce387330b2e7f5ad1e314698a0f7c9618e4e12f5c9b27468a9cbacc10f2588",
+      "format": "PNG",
+      "dimensions": [
+        640,
+        480
+      ],
+      "samples_rgb": [
+        [
+          244,
+          218,
+          219
+        ],
+        [
+          220,
+          225,
+          248
+        ],
+        [
+          252,
+          255,
+          254
+        ]
+      ]
+    },
+    "clipboard_png": {
+      "bytes": 18281,
+      "sha256": "4cbebd27f22eaa54060ccb738771558f645a6fd71f457e7a7c9d509c9f626ab0",
+      "format": "PNG",
+      "dimensions": [
+        640,
+        480
+      ],
+      "samples_rgb": [
+        [
+          244,
+          218,
+          219
+        ],
+        [
+          220,
+          225,
+          248
+        ],
+        [
+          252,
+          255,
+          254
+        ]
+      ]
+    },
+    "pdf_1x": {
+      "bytes": 28122,
+      "sha256": "6f680c89467fb8b0208f8474c4e97632248ed9aca1eaed7d30c1fca87a0114d1",
+      "media_box_points": [
+        320,
+        240
+      ],
+      "xobject_dictionary_pixels": [
+        320,
+        240
+      ],
+      "embedded_jpeg": {
+        "format": "JPEG",
+        "dimensions": [
+          640,
+          480
+        ],
+        "samples_rgb": [
+          [
+            244,
+            218,
+            219
+          ],
+          [
+            220,
+            225,
+            247
+          ],
+          [
+            253,
+            255,
+            254
+          ]
+        ],
+        "bytes": 27444,
+        "sha256": "cb9e04987e68d5cd29b41a0f1a5ef65633fa7d10fa4d52046c10471a3b660577"
+      },
+      "poppler_render_72dpi": {
+        "format": "PNG",
+        "dimensions": [
+          320,
+          240
+        ],
+        "samples_rgb": [
+          [
+            253,
+            255,
+            254
+          ],
+          [
+            246,
+            230,
+            230
+          ],
+          [
+            248,
+            236,
+            236
+          ]
+        ],
+        "stderr": ""
+      }
+    },
+    "pdf_render_sha256": "7c51b18532f8af76c14f5fa50290d85549d5be15d0a55bda4a1e56a12653f806",
+    "pdf_known_color_regions_match": false,
+    "provider_calls": 0
+  },
+  "pr1202": {
+    "head": "873c63426a876828dde18b9aa5f834bbb4743191",
+    "tree": "a06dbaf94cdd5507c9de931de243e04ed234983c",
+    "dist": "556367f619b803f34dfb716793244f89eb569ef0",
+    "default_dialog_png_2x": {
+      "bytes": 21732,
+      "sha256": "577a8c4e1ecbc5e1173d14fb72ab412d77c39c1fd76e603a71f536a40d3415f0",
+      "format": "PNG",
+      "dimensions": [
+        640,
+        480
+      ],
+      "samples_rgb": [
+        [
+          244,
+          218,
+          219
+        ],
+        [
+          220,
+          225,
+          248
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "direct_context_png": {
+      "bytes": 20937,
+      "sha256": "72ce387330b2e7f5ad1e314698a0f7c9618e4e12f5c9b27468a9cbacc10f2588",
+      "format": "PNG",
+      "dimensions": [
+        640,
+        480
+      ],
+      "samples_rgb": [
+        [
+          244,
+          218,
+          219
+        ],
+        [
+          220,
+          225,
+          248
+        ],
+        [
+          252,
+          255,
+          254
+        ]
+      ]
+    },
+    "clipboard_png": {
+      "bytes": 18281,
+      "sha256": "4cbebd27f22eaa54060ccb738771558f645a6fd71f457e7a7c9d509c9f626ab0",
+      "format": "PNG",
+      "dimensions": [
+        640,
+        480
+      ],
+      "samples_rgb": [
+        [
+          244,
+          218,
+          219
+        ],
+        [
+          220,
+          225,
+          248
+        ],
+        [
+          252,
+          255,
+          254
+        ]
+      ]
+    },
+    "pdf_1x": {
+      "bytes": 28122,
+      "sha256": "6f680c89467fb8b0208f8474c4e97632248ed9aca1eaed7d30c1fca87a0114d1",
+      "media_box_points": [
+        320,
+        240
+      ],
+      "xobject_dictionary_pixels": [
+        320,
+        240
+      ],
+      "embedded_jpeg": {
+        "format": "JPEG",
+        "dimensions": [
+          640,
+          480
+        ],
+        "samples_rgb": [
+          [
+            244,
+            218,
+            219
+          ],
+          [
+            220,
+            225,
+            247
+          ],
+          [
+            253,
+            255,
+            254
+          ]
+        ],
+        "bytes": 27444,
+        "sha256": "cb9e04987e68d5cd29b41a0f1a5ef65633fa7d10fa4d52046c10471a3b660577"
+      },
+      "poppler_render_72dpi": {
+        "format": "PNG",
+        "dimensions": [
+          320,
+          240
+        ],
+        "samples_rgb": [
+          [
+            253,
+            255,
+            254
+          ],
+          [
+            246,
+            230,
+            230
+          ],
+          [
+            248,
+            236,
+            236
+          ]
+        ],
+        "stderr": ""
+      }
+    },
+    "pdf_render_sha256": "7c51b18532f8af76c14f5fa50290d85549d5be15d0a55bda4a1e56a12653f806",
+    "pdf_known_color_regions_match": false,
+    "provider_calls": 0
+  },
+  "pr1212": {
+    "head": "5bd017504d88df8bb453dc0c319dd6b51cd15076",
+    "tree": "3c891f967776e704df20f380024a3ebce04e8b8f",
+    "dist": "b38b307c9e6cfc91da575e32d2503667c6a0fed9",
+    "default_dialog_png_2x": {
+      "bytes": 21732,
+      "sha256": "577a8c4e1ecbc5e1173d14fb72ab412d77c39c1fd76e603a71f536a40d3415f0",
+      "format": "PNG",
+      "dimensions": [
+        640,
+        480
+      ],
+      "samples_rgb": [
+        [
+          244,
+          218,
+          219
+        ],
+        [
+          220,
+          225,
+          248
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "direct_context_png": {
+      "bytes": 20937,
+      "sha256": "72ce387330b2e7f5ad1e314698a0f7c9618e4e12f5c9b27468a9cbacc10f2588",
+      "format": "PNG",
+      "dimensions": [
+        640,
+        480
+      ],
+      "samples_rgb": [
+        [
+          244,
+          218,
+          219
+        ],
+        [
+          220,
+          225,
+          248
+        ],
+        [
+          252,
+          255,
+          254
+        ]
+      ]
+    },
+    "clipboard_png": {
+      "bytes": 18281,
+      "sha256": "4cbebd27f22eaa54060ccb738771558f645a6fd71f457e7a7c9d509c9f626ab0",
+      "format": "PNG",
+      "dimensions": [
+        640,
+        480
+      ],
+      "samples_rgb": [
+        [
+          244,
+          218,
+          219
+        ],
+        [
+          220,
+          225,
+          248
+        ],
+        [
+          252,
+          255,
+          254
+        ]
+      ]
+    },
+    "pdf_1x": {
+      "bytes": 11509,
+      "sha256": "22d645af689e197e6f09a940c4313717a62f4c407701ae434fa8ddd0bcf44a77",
+      "media_box_points": [
+        320,
+        240
+      ],
+      "xobject_dictionary_pixels": [
+        320,
+        240
+      ],
+      "embedded_jpeg": {
+        "format": "JPEG",
+        "dimensions": [
+          320,
+          240
+        ],
+        "samples_rgb": [
+          [
+            244,
+            218,
+            219
+          ],
+          [
+            220,
+            225,
+            247
+          ],
+          [
+            253,
+            255,
+            254
+          ]
+        ],
+        "bytes": 10831,
+        "sha256": "58f23ae3dfdaff123c3ecef468aadf91eb133884037cf638ad95b1650ad5de9f"
+      },
+      "poppler_render_72dpi": {
+        "format": "PNG",
+        "dimensions": [
+          320,
+          240
+        ],
+        "samples_rgb": [
+          [
+            244,
+            218,
+            219
+          ],
+          [
+            220,
+            225,
+            247
+          ],
+          [
+            253,
+            255,
+            254
+          ]
+        ],
+        "stderr": ""
+      }
+    },
+    "pdf_render_sha256": "d79f6ecf94caada90c17cf021c2d47eef4a48af904d7d3d6f35f0b335b66e01f",
+    "pdf_known_color_regions_match": true,
+    "provider_calls": 0
+  }
+}
