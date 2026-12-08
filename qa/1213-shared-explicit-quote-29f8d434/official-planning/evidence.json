@@ -1,0 +1,39 @@
+{
+  "passed": false,
+  "pins": [
+    "29f8d4340bae224355ae14cdd70702c52ab0653c",
+    "db12200ba5ee12ceb522f3c71ac93fdc6abdcb56",
+    "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  ],
+  "fixture_image_price_usd": 0.1,
+  "llm": "official DeepSeek Flash",
+  "vendor_media": "isolated local price fixture",
+  "threshold_credits": 50,
+  "native_card": false,
+  "intake_card_only": false,
+  "native_terminal": [
+    {
+      "status": "error",
+      "stop": null
+    }
+  ],
+  "media_requests_blocked": [
+    {
+      "method": "GET",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/models"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/models"
+    }
+  ],
+  "paid_tools_blocked": [],
+  "loopback_image_quotes": 0,
+  "loopback_image_submits": 0,
+  "loopback_media_attempts": [],
+  "external_media_spend_usd": 0
+}

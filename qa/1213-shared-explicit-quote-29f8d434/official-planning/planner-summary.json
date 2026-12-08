@@ -1,0 +1,15 @@
+{
+  "official_http_requests": 1,
+  "completed_http_200": 0,
+  "model": "deepseek-flash",
+  "official_usage": null,
+  "provider_reported_cost_fields": [],
+  "computed_usd_at_pinned_rate": null,
+  "rate_card_usd_per_million": {
+    "input_cache_hit": "0.006",
+    "input_cache_miss": "0.30",
+    "output": "1.20"
+  },
+  "price_basis": "29f8d434 bot/llm_usd_gate.py PRICES[deepseek-flash]; no billing/wallet request",
+  "media_spend_usd": 0
+}
