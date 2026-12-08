@@ -1,0 +1,144 @@
+{
+  "pins": {
+    "head": "6b3db47ff0a870a55292fae1988fb5769a168e6c",
+    "tree": "5e35fb3707121e1bbcfde160a0fd6388f611eaf7",
+    "dist": "c7a39b9c4fd499ae46f86c6a9ba21cbec3f531da"
+  },
+  "browser_skill": "SONA Crop Recipe QA",
+  "browser_skill_id": "sona-crop-recipe-qa-2",
+  "selected_skill_id": "sona-crop-recipe-qa-2",
+  "selection_from_real_prompt": {
+    "id": "sona-crop-recipe-qa-2"
+  },
+  "actual_recipe": {
+    "name": "SONA 铝镁合金 · 可编辑裁片",
+    "crop": [
+      96,
+      400,
+      800,
+      1056
+    ],
+    "frame": [
+      220,
+      205
+    ],
+    "source": [
+      2560,
+      1440
+    ]
+  },
+  "mcp_calls": [
+    {
+      "tool": "skill",
+      "args": {
+        "action": "read",
+        "id": "sona-crop-recipe-qa-2"
+      }
+    },
+    {
+      "tool": "skill",
+      "args": {
+        "action": "read",
+        "id": "sona-crop-recipe-qa-2",
+        "path": "mosaic.json"
+      }
+    },
+    {
+      "tool": "get_canvas",
+      "args": {}
+    },
+    {
+      "tool": "create_frame",
+      "args": {
+        "name": "SONA 铝镁合金 · 可编辑裁片",
+        "x": 2230,
+        "y": -250,
+        "width": 220,
+        "height": 205
+      }
+    },
+    {
+      "tool": "place_image",
+      "args": {
+        "id": "<source shape>",
+        "frame": "<new frame>",
+        "x": 0,
+        "y": 0,
+        "width": 220,
+        "height": 205,
+        "crop": {
+          "left": 0.0375,
+          "top": 0.2777777777777778,
+          "right": 0.3125,
+          "bottom": 0.7333333333333333
+        }
+      }
+    },
+    {
+      "tool": "export_artboard",
+      "args": {
+        "id": "<new frame>",
+        "width": 220,
+        "height": 205,
+        "background": false
+      }
+    },
+    {
+      "tool": "focus",
+      "args": {
+        "ids": [
+          "<new frame>"
+        ]
+      }
+    }
+  ],
+  "frame_id": "<new frame>",
+  "new_layer_id": "<new crop shape>",
+  "saved_and_reopened_exact_shape_records": true,
+  "original_sha256_before_and_after": "fe91c4b178b5fa6b65c9255c31f88a395794338819a0ec4fff5d751e5007c58f",
+  "native_crop_size": [
+    220,
+    205
+  ],
+  "published_crop_sha256": "39d024c1a7458b5dcfe0674dc0bd0e402d73dcfefbdca6787ea1ab7de3f08877",
+  "composer_mcp_export": {
+    "id": "<new frame>",
+    "status": "done",
+    "url": "/api/view?filename=SONA+%E9%93%9D%E9%95%81%E5%90%88%E9%87%91+%C2%B7+%E5%8F%AF%E7%BC%96%E8%BE%91%E8%A3%81%E7%89%87.png&subfolder=comfyart&type=input",
+    "width": 220,
+    "height": 205,
+    "format": "png",
+    "sha256": "39d024c1a7458b5dcfe0674dc0bd0e402d73dcfefbdca6787ea1ab7de3f08877"
+  },
+  "mcp_export_after_reopen": {
+    "id": "<new frame>",
+    "status": "done",
+    "url": "/api/view?filename=SONA+%E9%93%9D%E9%95%81%E5%90%88%E9%87%91+%C2%B7+%E5%8F%AF%E7%BC%96%E8%BE%91%E8%A3%81%E7%89%87.png&subfolder=comfyart&type=input",
+    "width": 220,
+    "height": 205,
+    "format": "png",
+    "sha256": "39d024c1a7458b5dcfe0674dc0bd0e402d73dcfefbdca6787ea1ab7de3f08877"
+  },
+  "verified_in_app_paths_and_persisted_metadata": true,
+  "both_mcp_and_both_real_toolbar_downloads_equal_frozen_png": true,
+  "local_model_requests": 8,
+  "provider_quotes": 0,
+  "provider_uploads": 0,
+  "provider_submits": 0,
+  "external_cost_usd": 0,
+  "timing_ms": {
+    "composer_until_script_completion": 2031,
+    "composer_export_until_next_planner_call": 1035,
+    "mcp_tools_call_after_reopen": 559,
+    "toolbar_click_to_download_before": 533,
+    "toolbar_click_to_download_after": 547
+  },
+  "actual_download_sha256": {
+    "mcp-after-reopen.png": "39d024c1a7458b5dcfe0674dc0bd0e402d73dcfefbdca6787ea1ab7de3f08877",
+    "mcp-composer-delivery.png": "39d024c1a7458b5dcfe0674dc0bd0e402d73dcfefbdca6787ea1ab7de3f08877",
+    "toolbar-after-reopen.png": "39d024c1a7458b5dcfe0674dc0bd0e402d73dcfefbdca6787ea1ab7de3f08877",
+    "toolbar-before-reopen.png": "39d024c1a7458b5dcfe0674dc0bd0e402d73dcfefbdca6787ea1ab7de3f08877"
+  },
+  "normalized_behavior_matches_6ec78471": true,
+  "native_reopen_screenshot_matches_6ec78471": true
+}
