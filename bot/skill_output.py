@@ -435,7 +435,7 @@ OUTPUTS: dict[str, dict] = {
             "3": {"label": "placement creative"},
         },
         "placement_card_labels": ("feed", "story", "stories", "reels", "信息流", "动态", "限时动态", "快拍", "短视频"),
-        "placement_card_prompt": r"\bplacements?\b|\bad slots?\b|版位|投放位置|投放渠道",
+        "placement_card_prompt": r"\bplacements?\b|\bad slots?\b|版位|投放位置|投放渠道|投放在哪些位置",
         "always_confirm": True,
         "confirm_ttl_s": 600,
         "names": ("meta-ads-creative-director", "Meta广告创意", "Meta Ads Creative", "Meta 投放创意"),

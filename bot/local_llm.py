@@ -2909,9 +2909,19 @@ class LocalLlmProvider(AgentProvider):
         accepted_single = 0  # #707: a second generate in the same step is still the extra call
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
+        from .skill_output import output_of
+
+        tool_names = {_tool_base(str((call.get("function") or {}).get("name") or "")) for call in tool_calls}
+        paid_tools = PAID_TOOLS | {QUOTE_TOOL}
+        current_skill = getattr(run_for_plan, "current_skill", "")
+        if "ask_user" in tool_names and tool_names & paid_tools:
+            row = output_of(_resolve_active_skill(run_for_plan, messages, chat_id)) or {}
+            defer_paid = bool(row.get("placement_card_labels"))
+        else:
+            defer_paid = False
         # Quote and tool preparation use the same verified user answer snapshot.
-        placement_ratio = self._turn_placement_ratio(chat_id, handle, getattr(run_for_plan, "current_skill", ""))
-        has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
+        placement_ratio = self._turn_placement_ratio(chat_id, handle, current_skill)
+        has_quote = not defer_paid and any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
         for tool_call in tool_calls:
             if handle.stop_requested:
@@ -2919,6 +2929,9 @@ class LocalLlmProvider(AgentProvider):
             fn = tool_call.get("function") or {}
             name = str(fn.get("name") or "")
             tc_id = str(tool_call.get("id") or "")
+            if defer_paid and _tool_base(name) in paid_tools:
+                parsed.append({"name": name, "id": tc_id, "deferred": True})
+                continue
             raw_args = fn.get("arguments") or "{}"
             try:
                 args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
@@ -3007,7 +3020,7 @@ class LocalLlmProvider(AgentProvider):
 
         from .shot_plan import bind_generate
         for it in parsed:
-            if it["name"] != "generate_image":
+            if it["name"] != "generate_image" or it.get("deferred"):
                 continue
             _bound, refuse = bind_generate(run_for_plan, it["args"], consume=False)
             if refuse:
@@ -3016,9 +3029,9 @@ class LocalLlmProvider(AgentProvider):
         # refusal BEFORE any budget quote/approval, never a silently typed call.
         from .skill_output import RATIO_REFUSAL_994
         for it in parsed:
-            if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
+            if it["name"] == "generate_image" and not it.get("deferred") and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
-        quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
+        quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL and not it.get("deferred")), None)
         chunks: list[Optional[list]] = [None] * len(parsed)
 
         ran: list[int] = []
@@ -3035,6 +3048,8 @@ class LocalLlmProvider(AgentProvider):
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
+            if it.get("deferred"):
+                continue
             if it.get("reject"):
                 chunks[i] = await self._emit_result(
                     it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)
@@ -3070,6 +3085,17 @@ class LocalLlmProvider(AgentProvider):
                 continue
             if it["name"] not in PAID_TOOLS and it["name"] != QUOTE_TOOL:
                 await run_mcp(i)
+
+        # The planner must see the actual answer before it prepares a paid call.
+        # These results close its original tool IDs without making a quote or spending a gate.
+        if defer_paid:
+            note = ("请先读取问询的结果，再为本轮重新准备付费操作。" if lang == "zh"
+                    else "Read the question result and prepare a fresh paid call in your next response.")
+            content = json.dumps({"status": "deferred", "reason": "awaiting_user_answer", "note": note},
+                                 ensure_ascii=False)
+            for i, it in enumerate(parsed):
+                if it.get("deferred"):
+                    chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or it["name"], "content": content}]
 
         paid = [it for i, it in enumerate(parsed)
                 if chunks[i] is None and it["name"] in PAID_TOOLS and not it.get("refuse")]
