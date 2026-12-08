@@ -1,0 +1,263 @@
+{
+  "verified_at_utc": "2026-12-08T14:04:30+00:00",
+  "run_id": 48074053436,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48074053436/job/147504199469",
+  "variant": "exact-15ce-public-tool-notice",
+  "runtime": {
+    "source": "15cec8ec654ee1364d00e0baee5a3819fefd376b",
+    "tree": "265ab9e66b5d0d3613f2126bdbdc2a01d016807e",
+    "dist": "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e",
+    "official_dist_pin_utc": "2026-12-08T13:50:40.1834429Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16175342213,
+    "bytes": 295203,
+    "sha256": "2930197fcbc0a7612a2668263e814293213a55546d977a9f9f33a78ddf6d47b1",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 29,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48074053436/artifacts/16175342213"
+  },
+  "gate_exit": 1,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6781,
+      "failed": 5,
+      "skipped": 26,
+      "collected": 6812
+    },
+    "E2E": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 215
+    }
+  },
+  "node_tests": 463,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 0,
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "new": [
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_confirm_timeout_does_not_generate[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_confirm_timeout_does_not_generate[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_generation_without_reference_is_blocked_before_submit"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_unattended_production_confirm_does_not_generate[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_unattended_production_confirm_does_not_generate[local_llm]"
+      }
+    ],
+    "matched_identities": []
+  },
+  "test_process_outcomes": [
+    "hosted9111222publiccopy UNIT node-unit: 463 tests (node v24.22.3)",
+    "hosted9111222publiccopy UNIT: 5 failed, 6628 passed, 20 skipped in 329.30s (0:05:29)",
+    "hosted9111222publiccopy UNIT: 109 passed, 6 skipped in 55.66s",
+    "hosted9111222publiccopy UNIT: 44 passed, 1 deselected in 20.85s",
+    "hosted9111222publiccopy E2E: 214 passed in 331.16s (0:05:31)",
+    "hosted9111222publiccopy E2E: 1 passed, 44 deselected in 4.04s"
+  ],
+  "workflow_path": ".github/workflows/911-1222-public-tool-copy-gate.yml",
+  "workflow_blob": "90e8ec7759e926c22a3566e998d3fd65db9732fb",
+  "workflow_sha": "dc23d1cf4cb06f688afd4461096f314e348ff6f3",
+  "workflow_parents": [
+    "15cec8ec654ee1364d00e0baee5a3819fefd376b"
+  ],
+  "candidate": {
+    "source": "15cec8ec654ee1364d00e0baee5a3819fefd376b",
+    "tree": "265ab9e66b5d0d3613f2126bdbdc2a01d016807e",
+    "dist": "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e",
+    "parents": [
+      "fb75c0934c80ad09ec3b3d137bad3141246d25fd"
+    ]
+  },
+  "commit_signature": {
+    "candidate": "unsigned",
+    "wrapper": "unsigned"
+  },
+  "execution": "GitHub loopback-only namespace with no provider credentials passed via env -i",
+  "workflow_conclusion": "failure",
+  "known_s8_comparison": {
+    "identity": {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.]"
+    },
+    "observed_as_failure": false
+  },
+  "extra_previous_failure_comparison": {
+    "identity": {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_card_copy_is_the_locked_table"
+    },
+    "observed_as_failure": false
+  },
+  "separate_local_evidence": {
+    "focused_replay_passed": 3,
+    "adjacent_checks_passed": 110
+  },
+  "observed_failure_details": [
+    {
+      "suite": "tests/test_brand_quote_fail_closed_1027.py",
+      "count": 4,
+      "exact_exception": "AttributeError: '_Asking' object has no attribute 'lines'",
+      "failure_phase": "reference proof preparation before confirm"
+    },
+    {
+      "node_id": "tests/test_paid_gen_guard.py::test_generation_without_reference_is_blocked_before_submit",
+      "line": 329,
+      "observed_public_result": "\u751f\u6210\u56fe\u50cf\u6ca1\u6709\u63d0\u4ea4\uff0c\u672a\u6263\u8d39\u3002\u539f\u56e0\uff1ablocked before submitting (nothing was charged): the user supplied the product image shape:src. Every generate_image call must pass it - put the shape id in refs. Describing it in the prompt does not send the image.",
+      "public_result_contains_model_instructions": true,
+      "failed_assertion": "The old public text starts with [tool error] and contains shape:src and refs",
+      "supplier_admission_assertion_passed": true
+    }
+  ]
+}

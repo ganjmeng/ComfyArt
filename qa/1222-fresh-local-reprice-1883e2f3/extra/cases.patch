@@ -1,0 +1,127 @@
+--- a/tests/test_local_placement_refs.py
++++ b/tests/test_local_placement_refs.py
+@@ -9,7 +9,7 @@
+ import folder_paths
+ import pytest
+ 
+-from ComfyArt.api import gen_ledger, mcp, paid_handoff, wavespeed
++from ComfyArt.api import gen_ledger, mcp, paid_handoff, provider_admin, wavespeed
+ from ComfyArt.api.mcp import BOT_CHAT_ID
+ from ComfyArt.api.mcp_tools import canvas
+ from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
+@@ -23,7 +23,8 @@
+     "equal", "lower", "rise", "quote-bytes", "relay-bytes", "relay-missing", "relay-order", "modes",
+     "expired", "503", "legacy-style", "legacy-structure", "legacy-base", "legacy-unowned",
+     "normalized-single", "fresh-equal", "fresh-lower", "fresh-rise", "fresh-503", "fresh-bytes",
+-    "fresh-order", "fresh-expired",
++    "fresh-order", "fresh-expired", "extra-route-first", "extra-route-click", "extra-route-second",
++    "extra-payload", "extra-unpriced", "extra-old-id", "extra-no-trusted-offer",
+ ])
+ async def test_local_placement_refs_keep_a_single_approved_submit(monkeypatch, ws, approved, owned_refs, scenario):
+     _, handle, active = approved
+@@ -48,10 +49,32 @@
+         job["count"] = 2
+     if scenario in ("503", "fresh-503"):
+         ws["submit_responses"] = {EDIT: (503, {"data": {}}, {})}
+-    fresh = scenario.startswith("fresh-")
++    fresh = scenario.startswith(("fresh-", "extra-"))
+     final_price = 1.20 if fresh or scenario == "rise" else .68 if scenario == "lower" else .75
+     events, requests, replies, uploaded, confirms = [], [], [], [], []
+     upload = wavespeed._upload
++    route = provider_admin._snapshot
++    provider_quote = wavespeed._quote_provider_payload
++    provider_payload = wavespeed.build_payload
++    changed = False
++
++    def routed(args):
++        snapshot = route(args)
++        return {**snapshot, "revision": snapshot["revision"] + 1} if changed else snapshot
++
++    async def price(*args):
++        nonlocal changed
++        result = await provider_quote(*args)
++        if ((scenario == "extra-route-first" and len(requests) == 1)
++                or (scenario == "extra-route-second" and len(requests) == 2)):
++            changed = True
++        return result
++
++    async def build(*args):
++        payload = await provider_payload(*args)
++        if scenario == "extra-payload" and len(requests) == 2:
++            return {**payload, "prompt": payload["prompt"] + " Unauthorized change."}
++        return payload
+ 
+     async def observe_upload(session, path, data=None, name=None):
+         uploaded.append(sha256(data).hexdigest())
+@@ -61,6 +84,7 @@
+         Path(folder_paths.get_input_directory(), "first.png").write_bytes(_png("green"))
+ 
+     async def confirm(spec, *args, **kwargs):
++        nonlocal changed
+         confirms.append(spec)
+         if len(confirms) == 2:
+             assert scenario == "rise" or fresh
+@@ -70,11 +94,16 @@
+             if scenario == "rise":
+                 return "cancel"
+             spec["confirmation_id"] = "placement-ref-reprice"
+-            if scenario == "fresh-bytes":
++            if scenario == "extra-old-id":
++                spec["confirmation_id"] = "placement-ref-start"
++            elif scenario == "extra-route-click":
++                changed = True
++            elif scenario == "fresh-bytes":
+                 replace_source()
+             elif scenario == "fresh-expired":
+                 spec["expires_at"] = 0
+-            ws["prices"][EDIT] = {"fresh-rise": 1.25, "fresh-lower": .85}.get(scenario, 1.20)
++            ws["prices"][EDIT] = {"fresh-rise": 1.25, "fresh-lower": .85,
++                                  "extra-unpriced": None}.get(scenario, 1.20)
+             return "start"
+         spec["confirmation_id"] = "placement-ref-start"
+         assert ws["quotes"][-1]["model_id"] == EDIT
+@@ -108,6 +137,11 @@
+             payload["images"] = list(reversed(image_paths))
+         if scenario == "modes":
+             payload["prompt"] += " Use only the visual style of image 1."
++        if scenario == "extra-no-trusted-offer":
++            error = {"kind": "approvedQuoteChanged", "submitted": False, "fallback_blocked": True,
++                     "provider_quote_usd": 1.20, "status": "failed"}
++            replies.append((400, {"error": error}))
++            return error
+         response = await browser_run(seal["token"], payload)
+         body = json.loads(response.body)
+         replies.append((response.status, body))
+@@ -136,6 +170,9 @@
+     monkeypatch.setattr(mcp, "mcp_enabled", lambda: True)
+     monkeypatch.setattr(canvas, "submit_command", relay)
+     monkeypatch.setattr(wavespeed, "_upload", observe_upload)
++    monkeypatch.setattr(provider_admin, "_snapshot", routed)
++    monkeypatch.setattr(wavespeed, "_quote_provider_payload", price)
++    monkeypatch.setattr(wavespeed, "build_payload", build)
+     monkeypatch.setattr(provider, "_confirm_plan", confirm)
+     monkeypatch.setattr(provider, "_mcp_call_tool", call)
+     loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run}
+@@ -161,6 +198,22 @@
+         assert not requests and not replies and no_media_activity()
+         return
+ 
++    if scenario.startswith("extra-"):
++        counts = {
++            "extra-route-first": (1, 2, 2, 1),
++            "extra-route-click": (2, 2, 2, 1),
++            "extra-route-second": (2, 3, 4, 2),
++            "extra-payload": (2, 2, 4, 2),
++            "extra-unpriced": (2, 3, 4, 2),
++            "extra-old-id": (2, 2, 2, 1),
++            "extra-no-trusted-offer": (1, 1, 0, 1),
++        }
++        assert (len(confirms), len(ws["quotes"]), ws["uploads"], len(requests)) == counts[scenario]
++        assert not loop.get("submitted") and not ws["submits"]
++        assert run.confirmed_image_rows[0]["remaining"] == 0
++        assert run.budget.used.credits == 0
++        return
++
+     if fresh:
+         assert len(confirms) == 2
+         assert run.confirmed_image_rows[0]["remaining"] == 0

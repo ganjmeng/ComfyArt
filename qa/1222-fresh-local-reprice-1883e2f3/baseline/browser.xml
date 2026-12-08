@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="16.107" timestamp="2026-12-08T13:54:59.607068+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_local_stage2_fresh_reprice[cancel]" time="15.423"><failure message="AssertionError: price rose to 120 but no fresh native confirmation appeared&#10;Actual value: None&#10;Error: element(s) not found &#10;Call log:&#10;  - Expect &quot;to_be_visible&quot; with timeout 10000ms&#10;  - waiting for get_by_test_id(&quot;chat-inline-planquote&quot;).filter(has_text=re.compile(r&quot;120\s*积分&quot;))&#10;&#10;Aria snapshot:&#10;- complementary:&#10;  - button &quot;Loomi&quot;:&#10;    - img &quot;Loomi&quot;&#10;  - textbox &quot;未命名&quot;&#10;  - button &quot;新建对话&quot;&#10;  - button &quot;历史对话&quot;&#10;  - button &quot;在画布上定位这个对话的画框&quot;&#10;  - button &quot;3&quot;&#10;  - button &quot;最大化对话区&quot;&#10;  - button &quot;收起对话区&quot;&#10;[+56 more lines; full report in element text]">../../local-stage2-chromium.OlhSYX/fixture/test_local_stage2_price.py:266: in test_local_stage2_fresh_reprice
+    await expect(fresh, "price rose to 120 but no fresh native confirmation appeared").to_be_visible(timeout=10000)
+E   AssertionError: price rose to 120 but no fresh native confirmation appeared
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" with timeout 10000ms
+E     - waiting for get_by_test_id("chat-inline-planquote").filter(has_text=re.compile(r"120\s*积分"))
+E   
+E   Aria snapshot:
+E   - complementary:
+E     - button "Loomi":
+E       - img "Loomi"
+E     - textbox "未命名"
+E     - button "新建对话"
+E     - button "历史对话"
+E     - button "在画布上定位这个对话的画框"
+E     - button "3"
+E     - button "最大化对话区"
+E     - button "收起对话区"
+E     - text: "Meta广告创意 first-content-sample.png second-content-sample.png 为我们的原创便携冷萃咖啡杯「AEROBREW Mini」做一套 Meta（Instagram / Facebook）电商投放广告图：磨砂雾蓝不锈钢杯身、一键3分钟冰萃、USB-C 充电、面向25–35岁都市通勤与户外人群；促销钩子「限时立减 $20 · 30天无忧退换」，无现成产品图。 这是本机工程报价测试，两份合成色样只用于验证内容参考顺序。 技能加载完成 问: 主要投放在哪些位置？（可多选） 答: Feed 4:5 这次生成预计约 75 积分，达到了你设置的 50 积分确认线。确定开始吗？ → 继续生成 quote_plan"
+E     - img
+E     - text: Auto · GPT Image 2.6 Flare 生成图像没有提交，未扣费。原因：报价已更新，请确认当前费用。尚未提交。 生成图像没有提交，未扣费。原因：报价已更新，请确认当前费用。尚未提交。
+E     - paragraph: 本机参考图报价回放结束。本机参考图报价回放结束。
+E     - text: 结果未通过自检 已交付 0 张，还差：1 张图 已自动暂停
+E     - group: 详情
+E     - button "继续"
+E     - text: 目标核对未通过：要 1 张图，已生成 0 张，画布上 0 张，缺 1 张。已生成的部分保留在画布上。 失败原因：生成图像没有提交，未扣费。
+E     - button "Arti 通知"
+E     - textbox "请描述你的设计需求，\"/\"使用技能，\"@\"引用参考"
+E     - button "添加"
+E     - button "Loomi"
+E     - button "在画布上建一个参考区并链接：每条消息 Agent 都会读取它"
+E     - button "模型偏好"
+E     - button "语音输入":
+E       - img
+E   - button "参考" [expanded]
+E   - button "我的素材"
+E   - tablist:
+E     - tab "页面 1" [selected]
+E     - button "新建页面"
+E   - button "$—"
+E   - button "导出"
+E   - button "全部评论"
+E   - button "设置"
+E   - text: 参考
+E   - button "关闭"
+E   - button "选项"
+E   - button "添加参考"
+E   - button "添加到对话 · second-content-sample.png"
+E   - button "更多 · second-content-sample.png"
+E   - text: second-content-sample.png
+E   - button "参考用途": 添加用途
+E   - button "添加到对话 · first-content-sample.png"
+E   - button "更多 · first-content-sample.png"
+E   - text: first-content-sample.png
+E   - button "参考用途": 添加用途
+E   - application "tldraw":
+E     - button "选择"
+E     - button "评论"
+E     - button "涂鸦"
+E     - button "插入"
+E     - button "图像生成"
+E     - button
+E     - text: 视口内无内容
+E     - button "回到内容"
+E     - button "画布背景色"
+E     - button "图层"
+E     - button "生成文件"
+E     - button "小地图"
+E     - button "100%"
+E     - document:
+E       - button "将焦点移至画布"
+E       - region "Notifications (F8)":
+E         - list
+E     - button "Get a license for production"</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,113 @@
+{
+  "source": "1883e2f367bab504e51a4fb9bf2c2d7ac2f6c4a2",
+  "tree": "cfeb4319a1b70b19093120ad04504a8fbd49ede4",
+  "dist": "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e",
+  "targeted": {
+    "tests": 260,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "chromium": {
+    "tests": 4,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "browser_baseline": {
+    "tests": 1,
+    "errors": 0,
+    "failures": 1,
+    "skipped": 0
+  },
+  "extra": {
+    "tests": 7,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "scenarios": {
+    "accept": {
+      "generation_posts": 1,
+      "reference_uploads": 4,
+      "pinned_canvas": {
+        "first_attempt_placeholder_count": 0,
+        "first_attempt_delivered_images": 0,
+        "old_active_start_count": 0,
+        "fresh_confirmation_count": 1,
+        "delivered_images": 1,
+        "same_chat_for_both_quotes": true,
+        "distinct_confirmation_ids": true
+      },
+      "poll_count": 1,
+      "quote_usd": [
+        0.75,
+        1.2,
+        1.2
+      ]
+    },
+    "cancel": {
+      "generation_posts": 0,
+      "reference_uploads": 2,
+      "pinned_canvas": {
+        "first_attempt_placeholder_count": 0,
+        "first_attempt_delivered_images": 0,
+        "old_active_start_count": 0,
+        "fresh_confirmation_count": 1,
+        "placeholder_count": 0,
+        "delivered_images": 0,
+        "same_chat_for_both_quotes": true,
+        "distinct_confirmation_ids": true
+      },
+      "poll_count": 0,
+      "quote_usd": [
+        0.75,
+        1.2
+      ]
+    },
+    "rerise": {
+      "generation_posts": 0,
+      "reference_uploads": 4,
+      "pinned_canvas": {
+        "first_attempt_placeholder_count": 0,
+        "first_attempt_delivered_images": 0,
+        "old_active_start_count": 0,
+        "fresh_confirmation_count": 1,
+        "placeholder_count": 0,
+        "delivered_images": 0,
+        "third_confirmation_shown": false,
+        "same_chat_for_both_quotes": true,
+        "distinct_confirmation_ids": true
+      },
+      "poll_count": 0,
+      "quote_usd": [
+        0.75,
+        1.2,
+        1.45
+      ]
+    },
+    "provider-503": {
+      "generation_posts": 1,
+      "reference_uploads": 4,
+      "pinned_canvas": {
+        "first_attempt_placeholder_count": 0,
+        "first_attempt_delivered_images": 0,
+        "old_active_start_count": 0,
+        "fresh_confirmation_count": 1,
+        "pending_holders": 1,
+        "delivered_images": 0,
+        "ledger_reason": "submit returned HTTP 503",
+        "same_chat_for_both_quotes": true,
+        "distinct_confirmation_ids": true
+      },
+      "poll_count": 0,
+      "quote_usd": [
+        0.75,
+        1.2,
+        1.2
+      ]
+    }
+  },
+  "real_spend_usd": "0",
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/48076747421"
+}
