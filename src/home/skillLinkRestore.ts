@@ -26,7 +26,12 @@ export function dedupeLooseRefs(refs: LooseRef[]): LooseRef[] {
     const src = typeof r?.src === 'string' ? r.src.trim() : ''
     if (!src || seen.has(src)) continue
     seen.add(src)
-    out.push({ src, name: typeof r.name === 'string' && r.name ? r.name : src })
+    out.push({
+      src,
+      name: typeof r.name === 'string' && r.name ? r.name : src,
+      ...(typeof r.referenceKey === 'string' && r.referenceKey ? { referenceKey: r.referenceKey } : {}),
+      ...(typeof r.notes === 'string' && r.notes ? { notes: r.notes } : {}),
+    })
   }
   return out
 }

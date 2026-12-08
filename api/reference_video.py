@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_CEILING
+import hashlib
 import os
 import secrets
 import time
+from typing import Callable
 
 from . import wavespeed
 
@@ -23,6 +25,7 @@ class RelayClaim:
     chat_id: str
     turn: object
     user: str
+    lease_check: Callable[[], bool] | None = None
     claimed: bool = False
     posting: bool = False
     holder: str = ""
@@ -35,7 +38,8 @@ class RelayClaim:
         from .bot_turns import ACTIVE_TURNS
 
         if (self.cancelled or self.expires <= time.monotonic() or ACTIVE_TURNS.get(self.chat_id) is not self.turn
-                or self.turn.handle.stop_requested or (user is not None and self.user != user)):
+                or self.turn.handle.stop_requested or (user is not None and self.user != user)
+                or (self.lease_check is not None and not self.lease_check())):
             raise ReferenceVideoRefused()
 
     def mark_posting(self, holder: str) -> None:
@@ -173,15 +177,9 @@ def prepare(args: dict, catalog: dict | None = None, chat_id: str = "") -> dict:
     """Freeze the route in the canonical plan key and normalize its logical parameters."""
     plan = select(args, wavespeed.cached_models() if catalog is None else catalog)
     if chat_id:
-        from . import chat_store
-        from .bot_turns import refs_from_blocks
+        from .bot_turns import delivered_user_reference_map
 
-        uploaded = {}
-        for message in chat_store.list_messages(chat_id):
-            if message.get("role") == "user":
-                for ref in refs_from_blocks(message.get("blocks") or []):
-                    if ref.get("id") and ref.get("src"):
-                        uploaded[ref["id"]] = ref
+        uploaded = delivered_user_reference_map(chat_id)
         sources = {}
         for field, role in zip(REFS, ("video", "image", "audio")):
             sources[field] = []
@@ -194,11 +192,34 @@ def prepare(args: dict, catalog: dict | None = None, chat_id: str = "") -> dict:
     profile = pricing_profile(plan["model"])
     if profile:
         plan["price_profile"] = profile["kind"]
-        plan["price_cap_usd"] = published_cap(plan, profile)
+        cap = published_cap(plan, profile)
+        if cap is not None:
+            hashes = _source_hashes(plan)
+            if hashes is None:
+                cap = None
+            else:
+                plan["source_sha256"] = hashes
+        plan["price_cap_usd"] = cap
     prepared = {**args, "model": plan["model"], "ratio": plan["ratio"], "duration": plan["duration"], CONTRACT: plan}
     if plan["resolution"] is not None:
         prepared["resolution"] = plan["resolution"]
     return prepared
+
+
+def _source_hashes(plan: dict) -> dict[str, list[str]] | None:
+    hashes = {}
+    for field, sources in plan["sources"].items():
+        hashes[field] = []
+        for source in sources:
+            path = wavespeed._local_path(source)
+            if not path or not os.path.isfile(path):
+                return None
+            try:
+                with open(path, "rb") as source_file:
+                    hashes[field].append(hashlib.file_digest(source_file, "sha256").hexdigest())
+            except OSError:
+                return None
+    return hashes
 
 
 def pricing_profile(model: str) -> dict:
@@ -297,7 +318,8 @@ def sealed(plan: dict, chat_id: str) -> dict:
     turn = ACTIVE_TURNS.get(chat_id)
     if len(_relay_contracts) >= _MAX_RELAY_CONTRACTS or chat is None or turn is None:
         raise ReferenceVideoRefused()
-    issued = RelayClaim(now + _RELAY_LIFETIME, plan, chat_id, turn, chat["user"])
+    issued = RelayClaim(now + _RELAY_LIFETIME, plan, chat_id, turn, chat["user"],
+                        lease_check=turn.run_lease_check)
     issued.assert_active()
     nonce = secrets.token_urlsafe(32)
     _relay_contracts[nonce] = issued
@@ -373,7 +395,9 @@ def validate_provider_inputs(inputs: dict, schema: dict, model: str, user: str |
         raise ReferenceVideoRefused()
     if profile:
         price_cap = plan.get("price_cap_usd")
-        if inputs.get("confirmed") is not True or price_cap is None or price_cap != published_cap(plan, profile):
+        hashes = plan.get("source_sha256")
+        if (inputs.get("confirmed") is not True or price_cap is None or price_cap != published_cap(plan, profile)
+                or hashes is None or hashes != _source_hashes(plan)):
             raise ReferenceVideoRefused()
 
 

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 from ComfyArt.bot.plan_quote import build_quote
 from ComfyArt.tests.test_plan_quote_235 import POSTER, _run, _step, _tc
 
@@ -81,6 +83,64 @@ async def test_a_zero_confirm_line_still_asks_for_a_real_spend():
     quote = await _quote([_step("a", "generate_image", POSTER, prompt="a")],
                          threshold=0, prices={POSTER: 0.04})
     assert quote is not None and quote.ask is True
+
+
+async def test_forced_estimate_below_threshold_describes_confirmation_without_limit_claim():
+    async def estimate(_model, _inputs):
+        return 0.07, "estimate", "list_price"
+
+    async def no_models(_feature):
+        return []
+
+    quote = await build_quote([_step("Portrait", "generate_image", POSTER, prompt="p")], "zh",
+                              threshold=0.5, pricer=estimate, models_for=no_models, force_confirm=True)
+    assert quote is not None and quote.ask
+    assert "约 7 积分" in quote.prompt
+    assert "确认线" not in quote.prompt
+
+
+@pytest.mark.parametrize(("lang", "explicit", "expects", "estimate_label"), [
+    ("zh", False, "这个技能每次付费生成都需要你确认", "约 7 积分"),
+    ("zh", True, "本次费用为", "约 7 积分"),
+    ("en", False, "Every paid generation in this skill needs your confirmation", "about 7 credits"),
+    ("en", True, "The total is", "about 7 credits"),
+])
+async def test_under_limit_skill_confirmation_keeps_estimated_amount(lang, explicit, expects, estimate_label):
+    async def pricer(_model, _inputs):
+        return 0.07, "estimate", "list_price"
+
+    async def no_models(_feature):
+        return []
+
+    quote = await build_quote(
+        [_step("Portrait", "generate_image", POSTER, prompt="p")],
+        lang, threshold=0.5, pricer=pricer, models_for=no_models,
+        active_skill="brand-identity-director", force_confirm=explicit,
+    )
+    assert quote is not None and quote.ask
+    assert quote.total_text == estimate_label
+    assert expects in quote.prompt and estimate_label in quote.prompt
+    assert "确认线" not in quote.prompt and "confirm limit" not in quote.prompt
+
+
+@pytest.mark.parametrize(("lang", "unknown"), [("zh", "部分未定价"), ("en", "Partly unpriced")])
+async def test_explicit_skill_confirmation_does_not_replace_unknown_price_copy(lang, unknown):
+    async def pricer(model, _inputs):
+        return (None, "unpriced", "") if model == MYSTERY else (0.07, "estimate", "list_price")
+
+    async def no_models(_feature):
+        return []
+
+    quote = await build_quote(
+        [_step("Unknown", "generate_image", MYSTERY, prompt="p"),
+         _step("Estimate", "generate_image", POSTER, prompt="p")],
+        lang, threshold=0.5, pricer=pricer, models_for=no_models,
+        active_skill="brand-identity-director", force_confirm=True,
+    )
+    assert quote is not None and quote.ask
+    assert quote.total_text == unknown and quote.ask_spec()["total"] == unknown
+    assert "本次费用为" not in quote.prompt and "The total is" not in quote.prompt
+    assert "7 积分" not in quote.prompt and "7 credits" not in quote.prompt
 
 
 # --- an unknown price is not 0 credits: it always asks -----------------------

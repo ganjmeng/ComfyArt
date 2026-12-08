@@ -22,6 +22,7 @@ import asyncio
 import json
 import logging
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
@@ -150,6 +151,8 @@ _ORDINAL_BEFORE_RE = re.compile(r"(?:第|the)\s*$", re.I)
 _CLAUSE_END_RE = re.compile(
     r"[，。；、：！？,;:.!?\n]|再加|另外|还有|以及|分别|\bplus\b", re.I)
 _SHAPE_ID_RE = re.compile(r"shape:[A-Za-z0-9_\-]+")
+_ATTACHED_IMAGE_ID_RE = re.compile(
+    r'^\s*\[Attached image [0-9]+(?: ".*?")?: (?:shape id (?:(loose:[0-9]+)|\S+)|not on the canvas) — ')
 _PRODUCT_RE = re.compile(r"产品|商品|电商|\bproducts?\b", re.I)
 REF_FIELDS = {
     "generate_image": ("refs", "base"),
@@ -234,20 +237,25 @@ def requested_count(user_text: str) -> int:
 
 
 def product_refs(provider_text: str) -> list[str]:
-    """Image shape ids the user supplied for a product task.
+    """Image references the user supplied for a product task.
 
-    Attached images arrive as "[Attached image 1: shape id shape:x ...]"; users
-    can also name an id in the text. Audio/video attachments don't count."""
+    Loose uploads count only in the image attachment's id field. The user can
+    also name a canvas shape id in the text. Audio/video attachments don't count."""
     text = provider_text or ""
     skill = re.search(r"Use the ComfyArt skill '([^']+)'", text)
     body = _SKILL_HINT_RE.sub("", text)
     if not ((skill and skill.group(1) == "product") or _PRODUCT_RE.search(body)):
         return []
     ids: list[str] = []
-    for line in body.splitlines():
+    # Attachment lines are joined with LF. Unicode separators can occur inside the quoted notes.
+    for line in body.split("\n"):
         if re.match(r"\s*\[Attached (audio|video)", line):
             continue
-        for sid in _SHAPE_ID_RE.findall(line):
+        refs = _SHAPE_ID_RE.findall(line)
+        attached = _ATTACHED_IMAGE_ID_RE.match(line)
+        if attached and attached[1]:
+            refs.insert(0, attached[1])
+        for sid in refs:
             if sid not in ids:
                 ids.append(sid)
     return ids
@@ -332,6 +340,8 @@ class TurnGuard:
     # Delivery ledger by generation id: (plan item, units) it counted, and ids already given back.
     submitted: dict[str, tuple[str, int]] = field(default_factory=dict)
     voided: set[str] = field(default_factory=set)
+    # Assistant message identifying the provider's current MCP turn.
+    message_id: str = ""
 
     def summary(self) -> str:
         counts: dict[str, int] = {}
@@ -346,6 +356,16 @@ class TurnGuard:
 
 
 TURNS: dict[str, TurnGuard] = {}
+# Explicit bot-chat HTTP requests retain the turn that owned them on arrival.
+MCP_TURN: ContextVar[tuple[str, TurnGuard | None] | None] = ContextVar("comfyart_mcp_turn", default=None)
+_TURN_ENDED = {
+    "zh": "当前对话轮次已结束，已拒绝提交，未扣费。",
+    "en": "The agent turn has ended. Nothing was submitted or charged.",
+}
+_TURN_STOPPED = {
+    "zh": "当前对话轮次已停止，已拒绝提交，未扣费。",
+    "en": "The agent turn was stopped. Nothing was submitted or charged.",
+}
 
 NOTURN_PREFIX = "__noturn__:"
 
@@ -356,6 +376,30 @@ class PaidRefused(Exception):
     def __init__(self, message: str) -> None:
         self.message = message
         super().__init__(message)
+
+
+def mcp_turn_is_current() -> bool:
+    scope = MCP_TURN.get()
+    return scope is None or (scope[1] is not None and TURNS.get(scope[0]) is scope[1])
+
+
+def mcp_turn_refusal(name: str) -> str | None:
+    """Refuse a paid action whose explicit HTTP turn ended or stopped."""
+    scope = MCP_TURN.get()
+    if scope is None or name not in PAID_TOOLS:
+        return None
+    guard = scope[1]
+    if guard and guard.stopped:
+        return guard.stopped
+    if not mcp_turn_is_current():
+        return _TURN_ENDED[guard.lang if guard else "en"]
+    if guard and guard.message_id:
+        from .bot_turns import ACTIVE_TURNS
+
+        state = ACTIVE_TURNS.get(scope[0])
+        if state and state.message_id == guard.message_id and state.handle.stop_requested:
+            return _TURN_STOPPED[guard.lang]
+    return None
 
 
 def noturn_key(session_or_client: str) -> str:
@@ -381,7 +425,7 @@ def resolve_guard_chat_id() -> str:
 
 
 def begin_turn(chat_id: str, *, text: str, provider_text: str, lang: str = "",
-               on_stop: Optional[Callable[[], None]] = None) -> TurnGuard:
+               on_stop: Optional[Callable[[], None]] = None, message_id: str = "") -> TurnGuard:
     """Open the guard for one turn. ``text`` is what the user typed (the count
     comes from it); ``provider_text`` also carries attached-image lines."""
     count = requested_count(text)
@@ -391,7 +435,8 @@ def begin_turn(chat_id: str, *, text: str, provider_text: str, lang: str = "",
         refs=product_refs(provider_text),
         on_stop=on_stop,
         goal_text=text,
-        user_count=count)
+        user_count=count,
+        message_id=message_id)
     TURNS[chat_id] = guard
     return guard
 
@@ -465,8 +510,8 @@ def fallback_allowed(chat_id: str, name: str, args: dict) -> bool:
     return used + gen_units(name, args) <= guard.cap
 
 
-def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) -> Optional[str]:
-    """None to let the call run; otherwise the error text (nothing submitted)."""
+def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) -> str | dict | None:
+    """Return a refusal without submitting, or None to let the tool run."""
     guard = TURNS.get(chat_id)
     if guard is None and chat_id.startswith(NOTURN_PREFIX):
         guard = ensure_noturn(chat_id)
@@ -484,6 +529,12 @@ def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) 
     if guard.plan_item in guard.declined_items:
         return DECLINED_TEXT.get(guard.lang, DECLINED_TEXT["en"])
     if not passes_ref(name, args, guard.refs):
+        if name == "generate_image":
+            from .skill_param_guard import preflight
+
+            missing = preflight(args, chat_id)
+            if missing and "refs" in missing["missing"]:
+                return missing
         return REF_BLOCK_TEXT.format(ids=", ".join(guard.refs), tool=name,
                                      field=REF_FIELDS[name][0])
     used = guard.used.get(guard.plan_item, 0)
@@ -514,6 +565,8 @@ def _release_void(guard: TurnGuard, payload: Any) -> None:
 
 def after_call(chat_id: str, name: str, args: dict, payload: Any,
                ok: bool) -> None:
+    if not mcp_turn_is_current():
+        return
     guard = TURNS.get(chat_id)
     if guard is None:
         return
@@ -547,7 +600,7 @@ def clip_external_screenshots(chat_id: str, blocks: list[dict]) -> list[dict]:
     #730 no-turn buckets (``__noturn__:``) cap paid submits. They are not a bot turn, so
     this cap stays off and a direct MCP call still returns every image (#804).
     """
-    if not chat_id or chat_id.startswith(NOTURN_PREFIX):
+    if not chat_id or chat_id.startswith(NOTURN_PREFIX) or not mcp_turn_is_current():
         return blocks
     guard = TURNS.get(chat_id)
     if guard is None or not blocks:

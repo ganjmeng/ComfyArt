@@ -210,7 +210,10 @@ async def test_approved_native_video_mutations_stop_before_upload(ws, browser_in
     assert ws["uploads"] == 0 and ws["submits"] == [] and ws["quotes"] == []
 
 
-@pytest.mark.parametrize("scenario", ["same", "changed-ref", "changed-audio", "catalog-drift", "implicit"])
+@pytest.mark.parametrize("scenario", [
+    "same", "changed-ref", "changed-audio", "catalog-drift", "implicit",
+    "expired", "expired-without-new-id", "cancelled", "explicit-confirmation",
+])
 async def test_only_the_canonical_native_video_start_can_dispatch(monkeypatch, local_billing_video, scenario):
     chat = _chat()
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
@@ -229,9 +232,15 @@ async def test_only_the_canonical_native_video_start_can_dispatch(monkeypatch, l
         return await wavespeed.quote_detail(model, inputs)
 
     async def confirm(spec, _turn, _handle, **_kwargs):
-        spec["confirmation_id"] = "reference-video-start"
         confirmed.append(spec)
         assert not sent
+        if scenario in ("expired", "expired-without-new-id") and len(confirmed) == 1:
+            spec["confirmation_id"] = "expired-video-card"
+            return "expired"
+        if scenario == "cancelled":
+            return "cancel"
+        if scenario != "expired-without-new-id":
+            spec["confirmation_id"] = "reference-video-start"
         return "start"
 
     async def invoke(_session, _endpoint, name, args):
@@ -258,10 +267,16 @@ async def test_only_the_canonical_native_video_start_can_dispatch(monkeypatch, l
         )
 
     if scenario != "implicit":
-        await dispatch(_tc("quote", "quote_plan", {"steps": [
-            {"tool": "generate_video", "text": "转绘源视频", "arguments": ARGUMENTS},
-        ]}))
+        await dispatch(_tc("quote", "quote_plan", {
+            "steps": [{"tool": "generate_video", "text": "转绘源视频", "arguments": ARGUMENTS}],
+            **({"require_confirmation": True} if scenario == "explicit-confirmation" else {}),
+        }))
         assert not sent
+    accepted = scenario in ("same", "implicit", "expired", "explicit-confirmation")
+    if scenario in ("cancelled", "expired-without-new-id"):
+        assert not gate.strict and run.confirmed_plan_scope is None
+        assert len(confirmed) == (2 if scenario == "expired-without-new-id" else 1)
+        return
     call = dict(ARGUMENTS)
     if scenario == "changed-ref":
         call["reference_videos"] = ["shape:other"]
@@ -271,7 +286,7 @@ async def test_only_the_canonical_native_video_start_can_dispatch(monkeypatch, l
         catalog[WAN] = copy.deepcopy(catalog[WAN])
         catalog[WAN]["api_schema"]["api_schemas"][0]["request_schema"]["properties"].pop("generate_audio")
     await dispatch(_tc("video", "generate_video", call))
-    if scenario in ("same", "implicit"):
+    if accepted:
         assert len(sent) == 1 and sent[0]["model"] == WAN
         restored_scope = run.confirmed_plan_scope
         assert restored_scope is not None and restored_scope["keys"] == []
@@ -280,7 +295,9 @@ async def test_only_the_canonical_native_video_start_can_dispatch(monkeypatch, l
     else:
         assert sent == []
         assert tool_results[-1] == _PLAN_REFUSE["zh"] or json.loads(tool_results[-1])["submitted"] is False
-    assert len(confirmed) == 1
+    assert len(confirmed) == (2 if scenario == "expired" else 1)
+    if scenario == "expired":
+        assert [spec["confirmation_id"] for spec in confirmed] == ["expired-video-card", "reference-video-start"]
     assert confirmed[0]["price_state"] == "estimate"
     assert "110" in confirmed[0]["total"]
     assert quoted and all(model == WAN for model, _ in quoted)
@@ -418,8 +435,9 @@ async def test_installed_wavespeed_http_route_checks_owner_and_passes_native_inp
 @pytest.mark.parametrize("tool", ["generate_video", "quote_plan"])
 @pytest.mark.parametrize("audio", [{}, {"generate_audio": False}])
 @pytest.mark.parametrize("message_only", [False, True])
+@pytest.mark.parametrize("explicit", [False, True])
 async def test_active_source_video_skill_cannot_price_or_submit_without_a_source(
-    monkeypatch, fresh_user_dir, tool, audio, message_only
+    monkeypatch, fresh_user_dir, tool, audio, message_only, explicit
 ):
     chat = chat_store.create_chat(user="default", project="p-empty-video", provider="local-llm")["id"]
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
@@ -441,7 +459,8 @@ async def test_active_source_video_skill_cannot_price_or_submit_without_a_source
     # Omitting or changing the skill argument cannot override the selected source-only workflow.
     args = {"prompt": "Restyle the missing footage", "skill": "another-video-skill", **audio}
     if tool == "quote_plan":
-        args = {"steps": [{"tool": "generate_video", "text": "Restyle", "arguments": args}]}
+        args = {"steps": [{"tool": "generate_video", "text": "Restyle", "arguments": args}],
+                "require_confirmation": explicit}
     messages = [{"role": "user", "content": "Use the ComfyArt skill 'anim-2d' for this task"}] if message_only else []
     done = []
     await provider._dispatch_tools(
@@ -545,3 +564,135 @@ def test_unverified_mixed_reference_scope_is_unpriced(mixed_style_inputs, change
     args = {**ARGUMENTS, "reference_images": shapes, **change}
     plan = reference_video.prepare(args, MODEL_CATALOG, chat)[reference_video.CONTRACT]
     assert plan["price_cap_usd"] is None
+
+
+
+def test_queued_reference_does_not_rebind_a_prepared_video_quote(mixed_style_inputs):
+    from ComfyArt.bot.plan_quote import canon_key
+
+    chat, shapes, _paths = mixed_style_inputs
+    primary = "/api/view?filename=primary.png&type=input"
+    secondary = "/api/view?filename=secondary.png&type=input"
+    chat_store.create_message(
+        chat_id=chat, role="user", blocks=[{"type": "image", "url": primary, "shape": "loose:0"}])
+    args = {**ARGUMENTS, "reference_images": ["loose:0", shapes[1]]}
+    before = reference_video.prepare(args, MODEL_CATALOG, chat)
+    assert before[reference_video.CONTRACT]["sources"]["reference_images"] == [primary, secondary]
+    queued = chat_store.create_message(
+        chat_id=chat, role="user", status="queued",
+        blocks=[{"type": "image", "url": secondary, "shape": "loose:0"}])
+    during = reference_video.prepare(args, MODEL_CATALOG, chat)
+    assert during == before
+    assert during[reference_video.CONTRACT]["price_cap_usd"] == 1.10
+
+    chat_store.update_message(chat, queued["id"], status="done")
+    replacement = reference_video.prepare(args, MODEL_CATALOG, chat)
+    assert replacement[reference_video.CONTRACT]["sources"]["reference_images"] == [secondary, secondary]
+    assert canon_key("generate_video", replacement, plan=True) != canon_key("generate_video", before, plan=True)
+
+
+
+@pytest.mark.parametrize("when", ["before_validation", "after_validation"])
+async def test_changed_png_bytes_cannot_use_an_approved_native_quote(
+    ws, browser_inputs, mixed_style_inputs, monkeypatch, when
+):
+    import folder_paths
+    from PIL import Image
+
+    chat, shapes, media = mixed_style_inputs
+    args = {**ARGUMENTS, "reference_images": shapes}
+    original = reference_video.prepare(args, MODEL_CATALOG, chat)[reference_video.CONTRACT]
+    sealed = reference_video.sealed(original, chat)
+    first_image = Path(folder_paths.get_input_directory()) / "primary.png"
+
+    def replace_image():
+        Image.new("RGB", (256, 256), "#b84456").save(first_image)
+
+    if when == "before_validation":
+        replace_image()
+        replacement = reference_video.prepare(args, MODEL_CATALOG, chat)[reference_video.CONTRACT]
+        assert replacement["sources"] == original["sources"]
+        assert replacement["source_sha256"] != original["source_sha256"]
+    else:
+        validate = reference_video.validate_provider_inputs
+
+        def validate_then_replace(*args):
+            validate(*args)
+            replace_image()
+
+        monkeypatch.setattr(reference_video, "validate_provider_inputs", validate_then_replace)
+
+    with pytest.raises(wavespeed.WaveSpeedError):
+        await wavespeed.submit({**browser_inputs, "reference_images": media, reference_video.CONTRACT: sealed})
+    assert ws["uploads"] == 0 and not ws["quotes"] and not ws["submits"]
+
+
+@pytest.mark.parametrize("currency", [None, "", False, "EUR"])
+async def test_native_reprice_demands_an_explicit_usd_amount(monkeypatch, currency):
+    from types import SimpleNamespace
+
+    class Reply:
+        async def __aenter__(self):
+            return SimpleNamespace(status=200)
+
+        async def __aexit__(self, *_args):
+            return False
+
+    async def quote(_response):
+        return {"code": 200, "data": {"currency": currency, "discounted_price": 0.99}}
+
+    monkeypatch.setattr(wavespeed, "_json", quote)
+    assert await wavespeed._reprice_reference_video(
+        SimpleNamespace(post=lambda *_args, **_kwargs: Reply()), WAN, {"duration": 5}
+    ) is None
+
+
+async def test_native_reprice_rechecks_the_run_lease_before_provider_post(ws, browser_inputs, monkeypatch):
+    from time import time
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+    from ComfyArt.bot.agent_loop import RunContext
+
+    original = browser_inputs[reference_video.CONTRACT]
+    initial = reference_video._relay_contracts[original["seal"]]
+    chat = initial.chat_id
+    store = SqliteRunStore()
+    run_id, owner = "native-before-submit", "original-process"
+    store.create_run(run_id=run_id, chat_id=chat, message_id="video-turn", mode="interactive", goal="Convert clip")
+    assert store.acquire_lease(run_id, owner, 60)
+    from types import SimpleNamespace
+    row = store.get_run(run_id)
+    run = SimpleNamespace(store=store, run_id=run_id, lease_owner=owner,
+                          owner_id=row["owner_id"], workspace_id=row["workspace_id"])
+    initial.turn.run_lease_check = lambda: RunContext.has_live_lease(run)
+    sealed = reference_video.sealed(initial.plan, chat)
+    assert store.get_run(run_id)["lease_expires_at"] > time()
+
+    async def price_after_takeover(*_args):
+        store.release_lease(run_id, owner)
+        assert store.acquire_lease(run_id, "next-process", 60)
+        return 0.99
+
+    monkeypatch.setattr(wavespeed, "_reprice_reference_video", price_after_takeover)
+    with pytest.raises(wavespeed.WaveSpeedError) as rejected:
+        await wavespeed.submit({**browser_inputs, reference_video.CONTRACT: sealed})
+    assert rejected.value.kind == "referenceVideoUnsupported"
+    assert ws["uploads"] == 1 and ws["submits"] == []
+    assert not reference_video._relay_contracts[sealed["seal"]].posting
+
+
+async def test_native_timeout_reports_a_known_task_for_reconciliation(ws, browser_inputs, monkeypatch):
+    from ComfyArt.api import gen_ledger
+
+    plan = browser_inputs[reference_video.CONTRACT]
+    ws["prices"][WAN] = 0.99
+
+    async def submit_then_timeout(*_args, **_kwargs):
+        assert await wavespeed.submit(browser_inputs) == "task1"
+        raise asyncio.TimeoutError("Browser did not receive the accepted task")
+
+    monkeypatch.setattr(canvas, "submit_command", submit_then_timeout)
+    result = await canvas._relay_reference_video("generate_video", {}, 0, plan)
+    assert gen_ledger.run("task1")
+    assert result["status"] == "unknown" and result["task_id"] == "task1"
+    assert result["possibly_billed"] and result["fallback_blocked"] and "ids" not in result
+    assert len(ws["submits"]) == 1

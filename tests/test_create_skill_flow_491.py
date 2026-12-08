@@ -124,7 +124,8 @@ def test_a_skill_click_adds_chip_without_navigating() -> None:
 
 
 def test_a_skill_send_opens_project_with_skill_and_text() -> None:
-    assert "if (picked) await startProject({ skill: picked.id, ask: text.trim(), mode, ref: refs })" in HOME
+    assert "if (picked) await startProject({ skill: picked.id, ask: text.trim(), mode, ref: refs," in HOME
+    assert "mode === 'agent' && refs.length ? { refRole: refs.map(() => '') }" in HOME
 
 
 def test_a_skill_chip_reuses_484_chip() -> None:

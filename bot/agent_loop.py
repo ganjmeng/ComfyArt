@@ -402,8 +402,16 @@ class RunContext:
         self.store.renew_lease(self.run_id, self.lease_owner, self.policy["lease_s"])
         return eid
 
+    def has_live_lease(self) -> bool:
+        """Read the durable lease before authorizing an in-flight submission."""
+        if self.store is None:
+            return True
+        row = self.store.get_run(self.run_id, owner_id=self.owner_id, workspace_id=self.workspace_id)
+        return bool(row and self.lease_owner and row.get("lease_owner") == self.lease_owner
+                    and (row.get("lease_expires_at") or 0) > time.time())
+
     def heartbeat_s(self) -> float:
-        hb = float(self.policy.get("lease_heartbeat_s") or 0)
+        hb = float(self.policy["lease_heartbeat_s"])
         return hb if hb > 0 else max(1.0, float(self.policy["lease_s"]) / 3)
 
     def usage_event(self, **kw) -> None:

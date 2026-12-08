@@ -8,6 +8,7 @@ directory). It is never logged, and the browser only ever sees whether it is set
 """
 
 import asyncio
+import hashlib
 import io
 import json
 import logging
@@ -922,9 +923,21 @@ async def _media_fields(session: aiohttp.ClientSession, props: dict, inputs: dic
     for k in MEDIA_FIELDS:
         if inputs.get(k) and k in props:
             payload[k] = await _media(session, str(inputs[k]))
+    source_hashes = (inputs.get("_reference_video") or {}).get("source_sha256")
     for k in MEDIA_LISTS:
         if inputs.get(k) and k in props:
-            urls = [await _media(session, str(v)) for v in inputs[k]]
+            if source_hashes is None:
+                urls = [await _media(session, str(v)) for v in inputs[k]]
+            else:
+                urls = []
+                for value, digest in zip(inputs[k], source_hashes[k], strict=True):
+                    path = _local_path(value)
+                    if not path or not os.path.isfile(path):
+                        raise WaveSpeedError("Approved video reference is unavailable", 400)
+                    data = _read(path)
+                    if hashlib.sha256(data).hexdigest() != digest:
+                        raise WaveSpeedError("Approved video reference changed", 400)
+                    urls.append(await _upload(session, path, data=data))
             limit = props[k].get("maxItems")
             payload[k] = urls[:limit] if limit else urls
 
@@ -2049,7 +2062,7 @@ async def _reprice_reference_video(session: aiohttp.ClientSession, model: str, p
                                 timeout=aiohttp.ClientTimeout(total=QUOTE_TIMEOUT_S), allow_redirects=False) as response:
             quote = await _json(response) if response.status == 200 else None
             data = quote.get("data") if isinstance(quote, dict) else None
-            if not isinstance(data, dict) or str(data.get("currency") or "USD").upper() != "USD":
+            if not isinstance(data, dict) or data.get("currency") != "USD":
                 return None
             return _official_price_amount(quote)
     except (aiohttp.ClientError, OSError, ValueError):

@@ -18,16 +18,31 @@ import { COMMENT, type CommentShape } from './shapes/CommentShape'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { blockHiddenSkill, selectedPresetPrompt, type Skill } from './skills'
 import { t } from './i18n'
+import { addProjectReferences, projectReferences, referenceKey, referenceName, type ProjectReference } from './projectReferences'
 
 export type AgentMode = 'agent' | 'image' | 'video'
 
 export const draftAtom = atom('agent draft', '')
 export const extraRefsAtom = atom<TLShapeId[]>('agent refs', [])
 /** #644/#725: composer-only reference images (no canvas shape) — an old ?skill= link (visible or hidden) restores its refs here. */
-export interface LooseRef { src: string; name: string }
+export interface LooseRef { src: string; name: string; notes?: string; referenceKey?: string }
 export const looseRefsAtom = atom<LooseRef[]>('composer loose refs', [])
 export const agentModeAtom = atom<AgentMode>('agent mode', 'agent')
 export const kitsAtom = atom<LibraryItem[]>('agent kits', [])
+
+export function availableDraftReferences(draft: LooseRef[], prepared: ProjectReference[]) {
+  return draft.filter((ref) => !ref.referenceKey
+    || prepared.some((item) => referenceKey(item) === ref.referenceKey && item.src === ref.src))
+}
+
+export function attachProjectReference(ref: ProjectReference) {
+  const item = {
+    src: ref.src, name: referenceName(ref), referenceKey: referenceKey(ref),
+  }
+  looseRefsAtom.update((refs) => refs.some((entry) => entry.src === ref.src)
+    ? refs.map((entry) => entry.src === ref.src ? item : entry)
+    : [...refs, item])
+}
 
 export type RefShape = TLImageShape | TLVideoShape | AudioShape
 export interface ChatDoc { src: string; name: string }
@@ -52,12 +67,20 @@ const REF_LONG = 512
 const isDoc = (f: File) => DOC_ACCEPT.split(',').some((ext) => f.name.toLowerCase().endsWith(ext))
 
 export async function uploadRefs(editor: Editor, files: File[]) {
+  const prepareImages = agentModeAtom.get() === 'agent'
+  let prepared = false
   for (const f of files) {
     const kind = f.type.startsWith('video/') ? 'video' : f.type.startsWith('image/') ? 'image' : f.type.startsWith('audio/') ? 'audio' : null
     if (!kind && !isDoc(f)) continue
     const ref = await uploadImage(f, f.name)
     if (!kind) {
       docsAtom.set([...docsAtom.get(), { src: viewUrl(ref), name: f.name }])
+      continue
+    }
+    if (kind === 'image' && prepareImages) {
+      const [item] = addProjectReferences(editor, [{ src: viewUrl(ref), name: f.name, source: 'upload' }])
+      attachProjectReference(item)
+      prepared = true
       continue
     }
     const center = editor.getViewportPageBounds().center
@@ -72,6 +95,7 @@ export async function uploadRefs(editor: Editor, files: File[]) {
     }
     extraRefsAtom.set([...extraRefsAtom.get().filter((x) => x !== id), id])
   }
+  return prepared
 }
 
 
@@ -102,15 +126,27 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   if (blockHiddenSkill(skill)) return
   const linked = linkedKit(editor.getDocumentSettings().meta.brandKit)
   if (linked && !kits.some((k) => k.id === linked.id)) kits = [...kits, linked]
+  const looseDraft = opts?.loose ?? []
   const frame = refLinkedOf(editor) ? refFrameOf(editor) : null
   if (frame) {
     const { media, notes } = refFrameContents(editor, frame)
-    const extra = media.filter((s): s is RefShape => isRefShape(s) && !refs.some((r) => r.id === s.id))
-    const first = refs.length + 1
-    const last = refs.length + extra.length
+    const loosePositions = new Map(looseDraft.map((ref, index) => [ref.src, index + 1]))
+    const reused = new Set<number>()
+    const extra = media.filter((shape): shape is RefShape => {
+      if (!isRefShape(shape) || refs.some((ref) => ref.id === shape.id)) return false
+      const src = shape.type === 'image' ? srcOf(editor, shape) : null
+      const position = src === null ? undefined : loosePositions.get(src)
+      if (position === undefined) return true
+      reused.add(position)
+      return false
+    })
+    const attached = refs.length + looseDraft.length
+    const first = attached + 1
+    const last = attached + extra.length
     const items = extra.length ? ` Attached ${first === last ? `item ${first} comes` : `items ${first}-${last} come`} from it.` : ''
+    const existing = reused.size ? ` Already attached reference items from it: ${[...reused].sort((a, b) => a - b).join(', ')}.` : ''
     const said = notes.length ? ` Notes in it: ${notes.map((n) => `"${n}"`).join('; ')}.` : ''
-    if (items || said) context = [context, `[Linked reference frame "${frame.props.name}" (${frame.id}): follow it as the reference for this work.${items}${said}]`].filter(Boolean).join('\n')
+    if (items || existing || said) context = [context, `[Linked reference frame "${frame.props.name}" (${frame.id}): follow it as the reference for this work.${items}${existing}${said}]`].filter(Boolean).join('\n')
     refs = [...refs, ...extra]
   }
   const canvasRefs = (await Promise.all(refs.map(async (r) => {
@@ -120,7 +156,13 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     const transcript = kind === 'audio' ? await transcribeFile(src).catch(() => '') : ''
     return [{ id: r.id, src, name: mediaName(editor, r), kind, ...(transcript ? { transcript } : {}) }]
   }))).flat()
-  const loose = (opts?.loose ?? []).map((l, i) => ({ id: `loose:${i}` as TLShapeId, src: l.src, name: l.name, kind: 'image' as const }))
+  const prepared = projectReferences(editor)
+  const loose = looseDraft.map((l, i) => {
+    const ref = l.referenceKey ? prepared.find((item) => referenceKey(item) === l.referenceKey && item.src === l.src) : undefined
+    const notes = ref?.notes ?? l.notes
+    return { id: `loose:${i}` as TLShapeId, src: l.src, name: ref ? referenceName(ref) : l.name,
+      kind: 'image' as const, ...(notes ? { notes } : {}) }
+  })
   // #911-A2/#971: composer-only (loose) refs are numbered image-1..N before canvas refs (refChipLabel),
   // so they must be sent first too. Appending them swapped image-1/image-2 for the server and the model.
   const sent = [...loose, ...canvasRefs]
