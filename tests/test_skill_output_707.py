@@ -150,48 +150,66 @@ def _mcp(name, args, i):
         return json.dumps({"id": "linkedin-banner", "instructions": "1584x396"})
     if name == "generate_image":
         return json.dumps({"ids": [f"job{i}"], "width": args.get("width"), "height": args.get("height")})
+    if name == "wait_generation":
+        return json.dumps({"status": "done", "results": [
+            {"id": job, "status": "done", "placed": True, "generation_succeeded": True, "shapes": [f"shape:{job}"]}
+            for job in args["ids"]
+        ]})
     return json.dumps({"id": f"shape:{i}"})
 
 
-
 def _approve_quotes(monkeypatch, rig):
-    """#1116 always_confirm: unattended production _confirm_plan would end as
-    awaiting_confirm:not_approved. These tests cover the approved generate path."""
+    """Let the scripted test inspect the separately quoted generate stages."""
+    cards = []
+
     async def yes(spec, turn, handle, **_kw):
+        cards.append(spec)
         return "start"
+
     monkeypatch.setattr(rig.p, "_confirm_plan", yes)
+    return cards
 
 
-async def test_linkedin_real_path_is_one_generate_at_banner_size(monkeypatch, store):
+def _quote_step(text, generate):
+    return calls(("quote_plan", {"steps": [{"tool": "generate_image", "text": text, "arguments": generate}]}))
+
+
+async def test_linkedin_final_uses_one_confirmed_generate_at_banner_size(monkeypatch, store):
+    final = {"prompt": "data engineer banner", "ratio": "4:1"}
     script = [calls(("skill", {"action": "read", "name": "LinkedIn Banner"})),
-              calls(("generate_image", {"prompt": "data engineer banner", "ratio": "4:1"})),
+              _quote_step("Final banner", final), calls(("generate_image", final)),
               calls(("wait_generation", {"ids": ["job2"]})), reply("完成")]
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
-    _approve_quotes(monkeypatch, r)
+    cards = _approve_quotes(monkeypatch, r)
     res, events = await r.send(compose_provider_text("Banner for a data engineer", skill_name="LinkedIn Banner"))
+    assert not res.error, res.error
     assert stop_of(res)["reason"] == "done", stop_of(res)
-    assert [c[0] for c in r.mcp] == ["skill", "generate_image", "wait_generation"]
-    gen = r.mcp[1][1]
+    assert len(cards) == 1
+    assert [name for name, _ in r.mcp if name != "get_canvas"] == ["skill", "generate_image", "wait_generation"]
+    [(_, gen)] = r.paid_mcp()
     assert (gen["width"], gen["height"], gen["ratio"], gen["skill"], gen["count"]) == (1584, 396, "4:1", "linkedin-banner", 1)
     assert r.n <= 10
     assert len([e for e in events if e.t == "tool_use"]) <= 10
 
 
-async def test_linkedin_skips_list_models_expand_and_a_second_generate(monkeypatch, store):
-    # #1116: agent_plan no longer auto-skips a second generate (board + final).
-    # A named 16:9 maps to the direction-board canvas; a later 4:1 final is 1584×396.
-    script = [calls(("generate_image", {"prompt": "wide", "ratio": "16:9", "width": 1820, "height": 1024})),
+async def test_linkedin_quotes_board_and_final_as_separate_sizes(monkeypatch, store):
+    board = {"prompt": "wide", "ratio": "16:9", "width": 1820, "height": 1024}
+    final = {"prompt": "final", "ratio": "4:1"}
+    script = [_quote_step("Direction board", board), calls(("generate_image", board)),
               calls(("wait_generation", {"ids": ["job1"]})),
-              calls(("generate_image", {"prompt": "final", "ratio": "4:1"})),
+              _quote_step("Final banner", final), calls(("generate_image", final)),
               calls(("wait_generation", {"ids": ["job3"]})), reply("完成")]
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
-    _approve_quotes(monkeypatch, r)
-    res, events = await r.send(compose_provider_text("Banner", skill_name="LinkedIn Banner"))
+    cards = _approve_quotes(monkeypatch, r)
+    res, _events = await r.send(compose_provider_text("Banner", skill_name="LinkedIn Banner"))
+    assert not res.error, res.error
     assert stop_of(res)["reason"] == "done", stop_of(res)
-    names = [c[0] for c in r.mcp]
+    assert len(cards) == 2
+    names = [name for name, _ in r.mcp if name != "get_canvas"]
     assert names == ["generate_image", "wait_generation", "generate_image", "wait_generation"], names
-    assert (r.mcp[0][1]["width"], r.mcp[0][1]["height"], r.mcp[0][1]["ratio"]) == (2048, 1152, "16:9")
-    assert (r.mcp[2][1]["width"], r.mcp[2][1]["height"], r.mcp[2][1]["ratio"]) == (1584, 396, "4:1")
+    [(_, board_args), (_, final_args)] = r.paid_mcp()
+    assert (board_args["width"], board_args["height"], board_args["ratio"]) == (2048, 1152, "16:9")
+    assert (final_args["width"], final_args["height"], final_args["ratio"]) == (1584, 396, "4:1")
     assert r.n <= 10
 
 
