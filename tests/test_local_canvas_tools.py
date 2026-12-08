@@ -177,7 +177,7 @@ async def test_create_slides_error_empty_slides(bot_client):
 
 async def test_add_text_happy(bot_client):
     await _open(bot_client)
-    args = {"text": "BIG SALE", "font": "Inter", "color": "#FF5A1F", "font_size": 96}
+    args = {"text": "BIG SALE", "font": "Inter", "color": "#FF5A1F", "font_size": 96, "font_weight": 700}
     call = await _call(bot_client, "add_text", args)
     commands = await _answer_commands(
         bot_client, lambda c: {"ok": True, "result": {"id": "shape:t1"}}
@@ -185,6 +185,7 @@ async def test_add_text_happy(bot_client):
     data = await (await call).json()
     assert commands[0]["action"] == "add_text"
     assert commands[0]["args"]["text"] == "BIG SALE"
+    assert commands[0]["args"]["font_weight"] == 700
     assert data["result"]["isError"] is False
     assert _payload(data) == {"id": "shape:t1"}
 
@@ -198,6 +199,16 @@ async def test_add_text_error_missing_frame(bot_client):
     data = await (await call).json()
     assert data["result"]["isError"] is True
     assert "no shape" in _text(data)
+
+
+async def test_add_text_invalid_weight_is_actionable_before_browser_dispatch(bot_client):
+    await _open(bot_client)
+    args = {"text": "Title", "font_weight": 1001}
+    call = await _call(bot_client, "add_text", args)
+    data = await (await call).json()
+    assert data["result"]["isError"] is True
+    assert "font_weight must be an integer from 1 to 1000" in _text(data)
+    assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
 
 
 async def test_add_shape_happy(bot_client):
