@@ -1473,6 +1473,7 @@
   "voiceButton.clickToStopRecording": "Click to stop recording",
   "voiceButton.noMicrophoneFound": "No microphone found",
   "voiceButton.voiceInput": "Voice input",
+  "wsErr.fallbackQuoteChanged": "The approved fallback model or price is no longer valid. Nothing was submitted or charged. Request a new quote.",
   "wsErr.generic": "This generation didn't finish. Please try again.",
   "wsErr.failed": "This job could not finish. Check the inputs and try again.",
   "wsErr.insufficientCredit": "Your balance is too low. Nothing was charged this time. Top up at {0} and try again.",

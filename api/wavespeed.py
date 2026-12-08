@@ -28,7 +28,7 @@ import aiohttp
 import folder_paths
 from aiohttp import web
 
-from . import gen_ledger, gif_image, refprep, svg_image
+from . import gen_ledger, gif_image, paid_handoff, refprep, svg_image
 from ._common import app_path, error, json_body, routes
 
 log = logging.getLogger("comfyart.wavespeed")
@@ -2057,23 +2057,38 @@ async def _prepare(session: aiohttp.ClientSession, model: str, inputs: dict) -> 
     return inputs
 
 
-async def _reprice_reference_video(session: aiohttp.ClientSession, model: str, payload: dict) -> float | None:
-    """Quote an approved upload once against the actual final provider payload."""
+async def _quote_provider_payload(session: aiohttp.ClientSession, model: str, payload: dict) -> float | None:
+    """Fresh exact USD quote on the actual provider payload."""
     try:
         async with session.post(f"{_base()}/api/v3/model/price", json={"model_id": model, "input": payload},
                                 timeout=aiohttp.ClientTimeout(total=QUOTE_TIMEOUT_S), allow_redirects=False) as response:
             quote = await _json(response) if response.status == 200 else None
             data = quote.get("data") if isinstance(quote, dict) else None
-            if not isinstance(data, dict) or data.get("currency") != "USD":
+            if (not isinstance(data, dict) or data.get("currency") != "USD"
+                    or data.get("model_id", model) != model):
                 return None
             return _official_price_amount(quote)
     except (aiohttp.ClientError, OSError, ValueError):
         return None
 
 
+async def _reprice_reference_video(session: aiohttp.ClientSession, model: str, payload: dict) -> float | None:
+    return await _quote_provider_payload(session, model, payload)
+
+
 async def submit(inputs: dict) -> str:
     from . import reference_video
 
+    handoff = None
+    if handoff_key := paid_handoff.PROVIDER_KEY.get():
+        from .provider_admin import _confirm_user, _snapshot
+        try:
+            handoff = paid_handoff.take(handoff_key, _confirm_user.get() or "", inputs)
+            route = _snapshot(inputs)
+            if not route.get("passthrough") and route.get("primary", {}).get("provider") != "wavespeed":
+                raise paid_handoff.HandoffRefused()
+        except paid_handoff.HandoffRefused as exc:
+            raise WaveSpeedError(str(exc), 400, kind="fallbackQuoteChanged") from exc
     protected_video = reference_video.CONTRACT in inputs
     if protected_video:
         from .provider_admin import _confirm_user
@@ -2108,6 +2123,8 @@ async def submit(inputs: dict) -> str:
         else:
             model, model_choice = resolve_model_choice(feature, inputs)
         meta = (await catalog()).get(model)
+    if handoff is not None and (model != handoff.model or feature != paid_handoff.FEATURE):
+        raise WaveSpeedError(paid_handoff.ERROR, 400, kind="fallbackQuoteChanged")
     _check_limits()
     validate_user_ratio(_schema(meta), inputs, model)
     if meta and needs_voice_sample(model, feature, _schema(meta), inputs):
@@ -2116,7 +2133,7 @@ async def submit(inputs: dict) -> str:
     if feature == "segment" or model == SAM3_MODEL:
         inputs = await seg_prompts(inputs)
     approved = _canvas_confirmed_quote.get()
-    if approved is not None or not inputs.get("confirmed"):
+    if handoff is None and (approved is not None or not inputs.get("confirmed")):
         splits = _seg_max_splits(inputs) if feature == "structure_control" else None
         capped = feature == "structure_control" and "caption" in _map_steps(inputs)
         price, source = await quote(model, inputs)
@@ -2162,6 +2179,15 @@ async def submit(inputs: dict) -> str:
                 video_claim.mark_posting(inputs["_reference_video_holder"])
             except reference_video.ReferenceVideoRefused as exc:
                 raise WaveSpeedError(str(exc), 400, kind="referenceVideoUnsupported") from exc
+        if handoff is not None:
+            try:
+                handoff.require_active()
+                exact_price = await _quote_provider_payload(session, model, payload)
+                handoff.require_active()
+                if exact_price is None or exact_price > handoff.amount or _snapshot(inputs) != route:
+                    raise paid_handoff.HandoffRefused()
+            except paid_handoff.HandoffRefused as exc:
+                raise WaveSpeedError(str(exc), 400, kind="fallbackQuoteChanged") from exc
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:
@@ -3168,10 +3194,14 @@ async def wavespeed_run(request: web.Request) -> web.Response:
         or not isinstance(approved, (int, float)) or not 0 <= approved < math.inf
     ):
         return error("confirmed_quote_usd must be a finite nonnegative amount for a confirmed request", 400)
+    handoff_key = body.get(paid_handoff.KEY)
+    if paid_handoff.KEY in body and (not isinstance(handoff_key, str) or not handoff_key):
+        return error("Invalid provider handoff", 400)
     from ._common import request_user
     from .provider_admin import bind_confirm_user, reset_confirm_user
     user_token = bind_confirm_user(request_user(request))
     quote_token = _canvas_confirmed_quote.set(approved)
+    handoff_token = paid_handoff.PROVIDER_KEY.set(handoff_key)
     try:
         task = await submit(inputs)
     except WaveSpeedError as e:
@@ -3179,6 +3209,7 @@ async def wavespeed_run(request: web.Request) -> web.Response:
     except aiohttp.ClientError as e:
         return _respond_error(WaveSpeedError(f"could not reach WaveSpeed: {e}", kind="network"))
     finally:
+        paid_handoff.PROVIDER_KEY.reset(handoff_token)
         _canvas_confirmed_quote.reset(quote_token)
         reset_confirm_user(user_token)
     return web.json_response({"prompt_id": f"ws:{task}"})

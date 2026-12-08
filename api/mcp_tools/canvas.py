@@ -91,8 +91,11 @@ def _placement_refusal(kind: str) -> dict:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
-        from .. import reference_video
+        from .. import paid_handoff, reference_video
 
+        handoff = args.pop(paid_handoff.KEY, None)
+        if handoff is not None and MCP_EXTERNAL.get():
+            return {"status": "failed", "error": paid_handoff.ERROR, "submitted": False}
         supplied_video_plan = args.pop(reference_video.CONTRACT, None)
         args.pop(reference_video.REFUSAL, None)
         if action == "generate_video" and reference_video.missing_source(args):
@@ -182,10 +185,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if placement is not None and _external_placement(args) != placement:
             return _placement_refusal("placementChanged")
         try:
-            if placement is None:
+            if placement is None and handoff is None:
                 result = await _relay_run(action, args, fallback_for, timeout)
             else:
-                result = await _relay_run(action, args, fallback_for, timeout, placement=placement)
+                result = await _relay_run(action, args, fallback_for, timeout, placement=placement, handoff=handoff)
+        except paid_handoff.HandoffRefused as exc:
+            return {"status": "failed", "error": str(exc), "submitted": False}
         except UnregisteredModel as e:
             # #712: an unregistered table model is an explicit error, never a silent swap to another model
             log.error("%s", e)
@@ -220,7 +225,7 @@ def _unregistered_copy() -> str:
 
 
 async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float, *,
-                     placement: _PlacementSnapshot | None = None) -> dict:
+                     placement: _PlacementSnapshot | None = None, handoff: object = None) -> dict:
     from .. import product_packaging
     from .. import multi_angle
     multi_meta = None
@@ -394,6 +399,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
         raise paid_guard.PaidRefused(closed)
     if placement_stage is not None and _external_placement(placement_stage) != placement:
         return _placement_refusal("placementChanged")
+    if handoff is not None:
+        from .. import paid_handoff
+        args[paid_handoff.KEY] = paid_handoff.forward(handoff, BOT_CHAT_ID.get() or "", action, fallback_for,
+                                                     str(args.get("model") or ""), args)
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:
@@ -431,6 +440,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
             and paid_guard.mcp_turn_is_current()):
         # #963: image 1's returned shape is the anchor holder; wait_generation swaps in the placed shape.
         product_packaging.record_submitted(result)
+    if handoff is not None and isinstance(result, dict) and result.get("submitted") is False:
+        return result
     if choice and isinstance(result, dict) and not result.get("cancelled"):
         ran = result.get("model")
         if choice["auto"] and choice.get("category") != "skill_size" and "edit_model" not in choice and choice["category"] != "references" and ran and ran != choice["model"]:

@@ -205,7 +205,7 @@ export function askCost(price: number | null, segSplits?: number, segCapped?: bo
   }))
 }
 
-export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false): Promise<string> {
+export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false, paidHandoff?: string): Promise<string> {
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
   if (isWsGraph(prompt)) {
     let key = keyStatusAtom.get()
@@ -215,9 +215,10 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
     const inputs = await wsHook(Object.values(prompt)[0].inputs as Record<string, unknown>)
     // #235: the plan card already approved these agent steps, so the server must not 409
     if (confirmed) inputs.confirmed = true
-    let ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify({ inputs }) })
+    const request = { inputs, ...(paidHandoff ? { _paid_handoff: paidHandoff } : {}) }
+    let ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify(request) })
     let wsBody = await ws.json().catch(() => null)
-    while (ws.status === 409 && (typeof wsBody?.error?.confirm_usd === 'number' || wsBody?.error?.unpriced)) {
+    while (!paidHandoff && ws.status === 409 && (typeof wsBody?.error?.confirm_usd === 'number' || wsBody?.error?.unpriced)) {
       const price = wsBody?.error?.confirm_usd
       const confirmToken = typeof wsBody?.error?.confirm_token === 'string' ? wsBody.error.confirm_token : ''
       const changed = wsBody?.error?.quote_changed === true

@@ -575,11 +575,13 @@ QUOTE_LINE_LOCALE = {
         "quote.lineartPreview": "线稿预览",
         "quote.lineartPreviewSize": "线稿预览 · {0}×{1} · {2}",
         "jobs.confirmPriceChanged": "报价已更新，请确认当前费用。尚未提交。",
+        "wsErr.fallbackQuoteChanged": "已确认的备用型号或价格已失效，未提交、未扣费。请重新报价。",
     },
     "en": {
         "quote.lineartPreview": "Line-art preview",
         "quote.lineartPreviewSize": "Line-art preview · {0}×{1} · {2}",
         "jobs.confirmPriceChanged": "The quote has been updated. Review the current cost. Nothing has been submitted.",
+        "wsErr.fallbackQuoteChanged": "The approved fallback model or price is no longer valid. Nothing was submitted or charged. Request a new quote.",
     },
 }
 # #1019: brand dialog with no tile selected. Not the first template's name.
