@@ -1,0 +1,12 @@
+6f41bf38680dd476ab4464700ffe3c253d7a513fe29d4dceb3d436fc8743243b  ./README.md
+d221338a18925fd59686d804de37a6baa8f6190d7dc95e13157bb878de482af0  ./browser/01-approved-stop-visible.png
+8ff57fece0715b183b19cfbee975122343461c8704945fb91eb9ace26888926b  ./browser/02-stopped-native-refusal.png
+83e56e66b658b711b7dd31277167e094c5241ba5483baf8c097ee56c2748e219  ./browser/EVIDENCE.json
+e7c77a05d8f05e8a06eee669f4e9431c048e49dbf574c791bfefc32db6b6c286  ./browser/browser.xml
+51685c52e503876421d4a0f7cf8ab2645dbb2dd6ade50b619df447bfd29685b9  ./cli/browser-pin.json
+d8ce2e3dc6cb7173c95caa2764c4588e4e3e5590c51d622337692e51e42531e9  ./cli/composed-trees.txt
+bf016c6896e9f70e9f1702d89247da35bbf792685a5254fa747a56f4c2de6921  ./cli/controlled-after.xml
+a732b84b6ff46eb69c1734fef6aca4c7c4d0e3a7fe43a0fd625941203552c478  ./cli/controlled-before.xml
+49e3713f73bcba110cbfd63b5fdba54b618f83f10f79813f68b578592bc58e28  ./cli/ordinary-after.xml
+790417ff3157899f689a798e4643bfadead5280217f0657517a6f00684c3b854  ./cli/provider-and-ui.xml
+0a20d55b617bf733d89f8a5147af613982e99f5d0cca069c045df25ecd01dae8  ./s8-local-replay.receipt.json

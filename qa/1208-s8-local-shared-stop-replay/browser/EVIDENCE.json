@@ -1,0 +1,56 @@
+{
+  "pins": {
+    "head": "3572ac5269caef391a3e628ddc0dc1fe2822e0c2",
+    "tree": "ebeecce1694a73440c9d3f3ecb3567da06b0f992",
+    "dist": "947f5b3ea5e47e77514d41e021f3d5747d4454d4"
+  },
+  "language": "zh",
+  "goal": "请生成一张简单的蓝色圆形插画。",
+  "visible_run_label": "运行",
+  "approval": {
+    "http": 202,
+    "selected": "run",
+    "held_after_approval_before_relay": true
+  },
+  "visible_stop_label": "停止",
+  "stop": {
+    "http": 200,
+    "native_handle_stop_requested": true,
+    "same_live_guard_at_stop": true
+  },
+  "result": {
+    "assistant_status": "aborted",
+    "guard_used": {},
+    "guard_submitted": {},
+    "canvas_images": 0
+  },
+  "passed": true,
+  "planner_rpc": [
+    {
+      "http": 200,
+      "is_error": true,
+      "returned_text": "当前对话轮次已停止，已拒绝提交，未扣费。"
+    }
+  ],
+  "browser_posts": [
+    {
+      "path_end": "send",
+      "http": 200
+    },
+    {
+      "path_end": "answer",
+      "http": 202
+    },
+    {
+      "path_end": "stop",
+      "http": 200
+    }
+  ],
+  "backend_relay_calls": 0,
+  "browser_paid_commands": 0,
+  "supplier": {
+    "quotes": 0,
+    "submits": 0,
+    "uploads": 0
+  }
+}

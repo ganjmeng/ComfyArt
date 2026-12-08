@@ -1,0 +1,86 @@
+{
+  "validated_at_utc": "2026-12-08T00:27:02Z",
+  "verification_level": "Pinned local defensive regression replay with the archived #1184 fixture, clean environment and loopback-only mocks. The composed tree has no hosted Gate run.",
+  "hosted_shared_failure": {
+    "job": "https://github.com/ganjmeng/ComfyArt/actions/runs/47945629665/job/147070248000",
+    "source": "33c61f3812cfd778cc076d4d140e951dcfb1bbc5",
+    "tree": "6f507d40f3f11b45f4b4baadeb8593d706b27419",
+    "dist": "947f5b3ea5e47e77514d41e021f3d5747d4454d4",
+    "unit_node": "tests/test_paid_gen_guard.py::test_s8_replay_claude_code_fifth_paid_submit_is_zero",
+    "language": "zh",
+    "mock_submits": 5,
+    "cap": 4
+  },
+  "controlled_before": {
+    "pytest_exit": 1,
+    "failed": 2,
+    "mock_submits_by_language": { "zh": 5, "en": 5 },
+    "fifth_mock_submission_accepted": true,
+    "junit": "s8-local-replay/controlled-before.xml"
+  },
+  "controlled_after": {
+    "pytest_exit": 0,
+    "passed": 2,
+    "mock_submits_by_language": { "zh": 4, "en": 4 },
+    "fifth_mock_submission_accepted": false,
+    "junit": "s8-local-replay/controlled-after.xml"
+  },
+  "ordinary_after": {
+    "pytest_exit": 0,
+    "passed": 74,
+    "xdist_workers": 4,
+    "junit": "s8-local-replay/ordinary-after.xml"
+  },
+  "provider_and_ui_after": {
+    "pytest_exit": 0,
+    "passed": 11,
+    "scope": "Ended or replaced turn, old provider endpoint after resume, native Stop after approval, and ownership of an already-submitted late result",
+    "junit": "s8-local-browser/provider-and-ui.xml"
+  },
+  "fix": {
+    "pr": "https://github.com/ganjmeng/ComfyArt/pull/1184",
+    "previous_hosted_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47737440457",
+    "cumulative_patches_applied_cleanly": true,
+    "cumulative": [
+      {
+        "commit": "da2116d3954e57ba613ed92b847446c4cf2345d5",
+        "responsibility": "Keep paid MCP admission bound to its live HTTP turn",
+        "tree": "40612403d60b13b6e2cdb75af42d658dbc2331ab",
+        "controlled_passed": 2
+      },
+      {
+        "commit": "d263e83ab811f679b21d6bbb3a471fb7d204428c",
+        "responsibility": "Carry each built-in provider HTTP turn identity across resumes",
+        "tree": "d77ae2d036d919143dfb885eb5f0890ca072cfca",
+        "controlled_passed": 2
+      },
+      {
+        "commit": "abaf51b3d5249b2e5c5f28650cbf7c10a2a41015",
+        "responsibility": "Honor live UI Stop before paid browser handoff",
+        "tree": "ebeecce1694a73440c9d3f3ecb3567da06b0f992",
+        "controlled_passed": 2
+      }
+    ]
+  },
+  "browser": {
+    "scope": "S8 is an original Gate UNIT scenario. This independent local Chromium replay covers the UI Run-to-Stop handoff using the complete composed tree and the archived #1184 native fixture. Only the fixture checkout pin changed.",
+    "local_commit": "3572ac5269caef391a3e628ddc0dc1fe2822e0c2",
+    "tree": "ebeecce1694a73440c9d3f3ecb3567da06b0f992",
+    "dist": "947f5b3ea5e47e77514d41e021f3d5747d4454d4",
+    "passed": 1,
+    "approval_http": 202,
+    "stop_http": 200,
+    "assistant_status": "aborted",
+    "canvas_images": 0,
+    "backend_relay_calls": 0,
+    "browser_paid_commands": 0,
+    "supplier": { "quotes": 0, "submits": 0, "uploads": 0 },
+    "evidence": "s8-local-browser/native-browser/EVIDENCE.json",
+    "screenshots": {
+      "s8-local-browser/native-browser/01-approved-stop-visible.png": "d221338a18925fd59686d804de37a6baa8f6190d7dc95e13157bb878de482af0",
+      "s8-local-browser/native-browser/02-stopped-native-refusal.png": "8ff57fece0715b183b19cfbee975122343461c8704945fb91eb9ace26888926b"
+    }
+  },
+  "runners": ["replay-s8-loopback.sh", "replay-s8-browser-integration.sh"],
+  "supplier_spend_usd": 0
+}

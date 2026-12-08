@@ -1,0 +1,5 @@
+# #1208 inherited S8 controlled replay
+
+On exact shared-integration source `33c61f38`, a controlled-order fixture reproduced the 5 vs 4 paid-guard count in both zh and en. The existing #1184 turn-admission change `da2116d3` is sufficient for this ordering. The composed candidate also includes `d263e83a` and `abaf51b3` to cover provider identity and browser Stop handoff. All three applied without conflicts, with no frontend bundle change from the #1208 shared source.
+
+The full composition passed both language checks, 74 ordinary adjacent guard tests, and 11 provider and Stop tests. The native Chromium loopback exercised a real Composer Run → Stop and refused a paid call after Stop. Supplier, relay and browser paid calls were each zero. The [machine-readable receipt](s8-local-replay.receipt.json) pins the tested source, trees, harness and screenshots. The [original hosted gate](https://github.com/ganjmeng/ComfyArt/actions/runs/47945629665) retains exit 1. This receipt covers an isolated local composition.
