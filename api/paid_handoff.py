@@ -3,6 +3,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 import hashlib
 import io
+import json
 from pathlib import Path
 import math
 import os
@@ -60,6 +61,42 @@ class RegionEdit:
         return dict(zip(("x", "y", "w", "h"), self.crop))
 
 
+def _identity(value: dict) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+@dataclass(frozen=True)
+class PrimaryReprice:
+    amount: float
+    model: str
+    frame: tuple[str, int, int]
+    ref_modes: tuple[str, ...]
+    references: tuple[ReferenceSeal, ...]
+    route_inputs: str
+    route: str
+    payload: str
+
+    def require_route(self, route: dict | None = None):
+        from .provider_admin import _snapshot
+
+        current = _snapshot(json.loads(self.route_inputs))
+        if _identity(current) != self.route or (route is not None and _identity(route) != self.route):
+            raise HandoffRefused(primary=True)
+
+    def require_payload(self, payload: dict):
+        if _primary_payload(payload, self.references) != self.payload:
+            raise HandoffRefused(primary=True)
+
+
+def _primary_payload(payload: dict, refs: tuple[ReferenceSeal, ...]) -> str:
+    # The upload URL may change. The transport has already checked that this
+    # field contains exactly the URLs of the approved bytes in approved order.
+    bound = dict(payload)
+    if refs:
+        bound["images"] = [ref.digest for ref in refs]
+    return _identity(bound)
+
+
 @dataclass
 class Handoff:
     expires_at: float
@@ -81,6 +118,15 @@ class Handoff:
     primary_frame: tuple[str, int, int] | None = None
     primary_ref_modes: tuple[str, ...] = ()
     repriced_usd: float | None = None
+    increased_quote: PrimaryReprice | None = None
+    approved_reprice: PrimaryReprice | None = None
+
+    def offer_reprice(self, amount: float, route_inputs: dict, route: dict, payload: dict):
+        if self.primary_frame is not None and self.approved_reprice is None and self.amount < amount < math.inf:
+            self.increased_quote = PrimaryReprice(
+                amount, self.model, self.primary_frame, self.primary_ref_modes, self.references,
+                _identity(route_inputs), _identity(route), _primary_payload(payload, self.references),
+            )
 
     def refusal(self) -> HandoffRefused:
         return HandoffRefused(primary=self.primary_frame is not None)
@@ -241,11 +287,17 @@ def plan_region(args: dict, seal: ReferenceSeal) -> RegionEdit:
 
 def issue(chat_id: str, handle, failed: str, model: str, amount: float,
           references: tuple[ReferenceSeal, ...] = (), region: RegionEdit | None = None,
-          *, frame: tuple[str, int, int] | None = None, ref_modes: tuple[str, ...] = ()) -> str:
+          *, frame: tuple[str, int, int] | None = None, ref_modes: tuple[str, ...] = (),
+          reprice: PrimaryReprice | None = None) -> str:
     from .bot_turns import ACTIVE_TURNS
     from .chat_store import get_chat
     from .paid_guard import TURNS
 
+    if reprice is not None:
+        if (model, amount, frame, ref_modes, references) != (
+                reprice.model, reprice.amount, reprice.frame, reprice.ref_modes, reprice.references):
+            raise HandoffRefused(primary=True)
+        reprice.require_route()
     now = time.monotonic()
     for key in tuple(_pending):
         if _pending[key].expires_at <= now:
@@ -258,7 +310,8 @@ def issue(chat_id: str, handle, failed: str, model: str, amount: float,
         raise HandoffRefused(primary=frame is not None)
     chat = get_chat(chat_id)
     handoff = Handoff(now + WINDOW_S, chat_id, (chat or {}).get("user") or "", guard, handle, turn,
-                      failed, model, amount, references, region, primary_frame=frame, primary_ref_modes=ref_modes)
+                      failed, model, amount, references, region, primary_frame=frame, primary_ref_modes=ref_modes,
+                      approved_reprice=reprice)
     handoff.require_active()
     key = secrets.token_urlsafe(32)
     _pending[key] = handoff
@@ -350,6 +403,11 @@ def take(key: object, user: str | None, inputs: dict) -> Handoff:
 def receipt(key: object) -> float | None:
     handoff = _pending.get(key) if isinstance(key, str) else None
     return handoff.repriced_usd if handoff is not None and handoff.primary_frame is not None else None
+
+
+def reprice_offer(key: str) -> PrimaryReprice | None:
+    handoff = _pending.get(key)
+    return handoff.increased_quote if handoff is not None else None
 
 
 def diagnostic_attempt_id(key: str) -> str:

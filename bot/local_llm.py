@@ -1277,7 +1277,8 @@ def _book_submit_failure(text: str, charge: str, args: dict | None, *, attempt_i
 
 
 def note_submit_outcome(run, args: dict, text: str, *, model_args: dict | None = None,
-                        chat_id: str = "", attempt_id: str | None = None) -> str | None:
+                        chat_id: str = "", attempt_id: str | None = None,
+                        priced_before_submit: bool = False) -> str | None:
     """Remember a noTaskId / timeout / 5xx so the next generate_image is not sent again."""
     if run is None:
         return None
@@ -1294,7 +1295,8 @@ def note_submit_outcome(run, args: dict, text: str, *, model_args: dict | None =
     row["last"] = charge
     from .skill_output import is_single
     row["single_image"] = is_single((args or {}).get("skill"), (args or {}).get("preset"))
-    _book_submit_failure(text, charge, args, attempt_id=attempt_id if charge == "possibly_billed" else None)
+    if not priced_before_submit or charge == "possibly_billed":
+        _book_submit_failure(text, charge, args, attempt_id=attempt_id if charge == "possibly_billed" else None)
     return charge
 # Shown in the chat. The stored quote_error and TurnResult.error keep their [error] marker.
 _QUOTE_FAIL_SHOWN = {
@@ -2924,10 +2926,69 @@ class LocalLlmProvider(AgentProvider):
             return False
         return outcome.get("status") == "answered" and OVER_QUOTE["confirm"] in (outcome.get("selected") or [])
 
+    async def _approve_primary_reprice(self, item, offer, *, turn, handle, run, lang) -> str:
+        """Accept only a fresh native confirmation for the supplier's exact higher quote."""
+        from ..api import paid_handoff
+        from ..api.bot_turns import ACTIVE_TURNS
+        from .agent_loop import lease_heartbeat
+        from .plan_quote import build_quote
+        from .run_budget import Stop, StopReason, ui_credits
+
+        placement = _placement_canvas(item.get("quote_args", item["args"]))
+        placement_skill = placement[0]
+        agreed_placement = self._turn_placement_ratio(turn.chat_id, handle, placement_skill)
+
+        def require_current():
+            state = ACTIVE_TURNS.get(turn.chat_id)
+            if state is None or state.handle is not handle or handle.stop_requested or not run.has_live_lease():
+                raise paid_handoff.HandoffRefused(primary=True)
+            if self._turn_placement_ratio(turn.chat_id, handle, placement_skill) != agreed_placement:
+                raise paid_handoff.HandoffRefused(primary=True)
+            if paid_handoff.reference_paths(turn.chat_id, item["args"]) != tuple(ref.path for ref in offer.references):
+                raise paid_handoff.HandoffRefused(primary=True)
+            offer.require_route()
+
+        async def exact_price(_model, _inputs):
+            return offer.amount, "quote", ""
+
+        try:
+            require_current()
+            paths = tuple(ref.path for ref in offer.references)
+            if await asyncio.to_thread(paid_handoff.seal_references, paths) != offer.references:
+                return ""
+            step = self._implicit_step(item, lang)
+            step["text"] = ("最新报价 · " if lang == "zh" else "Updated quote · ") + step["text"]
+            quote = await build_quote([step], lang, threshold=self._threshold(), pricer=exact_price,
+                                      models_for=self._models_for, force_confirm=True,
+                                      router=lambda *_: (offer.model, {}))
+            if (not quote or not quote.ask or quote.price_state != "quote" or quote.image_units != 1
+                    or quote.total_credits != ui_credits(offer.amount)):
+                return ""
+            spec = quote.ask_spec()
+            import time
+
+            deadline = time.time() + paid_handoff.WINDOW_S
+            spec["expires_at"] = min(spec.get("expires_at", deadline), deadline)
+            require_current()
+            async with lease_heartbeat(run):
+                choice = await self._confirm_plan(spec, turn, handle, run=run)
+            confirmation = spec.get("confirmation_id")
+            if choice != "start":
+                reason = StopReason.USER_STOP if choice == "cancel" else StopReason.AWAITING_CONFIRM
+                sub = "quote_declined" if choice == "cancel" else "not_approved"
+                run.pending_stop = Stop(reason, sub, step=run.budget.used.steps)
+                return ""
+            require_current()
+            if time.time() >= spec["expires_at"] or not confirmation or confirmation == confirmed_quote_budget(run)[0]:
+                return ""
+            return confirmation
+        except paid_handoff.HandoffRefused:
+            return ""
+
     async def _emit_mcp(self, item: dict, *, session, turn, emit, handle,
                         done: list, lang: str, skill_cache: dict, llm_model: str,
                         run=None, cache_hits: int = 0,
-                        viewed_canvas: Optional[set] = None) -> list[dict]:
+                        viewed_canvas: Optional[set] = None, reprice=None) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
         skill_key, cached = item["skill_key"], item["cached"]
@@ -2939,12 +3000,18 @@ class LocalLlmProvider(AgentProvider):
         frame_args = item.get("quote_args", args)
         placement = (run is not None and not item.get("replay") and name == "generate_image"
                      and _placement_canvas(frame_args) is not None)
-        line = (_approved_image_row(run, frame_args, item.get("model_args"), turn.chat_id, 1) or {}) if placement else {}
+        offer, approved_line = reprice if reprice is not None else (None, None)
+        line = approved_line if offer is not None else (
+            (_approved_image_row(run, frame_args, item.get("model_args"), turn.chat_id, 1) or {}) if placement else {}
+        )
         proof = line.get("reference_proof")
         protected_primary = placement and (proof is not None or (
             _placement_primary_scope(name, frame_args) and not frame_args.get("refs")))
         if protected_primary:
+            item["primary_submitted"] = False
             model, cap = line.get("provider_model"), line.get("price_cap_usd")
+            if offer is not None:
+                cap = offer.amount
             try:
                 approved_args = json.loads(line["key"][2])
                 frame = paid_handoff.primary_frame(approved_args)
@@ -2972,12 +3039,13 @@ class LocalLlmProvider(AgentProvider):
                 return reserve_image_attempt(
                     run, args, item.get("quote_args", args), item.get("model_args"), turn.chat_id, lang)
 
-            admission = reserve if name == "generate_image" else item.get("on_reference_video_admitted")
+            admission = (reserve if name == "generate_image" else item.get("on_reference_video_admitted"))
             action, text, price = await agent_loop.paid_gate(
                 run, name, args, ask, call_id=tc_id or "",
-                on_admitted=admission,
+                on_admitted=admission if offer is None else None,
                 should_stop=lambda: handle.stop_requested,
-                protected_handoff=protected_primary)
+                protected_handoff=protected_primary,
+                approved_price=offer.amount if offer is not None else None)
             if action != "call":
                 # #706: a skip with no text (quote / refuse that never said why) must not look like success.
                 shown = text or ""
@@ -2998,6 +3066,7 @@ class LocalLlmProvider(AgentProvider):
         tool_failed = False
         images: list[str] = []
         handoff = None
+        increased_quote = None
         from .agent_loop import lease_heartbeat
         try:
             async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
@@ -3026,7 +3095,7 @@ class LocalLlmProvider(AgentProvider):
                     tool_args = args
                     if protected_primary:
                         handoff = paid_handoff.issue(turn.chat_id, handle, "", model, cap, references,
-                                                      frame=frame, ref_modes=modes)
+                                                      frame=frame, ref_modes=modes, reprice=offer)
                         tool_args = {**args, paid_handoff.KEY: handoff}
                     result_text, images = await self._mcp_call_tool(
                         session, turn.mcp_endpoint, name, tool_args)
@@ -3043,15 +3112,24 @@ class LocalLlmProvider(AgentProvider):
         finally:
             if handoff is not None:
                 receipt = paid_handoff.receipt(handoff)
+                increased_quote = paid_handoff.reprice_offer(handoff)
                 paid_handoff.finish(handoff)
                 if receipt is not None:
                     price = receipt
         attempt_id = paid_handoff.diagnostic_attempt_id(handoff) if handoff is not None else None
         submit_charge = (note_submit_outcome(run, item.get("quote_args", args), result_text,
-                                             model_args=item.get("model_args"), chat_id=turn.chat_id, attempt_id=attempt_id)
+                                             model_args=item.get("model_args"), chat_id=turn.chat_id, attempt_id=attempt_id,
+                                             priced_before_submit=increased_quote is not None)
                          if name == "generate_image" else None)
+        native_result = _payload_of(result_text) or {}
+        if protected_primary:
+            item["primary_submitted"] = submit_charge is None and not tool_failed and _generation_submitted(native_result)
+        if offer is not None and item["primary_submitted"]:
+            key, _ = confirmed_quote_budget(run)
+            book = _charge_book(run, key or _UNQUOTED_ATTEMPTS)
+            if book["last"] == "not_charged" and not book["frames"]:
+                book["last"] = ""
         if name == "generate_video" and args.get("_reference_video"):
-            native_result = _payload_of(result_text) or {}
             submit_charge = _submit_charge(result_text)
             tool_failed = tool_failed or submit_charge is not None or native_result.get("submitted") is False
             repriced = native_result.get("provider_quote_usd")
@@ -3071,7 +3149,8 @@ class LocalLlmProvider(AgentProvider):
                 viewed_canvas.add(view_key)
             elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
                 viewed_canvas.clear()
-        if not cached and not (name == "generate_video" and args.get("_reference_video") and tool_failed):
+        if not cached and increased_quote is None and not (
+                name == "generate_video" and args.get("_reference_video") and tool_failed):
             done.append(_step_label(name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)
         model_failed = bool(model_call_failed(name, args, result_text))
@@ -3089,6 +3168,26 @@ class LocalLlmProvider(AgentProvider):
             detail="cancelled" if _CANCEL_RE.search(result_text) else ""))
         if user_notice:
             await emit(BotEvent(t="notify", text=user_notice))
+        if (increased_quote is not None and submit_charge == "not_charged"
+                and native_result.get("kind") == "approvedQuoteChanged"
+                and native_result.get("submitted") is False and native_result.get("fallback_blocked") is True
+                and run.pending_stop is None):
+            confirmation = await self._approve_primary_reprice(
+                item, increased_quote, turn=turn, handle=handle, run=run, lang=lang)
+            if confirmation:
+                retry_item = {**item, "id": "reprice-" + confirmation}
+                retried = await self._emit_mcp(
+                    retry_item, session=session, turn=turn, emit=emit, handle=handle, done=done,
+                    lang=lang, skill_cache=skill_cache, llm_model=llm_model, run=run,
+                    cache_hits=cache_hits, viewed_canvas=viewed_canvas, reprice=(increased_quote, line))
+                # The native attempts need distinct rails, while the planner owns one tool_call_id.
+                retried[0]["tool_call_id"] = tc_id or name
+                item["primary_submitted"] = retry_item["primary_submitted"]
+                if not item["primary_submitted"] and run.pending_stop is None:
+                    from .run_budget import Stop, StopReason
+
+                    run.pending_stop = Stop(StopReason.STUCK, "non_retryable", step=run.budget.used.steps)
+                return retried
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if images:
             out.append({"role": "user", "content": [
@@ -3678,8 +3777,9 @@ class LocalLlmProvider(AgentProvider):
                 it["args"] = bound
                 it["quote_args"] = quote_args
             await run_mcp(i)
-            if name in PAID_TOOLS and chunks[i] and not model_call_failed(
-                    name, it["args"], str(chunks[i][0].get("content") or "")):
+            if name in PAID_TOOLS and chunks[i] and (
+                    it["primary_submitted"] if "primary_submitted" in it else not model_call_failed(
+                        name, it["args"], str(chunks[i][0].get("content") or ""))):
                 # The key is the quote line's when this call was quoted, so a later quote of the
                 # same step (which carries the model's own arguments) matches it.
                 line_key = None

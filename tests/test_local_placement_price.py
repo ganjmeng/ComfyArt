@@ -45,6 +45,10 @@ async def test_local_placement_quote_reaches_the_final_provider_payload(
         ws["submit_responses"] = {T2I: (supplier_status, {"data": {"id": task_id}}, headers)}
 
     async def confirm(spec, *args, **kwargs):
+        if browser_replies:
+            assert live is not None and live > .75
+            assert "120" in spec["total"] and spec["price_state"] == "quote"
+            return "cancel"
         spec["confirmation_id"] = "placement-start"
         ws["prices"][T2I] = live
         return "start"

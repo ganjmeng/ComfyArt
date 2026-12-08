@@ -2110,6 +2110,8 @@ async def submit(inputs: dict) -> str:
             handoff = paid_handoff.take(handoff_key, _confirm_user.get() or "", inputs)
             route = _snapshot(inputs)
             route_inputs = inputs
+            if handoff.approved_reprice is not None:
+                handoff.approved_reprice.require_route(route)
             if not route.get("passthrough") and route.get("primary", {}).get("provider") != "wavespeed":
                 raise handoff.refusal()
             if handoff.region is not None:
@@ -2225,9 +2227,14 @@ async def submit(inputs: dict) -> str:
         if handoff is not None:
             try:
                 handoff.require_active()
+                if handoff.approved_reprice is not None:
+                    handoff.approved_reprice.require_payload(payload)
                 exact_price = await _quote_provider_payload(session, model, payload)
                 handoff.require_active()
-                if exact_price is None or exact_price > handoff.amount or _snapshot(route_inputs) != route:
+                if exact_price is None or _snapshot(route_inputs) != route:
+                    raise handoff.refusal()
+                if exact_price > handoff.amount:
+                    handoff.offer_reprice(exact_price, route_inputs, route, payload)
                     raise handoff.refusal()
                 handoff.repriced_usd = exact_price
             except paid_handoff.HandoffRefused as exc:

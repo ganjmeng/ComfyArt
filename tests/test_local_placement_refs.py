@@ -22,7 +22,8 @@ from test_wavespeed import EDIT, T2I, uncurated, ws  # noqa: F401
 @pytest.mark.parametrize("scenario", [
     "equal", "lower", "rise", "quote-bytes", "relay-bytes", "relay-missing", "relay-order", "modes",
     "expired", "503", "legacy-style", "legacy-structure", "legacy-base", "legacy-unowned",
-    "normalized-single",
+    "normalized-single", "fresh-equal", "fresh-lower", "fresh-rise", "fresh-503", "fresh-bytes",
+    "fresh-order", "fresh-expired",
 ])
 async def test_local_placement_refs_keep_a_single_approved_submit(monkeypatch, ws, approved, owned_refs, scenario):
     _, handle, active = approved
@@ -45,10 +46,11 @@ async def test_local_placement_refs_keep_a_single_approved_submit(monkeypatch, w
         job["ref_modes"] = ["content"]
     elif scenario == "normalized-single":
         job["count"] = 2
-    if scenario == "503":
+    if scenario in ("503", "fresh-503"):
         ws["submit_responses"] = {EDIT: (503, {"data": {}}, {})}
-    final_price = {"lower": .68, "rise": 1.20}.get(scenario, .75)
-    events, requests, replies, uploaded = [], [], [], []
+    fresh = scenario.startswith("fresh-")
+    final_price = 1.20 if fresh or scenario == "rise" else .68 if scenario == "lower" else .75
+    events, requests, replies, uploaded, confirms = [], [], [], [], []
     upload = wavespeed._upload
 
     async def observe_upload(session, path, data=None, name=None):
@@ -59,6 +61,21 @@ async def test_local_placement_refs_keep_a_single_approved_submit(monkeypatch, w
         Path(folder_paths.get_input_directory(), "first.png").write_bytes(_png("green"))
 
     async def confirm(spec, *args, **kwargs):
+        confirms.append(spec)
+        if len(confirms) == 2:
+            assert scenario == "rise" or fresh
+            assert spec["price_state"] == "quote" and "120" in spec["total"]
+            assert len(spec["lines"]) == 1 and spec["lines"][0]["source"] == "quote"
+            assert len(ws["quotes"]) == 2 and ws["uploads"] == 2 and not ws["submits"]
+            if scenario == "rise":
+                return "cancel"
+            spec["confirmation_id"] = "placement-ref-reprice"
+            if scenario == "fresh-bytes":
+                replace_source()
+            elif scenario == "fresh-expired":
+                spec["expires_at"] = 0
+            ws["prices"][EDIT] = {"fresh-rise": 1.25, "fresh-lower": .85}.get(scenario, 1.20)
+            return "start"
         spec["confirmation_id"] = "placement-ref-start"
         assert ws["quotes"][-1]["model_id"] == EDIT
         expected_refs = {"legacy-base": 3, "legacy-unowned": 1}.get(scenario, 2)
@@ -87,7 +104,7 @@ async def test_local_placement_refs_keep_a_single_approved_submit(monkeypatch, w
         payload = {"feature": "image_edit", "model": args["edit_model"], "prompt": args["prompt"],
                    "width": args["width"], "height": args["height"], "images": image_paths,
                    "confirmed": True}
-        if scenario == "relay-order":
+        if scenario == "relay-order" or (scenario == "fresh-order" and len(requests) == 2):
             payload["images"] = list(reversed(image_paths))
         if scenario == "modes":
             payload["prompt"] += " Use only the visual style of image 1."
@@ -121,12 +138,14 @@ async def test_local_placement_refs_keep_a_single_approved_submit(monkeypatch, w
     monkeypatch.setattr(wavespeed, "_upload", observe_upload)
     monkeypatch.setattr(provider, "_confirm_plan", confirm)
     monkeypatch.setattr(provider, "_mcp_call_tool", call)
+    loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run}
+    messages = []
     chat_token = BOT_CHAT_ID.set(active.chat_id)
     try:
         await provider._dispatch_tools(
             [{"id": "board", "function": {"name": "generate_image", "arguments": json.dumps(job)}}],
-            session=None, turn=turn, emit=emit, handle=handle, messages=[], done=[], lang="en",
-            skill_cache={}, loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+            session=None, turn=turn, emit=emit, handle=handle, messages=messages, done=[], lang="en",
+            skill_cache={}, loop=loop,
             gate=_PlanGate(turn.chat_id), usage=None, llm_model="m",
         )
     finally:
@@ -140,6 +159,43 @@ async def test_local_placement_refs_keep_a_single_approved_submit(monkeypatch, w
         sha256(data).hexdigest() for data in originals[1:]]
     if scenario == "quote-bytes":
         assert not requests and not replies and no_media_activity()
+        return
+
+    if fresh:
+        assert len(confirms) == 2
+        assert run.confirmed_image_rows[0]["remaining"] == 0
+        assert messages[-1]["tool_call_id"] == "board"
+        assert len({event.id for event in events if event.t == "tool_use"
+                    and event.name == "generate_image"}) == (1 if scenario == "fresh-expired" else 2)
+        assert all(paid_handoff.KEY not in (event.input or {}) for event in events if event.t == "tool_use")
+        assert replies[0][0] == 400 and replies[0][1]["error"]["kind"] == "approvedQuoteChanged"
+        for request in requests:
+            assert (await browser_run(request[paid_handoff.KEY]["token"])).status == 400
+        sources = [sha256(data).hexdigest() for data in originals[1:]]
+        if scenario in ("fresh-bytes", "fresh-order", "fresh-expired"):
+            assert ws["uploads"] == 2 and uploaded == sources
+            assert not ws["submits"] and not loop.get("submitted")
+            return
+        assert len(requests) == 2 and ws["uploads"] == 4 and uploaded == sources * 2
+        assert len(ws["quotes"]) == 3
+        first, second = (wire["input"] for wire in ws["quotes"][1:])
+        assert first["images"] == ["https://cdn.test/up1.png", "https://cdn.test/up2.png"]
+        assert second["images"] == ["https://cdn.test/up3.png", "https://cdn.test/up4.png"]
+        assert {key: val for key, val in first.items() if key != "images"} == {
+            key: val for key, val in second.items() if key != "images"}
+        if scenario == "fresh-rise":
+            assert not ws["submits"] and not loop.get("submitted")
+            assert run.budget.used.credits == 0
+        elif scenario == "fresh-503":
+            assert ws["submits"] == [(EDIT, second)] and not loop.get("submitted")
+            assert run.pending_stop.code == "error:paid_unconfirmed"
+            (diagnostic,) = gen_ledger.failures()
+            assert diagnostic["quoted_usd"] == 1.20 and diagnostic["cost_usd"] is None
+            assert run.budget.used.credits == 0 and len(run.paid) == 1
+        else:
+            assert ws["submits"] == [(EDIT, second)] and len(loop["submitted"]) == 1
+            assert run.budget.used.credits == ws["prices"][EDIT]
+            assert run.quote_submit_charge["placement-ref-start"]["last"] == ""
         return
 
     (request,) = requests
@@ -156,6 +212,8 @@ async def test_local_placement_refs_keep_a_single_approved_submit(monkeypatch, w
     assert ws["uploads"] == 2 and uploaded == [sha256(data).hexdigest() for data in originals[1:]]
     assert ws["quotes"][-1]["input"]["images"] == ["https://cdn.test/up1.png", "https://cdn.test/up2.png"]
     if scenario == "rise":
+        assert len(confirms) == 2 and run.pending_stop.code == "user_stop:quote_declined"
+        assert not loop.get("submitted")
         assert (status, body["error"]["kind"]) == (400, "approvedQuoteChanged")
         assert ws["submits"] == [] and run.budget.used.credits == 0
         return

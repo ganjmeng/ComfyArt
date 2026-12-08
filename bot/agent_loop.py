@@ -1340,7 +1340,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
                     call_id: str = "", *,
                     on_admitted: Callable[[], str | None] | None = None,
                     should_stop: Callable[[], bool] | None = None,
-                    protected_handoff: bool = False) -> tuple[str, Optional[str], float]:
+                    protected_handoff: bool = False, approved_price: float | None = None
+                    ) -> tuple[str, Optional[str], float]:
     """Decide one paid call. Returns (action, text, price): action 'call' (run it, charge `price`),
     'reuse' (idempotent resume: `text` is the stored result), 'skip' (nothing called, `text` explains)."""
     key = paid_key(ctx, name, args, call_id)
@@ -1359,8 +1360,11 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         # neither asked about nor called. Exactly one quote per decline.
         why = f"{ctx.pending_stop.reason.value}:{ctx.pending_stop.sub}"
         return "skip", (_STOP_TEXT.get(why) or {}).get(lk, ""), 0.0
+    # A single exact native reprice already has its own confirmation.
     price = 0.0
-    if ctx.pricer is not None:
+    if approved_price is not None:
+        price = approved_price
+    elif ctx.pricer is not None:
         try:
             p = await ctx.pricer(name, args)
             price = float(p) if p is not None else 0.0
@@ -1377,7 +1381,9 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
             ctx.pending_stop = Stop(StopReason.BUDGET, "unattended_skipped", dimension="credits",
                                     step=ctx.budget.used.steps)
             return "skip", _STOP_TEXT["budget:unattended_skipped"][lk].format(dim=_DIM[lk]["credits"]), 0.0
-        agreed = await emit_confirm(name, args, price, ctx.budget.credits_left()) if emit_confirm else False
+        agreed = approved_price is not None or (
+            await emit_confirm(name, args, price, ctx.budget.credits_left()) if emit_confirm else False
+        )
         if should_stop is not None and should_stop():
             return "skip", _PAID_STOPPED_NOTE[lk], 0.0
         if not agreed:
