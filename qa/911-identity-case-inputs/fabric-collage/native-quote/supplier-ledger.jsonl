@@ -1,0 +1,2 @@
+{"event": "catalog_get", "http": 200}
+{"event": "price", "request": {"model_id": "openai/gpt-image-2.6-flare/text-to-image", "input": {"resolution": "1k", "aspect_ratio": "1:1"}}, "amountUsd": "0.045", "http": 200}

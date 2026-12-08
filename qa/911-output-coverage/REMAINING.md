@@ -4,9 +4,13 @@
 
 | 技能 | 当前冻结证据 | 待补交付 |
 | --- | --- | --- |
-| `naive-illustration` | 旧 Lovart 案是白底职业角色，现技能约束为巨物与小人互动。当前试跑未获成片。 [身份归档](../unranked-skill-identity-88237e6b/README.md) | 用现约束补双方同案原件；已有历史自造样例用于对照历史来源。 |
-| `yingzao` | 现有证据为 ComfyArt 自造金标和历史付费展陈。 [身份归档](../unranked-skill-identity-88237e6b/README.md) | 真实在地照片、同案中文展示字号与 3:4 构图，右侧原生真图、任务回执及可比左侧原件。 |
-| `fabric-collage` | 现有证据为 ComfyArt 自造金标和历史付费展陈。 [身份归档](../unranked-skill-identity-88237e6b/README.md) | 同简报双侧方图。至少五种可辨织物，保留针脚和毛边；原生任务和原件对应。 |
+| `naive-illustration` [#1213](https://github.com/ganjmeng/ComfyArt/issues/1213) | 旧 Lovart 案是白底职业角色，现技能约束为巨物与小人互动。当前试跑未获成片。 [身份归档](../unranked-skill-identity-88237e6b/README.md) | 用现约束补双方同案原件；已有历史自造样例用于对照历史来源。 |
+| `yingzao` [#1214](https://github.com/ganjmeng/ComfyArt/issues/1214) | 现有证据为 ComfyArt 自造金标和历史付费展陈。 [身份归档](../unranked-skill-identity-88237e6b/README.md) | 真实在地照片、同案中文展示字号与 3:4 构图，右侧原生真图、任务回执及可比左侧原件。 |
+| `fabric-collage` [#1215](https://github.com/ganjmeng/ComfyArt/issues/1215) | 现有证据为 ComfyArt 自造金标和历史付费展陈。 [身份归档](../unranked-skill-identity-88237e6b/README.md) | 同简报双侧方图。至少五种可辨织物，保留针脚和毛边；原生任务和原件对应。 |
+
+## 三项原生报价
+
+三项同案简报与源素材已冻结。官方波速报价和原生 Cancel 均通过，零供应商媒体上传或生成。稚拙插画 US$0.10、营造 US$0.1035、布艺 US$0.045。稚拙插画保留默认确认线允许低价隐式开始的反例；三项原生卡均在独立验证环境启用确认。 [同案输入](../911-identity-case-inputs/README.md)
 
 ## 已实审技能的后续阶段
 

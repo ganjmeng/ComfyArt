@@ -1,0 +1,51 @@
+{
+  "pins": {
+    "head": "eaab099c77bc506119e14a83c34b951a48dbcb6f",
+    "tree": "c35a2af48ee7ea0ff922e3e7b0539285e67b7d8f",
+    "dist": "891077a844fa2a7387cf0688b3ae8985fb435f6e"
+  },
+  "scope": "retrospective paid board prompt comparison; no new paid requests",
+  "task": "87b503afe77a4842a16abb3ebcfecc2b",
+  "provider_keys": [
+    "prompt",
+    "size"
+  ],
+  "provider_size": "2048*1536",
+  "provider_refs": 0,
+  "prompt_evidence": {
+    "case": {
+      "characters": 900,
+      "bytes": 928,
+      "sha256": "0d6e9b95ff3805da4e31b6e7d7aaecec88bb656beb5a8e51c5ecfa248833a68e"
+    },
+    "quote_plan": {
+      "characters": 900,
+      "bytes": 928,
+      "sha256": "0d6e9b95ff3805da4e31b6e7d7aaecec88bb656beb5a8e51c5ecfa248833a68e"
+    },
+    "generate_image": {
+      "characters": 900,
+      "bytes": 928,
+      "sha256": "0d6e9b95ff3805da4e31b6e7d7aaecec88bb656beb5a8e51c5ecfa248833a68e"
+    },
+    "provider_post": {
+      "characters": 900,
+      "bytes": 928,
+      "sha256": "0d6e9b95ff3805da4e31b6e7d7aaecec88bb656beb5a8e51c5ecfa248833a68e"
+    }
+  },
+  "frozen_constraints": {
+    "inner_preview_ratio": "4:1",
+    "preview_count": 3,
+    "forbids_portrait": true,
+    "forbids_platform_chrome": true
+  },
+  "paid_board_visual_hold": {
+    "preview_width_to_height_estimates": [
+      5.48,
+      5.47,
+      5.53
+    ],
+    "invented_portrait_count": 3
+  }
+}

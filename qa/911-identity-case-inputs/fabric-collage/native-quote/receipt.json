@@ -1,0 +1,80 @@
+{
+  "verified": true,
+  "mode": "official",
+  "pins": [
+    "9db927553255a86a232e4efd698da977db7cac9e",
+    "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  ],
+  "caseId": "fabric-collage-thread-wool-square-v1",
+  "skill": "fabric-collage",
+  "briefSha256": "86dd4dca9616381ed203ffec2506d9235010243fcb1cfdbb258dabecf0e93f60",
+  "presetFromMarketplace": null,
+  "confirmationPreference": {
+    "defaultCredits": 50,
+    "selectedCredits": 0,
+    "scope": "fresh local profile only"
+  },
+  "references": 0,
+  "targetPixels": [
+    1024,
+    1024
+  ],
+  "deliveredPixels": null,
+  "nativeQuote": {
+    "type": "ask",
+    "ask_id": "03b27e5e59b24156be2b6bb804ac2309",
+    "status": "pending",
+    "prompt": "这次生成预计约 5 积分，达到了你设置的 0 积分确认线。确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "布艺样本书 1024×1024 · Auto · GPT Image 2.6 Flare（这是通用生图的默认模型）",
+        "price": "5 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "5 积分",
+    "price_state": "quote"
+  },
+  "supplierPrice": {
+    "event": "price",
+    "request": {
+      "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+      "input": {
+        "resolution": "1k",
+        "aspect_ratio": "1:1"
+      }
+    },
+    "amountUsd": "0.045",
+    "http": 200
+  },
+  "cancel": {
+    "askId": "03b27e5e59b24156be2b6bb804ac2309",
+    "selected": [
+      "cancel"
+    ],
+    "http": 202
+  },
+  "stop": "user_stop:quote_declined",
+  "providerUploads": 0,
+  "providerSubmits": 0,
+  "providerBalanceReads": 0,
+  "browserRunAttempts": 0,
+  "externalLlmCalls": 0,
+  "spendUsd": "0"
+}

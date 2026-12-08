@@ -1,0 +1,199 @@
+{
+  "verified": true,
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "mode": "guarded-dry",
+  "brief": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。从描述直接出一张。我没有参考图。先给这张图的生成报价，等我确认后再开始生成。",
+  "brief_sha256": "21051259078efd9f4762d4830e8891590f0dabd8506c3e9ff21ed42482a49a05",
+  "asset_refs": [],
+  "source_count": 0,
+  "requested_count": 1,
+  "requested_ratio": "1:1",
+  "official_price": false,
+  "external_llm_requests": 0,
+  "external_llm_cost_usd": "0",
+  "native_generated": false,
+  "native_starts": 0,
+  "stock_setting_credits": 50,
+  "safe_setting_credits": 0,
+  "draft_prefix": "补充描述: ",
+  "native_send_http": 200,
+  "native_send": {
+    "text": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。从描述直接出一张。我没有参考图。先给这张图的生成报价，等我确认后再开始生成。",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "skill": "稚拙手绘插画",
+    "preset": {
+      "id": "line",
+      "prompt": "Style: naive B/W line illustration, giant object vs tiny person, witty cafe/worker energy, clean strokes."
+    },
+    "memory": "",
+    "context": "空画布",
+    "lang": "zh"
+  },
+  "exact_brief": true,
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "eba2c86f60e64c93abcb18597f2339d4",
+    "status": "pending",
+    "prompt": "这次生成预计约 10 积分，达到了你设置的 0 积分确认线。确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "生成图像 · Auto · Midjourney（这是动漫 / 插画 / 艺术风格任务）",
+        "price": "10 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "10 积分",
+    "price_state": "quote"
+  },
+  "native_cancel_http": 202,
+  "cancel_answer": {
+    "selected": [
+      "cancel"
+    ],
+    "other_text": ""
+  },
+  "cancel_stop": "user_stop:quote_declined",
+  "wallet_delta_usd": "0.0",
+  "supplier_submits": 0,
+  "supplier_uploads": 0,
+  "price_request": {
+    "model_id": "midjourney/text-to-image",
+    "input": {
+      "aspect_ratio": "1:1"
+    }
+  },
+  "empty_canvas": true,
+  "computed_quotes": [
+    {
+      "ask": true,
+      "units": 1,
+      "total_usd": 0.1,
+      "source": "quote",
+      "line_count": 1
+    }
+  ],
+  "prepared_rows": [
+    {
+      "text": "生成图像",
+      "tool": "generate_image",
+      "model": "",
+      "arguments": {
+        "skill": "naive-illustration",
+        "prompt": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。",
+        "count": 1,
+        "ratio": "1:1",
+        "refs": [],
+        "width": 1024,
+        "height": 1024,
+        "_user_ratio": "1:1",
+        "_strict_user_ratio_994": "1:1",
+        "size_lock": true,
+        "size_lock_mode": "ratio"
+      },
+      "_raw_key": [
+        "generate_image",
+        "",
+        "{\"count\": 1, \"prompt\": \"帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。\", \"ratio\": \"1:1\", \"refs\": [], \"skill\": \"naive-illustration\"}"
+      ]
+    }
+  ],
+  "planner_trace": [
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "name": "naive-illustration"
+      }
+    },
+    {
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "naive-illustration",
+        "prompt": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。",
+        "count": 1,
+        "ratio": "1:1",
+        "refs": []
+      }
+    }
+  ],
+  "local_llm_script_requests": [
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 0
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 1
+    }
+  ],
+  "external_request_attempts": [],
+  "supplier_price_attempts": [
+    {
+      "model_id": "midjourney/text-to-image",
+      "input": {
+        "aspect_ratio": "1:1"
+      }
+    }
+  ],
+  "supplier_price_receipts": [
+    {
+      "model": "midjourney/text-to-image",
+      "parameters": {
+        "aspect_ratio": "1:1"
+      },
+      "amount_usd": "0.1",
+      "http": 200
+    }
+  ],
+  "supplier_rejected": [],
+  "browser_write_rejected": [],
+  "blocked_external_assets": 70,
+  "terminal": [
+    {
+      "chat_id": "e0fb628bd81d44f5acc829ffb404edcc",
+      "message_id": "e7f5f5d550b542528ef310f12d263417",
+      "status": "aborted",
+      "error": "",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "skip"
+      },
+      "run": {
+        "run_id": "run-0b64cbb796344aa4",
+        "status": "paused",
+        "stop": {
+          "reason": "user_stop",
+          "sub": "quote_declined",
+          "code": "user_stop:quote_declined",
+          "dimension": "",
+          "step": 1,
+          "detail": ""
+        }
+      }
+    }
+  ]
+}

@@ -1214,7 +1214,7 @@
     {
       "rank": null,
       "skill": "naive-illustration",
-      "issue": null,
+      "issue": 1213,
       "pr": null,
       "lovart": "此次未核到准确 Lovart 实产对照",
       "lovartArchive": null,
@@ -1223,12 +1223,13 @@
         "i733"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
-      "identityEvidenceReceipt": "qa/unranked-skill-identity-88237e6b/receipt.json"
+      "identityEvidenceReceipt": "qa/unranked-skill-identity-88237e6b/receipt.json",
+      "sameScopeInput": "qa/911-identity-case-inputs/naive-illustration/README.md"
     },
     {
       "rank": null,
       "skill": "yingzao",
-      "issue": null,
+      "issue": 1214,
       "pr": null,
       "lovart": "Lovart 无稳匹配，项目留有自造金标",
       "lovartArchive": null,
@@ -1236,12 +1237,13 @@
         "i812#issuecomment-6706453157"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
-      "identityEvidenceReceipt": "qa/unranked-skill-identity-88237e6b/receipt.json"
+      "identityEvidenceReceipt": "qa/unranked-skill-identity-88237e6b/receipt.json",
+      "sameScopeInput": "qa/911-identity-case-inputs/yingzao/README.md"
     },
     {
       "rank": null,
       "skill": "fabric-collage",
-      "issue": null,
+      "issue": 1215,
       "pr": null,
       "lovart": "Lovart 无稳匹配，项目留有自造金标",
       "lovartArchive": null,
@@ -1249,7 +1251,8 @@
         "i812#issuecomment-6706453157"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
-      "identityEvidenceReceipt": "qa/unranked-skill-identity-88237e6b/receipt.json"
+      "identityEvidenceReceipt": "qa/unranked-skill-identity-88237e6b/receipt.json",
+      "sameScopeInput": "qa/911-identity-case-inputs/fabric-collage/README.md"
     }
   ],
   "visualAcceptance": {

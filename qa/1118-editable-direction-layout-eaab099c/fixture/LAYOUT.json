@@ -1,0 +1,12 @@
+{
+  "canvas": [2048,1536],
+  "strip": [1856,464],
+  "x": 96,
+  "safe_zone": {"x":0,"y":155,"width":464,"height":309},
+  "copy": ["Alex Chen","Product Lead · AI Creative Tools","Turning AI ideas into shipped product growth"],
+  "directions":[
+    {"id":"A","y":48,"label":"专业清晰","background":"#0a1d35","accent":"#329ace"},
+    {"id":"B","y":536,"label":"品牌权威","background":"#102845","accent":"#2077bb"},
+    {"id":"C","y":1024,"label":"差异化信号","background":"#0a203e","accent":"#36d1ff"}
+  ]
+}

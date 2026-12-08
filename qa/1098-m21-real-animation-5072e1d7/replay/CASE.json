@@ -1,0 +1,39 @@
+{
+  "issue": 1098,
+  "skill": "anim-2d",
+  "prerequisite_issue": 1097,
+  "supplier_task": "4512a0f3eade49648dbb3f5af9be1618",
+  "source": {
+    "filename": "M21.mp4",
+    "sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+    "bytes": 2868607,
+    "pixels": [960, 960],
+    "seconds": 5.056
+  },
+  "archived_result": {
+    "sha256": "0cecad0b96775a2c605ff0bdcbbdec906a2c5a4a175ddf77bc52e3ef03aa6a61",
+    "bytes": 5381136,
+    "pixels": [960, 960],
+    "seconds": 5.0,
+    "video_codec": "h264",
+    "video_fps": "30/1",
+    "audio_tracks": 0
+  },
+  "request": {
+    "model": "alibaba/wan-3.0/reference-to-video",
+    "resolution": "720p",
+    "aspect_ratio": "1:1",
+    "duration": 5,
+    "generate_audio": false
+  },
+  "fixture_prices_usd": {
+    "published_cap": 1.1,
+    "post_start_reprice": 0.99,
+    "test_spend": 0
+  },
+  "candidate_trees": {
+    "5072e1d77649d9be5e4a7f0d57ab0cf58bceef0a": "edcf1a5da7f39f6b8f48bcd6ae6fb8e859a17355",
+    "c69199cc0121200dcfe705d68797b22d280c6614": "5e443eac6c1b73d4929d99a95bc19de8e4f81b08"
+  },
+  "dist_tree": "bd7f04ec71091a69c724d06eb642885e5afe6fce"
+}

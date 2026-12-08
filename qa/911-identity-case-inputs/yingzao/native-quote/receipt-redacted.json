@@ -1,0 +1,63 @@
+{
+  "verified": true,
+  "mode": "official",
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "case": "911-yingzao-dihua-facades-v1",
+  "planner": "scripted_local_llm",
+  "entry": "skills_plaza_yingzao_dialog_then_agent_composer",
+  "initial_handoff_loose_only": true,
+  "native_reference_rebound": true,
+  "canvas_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+  "brief_file_sha256": "621ec5b66ac288c55a9ff60ecabb32b1b64884c42d07d8179fbc5dbf4eb2471a",
+  "sent_text_sha256": "251bb33471a57760fd90267262fe0eb60783e12f77a8e73dadd323f0de004250",
+  "routed_dimensions": [
+    1536,
+    2048
+  ],
+  "price": {
+    "model": "openai/gpt-image-2.6-flare/edit",
+    "parameters": {
+      "resolution": "2k",
+      "aspect_ratio": "3:4",
+      "images": [
+        "ref-1"
+      ]
+    },
+    "amount_usd": "0.1035",
+    "http": 200
+  },
+  "native_quote": {
+    "kind": "plan_quote",
+    "price_state": "quote",
+    "total": "11 积分",
+    "status": "pending"
+  },
+  "native_cancel_http": 202,
+  "wallet_delta_usd": "0",
+  "reference_count": 1,
+  "output_count_proposed": 1,
+  "output_count_generated": 0,
+  "supplier_price_posts": 1,
+  "supplier_uploads": 0,
+  "supplier_submissions": 0,
+  "supplier_profile": "official_exact_price_only",
+  "mcp_calls": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "skill",
+      "is_error": false
+    }
+  ],
+  "no_remote_text_llm": true,
+  "official_raw_receipt_sha256": "9721b23a913b771b06dae04deb04a36efd1138bed36042a79e5639879928b19b",
+  "terminal_stop_code": "user_stop:quote_declined"
+}

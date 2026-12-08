@@ -1,0 +1,121 @@
+{
+  "scope": "native editable layout prototype, source-free",
+  "pins": {
+    "head": "eaab099c77bc506119e14a83c34b951a48dbcb6f",
+    "tree": "c35a2af48ee7ea0ff922e3e7b0539285e67b7d8f",
+    "dist": "891077a844fa2a7387cf0688b3ae8985fb435f6e"
+  },
+  "board_pixels": [
+    2048,
+    1536
+  ],
+  "strips": [
+    {
+      "role": "A",
+      "id": "shape:3qPWYbaQX7wItxc9wA_bH",
+      "box": [
+        96,
+        48,
+        1856,
+        464
+      ],
+      "text_ids": [
+        "shape:qC_Y70GecRvMnpNtVvvPW",
+        "shape:nzSi7RytwydVawZiG4reQ",
+        "shape:1bEvVEY6VbfpebqiJzT8w"
+      ]
+    },
+    {
+      "role": "B",
+      "id": "shape:jlNxZVLfr5FiCH-GnETJI",
+      "box": [
+        96,
+        536,
+        1856,
+        464
+      ],
+      "text_ids": [
+        "shape:zesV0YhyJqjrjE4VT6lUy",
+        "shape:jqudDIwj2uDeO2rIFENn5",
+        "shape:aWSDpiko7IDkKKrcxrzJ3"
+      ]
+    },
+    {
+      "role": "C",
+      "id": "shape:FTxOdAsyduxcE1B-vlq2R",
+      "box": [
+        96,
+        1024,
+        1856,
+        464
+      ],
+      "text_ids": [
+        "shape:rE95vUmjT5moOe1rMFKAK",
+        "shape:9y7YjqZq-YypnJappliXv",
+        "shape:MZKuFGMdC6ce1FBITMGtj"
+      ]
+    }
+  ],
+  "empty_avatar_regions": [
+    {
+      "role": "A",
+      "empty_region": [
+        98,
+        205,
+        558,
+        510
+      ],
+      "background": [
+        10,
+        29,
+        53
+      ]
+    },
+    {
+      "role": "B",
+      "empty_region": [
+        98,
+        693,
+        558,
+        998
+      ],
+      "background": [
+        16,
+        40,
+        69
+      ]
+    },
+    {
+      "role": "C",
+      "empty_region": [
+        98,
+        1181,
+        558,
+        1486
+      ],
+      "background": [
+        10,
+        32,
+        62
+      ]
+    }
+  ],
+  "editable_copy": [
+    "Alex Chen",
+    "Product Lead · AI Creative Tools",
+    "Turning AI ideas into shipped product growth"
+  ],
+  "persisted_text_records": 9,
+  "distinct_native_accent_shapes": 34,
+  "export_sha256": "2fb262b38f6cee3f8dee99c136f0df1d28a45c75b1abab2d5114e7ee04a6eb1d",
+  "measurements": "native get_canvas and editor.toImage with pixelRatio 1",
+  "artboard_dialog_1x_png_pixels": [
+    4096,
+    3072
+  ],
+  "app_reopen": true,
+  "generator_calls": 0,
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "provider_fees_usd": 0
+}

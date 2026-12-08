@@ -1,0 +1,68 @@
+{
+  "scope": "native use and read-only official price cancellation; visual comparison pending",
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "skill": "naive-illustration",
+  "frozen_brief_sha256": "21051259078efd9f4762d4830e8891590f0dabd8506c3e9ff21ed42482a49a05",
+  "native_scene": {
+    "brief_body_exact": true,
+    "native_send_http": 200,
+    "selection": "existing implicit line preset",
+    "source_count": 0,
+    "intended_output_count": 1,
+    "right_contract_pixels": [
+      1024,
+      1024
+    ],
+    "provider_tier": "1:1",
+    "supplier_original": null,
+    "empty_canvas": true
+  },
+  "default_probe": {
+    "scope": "loopback-only",
+    "confirmation_threshold_credits": 50,
+    "price_usd_control": "0.10",
+    "native_quote_card": false,
+    "quote_plan_return": {
+      "ok": true,
+      "start": true
+    },
+    "stop_before_live_send": true,
+    "evidence_sha256": "a3eb0726e4e6d863634362be40812673cbeb26cd04852b1cc5bcf42e3316ad30"
+  },
+  "guarded_dry": {
+    "scope": "loopback-only",
+    "confirmation_threshold_credits": 0,
+    "native_cancel_http": 202,
+    "evidence_sha256": "070fabb9a6bc5d6c7af94390e84a0f289c9c78709eed545a37bdbb37fa1e6e0a"
+  },
+  "official": {
+    "scope": "isolated profile changed to existing always-confirm preference",
+    "confirmation_threshold_credits": 0,
+    "route": {
+      "model_id": "midjourney/text-to-image",
+      "input": {
+        "aspect_ratio": "1:1"
+      }
+    },
+    "source": "quote",
+    "price_usd": "0.10",
+    "native_card_total": "10 积分",
+    "provider_price_http": 200,
+    "native_cancel_http": 202,
+    "native_cancel_stop": "user_stop:quote_declined",
+    "native_start_count": 0,
+    "media_uploads": 0,
+    "supplier_task_submits": 0,
+    "external_llm_calls": 0,
+    "external_llm_cost_usd": "0",
+    "naive_generation_cost_usd": "0",
+    "wallet_window_exclusive": false,
+    "observed_wallet_delta_usd": "0.00000",
+    "wallet_attribution": "Read-only concurrent window. Generation count and write fence establish zero naive charges.",
+    "evidence_sha256": "9c79a28d0133a10815842fd500a5e9b048c02d70424501f56121542bcc94c1f2"
+  }
+}
