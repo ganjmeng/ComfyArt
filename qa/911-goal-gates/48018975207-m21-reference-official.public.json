@@ -1,0 +1,212 @@
+{
+  "verified_at_utc": "2026-12-08T08:37:16+00:00",
+  "run_id": 48018975207,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48018975207/job/147314990897",
+  "variant": "1098-m21-full-exact",
+  "runtime": {
+    "source": "a433b6333016c9e9daad06f662bffdf54adc6019",
+    "tree": "03da777db81407a314c0bcc7a71e48b966a5b44c",
+    "dist": "ebcbd2d898ecb437fd5d91826faa9f9a849fffc4",
+    "official_dist_pin_utc": "2026-12-08T08:24:14.7911309Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16148754492,
+    "bytes": 293310,
+    "sha256": "818562ea3b035dc60397de9051c528168c51a73f1eac8ed913781df7c55edf6a",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 29,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48018975207/artifacts/16148754492"
+  },
+  "gate_exit": 1,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6661,
+      "failed": 1,
+      "skipped": 26,
+      "collected": 6688
+    },
+    "E2E": {
+      "passed": 214,
+      "failed": 1,
+      "skipped": 0,
+      "collected": 215
+    }
+  },
+  "node_tests": 462,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 0,
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "new": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_hidden_skill_notice_clear_of_brand_kit_button[en-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_pins_sizes_and_model_tables_match_pinned_sha256[api/wavespeed_models.json]"
+      }
+    ],
+    "matched_identities": []
+  },
+  "test_process_outcomes": [
+    "hosted1098m21nativefull UNIT node-unit: 462 tests (node v24.22.3)",
+    "hosted1098m21nativefull UNIT: 1 failed, 6508 passed, 20 skipped in 288.39s (0:04:48)",
+    "hosted1098m21nativefull UNIT: 109 passed, 6 skipped in 50.78s",
+    "hosted1098m21nativefull UNIT: 44 passed, 1 deselected in 21.25s",
+    "hosted1098m21nativefull E2E: 1 failed, 213 passed in 327.46s (0:05:27)",
+    "hosted1098m21nativefull E2E: 1 passed, 44 deselected in 3.85s"
+  ],
+  "pr": 1098,
+  "product_candidate_parent_sha": "96f4db4aaef380229a08b23be729048365fa6491",
+  "shared_reference_confirmation_support_sha": "d90f0c18a08a6420b9e55803b7e687b6de010cdd",
+  "workflow_head_sha": "3e5e5abe2a669c8163d721d90086aef1b8f83ff4",
+  "workflow_conclusion": "failure",
+  "workflow_path": ".github/workflows/codex-1098-m21-full-integration-original-gate.yml",
+  "offline_isolation": "GitHub loopback-only network namespace, no provider credentials passed, env -i",
+  "scope": "M21 native video authorization plus Reference and shared confirmation, at the exact full integration QA pin",
+  "failure_details": [
+    {
+      "node": "tests/test_portrait_studio_flow.py::test_pins_sizes_and_model_tables_match_pinned_sha256[api/wavespeed_models.json]",
+      "line": 541,
+      "expected_sha256": "43f3c7e4306475d3a10ed37369e8301c02bce2b8ff53c27244fa557d08b2eae2",
+      "actual_sha256": "8636eed7f26fdabb69a7eb939a8f4fee01b31a5b28d2f69128f11412d9ad2849",
+      "local_git_check": "The product parent 96f4db4 already pairs the same model-table bytes with the older Portrait fixture hash."
+    },
+    {
+      "node": "tests/test_e2e_regression_644.py::test_hidden_skill_notice_clear_of_brand_kit_button[en-light]",
+      "line": 272,
+      "expected_composer_text": "Yingzao Local Editorial Poster",
+      "observed_composer_text": "Fake",
+      "assertion_source_identical_to_d90f0c18": true,
+      "causality": "The official browser failure is preserved. The origin of the absent chip had not been established during this run."
+    }
+  ]
+}
