@@ -4,7 +4,7 @@ import { createShapeId, useValue, type Editor, type TLImageShape } from 'tldraw'
 import { draftAtom, extraRefsAtom, srcOf } from '../agent'
 import { imageUrl, refFromUrl, uploadImage, viewUrl } from '../comfy'
 import { createGenerator, generate } from '../generate'
-import { type ErrorSink, errorText, placeMedia, toMedia } from '../jobs'
+import { type ErrorSink, errorText, freeSpot, placeMedia, toMedia } from '../jobs'
 import { ask, stripThink } from '../llm'
 import { downloadUrl } from '../psd'
 import type { GeneratorShape } from '../shapes/GeneratorShape'
@@ -119,8 +119,9 @@ export function ReferencePanel({ editor, onError }: { editor: Editor; onError: E
   }
   const toChat = async (r: Reference) => {
     const m = await toMedia(refFromUrl(r.src), 'image')
-    const c = editor.getViewportPageBounds().center
-    const id = placeMedia(editor, m, t('common.reference'), c.x - 200, c.y - 200 * m.h / m.w, 400)
+    const w = 400
+    const [x, y] = freeSpot(editor, w, w * m.h / m.w)
+    const id = placeMedia(editor, m, t('common.reference'), x, y, w)
     extraRefsAtom.set([...extraRefsAtom.get(), id])
     if (r.notes) draftAtom.set(t('referencePanel.referenceNotes', draftAtom.get(), draftAtom.get() ? '\n' : '', r.notes.split('\n').slice(1).join(' ')))
   }
