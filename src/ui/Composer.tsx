@@ -12,7 +12,7 @@ import { BUILTIN_AGENT, botEnabledAtom, llmSourceAtom, loadProviders, loadSettin
 import { errorText } from '../jobs'
 import { KIND_LABELS, libraryAtom } from '../library'
 import type { AudioShape } from '../shapes/EmbedShapes'
-import { loadListedSkills, saveSkill, skillAtom, skillCreatorAtom, skillNoticeAtom, type Skill } from '../skills'
+import { createSkill, loadListedSkills, skillAtom, skillCreatorAtom, skillNoticeAtom, type Skill } from '../skills'
 import { endSkillLinkRestore, persistSkillLinkRestore } from '../home/skillLinkSession'
 import { AssetGrid } from './AssetPicker'
 import { schedulesOpenAtom } from '../schedules'
@@ -504,7 +504,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
                 onDone={(s) => {
                   setMenu(null)
                   if (!s) return
-                  void saveSkill(s).then(() => skillAtom.set(s)).catch((e) => onError(String(e)))
+                  void createSkill(s).then((created) => skillAtom.set(created)).catch((e) => onError(String(e)))
                 }}
               />
             </div>

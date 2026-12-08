@@ -974,6 +974,12 @@ export async function saveSkill(skill: Skill) {
   for (const p of paths.filter((p) => p.startsWith('files/') && !(p.slice(6) in files))) await remove(`${skill.id}/${p}`)
 }
 
+export async function createSkill(skill: Skill): Promise<Skill> {
+  const created = { ...skill, id: await freeSkillId(skill.id) }
+  await saveSkill(created)
+  return created
+}
+
 export async function deleteSkill(id: string) {
   for (const p of await listFiles(id)) await remove(`${id}/${p}`)
 }
@@ -1022,17 +1028,19 @@ export interface ImportOptions {
   strict?: boolean
 }
 
-/** Shared by folder import and ZIP import (#463): finds the shallowest SKILL.md and imports its siblings.
- *  Everything is validated and read before the first write, so a failed import writes nothing. */
-/** First id not taken by an existing skill folder: `id`, else `id-2`, `id-3`, … */
+const RESERVED_SKILL_IDS = new Set([...BUILTIN_SKILLS.map((skill) => skill.id), ...Object.keys(SKILL_OUTPUT)])
+
+/** First id available to a personal skill: `id`, else `id-2`, `id-3`, … */
 export async function freeSkillId(id: string): Promise<string> {
-  const taken = new Set((await listFiles('')).map((f) => f.split('/')[0]))
-  if (!taken.has(id)) return id
+  const taken = new Set([...RESERVED_SKILL_IDS, ...(await listFiles('')).map((f) => f.split('/')[0].toLowerCase())])
+  const key = id.toLowerCase()
+  if (!taken.has(key)) return id
   let n = 2
-  while (taken.has(`${id}-${n}`)) n++
+  while (taken.has(`${key}-${n}`)) n++
   return `${id}-${n}`
 }
 
+/** Folder and ZIP import read the shallowest SKILL.md and its sibling resources. */
 export async function importEntries(all: SkillEntry[], fallbackName = '', opts: ImportOptions = {}): Promise<{ skill: Skill; skipped: string[] }> {
   if (opts.strict) {
     if (all.some((e) => unsafeEntryPath(e.path))) throw new SkillImportError('unreadable')
@@ -1057,9 +1065,8 @@ export async function importEntries(all: SkillEntry[], fallbackName = '', opts: 
     else if (IMAGE_FILE.test(path)) imageEntries.push([path, e])
     else skipped.push(path)
   }
-  // #463: a duplicate name in the drop dialog becomes a new skill (`id-2`, `id-3`, …) with the same display name;
-  // the existing skill is never touched. Folder import (non-strict) keeps main's direct overwrite.
-  if (opts.strict) id = await freeSkillId(id)
+  // Strict imports always allocate a new id. Managed folders can update an existing personal id.
+  if (opts.strict || RESERVED_SKILL_IDS.has(id)) id = await freeSkillId(id)
   const images: Record<string, string> = {}
   for (const [path, e] of imageEntries) {
     const name = path.split('/').pop() ?? path
