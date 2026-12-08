@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="77.274" timestamp="2026-12-08T00:26:35.083489+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_final_native_inputs_and_quote" time="76.575"><failure message="AssertionError: assert (Decimal('0.04000') == Decimal('0.04') and [2560, 1440] == [2048, 1152]&#10; +  where Decimal('0.04') = &lt;released_final.ReleasedFinal object at 0x7fad738c22a0&gt;.amount&#10;  &#10;  At index 0 diff: 2560 != 2048&#10;  Use -v to get more diff)">../../comfyart-1092-kigu-final-release/fixture/test_final_native.py:447: in test_final_native_inputs_and_quote
+    assert delta == fence.amount and final["pixels"] == list(OUT_PIXELS)
+E   AssertionError: assert (Decimal('0.04000') == Decimal('0.04') and [2560, 1440] == [2048, 1152]
+E    +  where Decimal('0.04') = &lt;released_final.ReleasedFinal object at 0x7fad738c22a0&gt;.amount
+E     
+E     At index 0 diff: 2560 != 2048
+E     Use -v to get more diff)</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,105 @@
+{
+  "mode": "live",
+  "pins": {
+    "head": "4fce9242b4d4b03cfe67426c08eab4cb2dcf779d",
+    "tree": "f0578d213a5e06a56df5fbd2473a9510608554f0",
+    "dist": "01b603e03db44da83f2d879169f0ff5d6e57aa8f"
+  },
+  "stage": 3,
+  "variant": "frozen",
+  "action": "start",
+  "provider_task": "bf41b82ee33a4381877130429b3af760",
+  "request_sha256": "b5dea2e6128e809b3515483e3d92fc45cca4bc77f80f50fe5dce39edddf5db95",
+  "scenario_sha256": "1542d7a76a7be1fe0271ecbe845689ccf2e8132160900cef86a35748a0d53526",
+  "references": [
+    {
+      "role": "After",
+      "side": "right",
+      "name": "accepted-after.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+      "receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69"
+    },
+    {
+      "role": "Before",
+      "side": "left",
+      "name": "accepted-before.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+      "receipt_sha256": "409d4d0d10946e72a1e2b55bd46525082550937b36e56db1e1947dc06951fd67"
+    }
+  ],
+  "reference_batch_geometry": {
+    "ordered_bounds": [
+      [
+        263.5,
+        173.5,
+        512,
+        512
+      ],
+      [
+        815.5,
+        173.5,
+        512,
+        512
+      ]
+    ],
+    "matching_center_hit_targets": true,
+    "horizontal_gap": 40.0
+  },
+  "labels_pinned_in_prompt": [
+    "翻新前",
+    "翻新后",
+    "木语工坊 KIGU",
+    "效果示意 · 非实拍"
+  ],
+  "layout_pinned_in_prompt": {
+    "left": "Before",
+    "right": "After"
+  },
+  "expected_pixels": [
+    2048,
+    1152
+  ],
+  "delivered_pixels": [
+    2560,
+    1440
+  ],
+  "exact_pixels": false,
+  "output_sha256": "574ad2dd2065efb016a79103dfa92109b4fb5e970b3bb2ec06a5d32e48ac238b",
+  "quote_total_usd": "0.04",
+  "price_requests": 2,
+  "native_starts": 1,
+  "supplier_submits": 1,
+  "supplier_uploads": 2,
+  "usage_usd": "0.04",
+  "wallet_delta_usd": "0.04",
+  "synthetic_final": false,
+  "verified": false,
+  "provider_and_canvas_match": true,
+  "native_terminal": "done",
+  "native_image_self_check": {
+    "self_check": "pass",
+    "kind": "image",
+    "expected": 1,
+    "generated": 1,
+    "placed": 1,
+    "missing": 0
+  },
+  "original_receipt_sha256": "b0d1bdb130d7de09e45c35e2c9de9d84ae32282d3002ba5803d8063911c8764e",
+  "browser_junit_sha256": "852ea363cb22190ce56c3d989d46ffdbc9812a32312e504fceaf840bd224b349",
+  "held_for": [
+    "physical_dimensions",
+    "after_wood_grain",
+    "typography_weight",
+    "disclosure_glyph"
+  ],
+  "disclosure_requested": "效果示意 · 非实拍",
+  "disclosure_delivered": "效果示示 · 非实拍"
+}
