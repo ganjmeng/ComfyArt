@@ -823,6 +823,31 @@
         "visual_verdict": "HOLD",
         "native_copy_replay": "1122-xingqiong-paid-splash-2fe247ad/layout-original-green/receipt.json",
         "banner_submitted": false
+      },
+      "retakeSplashStage": {
+        "receipt": "1122-real-hidream-splash-8a63b236/receipt.json",
+        "task": "60c75e7839434c84ba95cf10d872eb72",
+        "supplier_and_native_sha256": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+        "confirmed_usd": "0.04",
+        "supplier_pixels": [
+          1088,
+          1920
+        ],
+        "expected_pixels": [
+          1080,
+          1920
+        ],
+        "strict_size_status": "HOLD",
+        "banner_submitted": false,
+        "nativeArtboard": {
+          "receipt": "1122-real-hidream-splash-8a63b236/layout-receipt.json",
+          "png_sha256": "1529a2c140feb533e2d7bd761b1000d793bddd14674a9f86d52d53a817a5b5d9",
+          "pixels": [
+            1080,
+            1920
+          ],
+          "scope": "Existing native crop and editable Chinese title; original supplier PNG retained"
+        }
       }
     },
     {
@@ -913,6 +938,23 @@
         ],
         "visual_scope": "9:16 red-stage composite only",
         "formal_signoff": false
+      },
+      "backgroundStage": {
+        "receipt": "1120-text-free-background-real-fe603918/receipt.json",
+        "task": "9bd7448efa534020bcecffa7ec04d334",
+        "sha256": "056c5e2e249019582376a204dd17ab486431a308daf64284417341229c30fbb2",
+        "confirmed_usd": "0.0576",
+        "supplier_pixels": [
+          1536,
+          2752
+        ],
+        "requested_pixels": [
+          1152,
+          2048
+        ],
+        "visual_status": "PASS",
+        "strict_size_status": "HOLD",
+        "sticker_outputs": 0
       }
     },
     {

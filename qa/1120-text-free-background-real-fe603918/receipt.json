@@ -1,0 +1,131 @@
+{
+  "verified": true,
+  "scope": "loomi-approved-master-to-text-free-background",
+  "same_stage_left_reference": "result-03.png",
+  "pins": {
+    "head": "fe603918fcb9b8c0c092996e1e0ec822e512642e",
+    "tree": "91cc6f327b45070527ef1757412484a77fd76a6f",
+    "dist": "494707b42ab6eabf43dc52e7a6bd7e957a929b1a"
+  },
+  "provider_task": "9bd7448efa534020bcecffa7ec04d334",
+  "model": "google/nano-banana-2.1/edit",
+  "tier": {
+    "resolution": "2k",
+    "aspect_ratio": "9:16",
+    "images": [
+      "ref-1",
+      "ref-2"
+    ]
+  },
+  "ordered_reference_bindings": [
+    {
+      "role": "product",
+      "name": "loomi-product.png",
+      "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+      "pixels": [
+        960,
+        970
+      ],
+      "bytes": 217318
+    },
+    {
+      "role": "master",
+      "name": "loomi-approved-master.png",
+      "sha256": "5b6fe39a9f317c10fe46a30446397f0583d84569d075fb0074ce7e635664cf64",
+      "pixels": [
+        1440,
+        2560
+      ],
+      "bytes": 4644713
+    }
+  ],
+  "brief_sha256": "5c56caab01e39e784f9eda7134ca972f19827e35837b31b3cb32d402293ef37b",
+  "prompt_sha256": "2d4ae32d0ea476ae28ccb7150ce54d284bf7e4a098cc3570410d350d93f0df27",
+  "official_cancel_sha256": "3b5e777c35371ca3143aa1da9e0c651674f8e97a530f0f84cff14cec6a8f869b",
+  "lovart_original_sha256": "28bab383ce7bd3a1d60824585fba1680c46c71f13c851439cd31a861f9dd3edb",
+  "fresh_quote_usd": "0.0576",
+  "pre_upload_price_rechecked": true,
+  "wallet_delta_usd": "0.0576",
+  "native_usage_usd": "0.0576",
+  "native_start_http": 202,
+  "supplier_submit": 1,
+  "later_quotes": 0,
+  "sticker_outputs": 0,
+  "requested_pixels": [
+    1152,
+    2048
+  ],
+  "supplier_original_pixels": [
+    1536,
+    2752
+  ],
+  "exact_requested_pixels": false,
+  "original_and_canvas_sha256": "056c5e2e249019582376a204dd17ab486431a308daf64284417341229c30fbb2",
+  "original_and_canvas_content_equal": true,
+  "format": "PNG",
+  "native_holder_shape": "shape:9A4Npke_k5_dl3wxVT_F-",
+  "native_holder_asset": "asset:Rtq5uBqKDSK3bZl4fRq5U",
+  "native_holder_bounds": [
+    2591.5,
+    53.50000000000006,
+    1152,
+    2064
+  ],
+  "confirmed_sources_unchanged": true,
+  "native_self_check": {
+    "self_check": "pass",
+    "kind": "image",
+    "expected": 1,
+    "generated": 1,
+    "placed": 1,
+    "missing": 0,
+    "placed_ids": [
+      "shape:9A4Npke_k5_dl3wxVT_F-"
+    ]
+  },
+  "reference_placement": {
+    "initial_bounds": [
+      [
+        263.5,
+        170.83333333333331,
+        512,
+        517.3333333333335
+      ],
+      [
+        263.5,
+        -25.611111111111086,
+        512,
+        910.2222222222222
+      ]
+    ],
+    "initial_batch_overlap": true,
+    "native_drag_applied": true,
+    "ordered_bounds": [
+      [
+        263.5,
+        170.83333333333331,
+        512,
+        517.3333333333335
+      ],
+      [
+        823.5000000000002,
+        -25.611111111111086,
+        512,
+        910.2222222222222
+      ]
+    ],
+    "matching_center_hit_targets": true,
+    "horizontal_gap": 48.00000000000023
+  },
+  "raw_replay_evidence_sha256": "bac18dd32a192b9666d643f56d233723985301db02163fe9ae9f5396c3f32937",
+  "native_run_xml_sha256": "36494294b590a46a37077a2e9005ac20ea84ff8d240f8265c809ea9fb7775cfa",
+  "visual_review": {
+    "status": "HOLD",
+    "scope": "One independent text-free background only",
+    "qualifications": [
+      "Visual scope PASS: all promotional text removed; product shape/color/chest graphic preserved.",
+      "Exact-size HOLD: physical 1536×2752; quoted 1152×2048; native holder 1152×2064.",
+      "Right lower ribbons are busier than Lovart's quieter floor. Stickers were not submitted."
+    ]
+  }
+}

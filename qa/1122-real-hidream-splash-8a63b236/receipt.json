@@ -1,0 +1,48 @@
+{
+  "pins": [
+    "8a63b2368e60a4c612ddcf8ba09ce1bc4b938887",
+    "6d98d26f4144c36785cd60a1671d87440c192fe5",
+    "f7b7ee9c088e78766b44d826d95896d4f3ec4d97"
+  ],
+  "task": "60c75e7839434c84ba95cf10d872eb72",
+  "expected_pixels": [
+    1080,
+    1920
+  ],
+  "actual_pixels": [
+    1088,
+    1920
+  ],
+  "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+  "source_still_unchanged": true,
+  "provider_uploads": 1,
+  "provider_submits": 1,
+  "later_submits": 0,
+  "exact_quote_input": {
+    "size": "1080*1920",
+    "images": [
+      "ref-1"
+    ],
+    "output_format": "png"
+  },
+  "exact_png_verified": true,
+  "exact_pixels_verified": false,
+  "canvas_sha256": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+  "new_native_quote_usd": "0.04",
+  "external_cost_usd": "0.04",
+  "observed_wallet_delta_usd": "0.04",
+  "usage_usd": [
+    "0.04"
+  ],
+  "official_cancel_receipt_sha256": "a913ef825956379db4c5dd0588f2e72e5bfd2928fe3d6c9c553f859be89825e1",
+  "provider_png_sha256": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+  "visual_review": {
+    "status": "HOLD",
+    "scope": "Raw Splash art only",
+    "qualifications": [
+      "Raised sword, authentic dark temple, no stray fake characters, consistent armor/palette.",
+      "Character face smaller and darker, atmosphere softer; exact native text/artboard separate.",
+      "Requested 1080×1920, physical 1088×1920. Banner not submitted."
+    ]
+  }
+}

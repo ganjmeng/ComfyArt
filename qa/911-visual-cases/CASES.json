@@ -11666,6 +11666,21 @@
               "scope.real_paid_master_delivered": true,
               "scope.alpha_overlays_submitted": false
             }
+          },
+          {
+            "path": "../1120-text-free-background-real-fe603918/receipt.json",
+            "checks": {
+              "provider_task": "9bd7448efa534020bcecffa7ec04d334",
+              "original_and_canvas_sha256": "056c5e2e249019582376a204dd17ab486431a308daf64284417341229c30fbb2",
+              "original_and_canvas_content_equal": true,
+              "supplier_original_pixels": [
+                1536,
+                2752
+              ],
+              "later_quotes": 0,
+              "wallet_delta_usd": "0.0576",
+              "native_usage_usd": "0.0576"
+            }
           }
         ],
         "files": [
@@ -11796,11 +11811,19 @@
               1440,
               2560
             ]
+          },
+          {
+            "path": "../1120-text-free-background-real-fe603918/supplier-original.png",
+            "sha256": "056c5e2e249019582376a204dd17ab486431a308daf64284417341229c30fbb2",
+            "pngPixels": [
+              1536,
+              2752
+            ]
           }
         ]
       },
       "currentHead": "085d18e256bd5e27b84277367f5e780edfaf703a",
-      "latestVisualComparison": "../1120-live-promo-real-master-085d18e2/paired-master-originals.jpg"
+      "latestVisualComparison": "../1120-text-free-background-real-fe603918/paired-originals.jpg"
     },
     {
       "skill": "linkedin-banner",
@@ -12823,6 +12846,39 @@
               "background_sha256": "29cb1cc156e7be93535fe4dfd1fcb1f803e248dffe92f933714dc3d7a96901b9",
               "export_sha256": "4c76649c94abbbf9dc075a83d3bc50d89ee6fd0cfe396a940c9d0f42e072ea64"
             }
+          },
+          {
+            "path": "../1122-real-hidream-splash-8a63b236/receipt.json",
+            "checks": {
+              "task": "60c75e7839434c84ba95cf10d872eb72",
+              "provider_png_sha256": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+              "canvas_sha256": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+              "observed_wallet_delta_usd": "0.04",
+              "provider_submits": 1,
+              "provider_uploads": 1,
+              "actual_pixels": [
+                1088,
+                1920
+              ],
+              "expected_pixels": [
+                1080,
+                1920
+              ],
+              "exact_pixels_verified": false,
+              "later_submits": 0
+            }
+          },
+          {
+            "path": "../1122-real-hidream-splash-8a63b236/layout-receipt.json",
+            "checks": {
+              "frame_pixels": [
+                1080,
+                1920
+              ],
+              "verified": true,
+              "one_x_reopen_byte_parity": true,
+              "export_sha256": "1529a2c140feb533e2d7bd761b1000d793bddd14674a9f86d52d53a817a5b5d9"
+            }
           }
         ],
         "files": [
@@ -12901,11 +12957,27 @@
               1080,
               1920
             ]
+          },
+          {
+            "path": "../1122-real-hidream-splash-8a63b236/supplier-original.png",
+            "sha256": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+            "pngPixels": [
+              1088,
+              1920
+            ]
+          },
+          {
+            "path": "../1122-real-hidream-splash-8a63b236/native-exact-export.png",
+            "sha256": "1529a2c140feb533e2d7bd761b1000d793bddd14674a9f86d52d53a817a5b5d9",
+            "pngPixels": [
+              1080,
+              1920
+            ]
           }
         ]
       },
       "currentHead": "5d0dd49f423b03b46f7115599a8e4d3444e3515e",
-      "latestVisualComparison": "../1122-xingqiong-paid-splash-2fe247ad/paired-raw-hold.jpg"
+      "latestVisualComparison": "../1122-real-hidream-splash-8a63b236/paired-originals.jpg"
     }
   ]
 }
