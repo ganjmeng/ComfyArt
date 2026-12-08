@@ -1,0 +1,72 @@
+{
+  "schema": "comfyart-frozen-historical-source-backfill-v1",
+  "skill": "packaging-design-director",
+  "issue": 1047,
+  "pr": 1051,
+  "lovart_project_id": "2x0zs75a2134",
+  "scope": "two authenticated originals in an existing historically generated project, default plaza source not verified",
+  "same_frozen_packaging_brief_visible": true,
+  "history_visible_skill": "Packaging Design",
+  "skill_ready_visible": true,
+  "history_visible_selected_direction": "Option 1 暖纸素净",
+  "history_visible_master_approved": true,
+  "separate_canvas_images_visible": 9,
+  "visible_asset_distribution": {
+    "directions": 3,
+    "master_sku_stages": 3,
+    "downstream": 3
+  },
+  "other_originals_downloaded": 0,
+  "native_originals_recovered": 2,
+  "originals": [
+    {
+      "role": "selected_direction_1",
+      "project_asset_id": "cLPTJOVV2RIUpyYr.png",
+      "visible_role_label": "Option 1 暖纸素净情绪板",
+      "dimensions": [
+        2048,
+        1152
+      ],
+      "format": "PNG",
+      "mode": "RGB",
+      "bytes": 2609176,
+      "sha256": "141547b5f391b745fff0ea8a1427d73063607f370e4a73e226d71316bcd41eb3",
+      "browser_download_completed_utc": "2026-12-08T09:21:29.072290Z"
+    },
+    {
+      "role": "approved_master_sku",
+      "project_asset_id": "7OkOeDuayb4VutP9.png",
+      "visible_role_label": "栖木咖啡250g自立袋 Master SKU 3D正稿",
+      "dimensions": [
+        2048,
+        1152
+      ],
+      "format": "PNG",
+      "mode": "RGB",
+      "bytes": 2651957,
+      "sha256": "fe17976e64ae13bb2b4d06dd6be64e717a944294d846112dab77e99dd8ca5f99",
+      "browser_download_completed_utc": "2026-12-08T09:19:54.636068Z"
+    }
+  ],
+  "credits_before": 830,
+  "credits_after": 830,
+  "credits_delta": 0,
+  "generation_actions": 0,
+  "approval_submissions": 0,
+  "default_plaza_launch_provenance_verified": false,
+  "count_as_target_effect_pass": false,
+  "comfyart_right_historical_signed_stage_unchanged": true,
+  "tab_delivery_marked": false,
+  "tab_mark_auto_review": "rejected as a potentially persistent delivery/publishing state change",
+  "canvas_view_followup": {
+    "nine_image_shapes_still_present": true,
+    "additional_frame_in_final_dom": true,
+    "initial_frame_baseline_measured": false,
+    "origin_uncertain": true,
+    "undo_performed": false
+  },
+  "preview": {
+    "file": "qimu-two-authentic-historical-phases.jpg",
+    "sha256": "d0cbfe1a87dfa5bed58d3f9f94cf64abc6c01860d2578c049e98a3e5fe7d5a27"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "pr": 1225,
+  "previous_head": "9a160bdc41a5462abba56b9007407e12e6888de6",
+  "head": "188c44db6a041af94aeb7a212316e967625c8467",
+  "tree": "c8c0914e23de8fc741f73e0a9a3c55ca0fc787a1",
+  "dist": "0d248bab881fdada9781853e3ab23c1dab390860",
+  "draft": true,
+  "standard_run": 48029756249,
+  "standard_job": 147351430990,
+  "standard_job_conclusion": "success",
+  "author_literal_href_selector_status": "hold",
+  "provider_requests": 0,
+  "external_spend_usd": 0
+}

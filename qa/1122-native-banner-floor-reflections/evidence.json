@@ -1,0 +1,99 @@
+{
+  "verified": true,
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "scope": "xingqiong_full_figure_native_oblique_floor_reflections_restrained",
+  "luminance_y_prime_p50_p90": {
+    "lower_left_1x_before_after": [
+      [
+        19.44,
+        28.44
+      ],
+      [
+        21.51,
+        53.15
+      ]
+    ],
+    "copy_backdrop_1x_before_after": [
+      [
+        15.15,
+        18.3
+      ],
+      [
+        15.15,
+        18.3
+      ]
+    ],
+    "lower_left_400px_before_after": [
+      [
+        19.44,
+        28.37
+      ],
+      [
+        21.51,
+        52.58
+      ]
+    ],
+    "copy_backdrop_400px_before_after": [
+      [
+        15.83,
+        18.37
+      ],
+      [
+        15.83,
+        18.37
+      ]
+    ]
+  },
+  "changed_pixel_bounds": [
+    67,
+    798,
+    1084,
+    1137
+  ],
+  "changed_pixel_count": 69193,
+  "protected_pixels_changed": {
+    "text": 0,
+    "full_visible_figure": 0,
+    "sword_tip": 0,
+    "entire_right_field": 0
+  },
+  "sword_tip_original_xy": [
+    1152.96,
+    1003.84
+  ],
+  "sword_tip_bottom_margin_px": 148.16,
+  "output_pixels": [
+    2048,
+    1152
+  ],
+  "baseline_sha256": "4e88894f45b5478e83dfa50cc3cc6c8b1affd6fbe920d334d1be25d2e832388a",
+  "native_sha256": "1b115c985537d5ac5368ff4f3d37110f15b1b62183fd91f976904fa7e4b724d6",
+  "restored_sha256": "4e88894f45b5478e83dfa50cc3cc6c8b1affd6fbe920d334d1be25d2e832388a",
+  "source_sha256": {
+    "anchor": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+    "splash": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2"
+  },
+  "native_reopened_1x_byte_equal": true,
+  "all_prior_shapes_unchanged": true,
+  "editable_floor_paths": [
+    "shape:GBAy6fFhvjg9xfIRFRR79",
+    "shape:aJag9lhYwk1m9tmrGUAzx",
+    "shape:l4IFUyx1gwkBiAKf3t5kW"
+  ],
+  "original_sword_and_figure_preserved": true,
+  "turning_pose_and_sword_trajectory_status": "hold",
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "external_provider_requests": 0,
+  "supplier_fees_usd": "0",
+  "tool_calls": {
+    "export_artboard": 3,
+    "add_shape": 3,
+    "delete_shapes": 1
+  },
+  "blocked": []
+}

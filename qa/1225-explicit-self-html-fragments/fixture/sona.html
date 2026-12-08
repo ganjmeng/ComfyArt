@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src __ASSET_ORIGIN__; style-src 'unsafe-inline'">
+<title>声屿 SONA Mini 2</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #20252a; color: #171e24; font: 1rem/1.45 "Noto Sans CJK SC", Arial, sans-serif; }
+.shell { width: min(100%, 1440px); padding-inline: clamp(16px, 5.125vw, 72px); margin-inline: auto; }
+.overview { background: #f0f2f3; }
+.brand-bar { border-bottom: 1px solid #b8c1c8; height: 64px; display: flex; align-items: center; font-weight: 700; }
+.hero { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(24px, 5vw, 72px); padding-block: clamp(24px, 5vw, 68px); }
+.category, .tagline { color: #46545e; }
+.category { margin: 0 0 .4rem; }
+h1 { margin: 0; font-size: clamp(2.25rem, 6.7vw, 6.5rem); line-height: 1.08; letter-spacing: -.045em; }
+h1 span { display: block; }
+.tagline { margin: .85rem 0 1.1rem; }
+.cta { display: inline-flex; align-items: center; gap: .35rem; min-height: 46px; background: #1e3445; color: white; padding: .4rem 1.2rem; font-weight: 700; text-decoration: none; }
+.cta:focus-visible { outline: 3px solid #1e3445; outline-offset: 3px; }
+.product { overflow: hidden; position: relative; aspect-ratio: 1; margin: 0; background: #dce1e4; }
+.product img { position: absolute; max-width: none; height: auto; width: 220.68965517%; left: -114.48275862%; top: -8.27586207%; }
+.specs { color: #f7f5f1; padding-block: clamp(40px, 6.25vw, 84px) clamp(72px, 9vw, 124px); min-height: 100svh; }
+h2 { margin: 0; font-size: clamp(2.25rem, 5.2vw, 4.5rem); line-height: 1.06; scroll-margin-top: 24px; }
+h2 span { display: block; margin-top: .65em; color: #ccd6dd; font-size: .42em; line-height: 1.25; letter-spacing: .12em; text-transform: uppercase; }
+table { margin-top: clamp(20px, 4vw, 48px); width: 100%; border-collapse: collapse; table-layout: fixed; }
+col:nth-child(1) { width: 28%; }
+col:nth-child(2) { width: 25%; }
+col:nth-child(3) { width: 47%; }
+th, td { padding: .8rem 1rem; text-align: left; vertical-align: top; border-bottom: 1px solid #606c75; }
+th:first-child { padding-left: 0; }
+thead { color: white; }
+thead th:last-child, tbody td:last-child { color: #d0effa; }
+td:nth-child(2) { color: #ccd6dd; }
+table span[lang=en] { display: block; margin-top: .24rem; color: #ccd6dd; font-size: .9rem; line-height: 1.42; }
+.note { margin: 1.3rem 0 0; color: #ccd6dd; font-size: 1.0625rem; line-height: 1.55; }
+.note span { display: block; }
+.note span + span { margin-top: .25rem; }
+@media (max-width: 640px) {
+  .hero { grid-template-columns: 1fr; }
+  h1 { font-size: clamp(2.7rem, 12vw, 3.8rem); }
+  th, td { padding: .65rem .35rem; }
+}
+</style>
+</head>
+<body>
+<header class="overview">
+  <div class="shell">
+    <div class="brand-bar">声屿 SONA</div>
+    <div class="hero">
+      <div>
+        <p class="category">桌面蓝牙音箱</p>
+        <h1>声屿 SONA<span lang="en">Mini 2</span></h1>
+        <p class="tagline" lang="en">Compact form. Room-filling sound.</p>
+        <a class="cta" href="#spec-heading">查看规格<span lang="en"> / Specs</span></a>
+      </div>
+      <figure class="product">
+        <img id="product-image" src="__ASSET_URL__" width="2560" height="1440" alt="声屿 SONA Mini 2，银灰色圆柱形蓝牙音箱">
+      </figure>
+    </div>
+  </div>
+</header>
+<main class="shell">
+  <section class="specs" aria-labelledby="spec-heading">
+    <h2 id="spec-heading" tabindex="-1">产品规格<span lang="en">Specifications</span></h2>
+    <table aria-describedby="caption-note">
+      <colgroup><col><col><col></colgroup>
+      <thead>
+        <tr><th scope="col">规格<span lang="en">Feature</span></th><th scope="col">SONA Mini</th><th scope="col">SONA Mini 2</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">声学腔体<span lang="en">Enclosure</span></th><td>—</td><td>铝镁合金<span lang="en">Aluminum-magnesium alloy</span></td></tr>
+        <tr><th scope="row">声场<span lang="en">Sound field</span></th><td>—</td><td>360° 全向<span lang="en">360° omnidirectional</span></td></tr>
+        <tr><th scope="row">续航<span lang="en">Battery life</span></th><td>—</td><td>24 小时<span lang="en">24 hours</span></td></tr>
+      </tbody>
+    </table>
+    <p id="caption-note" class="note"><span lang="zh-CN">概念示例数据。— 表示上一代资料未提供。</span><span lang="en">Concept data. — means information was not supplied for the previous model.</span></p>
+  </section>
+</main>
+</body>
+</html>

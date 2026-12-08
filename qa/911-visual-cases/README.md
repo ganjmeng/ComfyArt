@@ -16,7 +16,7 @@ python -m unittest discover -s qa/911-visual-cases -p test_check_replays.py
 
 野白核对原生 A/B/C 方向板和附属色板的重开 SHA，保留原会话未选及另页待答卡未自动恢复的观察。SONA 核对四张实付原件、暗色铭牌、八个可编辑文字层和重开后的移动与编辑。Pulse 核对 1152×2048 原生静帧、文案、手机缩览及三项未答动效。三组保留历史实付原件和其验收范围，原生回放均零供应商费用。 [野白](../1100-yebai-editable-abc-b0d10906/README.md) · [SONA](../1109-sona-four-native-artboards/README.md) · [Pulse](../1126-pulse-native-editable-static/README.md)
 
-栖木咖啡新增 Lovart 八张只读原件的尺寸和 SHA 回执。野白另验从「历史对话」恢复同一待答卡和三张有序原件缩略图。LinkedIn 的 C 案比较预览核对头像区、320 px 裁切及重开，方向卡仍未选；星穹剑姬的横幅试排核对双真源与两层文案，剑尖、斜掠剑光及建筑纵深保留 HOLD。最新 49 项包含 322 条回执检查和 492 条媒体检查。 [栖木咖啡](../1019-lovart-eight-originals-20261208/README.md) · [野白继承待答卡](../1100-yebai-history-card-recovery/README.md) · [LinkedIn C 案](../1118-linkedin-native-c-comparison/README.md) · [星穹剑姬横幅](../1122-xingqiong-native-banner-study/README.md)
+栖木咖啡新增 Lovart 八张只读原件的尺寸和 SHA 回执。野白另验从「历史对话」恢复同一待答卡和三张有序原件缩略图。LinkedIn 的 C 案比较预览核对头像区、320 px 裁切及重开，方向卡仍未选；星穹剑姬的横幅试排核对双真源与两层文案，剑尖、斜掠剑光及建筑纵深保留 HOLD。最新 49 项包含 328 条回执检查和 503 条媒体检查。 [栖木咖啡](../1019-lovart-eight-originals-20261208/README.md) · [野白继承待答卡](../1100-yebai-history-card-recovery/README.md) · [LinkedIn C 案](../1118-linkedin-native-c-comparison/README.md) · [星穹剑姬横幅](../1122-xingqiong-native-banner-study/README.md)
 
 在同一冻结库新增 LinkedIn C 案职位行的 320 px 红绿守卫、营造同实拍编辑与尺寸反例、布艺裁切仍缺画内剪刀的量化反例，以及 M21 普通上传的路径身份核对。 [LinkedIn C 案](../1118-linkedin-c-mobile-readability/README.md) · [两项审图](../911-native-vs-generated-hold-20261208/README.md) · [M21 上传身份](../1098-normal-upload-identity/README.md)
 
@@ -35,7 +35,7 @@ MORA 手冲壶另核对同一简报下单张产品锚、待答锁定卡及历史
 
 AEROBREW Mini 与回声山谷音乐节补录历史真图和账务。广告保留横向三方向、竖向四方向、Lovart 选向后的主视觉和右侧未提交的选卡。音乐节保留两侧四维方向板、同 2:3 的两张终稿和右侧当时的一次误重发费用。 [广告](../1058-meta-ads-originals/README.md) · [音乐节](../1063-poster-compiler-originals/README.md)
 
-栖木咖啡品牌识别保留五张历史签收对照，右侧独立原件指纹可追溯，当前归档可检查展示图。包装设计保留右侧三张付费成片和左侧入口证据，左侧有效成片缺档。咸奶油冰拿铁封面从原付费 Lovart 画布的单图下载补取左侧 1536×2048 PNG，和右侧 1664×2224 实付原件分别核对。 [品牌识别](../1027-brand-identity-visual/README.md) · [包装](../1051-packaging-originals/README.md) · [小红书封面](../1069-rednote-cover-originals/README.md)
+栖木咖啡品牌识别保留五张历史签收对照，右侧独立原件指纹可追溯，当前归档可检查展示图。包装设计保留右侧三张付费成片和左侧入口证据，左侧情绪板和获准 Master SKU 已取回，默认广场卡来源待核。咸奶油冰拿铁封面从原付费 Lovart 画布的单图下载补取左侧 1536×2048 PNG，和右侧 1664×2224 实付原件分别核对。 [品牌识别](../1027-brand-identity-visual/README.md) · [包装](../1051-packaging-originals/README.md) · [小红书封面](../1069-rednote-cover-originals/README.md)
 
 截图闪剪视频核对了滑板参考图，以及从 Lovart 原画布补取的四张 2048×1152 PNG 和 ComfyArt 的四张 2560×1440 实付静帧。归档保留未确认自启、选图标签错位和零费修复的历史账目，验收范围止于未提交选图卡。 [原件和回执](../1072-flash-cut-stills/README.md)
 
@@ -86,3 +86,5 @@ M21 官方只读三组报价及共享准入回执、稚拙插画两次真实来�
 M21 完整 Reference 报价链路与布艺同源局部放大已入冻结回放。 [M21](../1098-m21-reference-authority-a433b633/README.md) · [布艺](../1215-fabric-native-local-cover/README.md) 原版官方 Gate 退出 1，Python/浏览器/Node 通过 6661/214/462。 [精确回执](../911-goal-gates/48018975207-m21-reference-official.public.json) 测试修复 be44c45a 定向98/98，双版本受控复现与便携回放封存。 [两项修复](../1098-m21-gate-recovery-be44c45a/README.md) 第二轮原版 Gate 退出 0，Python/浏览器/Node 通过 6662/215/462。 [复验回执](../911-goal-gates/48022008235-m21-reference-recheck.public.json)
 
 本轮 #6 原件、#39 可编辑链边、#25 真板双入口，以及独立正式头和原件校验均已入回测。 [真实范围](../911-output-coverage/REPORT.md)
+
+包装两真实历史阶段、显式同窗锚点、全身横幅保护区域和组合报价并发回执均入冻结校验。 [逐项范围](../911-output-coverage/REPORT.md)

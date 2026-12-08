@@ -1,0 +1,52 @@
+{
+  "head": "be44c45a91eb30872a75a024288c1dfc70101c4c",
+  "changed_variable": "Removed the nested absolute symlink from the temporary node_modules copy",
+  "resolved_accidental_symlink": "/workspace/ComfyArt/node_modules",
+  "runs": {
+    "authored": {
+      "entry_module": "/comfyart/assets/index-Ny09yqDn.js",
+      "chromium_mount_passed": true,
+      "pageerror": [],
+      "react_useState_implementation_chunks": [
+        {
+          "chunk": "preload-helper-Q51xa8B4.js",
+          "sha256": "836e026d7f7a051f6a78c0aed60a421f331c85681bd579aee8800335d3d1ddc8"
+        }
+      ],
+      "dist_file_count": 148,
+      "dist_manifest_sha256": "e49a11fa6029f7f956863ea61457fb597fc4d7b0b1617727401c1c553d673315"
+    },
+    "rebuilt": {
+      "entry_module": "/comfyart/assets/index-b10cSgzW.js",
+      "chromium_mount_passed": false,
+      "pageerror": [
+        "Cannot read properties of null (reading 'useState')"
+      ],
+      "react_useState_implementation_chunks": [
+        {
+          "chunk": "jsx-runtime-CWTCWrib.js",
+          "sha256": "65517abb2b7618f2d266335e97fdc5e9972a75351b31da8725aadc616d91e348"
+        },
+        {
+          "chunk": "preload-helper-BNc68SSH.js",
+          "sha256": "3bad1ebb48c1d9e1288c144fc9ad3d55c9569c25e6e645b0c07b434d1b52db89"
+        }
+      ],
+      "dist_file_count": 149,
+      "dist_manifest_sha256": "9f8dcca60eecc6ff0078f9cbe13a85f06834a778e89bf703008c4f62a0bec0bf"
+    },
+    "no-self-link": {
+      "entry_module": "/comfyart/assets/index-Ny09yqDn.js",
+      "chromium_mount_passed": true,
+      "pageerror": [],
+      "react_useState_implementation_chunks": [
+        {
+          "chunk": "preload-helper-Q51xa8B4.js",
+          "sha256": "836e026d7f7a051f6a78c0aed60a421f331c85681bd579aee8800335d3d1ddc8"
+        }
+      ],
+      "dist_file_count": 148,
+      "dist_manifest_sha256": "e49a11fa6029f7f956863ea61457fb597fc4d7b0b1617727401c1c553d673315"
+    }
+  }
+}

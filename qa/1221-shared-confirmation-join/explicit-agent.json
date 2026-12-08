@@ -1,0 +1,38 @@
+{
+  "passed": true,
+  "pins": [
+    "584491aded8b86468e19c2e0e5a62bc6a75bd99b",
+    "e0467c1d68ca487168a910a1aa11c0757e285c1a",
+    "caeb5fb7cc42ca94de2f8c6a8577ff36f5fb43b0"
+  ],
+  "threshold_credits": 50,
+  "quote_credits": 10,
+  "quoted_model": "midjourney/text-to-image",
+  "submitted_model": "midjourney/text-to-image",
+  "driver": "scripted planner and loopback-only mock supplier",
+  "card_text": "确认费用\n\n本次费用为 10 积分。确定开始吗？\n\n单张方形稚拙线稿 · Auto · Midjourney（这是动漫 / 插画 / 艺术风格任务）\n10 积分\n总价\n10 积分\n取消\n继续生成",
+  "pre_start_submits": 0,
+  "start_http": 202,
+  "selected": [
+    "start"
+  ],
+  "wire_prompt_sha256": "9eb4a7a319eb9926d12ee47c630ab516175deac64d989b6ca07b2c867557d2a9",
+  "wire_aspect_ratio": "1:1",
+  "timeline": [
+    "native_start_request",
+    "local_provider_submit"
+  ],
+  "loopback_submits": 1,
+  "canvas_images": 1,
+  "mock_provider_price_requests": 1,
+  "synthetic_media": true,
+  "provider_png_sha256": "9e4af5cd55f1e01346762549ea6b659f131551e1aac127159da9dd40e2d683b6",
+  "canvas_asset_png_sha256": "9e4af5cd55f1e01346762549ea6b659f131551e1aac127159da9dd40e2d683b6",
+  "browser_download_png_sha256": "9e4af5cd55f1e01346762549ea6b659f131551e1aac127159da9dd40e2d683b6",
+  "pixels": [
+    1024,
+    1024
+  ],
+  "real_supplier_requests": 0,
+  "external_spend_usd": 0
+}

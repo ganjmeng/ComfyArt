@@ -1,0 +1,12 @@
+{
+  "older_approved_usd": 0.62,
+  "separate_approved_usd": 1.2,
+  "exact_usd": 1.2,
+  "older_approval_http": 409,
+  "separate_approval_http": 200,
+  "quote_changed": true,
+  "loopback_submissions": 1,
+  "real_supplier_calls": 0,
+  "submitted_prompt": "second canvas request",
+  "uploads": 0
+}

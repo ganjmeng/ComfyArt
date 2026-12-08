@@ -420,17 +420,17 @@
       "n": 1225,
       "base": "main",
       "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
-      "head": "9a160bdc41a5462abba56b9007407e12e6888de6",
+      "head": "188c44db6a041af94aeb7a212316e967625c8467",
       "draft": true,
       "mergeable": true,
       "title": "保留原生 HTML 预览的页内锚点",
-      "run": 48013979732,
+      "run": 48029756249,
       "job": [
         [
-          147298440354,
+          147351430990,
           "test",
           "success",
-          null
+          "188c44db6a041af94aeb7a212316e967625c8467"
         ]
       ],
       "reviews": [],
@@ -440,5 +440,10 @@
       "source_file_count": 3,
       "dist_file_count": 8
     }
-  ]
+  ],
+  "scope_update": {
+    "repin_pr": 1225,
+    "at_utc": "2026-12-08T09:34:12+00:00",
+    "other_formal_heads_previously_measured": "2026-12-08 09:07:43 UTC"
+  }
 }

@@ -1,0 +1,175 @@
+{
+  "scope": "xingqiong_full_figure_native_oblique_floor_reflections_restrained",
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "base_png_sha256": "4e88894f45b5478e83dfa50cc3cc6c8b1affd6fbe920d334d1be25d2e832388a",
+  "lovart_png_sha256": "9344f24691552e652cbf7feba5ab50d809df6df1f680587d59dc7455ca05e167",
+  "source_files": {
+    "anchor": [
+      "archived-paid-xingqiong-anchor.png",
+      "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066"
+    ],
+    "splash": [
+      "archived-paid-xingqiong-splash.png",
+      "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2"
+    ]
+  },
+  "output_pixels": [
+    2048,
+    1152
+  ],
+  "lower_left_roi": [
+    175,
+    780,
+    860,
+    1076
+  ],
+  "copy_backdrop_roi": [
+    105,
+    305,
+    810,
+    350
+  ],
+  "allowed_pixel_changes": [
+    59,
+    744,
+    1100,
+    1144
+  ],
+  "copy_pixels_xyxy": [
+    105,
+    345,
+    820,
+    677
+  ],
+  "previous_visible_figure_xyxy": [
+    1151,
+    50,
+    1766,
+    1093
+  ],
+  "prior_sword_tip_xy": [
+    1152.96,
+    1003.84
+  ],
+  "sword_tip_probe_xyxy": [
+    1140,
+    991,
+    1166,
+    1017
+  ],
+  "minimum_lower_roi_p90_gain": 9,
+  "layers": [
+    {
+      "role": "wide soft floor reflection",
+      "box": [
+        62,
+        748,
+        1025,
+        391
+      ],
+      "path": "M 0 .79 C .25 .73 .44 .35 .73 .19 C .86 .11 .95 .12 1 .15 C .93 .16 .86 .19 .74 .27 C .45 .46 .28 .91 0 1 Z",
+      "stops": [
+        [
+          0,
+          "#4f376f00"
+        ],
+        [
+          0.17,
+          "#7852b211"
+        ],
+        [
+          0.36,
+          "#9d71dd30"
+        ],
+        [
+          0.56,
+          "#bf8ef343"
+        ],
+        [
+          0.75,
+          "#9771c930"
+        ],
+        [
+          1,
+          "#62489a00"
+        ]
+      ]
+    },
+    {
+      "role": "middle glancing floor light",
+      "box": [
+        66,
+        752,
+        1017,
+        381
+      ],
+      "path": "M 0 .91 C .24 .83 .45 .42 .73 .23 C .85 .15 .95 .14 1 .15 C .89 .16 .83 .20 .74 .28 C .45 .52 .26 .89 0 .96 Z",
+      "stops": [
+        [
+          0,
+          "#8465ac00"
+        ],
+        [
+          0.14,
+          "#9c73d711"
+        ],
+        [
+          0.35,
+          "#c49dfa33"
+        ],
+        [
+          0.56,
+          "#e5c4ff49"
+        ],
+        [
+          0.73,
+          "#bc9aed2f"
+        ],
+        [
+          1,
+          "#976db700"
+        ]
+      ]
+    },
+    {
+      "role": "lower receding reflected edge",
+      "box": [
+        193,
+        854,
+        864,
+        284
+      ],
+      "path": "M 0 .91 C .22 .78 .43 .61 .59 .43 C .75 .24 .90 .13 1 .11 C .89 .15 .77 .29 .60 .49 C .46 .66 .28 .82 0 .96 Z",
+      "stops": [
+        [
+          0,
+          "#76469f00"
+        ],
+        [
+          0.23,
+          "#a967e51f"
+        ],
+        [
+          0.47,
+          "#ac86d834"
+        ],
+        [
+          0.69,
+          "#d0afe540"
+        ],
+        [
+          0.82,
+          "#a47ece2c"
+        ],
+        [
+          1,
+          "#9970bc00"
+        ]
+      ]
+    }
+  ]
+}

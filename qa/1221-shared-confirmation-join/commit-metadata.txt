@@ -1,0 +1,6 @@
+584491aded8b86468e19c2e0e5a62bc6a75bd99b
+e0467c1d68ca487168a910a1aa11c0757e285c1a
+be44c45a91eb30872a75a024288c1dfc70101c4c a2e613e13a14bb50ecc18eef5dc183a0d9b994e0
+2026-12-08T09:29:00Z
+2026-12-08T09:29:00Z
+test: verify canvas reprice alongside shared scoped confirmation

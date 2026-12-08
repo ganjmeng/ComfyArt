@@ -21,7 +21,7 @@
 | [#1220](https://github.com/ganjmeng/ComfyArt/pull/1220) | `bacdfb86` | Draft | [通过](https://github.com/ganjmeng/ComfyArt/actions/runs/48007260187/job/147276368605) | 触控适应选中 |
 | [#1221](https://github.com/ganjmeng/ComfyArt/pull/1221) | `a2e613e1` | Draft | [通过](https://github.com/ganjmeng/ComfyArt/actions/runs/48008022334/job/147278850999) | 画布涨价重新确认 |
 | [#1223](https://github.com/ganjmeng/ComfyArt/pull/1223) | `61fbbe9e` | Draft | [通过](https://github.com/ganjmeng/ComfyArt/actions/runs/48011340409/job/147289746931) | 按阶段约束 Meta 画幅。真右侧终稿待 |
-| [#1225](https://github.com/ganjmeng/ComfyArt/pull/1225) | `9a160bdc` | Draft | [通过](https://github.com/ganjmeng/ComfyArt/actions/runs/48013979732/job/147298440354) | 无作者 base 时的帧内锚点。选择器边界保留 |
+| [#1225](https://github.com/ganjmeng/ComfyArt/pull/1225) | `188c44db` | Draft | [通过](https://github.com/ganjmeng/ComfyArt/actions/runs/48029756249/job/147351430990) | 显式同窗锚点两路通过。字面 href 选择器边界仍待 |
 
 ## 集成证据
 

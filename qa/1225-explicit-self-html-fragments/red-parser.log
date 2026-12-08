@@ -1,0 +1,46 @@
+node:assert:152
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
+  '<a href="about:srcdoc#goal">Default</a>\n' +
++   '<a href="#goal" target="_self">Same context</a>\n' +
++   '<a target="_SeLf" href="#goal">Mixed case</a>\n' +
+-   '<a href="about:srcdoc#goal" target="_self">Same context</a>\n' +
+-   '<a target="_SeLf" href="about:srcdoc#goal">Mixed case</a>\n' +
+    '<a href="#goal" target="_blank">New context</a>\n' +
+    '<a href="#goal" target="deliverable">Named context</a>\n' +
+    '<a href="#goal" target="_self" download>Download</a>\n' +
+    '<a href="#goal" target="_self" onclick="return false">Authored handler</a>'
+
+    at Object.<anonymous> (/workspace/scratch/comfyart-1225-explicit-self-qa/check-fragment-targets.cjs:26:8)
+    at Module._compile (node:internal/modules/cjs/loader:1929:14)
+    at Object..js (node:internal/modules/cjs/loader:2060:10)
+    at Module.load (node:internal/modules/cjs/loader:1651:32)
+    at Module._load (node:internal/modules/cjs/loader:1443:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '<a href="about:srcdoc#goal">Default</a>\n' +
+    '<a href="#goal" target="_self">Same context</a>\n' +
+    '<a target="_SeLf" href="#goal">Mixed case</a>\n' +
+    '<a href="#goal" target="_blank">New context</a>\n' +
+    '<a href="#goal" target="deliverable">Named context</a>\n' +
+    '<a href="#goal" target="_self" download>Download</a>\n' +
+    '<a href="#goal" target="_self" onclick="return false">Authored handler</a>',
+  expected: '<a href="about:srcdoc#goal">Default</a>\n' +
+    '<a href="about:srcdoc#goal" target="_self">Same context</a>\n' +
+    '<a target="_SeLf" href="about:srcdoc#goal">Mixed case</a>\n' +
+    '<a href="#goal" target="_blank">New context</a>\n' +
+    '<a href="#goal" target="deliverable">Named context</a>\n' +
+    '<a href="#goal" target="_self" download>Download</a>\n' +
+    '<a href="#goal" target="_self" onclick="return false">Authored handler</a>',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
