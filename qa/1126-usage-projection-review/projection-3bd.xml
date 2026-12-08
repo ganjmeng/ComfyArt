@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="6" time="0.068" timestamp="2026-12-08T01:35:48.175309+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_explicit_same_scope_link_projects_one_debit_before_pagination" time="0.003"><failure message="assert (2 == 1)">../../comfyart-1126-usage-audit/test_usage_projection_contract.py:38: in test_explicit_same_scope_link_projects_one_debit_before_pagination
+    assert data["total"] == 1 and data["items"][0]["id"] == 2
+E   assert (2 == 1)</failure></testcase><testcase classname="" name="test_equally_priced_orphans_keep_distinct_source_rows" time="0.001" /><testcase classname="" name="test_workspace_mismatch_cannot_hide_disconnected_debits" time="0.001" /><testcase classname="" name="test_lost_receipt_remains_unknown_under_an_exact_provider_quote" time="0.001"><failure message="ValueError: too many values to unpack (expected 1)">../../comfyart-1126-usage-audit/test_usage_projection_contract.py:58: in test_lost_receipt_remains_unknown_under_an_exact_provider_quote
+    [shown] = data["items"]
+    ^^^^^^^
+E   ValueError: too many values to unpack (expected 1)</failure></testcase><testcase classname="" name="test_zero_provider_quote_supersedes_positive_linked_estimate" time="0.001"><failure message="assert 1 == 0">../../comfyart-1126-usage-audit/test_usage_projection_contract.py:66: in test_zero_provider_quote_supersedes_positive_linked_estimate
+    assert (await page(monkeypatch, rows))["total"] == 0
+E   assert 1 == 0</failure></testcase><testcase classname="" name="test_equal_distinct_provider_quotes_both_remain_visible" time="0.001" /></testsuite></testsuites>

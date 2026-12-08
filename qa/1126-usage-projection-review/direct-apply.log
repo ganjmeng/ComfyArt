@@ -1,0 +1,26 @@
+error: patch failed: api/mcp.py:5
+error: api/mcp.py: patch does not apply
+error: patch failed: api/mcp_commands.py:67
+error: api/mcp_commands.py: patch does not apply
+error: patch failed: api/mcp_tools/_context.py:8
+error: api/mcp_tools/_context.py: patch does not apply
+error: patch failed: api/mcp_tools/canvas.py:8
+error: api/mcp_tools/canvas.py: patch does not apply
+error: patch failed: api/wavespeed.py:2095
+error: api/wavespeed.py: patch does not apply
+error: patch failed: bot/local_llm.py:3019
+error: bot/local_llm.py: patch does not apply
+error: patch failed: src/actions.ts:105
+error: src/actions.ts: patch does not apply
+error: patch failed: src/botCommands.ts:121
+error: src/botCommands.ts: patch does not apply
+error: patch failed: src/comfy.ts:215
+error: src/comfy.ts: patch does not apply
+error: patch failed: src/generate.ts:381
+error: src/generate.ts: patch does not apply
+error: patch failed: src/jobs.ts:1
+error: src/jobs.ts: patch does not apply
+error: patch failed: tests/test_plan_quote_235.py:394
+error: tests/test_plan_quote_235.py: patch does not apply
+error: patch failed: tests/test_quote_resubmit_1144.py:867
+error: tests/test_quote_resubmit_1144.py: patch does not apply
