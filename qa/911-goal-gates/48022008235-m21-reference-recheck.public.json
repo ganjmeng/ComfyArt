@@ -1,0 +1,182 @@
+{
+  "verified_at_utc": "2026-12-08T08:58:47+00:00",
+  "run_id": 48022008235,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48022008235/job/147325145944",
+  "variant": "1098-m21-fixtures-exact",
+  "runtime": {
+    "source": "be44c45a91eb30872a75a024288c1dfc70101c4c",
+    "tree": "4796bc68d428d139488c43b6abeaccbcda31f78c",
+    "dist": "ebcbd2d898ecb437fd5d91826faa9f9a849fffc4",
+    "official_dist_pin_utc": "2026-12-08T08:44:37.3512155Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16151712412,
+    "bytes": 290639,
+    "sha256": "3b6dc12b272b69bc179ecf86f6a6a2cb61e1ed9cf51938829f27b3ca223a0a59",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 29,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48022008235/artifacts/16151712412"
+  },
+  "gate_exit": 0,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6662,
+      "failed": 0,
+      "skipped": 26,
+      "collected": 6688
+    },
+    "E2E": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 215
+    }
+  },
+  "node_tests": 462,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 0,
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "new": [],
+    "matched_identities": []
+  },
+  "test_process_outcomes": [
+    "hosted1098m21fixtures UNIT node-unit: 462 tests (node v24.22.3)",
+    "hosted1098m21fixtures UNIT: 6509 passed, 20 skipped in 330.02s (0:05:30)",
+    "hosted1098m21fixtures UNIT: 109 passed, 6 skipped in 88.80s (0:01:28)",
+    "hosted1098m21fixtures UNIT: 44 passed, 1 deselected in 19.87s",
+    "hosted1098m21fixtures E2E: 214 passed in 328.20s (0:05:28)",
+    "hosted1098m21fixtures E2E: 1 passed, 44 deselected in 4.00s"
+  ],
+  "pr": 1098,
+  "prior_red_candidate_sha": "a433b6333016c9e9daad06f662bffdf54adc6019",
+  "prior_red_gate_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48018975207/job/147314990897",
+  "workflow_head_sha": "629d9d8fe74f18f22c1e8913d3f5b9f59382fe92",
+  "workflow_conclusion": "success",
+  "workflow_path": ".github/workflows/codex-1098-m21-full-integration-fixtures-original-gate.yml",
+  "offline_isolation": "GitHub loopback-only network namespace, no provider credentials passed, env -i",
+  "scope": "M21 full integration plus two test-only corrections, at the exact unchanged dist QA pin"
+}

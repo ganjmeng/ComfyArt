@@ -11571,7 +11571,7 @@
         }
       },
       "leftScope": "One exact M21 input and a stop at the unapproved quote above the historical spending cap; zero historical output.",
-      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input. Authenticated official reads at one video plus zero, one, or two ordered pricing control PNGs all return US$0.99, with no wallet delta. Native candidate allows the bounded mixed input with final exact repricing and immutable confirmation; genuine mixed output remains unavailable. A frontend-only Reference merge with exact M21 backend keeps two distinct draft references and one unobscured original video at quote. The backend three-way merge conflicts and remains out of this smoke. Complete backend integration a433b633 resolves the earlier merge conflict and binds delivered reference order, exact original bytes, explicit USD and active lease to the final submit. Chromium and backend tests preserve this scope and the earlier paid single-source output. The candidate has produced no new mixed output. Exact original official Gate exit is 1; Python/browser/Node pass counts are 6661/214/462. The first official Gate failed two checks. Test-only be44c45a corrects the intentionally changed catalog SHA pin and waits for Yingzao to attach before checking its visible label. All 98 focused cases and the two portable delay-fixture tests pass.",
+      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input. Authenticated official reads at one video plus zero, one, or two ordered pricing control PNGs all return US$0.99, with no wallet delta. Native candidate allows the bounded mixed input with final exact repricing and immutable confirmation; genuine mixed output remains unavailable. A frontend-only Reference merge with exact M21 backend keeps two distinct draft references and one unobscured original video at quote. The backend three-way merge conflicts and remains out of this smoke. Complete backend integration a433b633 resolves the earlier merge conflict and binds delivered reference order, exact original bytes, explicit USD and active lease to the final submit. Chromium and backend tests preserve this scope and the earlier paid single-source output. The candidate has produced no new mixed output. Exact original official Gate exit is 1; Python/browser/Node pass counts are 6661/214/462. The first official Gate failed two checks. Test-only be44c45a corrects the intentionally changed catalog SHA pin and waits for Yingzao to attach before checking its visible label. All 98 focused cases and the two portable delay-fixture tests pass. Exact second official Gate after two test-only changes exit is 0.",
       "expected": {
         "leftPaidOutputs": 0,
         "leftQuoteCreditsPerVideo": 264,
@@ -11894,6 +11894,18 @@
               "reproduction.skipped": 0,
               "external_generation_requests": 0,
               "external_spend_usd": 0
+            }
+          },
+          {
+            "path": "../911-goal-gates/48022008235-m21-reference-recheck.public.json",
+            "checks": {
+              "run_id": 48022008235,
+              "runtime.source": "be44c45a91eb30872a75a024288c1dfc70101c4c",
+              "runtime.tree": "4796bc68d428d139488c43b6abeaccbcda31f78c",
+              "runtime.dist": "ebcbd2d898ecb437fd5d91826faa9f9a849fffc4",
+              "gate_exit": 0,
+              "baseline.matched": 0,
+              "baseline.new": []
             }
           }
         ],

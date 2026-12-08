@@ -12,3 +12,5 @@
 修复候选 `be44c45a91eb30872a75a024288c1dfc70101c4c` 只包含两份现有测试文件变更，前端仍是 `ebcbd2d898ecb437fd5d91826faa9f9a849fffc4`。在该确切源码上 98 项定向全过，便携复跑另有两个通过。小型本地工作树首次缺少已跟踪的封面夹具，补齐 Git 原 Blob 后完整定向集无失败。
 
 [红色官方 ZIP 核验](../911-goal-gates/48018975207-m21-reference-official.public.json) · [本地机器回执](gate-fix-local-receipt.json) · [定向 JUnit](gate-fix-local.xml) · [受控回放的原件与脚本](yingzao-race/README.md) · [第二轮原版 Gate](https://github.com/ganjmeng/ComfyArt/actions/runs/48022008235)
+
+精确 be44c45a 的正式复验退出 0，6,662 项 Python、215 项端到端、462 项 Node 通过。首跑两项和 17 条历史失败均未复现，新增零。两轮 ZIP 都已核验。 [第二轮原版 Gate ZIP 核验](../911-goal-gates/48022008235-m21-reference-recheck.public.json)
