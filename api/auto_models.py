@@ -285,6 +285,12 @@ def _host_words(after: str) -> list[str] | None:
         return None
     # A following adjunct can describe the ground without becoming part of its name.
     noun_phrase = re.split(r"\b(?:with|without)\b", m.group(1), maxsplit=1)[0]
+    ground_head = re.search(
+        r"\b(?:background|backdrop|canvas|field|ground)(?=\s+(?:under|beneath|bordered\s+by)\b)",
+        noun_phrase,
+    )
+    if ground_head:
+        noun_phrase = noun_phrase[:ground_head.end()]
     words = [w for w in noun_phrase.split() if w not in _DET]
     return words or None
 

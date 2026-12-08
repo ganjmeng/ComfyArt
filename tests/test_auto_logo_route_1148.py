@@ -75,14 +75,17 @@ def test_wordmark_host_uses_the_noun_and_preserves_soft_wraps(prompt, model, cat
     assert (choice["model"], choice["category"]) == (model, category), choice
 
 
-@pytest.mark.parametrize(("host", "model", "category"), [
-    ("a plain white background with soft shadows", RECRAFT, "logo"),
-    ("a matte black backdrop with soft shadows", RECRAFT, "logo"),
-    ("a black background tile with soft shadows", FLARE, "default"),
-], ids=["modified-background", "modified-backdrop", "background-tile"])
-def test_applied_wordmark_distinguishes_a_design_ground_from_a_physical_host(host, model, category):
+@pytest.mark.parametrize(("mark", "host", "model", "category"), [
+    pytest.param("wordmark", "a plain white background with soft shadows", RECRAFT, "logo", id="modified-background"),
+    pytest.param("wordmark", "a matte black backdrop with soft shadows", RECRAFT, "logo", id="modified-backdrop"),
+    pytest.param("wordmark", "a black background tile with soft shadows", FLARE, "default", id="background-tile"),
+    pytest.param("standalone wordmark", "a white background beneath a spotlight", RECRAFT, "logo", id="background-light"),
+    pytest.param("standalone wordmark", "a white background bordered by a fine black line", RECRAFT, "logo", id="background-border"),
+    pytest.param("wordmark", "a black background tile beneath a spotlight", FLARE, "default", id="lit-background-tile"),
+])
+def test_applied_wordmark_distinguishes_a_design_ground_from_a_physical_host(mark, host, model, category):
     schemas = {RECRAFT: _schema(["1:1"]), FLARE: _schema(["1:1"])}
-    args = {"prompt": f'A wordmark "N" is engraved in small clean sans-serif letters on {host}.'}
+    args = {"prompt": f'A {mark} "N" is engraved in small clean sans-serif letters on {host}.'}
     choice = canvas.select_model("generate_image", args, catalog=schemas)
     routed_model, quote = canvas.quote_route("generate_image", args, catalog=schemas)
     assert (choice["model"], choice["category"]) == (model, category), choice
