@@ -2641,10 +2641,35 @@ class LocalLlmProvider(AgentProvider):
         return rows
 
     async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None,
-                           force_confirm: bool = False):
-        from .plan_quote import build_quote
+                           force_confirm: bool = False, banner_chat_id: str | None = None):
+        from .plan_quote import build_quote, normalize_steps
+        from ..api.banner_compose import BannerPreparationRefused, SKILL as BANNER_SKILL
+        from ..api.mcp_tools.canvas import quote_route
+
+        banner_routes = {}
+        if banner_chat_id is not None:
+            # Check every banner step before any pricing. Keep the validated route
+            # for the price pass so the copy dry-run executes only once per quote.
+            for step in normalize_steps(steps):
+                name, args = step["tool"], step["arguments"]
+                if name != "generate_image" or (args.get("skill") or active_skill) != BANNER_SKILL:
+                    continue
+                routed = quote_route(name, {**args, "skill": BANNER_SKILL},
+                                     banner_chat_id=banner_chat_id, banner_lang=lang)
+                blocked = (routed[1] or {}).get("param_blocked") if routed else None
+                if blocked:
+                    raise BannerPreparationRefused(blocked)
+                banner_routes[canon_key(name, args)] = routed
+
+        def route(name, args, position=0):
+            key = canon_key(name, args)
+            if key in banner_routes:
+                return banner_routes[key]
+            return self._quote_route(name, args, position)
+
         return await build_quote(steps, lang, threshold=self._threshold(),
-                                 pricer=self._price_one, models_for=self._models_for, router=self._quote_route,
+                                 pricer=self._price_one, models_for=self._models_for,
+                                 router=route if banner_routes else self._quote_route,
                                  active_skill=active_skill, force_confirm=force_confirm)
 
     @staticmethod
@@ -3057,6 +3082,7 @@ class LocalLlmProvider(AgentProvider):
         decision = ""
         quote = None
         quote_error = ""
+        banner_refusal = None
         confirmation_id = ""
         retry_approved = False
         run = loop.get("run")
@@ -3075,6 +3101,7 @@ class LocalLlmProvider(AgentProvider):
         if covered:
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
+            from ..api.banner_compose import BannerPreparationRefused, SKILL as BANNER_SKILL
             if quote_item is not None:
                 steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, loop.get("run"))
             else:
@@ -3091,9 +3118,15 @@ class LocalLlmProvider(AgentProvider):
                 confirmation_required = (_fail_sentence(failed_quote["last"], lang) if retry_image_quote else
                                          _QUOTE_COUNT_USED["zh" if lang == "zh" else "en"])
                 quote_options = {"active_skill": active_skill}
+                if active_skill == BANNER_SKILL or any(
+                        isinstance(step, dict) and isinstance(step.get("arguments"), dict)
+                        and step["arguments"].get("skill") == BANNER_SKILL for step in steps):
+                    quote_options["banner_chat_id"] = chat_id
                 if requires_start:
                     quote_options["force_confirm"] = True
                 quote = await self._quote_steps(steps, lang, **quote_options)
+            except BannerPreparationRefused as exc:
+                banner_refusal = exc.result
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
                 quote_error = f"[error] {type(e).__name__}: {e}"
@@ -3153,6 +3186,9 @@ class LocalLlmProvider(AgentProvider):
                                         break
                                     if narrowed:
                                         fresh = await self._quote_steps(rest, lang, **quote_options)
+                            except BannerPreparationRefused as exc:
+                                banner_refusal = exc.result
+                                break
                             except Exception as e:
                                 _log.exception("[ComfyArt/local-llm] plan requote failed")
                                 quote_error = f"[error] {type(e).__name__}: {e}"
@@ -3268,6 +3304,11 @@ class LocalLlmProvider(AgentProvider):
             if chunks[i] is not None:
                 continue
             name = it["name"]
+            if banner_refusal is not None and (name == QUOTE_TOOL or name in PAID_TOOLS):
+                chunks[i] = await self._emit_result(
+                    it, json.dumps(banner_refusal, ensure_ascii=False), emit=emit, done=done, lang=lang,
+                    is_error=banner_refusal["status"] != "needs_input", count_done=False)
+                continue
             if name == QUOTE_TOOL:
                 if decision == "error":
                     chunks[i] = await self._emit_result(

@@ -231,12 +231,16 @@ def test_locked_tables_cover_both_languages() -> None:
 # --- the skill tells the agent how card 2's live labels follow the locale ----------------------
 
 def test_skill_text_has_locale_guidance_for_card2() -> None:
+    """#1105: locale-specific card-2 copy is no longer hardcoded in the skill instruction.
+
+    Server-side YT_CARD_2_BY_LANG still locks the card language (covered above).
+    """
     from test_youtube_banner_flow import _instructions
 
     instr = _instructions()
-    assert "the server locks this fixed card-2 text in the card language" in instr
-    assert 'en label "Direction A: <short name>"' in instr
-    assert 'In the en UI use "(Recommended)" for that marker instead of "（推荐）"' in instr
-    # The zh reference copy and the zh marker rule are untouched.
-    assert 'prompt "选哪个方向做 2560×1440 终稿？"' in instr
-    assert 'label:"精确排版（推荐）"' in instr
+    assert "the server locks this fixed card-2 text in the card language" not in instr
+    assert 'en label "Direction A: <short name>"' not in instr
+    assert 'prompt "选哪个方向做 2560×1440 终稿？"' not in instr
+    assert 'label:"精确排版（推荐）"' not in instr
+    assert "text rendering method" in instr
+    assert "precision typography" in instr

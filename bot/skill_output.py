@@ -418,6 +418,20 @@ OUTPUTS: dict[str, dict] = {
         "names": ("cover-design-director", "封面设计", "Cover Design Director",
                   "YouTube 缩略图", "YouTube Thumbnail"),
     },
+    # #1105 / #911 #29: plaza default path. YouTube channel-banner workflow:
+    # 0-cost alignment -> Stage 1 16:9 direction board -> Stage 2 text-free base
+    # + compose_banner_text 2560x1440 (or direct-image text).
+    "youtube-channel-banner": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "refs": "direction board and any user-uploaded brand assets",
+        "names": ("youtube-channel-banner", "YouTube频道横幅", "YouTube Channel Banner"),
+    },
     # #979: five templates, five plans (collection entry).
     # #1047: no template selected is the plaza default path. The skill brief and the
     # user's card answers decide how many images and which ratio each one takes;
@@ -874,6 +888,7 @@ USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["youtube-channel-banner"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
