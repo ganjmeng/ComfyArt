@@ -16,7 +16,7 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from . import self_check as sc_mod
 from .guide import PAID_TOOLS
@@ -99,6 +99,10 @@ _PAID_PENDING_NOTE = {
     "zh": "该付费调用在中断前已提交，为避免重复扣费不再提交；请用 wait_generation / get_canvas 查看结果。",
     "en": "This paid call was submitted before the interruption; it is not resubmitted to avoid a duplicate "
           "charge. Use wait_generation / get_canvas to see its result.",
+}
+_PAID_STOPPED_NOTE = {
+    "zh": "已在提交付费调用前停止。",
+    "en": "Stopped before submitting this paid call.",
 }
 
 
@@ -288,13 +292,91 @@ class RunContext:
     plan_skipped: bool = False                      # #971: user skipped the plan card (no A/B/C)
     shots: list = field(default_factory=list)
     shot_cursor: int = 0
+    # The application ask id and billable image units accepted with Start.
+    confirmed_image_quote: tuple[str, int] | None = None
+    # Keys and remaining units for each paid image line on that approval.
+    confirmed_image_rows: list[dict] | None = None
+    confirmed_plan_scope: dict | None = None
+    # Confirmed-quote id -> generate_image units already dispatched. A new quote id
+    # starts at 0. A failed submit still counts; skip and refuse never reach this.
+    # #1144: every skill, not only a COUNT_TABLE skill. #1136 (unmerged) reads the
+    # same dict; its note_dispatched_generate must not increment a second time.
+    count_table_sent: dict = field(default_factory=dict)
+    single_image_gens: int = 0
+    # Quote id or unquoted attempts -> frame outcomes, including pending transfers.
+    quote_submit_charge: dict = field(default_factory=dict)
 
     # -- persistence -------------------------------------------------------------
     def state(self, messages: Optional[list] = None) -> dict:
+        sent = {}
+        for key, value in (self.count_table_sent or {}).items():
+            try:
+                sent[str(key)] = int(value or 0)
+            except (TypeError, ValueError):
+                sent[str(key)] = 0
+        charge = self.quote_submit_charge if isinstance(self.quote_submit_charge, dict) else {}
+        try:
+            gens = int(self.single_image_gens or 0)
+        except (TypeError, ValueError):
+            gens = 0
         return {"messages_compact": self.messages if messages is None else messages, "artifacts": self.artifacts, "paid": self.paid,
                 "blocks": self.blocks[-400:], "done": self.done, "budget": self.budget.snapshot(),
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,
-                "selfcheck_nudged": self.selfcheck_nudged, "window": self.window, "lang": self.lang}
+                "selfcheck_nudged": self.selfcheck_nudged, "window": self.window, "lang": self.lang,
+                "single_image_gens": gens, "count_table_sent": sent,
+                "quote_submit_charge": json.loads(json.dumps(charge, default=str)),
+                "confirmed_image_quote": self.confirmed_image_quote,
+                "confirmed_image_rows": self.confirmed_image_rows,
+                "confirmed_plan_scope": self.confirmed_plan_scope}
+
+    def load_persisted_counters(self, state: Optional[dict]) -> None:
+        """Restore quote-attempt counters from a checkpoint. A missing key stays 0.
+
+        Without this, resume builds a new RunContext and the same confirmed quote
+        can be submitted again.
+        """
+        st = state or {}
+        try:
+            self.single_image_gens = max(0, int(st.get("single_image_gens") or 0))
+        except (TypeError, ValueError):
+            self.single_image_gens = 0
+        sent: dict = {}
+        raw_sent = st.get("count_table_sent")
+        if isinstance(raw_sent, dict):
+            for key, value in raw_sent.items():
+                try:
+                    sent[str(key)] = max(0, int(value or 0))
+                except (TypeError, ValueError):
+                    continue
+        self.count_table_sent = sent
+        raw_charge = st.get("quote_submit_charge")
+        self.quote_submit_charge = {}
+        if isinstance(raw_charge, dict):
+            for key, row in raw_charge.items():
+                if isinstance(row, dict):
+                    frames = row.get("frames")
+                    self.quote_submit_charge[key] = {**row, "frames": dict(frames) if isinstance(frames, dict) else {}}
+        self.confirmed_image_quote = None
+        if "confirmed_image_quote" in st:
+            raw_quote = st["confirmed_image_quote"]
+            if isinstance(raw_quote, (tuple, list)) and len(raw_quote) == 2:
+                key, units = raw_quote
+                if isinstance(key, str) and key and type(units) is int and units > 0:
+                    self.confirmed_image_quote = (key, units)
+        else:
+            # Older checkpoints kept the quote reference only in the saved tool blocks.
+            from .local_llm import _quote_from_blocks
+            key, units = _quote_from_blocks(st.get("blocks"))
+            if key and units:
+                self.confirmed_image_quote = (key, units)
+        self.confirmed_image_rows = None
+        if self.confirmed_image_quote is not None:
+            # An old quote's total cannot identify which lines are still authorized.
+            # Require fresh approval for new calls, while retaining stored paid replays.
+            rows = st.get("confirmed_image_rows")
+            self.confirmed_image_rows = [dict(row) for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+        scope = st.get("confirmed_plan_scope")
+        self.confirmed_plan_scope = scope if isinstance(scope, dict) else None
 
     def checkpoint(self, messages: Optional[list] = None, *, status: str = "running", detail: str = "",
                    stop: Optional[Stop] = None) -> None:
@@ -789,6 +871,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                          window=window, paid=st.get("paid") or {}, artifacts=st.get("artifacts") or [],
                          blocks=st.get("blocks") or [], done=st.get("done") or [],
                          compressions=st.get("compressions") or 0, selfcheck_nudged=bool(st.get("selfcheck_nudged")))
+        # #1144: a fresh RunContext starts the quote counters at 0. Copy them from
+        # the checkpoint or the same confirmed quote is submitted again.
+        ctx.load_persisted_counters(st)
         messages = list(st.get("messages_compact") or messages)
         replay = _dangling_tool_calls(messages)
         if turn.user_text.strip():
@@ -886,12 +971,18 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             "dimension": stop.dimension, "compressions": ctx.compressions, "paid_calls": ctx.paid_calls,
             "skill_autofills": ctx.skill_autofills, "self_check": check.to_dict(), "status": status,
         }
+        from .llm_call_guard import summarize_accounts
+        record.update(summarize_accounts(getattr(provider, "llm_call_accounts", None)))
         _log.info("[ComfyArt/agent] %s", json.dumps(record, ensure_ascii=False))
         if ctx.store:
             ctx.store.add_run_log(run_id=ctx.run_id, record=record, owner_id=ctx.owner_id,
                                   workspace_id=ctx.workspace_id, project_id=ctx.project_id)
+            llm_amount = float(record.get("llm_cost_usd") or 0) + float(record.get("llm_worst_case_usd") or 0)
+            llm_reason = f"turn {stop.code} (tokens of this turn)"
+            if record.get("llm_unknown_calls"):
+                llm_reason += "；未知、可能已计费"
             ctx.usage_event(kind="llm_tokens", tokens=ctx.budget.used.tokens - first_tokens,
-                            reason=f"turn {stop.code} (tokens of this turn)")
+                            amount_usd=round(llm_amount, 6), reason=llm_reason)
             ctx.store.release_lease(ctx.run_id, ctx.lease_owner)
         await emit(BotEvent(t="run_stop", input=card))
         if ctx.mode == "unattended":  # nobody is watching: every stop reason notifies
@@ -913,7 +1004,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     gens: dict[str, dict] = {}
     loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "budget_loop": True, "run": ctx,
             "identical": IdenticalCallGuard()}
-    gate = _PlanGate(turn.chat_id)
+    gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
         if resumed is None:
@@ -965,13 +1056,15 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     # #413: only the call right after a successful memory add asks for low reasoning
                     boost = reasoning_boost.reasoning_params(base, model) if reason_next else {}
                     reason_next = False
+                    from .llm_call_guard import AttemptBudget, LlmOutputTruncated
+                    attempts = AttemptBudget()
                     try:
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", {**body, **boost}, emit, handle, model=model, window=window,
                             refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
-                                                            policy["keep_screenshots"]))
+                                                            policy["keep_screenshots"]), attempts=attempts)
                     except LlmHttpError as e:
-                        if not boost or e.status != 400:
+                        if not boost or e.status != 400 or not attempts.allow():
                             raise
                         if is_context_overflow(e):
                             # #493 B1: overflow again after the one resend; never a "no boost" retry.
@@ -980,7 +1073,11 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", body, emit, handle, model=model, window=window,
                             refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
-                                                            policy["keep_screenshots"]))
+                                                            policy["keep_screenshots"]), attempts=attempts)
+            except LlmOutputTruncated as e:
+                from .llm_call_guard import truncated_text
+                return await finish(Stop(StopReason.ERROR, "output_truncated", step=ctx.budget.used.steps,
+                                         detail=truncated_text(ctx.lang)), extra_error=truncated_text(ctx.lang))
             except (asyncio.TimeoutError, LlmHttpError) as e:
                 if handle.stop_requested:
                     return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps))
@@ -1003,15 +1100,23 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 thought.group(1) or thought.group(2) or "" if thought else "")
             content = _THINK_RE.sub("", content).strip()
             tool_calls = message.get("tool_calls") or []
-            # Tokens: output + reasoning (+ provider-reported reasoning tokens when larger).
-            out_tokens = text_tokens(content) + text_tokens(reasoning) + sum(
-                text_tokens(str((tc.get("function") or {}).get("arguments") or "")) for tc in tool_calls)
-            rep = ((data.get("usage") or {}).get("completion_tokens_details") or {}).get("reasoning_tokens")
-            if isinstance(rep, int) and rep > text_tokens(reasoning):
-                out_tokens += rep - text_tokens(reasoning)
-            ctx.budget.charge_request(usage=data.get("usage"), output_tokens=out_tokens,
-                                      request_tokens=messages_tokens(request_messages, policy["image_tokens"])
-                                      if request_messages else 0)
+            raw_usage = data.get("usage") if isinstance(data.get("usage"), dict) else None
+            supplier_prompt = raw_usage.get("prompt_tokens") if raw_usage else None
+            supplier_completion = raw_usage.get("completion_tokens") if raw_usage else None
+            if type(supplier_completion) is int:
+                # completion_tokens already includes reasoning. Do not add a second estimate.
+                out_tokens = supplier_completion
+            else:
+                out_tokens = text_tokens(content) + text_tokens(reasoning) + sum(
+                    text_tokens(str((tc.get("function") or {}).get("arguments") or "")) for tc in tool_calls)
+                rep = (raw_usage or {}).get("completion_tokens_details") if raw_usage else None
+                rep = rep.get("reasoning_tokens") if isinstance(rep, dict) else None
+                if isinstance(rep, int) and rep > text_tokens(reasoning):
+                    out_tokens += rep - text_tokens(reasoning)
+            billed_input = supplier_prompt if type(supplier_prompt) is int else (
+                messages_tokens(request_messages, policy["image_tokens"]) if request_messages else 0)
+            ctx.budget.charge_request(usage=raw_usage, output_tokens=out_tokens,
+                                      request_tokens=billed_input)
             if reasoning.strip():
                 await emit(BotEvent(t="thinking", text=reasoning.strip()))
             if content:
@@ -1183,16 +1288,22 @@ def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
 
 
 async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
-                    call_id: str = "") -> tuple[str, Optional[str], float]:
+                    call_id: str = "", *,
+                    on_admitted: Callable[[], str | None] | None = None,
+                    should_stop: Callable[[], bool] | None = None) -> tuple[str, Optional[str], float]:
     """Decide one paid call. Returns (action, text, price): action 'call' (run it, charge `price`),
     'reuse' (idempotent resume: `text` is the stored result), 'skip' (nothing called, `text` explains)."""
     key = paid_key(ctx, name, args, call_id)
     lk = "zh" if ctx.lang == "zh" else "en"
     prev = ctx.paid.get(key)
+    if prev and prev.get("status") == "unknown":
+        return "reuse", prev["result"], 0.0
     if prev and prev.get("status") == "done":
         return "reuse", f"{prev.get('result') or ''}\n{_PAID_DEDUPE_NOTE[lk]}", 0.0
     if prev and prev.get("status") == "pending":
         return "skip", _PAID_PENDING_NOTE[lk], 0.0
+    if should_stop is not None and should_stop():
+        return "skip", _PAID_STOPPED_NOTE[lk], 0.0
     if ctx.pending_stop is not None:
         # #393: the run is already stopping (e.g. a declined quote): later paid calls of the same step are
         # neither asked about nor called. Exactly one quote per decline.
@@ -1208,16 +1319,26 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
             # fall through with price 0.0, so the budget check passed and the paid call went out unpriced.
             _log.exception("[ComfyArt/agent] pricing %s failed", name)
             return "skip", _PRICE_ERROR_NOTE[lk].format(err=type(e).__name__), 0.0
-    if not ctx.budget.can_afford(price):
+        if should_stop is not None and should_stop():
+            return "skip", _PAID_STOPPED_NOTE[lk], 0.0
+    over_budget = not ctx.budget.can_afford(price)
+    if over_budget:
         if confirm_policy(ctx.mode, "paid_confirm") == "skip":
             ctx.pending_stop = Stop(StopReason.BUDGET, "unattended_skipped", dimension="credits",
                                     step=ctx.budget.used.steps)
             return "skip", _STOP_TEXT["budget:unattended_skipped"][lk].format(dim=_DIM[lk]["credits"]), 0.0
         agreed = await emit_confirm(name, args, price, ctx.budget.credits_left()) if emit_confirm else False
+        if should_stop is not None and should_stop():
+            return "skip", _PAID_STOPPED_NOTE[lk], 0.0
         if not agreed:
             ctx.pending_stop = Stop(StopReason.USER_STOP, "quote_declined", step=ctx.budget.used.steps)
             return "skip", _STOP_TEXT["user_stop:quote_declined"][lk], 0.0
-        # Confirmed: raise the ceiling by exactly this quote, never more (no auto-continue).
+    if on_admitted is not None:
+        refusal = on_admitted()
+        if refusal:
+            return "skip", refusal, 0.0
+    if over_budget:
+        # Confirmed and admitted: raise the ceiling by exactly this quote.
         ctx.budget.limits.credits = round(ctx.budget.used.credits + price, 6)
     ctx.paid[key] = {"status": "pending", "price": price}
     ctx.paid_sent.add(key)
@@ -1262,22 +1383,29 @@ def paid_void(ctx: RunContext, ids: list) -> None:
 
 
 def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, failed: bool,
-              messages_ref: Optional[list] = None, call_id: str = "") -> None:
+              messages_ref: Optional[list] = None, call_id: str = "", *, billing_unknown: bool = False) -> None:
     from .run_budget import artifact_ids, generation_ids
     key = paid_key(ctx, name, args, call_id)
     ids = sorted(artifact_ids(text))
     eid = (ctx.paid.get(key) or {}).get("event_id")
-    if failed:
+    status = "unknown" if billing_unknown else "failed" if failed else "done"
+    if status == "failed":
         ctx.paid.pop(key, None)
     else:
-        ctx.paid[key] = {"status": "done", "price": price, "result": text[:_BLOCK_TEXT_CAP], "artifacts": ids,
+        ctx.paid[key] = {"status": status, "price": price if status == "done" else None,
+                         "result": text[:_BLOCK_TEXT_CAP], "artifacts": ids,
                          "tool": name, "ids": generation_ids(text), **({"event_id": eid} if eid is not None else {})}
+    if status == "done":
         ctx.budget.charge_credits(price)
     ctx.paid_calls += 1
-    reason = f"{name} at step {ctx.budget.used.steps + 1}" + (" (failed, not charged)" if failed else "")
+    reason = f"{name} at step {ctx.budget.used.steps + 1}"
+    if billing_unknown:
+        reason += " (billing unknown)"
+    elif failed:
+        reason += " (failed, not charged)"
+    amount_usd = price if status == "done" else 0.0
     if eid is not None and ctx.store:
-        ctx.store.finish_usage_event(eid, status="failed" if failed else "done",
-                                     amount_usd=0.0 if failed else price, artifact_ids=ids, reason=reason)
+        ctx.store.finish_usage_event(eid, status=status, amount_usd=amount_usd, artifact_ids=ids, reason=reason)
     else:
-        ctx.usage_event(kind="paid_call", tool=name, amount_usd=0.0 if failed else price, reason=reason,
-                        artifact_ids=ids, status="failed" if failed else "done", call_id=key)
+        ctx.usage_event(kind="paid_call", tool=name, amount_usd=amount_usd, reason=reason,
+                        artifact_ids=ids, status=status, call_id=key)

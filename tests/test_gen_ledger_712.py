@@ -3,6 +3,7 @@ with no image lands in the `failures` list with its cost and generation_succeede
 from __future__ import annotations
 
 import pytest
+from aiohttp import ClientSession, ServerDisconnectedError
 
 from ComfyArt.api import gen_ledger, wavespeed
 from test_wavespeed import ws  # noqa: F401  (mocked WaveSpeed API)
@@ -43,6 +44,22 @@ async def test_no_task_id_is_failed_with_cost(ws):  # noqa: F811
     assert e.value.kind == "noTaskId" and e.value.charged == pytest.approx(0.32)
     fail = gen_ledger.failures()[-1]
     assert fail["task_id"] is None and fail["kind"] == "noTaskId" and fail["cost_usd"] == pytest.approx(0.32)
+    assert fail["possibly_billed"] is True
+
+
+async def test_disconnected_submit_is_booked_with_unknown_billing(ws, monkeypatch):  # noqa: F811
+    post = ClientSession.post
+
+    def disconnect_after_submit(session, url, **kwargs):
+        if str(url).endswith(f"/api/v3/{MODEL}"):
+            raise ServerDisconnectedError()
+        return post(session, url, **kwargs)
+
+    monkeypatch.setattr(ClientSession, "post", disconnect_after_submit)
+    with pytest.raises(wavespeed.WaveSpeedError, match="may have been charged") as error:
+        await wavespeed.submit(dict(BODY))
+    assert error.value.kind == "noTaskId"
+    assert [row["possibly_billed"] for row in gen_ledger.failures()] == [True]
 
 
 async def test_poll_timeout_recovered_with_saved_id(ws, monkeypatch):  # noqa: F811
