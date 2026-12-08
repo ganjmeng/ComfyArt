@@ -1,0 +1,385 @@
+{
+  "pins": {
+    "head": "6367679b4a0e347e786e3de6f9f3a6602ee7f231",
+    "tree": "909fbfe44cf52390c5c9bf6546c35d0663a26654",
+    "dist": "7e482409e0220c71b6ab33482058dfb1a9e5e19e"
+  },
+  "size": [
+    390,
+    1152
+  ],
+  "sources": {
+    "lovart": "d10e1fa36e2298e016d957337c0bf956985200ed363045d3b3bb9534034e8d6a",
+    "comfyart": "fe91c4b178b5fa6b65c9255c31f88a395794338819a0ec4fff5d751e5007c58f"
+  },
+  "original_asset_bytes_match_after_both_reopens": true,
+  "original_asset_and_desktop_board_retained": true,
+  "rendering": "original image with native crop geometry; labels use shared canvas tools",
+  "figures": {
+    "alloy": {
+      "raw": [
+        96,
+        400,
+        800,
+        1056
+      ],
+      "destination": [
+        85,
+        258,
+        220,
+        205
+      ]
+    },
+    "sound": {
+      "raw": [
+        820,
+        396,
+        1748,
+        1052
+      ],
+      "destination": [
+        50,
+        581,
+        290,
+        205
+      ]
+    },
+    "battery": {
+      "raw": [
+        1764,
+        385,
+        2532,
+        1041
+      ],
+      "destination": [
+        75,
+        904,
+        240,
+        205
+      ]
+    }
+  },
+  "each_figure_uses_same_source_asset": true,
+  "editable_text_layers": 9,
+  "original_landscape_ink_cn_en": {
+    "320": {
+      "lovart": [
+        [
+          5,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "comfyart_paid": [
+        [
+          8,
+          5
+        ],
+        [
+          8,
+          4
+        ],
+        [
+          8,
+          5
+        ]
+      ]
+    },
+    "390": {
+      "lovart": [
+        [
+          7,
+          0
+        ],
+        [
+          7,
+          0
+        ],
+        [
+          6,
+          0
+        ]
+      ],
+      "comfyart_paid": [
+        [
+          9,
+          6
+        ],
+        [
+          10,
+          5
+        ],
+        [
+          9,
+          6
+        ]
+      ]
+    }
+  },
+  "native_ink": {
+    "320": {
+      "brand": {
+        "line_ink_height": [
+          13
+        ],
+        "contrast": 11.46,
+        "ink_bbox": [
+          20,
+          17,
+          126,
+          30
+        ]
+      },
+      "title": {
+        "line_ink_height": [
+          33
+        ],
+        "contrast": 14.99,
+        "ink_bbox": [
+          20,
+          46,
+          189,
+          79
+        ]
+      },
+      "tagline": {
+        "line_ink_height": [
+          9
+        ],
+        "contrast": 6.95,
+        "ink_bbox": [
+          21,
+          91,
+          231,
+          100
+        ]
+      },
+      "alloy-cn": {
+        "line_ink_height": [
+          21
+        ],
+        "contrast": 16.83,
+        "ink_bbox": [
+          30,
+          141,
+          200,
+          162
+        ]
+      },
+      "alloy-en": {
+        "line_ink_height": [
+          16,
+          12
+        ],
+        "contrast": 7.81,
+        "ink_bbox": [
+          30,
+          172,
+          195,
+          204
+        ]
+      },
+      "sound-cn": {
+        "line_ink_height": [
+          21
+        ],
+        "contrast": 16.83,
+        "ink_bbox": [
+          31,
+          418,
+          165,
+          439
+        ]
+      },
+      "sound-en": {
+        "line_ink_height": [
+          12
+        ],
+        "contrast": 7.81,
+        "ink_bbox": [
+          31,
+          449,
+          228,
+          461
+        ]
+      },
+      "battery-cn": {
+        "line_ink_height": [
+          20
+        ],
+        "contrast": 16.83,
+        "ink_bbox": [
+          30,
+          683,
+          144,
+          703
+        ]
+      },
+      "battery-en": {
+        "line_ink_height": [
+          17
+        ],
+        "contrast": 7.81,
+        "ink_bbox": [
+          31,
+          713,
+          167,
+          730
+        ]
+      }
+    },
+    "390": {
+      "brand": {
+        "line_ink_height": [
+          16
+        ],
+        "contrast": 11.46,
+        "ink_bbox": [
+          25,
+          21,
+          154,
+          37
+        ]
+      },
+      "title": {
+        "line_ink_height": [
+          40
+        ],
+        "contrast": 14.99,
+        "ink_bbox": [
+          25,
+          56,
+          231,
+          96
+        ]
+      },
+      "tagline": {
+        "line_ink_height": [
+          11
+        ],
+        "contrast": 6.95,
+        "ink_bbox": [
+          26,
+          111,
+          281,
+          122
+        ]
+      },
+      "alloy-cn": {
+        "line_ink_height": [
+          26
+        ],
+        "contrast": 16.83,
+        "ink_bbox": [
+          37,
+          172,
+          243,
+          198
+        ]
+      },
+      "alloy-en": {
+        "line_ink_height": [
+          20,
+          15
+        ],
+        "contrast": 7.81,
+        "ink_bbox": [
+          36,
+          209,
+          237,
+          249
+        ]
+      },
+      "sound-cn": {
+        "line_ink_height": [
+          26
+        ],
+        "contrast": 16.83,
+        "ink_bbox": [
+          37,
+          509,
+          201,
+          535
+        ]
+      },
+      "sound-en": {
+        "line_ink_height": [
+          15
+        ],
+        "contrast": 7.81,
+        "ink_bbox": [
+          37,
+          547,
+          278,
+          562
+        ]
+      },
+      "battery-cn": {
+        "line_ink_height": [
+          26
+        ],
+        "contrast": 16.83,
+        "ink_bbox": [
+          37,
+          832,
+          176,
+          858
+        ]
+      },
+      "battery-en": {
+        "line_ink_height": [
+          21
+        ],
+        "contrast": 7.81,
+        "ink_bbox": [
+          37,
+          869,
+          204,
+          890
+        ]
+      }
+    }
+  },
+  "localized_edit_bbox": [
+    36,
+    509,
+    234,
+    535
+  ],
+  "source_crop_pixels_unchanged_by_text": true,
+  "native_viewport_loaded_previews": {
+    "alloy": {
+      "natural_size": [
+        256,
+        144
+      ],
+      "large_side_cap": 256
+    },
+    "sound": {
+      "natural_size": [
+        256,
+        144
+      ],
+      "large_side_cap": 256
+    },
+    "battery": {
+      "natural_size": [
+        256,
+        144
+      ],
+      "large_side_cap": 256
+    }
+  },
+  "ui_download_after_restore_and_reopen_is_identical": true,
+  "ui_download_sha256": "28c9525fdd5933879ff4756c46c5ac2c7d754a8f0fd3726896f961d75f4c1ed8",
+  "supplier_quotes": 0,
+  "supplier_tasks": 0,
+  "external_cost_usd": 0
+}
