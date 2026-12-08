@@ -6,6 +6,7 @@ import { errorText, placeMedia, toMedia } from '../jobs'
 import { download, downloadUrl } from '../psd'
 import { AUDIO, HTML, LOTTIE, MODEL, snapshots, type HtmlShape, type ModelShape } from '../shapes/EmbedShapes'
 import { ColorPicker } from './ColorPicker'
+import { HtmlEmbedFrame } from './HtmlEmbedFrame'
 import { Icons } from './icons'
 import { useSelectionRect } from './selection'
 import { t } from '../i18n'
@@ -21,7 +22,7 @@ export function HtmlPreview() {
   if (html === null) return null
   return (
     <div className="ca-modal ca-htmlpreview" onPointerDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) htmlPreviewAtom.set(null) }}>
-      <iframe title={t('embedToolbar.preview')} sandbox="allow-scripts" srcDoc={html} />
+      <HtmlEmbedFrame title={t('embedToolbar.preview')} source={html} />
       <button type="button" className="ca-panel__icon ca-htmlpreview__close" title={t('embedToolbar.closePreview')} onClick={() => htmlPreviewAtom.set(null)}>{Icons.close}</button>
     </div>
   )
