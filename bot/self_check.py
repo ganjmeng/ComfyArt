@@ -38,10 +38,12 @@ _ARTBOARD_COUNT = re.compile(
     re.I,
 )
 _OTHER_EXPORT = re.compile(
-    r"\b(?:jpe?g|pdf|svg|pptx?|webp|gif)\b|\b(?:[02-9]|[1-9]\d+)(?:\.\d+)?\s*[x×](?!\d)"
+    r"(?<![a-z])(?:jpe?g|pdf|svg|pptx?|webp|gif)(?![a-z0-9])"
     r"|整张画布|整个画布|整页|全部画板|所有画板|\b(?:entire|whole)\s+(?:canvas|page)\b|\ball artboards\b",
     re.I,
 )
+_EXPORT_DIMENSIONS = re.compile(r"(?<![\d.])\d+\s*[×x]\s*\d+(?![\d.])", re.I)
+_EXPORT_SCALE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?|\.\d+)\s*[×x](?!\s*\d)", re.I)
 _NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|过)|\b(?:re)?generate\b", re.I)
 _NO_GENERATION = re.compile(r"(?:不要|不用|无需|别|不必)(?:再|重新)?\s*$|\b(?:do not|don't|never|without)\s*$", re.I)
 _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
@@ -287,12 +289,15 @@ def _native_exports(
     ):
         return None, {}
     if _EXPORT_REQUEST.search(text) and _EXPORT_TARGET.search(text):
-        if _OTHER_EXPORT.search(text):
+        request = _EXPORT_DIMENSIONS.sub(" ", text)
+        if _OTHER_EXPORT.search(request) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(request)):
             return None, {}
-        count = _ARTBOARD_COUNT.search(text)
+        count = _ARTBOARD_COUNT.search(request)
         requested = _num(count.group(1) or count.group(2)) if count else 1
         if not requested:
             return None, {}
+        if request != text:
+            goal = parse_goal(request)
         expected = max(requested, goal.count) if goal and goal.kind == "image" else requested
         return Goal("image", expected), _artboard_exports(blocks) or {}
 
