@@ -1,0 +1,129 @@
+{
+  "pins": {
+    "head": "eaab099c77bc506119e14a83c34b951a48dbcb6f",
+    "tree": "c35a2af48ee7ea0ff922e3e7b0539285e67b7d8f",
+    "dist": "891077a844fa2a7387cf0688b3ae8985fb435f6e"
+  },
+  "verified": true,
+  "scenario": {
+    "scenario": "linkedin-alex-chen-board-only",
+    "pins": {
+      "head": "eaab099c77bc506119e14a83c34b951a48dbcb6f",
+      "tree": "c35a2af48ee7ea0ff922e3e7b0539285e67b7d8f",
+      "dist": "891077a844fa2a7387cf0688b3ae8985fb435f6e"
+    },
+    "role": "制作一张包含 A、B、C 三个 4:1 方向的 LinkedIn 横幅方向板",
+    "model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+    "tier": {
+      "size": "2048*1536"
+    },
+    "pixels": [
+      2048,
+      1536
+    ],
+    "prompt_sha256": "0d6e9b95ff3805da4e31b6e7d7aaecec88bb656beb5a8e51c5ecfa248833a68e"
+  },
+  "verified_official_price": {
+    "sha256": "8126be104ad5302837ff578277a4cd02c8a22f085be6a75111e2f4aa7e62c51f",
+    "amount_usd": "0.03",
+    "native_total_label": "3 积分",
+    "expires_at": 1796698175.9957242
+  },
+  "intake_selection": [
+    "A",
+    "A",
+    "A"
+  ],
+  "direction_selection": [],
+  "single_attempt_marker": true,
+  "one_board_timeline": [
+    {
+      "event": "loopback_price",
+      "model": "wavespeed-ai/qwen-image-2.0/text-to-image",
+      "tier": {
+        "size": "2048*1536"
+      }
+    },
+    {
+      "event": "native_start",
+      "ask_id": "4fe54de172a146cf93ad42ad36af3a88"
+    },
+    {
+      "event": "loopback_attempt",
+      "source_count": 0,
+      "raw_url_input_count": 0,
+      "literal_hash_input_count": 0,
+      "ask_id": "4fe54de172a146cf93ad42ad36af3a88"
+    },
+    {
+      "event": "loopback_accepted",
+      "task": "task1"
+    },
+    {
+      "event": "result_wait_started",
+      "seconds_requested": 105
+    },
+    {
+      "event": "lease_renewal",
+      "held": true,
+      "ttl_seconds": 60,
+      "seconds_since_result_wait": 0.014
+    },
+    {
+      "event": "lease_renewal",
+      "held": true,
+      "ttl_seconds": 60,
+      "seconds_since_result_wait": 20.034
+    },
+    {
+      "event": "lease_renewal",
+      "held": true,
+      "ttl_seconds": 60,
+      "seconds_since_result_wait": 40.038
+    },
+    {
+      "event": "lease_renewal",
+      "held": true,
+      "ttl_seconds": 60,
+      "seconds_since_result_wait": 60.043
+    },
+    {
+      "event": "lease_renewal",
+      "held": true,
+      "ttl_seconds": 60,
+      "seconds_since_result_wait": 80.052
+    },
+    {
+      "event": "lease_renewal",
+      "held": true,
+      "ttl_seconds": 60,
+      "seconds_since_result_wait": 100.061
+    },
+    {
+      "event": "result_wait_completed",
+      "seconds_waited": 105.001
+    }
+  ],
+  "one_board_supplier_original": {
+    "bytes": 2825081,
+    "pixels": [
+      2048,
+      1536
+    ],
+    "sha256": "78faeb4bb001ec53ae618367b5c134ddf27dc2206533fe730091fb7551a48f01"
+  },
+  "canvas_delivery": {
+    "sha256": "78faeb4bb001ec53ae618367b5c134ddf27dc2206533fe730091fb7551a48f01",
+    "pixels": [
+      2048,
+      1536
+    ],
+    "matches_fixture_bytes": true,
+    "provenance": "Lovart benchmark PNG fixture"
+  },
+  "dry_submits": 1,
+  "supplier_uploads": 0,
+  "stage_two_quotes": 0,
+  "actual_provider_spend_usd": 0,
+  "external_requests": []
+}

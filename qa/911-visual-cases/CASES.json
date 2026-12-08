@@ -10421,6 +10421,32 @@
               "holder_task_and_output.task_id": "task1",
               "verified": true
             }
+          },
+          {
+            "path": "../1098-m21-real-animation-5072e1d7/receipt.json",
+            "checks": {
+              "task": "4512a0f3eade49648dbb3f5af9be1618",
+              "runtime_pins.0": "5072e1d77649d9be5e4a7f0d57ab0cf58bceef0a",
+              "source_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+              "supplier_media.sha256": "0cecad0b96775a2c605ff0bdcbbdec906a2c5a4a175ddf77bc52e3ef03aa6a61",
+              "supplier_media.ffprobe.streams": [
+                {
+                  "codec_name": "h264",
+                  "codec_type": "video",
+                  "width": 960,
+                  "height": 960,
+                  "avg_frame_rate": "30/1",
+                  "duration": "5.000000"
+                }
+              ],
+              "charge.wallet.wallet_delta_usd": "0.99000",
+              "charge.wallet.single_matching_deduction": true,
+              "live_native.turn_status": "done",
+              "live_native.canvas_bytes_directly_read_before_cleanup": false,
+              "offline_exact_bytes_native_replay.sha256": "0cecad0b96775a2c605ff0bdcbbdec906a2c5a4a175ddf77bc52e3ef03aa6a61",
+              "offline_exact_bytes_native_replay.native_playback.playing": true,
+              "offline_exact_bytes_native_replay.paid_cost_usd": 0
+            }
           }
         ],
         "files": [
@@ -10471,9 +10497,15 @@
               1440,
               900
             ]
+          },
+          {
+            "path": "../1098-m21-real-animation-5072e1d7/supplier-original.mp4",
+            "sha256": "0cecad0b96775a2c605ff0bdcbbdec906a2c5a4a175ddf77bc52e3ef03aa6a61"
           }
         ]
-      }
+      },
+      "currentHead": "5072e1d77649d9be5e4a7f0d57ab0cf58bceef0a",
+      "latestVisualComparison": "../1098-m21-real-animation-5072e1d7/source-and-output.png"
     },
     {
       "skill": "creator-identity",
@@ -11940,6 +11972,28 @@
                 "sha256": "99c0418ae268fbbd6d468da80d67b565a006fb1e70fc503151fd0ff125746a8b"
               }
             }
+          },
+          {
+            "path": "../1118-alex-chen-native-eaab099c/paid/receipt.json",
+            "checks": {
+              "pins.head": "eaab099c77bc506119e14a83c34b951a48dbcb6f",
+              "accepted_task": "87b503afe77a4842a16abb3ebcfecc2b",
+              "verified": true,
+              "supplier_original.sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+              "canvas_delivery.sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+              "supplier_original.pixels": [
+                2048,
+                1536
+              ],
+              "usage_usd": "0.03",
+              "wallet_delta_usd": "0.03000",
+              "source_count": 0,
+              "supplier_submits": 1,
+              "stage_two_quote_count": 0,
+              "direction_selection": [],
+              "visual_findings.any_invented_portraits": true,
+              "visual_findings.final_output_present": false
+            }
           }
         ],
         "files": [
@@ -12014,9 +12068,19 @@
               1920,
               1072
             ]
+          },
+          {
+            "path": "../1118-alex-chen-native-eaab099c/paid/supplier-original.png",
+            "sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+            "pngPixels": [
+              2048,
+              1536
+            ]
           }
         ]
-      }
+      },
+      "currentHead": "eaab099c77bc506119e14a83c34b951a48dbcb6f",
+      "latestVisualComparison": "../1118-alex-chen-native-eaab099c/paid/direction-board-comparison.jpg"
     },
     {
       "skill": "game-art",

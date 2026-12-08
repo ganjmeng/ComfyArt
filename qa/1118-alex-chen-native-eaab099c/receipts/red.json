@@ -1,0 +1,66 @@
+[
+  {
+    "case": "archived_png_misclassified_as_svg",
+    "pins": {
+      "head": "28708062d0f874d536748c7693918a3a50d3975a",
+      "tree": "fba8d45353c28cbe2a68f3c3c461c2fdae5a4a9d",
+      "dist": "58e44e9bda83953a7446e52707b27cce43d50b55"
+    },
+    "archived_raw_receipt_sha256": "3bf9d6ff030ccc99ea8d552779a0cb5ce1f79e08e685f3475f13d7cd0a0a3d49",
+    "official_media_jobs": 0,
+    "dry_submits": 1,
+    "dry_price_sizes": [
+      "2048*1536"
+    ],
+    "poll_errors": [
+      {
+        "type": "WaveSpeedError",
+        "message": "这个 SVG 不安全（含脚本、外部资源、本地文件、实体，或超出大小、像素或时长限制），已拒绝，不会提供下载。 / This SVG is unsafe (script, external resource, local file, entity, or over the size, pixel, or time limit). It was rejected and is not available to download."
+      }
+    ],
+    "error_results": [
+      "{\"status\": \"done\", \"results\": [{\"id\": \"shape:qieDoZ7x8JSHn5_lfklHW\", \"status\": \"error\", \"error\": \"这次生成没有完成，请稍后再试。\", \"user_message\": \"这次生成没有完成，请稍后再试。\", \"note\": \"user_message is already in the user's language; reply with it word for word (keep any link), do not paraphrase or quote a raw error\", \"charged\": false, \"refunded\": false, \"job_id\": \"shape:qieDoZ7x8JSHn5_lfklHW\", \"prompt\": \"Professional 4:3 LinkedIn art direction selection board for Alex Chen, Product Lead · AI Creative Tools. Stack exactly three distinct, clearly separated 4:1 panoramic banner previews, labeled A 专业清晰, B 品牌权威, C 差异化信号 in small captions outside the previews. Each preview keeps the identity and value line readable on the right and the lower-left quiet for the LinkedIn profile avatar; no drawn avatar, no portraits, no interface chrome. Show exact text Alex Chen, Product Lead · AI Creative Tools, Turning AI ideas into shipped product growth. A uses clean spatial hierarchy and restrained bands; B uses structured deep navy corporate geometry; C carries a rich navy-to-electric-blue progression of sparse cyan signals on the left into an orderly blue light matrix on the right. Professional, not salesy. High-legibility text hierarchy. Use coherent blue tones with three clearly distinct compositions.\", \"label\": \"制作一张包含 A、B、C 三个 4:1 方向的 LinkedIn 横幅方向板\"}]}"
+    ],
+    "final_approvals": 1
+  },
+  {
+    "case": "final_paid_guard_same_unnamed_item",
+    "pins": {
+      "head": "ebf569c5de8b230613b1f1c0753c41e63f2af29b",
+      "tree": "0983da43481decd34506b24021ffa0c066bc8d3d",
+      "dist": "58e44e9bda83953a7446e52707b27cce43d50b55"
+    },
+    "archived_raw_receipt_sha256": "f43e3cb744415a81e579911f2015066e6dc9bb9fefcbe10baa87c5366deadef5",
+    "official_media_jobs": 0,
+    "dry_submits": 1,
+    "dry_price_sizes": [
+      "2048*1536",
+      "1584*396"
+    ],
+    "poll_errors": [],
+    "error_results": [
+      "[tool error] 已生成 1 张仍未完成，已停止，未继续扣费，请告诉我怎么调整。已完成：读取技能：linkedin-banner、向你提问 ×2、生成图像、等待生成结果。"
+    ],
+    "final_approvals": 2
+  },
+  {
+    "case": "final_browser_rejected_nonpreset_exact_ratio",
+    "pins": {
+      "head": "ebf569c5de8b230613b1f1c0753c41e63f2af29b",
+      "tree": "0983da43481decd34506b24021ffa0c066bc8d3d",
+      "dist": "58e44e9bda83953a7446e52707b27cce43d50b55"
+    },
+    "archived_raw_receipt_sha256": "eb11cca1f943d968442f9ee08ae5f824fc89cf6c3d401ac200e39e38f7df3d15",
+    "official_media_jobs": 0,
+    "dry_submits": 1,
+    "dry_price_sizes": [
+      "2048*1536",
+      "1584*396"
+    ],
+    "poll_errors": [],
+    "error_results": [
+      "[tool error] ValueError: 这次生成没有完成，请稍后再试。"
+    ],
+    "final_approvals": 2
+  }
+]

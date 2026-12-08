@@ -1,0 +1,327 @@
+[
+  {
+    "case": "board-cancel",
+    "pins": {
+      "head": "eaab099c77bc506119e14a83c34b951a48dbcb6f",
+      "tree": "c35a2af48ee7ea0ff922e3e7b0539285e67b7d8f",
+      "dist": "891077a844fa2a7387cf0688b3ae8985fb435f6e"
+    },
+    "verified": true,
+    "archived_raw_receipt_sha256": "53f917eaebef4400e6e20d8c53d72b8f944cc2ee336808ea5cca176573412fce",
+    "planner": [
+      "skill",
+      "ask_user",
+      "update_plan",
+      "quote_plan"
+    ],
+    "intake_selection": [
+      "A",
+      "A",
+      "A"
+    ],
+    "direction": {},
+    "stages": {
+      "board": {
+        "quote_wire": {
+          "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+          "input": {
+            "size": "2048*1536"
+          }
+        },
+        "prompt_sha256": "0d6e9b95ff3805da4e31b6e7d7aaecec88bb656beb5a8e51c5ecfa248833a68e",
+        "cancel": {
+          "http": 202,
+          "selected": [
+            "cancel"
+          ]
+        }
+      }
+    },
+    "dry_submits": 0,
+    "uploads": 0,
+    "outbound_provider_calls": 0,
+    "mock_supplier_outputs": {}
+  },
+  {
+    "case": "direction-hold",
+    "pins": {
+      "head": "eaab099c77bc506119e14a83c34b951a48dbcb6f",
+      "tree": "c35a2af48ee7ea0ff922e3e7b0539285e67b7d8f",
+      "dist": "891077a844fa2a7387cf0688b3ae8985fb435f6e"
+    },
+    "verified": true,
+    "archived_raw_receipt_sha256": "bb187c7b6aa29511efe099ca81b5c656f94a75e05dc73e779730437cc733e3f8",
+    "planner": [
+      "skill",
+      "ask_user",
+      "update_plan",
+      "quote_plan",
+      "generate_image",
+      "wait_generation",
+      "ask_user"
+    ],
+    "intake_selection": [
+      "A",
+      "A",
+      "A"
+    ],
+    "direction": {
+      "zero_preselected": true,
+      "selection": []
+    },
+    "stages": {
+      "board": {
+        "quote_wire": {
+          "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+          "input": {
+            "size": "2048*1536"
+          }
+        },
+        "prompt_sha256": "0d6e9b95ff3805da4e31b6e7d7aaecec88bb656beb5a8e51c5ecfa248833a68e",
+        "start": {
+          "ask_id": "644e7343b560432f92c522a1653455e6",
+          "status": 202,
+          "body": {
+            "selected": [
+              "start"
+            ],
+            "other_text": ""
+          }
+        },
+        "delivery": {
+          "sha256": "78faeb4bb001ec53ae618367b5c134ddf27dc2206533fe730091fb7551a48f01",
+          "pixels": [
+            2048,
+            1536
+          ],
+          "matches_fixture_bytes": true,
+          "provenance": "Lovart benchmark PNG fixture"
+        }
+      }
+    },
+    "dry_submits": 1,
+    "uploads": 0,
+    "outbound_provider_calls": 0,
+    "mock_supplier_outputs": {
+      "task1": {
+        "sha256": "78faeb4bb001ec53ae618367b5c134ddf27dc2206533fe730091fb7551a48f01",
+        "role": "board",
+        "pixels": [
+          2048,
+          1536
+        ],
+        "provenance": "Lovart benchmark PNG fixture"
+      }
+    }
+  },
+  {
+    "case": "final-cancel",
+    "pins": {
+      "head": "eaab099c77bc506119e14a83c34b951a48dbcb6f",
+      "tree": "c35a2af48ee7ea0ff922e3e7b0539285e67b7d8f",
+      "dist": "891077a844fa2a7387cf0688b3ae8985fb435f6e"
+    },
+    "verified": true,
+    "archived_raw_receipt_sha256": "feceb9e398e4692fbf7cf2777707c7790bd9f3ab85cf1d0fbfc896865715a50e",
+    "planner": [
+      "skill",
+      "ask_user",
+      "update_plan",
+      "quote_plan",
+      "generate_image",
+      "wait_generation",
+      "ask_user",
+      "update_plan",
+      "quote_plan"
+    ],
+    "intake_selection": [
+      "A",
+      "A",
+      "A"
+    ],
+    "direction": {
+      "zero_preselected": true,
+      "selection": [
+        "A"
+      ],
+      "http": 202,
+      "meaning": "方向 C 差异化信号"
+    },
+    "stages": {
+      "board": {
+        "quote_wire": {
+          "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+          "input": {
+            "size": "2048*1536"
+          }
+        },
+        "prompt_sha256": "0d6e9b95ff3805da4e31b6e7d7aaecec88bb656beb5a8e51c5ecfa248833a68e",
+        "start": {
+          "ask_id": "83f5dbbd506a4a5aaf2d1866d33a880a",
+          "status": 202,
+          "body": {
+            "selected": [
+              "start"
+            ],
+            "other_text": ""
+          }
+        },
+        "delivery": {
+          "sha256": "78faeb4bb001ec53ae618367b5c134ddf27dc2206533fe730091fb7551a48f01",
+          "pixels": [
+            2048,
+            1536
+          ],
+          "matches_fixture_bytes": true,
+          "provenance": "Lovart benchmark PNG fixture"
+        }
+      },
+      "final": {
+        "quote_wire": {
+          "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+          "input": {
+            "size": "1584*396"
+          }
+        },
+        "prompt_sha256": "21bbb89339da5140aa207397e25291cd1c1104639875c7247e40dd6334349b85",
+        "cancel": {
+          "http": 202,
+          "selected": [
+            "cancel"
+          ]
+        }
+      }
+    },
+    "dry_submits": 1,
+    "uploads": 0,
+    "outbound_provider_calls": 0,
+    "mock_supplier_outputs": {
+      "task1": {
+        "sha256": "78faeb4bb001ec53ae618367b5c134ddf27dc2206533fe730091fb7551a48f01",
+        "role": "board",
+        "pixels": [
+          2048,
+          1536
+        ],
+        "provenance": "Lovart benchmark PNG fixture"
+      }
+    }
+  },
+  {
+    "case": "final-start",
+    "pins": {
+      "head": "eaab099c77bc506119e14a83c34b951a48dbcb6f",
+      "tree": "c35a2af48ee7ea0ff922e3e7b0539285e67b7d8f",
+      "dist": "891077a844fa2a7387cf0688b3ae8985fb435f6e"
+    },
+    "verified": true,
+    "archived_raw_receipt_sha256": "e713d6ca39e5d98f23ad14ba92ace31bbb8ad35851839bfac93d2c1ea98a9145",
+    "planner": [
+      "skill",
+      "ask_user",
+      "update_plan",
+      "quote_plan",
+      "generate_image",
+      "wait_generation",
+      "ask_user",
+      "update_plan",
+      "quote_plan",
+      "generate_image",
+      "wait_generation"
+    ],
+    "intake_selection": [
+      "A",
+      "A",
+      "A"
+    ],
+    "direction": {
+      "zero_preselected": true,
+      "selection": [
+        "A"
+      ],
+      "http": 202,
+      "meaning": "方向 C 差异化信号"
+    },
+    "stages": {
+      "board": {
+        "quote_wire": {
+          "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+          "input": {
+            "size": "2048*1536"
+          }
+        },
+        "prompt_sha256": "0d6e9b95ff3805da4e31b6e7d7aaecec88bb656beb5a8e51c5ecfa248833a68e",
+        "start": {
+          "ask_id": "d9d5d4ce55af4f269e212782d5121d85",
+          "status": 202,
+          "body": {
+            "selected": [
+              "start"
+            ],
+            "other_text": ""
+          }
+        },
+        "delivery": {
+          "sha256": "78faeb4bb001ec53ae618367b5c134ddf27dc2206533fe730091fb7551a48f01",
+          "pixels": [
+            2048,
+            1536
+          ],
+          "matches_fixture_bytes": true,
+          "provenance": "Lovart benchmark PNG fixture"
+        }
+      },
+      "final": {
+        "quote_wire": {
+          "model_id": "wavespeed-ai/qwen-image-2.0/text-to-image",
+          "input": {
+            "size": "1584*396"
+          }
+        },
+        "prompt_sha256": "21bbb89339da5140aa207397e25291cd1c1104639875c7247e40dd6334349b85",
+        "start": {
+          "ask_id": "cfa7da86c20744ff9f2d281ce17fb889",
+          "status": 202,
+          "body": {
+            "selected": [
+              "start"
+            ],
+            "other_text": ""
+          }
+        },
+        "delivery": {
+          "sha256": "66aea8bd3b952f7dd6bb51d4cf00c02d188531b1d23c58bd620f8c8beaf1ed6b",
+          "pixels": [
+            1584,
+            396
+          ],
+          "matches_fixture_bytes": true,
+          "provenance": "synthetic PNG fixture"
+        }
+      }
+    },
+    "dry_submits": 2,
+    "uploads": 0,
+    "outbound_provider_calls": 0,
+    "mock_supplier_outputs": {
+      "task1": {
+        "sha256": "78faeb4bb001ec53ae618367b5c134ddf27dc2206533fe730091fb7551a48f01",
+        "role": "board",
+        "pixels": [
+          2048,
+          1536
+        ],
+        "provenance": "Lovart benchmark PNG fixture"
+      },
+      "task2": {
+        "sha256": "66aea8bd3b952f7dd6bb51d4cf00c02d188531b1d23c58bd620f8c8beaf1ed6b",
+        "role": "final",
+        "pixels": [
+          1584,
+          396
+        ],
+        "provenance": "synthetic PNG fixture"
+      }
+    }
+  }
+]

@@ -13,7 +13,7 @@
     "frozen_evidence_cases": 46,
     "frozen_cases": 46,
     "archive_identity_review_cases": 3,
-    "verified_real_output_review_minimum": 44
+    "verified_real_output_review_minimum": 46
   },
   "rows": [
     {
@@ -543,13 +543,27 @@
       "pr": 1098,
       "lovart": "M21 的问询与未确认报价，未生成原片",
       "lovartArchive": "911/anim-2d/lovart",
-      "exactHead": "ed06ea6400201ac1f04ad6a486614a62caa16c89",
+      "exactHead": "c69199cc0121200dcfe705d68797b22d280c6614",
       "proof": [
         "i1097#issuecomment-7452894459"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1098-anim-2d-originals/receipt.json",
-      "lovartComparison": "Lovart stopped before its 264-credit video quote with zero spend and no output. The M21 original and ComfyArt's same-source local quote and synthetic continuation are archived."
+      "lovartComparison": "Lovart remains at the 264-credit quote. The actual right-side motion preserves the exact uploaded cafe clip. Its source footage differs from the seaside wording of the brief. Bilateral video review remains pending.",
+      "currentRealOutput": {
+        "receipt": "1098-m21-real-animation-5072e1d7/receipt.json",
+        "task": "4512a0f3eade49648dbb3f5af9be1618",
+        "confirmed_usd": "0.99",
+        "supplier_pixels": [
+          960,
+          960
+        ],
+        "duration_seconds": 5,
+        "audio_tracks": 0,
+        "supplier_and_archived_native_replay_sha256": "0cecad0b96775a2c605ff0bdcbbdec906a2c5a4a175ddf77bc52e3ef03aa6a61",
+        "visual_scope": "Right only, actual same-source motion and technical output. Lovart output unavailable.",
+        "formal_signoff": false
+      }
     },
     {
       "rank": 25,
@@ -964,14 +978,26 @@
       "pr": 1118,
       "lovart": "4:1 横幅及流程档",
       "lovartArchive": "911/lovart-ai/linkedin-banner",
-      "exactHead": "28708062d0f874d536748c7693918a3a50d3975a",
+      "exactHead": "eaab099c77bc506119e14a83c34b951a48dbcb6f",
       "proof": [
         "i911#issuecomment-6796737238",
         "p1118"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1118-linkedin-banner-originals/receipt.json",
-      "lovartComparison": "A Lovart board and real 4128×1024 JPEG, two separate spend windows. Older ComfyArt different-brief paid 1584×396 retained. Current right exact two-stage delivery unverified."
+      "lovartComparison": "Paid first direction board only, exact Alex Chen brief with no references. Board source and canvas match. All directions invent a headshot; previews about 5.5:1 miss the requested 4:1 and Lovart's tighter layouts. Visual HOLD, no second quote.",
+      "currentRealOutput": {
+        "receipt": "1118-alex-chen-native-eaab099c/paid/receipt.json",
+        "task": "87b503afe77a4842a16abb3ebcfecc2b",
+        "confirmed_usd": "0.03",
+        "supplier_pixels": [
+          2048,
+          1536
+        ],
+        "supplier_and_native_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+        "visual_scope": "Paid first-stage direction board only, HOLD",
+        "formal_signoff": false
+      }
     },
     {
       "rank": 38,

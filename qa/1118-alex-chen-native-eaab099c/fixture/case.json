@@ -1,0 +1,31 @@
+{
+ "skill": "linkedin-banner",
+ "brief": "帮我做一张 LinkedIn 个人主页横幅。姓名 Alex Chen，职位 Product Lead · AI Creative Tools，关键词：AI 设计、产品增长、创意工作流。风格专业简洁，科技蓝。",
+ "questions": [
+   {"id":"copy","prompt":"横幅上需要放哪些文字？（姓名 Alex Chen 与职位 Product Lead · AI Creative Tools 默认保留）","options":[{"id":"A","label":"姓名 + 职位 + 一句价值主张"},{"id":"B","label":"姓名 + 职位 + 三个关键词标签"},{"id":"C","label":"只要姓名 + 职位"}],"allow_other":true},
+   {"id":"portrait","prompt":"有没有可用于横幅的个人肖像照？","options":[{"id":"A","label":"没有，用抽象科技图形"},{"id":"B","label":"没有，生成一位虚拟人物侧影"},{"id":"C","label":"我有照片，稍后上传"}],"allow_other":true},
+   {"id":"audience","prompt":"这条横幅主要给谁看、想达成什么？","options":[{"id":"A","label":"求职/被猎头与招聘方看见"},{"id":"B","label":"获客/找合作与客户信任"},{"id":"C","label":"行业影响力/内容与演讲机会"}],"allow_other":true}
+ ],
+ "intake_answer": ["A","A","A"],
+ "direction": {"id":"direction","prompt":"选哪个方向出成品横幅？","options":[{"id":"A","label":"方向 C 差异化信号"},{"id":"B","label":"方向 A 专业清晰"},{"id":"C","label":"方向 B 品牌权威"}],"allow_other":true},
+ "direction_answer": {"id":"A","meaning":"方向 C 差异化信号"},
+ "board": {
+   "label":"制作一张包含 A、B、C 三个 4:1 方向的 LinkedIn 横幅方向板",
+   "ratio":"4:3",
+   "pixels":[2048,1536],
+   "file":"result-original.png",
+   "sha256":"78faeb4bb001ec53ae618367b5c134ddf27dc2206533fe730091fb7551a48f01",
+   "prompt":"Professional 4:3 LinkedIn art direction selection board for Alex Chen, Product Lead · AI Creative Tools. Stack exactly three distinct, clearly separated 4:1 panoramic banner previews, labeled A 专业清晰, B 品牌权威, C 差异化信号 in small captions outside the previews. Each preview keeps the identity and value line readable on the right and the lower-left quiet for the LinkedIn profile avatar; no drawn avatar, no portraits, no interface chrome. Show exact text Alex Chen, Product Lead · AI Creative Tools, Turning AI ideas into shipped product growth. A uses clean spatial hierarchy and restrained bands; B uses structured deep navy corporate geometry; C carries a rich navy-to-electric-blue progression of sparse cyan signals on the left into an orderly blue light matrix on the right. Professional, not salesy. High-legibility text hierarchy. Use coherent blue tones with three clearly distinct compositions."
+ },
+ "final": {
+   "label":"按方向 C 制作一张 4:1 LinkedIn 横幅",
+   "ratio":"4:1",
+   "pixels":[1584,396],
+   "file":"final-original.jpeg",
+   "lovart_pixels":[4128,1024],
+   "sha256":"09864ada95a068f99f078902960033a1b975f8b9e68d0c9d6c7d2f8b0c4fc6bb",
+   "prompt":"Direction C 差异化信号. One clean panoramic LinkedIn personal banner. Deep blue technology visual, emerging left-to-right from a few sparse cyan signals into an ordered blue light matrix along the right edge. Keep the lower-left quarter free of text, faces, avatar-circle outlines and high-contrast marks for the LinkedIn profile avatar overlay. Set all text in the right two thirds, with spacing and strong legibility: Alex Chen; Product Lead · AI Creative Tools; Turning AI ideas into shipped product growth. Render those three lines verbatim without additional copy. Professional clean hierarchy, calm navy, restrained electric blue, no gradients behind words that weaken legibility, no portrait, no avatar, no LinkedIn page UI, no border."
+ },
+ "model":"wavespeed-ai/qwen-image-2.0/text-to-image",
+ "fixture_price_usd":0.03
+}

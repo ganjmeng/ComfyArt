@@ -1,0 +1,7 @@
+{"event": "wallet_opened", "expected": true}
+{"event": "price", "model": "wavespeed-ai/qwen-image-2.0/text-to-image", "tier": {"size": "2048*1536"}, "amount_usd": "0.03"}
+{"event": "released", "ask_id": "2620d4c8bb8b4b2ba10b94c3c664931e", "official_quote_sha256": "8126be104ad5302837ff578277a4cd02c8a22f085be6a75111e2f4aa7e62c51f"}
+{"event": "post_start_price_recheck", "model": "wavespeed-ai/qwen-image-2.0/text-to-image", "tier": {"size": "2048*1536"}, "amount_usd": "0.03"}
+{"event": "generation_attempt", "ask_id": "2620d4c8bb8b4b2ba10b94c3c664931e", "sources": 0, "prompt_sha256": "0d6e9b95ff3805da4e31b6e7d7aaecec88bb656beb5a8e51c5ecfa248833a68e"}
+{"event": "generation_accepted", "task": "87b503afe77a4842a16abb3ebcfecc2b"}
+{"event": "supplier_original", "bytes": 3716018, "pixels": [2048, 1536], "sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73"}

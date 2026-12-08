@@ -1,0 +1,3 @@
+{"kind": "balance_get", "http": 200}
+{"kind": "catalog_get", "http": 200}
+{"kind": "price", "model": "wavespeed-ai/qwen-image-2.0/text-to-image", "parameters": {"size": "2048*1536"}, "amount_usd": "0.03", "http": 200}

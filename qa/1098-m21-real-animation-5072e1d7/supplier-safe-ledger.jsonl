@@ -1,0 +1,9 @@
+{"event": "balance", "http": 200}
+{"event": "catalog", "http": 200}
+{"event": "balance", "http": 200}
+{"event": "upload", "sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb", "bytes": 2868607, "filename": "M21.mp4"}
+{"event": "exact_reprice", "amount_usd": 0.99, "published_cap_usd": 1.1, "http": 200}
+{"event": "generation_attempt", "confirmation_id": "60e50fd19e924453ab2ee7642a48a263", "model": "alibaba/wan-3.0/reference-to-video", "aspect_ratio": "1:1", "duration": 5, "resolution": "720p", "generate_audio": false, "published_cap_usd": 1.1, "exact_usd": 0.99, "source_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb", "prompt_sha256": "628fa41b93eb367e412e1da3358c826b454ef3692c2202f823e24b4675313c3d"}
+{"event": "generation_accepted", "task": "4512a0f3eade49648dbb3f5af9be1618", "confirmation_id": "60e50fd19e924453ab2ee7642a48a263", "model": "alibaba/wan-3.0/reference-to-video", "aspect_ratio": "1:1", "duration": 5, "resolution": "720p", "generate_audio": false, "published_cap_usd": 1.1, "exact_usd": 0.99, "source_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb", "prompt_sha256": "628fa41b93eb367e412e1da3358c826b454ef3692c2202f823e24b4675313c3d"}
+{"event": "supplier_original", "bytes": 5381136, "sha256": "0cecad0b96775a2c605ff0bdcbbdec906a2c5a4a175ddf77bc52e3ef03aa6a61"}
+{"event": "balance", "http": 200}

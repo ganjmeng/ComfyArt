@@ -1,0 +1,113 @@
+{
+  "case": "#911 skill #24 anim-2d",
+  "runtime_pins": [
+    "5072e1d77649d9be5e4a7f0d57ab0cf58bceef0a",
+    "edcf1a5da7f39f6b8f48bcd6ae6fb8e859a17355",
+    "bd7f04ec71091a69c724d06eb642885e5afe6fce"
+  ],
+  "task": "4512a0f3eade49648dbb3f5af9be1618",
+  "source_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+  "supplier_media": {
+    "sha256": "0cecad0b96775a2c605ff0bdcbbdec906a2c5a4a175ddf77bc52e3ef03aa6a61",
+    "bytes": 5381136,
+    "ffprobe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 960,
+          "height": 960,
+          "avg_frame_rate": "30/1",
+          "duration": "5.000000"
+        }
+      ],
+      "format": {
+        "duration": "5.000000",
+        "size": "5381136"
+      }
+    }
+  },
+  "charge": {
+    "quoted_upper_limit_usd": 1.1,
+    "live_exact_price_usd": 0.99,
+    "wallet": {
+      "task": "4512a0f3eade49648dbb3f5af9be1618",
+      "model": "alibaba/wan-3.0/reference-to-video",
+      "status": "completed",
+      "checked_utc": "2026-12-08T02:41:18.903924+00:00",
+      "wallet_delta_usd": "0.99000",
+      "exact_preflight_price_usd": "0.99",
+      "billing_entries": [
+        {
+          "type": "deduct",
+          "price_usd": "0.99",
+          "created_at": "2026-12-08T02:37:21.273Z",
+          "model": "alibaba/wan-3.0/reference-to-video"
+        }
+      ],
+      "single_matching_deduction": true,
+      "balance_response_sha256": "cd4c9b398c9999ab03afc171ae136dad2b5ad585f67382df465c754ac2b9da06",
+      "billing_response_sha256": "b0c2a2311ebfecc5adce5f50cb8d5bfb61d30948d1aa1c6b0095752757e52606",
+      "task_response_sha256": "207661601d6d7524ffbf6d52d7a51d207aa52b035bcd9958abba1d11da8e73f7"
+    },
+    "native_usage_rows": [
+      {
+        "tool": "generate_video",
+        "amount_usd": 0.99,
+        "status": "done"
+      },
+      {
+        "tool": "reference_to_video",
+        "amount_usd": 0.99,
+        "status": "done"
+      }
+    ]
+  },
+  "live_native": {
+    "browser_harness": "red after successful native delivery, wrapper did not account for repeated waits",
+    "confirmation_id": "60e50fd19e924453ab2ee7642a48a263",
+    "holder": "shape:HtBpinfjr2w0m1QT_50DL",
+    "wait_states": [
+      "running",
+      "done"
+    ],
+    "placed_shapes": [
+      "shape:rcv8fVj2LrmDoNGt-wxFh"
+    ],
+    "view_urls": [
+      "/api/view?filename=ws_4512a0f3eade_0.mp4&subfolder=wavespeed&type=output"
+    ],
+    "turn_status": "done",
+    "canvas_bytes_directly_read_before_cleanup": false,
+    "xml_sha256": "5e661b358157ea15a7b0596f9fd42fc6f384be8abb28a577c50c70dd603f322b"
+  },
+  "offline_exact_bytes_native_replay": {
+    "mode": "archived_supplier_bytes_replay",
+    "same_task": "4512a0f3eade49648dbb3f5af9be1618",
+    "sha256": "0cecad0b96775a2c605ff0bdcbbdec906a2c5a4a175ddf77bc52e3ef03aa6a61",
+    "native_playback": {
+      "currentTime": 0.1191,
+      "readyState": 4,
+      "width": 960,
+      "height": 960,
+      "muted": true,
+      "duration": 5,
+      "playing": true
+    },
+    "html_result_screenshot": "native-playback.png",
+    "paid_cost_usd": 0
+  },
+  "review_scope": "ComfyArt source and output technical acceptance, scoped same-source visual review; actual Lovart output still pending",
+  "visual_review": {
+    "status": "PASS",
+    "scope": "Right only, actual same-source motion and technical output. Lovart output unavailable.",
+    "observations": [
+      "Source footage is an indoor cafe portrait with white cup and OPEN sign, despite the seaside text in the brief.",
+      "Warm matte cel treatment and stable dark linework. The shot retains subject, cup gesture and camera push-in.",
+      "Facial lighting, woven sweater, window and plants are simplified. Exact same-video Lovart visual comparison is pending."
+    ]
+  },
+  "formal_source": "c69199cc0121200dcfe705d68797b22d280c6614"
+}
