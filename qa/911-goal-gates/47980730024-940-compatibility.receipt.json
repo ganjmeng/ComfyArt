@@ -1,0 +1,37 @@
+{
+  "classification": "inherited geometry measurement false positive",
+  "node": "tests/test_skill_e2e_940_geometry.py::test_fullapp_940_cross_question_ink_and_native_thumb[en]",
+  "exact_candidate_sha": "22078216d1b358fa172a6f1ca838ce940eb1a7e8",
+  "exact_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47980730024/job/147189125232",
+  "exact_archive_sha256": "27a5fb60e611fe4fc3ff8e37568d0a02f646718429d2f9bd95ab3b58b24df63c",
+  "exact_assertion": {
+    "element_right_px": 347,
+    "raw_range_right_px": 348.84375,
+    "tolerance_px": 1
+  },
+  "historical_native_replay": {
+    "pr": "https://github.com/ganjmeng/ComfyArt/pull/1162",
+    "base_sha": "9db927553255a86a232e4efd698da977db7cac9e",
+    "test_candidate_sha": "734998cf43a1248d874c7afe1b3210683da48e81",
+    "visible_ink_right_px": 345.21875,
+    "hanging_whitespace_width_px": 3.625,
+    "old_english_failed": true,
+    "old_chinese_passed": true,
+    "new_bilingual_geometry_and_handoff_tests_passed": 6,
+    "nowrap_mutation_rejected": true,
+    "unchanged_native_screenshot_sha256": "480b0b735d9f89c0a6f990b4e64839b713ea90fd7afa0a5cfef094a05e601a5f",
+    "public_image": "https://github.com/ganjmeng/ComfyArt/raw/4d900a444ad84a7f407610f48803fe6908ddfe2d/qa/offline1161-text-range-734998c/en-unselected-q1-q2.png",
+    "public_image_git_blob": "bcbe587bdebca7ff3b9d844e8966956fcd0070f1",
+    "downloaded_public_image_sha256_verified": true
+  },
+  "compatibility": {
+    "same_original_fixture_blob": "f6c2bbf415c1d0e9599f5ca907b00691d02b0220",
+    "shared_support_fixture_blob": "cba80978052805782f08ed6a20780e2f31440ba1",
+    "existing_patch_applies_to_exact_candidate_index_without_conflict": true,
+    "index_read_only_application_check_left_candidate_unchanged": true,
+    "question_card_implementation_and_reused_native_opener_unchanged": true,
+    "question_card_css_unchanged": true,
+    "historical_public_screenshot_reused": true,
+    "new_exact_native_screenshot_captured": false
+  }
+}

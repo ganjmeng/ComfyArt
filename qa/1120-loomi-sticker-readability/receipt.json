@@ -1,0 +1,96 @@
+{
+  "verified": true,
+  "scope": "native_sticker_accessibility_revision_from_same_paid_archives",
+  "candidate": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+  "actual_external_cost_usd": "0",
+  "prior_composite_sha256": "88c1ca2a4ee6bce5ef72c8eb9a283fd8ce790f5887c0e86f6370e93cb4065412",
+  "revised_composite_sha256": "8b9df56271835d3f3d88601b8fd719a82f81559207d049929e7b30b057e20de6",
+  "paid_background_original_sha256": "056c5e2e249019582376a204dd17ab486431a308daf64284417341229c30fbb2",
+  "paid_master_original_sha256": "5b6fe39a9f317c10fe46a30446397f0583d84569d075fb0074ce7e635664cf64",
+  "paid_original_size_hold_preserved": true,
+  "unchanged_exact_background_sha256": "7580a9c0dc3899ab88797e43f9faa96a5b8b89e9736a50eae06b5428341ffa5d",
+  "unchanged_bottom_sticker_sha256": "ce57b1608c54e6bc8ddbc7be3ea6a1f142ff6b7dd0c29e3f54d267c5a25194a7",
+  "shirt_roi_pixels_changed": 0,
+  "no_changes_outside_top_and_side_overlay_slots": true,
+  "sticker_pixels": {
+    "top": [
+      1920,
+      640
+    ],
+    "side": [
+      1024,
+      2048
+    ],
+    "bottom": [
+      1920,
+      640
+    ]
+  },
+  "labels_unchanged": {
+    "top": [
+      "Loomi",
+      "双11 直播大促",
+      "宝蓝印花T恤·直播专属价"
+    ],
+    "side": [
+      "双11",
+      "到手价",
+      "进直播间看"
+    ],
+    "bottom": [
+      "七天无理由退换"
+    ]
+  },
+  "editable_text_layers": 7,
+  "wordmark_contrast_ratios_srgb": {
+    "light_background_before": 1.22,
+    "native_burgundy_backing_after": 11.82
+  },
+  "side_cta_nominal_font_size_in_sticker": [
+    123,
+    168
+  ],
+  "390px_cta_raster_before": {
+    "search_box": [
+      310,
+      439,
+      381,
+      459
+    ],
+    "ink_rows": 8,
+    "ink_height": 8,
+    "pixel_count": 24,
+    "row_bounds": [
+      440,
+      448
+    ]
+  },
+  "390px_cta_raster_after": {
+    "search_box": [
+      310,
+      439,
+      381,
+      459
+    ],
+    "ink_rows": 14,
+    "ink_height": 14,
+    "pixel_count": 352,
+    "row_bounds": [
+      441,
+      455
+    ]
+  },
+  "390px_ink_method": "threshold RGB>=205,170,106 in the same recorded CTA-only rectangle; line extent is approximate",
+  "project_restored_under_new_id": true,
+  "native_reopened_1x_bytes_equal": true,
+  "local_project_zip_sha256": "0358b9de69b75289005a36f9ee52595368c229b010df44867d350ef092d2100e",
+  "native_evidence_sha256": "2575dc7070ebf524f351c9bf61ba57340b7946bf78c2e3b2577217b14f6983a2",
+  "portable_replay_from_same_archived_originals": true,
+  "replayed_png_sha256": {
+    "top-native-sticker.png": "7abbd83fa0b428114a6e8d9bd887551bec6240983bbde1dd3f521a4e6eaa5c3d",
+    "side-native-sticker.png": "4fe4fe746af7746f6f0f996c1056a9ba24b42abee936819048ebb05bf1952017",
+    "bottom-native-sticker.png": "ce57b1608c54e6bc8ddbc7be3ea6a1f142ff6b7dd0c29e3f54d267c5a25194a7",
+    "exact-background-9x16.png": "7580a9c0dc3899ab88797e43f9faa96a5b8b89e9736a50eae06b5428341ffa5d",
+    "loomi-assembled-9x16.png": "8b9df56271835d3f3d88601b8fd719a82f81559207d049929e7b30b057e20de6"
+  }
+}
