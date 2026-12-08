@@ -510,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "e4611434207627cacaa5dc7a2a0cd89c3579098b86d4c2626cd387f47463782f",  # merged main@fde80194 + this branch
+    "bot/skill_output.py": "360096b21576cae0a42cd1f1ee6c982cafc0460c617bbc868baa84c2020ef53b",  # #911 explicit agent-plan pixels
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
     "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
 }
@@ -534,6 +534,7 @@ def test_portrait_studio_and_self_check_match_pinned_sha256(path):
 # - #943: runStop.stillGenerating
 # - #936: models.minimaxH3Image (picker copy; the row itself is model_display.json)
 # - confirmed multi-angle progress card: bot.angle*
+# - #1144: settings.usageUnknownCost for uncertain billing in Usage
 BANNER_LOCALE = {"zh": "排版横幅文字", "en": "Set banner text"}
 PORTRAIT_LOCALE = {
     "zh": {
@@ -571,6 +572,7 @@ QUOTE_LINE_LOCALE = {
 }
 # #1019: brand dialog with no tile selected. Not the first template's name.
 DEFAULT_WORKFLOW_LOCALE = {"zh": "默认流程", "en": "Default workflow"}
+USAGE_UNKNOWN_LOCALE = {"zh": "扣费情况未知", "en": "Billing unknown"}
 ANGLE_PROGRESS_LOCALE = {
     "zh": {
         "bot.angleSummary": "预览 {0} + 成品 {1}/{2}",
@@ -609,14 +611,15 @@ LOCALE_EXTRAS = {
            "wsErr.userRatioUnsupported": RATIO_REFUSAL_LOCALE_994[lang],
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],
+           "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang]}
     for lang in ("zh", "en")
 }
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
 # smaller sentence and does not add a larger or actual-size sentence.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "b79418c08f6a8d1396180ccb4d97820907a0220a30e4d99c46f546aa9faa9ac3",  # merged main@564865ea + #1121 game-art
-    "src/locales/en.json": "cbbb1bb1c716b3c445e116668cbe836553e62f3626abed5d883ef98d0050fbf5",  # merged main@564865ea + #1121 game-art
+    "src/locales/zh.json": "b79418c08f6a8d1396180ccb4d97820907a0220a30e4d99c46f546aa9faa9ac3",  # merged main@1c37cf06 + #1127 logo-animation
+    "src/locales/en.json": "cbbb1bb1c716b3c445e116668cbe836553e62f3626abed5d883ef98d0050fbf5",  # #1121 game-art display name
 }
 
 

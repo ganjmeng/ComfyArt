@@ -19,6 +19,7 @@ from server import PromptServer
 from ComfyArt.api import mcp_commands, provider_admin
 from ComfyArt.api.mcp_tools import TOOLS
 from ComfyArt.bot import llm_usd_gate as gate, local_llm
+from ComfyArt.bot.llm_call_guard import LLM_CALL_CONFIG
 from ComfyArt.bot.guide import CORE_MCP_TOOLS
 from ComfyArt.bot.local_llm import LocalLlmProvider
 from ComfyArt.bot.providers import TurnHandle, TurnRequest
@@ -157,7 +158,7 @@ def _assert_full_request(body):
     assert sent_url.startswith("data:image/jpeg;base64,")
     with Image.open(io.BytesIO(base64.b64decode(sent_url.split(",", 1)[1]))) as sent:
         assert max(sent.size) <= 1568
-    assert body["thinking"] == {"type": "disabled"} and body["max_tokens"] == 8192
+    assert body["thinking"] == {"type": "disabled"} and body["max_tokens"] == LLM_CALL_CONFIG["chat_max_tokens"]
 
 
 @pytest.mark.parametrize("setup", ["absent", "stale", "mismatched"])

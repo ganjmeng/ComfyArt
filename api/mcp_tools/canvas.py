@@ -4,7 +4,7 @@ from ..auto_models import UnregisteredModel, choose, dense_typography_choice, lo
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
-from ..mcp_commands import submit_command
+from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
 from ._context import BOT_CHAT_ID, PROJECT
 from .bot_tools import maybe_ask_run_approval
@@ -12,6 +12,8 @@ from .bot_tools import maybe_ask_run_approval
 log = logging.getLogger("comfyart")
 WAIT_MAX_S = 170
 SLOW_S = 90.0
+# #1148: a size lock cannot check ±1% when the catalog did not load. Keep the unlocked pick.
+_RATIO_UNVERIFIED_EN = "catalog unavailable, ratio not verified"
 
 _ID = {"type": "string", "description": "shape id exactly as get_canvas returns it, e.g. shape:abc"}
 _IDS = {"type": "array", "items": {"type": "string"}}
@@ -31,6 +33,23 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+def _cutout_route(args: dict) -> tuple[str, dict | None]:
+    """Use the same configured remover that the browser's cutout job uses."""
+    from ..wavespeed import WaveSpeedError, resolve_model
+
+    if not isinstance(args.get("id"), str) or not args["id"].strip():
+        kind, message = "missingReference", "Select an image for background removal."
+    else:
+        try:
+            return resolve_model("remove_background", named_or_none(args.get("model"))), None
+        except WaveSpeedError as error:
+            kind, message = "unregisteredModel", str(error)
+    return "", {
+        "status": "failed", "generation_succeeded": False, "submitted": False,
+        "kind": kind, "error": message, "user_message": message,
+    }
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
@@ -41,6 +60,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             args = resolve_loose_refs(args, BOT_CHAT_ID.get() or "")
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
+        if action == "remove_background":
+            model, blocked = _cutout_route(args)
+            if blocked:
+                return blocked
+            # The browser forwards an explicit tool model to the underlying job.
+            args["model"] = model
         if action == "generate_image":
             # youtube-channel-banner: dry-run 精确排版 copy before any paid base call; then
             # one 16:9 2k image per step + the stage's fixed clause (no-text base etc.).
@@ -100,6 +125,19 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             return apply_agent_visible_skill_read(result, args)
         return result
     return handler
+
+
+def _ratio_unverified(choice: dict) -> dict:
+    """Catalog load failed on a size-locked call. Keep the pick; say the ratio was not checked."""
+    reason = choice.get("reason") if isinstance(choice.get("reason"), dict) else {}
+    en = str(reason.get("en") or "")
+    zh = str(reason.get("zh") or "")
+    if _RATIO_UNVERIFIED_EN not in en:
+        en = f"{en} ({_RATIO_UNVERIFIED_EN})" if en else _RATIO_UNVERIFIED_EN
+    note_zh = "目录不可用，比例未核对"
+    if note_zh not in zh:
+        zh = f"{zh}（{note_zh}）" if zh else note_zh
+    return {**choice, "reason": {**reason, "zh": zh, "en": en}}
 
 
 def _unregistered_copy() -> str:
@@ -177,6 +215,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         # unmocked. A failed or missing catalog is passed as None: select_model then
         # skips linkedin_decision instead of treating the catalog as {}.
         catalog = None
+        ratio_unverified = False
         if action == "generate_image" and args.get("skill") in EXACT_SKILLS:
             from .. import wavespeed
             from ..skill_size import linkedin_decision, pixels_of
@@ -185,17 +224,27 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             except Exception as e:  # catalog down must not block Auto / pin
                 log.warning("WaveSpeed catalog unavailable; skipping exact-size routing: %s", e)
                 catalog = None
-            # Official #911: after apply_generate strips a placeholder canvas,
-            # an unspecified-ratio exact skill has no pixels. Do not fall through
-            # to a sizeless Auto submit just because the catalog is down.
-            # linkedin_decision already refuses this before it reads the catalog.
-            # A missing catalog with usable pixels still skips exact-size routing
-            # (select_model must not treat catalog as {}).
+                if args.get("size_lock"):
+                    ratio_unverified = True
+            # An agent-planned exact skill may omit the placeholder canvas. A
+            # catalog outage must not turn that into a sizeless Auto submission.
             if catalog is None and pixels_of(args) is None:
                 decision = linkedin_decision(args, {}, load_config())
                 if decision.get("block"):
                     return decision["block"]
+        elif action == "generate_image" and args.get("size_lock"):
+            # #1148: same load as the exact-size branch, so a cold cache is warmed
+            # before choose() and before resolve_model_choice reads cached_models().
+            from .. import wavespeed
+            try:
+                catalog = await wavespeed.catalog()
+            except Exception as e:  # catalog down must not block Auto / pin
+                log.warning("WaveSpeed catalog unavailable; skipping exact-size routing: %s", e)
+                catalog = None
+                ratio_unverified = True
         choice = select_model(action, args, catalog=catalog, cfg=load_config())
+        if ratio_unverified and isinstance(choice, dict) and not choice.get("block") and not choice.get("svg_error"):
+            choice = _ratio_unverified(choice)
         if choice and choice.get("block"):
             return choice["block"]
         if choice and choice.get("_exact_args") is not None:
@@ -278,6 +327,16 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             return replay
     try:
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
+    except BrowserReplyUncertain as exc:
+        if action != "generate_image":
+            raise
+        unresolved = {
+            "status": "unknown", "generation_succeeded": None, "kind": "timeout",
+            "possibly_billed": True, "fallback_blocked": True, "error": str(exc),
+        }
+        if multi_meta is not None:
+            return {**multi_angle.mark_unknown(multi_meta, type(exc).__name__), **unresolved}
+        return unresolved
     except Exception as exc:
         import asyncio
         import aiohttp
@@ -699,7 +758,7 @@ def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dic
         choice = dict(decision["choice"])
         choice["_exact_args"] = decision["args"]
         return relabel_agent_filled_choice(choice, args, text)
-    return relabel_agent_filled_choice(_auto_table_choice(action, args, cfg), args, text)
+    return relabel_agent_filled_choice(_auto_table_choice(action, args, cfg, schemas=catalog), args, text)
 
 
 def _auto_choice(action: str, args: dict, catalog: dict | None = None, cfg: dict | None = None) -> dict | None:
@@ -713,13 +772,17 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     prices the routed model (not the dearest model of the feature). Same pick as the tool: an unregistered model
     falls back to Auto (#734), refs/base run on image_edit, a skill pin brings its resolution/ratio. The references
     are counted as `images` (base first, then refs, as src/generate.ts sends them): WaveSpeed prices every input
-    image of a 2.6 edit (+$0.015 each). None when the call is refused or no model can be picked.
+    image of a 2.6 edit (+$0.015 each). Return a parameter block when the routed request cannot run
+    at its required size, so the quote cannot treat it as an unresolved model and price another tier.
 
     #959 `position`: the step's 0-based place in a quoted multi-image plan. The validated preview then carries
     that image's virtual number (ratio/role like the real submit) instead of always previewing image 1.
     """
     if not isinstance(args, dict):
         return None
+    if action == "remove_background":
+        model, blocked = _cutout_route(args)
+        return model, {"param_blocked": blocked} if blocked else {}
     clean = dict(args)
     multi_meta = None
     quoted_plan = None
@@ -759,7 +822,10 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         catalog = cached_models() or None
     text = user_text if user_text is not None else _current_user_text()
     choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
-    if choice.get("block") or choice.get("svg_error"):
+    blocked = choice.get("block")
+    if blocked and choice.get("category") == "skill_size_block":
+        return "", {"param_blocked": blocked}
+    if blocked or choice.get("svg_error"):
         return None
     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
             and str(clean.get("skill") or "") in _QUOTE_PIN_POSTPROCESS_SKILLS):
@@ -810,7 +876,7 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     return model, inputs
 
 
-def _auto_table_choice(action: str, args: dict, cfg: dict | None = None) -> dict | None:
+def _auto_table_choice(action: str, args: dict, cfg: dict | None = None, schemas=None) -> dict | None:
     """#133 Auto table only. Not a public entry — select_model runs pin and exact-size first."""
     feature = tool_feature(action)
     if not feature:
@@ -843,7 +909,10 @@ def _auto_table_choice(action: str, args: dict, cfg: dict | None = None) -> dict
             out["edit_model"] = default
         return out
     masked = action in (load_table()[feature].get("masked") or {}).get("tools", [])
-    return choose(feature, str(args.get("prompt") or ""), named, cfg, masked=masked)
+    # #1148: Output lock (size_lock + exact width/height, or a ratio) is part of the Auto pick.
+    return choose(feature, str(args.get("prompt") or ""), named, cfg, masked=masked,
+                  size_lock=bool(args.get("size_lock")), width=args.get("width"),
+                  height=args.get("height"), ratio=args.get("ratio"), schemas=schemas)
 
 
 def _tool(description: str, properties: dict, required: list[str] = (), **relay) -> dict:
@@ -879,7 +948,7 @@ SPECS: dict[str, dict] = {
         "prompt: detailed English description (put exact text to render in quotes). "
         + IMAGE_PROMPT_RULES + " ratio like 1:1, "
         "3:4, 16:9. width and height are pixels when a skill declares an exact canvas "
-        "(linkedin-banner 1584x396, before-after 1920x1080, game-art 1024x1824, pose-fission 1536x2048); "
+        "(linkedin-banner 1584x396, before-after 1920x1080, pose-fission 1536x2048); "
         "pass them so the result is not the skill's type default. Known unpinned skills carry a typed "
         "default (16:9 1824x1024, 3:4 1024x1360, 1024x1024, ...); a custom/unknown skill with no "
         "canvas gets a neutral 1024x1024 (1:1) floor by the server. Never submit a skill run with no size. "

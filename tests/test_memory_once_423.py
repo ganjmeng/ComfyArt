@@ -233,6 +233,7 @@ def test_locales_only_add_memory_retrieved_430():
         # #1019: no-template brand dialog names the default workflow. The pin below
         # stays the previous normalized hash; this key is an additive locale line.
         "skillRun.defaultWorkflow",
+        "settings.usageUnknownCost",  # #1144 Usage billing state
         # confirmed multi-angle progress card (not memory copy)
         "bot.angleSummary", "bot.angleGenerating", "bot.angleInterrupted",
         "bot.anglePreview", "bot.angleFinal",

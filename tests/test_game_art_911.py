@@ -14,6 +14,7 @@ import json
 import re
 from pathlib import Path
 
+from ComfyArt.api.mcp_tools.canvas import SPECS
 from ComfyArt.bot.guide import AGENT_GUIDE
 from ComfyArt.bot.skill_output import (
     AGENT_PLAN_RATIO_PIXELS,
@@ -107,6 +108,7 @@ def test_old_go_ui_single_screen_lock_is_gone():
     assert "game-art is one 9:16 mobile UI screen" not in AGENT_GUIDE
     assert "before-after, game-art, linkedin-banner" not in AGENT_GUIDE
     assert "game-art (#1121) is agent-planned" in AGENT_GUIDE
+    assert "game-art 1024x1824" not in SPECS["generate_image"]["description"]
 
 
 def test_game_ui_only_on_explicit_request():
