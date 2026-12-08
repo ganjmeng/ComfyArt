@@ -1,0 +1,20 @@
+{
+  "head": "a2e613e13a14bb50ecc18eef5dc183a0d9b994e0",
+  "tree": "7d8c18d41d89ca98b6820f9878029d7105e5f008",
+  "dist": "aa7e36ec3e568baee067f2417056814d75397b72",
+  "initial_head": "1b57cff1e35609f3193373984ab4444c816b4517",
+  "official_initial": {
+    "run": 48007657438,
+    "job": 147277647214,
+    "conclusion": "failure",
+    "cause": "Two pinned locale whitelist assertions"
+  },
+  "official_exact": {
+    "run": 48008022334,
+    "job": 147278850999,
+    "conclusion": "success"
+  },
+  "unit_passed": 236,
+  "chromium_passed": 2,
+  "supplier_spend_usd": 0
+}
