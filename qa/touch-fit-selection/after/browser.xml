@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="33.980" timestamp="2026-12-08T06:52:47.447027+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_touch_fit_selection" time="33.277" /></testsuite></testsuites>

@@ -1,0 +1,148 @@
+{
+  "pins": {
+    "head": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "tree": "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "dist": "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  },
+  "hero_source_sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+  "standalone_standard": {
+    "before": {
+      "url": "/sona-portability-qa.html",
+      "base": "/sona-portability-qa.html",
+      "hash": "",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": true,
+      "destination": "/sona-portability-qa.html#spec-heading",
+      "attr": "#spec-heading",
+      "hero_loaded": true,
+      "arrived": false
+    },
+    "after": {
+      "url": "/sona-portability-qa.html#spec-heading",
+      "base": "/sona-portability-qa.html#spec-heading",
+      "hash": "#spec-heading",
+      "scroll_y": 717,
+      "active": "spec-heading",
+      "targetExists": true,
+      "destination": "/sona-portability-qa.html#spec-heading",
+      "attr": "#spec-heading",
+      "hero_loaded": true,
+      "arrived": true
+    }
+  },
+  "preview_explicit_srcdoc": {
+    "before": {
+      "url": "about:srcdoc",
+      "base": "/comfyart/",
+      "hash": "",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": true,
+      "destination": "about:srcdoc#spec-heading",
+      "attr": "about:srcdoc#spec-heading",
+      "hero_loaded": true,
+      "arrived": false
+    },
+    "after": {
+      "url": "about:srcdoc#spec-heading",
+      "base": "/comfyart/",
+      "hash": "#spec-heading",
+      "scroll_y": 717,
+      "active": "spec-heading",
+      "targetExists": true,
+      "destination": "about:srcdoc#spec-heading",
+      "attr": "about:srcdoc#spec-heading",
+      "hero_loaded": true,
+      "arrived": true
+    }
+  },
+  "inline_explicit_srcdoc": {
+    "before": {
+      "url": "about:srcdoc",
+      "base": "/comfyart/",
+      "hash": "",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": true,
+      "destination": "about:srcdoc#spec-heading",
+      "attr": "about:srcdoc#spec-heading",
+      "hero_loaded": true,
+      "arrived": false
+    },
+    "after": {
+      "url": "about:srcdoc#spec-heading",
+      "base": "/comfyart/",
+      "hash": "#spec-heading",
+      "scroll_y": 488,
+      "active": "spec-heading",
+      "targetExists": true,
+      "destination": "about:srcdoc#spec-heading",
+      "attr": "about:srcdoc#spec-heading",
+      "hero_loaded": true,
+      "arrived": true
+    }
+  },
+  "preview_standard": {
+    "before": {
+      "url": "about:srcdoc",
+      "base": "/comfyart/",
+      "hash": "",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": true,
+      "destination": "/comfyart/#spec-heading",
+      "attr": "#spec-heading",
+      "hero_loaded": true,
+      "arrived": false
+    },
+    "after": {
+      "url": "/comfyart/#spec-heading",
+      "base": "/comfyart/#spec-heading",
+      "hash": "#spec-heading",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": false,
+      "destination": "",
+      "attr": "",
+      "hero_loaded": false,
+      "arrived": false
+    }
+  },
+  "inline_standard": {
+    "before": {
+      "url": "about:srcdoc",
+      "base": "/comfyart/",
+      "hash": "",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": true,
+      "destination": "/comfyart/#spec-heading",
+      "attr": "#spec-heading",
+      "hero_loaded": true,
+      "arrived": false
+    },
+    "after": {
+      "url": "/comfyart/#spec-heading",
+      "base": "/comfyart/#spec-heading",
+      "hash": "#spec-heading",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": false,
+      "destination": "",
+      "attr": "",
+      "hero_loaded": false,
+      "arrived": false
+    }
+  },
+  "provider_quotes": 0,
+  "provider_submits": 0,
+  "non_loopback_browser_requests": 0,
+  "screenshot_sha256": {
+    "inline_explicit_srcdoc.png": "c186590e73ab711bee320c147fcda8ffb8467d9ecd89ccb2b447e829e11087fe",
+    "inline_standard.png": "5749c7bd9c494c2ade9234c595f0b6ee225b908f1eb4e10bac0266a27f3a2755",
+    "preview_explicit_srcdoc.png": "bcfc94edde5ae472a6b77540622213399c30af0f4de851deba95194e7fd7e939",
+    "preview_standard.png": "d813ef399fb4086e48b0c0db461cb08b10b8a4d9a7f2c70d25f6411a43c2e994",
+    "standalone_standard.png": "02de38282ac51d4d52d353eeec3e3f4f387cc509038850ea1b161040d92db3c0"
+  }
+}

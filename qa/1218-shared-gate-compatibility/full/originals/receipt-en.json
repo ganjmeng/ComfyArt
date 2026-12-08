@@ -1,0 +1,36 @@
+{
+  "language": "en",
+  "theme": "dark",
+  "default_try": "composer",
+  "template_entry_used_keyboard": true,
+  "template_entry_kept_plaza_route": true,
+  "packaging_control_has_no_template_entry": true,
+  "templates": [
+    {
+      "preset": "t1",
+      "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/bd043d4cff5019fc4117b5b2f3a33ae437015a28/569/wash/motion/templates/01-poster-animation.mp4",
+      "playback_verified": true,
+      "fixture_pixels": [
+        1112,
+        834
+      ],
+      "start_frame": false
+    },
+    {
+      "preset": "t2",
+      "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/bd043d4cff5019fc4117b5b2f3a33ae437015a28/569/wash/motion/templates/02-first-to-last-frame-animation.mp4",
+      "playback_verified": true,
+      "fixture_pixels": [
+        720,
+        1280
+      ],
+      "start_frame": true
+    }
+  ],
+  "fixture_type": "pinned_original_assets",
+  "local_uploads": 0,
+  "chat_sends": 0,
+  "mock_supplier_quotes": 0,
+  "mock_supplier_submits": 0,
+  "external_spend_usd": 0
+}

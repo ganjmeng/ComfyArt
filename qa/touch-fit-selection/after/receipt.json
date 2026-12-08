@@ -1,0 +1,211 @@
+{
+  "head": "bacdfb86f78634d35a1defadcb943c8a8fb809f2",
+  "tree": "e316b529a811a57c76a2710e676b7c01effc9cce",
+  "dist": "4e03ee31b87ae2dfe0d2c595e892bd1c768a1948",
+  "comparison_main": "9db927553255a86a232e4efd698da977db7cac9e",
+  "matrix": {
+    "B-320": {
+      "browser": {
+        "viewport": [
+          320,
+          760
+        ],
+        "screen_width": 320,
+        "touch_points": 1,
+        "pixel_ratio": 1,
+        "visibility": "visible"
+      },
+      "zero_selection_count": 1,
+      "zero_selection_disabled": true,
+      "selected_menu_count": 1,
+      "selected_menu_enabled": true,
+      "selection_before": {
+        "screen": [
+          96.61250000000001,
+          485.6125,
+          128.6125,
+          517.2125000000001
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:HR4wrsVZGJTvPN0xvPYXo"
+        ]
+      },
+      "selection_focused": {
+        "screen": [
+          44.79999999999996,
+          286.74000000000007,
+          275.19999999999993,
+          514.26
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.36,
+        "selected": [
+          "shape:HR4wrsVZGJTvPN0xvPYXo"
+        ]
+      },
+      "after_clear_disabled": true,
+      "original_board_export_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c"
+    },
+    "B-390": {
+      "browser": {
+        "viewport": [
+          390,
+          760
+        ],
+        "screen_width": 390,
+        "touch_points": 1,
+        "pixel_ratio": 1,
+        "visibility": "visible"
+      },
+      "zero_selection_count": 1,
+      "zero_selection_disabled": true,
+      "selected_menu_count": 1,
+      "selected_menu_enabled": true,
+      "selection_before": {
+        "screen": [
+          131.6125,
+          485.6125,
+          163.6125,
+          517.2125000000001
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:HR4wrsVZGJTvPN0xvPYXo"
+        ]
+      },
+      "selection_focused": {
+        "screen": [
+          54.599999999999945,
+          261.85499999999996,
+          335.3999999999999,
+          539.145
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.4387499999999999,
+        "selected": [
+          "shape:HR4wrsVZGJTvPN0xvPYXo"
+        ]
+      },
+      "after_clear_disabled": true,
+      "original_board_export_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c"
+    },
+    "C-320": {
+      "browser": {
+        "viewport": [
+          320,
+          760
+        ],
+        "screen_width": 320,
+        "touch_points": 1,
+        "pixel_ratio": 1,
+        "visibility": "visible"
+      },
+      "zero_selection_count": 1,
+      "zero_selection_disabled": true,
+      "selected_menu_count": 1,
+      "selected_menu_enabled": true,
+      "selection_before": {
+        "screen": [
+          234.1125,
+          485.6125,
+          266.1125,
+          517.2125000000001
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:cllCoigQtCeEY9mB7he37"
+        ]
+      },
+      "selection_focused": {
+        "screen": [
+          44.79999999999996,
+          286.74000000000007,
+          275.19999999999993,
+          514.26
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.36,
+        "selected": [
+          "shape:cllCoigQtCeEY9mB7he37"
+        ]
+      },
+      "after_clear_disabled": true,
+      "original_board_export_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55"
+    },
+    "C-390": {
+      "browser": {
+        "viewport": [
+          390,
+          760
+        ],
+        "screen_width": 390,
+        "touch_points": 1,
+        "pixel_ratio": 1,
+        "visibility": "visible"
+      },
+      "zero_selection_count": 1,
+      "zero_selection_disabled": true,
+      "selected_menu_count": 1,
+      "selected_menu_enabled": true,
+      "selection_before": {
+        "screen": [
+          269.1125,
+          485.6125,
+          301.1125,
+          517.2125000000001
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:cllCoigQtCeEY9mB7he37"
+        ]
+      },
+      "selection_focused": {
+        "screen": [
+          54.599999999999945,
+          261.85499999999996,
+          335.3999999999999,
+          539.145
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.4387499999999999,
+        "selected": [
+          "shape:cllCoigQtCeEY9mB7he37"
+        ]
+      },
+      "after_clear_disabled": true,
+      "original_board_export_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55"
+    }
+  },
+  "new_stage_two_quotes": 0,
+  "external_provider_requests": 0,
+  "new_cost_usd": 0
+}

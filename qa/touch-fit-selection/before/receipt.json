@@ -1,0 +1,151 @@
+{
+  "head": "9db927553255a86a232e4efd698da977db7cac9e",
+  "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+  "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+  "comparison_main": "9db927553255a86a232e4efd698da977db7cac9e",
+  "matrix": {
+    "B-320": {
+      "browser": {
+        "viewport": [
+          320,
+          760
+        ],
+        "screen_width": 320,
+        "touch_points": 1,
+        "pixel_ratio": 1,
+        "visibility": "visible"
+      },
+      "zero_selection_count": 0,
+      "zero_selection_disabled": null,
+      "selected_menu_count": 0,
+      "selected_menu_enabled": false,
+      "selection_before": {
+        "screen": [
+          96.61250000000001,
+          485.6125,
+          128.6125,
+          517.2125000000001
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:WT2AtIjYfSFskk092PKaM"
+        ]
+      },
+      "selection_focused": null,
+      "after_clear_disabled": false,
+      "original_board_export_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c"
+    },
+    "B-390": {
+      "browser": {
+        "viewport": [
+          390,
+          760
+        ],
+        "screen_width": 390,
+        "touch_points": 1,
+        "pixel_ratio": 1,
+        "visibility": "visible"
+      },
+      "zero_selection_count": 0,
+      "zero_selection_disabled": null,
+      "selected_menu_count": 0,
+      "selected_menu_enabled": false,
+      "selection_before": {
+        "screen": [
+          131.6125,
+          485.6125,
+          163.6125,
+          517.2125000000001
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:WT2AtIjYfSFskk092PKaM"
+        ]
+      },
+      "selection_focused": null,
+      "after_clear_disabled": false,
+      "original_board_export_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c"
+    },
+    "C-320": {
+      "browser": {
+        "viewport": [
+          320,
+          760
+        ],
+        "screen_width": 320,
+        "touch_points": 1,
+        "pixel_ratio": 1,
+        "visibility": "visible"
+      },
+      "zero_selection_count": 0,
+      "zero_selection_disabled": null,
+      "selected_menu_count": 0,
+      "selected_menu_enabled": false,
+      "selection_before": {
+        "screen": [
+          234.1125,
+          485.6125,
+          266.1125,
+          517.2125000000001
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:aYUXhrDwOr5V9FcIOOMSJ"
+        ]
+      },
+      "selection_focused": null,
+      "after_clear_disabled": false,
+      "original_board_export_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55"
+    },
+    "C-390": {
+      "browser": {
+        "viewport": [
+          390,
+          760
+        ],
+        "screen_width": 390,
+        "touch_points": 1,
+        "pixel_ratio": 1,
+        "visibility": "visible"
+      },
+      "zero_selection_count": 0,
+      "zero_selection_disabled": null,
+      "selected_menu_count": 0,
+      "selected_menu_enabled": false,
+      "selection_before": {
+        "screen": [
+          269.1125,
+          485.6125,
+          301.1125,
+          517.2125000000001
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:aYUXhrDwOr5V9FcIOOMSJ"
+        ]
+      },
+      "selection_focused": null,
+      "after_clear_disabled": false,
+      "original_board_export_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55"
+    }
+  },
+  "new_stage_two_quotes": 0,
+  "external_provider_requests": 0,
+  "new_cost_usd": 0
+}
