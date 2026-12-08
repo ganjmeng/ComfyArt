@@ -8,4 +8,14 @@
 
 ![取消后的原生画布仍为空](native/03-cancelled-with-empty-canvas.png)
 
-正式候选 `29f8d4340bae224355ae14cdd70702c52ab0653c` 直接基于 `9db927553255a86a232e4efd698da977db7cac9e`，前端 Dist 树 `74d0b8fd4e5b19d719248280999ebab5097191b7`。浏览器取消返回 HTTP 202，回合结束原因为 `user_stop:quote_declined`，画布无生成图，供应商媒体上传与生成提交均为零。定向及相邻回归为 114 通过，4 项按既有浏览器测试模式跳过。独立 Chromium 回放通过。 [定向回归](focused.xml) · [独立 Chromium 回放](native/browser.xml)
+正式候选 `29f8d4340bae224355ae14cdd70702c52ab0653c` 直接基于 `9db927553255a86a232e4efd698da977db7cac9e`，前端 Dist 树 `74d0b8fd4e5b19d719248280999ebab5097191b7`。浏览器取消返回 HTTP 202，回合结束原因为 `user_stop:quote_declined`，画布无生成图，供应商媒体上传与生成提交均为零。定向及相邻回归 118 项全部通过。既有浏览器样式测试使用本机 Chromium 与回环静态服务。独立 Chromium 回放连续两次通过。 [定向回归](focused.xml) · [独立 Chromium 回放](native/browser.xml)
+
+## 重放
+
+在 Linux 使用已安装项目测试依赖的 Python 3.12、Chromium 和 C 编译器。运行器核对候选、整树和已提交的 Dist，通过回环地址提供固定价格。
+
+```sh
+POSTER_PYTHON=/path/to/test-env/bin/python \
+POSTER_CHROMIUM=/path/to/chromium \
+./fixture/replay.sh /path/to/ComfyArt /path/to/new-output
+```

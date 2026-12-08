@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="8" skipped="0" tests="8" time="2.057" timestamp="2026-12-08T03:01:17.798676+00:00" hostname="4d55aa9dc3e4"><testcase classname="tests.test_curated_models" name="test_curated_id_in_catalog_with_declared_params[image_edit-wavespeed-ai/hidream-o1-image/edit]" time="0.002"><failure message="AssertionError: wavespeed-ai/hidream-o1-image/edit missing from catalog fixture (run scripts/check_curated_models.py --update-fixture)&#10;assert 'wavespeed-ai/hidream-o1-image/edit' in {'alibaba/qwen-image-3.0-pro/edit': {'api_schema': {'api_schemas': [{'request_schema': {'properties': {...}}}]}, 'base... best performance, no cold starts, affordable pricing.', 'model_id': 'alibaba/qwen-image-3.0/text-to-image', ...}, ...}">tests/test_curated_models.py:42: in test_curated_id_in_catalog_with_declared_params
+    assert mid in FIXTURE, f"{mid} missing from catalog fixture (run scripts/check_curated_models.py --update-fixture)"
+E   AssertionError: wavespeed-ai/hidream-o1-image/edit missing from catalog fixture (run scripts/check_curated_models.py --update-fixture)
+E   assert 'wavespeed-ai/hidream-o1-image/edit' in {'alibaba/qwen-image-3.0-pro/edit': {'api_schema': {'api_schemas': [{'request_schema': {'properties': {...}}}]}, 'base... best performance, no cold starts, affordable pricing.', 'model_id': 'alibaba/qwen-image-3.0/text-to-image', ...}, ...}</failure></testcase><testcase classname="tests.test_curated_payloads" name="test_payload_valid_against_schema[image_edit-wavespeed-ai/hidream-o1-image/edit]" time="0.002"><failure message="KeyError: 'wavespeed-ai/hidream-o1-image/edit'">tests/test_curated_payloads.py:51: in test_payload_valid_against_schema
+    schema = _schema(mid)
+             ^^^^^^^^^^^^
+tests/test_curated_payloads.py:33: in _schema
+    return FIXTURE[mid]["api_schema"]["api_schemas"][0]["request_schema"]
+           ^^^^^^^^^^^^
+E   KeyError: 'wavespeed-ai/hidream-o1-image/edit'</failure></testcase><testcase classname="tests.test_curated_payloads" name="test_extra_refs_are_dropped_not_errored[wavespeed-ai/hidream-o1-image/edit]" time="0.001"><failure message="KeyError: 'wavespeed-ai/hidream-o1-image/edit'">tests/test_curated_payloads.py:69: in test_extra_refs_are_dropped_not_errored
+    schema = _schema(mid)
+             ^^^^^^^^^^^^
+tests/test_curated_payloads.py:33: in _schema
+    return FIXTURE[mid]["api_schema"]["api_schemas"][0]["request_schema"]
+           ^^^^^^^^^^^^
+E   KeyError: 'wavespeed-ai/hidream-o1-image/edit'</failure></testcase><testcase classname="tests.test_model_order" name="test_dropdown_is_lovart_list_only[image_edit]" time="0.008"><failure message="AssertionError: assert {'Flux 3 Imag...age 1.5', ...} &lt;= {'FLUX.1 Dev ...Image 2', ...}&#10;  &#10;  Extra items in the left set:&#10;  None">tests/test_model_order.py:105: in test_dropdown_is_lovart_list_only
+    assert {m.get("name") for m in f["models"]} &lt;= allowed
+E   AssertionError: assert {'Flux 3 Imag...age 1.5', ...} &lt;= {'FLUX.1 Dev ...Image 2', ...}
+E     
+E     Extra items in the left set:
+E     None</failure></testcase><testcase classname="tests.test_model_order" name="test_dropdown_only_wavespeed_models[image_edit]" time="0.006"><failure message="assert False&#10; +  where False = all(&lt;generator object test_dropdown_only_wavespeed_models.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f2cc87a5e50&gt;)">tests/test_model_order.py:65: in test_dropdown_only_wavespeed_models
+    assert all(m["id"] in FIXTURE for m in f["models"])
+E   assert False
+E    +  where False = all(&lt;generator object test_dropdown_only_wavespeed_models.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f2cc87a5e50&gt;)</failure></testcase><testcase classname="tests.test_mock_pricing" name="test_every_curated_model_priced_at_catalog_base_price" time="0.003"><failure message="AssertionError: wavespeed-ai/hidream-o1-image/edit&#10;assert 'wavespeed-ai/hidream-o1-image/edit' in {'alibaba/qwen-image-3.0-pro/edit': {'api_schema': {'api_schemas': [{'request_schema': {'properties': {...}}}]}, 'base... best performance, no cold starts, affordable pricing.', 'model_id': 'alibaba/qwen-image-3.0/text-to-image', ...}, ...}">tests/test_mock_pricing.py:33: in test_every_curated_model_priced_at_catalog_base_price
+    assert mid in cat, mid
+E   AssertionError: wavespeed-ai/hidream-o1-image/edit
+E   assert 'wavespeed-ai/hidream-o1-image/edit' in {'alibaba/qwen-image-3.0-pro/edit': {'api_schema': {'api_schemas': [{'request_schema': {'properties': {...}}}]}, 'base... best performance, no cold starts, affordable pricing.', 'model_id': 'alibaba/qwen-image-3.0/text-to-image', ...}, ...}</failure></testcase><testcase classname="tests.test_portrait_studio_flow" name="test_pins_sizes_and_model_tables_match_pinned_sha256[api/curated_models.json]" time="0.001"><failure message="AssertionError: api/curated_models.json&#10;assert '109e0fc96cb6...31f8d2af34f86' == '53c77b0a449f...981386b8d2dce'&#10;  &#10;  - 53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce&#10;  + 109e0fc96cb608237aa8ae6cbf433ef08801812b8a4e0f1509631f8d2af34f86">tests/test_portrait_studio_flow.py:541: in test_pins_sizes_and_model_tables_match_pinned_sha256
+    assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == PINNED_SHA256[path], path
+E   AssertionError: api/curated_models.json
+E   assert '109e0fc96cb6...31f8d2af34f86' == '53c77b0a449f...981386b8d2dce'
+E     
+E     - 53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce
+E     + 109e0fc96cb608237aa8ae6cbf433ef08801812b8a4e0f1509631f8d2af34f86</failure></testcase><testcase classname="tests.test_skill_gate_precheck" name="test_conftest_xdist_report_matches_serial_and_is_not_multiplied" time="1.532"><failure message="AssertionError: 4 tests collected&#10;  F...                                                                     [100%]&#10;  =================================== FAILURES ===================================&#10;  ____________ test_every_curated_model_priced_at_catalog_base_price _____________&#10;  &#10;      def test_every_curated_model_priced_at_catalog_base_price():&#10;          cat = load_catalog()&#10;          ids = _curated_ids()&#10;          assert len(ids) &gt; 50&#10;          for mid in ids:&#10;[+11 more lines; full report in element text]">tests/test_skill_gate_precheck.py:663: in test_conftest_xdist_report_matches_serial_and_is_not_multiplied
+    serial, _ = collect([], tmp_path / "serial.json")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_skill_gate_precheck.py:660: in collect
+    assert r.returncode == 0, r.stdout[-1200:] + r.stderr[-1200:]
+E   AssertionError: 4 tests collected
+E     F...                                                                     [100%]
+E     =================================== FAILURES ===================================
+E     ____________ test_every_curated_model_priced_at_catalog_base_price _____________
+E     
+E         def test_every_curated_model_priced_at_catalog_base_price():
+E             cat = load_catalog()
+E             ids = _curated_ids()
+E             assert len(ids) &gt; 50
+E             for mid in ids:
+E     &gt;           assert mid in cat, mid
+E     E           AssertionError: wavespeed-ai/hidream-o1-image/edit
+E     E           assert 'wavespeed-ai/hidream-o1-image/edit' in {'alibaba/qwen-image-3.0-pro/edit': {'api_schema': {'api_schemas': [{'request_schema': {'properties': {...}}}]}, 'base... best performance, no cold starts, affordable pricing.', 'model_id': 'alibaba/qwen-image-3.0/text-to-image', ...}, ...}
+E     
+E     tests/test_mock_pricing.py:33: AssertionError
+E     =========================== short test summary info ============================
+E     FAILED tests/test_mock_pricing.py::test_every_curated_model_priced_at_catalog_base_price
+E     1 failed, 3 passed in 0.14s
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/workspace/.comfyart-test/bin/python', '-m', 'pytest', '-q', '-p', 'no:cacheprovider', 'tests/...test_mock_pricing.py::test_every_curated_model_priced_at_catalog_base_price\n1 failed, 3 passed in 0.14s\n", stderr='').returncode</failure></testcase></testsuite></testsuites>

@@ -1,2 +1,2 @@
 <?xml version='1.0' encoding='utf-8'?>
-<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="5.861" timestamp="2026-12-08T03:06:31.314284+00:00"><testcase classname="" name="test_native_single_quote_at_stock_threshold" time="5.315" /></testsuite></testsuites>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="5.356" timestamp="2026-12-08T03:08:31.374421+00:00"><testcase classname="" name="test_native_single_quote_at_stock_threshold" time="4.620" /></testsuite></testsuites>

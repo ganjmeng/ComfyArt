@@ -1,0 +1,129 @@
+{
+  "verified_at_utc": "2026-12-08T03:11:15+00:00",
+  "official_red_receipt": "/workspace/scratch/comfyart-gate-47959896505-47961383666/47972909608-exact.receipt.json",
+  "red_source": "9bf7b52408937eb678bb2ee7c28c3bf91899f6ea",
+  "red_failures": [
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_curated_id_in_catalog_with_declared_params[image_edit-wavespeed-ai/hidream-o1-image/edit]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_dropdown_is_lovart_list_only[image_edit]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_dropdown_only_wavespeed_models[image_edit]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_every_curated_model_priced_at_catalog_base_price"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_extra_refs_are_dropped_not_errored[wavespeed-ai/hidream-o1-image/edit]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_payload_valid_against_schema[image_edit-wavespeed-ai/hidream-o1-image/edit]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_pins_sizes_and_model_tables_match_pinned_sha256[api/curated_models.json]"
+    },
+    {
+      "stage": "UNIT",
+      "bucket": "serial",
+      "category": "FAILURES",
+      "heading": "test_conftest_xdist_report_matches_serial_and_is_not_multiplied"
+    }
+  ],
+  "cause": {
+    "fixture_missing": "The frozen provider catalog omitted the newly curated HiDream model, breaking membership, request schema, reference bounds and local quote metadata.",
+    "picker": "The model was registered via the general image-edit catalog but had no display entry on the approved Lovart picker list.",
+    "checksum": "One of the two invariant suites still pinned the previous curated_models.json content.",
+    "serial_xdist": "On unchanged 9bf7b524, the nested mock pricing pytest returned 1 due to the same missing fixture entry, before any xdist report assertion. It passes with standard Node dependencies and no xdist code change."
+  },
+  "candidate": {
+    "source": "388257d9d77a58e743fef8a179a4cba450dd99ec",
+    "tree": "029ce656029686081998a967a5290afdd8445e5c",
+    "dist": "f7b7ee9c088e78766b44d826d95896d4f3ec4d97",
+    "ref": "refs/heads/codex/local-1122-hidream-catalog-repair",
+    "repository": "/workspace/scratch/comfyart-1122-hidream-catalog-fix/ComfyArt",
+    "base": "9bf7b52408937eb678bb2ee7c28c3bf91899f6ea",
+    "frontend_dist_unchanged": true
+  },
+  "implementation": {
+    "model": "wavespeed-ai/hidream-o1-image/edit",
+    "route_only": true,
+    "picker_contract_preserved": true,
+    "curated_models_sha256": "f775881b972e80bff52e3294b49fcc51838451f3bd40f16b2291068c5e1e7918",
+    "provider_evidence": {
+      "path": "catalog-only.json",
+      "fetch_method": "GET",
+      "status": 200,
+      "catalog_sha256": "3e872589d1da822ac6ff9bf1df8457b1932aa3462d1567aa3d60fcecb7b540d8",
+      "base_price_usd": 0.04
+    }
+  },
+  "local_offline_tests": {
+    "red_exact": {
+      "junit": "exact-red.xml",
+      "tests": 8,
+      "failures": 8,
+      "errors": 0,
+      "skipped": 0
+    },
+    "fixed_candidate": {
+      "junit": "candidate-pinned.xml",
+      "tests": 410,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "native_browser_dry": {
+    "junit": "native-fixture-replay-verified/browser.xml",
+    "evidence": "native-fixture-replay-verified/output/0-start/receipt.json",
+    "real_anchor_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+    "simulated_provider": true,
+    "external_cost_usd": 0,
+    "browser_submits": [
+      {
+        "model": "wavespeed-ai/hidream-o1-image/edit",
+        "feature": "image_edit",
+        "width": 1080,
+        "height": 1920
+      }
+    ],
+    "price_usd": "0.04",
+    "exact_quote_input": {
+      "size": "1080*1920",
+      "images": [
+        "ref-1"
+      ],
+      "output_format": "png"
+    },
+    "native_answer": 202,
+    "exact_png_dimensions": [
+      1080,
+      1920
+    ],
+    "later_submits": 0
+  },
+  "scope": "Local candidate and dry browser replay; original official failure receipt kept separately. Candidate Gate still pending."
+}

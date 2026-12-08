@@ -1252,6 +1252,21 @@
         "supplier_and_native_sha256": "6edf768a9c623cd0a02ab03d8f20430cf2f9142eb86967809e78965c91c92e6d",
         "visual_scope": "Right only. Genuine rendering independently reviewed. HOLD exact physical size and small details.",
         "formal_signoff": false
+      },
+      "nativeFinal": {
+        "receipt": "911-identity-case-inputs/yingzao/editable/evidence.json",
+        "source_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+        "native_head": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+        "pixels": [
+          1536,
+          2048
+        ],
+        "editable_text_layers": 4,
+        "native_export_reopen_sha256": "668b0e898a868f4d0bca09fa84edf0bc62d76e39c6dfd3c48c7c03d88963594c",
+        "no_model_calls": true,
+        "new_supplier_usd": "0",
+        "composer_route": "generic_native_layout_after_detaching_single_image_skill",
+        "formal_signoff": false
       }
     },
     {

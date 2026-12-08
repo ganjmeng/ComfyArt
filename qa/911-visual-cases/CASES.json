@@ -13084,6 +13084,14 @@
               2400,
               1800
             ]
+          },
+          {
+            "path": "../911-identity-case-inputs/yingzao/editable/yingzao-editable-1x.png",
+            "sha256": "668b0e898a868f4d0bca09fa84edf0bc62d76e39c6dfd3c48c7c03d88963594c",
+            "pngPixels": [
+              1536,
+              2048
+            ]
           }
         ],
         "receipts": [
@@ -13112,6 +13120,21 @@
                 2224
               ],
               "supplier_submits": 1
+            }
+          },
+          {
+            "path": "../911-identity-case-inputs/yingzao/editable/evidence.json",
+            "checks": {
+              "git.0": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+              "original_and_placement_share_asset": true,
+              "whole_photo_preserved": true,
+              "canvas_source_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+              "independent_text_layers": 4,
+              "delivery.sha256": "668b0e898a868f4d0bca09fa84edf0bc62d76e39c6dfd3c48c7c03d88963594c",
+              "delivery.width": 1536,
+              "delivery.height": 2048,
+              "reopened_png_matches_delivery": true,
+              "actual_external_cost_usd": "0"
             }
           }
         ]

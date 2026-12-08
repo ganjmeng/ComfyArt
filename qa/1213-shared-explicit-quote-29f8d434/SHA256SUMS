@@ -1,8 +1,14 @@
-129e0e096c66fffeff3bdff87e248cf2248bbf947ee2c0dbdc77359d1c701b37  ./README.md
-acf51b475cca52c368850d3f11b91e5b5bdd091ae726b4081e1778f67e8140d5  ./focused.xml
+41b1c7b024da1b5de1d5df6e1b8ff50a7b4e991cbdaef69fe33b134e8de1ce8f  ./README.md
+ec4c315ad52a98e9e0ed7f99565827c9e645e072a2f0cbe3faaab116f2dc1785  ./fixture/brief.zh.txt
+0ba8969e984a42629e0b0d2a0122a566946554aa9df3ec5ebe1a4ee05a039ef0  ./fixture/loopback.c
+04ec7cf9285106c1d9d5c42c4dd3fc8411614f934856df800314920ada2df608  ./fixture/playwright-replay.py
+3e3b6c5be19e352ead5af22f7e6fd8c261c713cdd76b03c13fdc7265067f09b7  ./fixture/replay.sh
+b9e69f92d2e76fb4aa5cc584fc193a7cbe85afdf00726e1cbdfee732c90c3e35  ./fixture/sync-chromium.py
+b17427ced79a19f370976189cba5f239ee489a5c135cbf249fcf4224f937f8a2  ./fixture/test_native_explicit_quote.py
+248c882747ddf6037fb463abad492bab8cae0bd7a0253a7e5b65525ca739d7a4  ./focused.xml
 5f79b05c1a50bf9bd1aedad098b04cfe6b741aa06298fc77a77328687ba5c710  ./native/01-explicit-10-credit-card.png
 e14b19d74fc3f1990def2dfdef234684926911a88c3453ab11b161a0a645fac7  ./native/02-stock-50-credit-native-canvas.png
 e56038a133b4f3d91a6a53e33674d5bbc6894b47b1d97254b40d53de1b713b29  ./native/03-cancelled-with-empty-canvas.png
-ff52c35199812ea703b12617f0f6e5ad651118b77b90f56ac62c938d6d0e685f  ./native/browser.xml
+ff1cf16d791fe1fc0583890af69630905687482216787d194cf0e8cd5f73e29c  ./native/browser.xml
 7f010b9cb88ff447efd5a11e5633ba120e295ce153b34fa15deb079529fe458f  ./native/evidence.json
 c9cd51a619ba03dba37e4130b2b95e7dec3460d2f2de26da3411bfcab7ec4ce5  ./red.log

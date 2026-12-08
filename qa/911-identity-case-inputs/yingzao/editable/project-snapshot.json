@@ -1,0 +1,393 @@
+{
+  "document": {
+    "store": {
+      "shape:__nPhC214XgNYS-zsRznZ": {
+        "x": 104,
+        "y": 1603,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:__nPhC214XgNYS-zsRznZ",
+        "type": "ca-shape",
+        "props": {
+          "w": 1328,
+          "h": 2,
+          "kind": "rect",
+          "fill": "#9b6454",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "index": "a3JnU",
+        "typeName": "shape"
+      },
+      "user:CCidlnxQYv__Sa7E6ZFk6": {
+        "name": "",
+        "color": "#11B3A3",
+        "imageUrl": "",
+        "meta": {},
+        "id": "user:CCidlnxQYv__Sa7E6ZFk6",
+        "typeName": "user"
+      },
+      "shape:_GH-pdafcyF0vUBCrJSA6": {
+        "x": 937,
+        "y": 268,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {
+          "exported": {
+            "url": "/api/view?filename=%E7%AB%8B%E9%9D%A2%E4%B9%8B%E9%96%93+%C2%B7+%E8%BF%AA%E5%8C%96%E8%A1%97%E8%A1%97%E5%B1%8B%E8%A7%80%E5%AF%9F.png&subfolder=comfyart&type=input",
+            "width": 1536,
+            "height": 2048,
+            "format": "png"
+          }
+        },
+        "id": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "type": "frame",
+        "props": {
+          "w": 1536,
+          "h": 2048,
+          "name": "立面之間 · 迪化街街屋觀察",
+          "color": "black"
+        },
+        "parentId": "page:page",
+        "index": "a25h6",
+        "typeName": "shape"
+      },
+      "shape:kcXs5s6Eo6TJulQwvCN7Z": {
+        "x": 106,
+        "y": 1644,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:kcXs5s6Eo6TJulQwvCN7Z",
+        "type": "ca-text",
+        "props": {
+          "w": 1328,
+          "h": 0,
+          "text": "紅磚柱、灰泥浮雕與木窗，\n構成連續的街屋立面。",
+          "font": "Noto Sans CJK TC",
+          "weight": 400,
+          "size": 55,
+          "color": "#25211e",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "index": "a7B76",
+        "typeName": "shape"
+      },
+      "shape:j1q2qH7Sz5379xzJY1okg": {
+        "x": 96,
+        "y": 188,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:j1q2qH7Sz5379xzJY1okg",
+        "type": "ca-text",
+        "props": {
+          "w": 1328,
+          "h": 211,
+          "text": "立面之間",
+          "font": "Noto Serif CJK TC",
+          "weight": 400,
+          "size": 155,
+          "color": "#25211e",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "index": "a5fqX",
+        "typeName": "shape"
+      },
+      "shape:P30q9BETy4yW-vus8Eefx": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:P30q9BETy4yW-vus8Eefx",
+        "type": "ca-shape",
+        "props": {
+          "w": 1536,
+          "h": 2048,
+          "kind": "rect",
+          "fill": "#eee8dc",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "index": "a1",
+        "typeName": "shape"
+      },
+      "asset:cbridC-Z5y8k0fusN20kL": {
+        "id": "asset:cbridC-Z5y8k0fusN20kL",
+        "typeName": "asset",
+        "type": "image",
+        "props": {
+          "name": "yingzao-dihua-reference.jpg",
+          "src": "/api/view?filename=yingzao-dihua-reference.jpg&subfolder=comfyart&type=input",
+          "w": 2400,
+          "h": 1800,
+          "mimeType": "image/png",
+          "isAnimated": false
+        },
+        "meta": {}
+      },
+      "shape:bBGKK3XyZZE-mxkuy7QRy": {
+        "x": 299.5,
+        "y": 267.5,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:bBGKK3XyZZE-mxkuy7QRy",
+        "type": "image",
+        "props": {
+          "w": 512,
+          "h": 384,
+          "assetId": "asset:cbridC-Z5y8k0fusN20kL",
+          "playing": true,
+          "url": "",
+          "crop": null,
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "parentId": "page:page",
+        "index": "a1qlA",
+        "typeName": "shape"
+      },
+      "shape:DOL-MQO4-oeFzAxOY3O4f": {
+        "x": 106,
+        "y": 392,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:DOL-MQO4-oeFzAxOY3O4f",
+        "type": "ca-text",
+        "props": {
+          "w": 1328,
+          "h": 84,
+          "text": "迪化街街屋觀察",
+          "font": "Noto Sans CJK TC",
+          "weight": 400,
+          "size": 61,
+          "color": "#25211e",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "index": "a6OuQ",
+        "typeName": "shape"
+      },
+      "page:page": {
+        "meta": {},
+        "id": "page:page",
+        "name": "页面 1",
+        "index": "a1",
+        "typeName": "page"
+      },
+      "document:document": {
+        "gridSize": 10,
+        "name": "",
+        "meta": {
+          "brandKit": null
+        },
+        "id": "document:document",
+        "typeName": "document"
+      },
+      "shape:ACaJ5sJlIZvPaHXTKlEN6": {
+        "x": 104,
+        "y": 103,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:ACaJ5sJlIZvPaHXTKlEN6",
+        "type": "ca-text",
+        "props": {
+          "w": 1328,
+          "h": 68,
+          "text": "臺北 · 大稻埕",
+          "font": "Noto Sans CJK TC",
+          "weight": 400,
+          "size": 50,
+          "color": "#723f33",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "index": "a4GMn",
+        "typeName": "shape"
+      },
+      "shape:8lEIVV783ZFKJ6bdBF6Y-": {
+        "x": 104,
+        "y": 555,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:8lEIVV783ZFKJ6bdBF6Y-",
+        "type": "image",
+        "parentId": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "props": {
+          "w": 1328,
+          "h": 996,
+          "assetId": "asset:cbridC-Z5y8k0fusN20kL",
+          "playing": true,
+          "url": "",
+          "crop": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a2Gzk",
+        "typeName": "shape"
+      }
+    },
+    "schema": {
+      "schemaVersion": 2,
+      "sequences": {
+        "com.tldraw.store": 5,
+        "com.tldraw.asset": 1,
+        "com.tldraw.camera": 1,
+        "com.tldraw.document": 2,
+        "com.tldraw.instance": 26,
+        "com.tldraw.instance_page_state": 5,
+        "com.tldraw.page": 1,
+        "com.tldraw.instance_presence": 6,
+        "com.tldraw.pointer": 1,
+        "com.tldraw.shape": 4,
+        "com.tldraw.user": 1,
+        "com.tldraw.asset.image": 6,
+        "com.tldraw.asset.video": 5,
+        "com.tldraw.asset.bookmark": 2,
+        "com.tldraw.shape.group": 0,
+        "com.tldraw.shape.text": 4,
+        "com.tldraw.shape.bookmark": 2,
+        "com.tldraw.shape.draw": 5,
+        "com.tldraw.shape.geo": 12,
+        "com.tldraw.shape.note": 13,
+        "com.tldraw.shape.line": 5,
+        "com.tldraw.shape.arrow": 8,
+        "com.tldraw.shape.highlight": 4,
+        "com.tldraw.shape.embed": 4,
+        "com.tldraw.shape.image": 5,
+        "com.tldraw.shape.frame": 1,
+        "com.tldraw.shape.generator": 2,
+        "com.tldraw.shape.comment": 0,
+        "com.tldraw.shape.doodle": 0,
+        "com.tldraw.shape.ca-text": 2,
+        "com.tldraw.shape.ca-shape": 3,
+        "com.tldraw.shape.ca-lottie": 0,
+        "com.tldraw.shape.ca-model": 0,
+        "com.tldraw.shape.ca-html": 0,
+        "com.tldraw.shape.ca-audio": 0,
+        "com.tldraw.shape.ca-mockup": 0,
+        "com.tldraw.shape.ca-genblock": 0,
+        "com.tldraw.shape.ca-qr": 0,
+        "com.tldraw.shape.video": 4,
+        "com.tldraw.binding.arrow": 1
+      }
+    }
+  },
+  "session": {
+    "version": 0,
+    "currentPageId": "page:page",
+    "exportBackground": true,
+    "isFocusMode": false,
+    "isDebugMode": false,
+    "isToolLocked": false,
+    "isGridMode": false,
+    "pageStates": [
+      {
+        "pageId": "page:page",
+        "camera": {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        "selectedShapeIds": [],
+        "focusedGroupId": null
+      }
+    ]
+  }
+}

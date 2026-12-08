@@ -1,0 +1,403 @@
+{
+  "verified": true,
+  "frozen_brief_sha256": "6f8dcc1a02ede62e5219e79b3fd4923d21368fdec144ed420b52898d9cd3e2ba",
+  "fixture_is_scripted_local_llm": true,
+  "external_requests": 0,
+  "actual_external_cost_usd": "0",
+  "case": "911-yingzao-dihua-facades-v1",
+  "scope": "real_photo_native_editable_alternative",
+  "locked_original_brief_sha256": "621ec5b66ac288c55a9ff60ecabb32b1b64884c42d07d8179fbc5dbf4eb2471a",
+  "no_model_calls": true,
+  "required_frame_pixels": [
+    1536,
+    2048
+  ],
+  "composer_route": "generic_native_layout_after_detaching_single_image_skill",
+  "sources": [
+    {
+      "id": "shape:bBGKK3XyZZE-mxkuy7QRy",
+      "x": 299.5,
+      "y": 267.5,
+      "asset": "asset:cbridC-Z5y8k0fusN20kL",
+      "url": "/api/view?filename=yingzao-dihua-reference.jpg&subfolder=comfyart&type=input",
+      "bounds": [
+        299.5,
+        267.5,
+        512,
+        384
+      ],
+      "sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75"
+    }
+  ],
+  "terminal": {
+    "chat_id": "430de78647ca4dad8ad7b45ae2fc847d",
+    "message_id": "c03c936bf65645eba206816989ecf6e3",
+    "status": "done",
+    "error": "",
+    "title": "以已上傳的迪化街實拍作為獨立來源，在畫布上排一張可編輯的 1536×2048 直式展陳海報。請直",
+    "usage": null,
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 1,
+      "placed": 1,
+      "missing": 0,
+      "placed_ids": [
+        "shape:_GH-pdafcyF0vUBCrJSA6"
+      ]
+    },
+    "run": {
+      "run_id": "run-a2e8b49a794b4d95",
+      "status": "done",
+      "stop": {
+        "reason": "done",
+        "sub": "",
+        "code": "done",
+        "dimension": "",
+        "step": 10,
+        "detail": ""
+      }
+    }
+  },
+  "native_chat_png_link": true,
+  "delivery": {
+    "id": "shape:_GH-pdafcyF0vUBCrJSA6",
+    "status": "done",
+    "url": "/api/view?filename=%E7%AB%8B%E9%9D%A2%E4%B9%8B%E9%96%93+%C2%B7+%E8%BF%AA%E5%8C%96%E8%A1%97%E8%A1%97%E5%B1%8B%E8%A7%80%E5%AF%9F.png&subfolder=comfyart&type=input",
+    "width": 1536,
+    "height": 2048,
+    "format": "png",
+    "sha256": "668b0e898a868f4d0bca09fa84edf0bc62d76e39c6dfd3c48c7c03d88963594c"
+  },
+  "board": {
+    "board": {
+      "id": "shape:_GH-pdafcyF0vUBCrJSA6",
+      "w": 1536,
+      "h": 2048,
+      "name": "立面之間 · 迪化街街屋觀察"
+    },
+    "sources": [
+      {
+        "id": "shape:bBGKK3XyZZE-mxkuy7QRy",
+        "parent": "page:page",
+        "x": 299.5,
+        "y": 267.5,
+        "crop": null,
+        "asset": {
+          "id": "asset:cbridC-Z5y8k0fusN20kL",
+          "src": "/api/view?filename=yingzao-dihua-reference.jpg&subfolder=comfyart&type=input",
+          "name": "yingzao-dihua-reference.jpg",
+          "w": 2400,
+          "h": 1800,
+          "mimeType": "image/png"
+        }
+      }
+    ],
+    "images": [
+      {
+        "id": "shape:8lEIVV783ZFKJ6bdBF6Y-",
+        "parent": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "x": 104,
+        "y": 555,
+        "w": 1328,
+        "h": 996,
+        "crop": {
+          "topLeft": {
+            "x": 0,
+            "y": 0
+          },
+          "bottomRight": {
+            "x": 1,
+            "y": 1
+          }
+        },
+        "asset": {
+          "id": "asset:cbridC-Z5y8k0fusN20kL",
+          "src": "/api/view?filename=yingzao-dihua-reference.jpg&subfolder=comfyart&type=input",
+          "name": "yingzao-dihua-reference.jpg",
+          "w": 2400,
+          "h": 1800,
+          "mimeType": "image/png"
+        }
+      }
+    ],
+    "text": [
+      {
+        "id": "shape:ACaJ5sJlIZvPaHXTKlEN6",
+        "parent": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "text": "臺北 · 大稻埕",
+        "size": 50,
+        "font": "Noto Sans CJK TC",
+        "x": 104,
+        "y": 103,
+        "w": 1328
+      },
+      {
+        "id": "shape:j1q2qH7Sz5379xzJY1okg",
+        "parent": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "text": "立面之間",
+        "size": 155,
+        "font": "Noto Serif CJK TC",
+        "x": 96,
+        "y": 188,
+        "w": 1328
+      },
+      {
+        "id": "shape:DOL-MQO4-oeFzAxOY3O4f",
+        "parent": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "text": "迪化街街屋觀察",
+        "size": 61,
+        "font": "Noto Sans CJK TC",
+        "x": 106,
+        "y": 392,
+        "w": 1328
+      },
+      {
+        "id": "shape:kcXs5s6Eo6TJulQwvCN7Z",
+        "parent": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "text": "紅磚柱、灰泥浮雕與木窗，\n構成連續的街屋立面。",
+        "size": 55,
+        "font": "Noto Sans CJK TC",
+        "x": 106,
+        "y": 1644,
+        "w": 1328
+      }
+    ],
+    "vector_ids": [
+      "shape:P30q9BETy4yW-vus8Eefx",
+      "shape:__nPhC214XgNYS-zsRznZ"
+    ]
+  },
+  "reopened_png_matches_delivery": true,
+  "canvas_source_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+  "original_and_placement_share_asset": true,
+  "independent_text_layers": 4,
+  "editable_artboards": 1,
+  "png_sha256": "668b0e898a868f4d0bca09fa84edf0bc62d76e39c6dfd3c48c7c03d88963594c",
+  "whole_photo_preserved": true,
+  "text_cutouts": 0,
+  "no_supplier_quotes": true,
+  "no_supplier_submits": true,
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "skill",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "create_frame",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_shape",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "place_image",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_shape",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_text",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_text",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_text",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_text",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "view_canvas",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "export_artboard",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "id": "yingzao",
+        "limit": 2500
+      }
+    },
+    {
+      "tool": "get_canvas",
+      "arguments": {}
+    },
+    {
+      "tool": "create_frame",
+      "arguments": {
+        "name": "立面之間 · 迪化街街屋觀察",
+        "width": 1536,
+        "height": 2048,
+        "x": 937,
+        "y": 268
+      }
+    },
+    {
+      "tool": "add_shape",
+      "arguments": {
+        "kind": "rect",
+        "frame": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "x": 0,
+        "y": 0,
+        "width": 1536,
+        "height": 2048,
+        "fill": "#eee8dc"
+      }
+    },
+    {
+      "tool": "place_image",
+      "arguments": {
+        "id": "shape:bBGKK3XyZZE-mxkuy7QRy",
+        "frame": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "x": 104,
+        "y": 555,
+        "width": 1328,
+        "height": 996,
+        "crop": {
+          "left": 0,
+          "top": 0,
+          "right": 1,
+          "bottom": 1
+        }
+      }
+    },
+    {
+      "tool": "add_shape",
+      "arguments": {
+        "kind": "rect",
+        "frame": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "x": 104,
+        "y": 1603,
+        "width": 1328,
+        "height": 2,
+        "fill": "#9b6454"
+      }
+    },
+    {
+      "tool": "add_text",
+      "arguments": {
+        "frame": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "text": "臺北 · 大稻埕",
+        "x": 104,
+        "y": 103,
+        "width": 1328,
+        "font_size": 50,
+        "font": "Noto Sans CJK TC",
+        "color": "#723f33",
+        "align": "left"
+      }
+    },
+    {
+      "tool": "add_text",
+      "arguments": {
+        "frame": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "text": "立面之間",
+        "x": 96,
+        "y": 188,
+        "width": 1328,
+        "font_size": 155,
+        "font": "Noto Serif CJK TC",
+        "color": "#25211e",
+        "align": "left"
+      }
+    },
+    {
+      "tool": "add_text",
+      "arguments": {
+        "frame": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "text": "迪化街街屋觀察",
+        "x": 106,
+        "y": 392,
+        "width": 1328,
+        "font_size": 61,
+        "font": "Noto Sans CJK TC",
+        "color": "#25211e",
+        "align": "left"
+      }
+    },
+    {
+      "tool": "add_text",
+      "arguments": {
+        "frame": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "text": "紅磚柱、灰泥浮雕與木窗，\n構成連續的街屋立面。",
+        "x": 106,
+        "y": 1644,
+        "width": 1328,
+        "font_size": 55,
+        "font": "Noto Sans CJK TC",
+        "color": "#25211e",
+        "align": "left"
+      }
+    },
+    {
+      "tool": "view_canvas",
+      "arguments": {
+        "ids": [
+          "shape:_GH-pdafcyF0vUBCrJSA6"
+        ],
+        "max_px": 1024
+      }
+    },
+    {
+      "tool": "export_artboard",
+      "arguments": {
+        "id": "shape:_GH-pdafcyF0vUBCrJSA6",
+        "width": 1536,
+        "height": 2048
+      }
+    }
+  ],
+  "supplier_routes": [],
+  "git": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ]
+}
