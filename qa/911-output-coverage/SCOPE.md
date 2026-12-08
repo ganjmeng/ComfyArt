@@ -22,3 +22,5 @@
 - #35 白墙姿势裂变。四张同源原件、任务和账务齐，01/04 阶段通过。02 构图和侧身、03 严格裁切和自然步态继续 HOLD。 [四槽真图](../1117-pose-fission-paid-8cde3ad3/README.md) · [03 实拍复验](../1117-pose-fission-viewpoint-2bbc0043/README.md)
 
 [逐项质量台账](REPORT.md) · [缺口](REMAINING.md) · [冻结回放清单](../911-visual-cases/CASES.json)
+
+#6 的 Lovart 方形产品锚点原件现已恢复，可直接比较 Stage 1A 两侧实图。产品细节、物理画幅和右侧 Stage 2 仍待验。 [锚点对照](../1058-lovart-stage1a-original-recovery/README.md)

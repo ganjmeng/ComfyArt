@@ -3179,7 +3179,7 @@
           "garment"
         ]
       },
-      "observed": "Lovart spent 19 credits for one 1536×2048 clothing swap. The US$0.117 historical provider PNG was returned at 1664×2224 and rejected by the old exact-pixel app rule. Draft bded93d5 now replays that same PNG onto the canvas with the original two ordered refs and one Start. Fresh generation and release acceptance remain pending. A native exact 1536×2048 crop removes only 2.67 source pixels at each vertical end. It restores from the unchanged paid asset and repeats the same export bytes without repainting the garment. The normalized high-brightness print span on the paid original remains about 11% narrower and 20% shorter than the Lovart original. This is a threshold-based span, not a sharpness measure. The reversible print layer improves bright-ink width and height against the same-size Lovart image at four thresholds. All sampled chain-protection and alpha-exterior pixels remain unchanged. Detail and texture seams around the chain retain HOLD.",
+      "observed": "Lovart spent 19 credits for one 1536×2048 clothing swap. The US$0.117 historical provider PNG was returned at 1664×2224 and rejected by the old exact-pixel app rule. Draft bded93d5 now replays that same PNG onto the canvas with the original two ordered refs and one Start. Fresh generation and release acceptance remain pending. A native exact 1536×2048 crop removes only 2.67 source pixels at each vertical end. It restores from the unchanged paid asset and repeats the same export bytes without repainting the garment. The normalized high-brightness print span on the paid original remains about 11% narrower and 20% shorter than the Lovart original. This is a threshold-based span, not a sharpness measure. The reversible print layer improves bright-ink width and height against the same-size Lovart image at four thresholds. All sampled chain-protection and alpha-exterior pixels remain unchanged. Detail and texture seams around the chain retain HOLD. In a native re-edit of the same paid photograph, tapering the opacity of the archived editable layer reduced the local seam step P90 from 31.773 to 9.779 while retaining ink span and matching protected necklace and fabric pixels. Reopen and restore verified. Full print sharpness remains HOLD.",
       "acceptance": [
         "The person reference comes first, the replacement garment second, even across separate uploads.",
         "Replace the full upper garment. Preserve the reference person, stance, framing, trousers and accessories, and keep the royal-blue color, cut, printed panel and era-consistent lighting.",
@@ -3410,6 +3410,42 @@
                 ]
               }
             }
+          },
+          {
+            "path": "../1119-print-chain-taper/receipt.json",
+            "checks": {
+              "verified": true,
+              "output_pixels": [
+                1536,
+                2048
+              ],
+              "bright_ink_spans_1pct_99pct.lovart": [
+                223,
+                135
+              ],
+              "bright_ink_spans_1pct_99pct.prior": [
+                218,
+                128
+              ],
+              "bright_ink_spans_1pct_99pct.tapered": [
+                218,
+                128
+              ],
+              "patch_luma_step_proxy.prior.p90": 31.773,
+              "patch_luma_step_proxy.tapered.p90": 9.779,
+              "protected_necklace_pixels_changed": 0,
+              "protected_fabric_pixels_changed": 0,
+              "outside_taper_mask_pixels_changed": 0,
+              "changed_pixels": 8255,
+              "retained_editable_layer": true,
+              "reopened_1x_same_bytes": true,
+              "unchanged_overlay_rgb": true,
+              "provider_tasks": 0,
+              "provider_quotes": 0,
+              "new_spend_usd": "0",
+              "restored_prior_export_sha256": "5756f3dbd43ad0314f0c13ebb8f1fd3d827247655971bd74b958177c166cd7f1",
+              "tapered_export_sha256": "0799e630a3c5af053f367a0093c05d068430d3c96a6b4c53c225e1aaf4a5f7ec"
+            }
           }
         ],
         "files": [
@@ -3527,6 +3563,22 @@
             "jpegPixels": [
               1025,
               313
+            ]
+          },
+          {
+            "path": "../1119-print-chain-taper/comparison-100pct.png",
+            "sha256": "4f8ea1d97d6454046d10ee953861688c641eab9363ef3b6d32d822e0762331fa",
+            "pngPixels": [
+              1025,
+              310
+            ]
+          },
+          {
+            "path": "../1119-print-chain-taper/native-reopened.jpg",
+            "sha256": "3fe279974b8a08be0f2c9501bdb2d4e6101aa0fe692e8aebe70eeb12c0e9f29b",
+            "jpegPixels": [
+              1440,
+              1010
             ]
           }
         ]
@@ -5509,14 +5561,14 @@
           1800
         ]
       },
-      "observed": "Historical signed ComfyArt scope ends at Stage 1B, ahead of Lovart's selected paid primary visual. The finished product designs are distinct across services. The right product anchor persists across its own four directions. Raw left anchor and a paid right Stage 2 counterpart are unavailable. Stage-scoped candidate quotes and submits a square product anchor, a 16:9 comparison board, and each of three selected final aspects in a provider-free replay. The historic physical board mismatch and unselected final persist.",
+      "observed": "Historical signed ComfyArt scope ends at Stage 1B, ahead of Lovart's selected paid primary visual. The finished product designs are distinct across services. The right product anchor persists across its own four directions. The original Lovart Stage 1A square PNG is now recovered from the existing project, with no credits used. The right 1831×2289 original differs in lid, ring illumination, knurl and branding detail. Existing historical scoped sign-off remains, while precise physical dimension and product identity comparisons remain HOLD. A paid right Stage 2 counterpart is unavailable. Stage-scoped candidate quotes and submits a square product anchor, a 16:9 comparison board, and each of three selected final aspects in a provider-free replay. The historic physical board mismatch and unselected final persist.",
       "acceptance": [
         "Wait for the one independently generated anchor before requesting the single right-side 2×2 board, and bind its existing identity in both the quote and generation.",
         "Check the stage 1 images against their own provider files and keep the product lid, light ring, charging port and wrap visually coherent across the right board.",
         "Verify an unselected A–D or custom direction card after right Stage 1B. Preserve zero Stage 2 quote or debit and treat the Lovart paid primary visual as separate scope."
       ],
       "proof": "../1058-meta-ads-originals/README.md",
-      "visualComparison": "../1058-meta-ads-originals/README.md",
+      "visualComparison": "../1058-lovart-stage1a-original-recovery/aerobrew-stage1a-actual-pair.jpg",
       "productSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1058#issuecomment-7330421008",
       "designSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1058#issuecomment-7330403431",
       "qaSignoff": "https://github.com/ganjmeng/ComfyArt/pull/1058#issuecomment-7331750686",
@@ -5585,6 +5637,45 @@
                 2048
               ]
             }
+          },
+          {
+            "path": "../1058-lovart-stage1a-original-recovery/anchor-recovery-receipt.json",
+            "checks": {
+              "lovart.project_id": "2xmmmk9zhp1c",
+              "lovart.asset_id": "0PGh26UHyYI15K7l.png",
+              "lovart.original.dimensions": [
+                2048,
+                2048
+              ],
+              "lovart.original.sha256": "3ccee94a3c7e0c90e8facf03b4f89b1e7c793e9acf67595bafeebdbdcb4b8674",
+              "lovart.original.bytes": 5624409,
+              "lovart.original.mode": "RGB",
+              "lovart.original.format": "PNG",
+              "lovart.user_answers": [
+                "A",
+                "A",
+                "A"
+              ],
+              "lovart.external_user_references": 0,
+              "lovart.credits_before": 830,
+              "lovart.credits_after": 830,
+              "lovart.credits_delta": 0,
+              "lovart.generation_actions": 0,
+              "lovart.approval_submissions": 0,
+              "lovart.direct_ui_downloads_completed": 1,
+              "comfyart.dimensions": [
+                1831,
+                2289
+              ],
+              "comfyart.task_id": "3b2e75a9686d469397ad16e334ff6ea0",
+              "comfyart.sha256": "053b8ab65f396373051ce3c8236c30cd066c198c653d9ea6ab3a4f10956c0de0",
+              "comfyart.historical_media_debit_usd": "0.081",
+              "comparison.same_brief": true,
+              "comparison.same_physical_aspect": false,
+              "comparison.full_release_visual_pass": false,
+              "comparison.right_stage2_paid_original_available": false,
+              "comparison.sha256": "ca9ffff4ca70c321097fe962bada256a6a491a8f84e5b61e4488ef682823e20e"
+            }
           }
         ],
         "files": [
@@ -5650,6 +5741,14 @@
             "jpegPixels": [
               868,
               585
+            ]
+          },
+          {
+            "path": "../1058-lovart-stage1a-original-recovery/aerobrew-stage1a-actual-pair.jpg",
+            "sha256": "ca9ffff4ca70c321097fe962bada256a6a491a8f84e5b61e4488ef682823e20e",
+            "jpegPixels": [
+              1002,
+              591
             ]
           }
         ]
@@ -5853,7 +5952,7 @@
         "verifiedPairComposites": 5,
         "independentlyVerifiedRightRawOutputs": 0
       },
-      "observed": "Three core comparable outputs cover guidelines, cup and storefront. The lockup pairs a Lovart direction board with a ComfyArt final lockup, and the bag pair covers different requested articles. The accepted right final references the selected circular badge, uses a dedicated dense typography image edit for guidelines and ordinary Flare edits for the other four. Right native task IDs, SHA256, dimensions and spend are QA-attested; the archive stores the signed pair composites, one left original and its white-background viewing derivative. Native Lovart downloads on 2026-12-08 recovered the seven remaining left PNGs at zero additional credits. The previously archived guideline matches the redeployed original byte-for-byte. The five historically signed right pair composites and task SHA records remain available, while independent right source PNGs are still missing.",
+      "observed": "Three core comparable outputs cover guidelines, cup and storefront. The lockup pairs a Lovart direction board with a ComfyArt final lockup, and the bag pair covers different requested articles. The accepted right final references the selected circular badge, uses a dedicated dense typography image edit for guidelines and ordinary Flare edits for the other four. Right native task IDs, SHA256, dimensions and spend are QA-attested; the archive stores the signed pair composites, one left original and its white-background viewing derivative. Native Lovart downloads on 2026-12-08 recovered the seven remaining left PNGs at zero additional credits. The previously archived guideline matches the redeployed original byte-for-byte. The five historically signed right pair composites and task SHA records remain available, while independent right source PNGs are still missing. Independent local decode verified eight Lovart original PNG files, 38,235,039 bytes total. The five signed ComfyArt comparisons are preserved; no standalone ComfyArt original has been recovered.",
       "acceptance": [
         "Compare QIMU COFFEE authority marks, readable bilingual text, logo consistency, color and material treatment under the locked brief. Judge each product's selected A independently.",
         "Verify the guideline includes usable visual-system detail, the lockup maintains one bird construction, and mockup content matches the user's selected article.",
@@ -6036,6 +6135,74 @@
                 2048
               ],
               "assets.6.sha256": "6c1a9405337b3b04fbe06415805fca2adf9fda8a16c4365660a97063ac014de6",
+              "assets.7.role": "storefront",
+              "assets.7.dimensions": [
+                2048,
+                1152
+              ],
+              "assets.7.sha256": "a6a6446d47ad2a8b86591d50c437a66aefc4e896671224d68fdd20d006d4df9d"
+            }
+          },
+          {
+            "path": "../kigu-eight-originals-integrity/receipt.json",
+            "checks": {
+              "project": "https://www.lovart.ai/canvas?projectId=2wplut92uozk",
+              "files_verified": 8,
+              "total_bytes": 38235039,
+              "current_validation_supplier_calls": 0,
+              "current_validation_credits": 0,
+              "right_signed_composite_count": 5,
+              "right_originals_recovered": 0,
+              "assets.0.filename": "01-moodboard.png",
+              "assets.0.role": "moodboard",
+              "assets.0.dimensions": [
+                2048,
+                1152
+              ],
+              "assets.0.sha256": "c8a816a5ead8c69e11e3817bb3e86ef930892f8cc9a71c587597e7fe3c29bc88",
+              "assets.1.filename": "XKOvw6SDbPIs4nbL.png",
+              "assets.1.role": "logo_a",
+              "assets.1.dimensions": [
+                2048,
+                2048
+              ],
+              "assets.1.sha256": "14b05c73d9d63105a5b934d4b71de8a0c3df467aaebd0e0060733f1364d3388b",
+              "assets.2.filename": "97RzV4R80d83HNjL.png",
+              "assets.2.role": "logo_b",
+              "assets.2.dimensions": [
+                2048,
+                2048
+              ],
+              "assets.2.sha256": "f9b65377cf6d9f2847963606f54fbd9a2c2bbfa39666e3ca2fc8fb8dded03c00",
+              "assets.3.filename": "MjCrTIpauE3qdOo4.png",
+              "assets.3.role": "logo_c",
+              "assets.3.dimensions": [
+                2048,
+                2048
+              ],
+              "assets.3.sha256": "08e4119bd2e5f177edd0a881cb51676d9b3d198cdc68220f60026d0000a5718e",
+              "assets.4.filename": "DOISl4Rpm2BlxtFR.png",
+              "assets.4.role": "guidelines",
+              "assets.4.dimensions": [
+                1536,
+                2048
+              ],
+              "assets.4.sha256": "cba52529f27a2a99b37c0e0b3a315b77c69bf55779f15e29a13515e02ccd83b7",
+              "assets.5.filename": "qz9HsxX1rxBwDXUe.png",
+              "assets.5.role": "cup",
+              "assets.5.dimensions": [
+                1536,
+                2048
+              ],
+              "assets.5.sha256": "8a35a0bb5d4c4af8ea9378696dada3950638a4a9ea2b0dd0a6c65a366345bb57",
+              "assets.6.filename": "IFgSJ0OPTIA5PbUi.png",
+              "assets.6.role": "paper_bag",
+              "assets.6.dimensions": [
+                1536,
+                2048
+              ],
+              "assets.6.sha256": "6c1a9405337b3b04fbe06415805fca2adf9fda8a16c4365660a97063ac014de6",
+              "assets.7.filename": "m1FHSEjVqWIqcVzD.png",
               "assets.7.role": "storefront",
               "assets.7.dimensions": [
                 2048,
@@ -11571,7 +11738,7 @@
         }
       },
       "leftScope": "One exact M21 input and a stop at the unapproved quote above the historical spending cap; zero historical output.",
-      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input. Authenticated official reads at one video plus zero, one, or two ordered pricing control PNGs all return US$0.99, with no wallet delta. Native candidate allows the bounded mixed input with final exact repricing and immutable confirmation; genuine mixed output remains unavailable. A frontend-only Reference merge with exact M21 backend keeps two distinct draft references and one unobscured original video at quote. The backend three-way merge conflicts and remains out of this smoke. Complete backend integration a433b633 resolves the earlier merge conflict and binds delivered reference order, exact original bytes, explicit USD and active lease to the final submit. Chromium and backend tests preserve this scope and the earlier paid single-source output. The candidate has produced no new mixed output. Exact original official Gate exit is 1; Python/browser/Node pass counts are 6661/214/462. The first official Gate failed two checks. Test-only be44c45a corrects the intentionally changed catalog SHA pin and waits for Yingzao to attach before checking its visible label. All 98 focused cases and the two portable delay-fixture tests pass. Exact second official Gate after two test-only changes exit is 0.",
+      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input. Authenticated official reads at one video plus zero, one, or two ordered pricing control PNGs all return US$0.99, with no wallet delta. Native candidate allows the bounded mixed input with final exact repricing and immutable confirmation; genuine mixed output remains unavailable. A frontend-only Reference merge with exact M21 backend keeps two distinct draft references and one unobscured original video at quote. The backend three-way merge conflicts and remains out of this smoke. Complete backend integration a433b633 resolves the earlier merge conflict and binds delivered reference order, exact original bytes, explicit USD and active lease to the final submit. Chromium and backend tests preserve this scope and the earlier paid single-source output. The candidate has produced no new mixed output. Exact original official Gate exit is 1; Python/browser/Node pass counts are 6661/214/462. The first official Gate failed two checks. Test-only be44c45a corrects the intentionally changed catalog SHA pin and waits for Yingzao to attach before checking its visible label. All 98 focused cases and the two portable delay-fixture tests pass. Exact second official Gate after two test-only changes exit is 0. A test-only standalone Draft update 0a7d73dc corrected a stale catalog hash. One test reproduces the old failure; 302 focused tests and exact standard CI pass. Its production tree is not the full shared integration. No paid mixed output is claimed.",
       "expected": {
         "leftPaidOutputs": 0,
         "leftQuoteCreditsPerVideo": 264,
@@ -11907,6 +12074,32 @@
               "baseline.matched": 0,
               "baseline.new": []
             }
+          },
+          {
+            "path": "../911-current-review-heads/m21-pin/receipt.json",
+            "checks": {
+              "base": "96f4db4aaef380229a08b23be729048365fa6491",
+              "head": "0a7d73dc47f4422529451b9a500223894c53a1ec",
+              "tree": "694c97c9d8e8283878a1de5fe137fecfb1b62523",
+              "dist": "bd7f04ec71091a69c724d06eb642885e5afe6fce",
+              "same_dist_as_base": true,
+              "changed_paths": [
+                "tests/test_portrait_studio_flow.py"
+              ],
+              "red.failures": 1,
+              "green.tests": 302,
+              "green.failures": 0,
+              "green.errors": 0,
+              "green.skipped": 0,
+              "standard_run": 48025930684,
+              "standard_job": 147338449140,
+              "standard_job_conclusion": "success",
+              "draft": true,
+              "supplier_calls": 0,
+              "supplier_spend_usd": 0,
+              "independent_full_integration.head": "be44c45a91eb30872a75a024288c1dfc70101c4c",
+              "independent_full_integration.exit": 0
+            }
           }
         ],
         "files": [
@@ -12059,7 +12252,7 @@
         }
       ],
       "leftScope": "Three actual paid Lovart direction board PNGs with an unanswered chooser. No historical independent final.",
-      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance. The public Agent MCP replay delivers the editable palettes between generation and the original protected unselected direction card; the card remains bound to the verified paid originals. A later native replay preserves the A board with an adjacent editable swatch panel and completes the B/C footers. Three 2560×1440 frames and the A panel reopen with unchanged export bytes. B/C mobile-size labels and picker rehydration remain open; the original direction card stayed unselected and the production planner has no new approval. The blank chat on project reopen is the start page. Selecting the saved conversation restores the identical pending direction card and byte-matching paid A/B/C thumbnails on the exact Draft and paid replay candidate. The card stays unselected and no later stage is authorized. Two companion boards for genuine paid B/C originals improve 320 px palette readability (3.70 to 16.65 equivalent CSS px). Each 640×632 normal export reopens at its original PNG hash with editable text, leaving the old boards and the unanswered direction checkpoint intact. Separate B and C native palettes both present five readable swatches in actual 320/390 touch slideshow. Shift+2 focuses selected artboards; the touch Zoom menu lacks a selection focus command. With the Export dialog explicitly showing PNG 1x and browser DPR 1, the downloaded 640×632 artboard is 1280×1264. This reproduces tracked #1201 on the real paid-source palette. Source direction board hashes and choices remain unchanged. The same tracked dialog bug was independently exercised on controlled 640×632 regular and styled frames. On main all 12 PNG/JPG scale choices are doubled. The existing #1202 exact 873c6342 candidate produces 640×632, 1280×1264, and 1920×1896 at 1x, 2x, and 3x. Slideshow raster dimensions agree between both builds. This proves the shared dialog correction on #1202; the archived Wild White paid palette touch evidence remains on its own candidate. The shared viewport candidate bacdfb86 exposes the existing fit-selection action on the zoom menu. Both B/C real-source palettes at 320/390 support selecting and centering by touch; zero selections disable the action. Source artwork hashes are identical to the control.",
+      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance. The public Agent MCP replay delivers the editable palettes between generation and the original protected unselected direction card; the card remains bound to the verified paid originals. A later native replay preserves the A board with an adjacent editable swatch panel and completes the B/C footers. Three 2560×1440 frames and the A panel reopen with unchanged export bytes. B/C mobile-size labels and picker rehydration remain open; the original direction card stayed unselected and the production planner has no new approval. The blank chat on project reopen is the start page. Selecting the saved conversation restores the identical pending direction card and byte-matching paid A/B/C thumbnails on the exact Draft and paid replay candidate. The card stays unselected and no later stage is authorized. Two companion boards for genuine paid B/C originals improve 320 px palette readability (3.70 to 16.65 equivalent CSS px). Each 640×632 normal export reopens at its original PNG hash with editable text, leaving the old boards and the unanswered direction checkpoint intact. Separate B and C native palettes both present five readable swatches in actual 320/390 touch slideshow. Shift+2 focuses selected artboards; the touch Zoom menu lacks a selection focus command. With the Export dialog explicitly showing PNG 1x and browser DPR 1, the downloaded 640×632 artboard is 1280×1264. This reproduces tracked #1201 on the real paid-source palette. Source direction board hashes and choices remain unchanged. The same tracked dialog bug was independently exercised on controlled 640×632 regular and styled frames. On main all 12 PNG/JPG scale choices are doubled. The existing #1202 exact 873c6342 candidate produces 640×632, 1280×1264, and 1920×1896 at 1x, 2x, and 3x. Slideshow raster dimensions agree between both builds. This proves the shared dialog correction on #1202; the archived Wild White paid palette touch evidence remains on its own candidate. The shared viewport candidate bacdfb86 exposes the existing fit-selection action on the zoom menu. Both B/C real-source palettes at 320/390 support selecting and centering by touch; zero selections disable the action. Source artwork hashes are identical to the control. An isolated join of the touch and raster fixes centers both real B and C artboards in Chromium, then keeps 1x definitions and embedded image sizes at 2560×1440. Both real source hashes are stable, PNGs match the prior native exports, and each PDF embeds the same JPEG as its direct export. No direction answered.",
       "expected": {
         "leftPaidDirectionBoards": 3,
         "leftDirectionBoardPixels": [
@@ -13099,6 +13292,88 @@
               "matrix.C-390.selection_focused.zoom": 0.4387499999999999,
               "matrix.C-390.after_clear_disabled": true
             }
+          },
+          {
+            "path": "../yebai-joined-fit-and-export/receipt.json",
+            "checks": {
+              "head": "167440ce54ba66316ad859764c113cbbe5fb431f",
+              "tree": "b6b1effe3f2adff7a6f2e56ba42f7bd3b51f6691",
+              "dist": "1a6846a55d39bc75a413a47cd8ae8047afc63736",
+              "sources.touch_commit": "bacdfb86f78634d35a1defadcb943c8a8fb809f2",
+              "sources.export_commit": "ac1b75ccd049c37559d6a82a77e1c9b91540fd23",
+              "vendor_requests": 0,
+              "new_cost_usd": 0,
+              "new_direction_answers": 0,
+              "new_stage_two_quotes": 0,
+              "matrix.b-320.browser.width": 320,
+              "matrix.b-320.browser.touch": 1,
+              "matrix.b-320.export_mode.scale": "1x",
+              "matrix.b-320.layer_reselected_before": [],
+              "matrix.b-320.source_paid_png_byte_equal_before_and_after": true,
+              "matrix.b-320.historical_board_export_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c",
+              "matrix.b-320.downloads.PNG.sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c",
+              "matrix.b-320.native_1x_before_after_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c",
+              "matrix.b-320.downloads.JPG.sha256": "0e5f1ad4771795cb68da62fc00a3eee7238220f0f9ac48723730349aa68acacc",
+              "matrix.b-320.downloads.PDF.embedded_jpeg.sha256": "0e5f1ad4771795cb68da62fc00a3eee7238220f0f9ac48723730349aa68acacc",
+              "matrix.b-320.downloads.PNG.dimensions": [
+                2560,
+                1440
+              ],
+              "matrix.b-320.downloads.JPG.dimensions": [
+                2560,
+                1440
+              ],
+              "matrix.b-320.downloads.PDF.media_box_points": [
+                2560,
+                1440
+              ],
+              "matrix.b-320.downloads.PDF.xobject_dictionary_pixels": [
+                2560,
+                1440
+              ],
+              "matrix.b-320.downloads.PDF.embedded_jpeg.dimensions": [
+                2560,
+                1440
+              ],
+              "matrix.b-320.downloads.PDF.poppler_render_72dpi.dimensions": [
+                2560,
+                1440
+              ],
+              "matrix.c-390.browser.width": 390,
+              "matrix.c-390.browser.touch": 1,
+              "matrix.c-390.export_mode.scale": "1x",
+              "matrix.c-390.layer_reselected_before": [],
+              "matrix.c-390.source_paid_png_byte_equal_before_and_after": true,
+              "matrix.c-390.historical_board_export_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55",
+              "matrix.c-390.downloads.PNG.sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55",
+              "matrix.c-390.native_1x_before_after_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55",
+              "matrix.c-390.downloads.JPG.sha256": "7684fbe5895e35192abab8862bb7e08cf3ee92a9b6a6ba5ad40d9cb9042d0e15",
+              "matrix.c-390.downloads.PDF.embedded_jpeg.sha256": "7684fbe5895e35192abab8862bb7e08cf3ee92a9b6a6ba5ad40d9cb9042d0e15",
+              "matrix.c-390.downloads.PNG.dimensions": [
+                2560,
+                1440
+              ],
+              "matrix.c-390.downloads.JPG.dimensions": [
+                2560,
+                1440
+              ],
+              "matrix.c-390.downloads.PDF.media_box_points": [
+                2560,
+                1440
+              ],
+              "matrix.c-390.downloads.PDF.xobject_dictionary_pixels": [
+                2560,
+                1440
+              ],
+              "matrix.c-390.downloads.PDF.embedded_jpeg.dimensions": [
+                2560,
+                1440
+              ],
+              "matrix.c-390.downloads.PDF.poppler_render_72dpi.dimensions": [
+                2560,
+                1440
+              ]
+            }
           }
         ],
         "files": [
@@ -13467,6 +13742,38 @@
             "sha256": "3aa6d62cc677e5e461ab4c91b78051514eab9e79f2e6c617a4ed9565ec3033e0",
             "jpegPixels": [
               320,
+              760
+            ]
+          },
+          {
+            "path": "../yebai-joined-fit-and-export/b-320-fitted-board.jpg",
+            "sha256": "27910a4dc86ae1b7219b84a442579043dc256aed1d1a812b524e0bd2d485b242",
+            "jpegPixels": [
+              320,
+              760
+            ]
+          },
+          {
+            "path": "../yebai-joined-fit-and-export/b-320-pdf-options.jpg",
+            "sha256": "87e59b6edb359fa4bf5d1bc1aee427bff0a4ac6105192cc1fb4f64fc58400da7",
+            "jpegPixels": [
+              320,
+              760
+            ]
+          },
+          {
+            "path": "../yebai-joined-fit-and-export/c-390-fitted-board.jpg",
+            "sha256": "d4374503d6ef5fa24323774f60207b9e835e0e7939d9b580bdc3847e3b60f498",
+            "jpegPixels": [
+              390,
+              760
+            ]
+          },
+          {
+            "path": "../yebai-joined-fit-and-export/c-390-pdf-options.jpg",
+            "sha256": "d9f7f5bffb1f5f3b08bc98045ef166d757956c95561ca1b50171d63ee29e1931",
+            "jpegPixels": [
+              390,
               760
             ]
           }

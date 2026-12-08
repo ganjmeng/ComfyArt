@@ -1,0 +1,379 @@
+{
+  "head": "167440ce54ba66316ad859764c113cbbe5fb431f",
+  "tree": "b6b1effe3f2adff7a6f2e56ba42f7bd3b51f6691",
+  "dist": "1a6846a55d39bc75a413a47cd8ae8047afc63736",
+  "sources": {
+    "touch_commit": "bacdfb86f78634d35a1defadcb943c8a8fb809f2",
+    "touch_file_blob": "396377b4b3413a4ccf0c8c486d117a48027a1304",
+    "export_commit": "ac1b75ccd049c37559d6a82a77e1c9b91540fd23",
+    "export_file_blob": "8b318b093522e7d13e5463dc6d1c0a37b8957c26"
+  },
+  "matrix": {
+    "b-320": {
+      "browser": {
+        "width": 320,
+        "height": 760,
+        "dpr": 1,
+        "touch": 1,
+        "visible": "visible"
+      },
+      "frame": "shape:e_FV4thbGcax6OF51LTYT",
+      "pre_fit": {
+        "screen": [
+          96.61250000000001,
+          423.8125,
+          224.6125,
+          495.8125
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:e_FV4thbGcax6OF51LTYT"
+        ]
+      },
+      "fitted": {
+        "screen": [
+          44.800000000000004,
+          335.7,
+          275.2,
+          465.29999999999995
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.09,
+        "selected": [
+          "shape:e_FV4thbGcax6OF51LTYT"
+        ]
+      },
+      "export_mode": {
+        "PNG": "selected-frame toolbar",
+        "JPG": "top bar selected targets",
+        "PDF": "top bar selected targets",
+        "scale": "1x"
+      },
+      "layer_reselected_before": [],
+      "source_paid_png_sha256": "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+      "native_1x_before_after_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c",
+      "historical_board_export_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c",
+      "original_vs_native_footer_diff": [
+        369,
+        1376,
+        2204,
+        1412
+      ],
+      "source_paid_png_byte_equal_before_and_after": true,
+      "downloads": {
+        "PNG": {
+          "format": "PNG",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "samples_rgb": [
+            [
+              7,
+              15,
+              18
+            ],
+            [
+              16,
+              23,
+              22
+            ],
+            [
+              2,
+              2,
+              2
+            ]
+          ],
+          "bytes": 6994312,
+          "sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c"
+        },
+        "JPG": {
+          "format": "JPEG",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "samples_rgb": [
+            [
+              7,
+              15,
+              18
+            ],
+            [
+              17,
+              23,
+              23
+            ],
+            [
+              2,
+              2,
+              2
+            ]
+          ],
+          "mean_abs_rgb_error": [
+            0.5397892252604166,
+            0.32348253038194447,
+            0.6152107747395833
+          ],
+          "bytes": 3715918,
+          "sha256": "0e5f1ad4771795cb68da62fc00a3eee7238220f0f9ac48723730349aa68acacc"
+        },
+        "PDF": {
+          "bytes": 3716606,
+          "sha256": "658d97ded5ced03d4a7e30bc500cfd9c4ed45f8bd3ea15cae05ed7d73ddc9bdc",
+          "media_box_points": [
+            2560,
+            1440
+          ],
+          "xobject_dictionary_pixels": [
+            2560,
+            1440
+          ],
+          "embedded_jpeg": {
+            "format": "JPEG",
+            "dimensions": [
+              2560,
+              1440
+            ],
+            "samples_rgb": [
+              [
+                7,
+                15,
+                18
+              ],
+              [
+                17,
+                23,
+                23
+              ],
+              [
+                2,
+                2,
+                2
+              ]
+            ],
+            "bytes": 3715918,
+            "sha256": "0e5f1ad4771795cb68da62fc00a3eee7238220f0f9ac48723730349aa68acacc"
+          },
+          "poppler_render_72dpi": {
+            "format": "PNG",
+            "dimensions": [
+              2560,
+              1440
+            ],
+            "samples_rgb": [
+              [
+                7,
+                15,
+                18
+              ],
+              [
+                21,
+                25,
+                25
+              ],
+              [
+                2,
+                2,
+                2
+              ]
+            ],
+            "stderr": ""
+          }
+        }
+      }
+    },
+    "c-390": {
+      "browser": {
+        "width": 390,
+        "height": 760,
+        "dpr": 1,
+        "touch": 1,
+        "visible": "visible"
+      },
+      "frame": "shape:cKG3gwFrooLEPtOugAWHa",
+      "pre_fit": {
+        "screen": [
+          233.55625,
+          423.8125,
+          361.55625000000003,
+          495.8125
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:cKG3gwFrooLEPtOugAWHa"
+        ]
+      },
+      "fitted": {
+        "screen": [
+          54.600000000000044,
+          321.52500000000003,
+          335.4,
+          479.475
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.10968749999999998,
+        "selected": [
+          "shape:cKG3gwFrooLEPtOugAWHa"
+        ]
+      },
+      "export_mode": {
+        "PNG": "selected-frame toolbar",
+        "JPG": "top bar selected targets",
+        "PDF": "top bar selected targets",
+        "scale": "1x"
+      },
+      "layer_reselected_before": [],
+      "source_paid_png_sha256": "8d6664cb8425ac08738dec23a77692b4946d539697b608e686bf92798ab336a2",
+      "native_1x_before_after_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55",
+      "historical_board_export_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55",
+      "original_vs_native_footer_diff": [
+        369,
+        1376,
+        2240,
+        1412
+      ],
+      "source_paid_png_byte_equal_before_and_after": true,
+      "downloads": {
+        "PNG": {
+          "format": "PNG",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "samples_rgb": [
+            [
+              251,
+              247,
+              240
+            ],
+            [
+              109,
+              129,
+              137
+            ],
+            [
+              182,
+              210,
+              236
+            ]
+          ],
+          "bytes": 5810468,
+          "sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55"
+        },
+        "JPG": {
+          "format": "JPEG",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "samples_rgb": [
+            [
+              251,
+              246,
+              240
+            ],
+            [
+              109,
+              129,
+              136
+            ],
+            [
+              183,
+              210,
+              237
+            ]
+          ],
+          "mean_abs_rgb_error": [
+            0.40399278428819446,
+            0.34579725477430556,
+            0.5519930013020833
+          ],
+          "bytes": 2837655,
+          "sha256": "7684fbe5895e35192abab8862bb7e08cf3ee92a9b6a6ba5ad40d9cb9042d0e15"
+        },
+        "PDF": {
+          "bytes": 2838343,
+          "sha256": "442adfc734286d87f9425683fd31430e1daa04e799462d72920ab33df320fbdc",
+          "media_box_points": [
+            2560,
+            1440
+          ],
+          "xobject_dictionary_pixels": [
+            2560,
+            1440
+          ],
+          "embedded_jpeg": {
+            "format": "JPEG",
+            "dimensions": [
+              2560,
+              1440
+            ],
+            "samples_rgb": [
+              [
+                251,
+                246,
+                240
+              ],
+              [
+                109,
+                129,
+                136
+              ],
+              [
+                183,
+                210,
+                237
+              ]
+            ],
+            "bytes": 2837655,
+            "sha256": "7684fbe5895e35192abab8862bb7e08cf3ee92a9b6a6ba5ad40d9cb9042d0e15"
+          },
+          "poppler_render_72dpi": {
+            "format": "PNG",
+            "dimensions": [
+              2560,
+              1440
+            ],
+            "samples_rgb": [
+              [
+                251,
+                246,
+                240
+              ],
+              [
+                108,
+                127,
+                132
+              ],
+              [
+                182,
+                209,
+                236
+              ]
+            ],
+            "stderr": ""
+          }
+        }
+      }
+    }
+  },
+  "new_direction_answers": 0,
+  "new_stage_two_quotes": 0,
+  "vendor_requests": 0,
+  "new_cost_usd": 0
+}

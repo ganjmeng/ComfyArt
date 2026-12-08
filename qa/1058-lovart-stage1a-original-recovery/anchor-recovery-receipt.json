@@ -1,0 +1,73 @@
+{
+  "schema": "comfyart-frozen-source-recovery-v1",
+  "issue": 1056,
+  "pr": 1058,
+  "skill": "meta-ads-creative-director",
+  "scope": "Recover one existing original image; compare counterparts only at the product anchor stage",
+  "lovart": {
+    "project_id": "2xmmmk9zhp1c",
+    "asset_id": "0PGh26UHyYI15K7l.png",
+    "canvas_label": "AEROBREW Mini 产品锚点图",
+    "user_answers": [
+      "A",
+      "A",
+      "A"
+    ],
+    "answers_meaning": [
+      "Feed 4:5 placement",
+      "generate a product anchor",
+      "three-direction moodboard before selecting the master"
+    ],
+    "external_user_references": 0,
+    "historical_stage1_combined_credits": 32,
+    "historical_anchor_standalone_price_known": false,
+    "original": {
+      "file": "0PGh26UHyYI15K7l.png",
+      "sha256": "3ccee94a3c7e0c90e8facf03b4f89b1e7c793e9acf67595bafeebdbdcb4b8674",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "format": "PNG",
+      "bytes": 5624409
+    },
+    "credits_before": 830,
+    "credits_after": 830,
+    "credits_delta": 0,
+    "generation_actions": 0,
+    "approval_submissions": 0,
+    "ui_action": "Open authorized existing project, select canvas anchor, click its Download button",
+    "direct_ui_downloads_completed": 1,
+    "earlier_chat_download_event_timed_out": true,
+    "elapsed_ms_including_ui_discovery_and_timeout": 219337,
+    "download_completed_on_utc": "2026-12-08T09:09:06Z",
+    "master_approval_submit_disabled": true
+  },
+  "comfyart": {
+    "file": "raw-1-anchor-bytedance-seedream-v5.0-pro.jpeg",
+    "sha256": "053b8ab65f396373051ce3c8236c30cd066c198c653d9ea6ab3a4f10956c0de0",
+    "dimensions": [
+      1831,
+      2289
+    ],
+    "mode": "RGB",
+    "format": "JPEG",
+    "bytes": 197810,
+    "archive_commit": "08acfb452ea353e3b0094c9a132dfdc9b81722a2",
+    "archive_path": "qa/pr1058-6a936dd1/raw-1-anchor-bytedance-seedream-v5.0-pro.jpeg",
+    "task_id": "3b2e75a9686d469397ad16e334ff6ea0",
+    "stage": "Stage 1A",
+    "model": "bytedance/seedream-v5.0-pro",
+    "historical_media_debit_usd": "0.081"
+  },
+  "comparison": {
+    "image": "aerobrew-stage1a-actual-pair.jpg",
+    "sha256": "ca9ffff4ca70c321097fe962bada256a6a491a8f84e5b61e4488ef682823e20e",
+    "matched_stage": "Stage 1A source-free AEROBREW Mini anchor",
+    "same_brief": true,
+    "same_physical_aspect": false,
+    "full_release_visual_pass": false,
+    "right_stage2_paid_original_available": false
+  }
+}

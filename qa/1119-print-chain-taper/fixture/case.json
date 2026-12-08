@@ -1,0 +1,20 @@
+{
+  "scope": "taper_the_opacity_of_the_archived_editable_print_layer",
+  "pins": ["cab4557fec223042f625e2ec28fa5f4b2fe2d815", "83f6015edc36081c3ca34f221c6553316a8434b0", "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"],
+  "supplier_sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192",
+  "baseline_sha256": "f68575d42c7e3f0d426b2cf85525145f4381fe5151abda3ae46dd248e56b2231",
+  "prior_layer_sha256": "7347c7f7a564440dff5b09b0098c2363e9bc68f6f9b183120042f80bcf79fb57",
+  "prior_export_sha256": "5756f3dbd43ad0314f0c13ebb8f1fd3d827247655971bd74b958177c166cd7f1",
+  "lovart_sha256": "b94e9565314c2bb84f6ace5bd5782aa0f57550135eed609eba7f870b70d59f88",
+  "print_patch_xywh": [666, 503, 243, 151],
+  "necklace_paths_yx": [[[500,755],[520,760],[540,766],[560,770],[580,774],[600,779],[620,782],[640,787],[660,790]], [[500,834],[520,831],[540,827],[560,823],[580,819],[600,815],[620,811],[640,806],[660,801]]],
+  "taper_zero_distance": 4,
+  "taper_end_distance": 21,
+  "necklace_protection_half_width": 3,
+  "analysis_rows_y": [511, 645],
+  "analysis_distance": [4, 13],
+  "bright_ink_roi": [646, 518, 926, 664],
+  "protected_fabric_rois": [[620, 470, 666, 716], [909, 470, 943, 716], [666, 470, 909, 503], [666, 654, 909, 716]],
+  "closeup_1x_roi": [620, 470, 943, 716],
+  "output_pixels": [1536, 2048]
+}

@@ -1,0 +1,63 @@
+{
+  "verified": true,
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "scope": "taper_the_opacity_of_the_archived_editable_print_layer",
+  "bright_ink_spans_1pct_99pct": {
+    "lovart": [
+      223,
+      135
+    ],
+    "prior": [
+      218,
+      128
+    ],
+    "tapered": [
+      218,
+      128
+    ]
+  },
+  "patch_luma_step_proxy": {
+    "prior": {
+      "samples": 4837,
+      "p90": 31.773,
+      "p95": 46.184
+    },
+    "tapered": {
+      "samples": 4837,
+      "p90": 9.779,
+      "p95": 14.079
+    }
+  },
+  "protected_necklace_pixels_changed": 0,
+  "protected_fabric_pixels_changed": 0,
+  "outside_taper_mask_pixels_changed": 0,
+  "changed_pixels": 8255,
+  "supplier_sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192",
+  "prior_export_sha256": "5756f3dbd43ad0314f0c13ebb8f1fd3d827247655971bd74b958177c166cd7f1",
+  "restored_prior_export_sha256": "5756f3dbd43ad0314f0c13ebb8f1fd3d827247655971bd74b958177c166cd7f1",
+  "tapered_export_sha256": "0799e630a3c5af053f367a0093c05d068430d3c96a6b4c53c225e1aaf4a5f7ec",
+  "baseline_sha256": "f68575d42c7e3f0d426b2cf85525145f4381fe5151abda3ae46dd248e56b2231",
+  "tapered_layer_sha256": "5ecf54a3f851944ee5cdb200d24fb2c1959fb0c6c75c5f9083ee5988588b2d7a",
+  "output_pixels": [
+    1536,
+    2048
+  ],
+  "unchanged_overlay_rgb": true,
+  "retained_editable_layer": true,
+  "reopened_1x_same_bytes": true,
+  "provider_quotes": 0,
+  "provider_tasks": 0,
+  "new_spend_usd": "0",
+  "tool_calls": {
+    "create_frame": 1,
+    "place_image": 4,
+    "export_artboard": 4,
+    "delete_shapes": 2,
+    "focus": 1
+  },
+  "blocked": []
+}
