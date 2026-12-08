@@ -1,0 +1,230 @@
+{
+  "pins": {
+    "head": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "tree": "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "dist": "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  },
+  "scope": "stage-B native crop study from the previously paid A/B/C board",
+  "comfyart_paid_board_derivative_sha256": "da51224db2db5031a4f609e4f6cea9d99799f4690a2290942cdd195734e19302",
+  "lovart_historical_board_sha256": "43a16eb69de0bafd7f24553b6b5eb79cee3b005951e00fd4bdfeee729ef7e035",
+  "paid_source_same_bytes_after_reopen": true,
+  "all_native_shapes_restored": true,
+  "cta_edit_and_restore_verified": true,
+  "cta_is_static_visual": true,
+  "historical_direction_mutations": 0,
+  "supplier_native_final_observed": false,
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "new_provider_cost_usd": "0",
+  "frames": {
+    "wide": {
+      "frame": "shape:35g7WFlul-2xzOJ4_fqAg",
+      "photo": "shape:lOFq6yKb-06G1BYRLl1Ru",
+      "editable_text_count": 5,
+      "pixels": [
+        2048,
+        878
+      ],
+      "photo_pixels_untouched_by_text": true,
+      "photo_crop_in_original": [
+        848,
+        796,
+        1568,
+        1540
+      ],
+      "cta_bounds": [
+        110,
+        609,
+        286,
+        82
+      ],
+      "preview_width": 1024,
+      "text_audit": {
+        "brand": {
+          "text": "晨屿咖啡",
+          "ink_bounds": [
+            111,
+            169,
+            309,
+            218
+          ],
+          "ink_height": 49,
+          "declared_color_contrast": 12.94,
+          "preview_ink_height": 25
+        },
+        "brand-en": {
+          "text": "MORNING ISLE",
+          "ink_bounds": [
+            113,
+            236,
+            312,
+            257
+          ],
+          "ink_height": 21,
+          "declared_color_contrast": 7.42,
+          "preview_ink_height": 11
+        },
+        "headline": {
+          "text": "一口海风入夏",
+          "ink_bounds": [
+            111,
+            352,
+            843,
+            470
+          ],
+          "ink_height": 118,
+          "declared_color_contrast": 12.94,
+          "preview_ink_height": 59
+        },
+        "subtitle": {
+          "text": "海盐柚子冷萃 · 限时上新",
+          "ink_bounds": [
+            112,
+            514,
+            602,
+            555
+          ],
+          "ink_height": 41,
+          "declared_color_contrast": 7.42,
+          "preview_ink_height": 21
+        },
+        "cta": {
+          "text": "立即尝鲜",
+          "ink_bounds": [
+            184,
+            636,
+            322,
+            671
+          ],
+          "ink_height": 35,
+          "declared_color_contrast": 14.05,
+          "preview_ink_height": 18
+        }
+      },
+      "export_sha256": "6239e43a9795869c89247e35200aca5633bbb4fa1ce9c56ef2497439d40ccf75",
+      "reopened_png_same_bytes": true,
+      "reopened_toolbar_1x_same_bytes": true
+    },
+    "mobile": {
+      "frame": "shape:H4QImA525fcZwUVvQeP94",
+      "photo": "shape:RZSyJEM_ZGF52mR0HE1_v",
+      "editable_text_count": 5,
+      "pixels": [
+        640,
+        800
+      ],
+      "photo_pixels_untouched_by_text": true,
+      "photo_crop_in_original": [
+        848,
+        796,
+        1568,
+        1540
+      ],
+      "cta_bounds": [
+        36,
+        260,
+        206,
+        63
+      ],
+      "preview_width": 320,
+      "text_audit": {
+        "brand": {
+          "text": "晨屿咖啡",
+          "ink_bounds": [
+            36,
+            38,
+            156,
+            68
+          ],
+          "ink_height": 30,
+          "declared_color_contrast": 12.94,
+          "preview_ink_height": 15
+        },
+        "brand-en": {
+          "text": "MORNING ISLE",
+          "ink_bounds": [
+            203,
+            48,
+            359,
+            65
+          ],
+          "ink_height": 17,
+          "declared_color_contrast": 7.42,
+          "preview_ink_height": 9
+        },
+        "headline": {
+          "text": "一口海风入夏",
+          "ink_bounds": [
+            34,
+            128,
+            445,
+            195
+          ],
+          "ink_height": 67,
+          "declared_color_contrast": 12.94,
+          "preview_ink_height": 33
+        },
+        "subtitle": {
+          "text": "海盐柚子冷萃 · 限时上新",
+          "ink_bounds": [
+            37,
+            212,
+            390,
+            243
+          ],
+          "ink_height": 31,
+          "declared_color_contrast": 7.42,
+          "preview_ink_height": 16
+        },
+        "cta": {
+          "text": "立即尝鲜",
+          "ink_bounds": [
+            82,
+            281,
+            197,
+            310
+          ],
+          "ink_height": 29,
+          "declared_color_contrast": 14.05,
+          "preview_ink_height": 15
+        }
+      },
+      "export_sha256": "f692a0dee749935a4902bd61ff56928cdb733b0865055e56cdd0a8867427d428",
+      "reopened_png_same_bytes": true,
+      "reopened_toolbar_1x_same_bytes": true
+    }
+  },
+  "tool_calls": {
+    "create_frame": 2,
+    "add_shape": 10,
+    "place_image": 2,
+    "export_artboard": 6,
+    "add_text": 10,
+    "focus": 3,
+    "update_shapes": 4
+  },
+  "independent_chromium_runs": 2,
+  "same_export_across_independent_runs": true,
+  "mobile_center_crop_stress": {
+    "wide_center_crop_xyxy": [
+      673,
+      0,
+      1375,
+      878
+    ],
+    "manual_source_bottle_roi_xyxy": [
+      942,
+      818,
+      1450,
+      1519
+    ],
+    "wide_bottle_roi_x": [
+      1346,
+      1854
+    ],
+    "center_crop_bottle_roi_width_retained_percent": 5.71,
+    "whole_cta_discarded_by_center_crop": true,
+    "mobile_keeps_entire_bottle_roi": true
+  },
+  "overall_skill_stage_status": "hold"
+}

@@ -9872,7 +9872,7 @@
         "currentPaidRealOriginals": 2,
         "currentPaidLabelEdits": 5
       },
-      "observed": "The true Lovart board compares three ocean-side product compositions. Current Chromium replay preserves the same formal stop with synthetic media. A separate fixture confirms one approved 21:9 edit from the actual board content, including upload hash, plus guarded continuation behavior. Independent candidate a2f90b66 generated and placed one paid original without selecting a direction. The left and right are matched through the unanswered direction card. Both reviewers held visual acceptance because only the middle panel contains the full copy and only the outside panels contain the product. The targeted second paid board delivered all 12 copy groups and one consistent bottle across the three directions. Reviewers found an extra icon and unsupported 330 mL on the labels. Both paid originals replay with identical bytes. Full visual acceptance remains on hold. The paid native label-only edit cleared unapproved label ink with zero changes outside the browser mask. The canvas replay reproduces the same provider-crop bytes for zero spend. Paper seams preserve the full visual hold, including in an inward-feather replay. An isolated paid C-label crop retained unapproved print despite scoped native paste and zero differences outside the mask; exact-byte replay retains this negative result. Visible-ink instructions led to three scoped paid removals, each exactly replayed in Chromium. B/C pass paper continuity. A visibly seams with p90 8.42 and remains HOLD. The native compositor replays all three disjoint patches with zero outside-mask changes and zero additional fees. Separate local gradient-domain color harmonization passes A close-up with no out-of-mask change and zero new cost. Shared production integration remains open. Shared backend e71c7f7c on main applies opt-in harmonization through the existing masked paste endpoint. Credless replay uses true previously paid bytes and matches both exact default and reviewed harmonized hashes. Native Chromium verified the generic Blend edges control against the same paid A raw: default and opt-in reproduce their respective exact SHA, with en/zh and Move isolation. The three same-board paper edits passed scoped review as native layers. The board reopens at 1568×2352 with identical export bytes; the selected-direction 21:9 final remains open.",
+      "observed": "The true Lovart board compares three ocean-side product compositions. Current Chromium replay preserves the same formal stop with synthetic media. A separate fixture confirms one approved 21:9 edit from the actual board content, including upload hash, plus guarded continuation behavior. Independent candidate a2f90b66 generated and placed one paid original without selecting a direction. The left and right are matched through the unanswered direction card. Both reviewers held visual acceptance because only the middle panel contains the full copy and only the outside panels contain the product. The targeted second paid board delivered all 12 copy groups and one consistent bottle across the three directions. Reviewers found an extra icon and unsupported 330 mL on the labels. Both paid originals replay with identical bytes. Full visual acceptance remains on hold. The paid native label-only edit cleared unapproved label ink with zero changes outside the browser mask. The canvas replay reproduces the same provider-crop bytes for zero spend. Paper seams preserve the full visual hold, including in an inward-feather replay. An isolated paid C-label crop retained unapproved print despite scoped native paste and zero differences outside the mask; exact-byte replay retains this negative result. Visible-ink instructions led to three scoped paid removals, each exactly replayed in Chromium. B/C pass paper continuity. A visibly seams with p90 8.42 and remains HOLD. The native compositor replays all three disjoint patches with zero outside-mask changes and zero additional fees. Separate local gradient-domain color harmonization passes A close-up with no out-of-mask change and zero new cost. Shared production integration remains open. Shared backend e71c7f7c on main applies opt-in harmonization through the existing masked paste endpoint. Credless replay uses true previously paid bytes and matches both exact default and reviewed harmonized hashes. Native Chromium verified the generic Blend edges control against the same paid A raw: default and opt-in reproduce their respective exact SHA, with en/zh and Move isolation. The three same-board paper edits passed scoped review as native layers. The board reopens at 1568×2352 with identical export bytes; the selected-direction 21:9 final remains open. An isolated native direction-B crop study from the paid-source board yields 2048×878 and 640×800 editable artboards. A 320 px direct center crop loses the CTA and retains only 5.71% of the annotated bottle ROI width. The mobile reflow retains the entire ROI and 33/16/15 px marks for headline/subtitle/CTA. Reopen and toolbar download match both browser runs. Neither historical project selected a direction; final vendor assets and default delivery remain HOLD.",
       "acceptance": [
         "Keep a 2:3 multi-direction board separate from a final 21:9 banner and verify that the first direction card has no preselection.",
         "For an approved final, preserve board identity, explicit ratio and independently approved quote. Resume once with the original source, and fail without submissions when the chosen reference or stored user intent changes.",
@@ -10687,6 +10687,43 @@
               "new_spend_usd": "0",
               "historical_c_failed_result_sha256_excluded": "ed0c740529de00ccde4554e6583fd492b5a1d8c0c15d27ec10bdf9aff811c15b"
             }
+          },
+          {
+            "path": "../1096-morning-isle-b-native-breakpoints/receipt.json",
+            "checks": {
+              "pins.head": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+              "comfyart_paid_board_derivative_sha256": "da51224db2db5031a4f609e4f6cea9d99799f4690a2290942cdd195734e19302",
+              "lovart_historical_board_sha256": "43a16eb69de0bafd7f24553b6b5eb79cee3b005951e00fd4bdfeee729ef7e035",
+              "paid_source_same_bytes_after_reopen": true,
+              "all_native_shapes_restored": true,
+              "historical_direction_mutations": 0,
+              "supplier_native_final_observed": false,
+              "supplier_quotes": 0,
+              "supplier_submits": 0,
+              "new_provider_cost_usd": "0",
+              "frames.wide.pixels": [
+                2048,
+                878
+              ],
+              "frames.mobile.pixels": [
+                640,
+                800
+              ],
+              "frames.wide.export_sha256": "6239e43a9795869c89247e35200aca5633bbb4fa1ce9c56ef2497439d40ccf75",
+              "frames.mobile.export_sha256": "f692a0dee749935a4902bd61ff56928cdb733b0865055e56cdd0a8867427d428",
+              "frames.wide.reopened_toolbar_1x_same_bytes": true,
+              "frames.mobile.reopened_toolbar_1x_same_bytes": true,
+              "frames.mobile.text_audit.headline.preview_ink_height": 33,
+              "frames.mobile.text_audit.subtitle.preview_ink_height": 16,
+              "frames.mobile.text_audit.cta.preview_ink_height": 15,
+              "frames.mobile.text_audit.cta.declared_color_contrast": 14.05,
+              "independent_chromium_runs": 2,
+              "same_export_across_independent_runs": true,
+              "mobile_center_crop_stress.center_crop_bottle_roi_width_retained_percent": 5.71,
+              "mobile_center_crop_stress.whole_cta_discarded_by_center_crop": true,
+              "mobile_center_crop_stress.mobile_keeps_entire_bottle_roi": true,
+              "overall_skill_stage_status": "hold"
+            }
           }
         ],
         "files": [
@@ -10865,10 +10902,50 @@
               1290,
               1010
             ]
+          },
+          {
+            "path": "../1096-morning-isle-b-native-breakpoints/morning-isle-b-wide.png",
+            "sha256": "6239e43a9795869c89247e35200aca5633bbb4fa1ce9c56ef2497439d40ccf75",
+            "pngPixels": [
+              2048,
+              878
+            ]
+          },
+          {
+            "path": "../1096-morning-isle-b-native-breakpoints/morning-isle-b-mobile.png",
+            "sha256": "f692a0dee749935a4902bd61ff56928cdb733b0865055e56cdd0a8867427d428",
+            "pngPixels": [
+              640,
+              800
+            ]
+          },
+          {
+            "path": "../1096-morning-isle-b-native-breakpoints/stages-and-wide-layout.jpg",
+            "sha256": "ee7279351110bcdfb49d1b5a61d5a3bad3670555a67c2c3a6c04dbee741b9f19",
+            "jpegPixels": [
+              1088,
+              854
+            ]
+          },
+          {
+            "path": "../1096-morning-isle-b-native-breakpoints/mobile-center-crop-vs-adapted.jpg",
+            "sha256": "2383e87fd938d1ea480861ef1909f10c66d68300df493c7d15664e3045189253",
+            "jpegPixels": [
+              678,
+              474
+            ]
+          },
+          {
+            "path": "../1096-morning-isle-b-native-breakpoints/morning-isle-reopened-artboards.jpg",
+            "sha256": "feaa57e75fa5c71e58f440dabc43bf6aa7b18e0b2343509402782e3089609ccc",
+            "jpegPixels": [
+              1580,
+              1020
+            ]
           }
         ]
       },
-      "latestVisualComparison": "../1096-morning-isle-editable-abc-e66dc498/lovart-vs-reopened-abc.jpg"
+      "latestVisualComparison": "../1096-morning-isle-b-native-breakpoints/stages-and-wide-layout.jpg"
     },
     {
       "skill": "anim-2d",

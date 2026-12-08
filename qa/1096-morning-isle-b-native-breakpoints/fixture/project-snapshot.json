@@ -1,0 +1,954 @@
+{
+  "document": {
+    "store": {
+      "shape:tOryn7wEn1sGIZxEJaXOW": {
+        "x": 36,
+        "y": 32,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:tOryn7wEn1sGIZxEJaXOW",
+        "type": "ca-text",
+        "props": {
+          "w": 146,
+          "h": 41,
+          "text": "晨屿咖啡",
+          "font": "Noto Sans CJK SC, sans-serif",
+          "weight": 700,
+          "size": 30,
+          "color": "#0b2e43",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:H4QImA525fcZwUVvQeP94",
+        "index": "a7ePU",
+        "typeName": "shape"
+      },
+      "shape:RZSyJEM_ZGF52mR0HE1_v": {
+        "x": 110,
+        "y": 346,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:RZSyJEM_ZGF52mR0HE1_v",
+        "type": "image",
+        "parentId": "shape:H4QImA525fcZwUVvQeP94",
+        "props": {
+          "w": 420,
+          "h": 434,
+          "assetId": "asset:P6EQG4z_XlKYV6V-V9fLa",
+          "playing": true,
+          "url": "",
+          "crop": {
+            "topLeft": {
+              "x": 0.5408163265306123,
+              "y": 0.33843537414965985
+            },
+            "bottomRight": {
+              "x": 1,
+              "y": 0.6547619047619048
+            }
+          },
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a69jU",
+        "typeName": "shape"
+      },
+      "shape:-EUQ3EqmnIh0CC6c2cMQB": {
+        "x": 32,
+        "y": 114,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:-EUQ3EqmnIh0CC6c2cMQB",
+        "type": "ca-text",
+        "props": {
+          "w": 568,
+          "h": 94,
+          "text": "一口海风入夏",
+          "font": "Noto Sans CJK SC, sans-serif",
+          "weight": 700,
+          "size": 69,
+          "color": "#0b2e43",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:H4QImA525fcZwUVvQeP94",
+        "index": "a9sbf",
+        "typeName": "shape"
+      },
+      "shape:H4QImA525fcZwUVvQeP94": {
+        "x": 3928,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {
+          "exported": {
+            "url": "/api/view?filename=%E6%99%A8%E5%B1%BF%E5%92%96%E5%95%A1+B+%C2%B7+mobile.png&subfolder=comfyart&type=input",
+            "width": 640,
+            "height": 800,
+            "format": "png"
+          }
+        },
+        "id": "shape:H4QImA525fcZwUVvQeP94",
+        "type": "frame",
+        "props": {
+          "w": 640,
+          "h": 800,
+          "name": "晨屿咖啡 B · mobile",
+          "color": "black"
+        },
+        "parentId": "page:page",
+        "index": "a3n72",
+        "typeName": "shape"
+      },
+      "user:AM2fP1w9O94egIHop32Ak": {
+        "name": "",
+        "color": "#39B178",
+        "imageUrl": "",
+        "meta": {},
+        "id": "user:AM2fP1w9O94egIHop32Ak",
+        "typeName": "user"
+      },
+      "shape:ic9TN040dAVmC15ycsuD5": {
+        "x": 556,
+        "y": 778,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:ic9TN040dAVmC15ycsuD5",
+        "type": "ca-shape",
+        "props": {
+          "w": 48,
+          "h": 2,
+          "kind": "rect",
+          "fill": "#a9cbd1",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:H4QImA525fcZwUVvQeP94",
+        "index": "a4mUUV",
+        "typeName": "shape"
+      },
+      "shape:yXIz70rPhcoxui1vM3UYL": {
+        "x": 110,
+        "y": 749,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:yXIz70rPhcoxui1vM3UYL",
+        "type": "ca-shape",
+        "props": {
+          "w": 1028,
+          "h": 2,
+          "kind": "rect",
+          "fill": "#a9cbd1",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:35g7WFlul-2xzOJ4_fqAg",
+        "index": "a3ZFr",
+        "typeName": "shape"
+      },
+      "shape:hUXTr49bSmGibhd9rclqA": {
+        "x": 333.5,
+        "y": 105.5,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:hUXTr49bSmGibhd9rclqA",
+        "type": "image",
+        "props": {
+          "w": 512,
+          "h": 768,
+          "assetId": "asset:P6EQG4z_XlKYV6V-V9fLa",
+          "playing": true,
+          "url": "",
+          "crop": null,
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "parentId": "page:page",
+        "index": "a1PtQ",
+        "typeName": "shape"
+      },
+      "shape:XSvKH1F23fT3hS-PrXrrk": {
+        "x": 107,
+        "y": 324,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:XSvKH1F23fT3hS-PrXrrk",
+        "type": "ca-text",
+        "props": {
+          "w": 1045,
+          "h": 168,
+          "text": "一口海风入夏",
+          "font": "Noto Sans CJK SC, sans-serif",
+          "weight": 700,
+          "size": 123,
+          "color": "#0b2e43",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:35g7WFlul-2xzOJ4_fqAg",
+        "index": "a9QzN",
+        "typeName": "shape"
+      },
+      "shape:35g7WFlul-2xzOJ4_fqAg": {
+        "x": 1720,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {
+          "exported": {
+            "url": "/api/view?filename=%E6%99%A8%E5%B1%BF%E5%92%96%E5%95%A1+B+%C2%B7+wide.png&subfolder=comfyart&type=input",
+            "width": 2048,
+            "height": 878,
+            "format": "png"
+          }
+        },
+        "id": "shape:35g7WFlul-2xzOJ4_fqAg",
+        "type": "frame",
+        "props": {
+          "w": 2048,
+          "h": 878,
+          "name": "晨屿咖啡 B · wide",
+          "color": "black"
+        },
+        "parentId": "page:page",
+        "index": "a2Jbj",
+        "typeName": "shape"
+      },
+      "shape:kpitypoQpZEUXww1Gf1IT": {
+        "x": 36,
+        "y": 346,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:kpitypoQpZEUXww1Gf1IT",
+        "type": "ca-shape",
+        "props": {
+          "w": 48,
+          "h": 2,
+          "kind": "rect",
+          "fill": "#a9cbd1",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:H4QImA525fcZwUVvQeP94",
+        "index": "a389r",
+        "typeName": "shape"
+      },
+      "shape:uBx1Cf9Nv-jS7vupQGZ0F": {
+        "x": 36,
+        "y": 276,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:uBx1Cf9Nv-jS7vupQGZ0F",
+        "type": "ca-text",
+        "props": {
+          "w": 206,
+          "h": 39,
+          "text": "立即尝鲜",
+          "font": "Noto Sans CJK SC, sans-serif",
+          "weight": 700,
+          "size": 29,
+          "color": "#ffffff",
+          "stroke": "",
+          "align": "center",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:H4QImA525fcZwUVvQeP94",
+        "index": "aBecf",
+        "typeName": "shape"
+      },
+      "shape:akCmO1x3HTgTC4aPLIcFm": {
+        "x": 111,
+        "y": 227,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:akCmO1x3HTgTC4aPLIcFm",
+        "type": "ca-text",
+        "props": {
+          "w": 520,
+          "h": 38,
+          "text": "MORNING ISLE",
+          "font": "Noto Sans CJK SC, sans-serif",
+          "weight": 700,
+          "size": 28,
+          "color": "#24556c",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:35g7WFlul-2xzOJ4_fqAg",
+        "index": "a8IAb",
+        "typeName": "shape"
+      },
+      "shape:2cs30DanbAntomcJlDjLZ": {
+        "x": 1192,
+        "y": 62,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:2cs30DanbAntomcJlDjLZ",
+        "type": "ca-shape",
+        "props": {
+          "w": 2,
+          "h": 744,
+          "kind": "rect",
+          "fill": "#a9cbd1",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:35g7WFlul-2xzOJ4_fqAg",
+        "index": "a4iEX",
+        "typeName": "shape"
+      },
+      "shape:JSwYRDhp5IUK_xMwM_8iz": {
+        "x": 110,
+        "y": 609,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:JSwYRDhp5IUK_xMwM_8iz",
+        "type": "ca-shape",
+        "props": {
+          "w": 286,
+          "h": 82,
+          "kind": "rect",
+          "fill": "#082e48",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:35g7WFlul-2xzOJ4_fqAg",
+        "index": "a5poz",
+        "typeName": "shape"
+      },
+      "shape:NzGO89UPFyJ8huCUwM-N-": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:NzGO89UPFyJ8huCUwM-N-",
+        "type": "ca-shape",
+        "props": {
+          "w": 2048,
+          "h": 878,
+          "kind": "rect",
+          "fill": "#edf7f5",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:35g7WFlul-2xzOJ4_fqAg",
+        "index": "a1",
+        "typeName": "shape"
+      },
+      "shape:qXB2IJLW1m0ekdC5mAX37": {
+        "x": 110,
+        "y": 629,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:qXB2IJLW1m0ekdC5mAX37",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 48,
+          "text": "立即尝鲜",
+          "font": "Noto Sans CJK SC, sans-serif",
+          "weight": 700,
+          "size": 35,
+          "color": "#ffffff",
+          "stroke": "",
+          "align": "center",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:35g7WFlul-2xzOJ4_fqAg",
+        "index": "aBeaA",
+        "typeName": "shape"
+      },
+      "asset:P6EQG4z_XlKYV6V-V9fLa": {
+        "id": "asset:P6EQG4z_XlKYV6V-V9fLa",
+        "typeName": "asset",
+        "type": "image",
+        "props": {
+          "name": "morning-isle-native-1x.png",
+          "src": "/api/view?filename=morning-isle-native-1x.png&subfolder=comfyart&type=input",
+          "w": 1568,
+          "h": 2352,
+          "mimeType": "image/png",
+          "isAnimated": false
+        },
+        "meta": {}
+      },
+      "shape:xzWCyapNLoub3-7bodTVk": {
+        "x": 36,
+        "y": 93,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:xzWCyapNLoub3-7bodTVk",
+        "type": "ca-shape",
+        "props": {
+          "w": 568,
+          "h": 2,
+          "kind": "rect",
+          "fill": "#a9cbd1",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:H4QImA525fcZwUVvQeP94",
+        "index": "a2YdI",
+        "typeName": "shape"
+      },
+      "shape:9YzRcm864JK9EsXkkLN5z": {
+        "x": 36,
+        "y": 206,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:9YzRcm864JK9EsXkkLN5z",
+        "type": "ca-text",
+        "props": {
+          "w": 568,
+          "h": 42,
+          "text": "海盐柚子冷萃 · 限时上新",
+          "font": "Noto Sans CJK SC, sans-serif",
+          "weight": 400,
+          "size": 31,
+          "color": "#24556c",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:H4QImA525fcZwUVvQeP94",
+        "index": "aA8s6",
+        "typeName": "shape"
+      },
+      "shape:lOFq6yKb-06G1BYRLl1Ru": {
+        "x": 1252,
+        "y": 62,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:lOFq6yKb-06G1BYRLl1Ru",
+        "type": "image",
+        "parentId": "shape:35g7WFlul-2xzOJ4_fqAg",
+        "props": {
+          "w": 720,
+          "h": 744,
+          "assetId": "asset:P6EQG4z_XlKYV6V-V9fLa",
+          "playing": true,
+          "url": "",
+          "crop": {
+            "topLeft": {
+              "x": 0.5408163265306123,
+              "y": 0.33843537414965985
+            },
+            "bottomRight": {
+              "x": 1,
+              "y": 0.6547619047619048
+            }
+          },
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a63mI",
+        "typeName": "shape"
+      },
+      "shape:a8fGK1X9-I3_9gz4yJ9ja": {
+        "x": 201,
+        "y": 41,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:a8fGK1X9-I3_9gz4yJ9ja",
+        "type": "ca-text",
+        "props": {
+          "w": 398,
+          "h": 0,
+          "text": "MORNING ISLE",
+          "font": "Noto Sans CJK SC, sans-serif",
+          "weight": 700,
+          "size": 22,
+          "color": "#24556c",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:H4QImA525fcZwUVvQeP94",
+        "index": "a8JnX",
+        "typeName": "shape"
+      },
+      "shape:aB4GrmOIbBTDci2mrhvl6": {
+        "x": 111,
+        "y": 505,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:aB4GrmOIbBTDci2mrhvl6",
+        "type": "ca-text",
+        "props": {
+          "w": 900,
+          "h": 58,
+          "text": "海盐柚子冷萃 · 限时上新",
+          "font": "Noto Sans CJK SC, sans-serif",
+          "weight": 400,
+          "size": 43,
+          "color": "#24556c",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:35g7WFlul-2xzOJ4_fqAg",
+        "index": "aAwUN",
+        "typeName": "shape"
+      },
+      "shape:UgcS9EKnHRw1_tm8Q1yHv": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:UgcS9EKnHRw1_tm8Q1yHv",
+        "type": "ca-shape",
+        "props": {
+          "w": 640,
+          "h": 800,
+          "kind": "rect",
+          "fill": "#edf7f5",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:H4QImA525fcZwUVvQeP94",
+        "index": "a1",
+        "typeName": "shape"
+      },
+      "page:page": {
+        "meta": {},
+        "id": "page:page",
+        "name": "Page 1",
+        "index": "a1",
+        "typeName": "page"
+      },
+      "document:document": {
+        "gridSize": 10,
+        "name": "",
+        "meta": {
+          "brandKit": null
+        },
+        "id": "document:document",
+        "typeName": "document"
+      },
+      "shape:nn4FtlGIE0pbnMi1m7Hry": {
+        "x": 110,
+        "y": 125,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:nn4FtlGIE0pbnMi1m7Hry",
+        "type": "ca-shape",
+        "props": {
+          "w": 1028,
+          "h": 2,
+          "kind": "rect",
+          "fill": "#a9cbd1",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:35g7WFlul-2xzOJ4_fqAg",
+        "index": "a2FaX",
+        "typeName": "shape"
+      },
+      "shape:E1-OoBUbEQm2WC1BQOrHe": {
+        "x": 110,
+        "y": 158,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:E1-OoBUbEQm2WC1BQOrHe",
+        "type": "ca-text",
+        "props": {
+          "w": 590,
+          "h": 68,
+          "text": "晨屿咖啡",
+          "font": "Noto Sans CJK SC, sans-serif",
+          "weight": 700,
+          "size": 50,
+          "color": "#0b2e43",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:35g7WFlul-2xzOJ4_fqAg",
+        "index": "a7LKf",
+        "typeName": "shape"
+      },
+      "shape:lWZjMuwMS7M9aUBcIazSG": {
+        "x": 36,
+        "y": 260,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:lWZjMuwMS7M9aUBcIazSG",
+        "type": "ca-shape",
+        "props": {
+          "w": 206,
+          "h": 63,
+          "kind": "rect",
+          "fill": "#082e48",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:H4QImA525fcZwUVvQeP94",
+        "index": "a5rIM",
+        "typeName": "shape"
+      }
+    },
+    "schema": {
+      "schemaVersion": 2,
+      "sequences": {
+        "com.tldraw.store": 5,
+        "com.tldraw.asset": 1,
+        "com.tldraw.camera": 1,
+        "com.tldraw.document": 2,
+        "com.tldraw.instance": 26,
+        "com.tldraw.instance_page_state": 5,
+        "com.tldraw.page": 1,
+        "com.tldraw.instance_presence": 6,
+        "com.tldraw.pointer": 1,
+        "com.tldraw.shape": 4,
+        "com.tldraw.user": 1,
+        "com.tldraw.asset.image": 6,
+        "com.tldraw.asset.video": 5,
+        "com.tldraw.asset.bookmark": 2,
+        "com.tldraw.shape.group": 0,
+        "com.tldraw.shape.text": 4,
+        "com.tldraw.shape.bookmark": 2,
+        "com.tldraw.shape.draw": 5,
+        "com.tldraw.shape.geo": 12,
+        "com.tldraw.shape.note": 13,
+        "com.tldraw.shape.line": 5,
+        "com.tldraw.shape.arrow": 8,
+        "com.tldraw.shape.highlight": 4,
+        "com.tldraw.shape.embed": 4,
+        "com.tldraw.shape.image": 5,
+        "com.tldraw.shape.frame": 1,
+        "com.tldraw.shape.generator": 2,
+        "com.tldraw.shape.comment": 0,
+        "com.tldraw.shape.doodle": 0,
+        "com.tldraw.shape.ca-text": 2,
+        "com.tldraw.shape.ca-shape": 3,
+        "com.tldraw.shape.ca-lottie": 0,
+        "com.tldraw.shape.ca-model": 0,
+        "com.tldraw.shape.ca-html": 0,
+        "com.tldraw.shape.ca-audio": 0,
+        "com.tldraw.shape.ca-mockup": 0,
+        "com.tldraw.shape.ca-genblock": 0,
+        "com.tldraw.shape.ca-qr": 0,
+        "com.tldraw.shape.video": 4,
+        "com.tldraw.binding.arrow": 1
+      }
+    }
+  },
+  "session": {
+    "version": 0,
+    "currentPageId": "page:page",
+    "exportBackground": true,
+    "isFocusMode": false,
+    "isDebugMode": false,
+    "isToolLocked": false,
+    "isGridMode": false,
+    "pageStates": [
+      {
+        "pageId": "page:page",
+        "camera": {
+          "x": -3658.5,
+          "y": 89.5,
+          "z": 1
+        },
+        "selectedShapeIds": [
+          "shape:H4QImA525fcZwUVvQeP94"
+        ],
+        "focusedGroupId": null
+      }
+    ]
+  }
+}
