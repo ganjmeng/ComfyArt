@@ -209,7 +209,7 @@ function sizeLockCandidates(args: Args): string[] {
 
 async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
   const nativeVideo = video ? nativeVideoRun(editor, args) : undefined
-  const approved = args._paid_handoff as { model?: string; token?: string; feature?: string; primary?: boolean } | undefined
+  const approved = args._paid_handoff as { model?: string; token?: string; feature?: string; primary?: boolean; browser_approval?: boolean } | undefined
   const models = agentModels(video)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
   // #707: a size lock always audits the file. An id that is not on the reference product dropdown
@@ -339,7 +339,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     meta: exact ? { ...meta, pixelSize: [exact.w, exact.h] } : meta,
   })
   place(editor, id, args, chat)
-  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, nativeVideo, approved ? { token: approved.token!, model } : undefined)
+  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, nativeVideo, approved ? { token: approved.token!, model, browserApproval: approved.browser_approval } : undefined)
   const outcome = await awaitSubmit(id)
   if (outcome === 'declined') return { ...COST_DECLINED }
   if (outcome === 'error') {

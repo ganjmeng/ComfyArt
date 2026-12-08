@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from typing import NamedTuple
 
@@ -41,11 +42,8 @@ class _PlacementSnapshot(NamedTuple):
     placement_required: bool
 
 
-def _external_placement(args: dict) -> _PlacementSnapshot | None:
-    """Only read ordinary answers owned by the current external MCP request's live turn."""
-    from .. import paid_guard
+def _placement_snapshot(args: dict, state, goal_text: str) -> _PlacementSnapshot | None:
     from ..bot_asks import QUESTION_KIND
-    from ..bot_turns import ACTIVE_TURNS
     from ...bot.skill_output import explicit_placement_ratio, latest_placement_answer, output_of
 
     skill = str(args.get("skill") or "")
@@ -53,22 +51,64 @@ def _external_placement(args: dict) -> _PlacementSnapshot | None:
     stage = (row.get("agent_ratio_stages") or {}).get(str(args.get("stage") or ""))
     if stage is None or not row.get("placement_card_labels"):
         return None
-    scope = paid_guard.MCP_TURN.get()
-    chat_id = BOT_CHAT_ID.get()
-    state = ACTIVE_TURNS.get(chat_id)
-    if (not scope or scope[0] != chat_id or not paid_guard.mcp_turn_is_current()
-            or state is None or state.message_id != scope[1].message_id):
-        return None
     block, ratio = latest_placement_answer(skill, (
         block for block in reversed(state.blocks)
         if block.get("type") == "ask" and block.get("kind") == QUESTION_KIND
     ))
     placement_required = not (stage.get("fixed_ratio") or stage.get("default_ratio"))
     if block is None:
-        direct = explicit_placement_ratio(skill, scope[1].goal_text) if placement_required else None
+        direct = explicit_placement_ratio(skill, goal_text) if placement_required else None
         return _PlacementSnapshot(state.message_id, "", direct, placement_required)
     return _PlacementSnapshot(state.message_id, str(block.get("ask_id") or ""),
                               ratio if block.get("status") == "answered" else None, placement_required)
+
+
+def _external_placement(args: dict) -> _PlacementSnapshot | None:
+    """Only read ordinary answers owned by the current external MCP request's live turn."""
+    from .. import paid_guard
+    from ..bot_turns import ACTIVE_TURNS
+
+    scope = paid_guard.MCP_TURN.get()
+    chat_id = BOT_CHAT_ID.get()
+    state = ACTIVE_TURNS.get(chat_id)
+    if (not scope or scope[0] != chat_id or not paid_guard.mcp_turn_is_current()
+            or state is None or state.message_id != scope[1].message_id):
+        return None
+    return _placement_snapshot(args, state, scope[1].goal_text)
+
+
+async def _external_content_handoff(args: dict, stage: dict, placement: _PlacementSnapshot,
+                                    model: str) -> str | None:
+    from .. import paid_handoff, paid_guard, wavespeed
+    from ..bot_turns import ACTIVE_TURNS
+
+    if (not placement.placement_required or not placement.ask_id or not placement.ratio
+            or not args.get("refs") or not paid_handoff.primary_supported(args)):
+        return None
+    chat_id = BOT_CHAT_ID.get()
+    state = ACTIVE_TURNS.get(chat_id)
+    scope = paid_guard.MCP_TURN.get()
+    if state is None or scope is None:
+        raise paid_handoff.HandoffRefused(primary=True)
+    # An external canvas shape can refer to an asset the chat never delivered.
+    # Keep those controls and legacy canvas edit inputs on their current route.
+    try:
+        refs = paid_handoff.reference_paths(chat_id, args)
+    except paid_handoff.UndeliveredReference:
+        return None
+    try:
+        if not model or wavespeed.resolve_model("image_edit", model) != model:
+            return None
+    except wavespeed.WaveSpeedError:
+        return None
+    references = await asyncio.to_thread(paid_handoff.seal_references, refs)
+
+    def still_current():
+        return _placement_snapshot(stage, state, scope[1].goal_text) == placement
+
+    return paid_handoff.issue(chat_id, state.handle, "", model, 0.0, references,
+                              frame=paid_handoff.primary_frame(args), ref_modes=tuple(args.get("ref_modes") or ()),
+                              browser_scope=still_current)
 
 
 def _placement_refusal(kind: str) -> dict:
@@ -422,7 +462,20 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
     native_plan = args.get("_reference_video") if action == "generate_video" else None
     if native_plan:
         return await _relay_reference_video(action, args, timeout, native_plan)
+    external_handoff = None
+    external_amount = None
     try:
+        if placement_stage is not None and handoff is None and multi_meta is None and not fallback_for:
+            picked = choice or {}
+            model = str(picked.get("edit_model") or args.get("edit_model") or picked.get("model") or "")
+            external_handoff = await _external_content_handoff(args, placement_stage, placement, model)
+            if external_handoff is not None:
+                from .. import paid_handoff
+
+                args[paid_handoff.KEY] = paid_handoff.forward(
+                    external_handoff, BOT_CHAT_ID.get() or "", action, "", model, args)
+                args["edit_model"] = model
+                handoff = external_handoff
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
     except BrowserReplyUncertain as exc:
         if action != "generate_image" and not (action == "edit_region" and handoff is not None):
@@ -441,6 +494,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
             # The reservation stays. A timeout is not a free slot and is not a new submit.
             return multi_angle.mark_unknown(multi_meta, type(exc).__name__)
         raise
+    finally:
+        if external_handoff is not None:
+            external_amount = paid_handoff.receipt(external_handoff)
+            paid_handoff.finish(external_handoff)
     if multi_meta is not None:
         if not multi_angle.trusted_submit(result):
             return multi_angle.mark_unknown(multi_meta, "untrusted")
@@ -452,7 +509,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
     if handoff is not None and isinstance(result, dict) and (result.get("submitted") is False or result.get("possibly_billed")):
         return result
     if handoff is not None and isinstance(result, dict) and result.get("ids"):
-        amount = paid_handoff.receipt(handoff)
+        amount = external_amount if external_handoff is not None else paid_handoff.receipt(handoff)
         if amount is not None:
             result["provider_quote_usd"] = amount
     if choice and isinstance(result, dict) and not result.get("cancelled"):

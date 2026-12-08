@@ -2096,6 +2096,25 @@ async def _reprice_reference_video(session: aiohttp.ClientSession, model: str, p
     return await _quote_provider_payload(session, model, payload)
 
 
+async def _browser_handoff_quote(handoff: paid_handoff.Handoff, inputs: dict, route: dict):
+    from .provider_admin import _snapshot
+
+    # Price the declared input tier without sending any reference media.
+    references = await asyncio.to_thread(
+        paid_handoff.seal_references, tuple(ref.path for ref in handoff.references))
+    if references != handoff.references:
+        raise handoff.refusal()
+    price, source = await quote(handoff.model, inputs)
+    tier = tier_label(await priced_inputs(handoff.model, inputs))
+    handoff.require_active()
+    if price is None or source != "quote" or _snapshot(inputs) != route:
+        raise handoff.refusal()
+    handoff.browser_approval.quoted_usd = price
+    raise _canvas_confirmation_error(
+        f"{handoff.model}: confirm the price for this tier", price, source, False,
+        model=handoff.model, tier=tier)
+
+
 async def submit(inputs: dict) -> str:
     from . import reference_video
 
@@ -2107,8 +2126,15 @@ async def submit(inputs: dict) -> str:
     if handoff_key := paid_handoff.PROVIDER_KEY.get():
         from .provider_admin import _confirm_user, _snapshot
         try:
-            handoff = paid_handoff.take(handoff_key, _confirm_user.get() or "", inputs)
+            user = _confirm_user.get() or ""
             route = _snapshot(inputs)
+            preview = paid_handoff.preview_browser(handoff_key, user, inputs, route)
+            if preview is not None:
+                if not route.get("passthrough") and route.get("primary", {}).get("provider") != "wavespeed":
+                    raise preview.refusal()
+                await _browser_handoff_quote(preview, inputs, route)
+            handoff = paid_handoff.take(handoff_key, user, inputs,
+                                        browser_amount=_canvas_confirmed_quote.get(), route=route)
             route_inputs = inputs
             if handoff.approved_reprice is not None:
                 handoff.approved_reprice.require_route(route)

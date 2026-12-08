@@ -9,6 +9,7 @@ import math
 import os
 import secrets
 import time
+from typing import Callable
 
 KEY = "_paid_handoff"
 PROVIDER_KEY: ContextVar[str | None] = ContextVar("comfyart_paid_handoff", default=None)
@@ -98,6 +99,15 @@ def _primary_payload(payload: dict, refs: tuple[ReferenceSeal, ...]) -> str:
 
 
 @dataclass
+class BrowserApproval:
+    scope_current: Callable[[], bool]
+    pricing: bool = False
+    inputs: str = ""
+    route: str = ""
+    quoted_usd: float | None = None
+
+
+@dataclass
 class Handoff:
     expires_at: float
     chat_id: str
@@ -120,9 +130,11 @@ class Handoff:
     repriced_usd: float | None = None
     increased_quote: PrimaryReprice | None = None
     approved_reprice: PrimaryReprice | None = None
+    browser_approval: BrowserApproval | None = None
 
     def offer_reprice(self, amount: float, route_inputs: dict, route: dict, payload: dict):
-        if self.primary_frame is not None and self.approved_reprice is None and self.amount < amount < math.inf:
+        if (self.primary_frame is not None and self.approved_reprice is None and self.browser_approval is None
+                and self.amount < amount < math.inf):
             self.increased_quote = PrimaryReprice(
                 amount, self.model, self.primary_frame, self.primary_ref_modes, self.references,
                 _identity(route_inputs), _identity(route), _primary_payload(payload, self.references),
@@ -142,7 +154,8 @@ class Handoff:
         if (self.revoked or time.monotonic() >= self.expires_at or TURNS.get(self.chat_id) is not self.guard
                 or self.guard.stopped or self.handle.stop_requested
                 or ACTIVE_TURNS.get(self.chat_id) is not self.turn
-                or (user is not None and self.user != user)):
+                or (user is not None and self.user != user)
+                or (self.browser_approval is not None and not self.browser_approval.scope_current())):
             raise self.refusal()
         if self.turn is not None and self.turn.run_lease_check is not None and not self.turn.run_lease_check():
             raise self.refusal()
@@ -288,7 +301,7 @@ def plan_region(args: dict, seal: ReferenceSeal) -> RegionEdit:
 def issue(chat_id: str, handle, failed: str, model: str, amount: float,
           references: tuple[ReferenceSeal, ...] = (), region: RegionEdit | None = None,
           *, frame: tuple[str, int, int] | None = None, ref_modes: tuple[str, ...] = (),
-          reprice: PrimaryReprice | None = None) -> str:
+          reprice: PrimaryReprice | None = None, browser_scope: Callable[[], bool] | None = None) -> str:
     from .bot_turns import ACTIVE_TURNS
     from .chat_store import get_chat
     from .paid_guard import TURNS
@@ -305,13 +318,15 @@ def issue(chat_id: str, handle, failed: str, model: str, amount: float,
     guard, turn = TURNS.get(chat_id), ACTIVE_TURNS.get(chat_id)
     if (not guard or not model or model == failed or not 0 <= amount < math.inf
             or (frame is not None and (failed or region or turn is None))
+            or (browser_scope is not None and (frame is None or not references or reprice is not None))
             or (guard.message_id and turn is None)
             or (turn is not None and (turn.handle is not handle or guard.message_id != turn.message_id))):
         raise HandoffRefused(primary=frame is not None)
     chat = get_chat(chat_id)
     handoff = Handoff(now + WINDOW_S, chat_id, (chat or {}).get("user") or "", guard, handle, turn,
                       failed, model, amount, references, region, primary_frame=frame, primary_ref_modes=ref_modes,
-                      approved_reprice=reprice)
+                      approved_reprice=reprice,
+                      browser_approval=BrowserApproval(browser_scope) if browser_scope is not None else None)
     handoff.require_active()
     key = secrets.token_urlsafe(32)
     _pending[key] = handoff
@@ -337,7 +352,8 @@ def forward(key: object, chat_id: str, action: str, failed: str, model: str, arg
         handoff.size = (args["width"], args["height"])
     return {"token": key, "model": model, "feature": handoff.feature,
             **({"region": True} if handoff.region else {}),
-            **({"primary": True} if handoff.primary_frame is not None else {})}
+            **({"primary": True} if handoff.primary_frame is not None else {}),
+            **({"browser_approval": True} if handoff.browser_approval is not None else {})}
 
 
 def _lookup(key: object, user: str | None = None) -> Handoff:
@@ -350,13 +366,45 @@ def _lookup(key: object, user: str | None = None) -> Handoff:
     return handoff
 
 
-def take(key: object, user: str | None, inputs: dict) -> Handoff:
-    from . import gif_image, svg_image
+def _browser_inputs(inputs: dict) -> str:
+    return _identity({key: value for key, value in inputs.items() if key != "confirmed"})
 
+
+def preview_browser(key: object, user: str, inputs: dict, route: dict) -> Handoff | None:
+    handoff = _pending.get(key) if isinstance(key, str) else None
+    if handoff is None or handoff.browser_approval is None or inputs.get("confirmed") is True:
+        return None
+    handoff = _lookup(key, user)
+    approval = handoff.browser_approval
+    if not handoff.forwarded or approval.pricing:
+        raise handoff.refusal()
+    _validate_inputs(handoff, inputs)
+    approval.inputs = _browser_inputs(inputs)
+    approval.route = _identity(route)
+    approval.pricing = True
+    return handoff
+
+
+def take(key: object, user: str | None, inputs: dict, *,
+         browser_amount: float | None = None, route: dict | None = None) -> Handoff:
     handoff = _lookup(key, user)
     if not handoff.forwarded:
         raise handoff.refusal()
     handoff.claimed = True
+    if handoff.browser_approval is not None:
+        approval = handoff.browser_approval
+        if (inputs.get("confirmed") is not True or approval.quoted_usd is None
+                or browser_amount != approval.quoted_usd or route is None
+                or approval.inputs != _browser_inputs(inputs) or approval.route != _identity(route)):
+            raise handoff.refusal()
+        handoff.amount = approval.quoted_usd
+    _validate_inputs(handoff, inputs)
+    return handoff
+
+
+def _validate_inputs(handoff: Handoff, inputs: dict):
+    from . import gif_image, svg_image
+
     if handoff.region is not None:
         rect = inputs.get("region")
         if (set(inputs) - {"feature", "model", "image", "region", "prompt", "confirmed"}
@@ -365,7 +413,7 @@ def take(key: object, user: str | None, inputs: dict) -> Handoff:
                 or _reference_path(inputs.get("image")) != handoff.references[0].path
                 or inputs.get("prompt") != handoff.region.prompt):
             raise HandoffRefused()
-        return handoff
+        return
     params = inputs.get("params") if isinstance(inputs.get("params"), dict) else {}
     if handoff.primary_frame is not None and (
             primary_frame({k: v for k, v in inputs.items() if k != "images"}) != handoff.primary_frame
@@ -397,7 +445,6 @@ def take(key: object, user: str | None, inputs: dict) -> Handoff:
                 raise handoff.refusal()
         except (KeyError, TypeError, ValueError, ZeroDivisionError) as exc:
             raise handoff.refusal() from exc
-    return handoff
 
 
 def receipt(key: object) -> float | None:

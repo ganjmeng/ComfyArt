@@ -396,7 +396,7 @@ function imageParams(shape: GeneratorShape, model: { qualities?: string[]; compl
   return Object.keys(params).length ? params : undefined
 }
 
-export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSink, nativeVideo?: NativeVideoRun, handoff?: { token: string; model: ModelDef }) {
+export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSink, nativeVideo?: NativeVideoRun, handoff?: { token: string; model: ModelDef; browserApproval?: boolean }) {
   const kind = isVideo(shape.props.workflow) ? 'video' : 'image'
   const name = shape.props.prompt || scenesOf(shape)[0]?.prompt || ''
   const seed = seedOf(shape) ?? randomSeed()
@@ -408,7 +408,7 @@ export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSi
     }
     return b
   })
-  return startJob(editor, shape.id, built, { name: name.slice(0, 32), kind, extra: { seed }, runOn: runOnOf(shape), paidHandoff: handoff?.token }, onError)
+  return startJob(editor, shape.id, built, { name: name.slice(0, 32), kind, extra: { seed }, runOn: runOnOf(shape), paidHandoff: handoff?.token, browserApproval: handoff?.browserApproval }, onError)
 }
 
 export function genInfoOf(shape: TLShape): GenInfo | null {

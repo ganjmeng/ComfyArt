@@ -200,12 +200,12 @@ export function askCost(price: number | null, segSplits?: number, segCapped?: bo
       submit,
       // No real paid confirmation when the price cannot be bounded.
       okDisabled: !canSubmitPricedConfirmation(price, !!estimate?.unpriced),
-      submissionFailed: () => reject(new Error(t('jobs.submissionUncertain'))),
+      submissionFailed: (error) => reject(error instanceof UncertainResultError ? error : new Error(t('jobs.submissionUncertain'))),
     } : {}),
   }))
 }
 
-export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false, paidHandoff?: string): Promise<string> {
+export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false, paidHandoff?: string, browserApproval = false): Promise<string> {
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
   if (isWsGraph(prompt)) {
     let key = keyStatusAtom.get()
@@ -214,14 +214,16 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
     if (outOfCredit(key)) throw new Error(wsErrorText('insufficientCredit')!)
     const inputs = await wsHook(Object.values(prompt)[0].inputs as Record<string, unknown>)
     // #235: the plan card already approved these agent steps, so the server must not 409
-    if (confirmed) inputs.confirmed = true
+    // External staged images must reach their own browser price confirmation.
+    if (browserApproval) delete inputs.confirmed
+    else if (confirmed) inputs.confirmed = true
     const request = { inputs, ...(paidHandoff ? { _paid_handoff: paidHandoff } : {}) }
     let ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify(request) }).catch((err: unknown) => {
-      if (paidHandoff) throw new UncertainResultError(t('jobs.resultPendingHint'))
+      if (paidHandoff && !browserApproval) throw new UncertainResultError(t('jobs.resultPendingHint'))
       throw err
     })
     let wsBody = await ws.json().catch(() => null)
-    while (!paidHandoff && ws.status === 409 && (typeof wsBody?.error?.confirm_usd === 'number' || wsBody?.error?.unpriced)) {
+    while ((!paidHandoff || browserApproval) && ws.status === 409 && (typeof wsBody?.error?.confirm_usd === 'number' || wsBody?.error?.unpriced)) {
       const price = wsBody?.error?.confirm_usd
       const confirmToken = typeof wsBody?.error?.confirm_token === 'string' ? wsBody.error.confirm_token : ''
       const changed = wsBody?.error?.quote_changed === true
@@ -245,9 +247,16 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
         detail.openEnded || detail.unpriced || detail.estimate || detail.live || gif ? detail : undefined,
         async () => {
           const next = { ...inputs, confirmed: true, ...(confirmToken ? { confirm_token: confirmToken } : {}) }
-          const body = { inputs: next, ...(detail.live && !confirmToken ? { confirmed_quote_usd: price } : {}) }
-          ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify(body) })
+          const body = { ...request, inputs: next, ...(detail.live && !confirmToken ? { confirmed_quote_usd: price } : {}) }
+          ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify(body) }).catch((error: unknown) => {
+            if (browserApproval) throw new UncertainResultError(t('jobs.resultPendingHint'))
+            throw error
+          })
           wsBody = await ws.json().catch(() => null)
+          if (browserApproval && !ws.ok) {
+            if (wsBody?.error?.kind === 'approvedQuoteChanged') return
+            throw new UncertainResultError(t('jobs.resultPendingHint'))
+          }
           // This explicit pre-submit response closes the old dialog and shows a fresh one.
           if (ws.status === 409 && wsBody?.error?.quote_changed === true) return
           // Without a task id, do not claim the submission failed or permit a second request.
