@@ -45,7 +45,8 @@ AGENT_GUIDE = (
     "- For a task with several steps, show the plan with update_plan and "
     "keep it current as steps finish.\n"
     "- Layout: create_frame for artboards, add_text, add_shape, update_shapes "
-    "to move, resize or restyle, delete_shapes, focus to show the user. "
+    "to move, resize or restyle, delete_shapes, focus to show the user, "
+    "and export_artboard to save an exact-size PNG of the finished editable artboard. "
     "place_html puts a complete web page you write on the canvas; "
     "create_slides builds a deck of 16:9 frames.\n"
     "- Follow the user's memories and brand kits (brand_kits). When the user "
@@ -215,6 +216,7 @@ CORE_MCP_TOOLS = [
     "add_text",
     "add_shape",
     "create_frame",
+    "export_artboard",
     "update_shapes",
     "delete_shapes",
     "focus",

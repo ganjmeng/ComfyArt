@@ -1,0 +1,113 @@
+"""Verify a public MCP artboard export against the PNG persisted by the editor."""
+
+from asyncio import sleep
+from hashlib import sha256
+from io import BytesIO
+import json
+from pathlib import Path
+import re
+from shutil import which
+from urllib.parse import urljoin
+
+from PIL import Image
+import pytest
+
+from ComfyArt.api.mcp_tools import canvas
+from conftest import write_settings
+from test_a_class_fullapp_e2e_911 import _bind_open_project
+from test_e2e_comment_edit import app_url, mock_ws, pw  # noqa: F401
+from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
+
+
+@pytest.mark.parametrize("encoding, size, error", [
+    ("PNG", (220, 205), None),
+    ("PNG", (221, 205), "saved PNG dimensions do not match"),
+    ("JPEG", (220, 205), "saved PNG dimensions do not match"),
+    ("corrupt", (220, 205), "PNG could not be read"),
+])
+async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encoding, size, error):
+    url = "/api/view?filename=finished.png&subfolder=comfyart&type=input"
+    file = tmp_path / "finished.png"
+    if encoding == "corrupt":
+        file.write_bytes(b"not an image")
+    else:
+        Image.new("RGB", size, "#9299A2").save(file, format=encoding)
+    args = {"id": "shape:frame", "width": 220, "height": 205}
+
+    async def relay(action, payload, fallback, _timeout):
+        assert action == "export_artboard" and payload == args and not fallback
+        return {**args, "url": url, "format": "png", "status": "done"}
+
+    monkeypatch.setattr(canvas, "_relay_run", relay)
+    monkeypatch.setattr(canvas, "view_path", lambda address: file if address == url else None)
+    handler = canvas.TOOLS["export_artboard"]["handler"]
+    if error:
+        with pytest.raises(ValueError, match=error):
+            await handler(args)
+    else:
+        assert (await handler(args))["sha256"] == sha256(file.read_bytes()).hexdigest()
+
+
+async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, mock_ws, ws_forward):
+    if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file():
+        pytest.skip("needs built dist")
+    write_settings(**{"enable-mcp": True})
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            context = await browser.new_context(device_scale_factor=2)
+            await context.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
+            await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
+            page = await context.new_page()
+            await page.goto(app_url + "?project=artboard-export-png&new=1")
+            await page.locator(".lm-loader").wait_for(state="hidden")
+            project, _ = await _bind_open_project(page)
+
+            async def call(name, arguments, error=None):
+                reply = await page.request.post(urljoin(page.url, f"/api/comfyart/mcp?project={project}"), data={
+                    "jsonrpc": "2.0", "id": name, "method": "tools/call",
+                    "params": {"name": name, "arguments": arguments},
+                })
+                assert reply.ok
+                result = (await reply.json())["result"]
+                [content] = result["content"]
+                if error:
+                    assert result["isError"] and error in content["text"]
+                    return None
+                assert not result["isError"], result
+                return json.loads(content["text"])
+
+            frame = (await call("create_frame", {"name": ".SONA / Receipt", "width": 220, "height": 205}))["id"]
+            args = {"id": frame, "width": 220, "height": 205, "background": False}
+            await call("export_artboard", args, error="non-empty artboard")
+            child = (await call("add_shape", {
+                "frame": frame, "kind": "rect", "x": 7, "y": 9, "width": 120, "height": 80, "fill": "#1E3445",
+            }))["id"]
+            await call("export_artboard", {**args, "height": 206}, error="must match the artboard at 1x")
+            result = await call("export_artboard", args)
+            assert (result["id"], result["width"], result["height"], result["format"]) == (frame, 220, 205, "png")
+            media = await page.request.get(urljoin(page.url, result["url"]), max_redirects=0)
+            assert media.ok
+            data = await media.body()
+            with Image.open(BytesIO(data)) as image:
+                assert image.format == "PNG" and image.size == (220, 205)
+            assert result["sha256"] == sha256(data).hexdigest()
+            for _ in range(40):
+                project_data = await page.request.get(urljoin(page.url, f"/api/comfyart/projects/{project}"))
+                if project_data.ok:
+                    records = (await project_data.json())["document"]["store"]
+                    if records.get(frame, {}).get("meta", {}).get("exported", {}).get("url") == result["url"]:
+                        break
+                await sleep(0.1)
+            assert records[child]["parentId"] == frame
+            assert records[frame]["meta"]["exported"]["url"] == result["url"]
+            await page.goto(app_url + f"?project={project}")
+            await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=child)
+            reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child])
+            assert reopened == [records[frame], records[child]]
+            assert not mock_ws["quotes"] and not mock_ws["submits"]
+        finally:
+            await browser.close()

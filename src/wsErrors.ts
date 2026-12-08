@@ -15,6 +15,10 @@ export type WsErrorKind = typeof KINDS[number]
 export const OWN_ERROR_ALLOWLIST = new Set([
   'mask file not found',
   'src must be a /api/view URL',
+  'export requires a non-empty artboard',
+  'export width and height must match the artboard at 1x',
+  'exported PNG dimensions do not match the artboard',
+  'artboard size changed during export',
 ])
 
 /** Log the raw upstream text for debugging; never show it on the card. */
