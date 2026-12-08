@@ -3115,7 +3115,7 @@ class LocalLlmProvider(AgentProvider):
             if (not it.get("deferred") and not it["replay"]
                     and any(not placement_snapshot[skill][1] for skill in it["placement_skills"])):
                 chunks[i] = await self._emit_result(
-                    it, placement_prompt, emit=emit, done=done, lang=lang, is_error=True)
+                    it, placement_prompt, emit=emit, done=done, lang=lang, is_error=True, count_done=False)
         quote_item = next((it for i, it in enumerate(parsed)
                            if it["name"] == QUOTE_TOOL and not it.get("deferred") and chunks[i] is None), None)
 
@@ -3421,7 +3421,8 @@ class LocalLlmProvider(AgentProvider):
             if name == QUOTE_TOOL:
                 if decision == "error":
                     chunks[i] = await self._emit_result(
-                        it, quote_error, emit=emit, done=done, lang=lang, is_error=True)
+                        it, quote_error, emit=emit, done=done, lang=lang, is_error=True,
+                        count_done=quote_error != placement_changed)
                 elif decision == "cancel":
                     text = quote.cancel_text if quote else CANCEL_TEXT[lang_key]
                     chunks[i] = await self._emit_result(
@@ -3435,7 +3436,7 @@ class LocalLlmProvider(AgentProvider):
                 # result that a model fallback could resubmit.
                 chunks[i] = await self._emit_result(
                     it, quote_error or "[error] quote failed", emit=emit, done=done,
-                    lang=lang, is_error=True)
+                    lang=lang, is_error=True, count_done=quote_error != placement_changed)
                 continue
             if name in PAID_TOOLS and decision == "cancel":
                 continue  # do not emit a paid row: the user stopped before anything ran
@@ -3443,7 +3444,7 @@ class LocalLlmProvider(AgentProvider):
                 continue  # #419: stopped before this step was submitted: skip it, no row, no charge, no placeholder
             if it["placement_skills"] and not placement_admits(it["placement_skills"]):
                 chunks[i] = await self._emit_result(
-                    it, placement_changed, emit=emit, done=done, lang=lang, is_error=True)
+                    it, placement_changed, emit=emit, done=done, lang=lang, is_error=True, count_done=False)
                 continue
             if name in PAID_TOOLS and gate.blocks(name, it["args"], it.get("model_args")):
                 chunks[i] = await self._emit_result(
