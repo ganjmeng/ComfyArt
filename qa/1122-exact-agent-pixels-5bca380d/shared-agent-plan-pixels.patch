@@ -1,0 +1,152 @@
+From 5bca380d54f6031918787c1394f4b75626c59f09 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Tue, 8 Dec 2026 01:06:04 +0000
+Subject: [PATCH] Keep explicit pixels on compatible agent-plan ratios
+
+---
+ bot/skill_output.py                  | 32 +++++++++++++++++++--
+ tests/test_agent_plan_ratio_scope.py | 42 ++++++++++++++++++++++++++++
+ tests/test_product_packaging_flow.py |  2 +-
+ 3 files changed, 73 insertions(+), 3 deletions(-)
+
+diff --git a/bot/skill_output.py b/bot/skill_output.py
+index da28bbe9..d507550d 100644
+--- a/bot/skill_output.py
++++ b/bot/skill_output.py
+@@ -1036,6 +1036,13 @@ def is_generic_agent_plan(sid: str) -> bool:
+     return bool(row.get("agent_plan")) and sid not in PRESET_PLAN_SKILLS and sid not in TYPE_OUTPUTS_982
+ 
+ 
++def _allows_agent_plan_dimensions(sid: str, row: dict) -> bool:
++    return bool(
++        is_generic_agent_plan(sid) and row.get("no_placeholder_quote")
++        and not row.get("exact_size_models") and row.get("lock") != RATIO_LOCK
++    )
++
++
+ def agent_plan_user_ratio_ids() -> list[str]:
+     """agent_plan skills registered in USER_RATIOS.
+ 
+@@ -1360,6 +1367,17 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str |
+         if args.get(RATIO_REFUSAL_994):
+             return args
+     scoped_plan = _scope_agent_plan_ratio(sid, plan)
++    agent = _agent_plan_row(sid, plan)
++    explicit_pixels = None
++    if agent and _allows_agent_plan_dimensions(sid, agent):
++        from ..api.skill_size import USER_PIXELS_KEY, explicit_user_pixels, pixels_of
++
++        # An exact pixel pair is scoped to this call when it matches the proposed
++        # dimensions. At the relay only keep the marker set during the user turn.
++        verified = explicit_user_pixels(user_text, args if user_text is None else None)
++        args.pop(USER_PIXELS_KEY, None)
++        if verified and verified == pixels_of(args) and _round_is_single(sid, confirmed_images):
++            explicit_pixels = verified
+     keep_model_ratio = False
+     picked = None
+     if scoped_plan and user_text is not None:
+@@ -1470,6 +1488,15 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str |
+                 args["ratio"] = ratio
+             else:
+                 args.pop("ratio", None)
++    if explicit_pixels:
++        from ..api.skill_size import RATIO_TOLERANCE, ratio_error
++
++        effective_ratio = str(args.get("ratio") or "")
++        ratio_pixels = _frame_ratio_pixels(sid).get(effective_ratio)
++        if not effective_ratio or (ratio_pixels and ratio_error(ratio_pixels, explicit_pixels) <= RATIO_TOLERANCE):
++            w, h = explicit_pixels
++            args["width"], args["height"] = w, h
++            args[USER_PIXELS_KEY] = f"{w}*{h}"
+     args["count"] = 1
+     # The page audits the downloaded file against these pixels. This does not change the model.
+     if "width" in args and "height" in args:
+@@ -1487,7 +1514,6 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str |
+         # (api/mcp_tools/canvas.py applies this a second time) is idempotent.
+         args["preset"] = plan["preset"]
+         args["stage"] = plan["stage"]
+-    agent = _agent_plan_row(sid, plan)
+     if agent is not None:
+         args = pin_exact_size(args, agent, user_text)
+     if args.get("prompt"):
+@@ -1691,11 +1717,13 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, frame_only: boo
+         )
+     elif picked:
+         override = f" The user named ratio {picked}, so use ratio={picked} on every image."
++    exact = (" For a single requested image with exact pixels, pass the requested width and height as well."
++             if _allows_agent_plan_dimensions(sid, row) else "")
+     return (
+         "Output lock: no template selected. Plan the images from the skill brief and the user's answers; "
+         "the number of images and each image's ratio follow that plan. "
+         f"Every generate_image passes skill={sid!r}, count=1 and one ratio from this table: {sizes}. "
+-        "Quote each paid step with quote_plan before it runs and wait for Start." + override
++        "Quote each paid step with quote_plan before it runs and wait for Start." + exact + override
+     )
+ 
+ 
+diff --git a/tests/test_agent_plan_ratio_scope.py b/tests/test_agent_plan_ratio_scope.py
+index fe58e297..97337fa4 100644
+--- a/tests/test_agent_plan_ratio_scope.py
++++ b/tests/test_agent_plan_ratio_scope.py
+@@ -94,6 +94,48 @@ def test_u2_u6_roster_is_agent_plan_skills_in_user_ratios():
+         assert (sid in derived) is bool(OUTPUTS[sid].get("agent_plan"))
+ 
+ 
++@pytest.mark.parametrize("sid", ["game-art", "poster-differentiated-compiler"])
++def test_explicit_agent_plan_pixels_survive_a_compatible_ratio_and_relay(sid):
++    args = {"skill": sid, "ratio": "9:16", "width": 1080, "height": 1920,
++            "refs": ["shape:approved"], "ref_modes": ["content"]}
++    brief = "做一张 9:16 竖版，精确 1080×1920。"
++    chosen = apply_generate(args, sid, user_text=brief, confirmed_images=1)
++    assert (chosen["width"], chosen["height"], chosen["ratio"]) == (1080, 1920, "9:16")
++    assert chosen["size_lock"] and "size_lock_mode" not in chosen
++    assert chosen["refs"] == args["refs"] and chosen["ref_modes"] == args["ref_modes"]
++    assert apply_generate(chosen) == chosen
++    assert "pass the requested width and height" in run_hint(sid, brief)
++    next_turn = apply_generate(chosen, sid, user_text="用 9:16 竖版。", confirmed_images=1)
++    assert (next_turn["width"], next_turn["height"]) == (1152, 2048)
++    assert "_user_pixels" not in next_turn
++
++
++@pytest.mark.parametrize("brief,width,height,count,expected", [
++    ("用 9:16 竖版。", 1080, 1920, 1, (1152, 2048)),
++    ("用 9:16 竖版，精确 1080×1920。", 720, 1280, 1, (1152, 2048)),
++    ("用 9:16 竖版，素材尺寸为 1080×1080。", 1080, 1080, 1, (1152, 2048)),
++    ("用 9:16 竖版，精确 1080×1920。", 1080, 1920, 2, (1152, 2048)),
++])
++def test_agent_plan_dimensions_cannot_leak_from_unbound_pixels(brief, width, height, count, expected):
++    args = {"skill": "game-art", "ratio": "9:16", "width": width, "height": height}
++    chosen = apply_generate(args, user_text=brief, confirmed_images=count)
++    assert (chosen["width"], chosen["height"]) == expected
++    assert "_user_pixels" not in chosen
++
++
++@pytest.mark.parametrize("sid,preset,expected", [
++    ("banner-design-director", "", (1024, 1024)),
++    ("character-sheet-design", "turnaround", (2048, 2048)),
++])
++def test_exact_agent_plan_dimensions_preserve_fixed_and_template_rules(sid, preset, expected):
++    args = {"skill": sid, "ratio": "1:1", "width": 1080, "height": 1080}
++    if preset:
++        args["preset"] = preset
++    chosen = apply_generate(args, user_text="用 1:1，精确 1080×1080。", confirmed_images=1)
++    assert (chosen["width"], chosen["height"]) == expected
++    assert "_user_pixels" not in chosen
++
++
+ @pytest.mark.parametrize("sid", GENERIC)
+ def test_u1_kurobrew_brief_does_not_say_every_image(sid):
+     hint = run_hint(sid, KUROBREW_BRIEF)
+diff --git a/tests/test_product_packaging_flow.py b/tests/test_product_packaging_flow.py
+index 0c57837b..72385ee7 100644
+--- a/tests/test_product_packaging_flow.py
++++ b/tests/test_product_packaging_flow.py
+@@ -510,7 +510,7 @@ PINNED_SHA256 = {
+     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
+     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
+     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
+-    "bot/skill_output.py": "14a03e730e431b781ac482ee8f32149cede4fa1c467c6b4dc5db1f254e62a73d",  # #1121 game-art on main
++    "bot/skill_output.py": "360096b21576cae0a42cd1f1ee6c982cafc0460c617bbc868baa84c2020ef53b",  # #911 explicit agent-plan pixels
+     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
+     "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
+ }

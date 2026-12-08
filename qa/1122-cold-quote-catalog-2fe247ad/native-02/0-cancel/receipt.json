@@ -1,0 +1,68 @@
+{
+  "verified": true,
+  "pins": [
+    "2fe247ad750723f6146eb7894f428f56a6b3918e",
+    "26f1339db2cb7e1df915320cee9d2839e790432f",
+    "67b4201d3b6ab1fc72daf591f1621183fb3db052"
+  ],
+  "variant": "9:16 开屏",
+  "action": "cancel",
+  "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+  "same_original_retained": true,
+  "source_provider_task": "ce2edf65f5e849ffb5b6998fe0ea2030",
+  "target_pixels": [
+    1080,
+    1920
+  ],
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "6ced8842f71240c393b5dd5e21d9d8b1",
+    "status": "pending",
+    "prompt": "这次生成 3 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "9:16 开屏 1080×1920 · Auto · Qwen Image 2.0（game-art 需要 1080×1920，wavespeed-ai/qwen-image-2.0/edit 的 size 字段能按这个宽高提交）",
+        "price": "3 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "3 积分",
+    "price_state": "quote",
+    "created_at": 1796692382.554944,
+    "expires_at": 1796692982.554944
+  },
+  "wire": [
+    {
+      "kind": "quote",
+      "model_id": "wavespeed-ai/qwen-image-2.0/edit",
+      "input": {
+        "size": "1080*1920",
+        "images": [
+          "ref-1"
+        ]
+      }
+    }
+  ],
+  "browser_submits": [],
+  "mcp": {
+    "update_plan": 1
+  },
+  "stop": "user_stop:quote_declined",
+  "delivered": null,
+  "external_cost_usd": 0
+}

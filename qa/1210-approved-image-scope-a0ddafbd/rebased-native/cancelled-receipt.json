@@ -1,0 +1,11 @@
+{
+  "case": "cancelled",
+  "stop": "user_stop:quote_declined",
+  "self_check": {
+    "self_check": "skip"
+  },
+  "browser_submits": 0,
+  "loopback_supplier_submits": 0,
+  "scripted_model_turns": 1,
+  "live_canvas_reads": 0
+}

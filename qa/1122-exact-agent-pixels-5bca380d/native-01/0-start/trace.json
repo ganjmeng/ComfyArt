@@ -1,0 +1,84 @@
+{
+  "source_id": "shape:ehAkhHfqBWOnR7AqqwF_s",
+  "decisions": [
+    "start"
+  ],
+  "wire": [
+    {
+      "kind": "quote",
+      "model_id": "wavespeed-ai/qwen-image-2.0/edit",
+      "input": {
+        "size": "1080*1920",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    {
+      "kind": "upload",
+      "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+      "bytes": 4222411
+    },
+    {
+      "kind": "submit",
+      "size": "1080*1920",
+      "model": "wavespeed-ai/qwen-image-2.0/edit",
+      "image_count": 1
+    }
+  ],
+  "submits": [
+    {
+      "model": "wavespeed-ai/qwen-image-2.0/edit",
+      "width": 1080,
+      "height": 1920
+    }
+  ],
+  "terminal": [
+    {
+      "chat_id": "a314a6ca7a2842fc8efc837815b491df",
+      "message_id": "80544e038e3c4cd2ae69d2470f0a853a",
+      "status": "done",
+      "error": "",
+      "title": "用已验收的透明角色锚点，先只做一张9:16开屏主视觉，精确1080×1920。角色与白金护甲、银",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:q_Tg2KsaIDWoHTq3SDZXo"
+        ]
+      },
+      "run": {
+        "run_id": "run-7fc9c6cd59744ff0",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 6,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "quote": [
+    {
+      "usd": 0.03,
+      "rows": 1,
+      "state": "quote"
+    }
+  ],
+  "phases": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ]
+}

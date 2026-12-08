@@ -1,0 +1,17 @@
+{
+  "case": "missing",
+  "stop": "stuck:self_check_failed",
+  "self_check": {
+    "self_check": "fail",
+    "kind": "image",
+    "expected": 1,
+    "generated": 1,
+    "placed": 0,
+    "missing": 1,
+    "placed_ids": []
+  },
+  "browser_submits": 1,
+  "loopback_supplier_submits": 1,
+  "scripted_model_turns": 4,
+  "live_canvas_reads": 2
+}

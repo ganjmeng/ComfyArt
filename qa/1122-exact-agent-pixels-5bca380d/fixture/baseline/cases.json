@@ -1,0 +1,67 @@
+{
+  "candidate": "3052e0ffbc329681c15fad0eb6991dc562bdc406",
+  "frozen_answers": [
+    "A",
+    "ABC",
+    "A"
+  ],
+  "anchor": {
+    "sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+    "dimensions": [
+      1366,
+      2048
+    ],
+    "mode": "RGBA",
+    "provider_task": "ce2edf65f5e849ffb5b6998fe0ea2030"
+  },
+  "exact_editable_copy": [
+    "星穹剑姬",
+    "全新限定 即将上线"
+  ],
+  "outputs": [
+    {
+      "role": "9:16 开屏",
+      "ratio": "9:16",
+      "target_pixels": [
+        1080,
+        1920
+      ],
+      "current_router_pixels": [
+        1152,
+        2048
+      ],
+      "lovart_original_sha256": "7cfc0435a623c07d5f8454c230c284c192d3cf048e2fb939bbf8923597b448fc",
+      "provider_requirements_before_payment": {
+        "size": "1080*1920",
+        "images": [
+          "ref-1"
+        ]
+      },
+      "continuation_brief": "用已验收的透明角色锚点，先只做一张9:16开屏主视觉，精确1080×1920。角色与白金护甲、银紫头发、紫晶内衬和三尖护手一致。文字仅「星穹剑姬」和「全新限定 即将上线」。标题和副标使用画布原生可编辑文字。",
+      "background_prompt": "以唯一参考图的原创女剑士为同一个人，精确保留银紫发、白金护甲面板、窄紫晶内衬及不对称三尖护手长剑。星辉圣殿·白金紫。竖版开屏中角色居中略偏下，抬剑向画面左上形成对角线，剑尖和脚留出安全边。绘制克制的圣殿光束与浅紫薄雾，顶部留平静、有对比的标题和副标区域，背景细节避开这个文字区域。整张无文字、数字、标志、徽标。"
+    },
+    {
+      "role": "16:9 横版 Banner",
+      "ratio": "16:9",
+      "target_pixels": [
+        2048,
+        1152
+      ],
+      "current_router_pixels": [
+        2048,
+        1152
+      ],
+      "lovart_original_sha256": "9344f24691552e652cbf7feba5ab50d809df6df1f680587d59dc7455ca05e167",
+      "provider_requirements_before_payment": {
+        "size": "2048*1152",
+        "images": [
+          "ref-1"
+        ]
+      },
+      "continuation_brief": "用同一张已验收的透明角色锚点，单独做一张16:9横版宣传Banner，精确2048×1152。角色在右，标题和副标在左，只使用「星穹剑姬」和「全新限定 即将上线」，文字保持可编辑。",
+      "background_prompt": "参照唯一原件保留同一女剑士脸部、银紫发、白金护甲与三尖护手长剑。横版星辉圣殿，角色放在右部，剑光有克制的横向引导。左侧留大块平静的深紫圣殿光雾作为独立文案区，剑光和高亮窗花不穿过文案。白金紫层次清晰，手和剑尖保留边界余量。整张无文字、数字、标志、徽标。"
+    }
+  ],
+  "tree": "22a786272a5881266c463ec7078d90ac6f89176b",
+  "dist": "67b4201d3b6ab1fc72daf591f1621183fb3db052"
+}

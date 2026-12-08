@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.271" timestamp="2026-12-08T01:02:13.288668+00:00" hostname="4d55aa9dc3e4"><testcase classname="tests.test_approved_image_scope" name="test_fallback_skips_untrusted_or_mixed_stages[mixed_quote]" time="0.003"><failure message="AssertionError: assert Goal(kind='image', count=1) is None&#10; +  where Goal(kind='image', count=1) = &lt;function _confirmed_image_scope at 0x7f3e357ba160&gt;(namespace(goal='为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。', confirmed_image_quote=('ask:new', 1), confirmed_image_ro...('generate_image', 'model', '{}'), ('generate_video', 'model', '{}')]}, quote_submit_charge={'ask:new': {}}, blocks=[]))&#10; +    where &lt;function _confirmed_image_scope at 0x7f3e357ba160&gt; = agent_loop._confirmed_image_scope">scope = 'mixed_quote'
+
+    @pytest.mark.parametrize("scope", ["missing_approval", "legacy_rows", "prior_charge", "mixed_quote", "cutout", "declined", "empty_goal"])
+    def test_fallback_skips_untrusted_or_mixed_stages(scope):
+        ctx = SimpleNamespace(
+            goal=BRIEF,
+            confirmed_image_quote=("ask:new", 1),
+            confirmed_image_rows=[{"key": (), "remaining": 1}],
+            confirmed_plan_scope={"keys": [("generate_image", "model", "{}")]},
+            quote_submit_charge={"ask:new": {}},
+            blocks=[],
+        )
+        if scope == "missing_approval":
+            ctx.confirmed_image_quote = None
+            ctx.blocks.append({"type": "tool_result", "name": "quote_plan", "text": '{"ok":true,"start":true}'})
+        elif scope == "legacy_rows":
+            ctx.confirmed_image_rows = []
+        elif scope == "prior_charge":
+            ctx.quote_submit_charge["ask:older"] = {}
+        elif scope == "mixed_quote":
+            ctx.confirmed_plan_scope["keys"].append(("generate_video", "model", "{}"))
+        elif scope == "cutout":
+            ctx.blocks.append({"type": "tool_result", "name": "remove_background", "text": "{}"})
+        elif scope == "declined":
+            ctx.blocks.append({"type": "tool_result", "name": "quote_plan", "status": "cancelled"})
+        else:
+            ctx.goal = ""
+&gt;       assert agent_loop._confirmed_image_scope(ctx) is None
+E       AssertionError: assert Goal(kind='image', count=1) is None
+E        +  where Goal(kind='image', count=1) = &lt;function _confirmed_image_scope at 0x7f3e357ba160&gt;(namespace(goal='为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。', confirmed_image_quote=('ask:new', 1), confirmed_image_ro...('generate_image', 'model', '{}'), ('generate_video', 'model', '{}')]}, quote_submit_charge={'ask:new': {}}, blocks=[]))
+E        +    where &lt;function _confirmed_image_scope at 0x7f3e357ba160&gt; = agent_loop._confirmed_image_scope
+
+tests/test_approved_image_scope.py:92: AssertionError</failure></testcase></testsuite></testsuites>

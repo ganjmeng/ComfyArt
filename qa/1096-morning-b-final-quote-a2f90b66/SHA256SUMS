@@ -1,0 +1,13 @@
+9d2175fe8ed94ab06fcf1db43a0f6c44d6c11c8a1856d5f6ac9f038c3534845b  ./README.md
+52e592276bb4248406b9f4cf0a39ad99810200126347497239177d3fe9f24223  ./dry-05/browser.xml
+7d68d0303c844b019a3d57c02be60e78b32bbff4789a601f981bb467e73aade1  ./fixture/continuation.py
+dc3858fdc08ea7aef367527c1ca32b55022c93d0367a6c23a22a70cae46e521f  ./fixture/price_only.py
+e3c670a15809bf38511a9fc0e0b158e9eebd278153311894f7bba9fb0547f4d0  ./fixture/test_morning_final.py
+f7b946ffdf00254e25e5ca7ef38be28eff54f8dae5c20d507dd4f2eadf9581d2  ./official-01/02-native-direction-unselected.png
+3048f57dbdc1c6c455180c724c11dd657231057ac7a767b02ba0745466035f28  ./official-01/03-native-final-21x9-quote.png
+0fe275bbcccc52eea2755467cb9cf97627cfbc0cda89a0a53483b529b12d2144  ./official-01/04-board-and-native-final-quote.png
+7f76563dd980c4c4fc1f506881e660432cc7964c9dcc81d8c61c20e077fb0fc1  ./official-01/05-cancel-kept-paid-board.png
+90ff2802bf06b3e50bc7b66a7a10e6cc18e4ff1cc2a05e097111b6f34a4c58e6  ./official-01/browser.xml
+19b0704a8b73bca65931f63404b0b09dd8c66999879d284567d5176287ca7477  ./receipt.json
+36b452775e481f6fb0edd0cfc6d807841c639f67c4fdfb4d3f32a0284e66f97f  ./run.sh
+f95d72c1105b27617daeeb7b5bd5b0b8e50dd248fbf1dc3aa66e66fc0848da87  ./targeted.xml

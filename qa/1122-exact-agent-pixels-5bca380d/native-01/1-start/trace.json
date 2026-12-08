@@ -1,0 +1,84 @@
+{
+  "source_id": "shape:m_AP_qKS_MRo_d5ki-ZYB",
+  "decisions": [
+    "start"
+  ],
+  "wire": [
+    {
+      "kind": "quote",
+      "model_id": "wavespeed-ai/qwen-image-2.0/edit",
+      "input": {
+        "size": "2048*1152",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    {
+      "kind": "upload",
+      "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+      "bytes": 4222411
+    },
+    {
+      "kind": "submit",
+      "size": "2048*1152",
+      "model": "wavespeed-ai/qwen-image-2.0/edit",
+      "image_count": 1
+    }
+  ],
+  "submits": [
+    {
+      "model": "wavespeed-ai/qwen-image-2.0/edit",
+      "width": 2048,
+      "height": 1152
+    }
+  ],
+  "terminal": [
+    {
+      "chat_id": "2b7525d7e50149c7b63bbc800e3ee567",
+      "message_id": "f80b92caeb11468ea7b064d28d1aa56b",
+      "status": "done",
+      "error": "",
+      "title": "用同一张已验收的透明角色锚点，单独做一张16:9横版宣传Banner，精确2048×1152。角",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:6W3PQXoDo0Ef3zuddKfR9"
+        ]
+      },
+      "run": {
+        "run_id": "run-da79ec03ca5a4ada",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 6,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "quote": [
+    {
+      "usd": 0.03,
+      "rows": 1,
+      "state": "quote"
+    }
+  ],
+  "phases": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ]
+}

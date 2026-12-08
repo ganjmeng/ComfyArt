@@ -1,0 +1,19 @@
+{
+  "case": "placed",
+  "stop": "done",
+  "self_check": {
+    "self_check": "pass",
+    "kind": "image",
+    "expected": 1,
+    "generated": 1,
+    "placed": 1,
+    "missing": 0,
+    "placed_ids": [
+      "shape:gRIPPrG3ZgKGpiBEJ71Ut"
+    ]
+  },
+  "browser_submits": 1,
+  "loopback_supplier_submits": 1,
+  "scripted_model_turns": 4,
+  "live_canvas_reads": 2
+}

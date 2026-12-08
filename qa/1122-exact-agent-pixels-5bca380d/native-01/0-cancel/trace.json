@@ -1,0 +1,55 @@
+{
+  "source_id": "shape:fwpQ26ol7KW-6gq4veoi4",
+  "decisions": [
+    "cancel"
+  ],
+  "wire": [
+    {
+      "kind": "quote",
+      "model_id": "wavespeed-ai/qwen-image-2.0/edit",
+      "input": {
+        "size": "1080*1920",
+        "images": [
+          "ref-1"
+        ]
+      }
+    }
+  ],
+  "submits": [],
+  "terminal": [
+    {
+      "chat_id": "b4955ef8713143cc900f3903ef86a1b3",
+      "message_id": "f0c23c4429084bd3b2344a83f8225a15",
+      "status": "aborted",
+      "error": "",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "skip"
+      },
+      "run": {
+        "run_id": "run-182e958a4bca4484",
+        "status": "paused",
+        "stop": {
+          "reason": "user_stop",
+          "sub": "quote_declined",
+          "code": "user_stop:quote_declined",
+          "dimension": "",
+          "step": 1,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "quote": [
+    {
+      "usd": 0.03,
+      "rows": 1,
+      "state": "quote"
+    }
+  ],
+  "phases": [
+    0,
+    1
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "verified": true,
+  "pins": [
+    "2fe247ad750723f6146eb7894f428f56a6b3918e",
+    "26f1339db2cb7e1df915320cee9d2839e790432f",
+    "67b4201d3b6ab1fc72daf591f1621183fb3db052"
+  ],
+  "variant": "9:16 开屏",
+  "action": "start",
+  "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+  "same_original_retained": true,
+  "source_provider_task": "ce2edf65f5e849ffb5b6998fe0ea2030",
+  "target_pixels": [
+    1080,
+    1920
+  ],
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "687812e2ca8943a9921d15d13e0c0738",
+    "status": "pending",
+    "prompt": "这次生成 3 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "9:16 开屏 1080×1920 · Auto · Qwen Image 2.0（game-art 需要 1080×1920，wavespeed-ai/qwen-image-2.0/edit 的 size 字段能按这个宽高提交）",
+        "price": "3 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "3 积分",
+    "price_state": "quote",
+    "created_at": 1796692395.6176975,
+    "expires_at": 1796692995.6176975
+  },
+  "wire": [
+    {
+      "kind": "quote",
+      "model_id": "wavespeed-ai/qwen-image-2.0/edit",
+      "input": {
+        "size": "1080*1920",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    {
+      "kind": "upload",
+      "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+      "bytes": 4222411
+    },
+    {
+      "kind": "submit",
+      "size": "1080*1920",
+      "model": "wavespeed-ai/qwen-image-2.0/edit",
+      "image_count": 1
+    }
+  ],
+  "browser_submits": [
+    {
+      "model": "wavespeed-ai/qwen-image-2.0/edit",
+      "width": 1080,
+      "height": 1920
+    }
+  ],
+  "mcp": {
+    "update_plan": 2,
+    "generate_image": 1,
+    "wait_generation": 1,
+    "get_canvas": 2
+  },
+  "stop": "done",
+  "delivered": {
+    "synthetic": true,
+    "canvas_pixels": [
+      1080,
+      1920
+    ],
+    "sha256": "f6d24932bc6f38c6ea2ccf5f3c2c9c8989f6f01e4e91c4952198b44492e13f22"
+  },
+  "external_cost_usd": 0
+}

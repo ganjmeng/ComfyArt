@@ -1,0 +1,95 @@
+{
+  "verified": true,
+  "pins": [
+    "5bca380d54f6031918787c1394f4b75626c59f09",
+    "9ecf2d354b4f8dd2bcfdc7f7906fa4a54b9b7d47",
+    "67b4201d3b6ab1fc72daf591f1621183fb3db052"
+  ],
+  "variant": "16:9 横版 Banner",
+  "action": "start",
+  "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+  "same_original_retained": true,
+  "source_provider_task": "ce2edf65f5e849ffb5b6998fe0ea2030",
+  "target_pixels": [
+    2048,
+    1152
+  ],
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "bde169f94ff848d285b07fb134237acf",
+    "status": "pending",
+    "prompt": "这次生成 3 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "16:9 横版 Banner 2048×1152 · Auto · Qwen Image 2.0（game-art 需要 2048×1152，wavespeed-ai/qwen-image-2.0/edit 的 size 字段能按这个宽高提交）",
+        "price": "3 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "3 积分",
+    "price_state": "quote",
+    "created_at": 1796692007.1203475,
+    "expires_at": 1796692607.1203475
+  },
+  "wire": [
+    {
+      "kind": "quote",
+      "model_id": "wavespeed-ai/qwen-image-2.0/edit",
+      "input": {
+        "size": "2048*1152",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    {
+      "kind": "upload",
+      "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+      "bytes": 4222411
+    },
+    {
+      "kind": "submit",
+      "size": "2048*1152",
+      "model": "wavespeed-ai/qwen-image-2.0/edit",
+      "image_count": 1
+    }
+  ],
+  "browser_submits": [
+    {
+      "model": "wavespeed-ai/qwen-image-2.0/edit",
+      "width": 2048,
+      "height": 1152
+    }
+  ],
+  "mcp": {
+    "update_plan": 2,
+    "generate_image": 1,
+    "wait_generation": 1,
+    "get_canvas": 2
+  },
+  "stop": "done",
+  "delivered": {
+    "synthetic": true,
+    "canvas_pixels": [
+      2048,
+      1152
+    ],
+    "sha256": "548f132c26f0d0bf7c869c6f13c8f6331fde5ecc222a3cb3334b43f4112920a2"
+  },
+  "external_cost_usd": 0
+}

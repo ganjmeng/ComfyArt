@@ -1,0 +1,95 @@
+2 tests collected
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_____ test_agent_exact_quote_resolves_a_cold_catalog_before_pricing[True] ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f9a232a1880>
+catalog_available = True
+
+    @pytest.mark.parametrize("catalog_available", [True, False])
+    async def test_agent_exact_quote_resolves_a_cold_catalog_before_pricing(monkeypatch, catalog_available):
+        from ComfyArt.bot.local_llm import LocalLlmProvider
+    
+        model = "wavespeed-ai/qwen-image-2.0/text-to-image"
+        schema = {"api_schema": {"api_schemas": [{"request_schema": {
+            "properties": {"size": {"type": "string"}}
+        }}]}}
+        fetches = []
+        priced = []
+    
+        async def catalog():
+            fetches.append("fetch")
+            if not catalog_available:
+                raise wavespeed.WaveSpeedError("catalog unavailable")
+            return {model: schema}
+    
+        async def price_one(model_id, inputs):
+            priced.append((model_id, inputs["width"], inputs["height"]))
+            return 0.03
+    
+        monkeypatch.setattr(wavespeed, "cached_models", dict)
+        monkeypatch.setattr(wavespeed, "catalog", catalog)
+        provider = LocalLlmProvider.__new__(LocalLlmProvider)
+        monkeypatch.setattr(provider, "_threshold", lambda: 0.5)
+        monkeypatch.setattr(provider, "_price_one", price_one)
+        monkeypatch.setattr(provider, "_models_for", _no_models)
+    
+        quote = await provider._quote_steps([{"tool": "generate_image", "arguments": {
+            "skill": "game-art", "prompt": "anime character design", "width": 1366, "height": 2048,
+        }}], "en", force_confirm=True)
+    
+>       assert fetches == ["fetch"]
+E       AssertionError: assert [] == ['fetch']
+E         
+E         Right contains one more item: 'fetch'
+E         Use -v to get more diff
+
+tests/test_quote_routed_price_910.py:101: AssertionError
+_____ test_agent_exact_quote_resolves_a_cold_catalog_before_pricing[False] _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f9a2308d460>
+catalog_available = False
+
+    @pytest.mark.parametrize("catalog_available", [True, False])
+    async def test_agent_exact_quote_resolves_a_cold_catalog_before_pricing(monkeypatch, catalog_available):
+        from ComfyArt.bot.local_llm import LocalLlmProvider
+    
+        model = "wavespeed-ai/qwen-image-2.0/text-to-image"
+        schema = {"api_schema": {"api_schemas": [{"request_schema": {
+            "properties": {"size": {"type": "string"}}
+        }}]}}
+        fetches = []
+        priced = []
+    
+        async def catalog():
+            fetches.append("fetch")
+            if not catalog_available:
+                raise wavespeed.WaveSpeedError("catalog unavailable")
+            return {model: schema}
+    
+        async def price_one(model_id, inputs):
+            priced.append((model_id, inputs["width"], inputs["height"]))
+            return 0.03
+    
+        monkeypatch.setattr(wavespeed, "cached_models", dict)
+        monkeypatch.setattr(wavespeed, "catalog", catalog)
+        provider = LocalLlmProvider.__new__(LocalLlmProvider)
+        monkeypatch.setattr(provider, "_threshold", lambda: 0.5)
+        monkeypatch.setattr(provider, "_price_one", price_one)
+        monkeypatch.setattr(provider, "_models_for", _no_models)
+    
+        quote = await provider._quote_steps([{"tool": "generate_image", "arguments": {
+            "skill": "game-art", "prompt": "anime character design", "width": 1366, "height": 2048,
+        }}], "en", force_confirm=True)
+    
+>       assert fetches == ["fetch"]
+E       AssertionError: assert [] == ['fetch']
+E         
+E         Right contains one more item: 'fetch'
+E         Use -v to get more diff
+
+tests/test_quote_routed_price_910.py:101: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_quote_routed_price_910.py::test_agent_exact_quote_resolves_a_cold_catalog_before_pricing[True]
+FAILED tests/test_quote_routed_price_910.py::test_agent_exact_quote_resolves_a_cold_catalog_before_pricing[False]
+2 failed, 155 deselected in 0.26s

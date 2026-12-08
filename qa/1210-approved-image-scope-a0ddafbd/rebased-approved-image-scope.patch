@@ -1,0 +1,394 @@
+From a0ddafbd63ded4722e38323175712cbafcca1938 Mon Sep 17 00:00:00 2001
+From: ComfyArt QA <qa@localhost>
+Date: Tue, 8 Dec 2026 01:05:36 +0000
+Subject: [PATCH] Check single-image quote delivery for broad briefs
+
+---
+ bot/agent_loop.py                             |  35 ++++-
+ bot/self_check.py                             |  30 ++++-
+ tests/test_approved_image_scope.py            |  97 ++++++++++++++
+ tests/test_product_packaging_flow.py          |   2 +-
+ ...est_skill_e2e_confirmed_image_scope_911.py | 121 ++++++++++++++++++
+ 5 files changed, 277 insertions(+), 8 deletions(-)
+ create mode 100644 tests/test_approved_image_scope.py
+ create mode 100644 tests/test_skill_e2e_confirmed_image_scope_911.py
+
+diff --git a/bot/agent_loop.py b/bot/agent_loop.py
+index b15b80aa..860a9c88 100644
+--- a/bot/agent_loop.py
++++ b/bot/agent_loop.py
+@@ -776,10 +776,35 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
+     return out
+ 
+ 
++def _confirmed_image_scope(ctx: RunContext) -> Optional[sc_mod.Goal]:
++    """Use the authorized count only when the transcript describes one paid image stage."""
++    if not ctx.goal or not ctx.confirmed_image_quote or not ctx.confirmed_image_rows:
++        return None
++    if ctx.confirmed_plan_scope is not None:
++        keys = ctx.confirmed_plan_scope.get("keys") or []
++        if not keys or any(not isinstance(key, (list, tuple)) or not key or key[0] != "generate_image"
++                           for key in keys):
++            return None
++    key, units = ctx.confirmed_image_quote
++    if any(other != key for other in ctx.quote_submit_charge):
++        return None
++    from .guide import PAID_TOOLS
++    from .local_llm import _tool_base
++    for block in ctx.blocks:
++        if not isinstance(block, dict) or block.get("type") != "tool_result":
++            continue
++        tool = _tool_base(str(block.get("name") or ""))
++        if tool == "quote_plan" and block.get("status") in {"cancelled", "error"}:
++            return None
++        if tool in PAID_TOOLS and tool != "generate_image":
++            return None
++    return sc_mod.Goal("image", units)
++
++
+ def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
+                   check: Optional[sc_mod.SelfCheck] = None) -> dict:
+-    goal = sc_mod.parse_goal(ctx.goal)
+-    check = check or sc_mod.check(ctx.goal, ctx.blocks)
++    check = check or sc_mod.check(ctx.goal, ctx.blocks, quote_goal=_confirmed_image_scope(ctx))
++    goal = check.goal
+     from .local_llm import _done_items
+     zh = ctx.lang == "zh"
+     return {
+@@ -932,7 +957,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
+     async def canvas_ids() -> Optional[set]:
+         """#383: read the live canvas (free, read-only, no block) so a shape that was reported
+         but is no longer on the canvas does not count. None when the read is unavailable."""
+-        pre = sc_mod.check(ctx.goal, ctx.blocks)
++        pre = sc_mod.check(ctx.goal, ctx.blocks, quote_goal=_confirmed_image_scope(ctx))
+         if not pre.applies or not pre.placed_ids:
+             return None
+         try:
+@@ -946,7 +971,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
+         return {str(s.get("id")) for s in shapes if isinstance(s, dict) and s.get("id")}
+ 
+     async def goal_check() -> sc_mod.SelfCheck:
+-        return sc_mod.check(ctx.goal, ctx.blocks, await canvas_ids())
++        return sc_mod.check(ctx.goal, ctx.blocks, await canvas_ids(), quote_goal=_confirmed_image_scope(ctx))
+ 
+     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
+         check = await goal_check()
+@@ -1124,7 +1149,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
+             if not tool_calls:
+                 check = await goal_check()
+                 if check.applies and not check.passed:
+-                    if not ctx.selfcheck_nudged:
++                    if not check.from_confirmed_quote and not ctx.selfcheck_nudged:
+                         ctx.selfcheck_nudged = True
+                         lk = "zh" if ctx.lang == "zh" else "en"
+                         messages.append(_assistant_history_message(message, content or ""))
+diff --git a/bot/self_check.py b/bot/self_check.py
+index 6dfadfc3..ce80c221 100644
+--- a/bot/self_check.py
++++ b/bot/self_check.py
+@@ -3,6 +3,7 @@ were really generated, the count is right and they landed on the canvas. Otherwi
+ must say what is missing and deliver what exists (never an empty / text-only "done")."""
+ from __future__ import annotations
+ 
++import json
+ import re
+ from dataclasses import dataclass, field
+ from typing import Optional
+@@ -64,6 +65,7 @@ class SelfCheck:
+     # between submit and wait. They are in flight, not missing, and must not be re-generated.
+     pending: int = 0
+     pending_ids: list = field(default_factory=list)
++    from_confirmed_quote: bool = False
+ 
+     @property
+     def applies(self) -> bool:
+@@ -197,7 +199,28 @@ def _asks_for_required_input(blocks: list[dict]) -> bool:
+     return False
+ 
+ 
+-def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) -> SelfCheck:
++def _approved_image_waits(blocks: list[dict]) -> list[dict]:
++    """Check wait receipts only for images submitted in the approved stage."""
++    from .local_llm import _json_obj, _tool_base
++
++    submitted: set[str] = set()
++    scoped = []
++    for block in blocks:
++        if isinstance(block, dict) and block.get("type") == "tool_result":
++            name = _tool_base(str(block.get("name") or ""))
++            if name in {"generate_image", "wait_generation"}:
++                data = _json_obj(str(block.get("text") or ""))
++                if name == "generate_image" and block.get("status") not in {"error", "cancelled"}:
++                    submitted.update(str(i) for i in (data or {}).get("ids") or [] if i)
++                if name == "wait_generation" and isinstance((data or {}).get("results"), list):
++                    results = [r for r in data["results"] if isinstance(r, dict) and str(r.get("id")) in submitted]
++                    block = {**block, "text": json.dumps({**data, "results": results})}
++        scoped.append(block)
++    return scoped
++
++
++def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
++          quote_goal: Optional[Goal] = None) -> SelfCheck:
+     """Count successful generations and shapes placed on the canvas (from tool results). When
+     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
+     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
+@@ -208,9 +231,12 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None)
+             # #1067: a confirmed quote_plan is the turn's deliverable list (agent_plan skills ask
+             # "设计一套…" with no number; the plan then fixes 3 boards).
+             goal = Goal(goal.kind, planned)
+-    sc = SelfCheck(goal)
++    sc = SelfCheck(goal or quote_goal, from_confirmed_quote=goal is None and quote_goal is not None)
++    goal = sc.goal
+     if not goal:
+         return sc
++    if sc.from_confirmed_quote:
++        blocks = _approved_image_waits(blocks)
+     generated = 0
+     text_out = 0
+     asked_input = attempted = False
+diff --git a/tests/test_approved_image_scope.py b/tests/test_approved_image_scope.py
+new file mode 100644
+index 00000000..00f6ae3b
+--- /dev/null
++++ b/tests/test_approved_image_scope.py
+@@ -0,0 +1,97 @@
++import json
++from types import SimpleNamespace
++
++import pytest
++
++from ComfyArt.bot import agent_loop
++from ComfyArt.bot.self_check import Goal, check
++from test_agent_budget_391 import Rig, calls, reply, stop_of
++
++BRIEF = "为一款二次元幻想 RPG 手游的新限定角色「星穹剑姬」做一组版本上线主视觉与宣传资产。"
++IMAGE = {"prompt": "Full-body character with silver-lavender hair", "count": 1}
++QUOTE = {"steps": [{"tool": "generate_image", "text": "Current stage", "arguments": IMAGE}]}
++
++
++@pytest.mark.parametrize("case", ["placed", "missing", "unrelated_wait"])
++async def test_broad_brief_checks_real_quote_without_sending_another_request(monkeypatch, case):
++    shape = "shape:known-paid-draft"
++
++    def tool(name, args, n):
++        if name == "generate_image":
++            return json.dumps({"ids": [shape], "submitted": True})
++        if name == "wait_generation":
++            waited = "shape:old-stage" if case == "unrelated_wait" else shape
++            return json.dumps({"results": [{"id": waited, "status": "done", "shapes": [{"id": waited}]}]})
++        if name == "get_canvas":
++            return json.dumps({"shapes": [] if case == "missing" else [{"id": shape}, {"id": "shape:old-stage"}]})
++        pytest.fail(f"unexpected MCP tool {name}")
++
++    def message(_messages, index):
++        steps = (
++            calls(("quote_plan", QUOTE)),
++            calls(("generate_image", IMAGE)),
++            calls(("wait_generation", {"ids": [shape]})),
++            reply("当前素材已完成。"),
++        )
++        assert index < len(steps), "fallback must not nudge an additional billable LLM turn"
++        return steps[index]
++
++    rig = Rig(monkeypatch, message, mcp=tool)
++    monkeypatch.setattr(rig.p, "_threshold", lambda: 0.01)
++    monkeypatch.setattr(rig.p, "_quote_route", lambda *_: ("wavespeed-ai/qwen-image-2.0/text-to-image", {}))
++
++    async def price(*_args):
++        return 0.03, "quote", "loopback"
++
++    confirms = []
++
++    async def accept(spec, *args, **kwargs):
++        confirms.append(spec)
++        spec["confirmation_id"] = "ask:approved-image-stage"
++        return "start"
++
++    monkeypatch.setattr(rig.p, "_confirm_plan", accept)
++    monkeypatch.setattr(rig.p, "_price_one", price)
++    result, _events = await rig.send(BRIEF)
++    assert len(confirms) == len(rig.paid_mcp()) == 1 and rig.n == 4
++    check = result.run["self_check"]
++    assert check["self_check"] == {
++        "placed": "pass", "missing": "fail", "unrelated_wait": "pending",
++    }[case]
++    assert check["expected"] == 1 and check["placed"] == (1 if case == "placed" else 0)
++    assert stop_of(result)["code"] == ("done" if case == "placed" else "stuck:self_check_failed")
++    if case == "unrelated_wait":
++        assert check["pending_ids"] == [shape]
++
++
++@pytest.mark.parametrize("scope", ["missing_approval", "legacy_rows", "prior_charge", "mixed_quote", "cutout", "declined", "empty_goal"])
++def test_fallback_skips_untrusted_or_mixed_stages(scope):
++    ctx = SimpleNamespace(
++        goal=BRIEF,
++        confirmed_image_quote=("ask:new", 1),
++        confirmed_image_rows=[{"key": (), "remaining": 1}],
++        confirmed_plan_scope={"keys": [("generate_image", "model", "{}")]},
++        quote_submit_charge={"ask:new": {}},
++        blocks=[],
++    )
++    if scope == "missing_approval":
++        ctx.confirmed_image_quote = None
++        ctx.blocks.append({"type": "tool_result", "name": "quote_plan", "text": '{"ok":true,"start":true}'})
++    elif scope == "legacy_rows":
++        ctx.confirmed_image_rows = []
++    elif scope == "prior_charge":
++        ctx.quote_submit_charge["ask:older"] = {}
++    elif scope == "mixed_quote":
++        ctx.confirmed_plan_scope["keys"].append(("generate_video", "model", "{}"))
++    elif scope == "cutout":
++        ctx.blocks.append({"type": "tool_result", "name": "remove_background", "text": "{}"})
++    elif scope == "declined":
++        ctx.blocks.append({"type": "tool_result", "name": "quote_plan", "status": "cancelled"})
++    else:
++        ctx.goal = ""
++    assert agent_loop._confirmed_image_scope(ctx) is None
++
++
++def test_parsed_user_quantity_remains_authoritative():
++    sc = check("做两张图", [], quote_goal=Goal("image", 1))
++    assert sc.goal.count == 2 and not sc.from_confirmed_quote
+diff --git a/tests/test_product_packaging_flow.py b/tests/test_product_packaging_flow.py
+index fcef2030..252326c2 100644
+--- a/tests/test_product_packaging_flow.py
++++ b/tests/test_product_packaging_flow.py
+@@ -512,7 +512,7 @@ PINNED_SHA256 = {
+     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
+     "bot/skill_output.py": "f8cbd2c50b07dd8a31b8fac5968a02e310f28bcada1598a602bff8d47cd27092",  # #1123 premium-website on main@dcb59a87 ratio scope
+     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
+-    "bot/self_check.py": "052165c3ff0cb94ce5595a82feeb798c647ae9212d8e1f42ffb2b7a132a6508c",  # #1210 explicitly requested deliverable count
++    "bot/self_check.py": "b60db4cd2bedbccdd3a59a19e35f14496080de003fd488f8303abab34fe136db",  # #1210 deliverable count + confirmed image-stage fallback
+ }
+ 
+ 
+diff --git a/tests/test_skill_e2e_confirmed_image_scope_911.py b/tests/test_skill_e2e_confirmed_image_scope_911.py
+new file mode 100644
+index 00000000..cee11215
+--- /dev/null
++++ b/tests/test_skill_e2e_confirmed_image_scope_911.py
+@@ -0,0 +1,121 @@
++"""Native paid-quote guard for a broad brief, with a scripted model and loopback supplier."""
++
++import json
++import os
++import re
++from pathlib import Path
++from urllib.parse import urlsplit
++
++import pytest
++
++from test_a_class_fullapp_e2e_911 import _bind_open_project, local_agent
++from test_approved_image_scope import BRIEF
++from test_e2e_comment_edit import app_url, mock_ws, pw, pytestmark
++from test_product_packaging_quote_e2e_959 import _anchor_from, _calls, _reply, _send_text, _wait
++from test_skill_e2e_portrait_studio import ws_forward
++
++
++@pytest.mark.parametrize("case", ["placed", "missing", "cancelled"])
++async def test_native_confirmed_stage_does_not_automatically_resubmit(
++        app_url, local_agent, mock_ws, ws_forward, monkeypatch, tmp_path, case):
++    provider, state = local_agent
++    monkeypatch.setattr(provider, "_threshold", lambda: 0.001)
++    image = {"prompt": "Full-body character design with silver-lavender hair", "ratio": "1:1",
++             "count": 1, "model": "openai/gpt-image-2.6-sunburst/text-to-image"}
++    quote = {"steps": [{"text": "立绘首锚", "tool": "generate_image", "arguments": image}]}
++    screenshots = Path(os.environ.get("COMFYART_APPROVED_SCOPE_SHOTS") or tmp_path)
++    screenshots.mkdir(parents=True, exist_ok=True)
++
++    def respond(messages, step):
++        if step == 0:
++            return _calls(("quote_plan", quote))
++        if step == 1:
++            return _calls(("generate_image", image))
++        if step == 2:
++            return _calls(("wait_generation", {"ids": [_anchor_from(messages)]}))
++        if step == 3:
++            return _reply("当前素材已完成。")
++        pytest.fail("confirmed image check unexpectedly nudged another model turn")
++
++    state["respond"] = respond
++    real_mcp = provider._mcp_call_tool
++    snapshots = []
++    starts = []
++
++    async with pw.async_playwright() as playwright:
++        browser = await playwright.chromium.launch()
++        try:
++            context = await browser.new_context(viewport={"width": 1400, "height": 900},
++                                                locale="zh-CN", service_workers="block")
++            await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
++            page = await context.new_page()
++            await page.add_init_script("localStorage.setItem('comfyart.lang', 'zh')")
++
++            async def browser_route(route):
++                request = route.request
++                uri = urlsplit(request.url)
++                if uri.scheme in {"https", "http"} and uri.hostname not in {"localhost", "127.0.0.1"}:
++                    await route.abort()
++                elif request.method == "POST" and uri.path.endswith("/wavespeed/run"):
++                    starts.append(request.post_data_json)
++                    if len(starts) > 1 or case == "cancelled":
++                        await route.abort()
++                    else:
++                        await route.continue_()
++                else:
++                    await route.continue_()
++
++            await context.route("**/*", browser_route)
++
++            async def observed_mcp(session, endpoint, name, arguments):
++                result = await real_mcp(session, endpoint, name, arguments)
++                if name == "wait_generation" and case == "missing":
++                    [row] = json.loads(result[0])["results"]
++                    shapes = [s if isinstance(s, str) else s["id"] for s in row["shapes"]]
++                    assert shapes and row["status"] == "done"
++                    await page.evaluate("(ids) => { window.__caEditor.deleteShapes(ids) }", shapes)
++                if name == "get_canvas":
++                    snapshots.append(json.loads(result[0]))
++                return result
++
++            monkeypatch.setattr(provider, "_mcp_call_tool", observed_mcp)
++            await page.goto(app_url + "?project=approved-image-scope&new=1")
++            await page.locator('.ca-composer__mode[data-agent="local-llm"]').wait_for(timeout=20000)
++            await _bind_open_project(page)
++            await _send_text(page, BRIEF)
++            card = page.get_by_test_id("chat-inline-planquote")
++            await card.wait_for(timeout=30000)
++            assert len(mock_ws["submits"]) == 0 and not starts
++            assert "立绘首锚" in await card.inner_text()
++            await card.screenshot(path=screenshots / f"{case}-quote.png")
++            action = "cancel" if case == "cancelled" else "ok"
++            await card.get_by_test_id(f"chat-inline-confirm-{action}").click()
++            result = await _wait(lambda: state.get("result"), timeout=30)
++            assert result and result.run
++            check = result.run["self_check"]
++            stop = result.run["stop"]["code"]
++            if case == "cancelled":
++                assert not starts and not mock_ws["submits"]
++                assert check["self_check"] == "skip" and stop == "user_stop:quote_declined"
++            else:
++                assert len(starts) == len(mock_ws["submits"]) == 1 and state["n"] == 4
++                assert len([item for item in state["mcp"] if item[0] == "generate_image"]) == 1
++                assert snapshots
++                live_image_ids = {
++                    shape["id"] for shape in snapshots[-1]["shapes"] if shape["type"] == "image"
++                }
++                assert check["expected"] == check["generated"] == 1
++                if case == "placed":
++                    assert check["self_check"] == "pass" and stop == "done"
++                    assert check["placed"] == 1 and set(check["placed_ids"]) == live_image_ids
++                else:
++                    assert check["self_check"] == "fail" and stop == "stuck:self_check_failed"
++                    assert check["missing"] == 1 and check["placed"] == 0 and not live_image_ids
++            await page.screenshot(path=screenshots / f"{case}-outcome.png")
++            (screenshots / f"{case}-receipt.json").write_text(json.dumps({
++                "case": case, "stop": stop, "self_check": check, "browser_submits": len(starts),
++                "loopback_supplier_submits": len(mock_ws["submits"]), "scripted_model_turns": state["n"],
++                "live_canvas_reads": len(snapshots),
++            }, ensure_ascii=False, indent=2) + "\n")
++        finally:
++            await browser.close()
+-- 
+2.56.1
+

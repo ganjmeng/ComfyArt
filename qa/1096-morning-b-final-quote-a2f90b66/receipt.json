@@ -1,0 +1,105 @@
+{
+  "verified": true,
+  "mode": "official",
+  "pins": {
+    "head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+    "tree": "8615a5f6c064322088e3a022e6bcf7a49603890c",
+    "dist": "beca1a027a80cf6b81d67917345eb996fc0692bc",
+    "main": "9db927553255a86a232e4efd698da977db7cac9e"
+  },
+  "source": {
+    "merged_board_sha256": "6a9e987715b679c538a0fac9469d6cb76e984dc90cb90eb40dbbcb6efb97d6d8",
+    "board_original_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+    "board_receipt_sha256": "9259bd439fb1b7d6c9800457d8dfc4e8f9340821cf1260368f5f837cd49965f6",
+    "selected_label_receipt_sha256": "92764810a7b409cf8774edb9d1c7cd5a3b6e5838e3628d648fbbe13ae3082c9b",
+    "selected_label_provider_sha256": "646d63ec152d8fd5f6a091d19484ec58d4476112785a5c9714f461bf52767316",
+    "isolated_b_canvas_sha256": "e12730dcba5cbfa061e4c0a1ff30657d15e108651e78628ac821a46b548536f3",
+    "unchanged_b_panel_test_region": [
+      0,
+      780,
+      1568,
+      1568
+    ],
+    "lovart_stage_one_sha256": "43a16eb69de0bafd7f24553b6b5eb79cee3b005951e00fd4bdfeee729ef7e035",
+    "lovart_final_observed": false,
+    "frozen_intake_answers": {
+      "placement": {
+        "selected": [
+          "A"
+        ]
+      },
+      "brand_mark": {
+        "selected": [
+          "C"
+        ]
+      },
+      "cta": {
+        "selected": [
+          "A"
+        ]
+      }
+    },
+    "selected_b_paid_region": [
+      968,
+      1024,
+      400,
+      424
+    ],
+    "offline_native_receipt_sha256": "b5b54d21d2bd98ecc23afb5f57866635eaf50e5f56a363cb05ed7b6a151be4e7"
+  },
+  "model": "openai/gpt-image-2.6-flare/edit",
+  "tier": {
+    "resolution": "2k",
+    "aspect_ratio": "21:9",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "expected_final_pixels": [
+    2048,
+    878
+  ],
+  "brief_sha256": "709a2d923acc9a3dd20a0f269590cd87bf69ae74f4b0fcae6210d206744910d2",
+  "prompt_sha256": "330e0c585e746c89db1009b1ea74de43e879ff6964f0802d5988e4c85da8751d",
+  "direction": "B",
+  "isolated_qa_choice": true,
+  "price": {
+    "model": "openai/gpt-image-2.6-flare/edit",
+    "parameters": {
+      "resolution": "2k",
+      "aspect_ratio": "21:9",
+      "images": [
+        "ref-1"
+      ]
+    },
+    "amount_usd": "0.1035",
+    "http": 200
+  },
+  "quote_total_usd": "0.1035",
+  "native_direction_http": 202,
+  "native_cancel_http": 202,
+  "native_starts": 0,
+  "supplier_uploads": 0,
+  "supplier_submits": 0,
+  "supplier_price_requests": 1,
+  "wallet_delta_usd": "0",
+  "external_cost_usd": "0",
+  "final_generated": false,
+  "after_cancel_canvas_sha256": "6a9e987715b679c538a0fac9469d6cb76e984dc90cb90eb40dbbcb6efb97d6d8",
+  "native_terminal_code": "user_stop:quote_declined",
+  "actual_dimensions_verified": false,
+  "native_card_text": "11 积分",
+  "coverage": {
+    "exact_targeted_passed": 109,
+    "exact_targeted_skipped": 4,
+    "hosted_parent_gate_new_failures": 0,
+    "hosted_parent_gate_historical_failures": 17
+  },
+  "evidence_sha256": {
+    "dry-05": "b5b54d21d2bd98ecc23afb5f57866635eaf50e5f56a363cb05ed7b6a151be4e7",
+    "official-01": "87f123db42e3db2c21dfe38ec1e447200d8af7fa305a9886ee194652d96a2d3e",
+    "targeted_junit": "f95d72c1105b27617daeeb7b5bd5b0b8e50dd248fbf1dc3aa66e66fc0848da87",
+    "official_junit": "90ff2802bf06b3e50bc7b66a7a10e6cc18e4ff1cc2a05e097111b6f34a4c58e6",
+    "official_supplier_ledger": "59a9a6f640a6b62e25552f32baa4c13b3af215fff202b5d3e977a5da84eff642"
+  }
+}
