@@ -7864,7 +7864,7 @@
         "countAsVisualPass": false,
         "currentPaidRealOriginals": 6
       },
-      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation. One actual paid After was dual-reviewed at $0.09. Real supplier and canvas bytes match but are 1920 square instead of 2048; tighter composition and physical size remain HOLD. Zero Stage 2 quote. A zero-fee native Chromium replay faithfully reproduces the same paid PNG and undersize HOLD. A second true After recovered from its already accepted Seedream job is physically 2048² JPEG. An over-literal cup position instruction produced a wall-mounted object and leaves first-stage aesthetic review HOLD. The archived Seedream JPEG replays byte-identically through native browser placement at 2048×2048 with no external cost; the incorrect wall-mounted cup remains held. Third After through exact Seedream v4.5 delivered verified 2048² JPEG natively at USD 0.04. Two reviewers confirmed the cup now stands at tabletop and the window light crosses the wood. Added saucer, bracket and curtain keep the anchor at HOLD. Fourth actual After delivered a byte-identical 2048² JPEG natively at USD 0.04. Two reviewers passed the sole Before source scope: flat-base freestanding cup, side-lit continuous grain, plain wall and clean straight desk. The darker cup-foot mark and tighter harder light remain visible deltas. Before and Final still open. Third and fourth true JPEGs have identical supplier-to-canvas byte replays with no external spend or stage-two quote. A generic selected-edit routing candidate passed exact Seedream Edit quote/native start and zero-submit cancel. The only imported source is the approved real After JPEG, independently bound byte-for-byte to the synthetic Before replay. The actual provider catalog marks Seedream Edit size hidden. The first official Before attempt stopped before pricing or source upload; keep the guard and the exact live schema as negative proof. The first same-source paid Before is a byte-identical 2048² JPEG at USD 0.04. Geometry, reference binding and changes to the cup marks pass. Visual fairness HOLD because table legs and apron darkened and the pale oak is nearly black. Final has zero quotes. A mild-wear retry from the same sole After produced an exact 2048² JPEG at USD 0.04. Two visual reviewers pass single-stage Before: shallow wear and translucent rings preserve the oak and near-static desk legs, window and cup. Final has zero quotes and is open.",
+      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation. One actual paid After was dual-reviewed at $0.09. Real supplier and canvas bytes match but are 1920 square instead of 2048; tighter composition and physical size remain HOLD. Zero Stage 2 quote. A zero-fee native Chromium replay faithfully reproduces the same paid PNG and undersize HOLD. A second true After recovered from its already accepted Seedream job is physically 2048² JPEG. An over-literal cup position instruction produced a wall-mounted object and leaves first-stage aesthetic review HOLD. The archived Seedream JPEG replays byte-identically through native browser placement at 2048×2048 with no external cost; the incorrect wall-mounted cup remains held. Third After through exact Seedream v4.5 delivered verified 2048² JPEG natively at USD 0.04. Two reviewers confirmed the cup now stands at tabletop and the window light crosses the wood. Added saucer, bracket and curtain keep the anchor at HOLD. Fourth actual After delivered a byte-identical 2048² JPEG natively at USD 0.04. Two reviewers passed the sole Before source scope: flat-base freestanding cup, side-lit continuous grain, plain wall and clean straight desk. The darker cup-foot mark and tighter harder light remain visible deltas. Before and Final still open. Third and fourth true JPEGs have identical supplier-to-canvas byte replays with no external spend or stage-two quote. A generic selected-edit routing candidate passed exact Seedream Edit quote/native start and zero-submit cancel. The only imported source is the approved real After JPEG, independently bound byte-for-byte to the synthetic Before replay. The actual provider catalog marks Seedream Edit size hidden. The first official Before attempt stopped before pricing or source upload; keep the guard and the exact live schema as negative proof. The first same-source paid Before is a byte-identical 2048² JPEG at USD 0.04. Geometry, reference binding and changes to the cup marks pass. Visual fairness HOLD because table legs and apron darkened and the pale oak is nearly black. Final has zero quotes. A mild-wear retry from the same sole After produced an exact 2048² JPEG at USD 0.04. Two visual reviewers pass single-stage Before: shallow wear and translucent rings preserve the oak and near-static desk legs, window and cup. Final has zero quotes and is open. Final frozen replay exposed a shared reference-overlap and count bug. The corrected path has two distinct hit targets and one synthetic output with a passing self-check. Official Final quote and Cancel verified at USD 0.04 for one 2048×1152 image with two ordered references. Confirmed spend, uploads and tasks for Cancel were zero.",
       "acceptance": [
         "Keep the 1:1 original After and Before states and the 16:9 equal-split output traceable without introducing extra media.",
         "Confirm matching camera, grain orientation, pot location and side lighting. Read both panel labels and the disclosure in downsized review.",
@@ -8829,6 +8829,50 @@
                 2048
               ],
               "physical_dimensions_match": true
+            }
+          },
+          {
+            "path": "../1092-kigu-final-regression-4fce9242/final-regression.json",
+            "checks": {
+              "0.verified": true,
+              "0.terminal_stop": "stuck:self_check_failed",
+              "0.self_check.expected": 2,
+              "0.self_check.placed": 1,
+              "2.reference_batch_geometry.same_bounds": true,
+              "3.pins.head": "4fce9242b4d4b03cfe67426c08eab4cb2dcf779d",
+              "3.terminal_stop": "done",
+              "3.self_check.expected": 1,
+              "3.self_check.placed": 1,
+              "3.self_check.missing": 0,
+              "3.reference_batch_geometry.matching_center_hit_targets": true,
+              "3.reference_batch_geometry.horizontal_gap": 40.0,
+              "3.supplier_uploads": 2,
+              "3.supplier_submits": 1,
+              "3.external_requests": 0,
+              "4.terminal_stop": "user_stop:quote_declined",
+              "4.supplier_uploads": 0,
+              "4.supplier_submits": 0,
+              "4.external_requests": 0
+            }
+          },
+          {
+            "path": "../1092-kigu-final-official-4fce9242/checked-cancel-facts.json",
+            "checks": {
+              "pins.head": "4fce9242b4d4b03cfe67426c08eab4cb2dcf779d",
+              "official_price": true,
+              "price_attempts": 1,
+              "amount_usd": "0.04",
+              "price.parameters": {
+                "size": "2048*1152",
+                "images": [
+                  "ref-1",
+                  "ref-2"
+                ]
+              },
+              "cancel.terminal_code": "user_stop:quote_declined",
+              "wallet_delta_usd": "0",
+              "supplier_submits": 0,
+              "supplier_uploads": 0
             }
           }
         ],

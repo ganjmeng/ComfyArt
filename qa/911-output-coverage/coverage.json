@@ -1,5 +1,5 @@
 {
-  "date_utc": "2026-12-07",
+  "date_utc": "2026-12-08",
   "scope": "historically scoped ComfyArt signoff and merged evidence, with separate Lovart comparison completeness per case",
   "evidence": {
     "issue": "https://github.com/ganjmeng/ComfyArt/issues/911",
@@ -311,7 +311,7 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1092-kigu-before-after/receipt.json",
-      "lovartComparison": "Three true Lovart originals with 42 credits. Current ComfyArt Draft verifies staged and uploaded-source ordering with synthetic images.",
+      "lovartComparison": "Three true Lovart originals with 42 credits. ComfyArt has matched scoped After and Before approvals on a source-locked pair. Final visual acceptance remains open.",
       "rightOfficialAfterPrice": {
         "receipt": "1092-kigu-after-official-649c5773/native-official/evidence.json",
         "head": "649c5773c75cde94c3f22bdfc01a96ad95278f38",
@@ -403,6 +403,16 @@
         "validated_live_head": "7e20216f4fc901603ab075e740da2618cf0e0314",
         "adapter_draft": 1209,
         "official_cancel": "1092-kigu-before-mild-wear-7e20216f/official/evidence.json"
+      },
+      "finalDeliveryRegression": {
+        "replay": "1092-kigu-final-regression-4fce9242/final-regression.json",
+        "official_cancel": "1092-kigu-final-official-4fce9242/checked-cancel-facts.json",
+        "native_head": "4fce9242b4d4b03cfe67426c08eab4cb2dcf779d",
+        "standalone_draft": 1210,
+        "standalone_head": "d967c580c2763b6f0a555db740e08bac89edd83a",
+        "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/47952905984",
+        "scoped_tests": 206,
+        "scope": "Real After/Before sources, synthetic final native Start, and official exact quote with zero-cost Cancel."
       }
     },
     {
