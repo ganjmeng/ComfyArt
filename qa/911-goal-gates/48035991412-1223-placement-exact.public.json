@@ -1,0 +1,187 @@
+{
+  "verified_at_utc": "2026-12-08T10:24:18+00:00",
+  "run_id": 48035991412,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48035991412/job/147372780864",
+  "variant": "1223-placement-exact",
+  "runtime": {
+    "source": "a44b2fac8f4a9de21cd2e99a2a533c8c27e7a213",
+    "tree": "f4cda0cd302846cb15b5bb21327f0e069038e866",
+    "dist": "483dcd9ed6f4a5b1c152cbdd7715d680ae926f9c",
+    "official_dist_pin_utc": "2026-12-08T10:06:28.3458395Z",
+    "environment": [
+      "DIST_PIN=483dcd9ed6f4a5b1c152cbdd7715d680ae926f9c",
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16158145881,
+    "bytes": 76009,
+    "sha256": "28c26ffb83c6e7caaf88d0645575f93ed511b5487246d1cda846ece67a4b65f1",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48035991412/artifacts/16158145881"
+  },
+  "gate_exit": 1,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6534,
+      "failed": 6,
+      "skipped": 26,
+      "collected": 6566
+    },
+    "E2E": {
+      "passed": 202,
+      "failed": 12,
+      "skipped": 0,
+      "collected": 214
+    }
+  },
+  "node_tests": 462,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 17,
+    "absent": [],
+    "new": [
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.]"
+      }
+    ],
+    "matched_identities": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ]
+  },
+  "workflow_head_sha": "4b64906fccab46c1d67005690275da3969ac0056",
+  "scope": "Built-in placement candidate and original gate with loopback-only routing",
+  "known_shared_dependency_failure": {
+    "issue": 1183,
+    "prior_exact_job": "https://github.com/ganjmeng/ComfyArt/actions/runs/47971103910/job/147157127546",
+    "prior_source": "5a30b9d27e6c0fb6801c488cac18cea9fee2bec5",
+    "same_failure_identity": {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.]"
+    }
+  }
+}

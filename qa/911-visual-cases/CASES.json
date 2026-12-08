@@ -5701,6 +5701,32 @@
               "right_live_final_generated": false,
               "external_agent_harness_verified": false
             }
+          },
+          {
+            "path": "../911-goal-gates/48035991412-1223-placement-exact.public.json",
+            "checks": {
+              "run_id": 48035991412,
+              "runtime.source": "a44b2fac8f4a9de21cd2e99a2a533c8c27e7a213",
+              "runtime.tree": "f4cda0cd302846cb15b5bb21327f0e069038e866",
+              "runtime.dist": "483dcd9ed6f4a5b1c152cbdd7715d680ae926f9c",
+              "gate_exit": 1,
+              "outcomes.UNIT.passed": 6534,
+              "outcomes.UNIT.failed": 6,
+              "outcomes.E2E.passed": 202,
+              "outcomes.E2E.failed": 12,
+              "node_tests": 462,
+              "archive.zip_crc_verified": true,
+              "archive.sha256_verified": true,
+              "baseline.matched": 17,
+              "baseline.new": [
+                {
+                  "stage": "UNIT",
+                  "bucket": "pure",
+                  "category": "FAILURES",
+                  "heading": "test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.]"
+                }
+              ]
+            }
           }
         ],
         "files": [
@@ -12346,6 +12372,25 @@
               "archive.zip_crc_verified": true,
               "archive.entries_crc_verified": 29,
               "baseline.matched": 1
+            }
+          },
+          {
+            "path": "../911-goal-gates/48035678723-911-quote-surface-assertions-exact.public.json",
+            "checks": {
+              "run_id": 48035678723,
+              "runtime.source": "688d30af983760af235b484770a49c7b2c485591",
+              "runtime.tree": "2a7ead51d2302e40e535637bc362f0fdef361c36",
+              "runtime.dist": "caeb5fb7cc42ca94de2f8c6a8577ff36f5fb43b0",
+              "gate_exit": 0,
+              "outcomes.UNIT.passed": 6666,
+              "outcomes.UNIT.failed": 0,
+              "outcomes.E2E.passed": 215,
+              "outcomes.E2E.failed": 0,
+              "node_tests": 462,
+              "archive.zip_crc_verified": true,
+              "archive.sha256_verified": true,
+              "baseline.matched": 0,
+              "baseline.new": []
             }
           }
         ],

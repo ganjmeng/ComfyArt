@@ -1,0 +1,187 @@
+{
+  "verified_at_utc": "2026-12-08T10:19:53+00:00",
+  "run_id": 48035678723,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48035678723/job/147371708441",
+  "variant": "911-quote-surface-assertions-exact",
+  "runtime": {
+    "source": "688d30af983760af235b484770a49c7b2c485591",
+    "tree": "2a7ead51d2302e40e535637bc362f0fdef361c36",
+    "dist": "caeb5fb7cc42ca94de2f8c6a8577ff36f5fb43b0",
+    "official_dist_pin_utc": "2026-12-08T10:04:42.6136313Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16155474872,
+    "bytes": 291141,
+    "sha256": "dea50a91325c516e53559f03ad674edd9454cf0dde723bc45af00176214176a7",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 29,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48035678723/artifacts/16155474872"
+  },
+  "gate_exit": 0,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6666,
+      "failed": 0,
+      "skipped": 26,
+      "collected": 6692
+    },
+    "E2E": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 215
+    }
+  },
+  "node_tests": 462,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 0,
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "new": [],
+    "matched_identities": []
+  },
+  "test_process_outcomes": [
+    "hosted911quotesurfaceassertions UNIT node-unit: 462 tests (node v24.22.3)",
+    "hosted911quotesurfaceassertions UNIT: 6513 passed, 20 skipped in 367.11s (0:06:07)",
+    "hosted911quotesurfaceassertions UNIT: 109 passed, 6 skipped in 63.49s (0:01:03)",
+    "hosted911quotesurfaceassertions UNIT: 44 passed, 1 deselected in 25.51s",
+    "hosted911quotesurfaceassertions E2E: 214 passed in 350.54s (0:05:50)",
+    "hosted911quotesurfaceassertions E2E: 1 passed, 44 deselected in 4.32s"
+  ],
+  "tracking_issue": 911,
+  "source_pack_sha256": "e3952524bbd12838bfd0d7f28dda31fb64f1ef7986b6ba46ea4987a234060d69",
+  "prior_red_candidate_sha": "584491aded8b86468e19c2e0e5a62bc6a75bd99b",
+  "prior_red_gate_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48032138892/job/147359579108",
+  "prior_red_tests": [
+    "test_locales_only_add_memory_retrieved_430",
+    "test_frontend_keeps_token_with_gif_confirmation"
+  ],
+  "workflow_head_sha": "82acc9371ff52ae131af0c1f31bdca207bee4311",
+  "workflow_conclusion": "success",
+  "workflow_path": ".github/workflows/codex-911-quote-surface-assertions-original-gate.yml",
+  "offline_isolation": "GitHub loopback-only network namespace, no provider credentials passed, env -i",
+  "scope": "Full quote-surface join plus two assertion-only corrections at the exact unchanged dist pin"
+}
