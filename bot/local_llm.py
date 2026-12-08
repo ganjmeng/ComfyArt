@@ -2697,7 +2697,22 @@ class LocalLlmProvider(AgentProvider):
             return "start"
         return "cancel"
 
-    def _prepared_plan_steps(self, raw_steps, turn, run) -> list:
+    @staticmethod
+    def _turn_placement_ratio(chat_id: str, handle: TurnHandle, skill: str) -> str | None:
+        from ..api.bot_asks import QUESTION_KIND
+        from ..api.bot_turns import ACTIVE_TURNS
+        from .skill_output import confirmed_placement_ratio
+
+        state = ACTIVE_TURNS.get(chat_id)
+        if state is None or getattr(state, "handle", None) is not handle:
+            return None
+        return confirmed_placement_ratio(skill, (
+            block for block in reversed(state.blocks)
+            if block.get("type") == "ask" and block.get("kind") == QUESTION_KIND
+            and block.get("status") == "answered"
+        ))
+
+    def _prepared_plan_steps(self, raw_steps, turn, run, *, placement_ratio: str | None = None) -> list:
         """quote_plan steps as they will be submitted: an image step gets the same skill sizing and
         model pin as its tool call, so the card prices what runs. Each keeps the key of the model's
         own arguments (`_raw_key`) for the plan gate."""
@@ -2722,7 +2737,8 @@ class LocalLlmProvider(AgentProvider):
                         user_text=_ut,
                         ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
-                        confirmed_images=confirmed_quote_budget(run)[1])
+                        confirmed_images=confirmed_quote_budget(run)[1],
+                        placement_ratio=placement_ratio)
                 except Exception:
                     _log.warning("[ComfyArt/local-llm] quote step prep failed; pricing as written", exc_info=True)
                     prepared = dict(raw_args)
@@ -2893,6 +2909,8 @@ class LocalLlmProvider(AgentProvider):
         accepted_single = 0  # #707: a second generate in the same step is still the extra call
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
+        # Quote and tool preparation use the same verified user answer snapshot.
+        placement_ratio = self._turn_placement_ratio(chat_id, handle, getattr(run_for_plan, "current_skill", ""))
         has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
         for tool_call in tool_calls:
@@ -2930,7 +2948,8 @@ class LocalLlmProvider(AgentProvider):
                 args = apply_generate(args, current_skill, user_text=_ut,
                                       ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
                                       current_preset=getattr(run, "current_preset", "") if run is not None else "",
-                                      confirmed_images=confirmed_quote_budget(run)[1])
+                                      confirmed_images=confirmed_quote_budget(run)[1],
+                                      placement_ratio=placement_ratio)
                 preview, early_refuse = bind_generate(run, args, consume=False)
                 if not early_refuse:
                     args = preview
@@ -3076,7 +3095,8 @@ class LocalLlmProvider(AgentProvider):
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
             if quote_item is not None:
-                steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, loop.get("run"))
+                steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, run,
+                                                  placement_ratio=placement_ratio)
             else:
                 steps = []
                 for it in paid:

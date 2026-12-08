@@ -297,3 +297,80 @@ def test_meta_phase_defaults_and_explicit_global_scope():
     assert prepared(2, "4:5", "方向板也需要 4:5\n4:5 · Feed") == "4:5"
     assert prepared(1, "1:1", "全部图都用 9:16") == "9:16"
     assert prepared(2, "16:9", "全部图都用 9:16") == "9:16"
+
+
+def test_native_placement_label_uses_only_latest_verified_plain_choice(monkeypatch):
+    from ComfyArt.api import bot_asks, bot_turns
+    from ComfyArt.bot.local_llm import LocalLlmProvider
+    from ComfyArt.bot.providers import TurnHandle
+
+    handle = TurnHandle()
+    state = bot_turns._TurnState(handle, "meta-choice", "message")
+    first = {
+        "id": "placement", "prompt": "Which placement?",
+        "options": [{"id": "feed", "label": "4:5 · Feed"}, {"id": "story", "label": "Story (9:16)"}],
+        "max_selections": 2,
+    }
+
+    def block(status, selected, *questions):
+        return {
+            **bot_asks.validate_spec({"questions": list(questions)}),
+            "type": "ask", "status": status, "answers": {
+                question["id"]: {"selected": picked} for question, picked in zip(questions, selected)
+            },
+        }
+
+    base = block("answered", [["feed"]], first)
+    state.blocks = [base]
+    monkeypatch.setitem(bot_turns.ACTIVE_TURNS, "meta-choice", state)
+
+    def selected():
+        return LocalLlmProvider._turn_placement_ratio("meta-choice", handle, SID)
+
+    assert selected() == "4:5"
+    assert LocalLlmProvider._turn_placement_ratio("meta-choice", TurnHandle(), SID) is None
+    assert LocalLlmProvider._turn_placement_ratio("meta-choice", handle, "packaging-design-director") is None
+
+    media_question = {**first, "options": [{**option, "image_url": "/api/view?f=board.png"}
+                                          for option in first["options"]]}
+    reference_question = {**first, "prompt": "Which reference photo should we use?"}
+    state.blocks += [
+        block("pending", [["story"]], first),
+        block("answered", [["story"]], media_question),
+        block("answered", [["story"]], reference_question),
+    ]
+    assert selected() == "4:5"
+
+    newest = block("answered", [["story"]], first)
+    state.blocks.append(newest)
+    assert selected() == "9:16"
+    empty = block("answered", [[]], first)
+    state.blocks.append(empty)
+    assert selected() is None
+    state.blocks.pop()
+    free = block("answered", [[]], first)
+    free["answers"]["placement"]["other_text"] = "I prefer a different placement"
+    state.blocks.append(free)
+    assert selected() is None
+    state.blocks.pop()
+    state.blocks.append(block("answered", [["feed", "story"]], first))
+    assert selected() is None
+    state.blocks.pop()
+    state.blocks.append(block("answered", [["feed"], ["story"]], first, {**first, "id": "second"}))
+    assert selected() is None
+
+
+@pytest.mark.parametrize(("stage", "planner_ratio", "body", "expected"), [
+    (1, "4:5", "text-only brief", "1:1"),
+    (2, "4:5", "text-only brief", "16:9"),
+    (2, "3:4", "text-only brief", "3:4"),
+    (3, "1:1", "text-only brief", "4:5"),
+    (2, "4:5", "方向板也需要 4:5", "4:5"),
+    (2, "16:9", "全部图都用 9:16", "9:16"),
+    (3, "4:5", "全部图都用 9:16", "9:16"),
+])
+def test_verified_native_placement_preserves_explicit_stage_ratio(stage, planner_ratio, body, expected):
+    args = {"skill": SID, "stage": stage, "ratio": planner_ratio, "prompt": "prepared size"}
+    planned = apply_generate(args, SID, user_text=body, placement_ratio="4:5")
+    assert planned["ratio"] == expected
+    assert apply_generate(planned)["ratio"] == expected

@@ -14,6 +14,7 @@ here) and are listed as open questions in the #982 PR.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
 # images: how many separate generate_image calls the skill is built for.
 # A single-image skill is exactly one call. pose-fission is one call per shot.
@@ -433,6 +434,8 @@ OUTPUTS: dict[str, dict] = {
             "2": {"label": "direction board", "default_ratio": "16:9"},
             "3": {"label": "placement creative"},
         },
+        "placement_card_labels": ("feed", "story", "stories", "reels", "信息流", "动态", "限时动态", "快拍", "短视频"),
+        "placement_card_prompt": r"\bplacements?\b|\bad slots?\b|版位|投放位置|投放渠道",
         "always_confirm": True,
         "confirm_ttl_s": 600,
         "names": ("meta-ads-creative-director", "Meta广告创意", "Meta Ads Creative", "Meta 投放创意"),
@@ -1140,6 +1143,48 @@ def _standalone_card_ratio_label(user_text: object) -> bool:
     return bool(separator and tail[separator.end():].strip().isidentifier())
 
 
+def confirmed_placement_ratio(skill: str, answered_questions: Iterable[dict]) -> str | None:
+    """Read a placement choice from already verified ordinary ask blocks, newest first."""
+    sid = resolve(skill) or ""
+    row = OUTPUTS.get(sid) or {}
+    labels = row.get("placement_card_labels")
+    prompt = row.get("placement_card_prompt")
+    if not (labels and prompt):
+        return None
+    table = _agent_plan_pixels(sid)
+    for block in answered_questions:
+        chosen = set()
+        placement_card = False
+        for question in block.get("questions") or []:
+            options = question["options"]
+            if (not re.search(prompt, question["prompt"], re.IGNORECASE) or len(options) < 2
+                    or any(option.get("image_url") for option in options)):
+                continue
+            ratios = {}
+            for option in options:
+                label = str(option["label"])
+                found = _ratios_in_text(label, table)
+                if len(found) != 1:
+                    break
+                ratio, start, end = found[0]
+                name = (label[:start] + label[end:]).strip(" \t·|｜()（）").casefold()
+                if name not in labels:
+                    break
+                ratios[option["id"]] = ratio
+            if len(ratios) != len(options):
+                continue
+            placement_card = True
+            answers = block.get("answers") or {}
+            answer = answers.get(question["id"], {}) if answers or len(block["questions"]) != 1 else block
+            selected = answer.get("selected") or []
+            if answer.get("other_text") or len(selected) != 1 or selected[0] not in ratios:
+                return None
+            chosen.add(ratios[selected[0]])
+        if placement_card:
+            return chosen.pop() if len(chosen) == 1 else None
+    return None
+
+
 def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
     """True when a scope word in this clause modifies the ratio, not a product noun."""
     left, right = _clause_bounds(text, start, end)
@@ -1277,7 +1322,7 @@ def _round_is_single(sid: str, confirmed_images: int | None) -> bool:
 
 def apply_generate(args: dict | None, current_skill: str = "", user_text: str | None = None,
                    ref_image: bytes | None = None, current_preset: str = "",
-                   confirmed_images: int | None = None) -> dict:
+                   confirmed_images: int | None = None, placement_ratio: str | None = None) -> dict:
     """Fill the skill id and its declared pixels.
 
     #982: skills without a declared canvas (and without a registered pin) get the
@@ -1384,10 +1429,14 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         # A missing or out-of-table model ratio falls back to the named user ratio.
         named, enforce, frame_only, from_label = _agent_plan_ratio_selection(sid, user_text)
         asked = str(args.get("ratio") or "").strip()
+        verified_placement = (phase and placement_ratio in _agent_plan_pixels(sid)
+                              and (not named or from_label))
+        if verified_placement:
+            named, enforce, from_label = placement_ratio, True, True
         if independent_ratio and (from_label or not enforce):
             # A placement answer selects the creative's canvas, while this stage
             # owns its aspect. A true all-images request still applies everywhere.
-            if from_label and asked == named and _standalone_card_ratio_label(user_text):
+            if from_label and asked == named and (verified_placement or _standalone_card_ratio_label(user_text)):
                 asked = independent_ratio
                 args["ratio"] = asked
             named, enforce = None, False
