@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="6.981" timestamp="2026-12-08T01:55:08.284050+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_loomi_default_master_quote_cancel" time="6.273" /></testsuite></testsuites>

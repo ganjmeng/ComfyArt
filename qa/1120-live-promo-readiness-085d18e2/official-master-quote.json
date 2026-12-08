@@ -1,0 +1,119 @@
+{
+  "pins": {
+    "head": "085d18e256bd5e27b84277367f5e780edfaf703a",
+    "tree": "00e67e8564b03a37c942a45d3e12d992d01e849f",
+    "dist": "494707b42ab6eabf43dc52e7a6bd7e957a929b1a",
+    "main": "9db927553255a86a232e4efd698da977db7cac9e"
+  },
+  "source": {
+    "product_sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+    "lovart_stage_one_sha256": "643d2fac00918188a68f8a764fcf776167231d5f3c5e1dbca8611ae05d1fd090",
+    "lovart_second_stage_master_sha256": "1a6e6ecab7ee07d53c3e9cf668d0f9c0d9e45546c9b06e63e64ac4dc82241c15",
+    "archive_receipt_sha256": "43d6158ac048390ffec35f2b7f6d89d1f27bc07a4f26be67b719bc976f1f0b43",
+    "frozen_answers": [
+      {
+        "choices": [
+          "A",
+          "A",
+          "A"
+        ],
+        "meaning": [
+          "整套直播间视觉",
+          "抖音",
+          "无尺寸文件，按通用尺寸"
+        ]
+      },
+      {
+        "choices": [
+          "A",
+          "A",
+          "A"
+        ],
+        "meaning": [
+          "无人纯产品陈列",
+          "到手价机制，数字待填",
+          "Loomi 英文字标"
+        ]
+      },
+      {
+        "choices": [
+          "A",
+          "A",
+          "A"
+        ],
+        "meaning": [
+          "不提供价格数字",
+          "侧贴到手价标签",
+          "底贴只写七天无理由退换"
+        ]
+      },
+      {
+        "choices": [
+          "A"
+        ],
+        "meaning": [
+          "确认无金额文案"
+        ]
+      },
+      {
+        "choices": [
+          "A"
+        ],
+        "meaning": [
+          "红调爆点展台"
+        ]
+      },
+      {
+        "choices": [
+          "A"
+        ],
+        "meaning": [
+          "确认整版母版"
+        ]
+      },
+      {
+        "choices": [
+          "A"
+        ],
+        "meaning": [
+          "顶贴槽位太宽，改按 3:1 制作"
+        ]
+      }
+    ],
+    "intake_scripted": true,
+    "right_default_first_paid_artifact": "composite_master",
+    "left_first_paid_artifact": "direction_board",
+    "left_matching_master_stage": 2,
+    "offline_native_receipt_sha256": "e58512628313cb3ec7ffe316c9818a51d3352f5c22cc917f88cae58bd09a07f3"
+  },
+  "model": "openai/gpt-image-2.6-flare/edit",
+  "tier": {
+    "resolution": "2k",
+    "aspect_ratio": "9:16",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "stage": "default_composite_master",
+  "quote_total_usd": "0.1035",
+  "native_cancel_http": 202,
+  "wallet_delta_usd": "0",
+  "supplier_submits": 0,
+  "supplier_uploads": 0,
+  "native_starts": 0,
+  "supplier_price_requests": 1,
+  "final_generated": false,
+  "after_cancel_canvas_sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+  "expected_final_pixels": [
+    1152,
+    2048
+  ],
+  "brief_sha256": "ce7aa3aa5b77a00e392660b3365d22c06d35381e67558ba4728f20457cbbbffb",
+  "prompt_sha256": "60142b6b63bcbe1cece825745983200cba9867e453bb5e096d5ae9a0a99de8b9",
+  "native_intake_http": 202,
+  "checked_facts_only": true,
+  "verified": true,
+  "native_terminal_code": "user_stop:quote_declined",
+  "native_total_label": "11 积分",
+  "official_source_receipt_sha256": "4980a9142839ac96cfe906bca1e5f3f319b1f491a764c08b128244715138edfb"
+}
