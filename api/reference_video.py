@@ -13,6 +13,7 @@ FEATURE = "reference_to_video"
 CONTRACT = "_reference_video"
 REFUSAL = "_reference_video_refused"
 REFS = ("reference_videos", "reference_images", "reference_audios")
+PUBLISHED_DURATION_PROFILE = "reference_duration_plus_output"
 _RELAY_LIFETIME = 180
 _MAX_RELAY_CONTRACTS = 256
 @dataclass
@@ -190,19 +191,26 @@ def prepare(args: dict, catalog: dict | None = None, chat_id: str = "") -> dict:
                     raise ReferenceVideoRefused()
                 sources[field].append(known["src"])
         plan["sources"] = sources
-    plan["price_cap_usd"] = published_cap(plan)
+    profile = pricing_profile(plan["model"])
+    if profile:
+        plan["price_profile"] = profile["kind"]
+        plan["price_cap_usd"] = published_cap(plan, profile)
     prepared = {**args, "model": plan["model"], "ratio": plan["ratio"], "duration": plan["duration"], CONTRACT: plan}
     if plan["resolution"] is not None:
         prepared["resolution"] = plan["resolution"]
     return prepared
 
 
-def published_cap(plan: dict) -> float | None:
+def pricing_profile(model: str) -> dict:
+    return wavespeed.load_config().get("reference_video_pricing", {}).get(model, {})
+
+
+def published_cap(plan: dict, profile: dict) -> float | None:
     """Price only a local, measurable source using the provider's published billing units."""
-    profile = wavespeed.load_config().get("reference_video_pricing", {}).get(plan["model"], {})
     rate = profile.get("published_usd_per_second", {}).get(plan["resolution"])
     refs = (plan.get("sources") or {}).get("reference_videos") or []
-    if (rate is None or not refs or plan["generate_audio"] is not profile.get("generate_audio")
+    if (profile.get("kind") != PUBLISHED_DURATION_PROFILE or rate is None or not refs
+            or plan["generate_audio"] is not profile.get("generate_audio")
             or any(plan["references"].get(role) for role in ("reference_images", "reference_audios"))):
         return None
     import av
@@ -241,6 +249,10 @@ def priced_fields(plan: dict) -> dict:
         fields["resolution"] = plan["resolution"]
     if plan["generate_audio"] is not None:
         fields["generate_audio"] = plan["generate_audio"]
+    if not plan.get("price_profile"):
+        for field, source_ids in plan["references"].items():
+            if source_ids:
+                fields[field] = [f"ref-{index}" for index in range(1, len(source_ids) + 1)]
     return fields
 
 
@@ -318,7 +330,6 @@ def validate_provider_inputs(inputs: dict, schema: dict, model: str, user: str |
         raise ReferenceVideoRefused()
     params = {} if audio is None else {"generate_audio": audio}
     if (inputs.get("feature") != FEATURE or model != plan["model"] or inputs.get("model") != model
-            or inputs.get("confirmed") is not True
             or any(inputs.get(field) != plan[field] for field in ("ratio", "duration", "resolution"))
             or type(inputs.get("duration")) is not int or type(plan["duration"]) is not int
             or (audio is not None and type(audio) is not bool)
@@ -329,9 +340,13 @@ def validate_provider_inputs(inputs: dict, schema: dict, model: str, user: str |
                 "paste", "control", "controls", *INCOMPATIBLE_INPUTS))
             or not _supports(schema.get("properties") or {}, plan)):
         raise ReferenceVideoRefused()
-    price_cap = plan.get("price_cap_usd")
-    if price_cap is None or price_cap != published_cap(plan):
+    profile = pricing_profile(model)
+    if plan.get("price_profile") != profile.get("kind"):
         raise ReferenceVideoRefused()
+    if profile:
+        price_cap = plan.get("price_cap_usd")
+        if inputs.get("confirmed") is not True or price_cap is None or price_cap != published_cap(plan, profile):
+            raise ReferenceVideoRefused()
 
 
 def validate_provider_payload(plan: dict, payload: dict) -> None:

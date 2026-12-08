@@ -163,6 +163,25 @@ async def test_unmapped_and_unreadable_reference_videos_remain_unpriced(ws, brow
     assert ws["quotes"] == [] and ws["uploads"] == 0 and ws["submits"] == []
 
 
+async def test_unprofiled_native_video_preserves_existing_quote_and_submit(ws, browser_inputs):
+    ws["prices"][H3] = 0.39
+    original = browser_inputs[reference_video.CONTRACT]
+    chat_id = reference_video._relay_contracts[original["seal"]].chat_id
+    args = {field: value for field, value in ARGUMENTS.items() if field != "generate_audio"}
+    plan = reference_video.prepare(args, MODEL_CATALOG, chat_id)[reference_video.CONTRACT]
+    assert plan["model"] == H3 and "price_profile" not in plan and "price_cap_usd" not in plan
+    quoted = await wavespeed.quote_detail(H3, {reference_video.CONTRACT: plan, **reference_video.priced_fields(plan)})
+    assert quoted == (0.39, "quote", "live")
+    inputs = {**browser_inputs, "model": H3, "resolution": plan["resolution"], "params": {},
+              reference_video.CONTRACT: reference_video.sealed(plan, chat_id)}
+    assert await wavespeed.submit(inputs) == "task1"
+    [(model, body)] = ws["submits"]
+    assert model == H3 and body["reference_videos"] == ["https://cdn.test/up1.png"]
+    assert len(ws["quotes"]) == ws["uploads"] == 1
+    assert ws["quotes"][0]["input"]["reference_videos"] == ["ref-1"]
+    assert wavespeed._jobs["task1"]["quoted"] == 0.39
+
+
 @pytest.mark.parametrize("case", ["ref", "audio", "model", "tier", "alternate", "forged", "override", "cap", "declined"])
 async def test_approved_native_video_mutations_stop_before_upload(ws, browser_inputs, case):
     inputs = copy.deepcopy(browser_inputs)

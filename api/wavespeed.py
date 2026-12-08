@@ -1629,7 +1629,7 @@ async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
     shown as an exact price."""
     from . import reference_video
 
-    if isinstance(plan := inputs.get(reference_video.CONTRACT), dict):
+    if isinstance(plan := inputs.get(reference_video.CONTRACT), dict) and plan.get("price_profile"):
         cap = plan.get("price_cap_usd") if plan.get("model") == model else None
         if type(cap) in (int, float) and math.isfinite(cap) and cap > 0:
             return _Quoted(cap, "estimate", "list_price")
@@ -2137,12 +2137,13 @@ async def submit(inputs: dict) -> str:
         if protected_video:
             try:
                 reference_video.validate_provider_payload(inputs[reference_video.CONTRACT], payload)
-                video_claim.assert_active(user)
-                exact_price = await _reprice_reference_video(session, model, payload)
-                if exact_price is None or exact_price > video_claim.plan["price_cap_usd"]:
-                    video_claim.price_rejected = True
-                    raise WaveSpeedError(reference_video.price_refused()["error"], 400, kind="referenceVideoUnsupported")
-                video_claim.repriced_usd = exact_price
+                if video_claim.plan.get("price_profile"):
+                    video_claim.assert_active(user)
+                    exact_price = await _reprice_reference_video(session, model, payload)
+                    if exact_price is None or exact_price > video_claim.plan["price_cap_usd"]:
+                        video_claim.price_rejected = True
+                        raise WaveSpeedError(reference_video.price_refused()["error"], 400, kind="referenceVideoUnsupported")
+                    video_claim.repriced_usd = exact_price
                 video_claim.mark_posting(inputs["_reference_video_holder"])
             except reference_video.ReferenceVideoRefused as exc:
                 raise WaveSpeedError(str(exc), 400, kind="referenceVideoUnsupported") from exc
@@ -2162,7 +2163,7 @@ async def submit(inputs: dict) -> str:
         raise await _no_task_id(model, feature, inputs, "WaveSpeed did not return a task id", quoted_usd=exact_price)
     if protected_video:
         video_claim.task = str(task)
-    quoted = exact_price if protected_video else await _quoted(model, inputs)
+    quoted = exact_price if exact_price is not None else await _quoted(model, inputs)
     # #712: persist the request id before the first poll, so a lost poll can be retried with the same id
     gen_ledger.record_submit(task, "wavespeed", model, feature, quoted)
     _jobs[task] = {"model": model, "feature": feature, "started": time.time(), "next_poll": time.time() + POLL_MIN,
@@ -2191,7 +2192,7 @@ async def submit(inputs: dict) -> str:
         if inputs.get("size_lock_mode") == RATIO_MODE and (is_sunburst(model) or tier_only):
             _jobs[task]["size_mode"] = RATIO_MODE
     log.info("WaveSpeed task %s submitted (%s)", task, model)
-    if protected_video:
+    if exact_price is not None:
         await _record_submit_usage(task, model, feature, inputs, quoted_usd=exact_price)
     else:
         await _record_submit_usage(task, model, feature, inputs)  # #498 Usage ledger (submit quote)

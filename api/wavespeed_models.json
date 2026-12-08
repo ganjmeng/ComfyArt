@@ -9,6 +9,7 @@
  },
  "reference_video_pricing": {
   "alibaba/wan-3.0/reference-to-video": {
+   "kind": "reference_duration_plus_output",
    "documentation": "https://wavespeed.ai/docs/docs-api/alibaba/wan-3.0/reference-to-video.md#pricing",
    "generate_audio": false,
    "reference_formats": [".mp4", ".mov"],

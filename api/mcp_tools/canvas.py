@@ -57,7 +57,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 plan = args[reference_video.CONTRACT]
                 if supplied_video_plan != plan:
                     raise reference_video.ReferenceVideoRefused()
-                if plan.get("price_cap_usd") is None:
+                if plan.get("price_profile") and plan.get("price_cap_usd") is None:
                     return reference_video.price_refused()
                 args[reference_video.CONTRACT] = reference_video.sealed(plan, chat_id)
             except (reference_video.ReferenceVideoRefused, wavespeed.WaveSpeedError):
@@ -405,7 +405,9 @@ async def _relay_reference_video(action: str, args: dict, timeout: float, plan: 
                 and not result.get("cancelled") and not result.get("error")
                 and result.get("submitted") is not False and result.get("charged") is not False
                 and result.get("status") not in ("failed", "error", "declined", "cancelled")):
-            return {**result, "provider_quote_usd": handoff.repriced_usd}
+            if handoff.repriced_usd is not None:
+                return {**result, "provider_quote_usd": handoff.repriced_usd}
+            return result
     return {"status": "unknown", "generation_succeeded": None, "kind": "timeout",
             "possibly_billed": True, "fallback_blocked": True,
             "error": "The video submission and its billing are unconfirmed."}
