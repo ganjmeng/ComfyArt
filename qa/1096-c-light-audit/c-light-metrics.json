@@ -1,0 +1,120 @@
+{
+  "method": "Manual corresponding scene ROIs; BT.709 Y-prime using sRGB 0–255 code values.",
+  "Lovart 实付方向 C": {
+    "sha256": "43a16eb69de0bafd7f24553b6b5eb79cee3b005951e00fd4bdfeee729ef7e035",
+    "sky": {
+      "region_xyxy": [
+        1090,
+        1393,
+        1327,
+        1458
+      ],
+      "encoded_y_prime_p50_p90": [
+        245.26,
+        254.0
+      ],
+      "r_minus_b_p50_p90": [
+        25.0,
+        44.0
+      ],
+      "mean_adjacent_luma_difference": 0.48,
+      "highlight_fraction_y_over_220": 0.9996
+    },
+    "water": {
+      "region_xyxy": [
+        1060,
+        1704,
+        1328,
+        1818
+      ],
+      "encoded_y_prime_p50_p90": [
+        207.93,
+        249.91
+      ],
+      "r_minus_b_p50_p90": [
+        5.0,
+        43.0
+      ],
+      "mean_adjacent_luma_difference": 3.22,
+      "highlight_fraction_y_over_220": 0.3938
+    }
+  },
+  "ComfyArt 实付源原生方向 C": {
+    "sha256": "da51224db2db5031a4f609e4f6cea9d99799f4690a2290942cdd195734e19302",
+    "sky": {
+      "region_xyxy": [
+        1250,
+        1582,
+        1528,
+        1631
+      ],
+      "encoded_y_prime_p50_p90": [
+        188.01,
+        208.66
+      ],
+      "r_minus_b_p50_p90": [
+        -117.0,
+        -74.0
+      ],
+      "mean_adjacent_luma_difference": 0.65,
+      "highlight_fraction_y_over_220": 0.0396
+    },
+    "water": {
+      "region_xyxy": [
+        1120,
+        2220,
+        1520,
+        2330
+      ],
+      "encoded_y_prime_p50_p90": [
+        161.75,
+        183.36
+      ],
+      "r_minus_b_p50_p90": [
+        -122.0,
+        -99.0
+      ],
+      "mean_adjacent_luma_difference": 2.819,
+      "highlight_fraction_y_over_220": 0.0014
+    }
+  },
+  "ComfyArt 可撤光影试排": {
+    "sha256": "4ec491c014f9a4e17d92de266cac26b018fb89e26dd23bdfa8cea92f05d8320b",
+    "sky": {
+      "region_xyxy": [
+        1250,
+        1582,
+        1528,
+        1631
+      ],
+      "encoded_y_prime_p50_p90": [
+        197.74,
+        211.5
+      ],
+      "r_minus_b_p50_p90": [
+        -73.0,
+        -43.0
+      ],
+      "mean_adjacent_luma_difference": 0.739,
+      "highlight_fraction_y_over_220": 0.0454
+    },
+    "water": {
+      "region_xyxy": [
+        1120,
+        2220,
+        1520,
+        2330
+      ],
+      "encoded_y_prime_p50_p90": [
+        175.79,
+        192.06
+      ],
+      "r_minus_b_p50_p90": [
+        -77.0,
+        -46.0
+      ],
+      "mean_adjacent_luma_difference": 2.423,
+      "highlight_fraction_y_over_220": 0.0014
+    }
+  }
+}
