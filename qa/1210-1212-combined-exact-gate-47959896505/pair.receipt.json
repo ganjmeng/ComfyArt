@@ -1,0 +1,60 @@
+{
+  "run_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47959896505",
+  "workflow_wrapper": "3ac4747dd8b6423a08d99f0e90c636c87b0d2720",
+  "baseline_job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+  "same_dist": "105816e98b59582e5dda21f9c46b7b5f0a23304a",
+  "support_overlay": {
+    "upstream": "8b25a9675431bec62c420cb8263806a193969558",
+    "patch_matches_upstream_after_ignoring_index_and_hunk_coordinates": true,
+    "commit_count": 1,
+    "changed_files": 23
+  },
+  "candidates": {
+    "exact": {
+      "receipt": "47959896505-exact.receipt.json",
+      "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47959896505/job/147119252914",
+      "source": "793243e194e7bf19b83795b1a189835bd9ba54d6",
+      "tree": "958ee46cca4abae7a0b54539fd8e522fd7f7a0a1",
+      "original_gate_exit": 1,
+      "baseline_failures_seen": 17,
+      "other_failures": 0,
+      "counts": {
+        "UNIT": {
+          "passed": 6527,
+          "failed": 5,
+          "skipped": 26,
+          "collected": 6558
+        },
+        "E2E": {
+          "passed": 202,
+          "failed": 12,
+          "skipped": 0,
+          "collected": 214
+        }
+      }
+    },
+    "support": {
+      "receipt": "47959896505-support.receipt.json",
+      "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47959896505/job/147119253399",
+      "source": "7d663ce31610f437974687d54abaae02ee951ff2",
+      "tree": "071e2ec5a392d0429c461855b8ed7cb2623ad227",
+      "original_gate_exit": 0,
+      "baseline_failures_seen": 0,
+      "other_failures": 0,
+      "counts": {
+        "UNIT": {
+          "passed": 6548,
+          "failed": 0,
+          "skipped": 26,
+          "collected": 6574
+        },
+        "E2E": {
+          "passed": 215,
+          "failed": 0,
+          "skipped": 0,
+          "collected": 215
+        }
+      }
+    }
+  }
+}

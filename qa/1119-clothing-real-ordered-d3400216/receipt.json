@@ -1,0 +1,131 @@
+{
+  "case": 39,
+  "skill": "clothing-swap",
+  "spec_issue": 1115,
+  "draft_pr": 1119,
+  "pins": {
+    "head": "d3400216ed260967886c07f07c737093297e39a5",
+    "tree": "975671b95bd3e2adef4cfb444c41cad4980bbcb3",
+    "dist": "6f2e4a1d2b6e27b4fa31f18a016f00dc2cbc5319"
+  },
+  "public_draft_head": "bac1ee28f102353958159e098272f2e60ab3ccd1",
+  "timing_patch_origin": "3a62f27198dc8a2e842eddba395b0ca5c03600c6",
+  "frozen_brief": "把第二张图里的这件T恤换到第一张图这个人身上，其他不变，3:4竖版。不要加任何文字。",
+  "operator_answer": {
+    "garment_change": {
+      "selected": [
+        "A"
+      ]
+    }
+  },
+  "references": [
+    {
+      "role": "person",
+      "name": "person-input.png",
+      "sha256": "008150f530fce6a6d2d7f956d93afae2b4d1c190150b734a43379f20a1cd1dc4",
+      "pixels": [
+        1776,
+        2368
+      ]
+    },
+    {
+      "role": "garment",
+      "name": "garment-input.png",
+      "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+      "pixels": [
+        960,
+        970
+      ]
+    }
+  ],
+  "provider": {
+    "model": "openai/gpt-image-2.6-sunburst/edit",
+    "price_input": {
+      "resolution": "2k",
+      "aspect_ratio": "3:4",
+      "images": [
+        "ref-1",
+        "ref-2"
+      ]
+    },
+    "prompt_sha256": "595066abb3be15c54af0ecded0bb600a5e8a32cd3390ea37a946fbdc23b6541f",
+    "task": "af246d5496d345168074c03fc3daafe4",
+    "official_cancel_receipt_sha256": "b33dad9510a48dd0abaae8e2bfb22f22f440b9bd170f6236e5c83df657ae7612",
+    "paid_receipt_sha256": "96b5111009c341031d91986be62021b1b226b57e7aea515c81f4c84510b04a85",
+    "live_price_usd": "0.117",
+    "wallet_delta_usd": "0.117",
+    "usage_usd": "0.117",
+    "price_requests": 1,
+    "source_uploads": 2,
+    "accepted_tasks": 1,
+    "reservation_events": [
+      "release_reserved",
+      "upload_attempt",
+      "upload_accepted",
+      "upload_attempt",
+      "upload_accepted",
+      "generation_attempt",
+      "generation_accepted"
+    ],
+    "release_sha256": "090e011531f919c994b38ac34388aaeb7a998b4f0d44d6cf88eed623d7600485"
+  },
+  "native": {
+    "starts": 1,
+    "terminal_status": "done",
+    "implicit_self_check": "skip",
+    "canvas_sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192"
+  },
+  "left": {
+    "original_sha256": "b94e9565314c2bb84f6ace5bd5782aa0f57550135eed609eba7f870b70d59f88",
+    "pixels": [
+      1536,
+      2048
+    ],
+    "credits": 19,
+    "pin": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+    "path": "911/lovart-ai/clothing-swap/result-original.png"
+  },
+  "right": {
+    "path": "supplier-original.png",
+    "sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192",
+    "pixels": [
+      1664,
+      2224
+    ],
+    "format": "PNG",
+    "relative_3_to_4_error": "0.0023980815347721822541966427",
+    "exact_lovart_pixels": false
+  },
+  "native_delay_rehearsal": {
+    "processing_seconds": 106.041,
+    "lease_seconds": 60,
+    "successful_renewals": 6,
+    "receipt_sha256": "9b1409ac0683426dd55f4c8b4361092459de4882b58b6409e0f16c6eb52d8014"
+  },
+  "offline_current_byte_replay": {
+    "canvas_sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192",
+    "media_spend_usd": "0",
+    "native_starts": 1,
+    "supplier_submits": 1,
+    "supplier_uploads": 2,
+    "price_requests": 1,
+    "receipt_sha256": "5e8fa904f8d3b0db79c1c64f00e61a175fff505d9e87e25cb27632c9f7efe0da"
+  },
+  "visual_scope": "Independent same-brief manual review; no formal Product or Design sign-off",
+  "visual_observations": {
+    "preserved": [
+      "single royal-blue short-sleeve layer",
+      "full pose and framing",
+      "bag strap and heart necklace",
+      "khaki trousers and brown shoes",
+      "column/floor and original light direction",
+      "no added overlay text"
+    ],
+    "differences": [
+      "flatter shirt tuck and less side drape",
+      "smaller, softer print than Lovart",
+      "minor belt hardware and pocket-fold drift",
+      "different physical dimensions"
+    ]
+  }
+}

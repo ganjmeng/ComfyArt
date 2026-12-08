@@ -1,0 +1,27 @@
+diff --git a/bot/agent_loop.py b/bot/agent_loop.py
+index b15b80aa..a05bce17 100644
+--- a/bot/agent_loop.py
++++ b/bot/agent_loop.py
+@@ -403,7 +403,7 @@ class RunContext:
+         return eid
+ 
+     def heartbeat_s(self) -> float:
+-        hb = float(self.policy.get("lease_heartbeat_s") or 0)
++        hb = float(self.policy["lease_heartbeat_s"])
+         return hb if hb > 0 else max(1.0, float(self.policy["lease_s"]) / 3)
+ 
+     def usage_event(self, **kw) -> None:
+diff --git a/tests/test_agent_budget_391_el.py b/tests/test_agent_budget_391_el.py
+index c28af477..66e1da26 100644
+--- a/tests/test_agent_budget_391_el.py
++++ b/tests/test_agent_budget_391_el.py
+@@ -89,7 +89,8 @@ async def test_crash_after_pending_leaves_the_pending_usage_row(monkeypatch, sto
+ async def test_long_call_over_60s_keeps_the_lease(monkeypatch, store):
+     now = [10_000.0]
+     store._clock = lambda: now[0]
+-    monkeypatch.setattr(agent_loop.RunContext, "heartbeat_s", lambda self: 0.01)
++    heartbeat_s = agent_loop.RunContext.heartbeat_s
++    monkeypatch.setattr(agent_loop.RunContext, "heartbeat_s", lambda self: heartbeat_s(self) / 2000)
+     r = Rig(monkeypatch, lambda m, n: calls(GEN) if n == 0 else reply("好了"), store=store,
+             prices={"generate_image": 0.1})
+     stolen = []
