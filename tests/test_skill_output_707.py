@@ -110,7 +110,7 @@ def test_templates_lock_layout_and_pixels():
         assert "lovart" not in text.lower() and "demo" not in text.lower()
     assert "Style: one 9:16 mobile game UI" in SKILLS
     assert "Style: one 16:9 comparison card 1920x1080" in SKILLS and "1024x1280" not in SKILLS
-    assert "1584x396" in AGENT_GUIDE and "1024x1824" in AGENT_GUIDE
+    assert "1024x1824" in AGENT_GUIDE
     hint = run_hint("LinkedIn Banner")
     assert "width=1584" not in hint and "height=396" not in hint
     assert "no template selected" in hint or "quote_plan" in hint
@@ -122,6 +122,14 @@ def test_templates_lock_layout_and_pixels():
     # skills; parse_goal may see it as an image goal (same as those rows).
     assert parse_goal(compose_provider_text("hello", skill_name="cover-design-director")) is not None
     assert parse_goal(sent) == parse_goal(compose_provider_text("Banner for a data engineer", skill_name="cover-design-director"))
+
+
+def test_shared_guide_uses_skill_workflow_scope():
+    assert "For a fixed single-image workflow" in AGENT_GUIDE
+    assert "create_frame for that fixed-image path" in AGENT_GUIDE
+    assert "For an agent-planned workflow, follow the active skill's stages and allowed ratios" in AGENT_GUIDE
+    assert "wait for any required decision before proceeding" in AGENT_GUIDE
+    assert "linkedin-banner" not in AGENT_GUIDE and "1584x396" not in AGENT_GUIDE
 
 
 def test_generate_image_schema_accepts_pixels():
