@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import time
+from functools import partial
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -41,6 +42,21 @@ _API_KEY_ENV = "COMFYART_LOCAL_LLM_API_KEY"
 _MAX_ITERATIONS = 300  # #391: hard cap only; budget + progress end a run long before
 _MAX_WAIT_SLICES = 12
 _LLM_TIMEOUT_S = _chat_timeout_s()
+_EXACT_QUOTE_CATALOG_TIMEOUT_S = 15
+
+
+async def _exact_quote_catalog() -> dict:
+    """Use a verified schema for exact-size pricing, including the first quote."""
+    from ..api import wavespeed
+
+    if cached := wavespeed.cached_models():
+        return cached
+    try:
+        return await asyncio.wait_for(wavespeed.catalog(), timeout=_EXACT_QUOTE_CATALOG_TIMEOUT_S)
+    except (wavespeed.WaveSpeedError, TimeoutError):
+        _log.warning("WaveSpeed catalog unavailable for exact-size quote")
+        # An empty catalog makes the exact-size router refuse the unverified model.
+        return {}
 # #234: input is counted in tokens against the model's context window. #493: the window is
 # the endpoint's declared one, else the known-model table, else _FALLBACK_CONTEXT_WINDOW.
 # 70% of that window is the input budget; the rest is left for the reply and tool calls.
@@ -2379,7 +2395,9 @@ class LocalLlmProvider(AgentProvider):
             # #956 / #957: refuse to price a silent text-to-image fallback when
             # required skill params are missing. Valid args (and #910 refs/base
             # image_edit routing) are priced as the model that will actually run.
-            routed = quote_route(name, args)
+            from ..api.skill_size import EXACT_SKILLS
+            catalog = await _exact_quote_catalog() if str(args.get("skill") or "") in EXACT_SKILLS else None
+            routed = quote_route(name, args, catalog=catalog)
             if routed and (routed[1] or {}).get("param_blocked"):
                 raise ValueError(routed[1]["param_blocked"]["error"])
             if routed and routed[0]:
@@ -2642,17 +2660,25 @@ class LocalLlmProvider(AgentProvider):
 
     async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None,
                            force_confirm: bool = False):
-        from .plan_quote import build_quote
+        from ..api.skill_size import EXACT_SKILLS
+        from .plan_quote import build_quote, normalize_steps
+
+        router = self._quote_route
+        if any(
+            step["tool"] == "generate_image" and str(step["arguments"].get("skill") or "") in EXACT_SKILLS
+            for step in normalize_steps(steps)
+        ):
+            router = partial(router, catalog=await _exact_quote_catalog())
         return await build_quote(steps, lang, threshold=self._threshold(),
-                                 pricer=self._price_one, models_for=self._models_for, router=self._quote_route,
+                                 pricer=self._price_one, models_for=self._models_for, router=router,
                                  active_skill=active_skill, force_confirm=force_confirm)
 
     @staticmethod
-    def _quote_route(tool: str, args: dict, position: int = 0):
+    def _quote_route(tool: str, args: dict, position: int = 0, *, catalog: dict | None = None):
         """#910: the routed model and price inputs of one step (canvas.quote_route); None when not routable.
         #959: `position` is the step's 0-based place in the quoted plan (per-image skills preview 1..n)."""
         from ..api.mcp_tools.canvas import quote_route
-        return quote_route(tool, args, position=position)
+        return quote_route(tool, args, position=position, catalog=catalog)
 
     async def _confirm_plan(self, spec: dict, turn: TurnRequest, handle: TurnHandle, *,
                             run=None, messages: Optional[list] = None) -> str:

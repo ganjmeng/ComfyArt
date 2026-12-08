@@ -94,6 +94,48 @@ def test_u2_u6_roster_is_agent_plan_skills_in_user_ratios():
         assert (sid in derived) is bool(OUTPUTS[sid].get("agent_plan"))
 
 
+@pytest.mark.parametrize("sid", ["game-art", "poster-differentiated-compiler"])
+def test_explicit_agent_plan_pixels_survive_a_compatible_ratio_and_relay(sid):
+    args = {"skill": sid, "ratio": "9:16", "width": 1080, "height": 1920,
+            "refs": ["shape:approved"], "ref_modes": ["content"]}
+    brief = "做一张 9:16 竖版，精确 1080×1920。"
+    chosen = apply_generate(args, sid, user_text=brief, confirmed_images=1)
+    assert (chosen["width"], chosen["height"], chosen["ratio"]) == (1080, 1920, "9:16")
+    assert chosen["size_lock"] and "size_lock_mode" not in chosen
+    assert chosen["refs"] == args["refs"] and chosen["ref_modes"] == args["ref_modes"]
+    assert apply_generate(chosen) == chosen
+    assert "pass the requested width and height" in run_hint(sid, brief)
+    next_turn = apply_generate(chosen, sid, user_text="用 9:16 竖版。", confirmed_images=1)
+    assert (next_turn["width"], next_turn["height"]) == (1152, 2048)
+    assert "_user_pixels" not in next_turn
+
+
+@pytest.mark.parametrize("brief,width,height,count,expected", [
+    ("用 9:16 竖版。", 1080, 1920, 1, (1152, 2048)),
+    ("用 9:16 竖版，精确 1080×1920。", 720, 1280, 1, (1152, 2048)),
+    ("用 9:16 竖版，素材尺寸为 1080×1080。", 1080, 1080, 1, (1152, 2048)),
+    ("用 9:16 竖版，精确 1080×1920。", 1080, 1920, 2, (1152, 2048)),
+])
+def test_agent_plan_dimensions_cannot_leak_from_unbound_pixels(brief, width, height, count, expected):
+    args = {"skill": "game-art", "ratio": "9:16", "width": width, "height": height}
+    chosen = apply_generate(args, user_text=brief, confirmed_images=count)
+    assert (chosen["width"], chosen["height"]) == expected
+    assert "_user_pixels" not in chosen
+
+
+@pytest.mark.parametrize("sid,preset,expected", [
+    ("banner-design-director", "", (1024, 1024)),
+    ("character-sheet-design", "turnaround", (2048, 2048)),
+])
+def test_exact_agent_plan_dimensions_preserve_fixed_and_template_rules(sid, preset, expected):
+    args = {"skill": sid, "ratio": "1:1", "width": 1080, "height": 1080}
+    if preset:
+        args["preset"] = preset
+    chosen = apply_generate(args, user_text="用 1:1，精确 1080×1080。", confirmed_images=1)
+    assert (chosen["width"], chosen["height"]) == expected
+    assert "_user_pixels" not in chosen
+
+
 @pytest.mark.parametrize("sid", GENERIC)
 def test_u1_kurobrew_brief_does_not_say_every_image(sid):
     hint = run_hint(sid, KUROBREW_BRIEF)

@@ -9,7 +9,7 @@ import { bakeToImage, createMockup } from './mockup'
 import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
 import { LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
-import { capRefs, createGenerator, generate, nearestRatio } from './generate'
+import { capRefs, createGenerator, generate, nearestRatio, rasterOutputFormat } from './generate'
 import { durationNote, fitDuration, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModelId } from './gifFile'
 import { svgModelId } from './svgFile'
@@ -168,8 +168,10 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     model = args.model ? models.find((m) => m.id === args.model) ?? (args.auto_model ? models[0] : undefined) : (wantsRefs && models.find((m) => m.refs)) || models[0]
     if (!video && args.size_lock && model) lockId = model.id
   }
-  const gif = !video && String(args.output_format || '').toLowerCase() === 'gif'
-  const svg = !video && !gif && String(args.output_format || '').toLowerCase() === 'svg'
+  const format = !video ? String(args.output_format || '').toLowerCase() : ''
+  const gif = format === 'gif'
+  const svg = format === 'svg'
+  const rasterFormat = rasterOutputFormat(format)
   if (svg) {
     if (wantsRefs || args.base) throw new Error(t('wsErr.svgEdit'))
     if (Number(args.count || 1) !== 1) throw new Error(t('wsErr.svgCount'))
@@ -235,6 +237,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     ...(notes?.en ? { durationAsked: Number(args.duration) } : {}),
     ...(gif ? { gif: { output_format: 'gif', frame_count: clampFrameCount(args.frame_count), frame_duration_ms: clampFrameMs(args.frame_duration_ms) } } : {}),
     ...(svg ? { svg: { output_format: 'svg' as const, n: 1 as const } } : {}),
+    ...(rasterFormat ? { rasterFormat } : {}),
     ...(gif && args.complexity ? { complexity: String(args.complexity) } : {}),
     // #825: Auto · short name + hover reason (from canvas choose / user pick)
     ...(args.model_choice && typeof args.model_choice === 'object' ? { modelChoice: args.model_choice } : args.auto_model ? { modelChoice: { model: model.id, auto: true, reason: { zh: '自动选择', en: 'Auto picked it' } } } : model ? { modelChoice: { model: model.id, auto: false, reason: { zh: '你指定了这个模型', en: 'you named this model' } } } : {}),

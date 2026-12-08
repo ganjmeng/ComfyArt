@@ -530,7 +530,7 @@ def test_shot_never_reaches_the_request_for_other_skills(relay, skill):
 PINNED_SHA256 = {
     "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
-    "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
+    "api/curated_models.json": "f775881b972e80bff52e3294b49fcc51838451f3bd40f16b2291068c5e1e7918",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
 }
 

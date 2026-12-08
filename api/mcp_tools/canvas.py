@@ -33,6 +33,23 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+def _cutout_route(args: dict) -> tuple[str, dict | None]:
+    """Use the same configured remover that the browser's cutout job uses."""
+    from ..wavespeed import WaveSpeedError, resolve_model
+
+    if not isinstance(args.get("id"), str) or not args["id"].strip():
+        kind, message = "missingReference", "Select an image for background removal."
+    else:
+        try:
+            return resolve_model("remove_background", named_or_none(args.get("model"))), None
+        except WaveSpeedError as error:
+            kind, message = "unregisteredModel", str(error)
+    return "", {
+        "status": "failed", "generation_succeeded": False, "submitted": False,
+        "kind": kind, "error": message, "user_message": message,
+    }
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
@@ -43,6 +60,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             args = resolve_loose_refs(args, BOT_CHAT_ID.get() or "")
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
+        if action == "remove_background":
+            model, blocked = _cutout_route(args)
+            if blocked:
+                return blocked
+            # The browser forwards an explicit tool model to the underlying job.
+            args["model"] = model
         if action == "generate_image":
             # youtube-channel-banner: dry-run 精确排版 copy before any paid base call; then
             # one 16:9 2k image per step + the stage's fixed clause (no-text base etc.).
@@ -195,6 +218,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         ratio_unverified = False
         if action == "generate_image" and args.get("skill") in EXACT_SKILLS:
             from .. import wavespeed
+            from ..skill_size import linkedin_decision, pixels_of
             try:
                 catalog = await wavespeed.catalog()
             except Exception as e:  # catalog down must not block Auto / pin
@@ -202,6 +226,12 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
                 catalog = None
                 if args.get("size_lock"):
                     ratio_unverified = True
+            # An agent-planned exact skill may omit the placeholder canvas. A
+            # catalog outage must not turn that into a sizeless Auto submission.
+            if catalog is None and pixels_of(args) is None:
+                decision = linkedin_decision(args, {}, load_config())
+                if decision.get("block"):
+                    return decision["block"]
         elif action == "generate_image" and args.get("size_lock"):
             # #1148: same load as the exact-size branch, so a cold cache is warmed
             # before choose() and before resolve_model_choice reads cached_models().
@@ -630,13 +660,16 @@ def _unregistered_block(choice: dict) -> dict:
             "note": f"没有提交：{choice['reason']['zh']}。/ Not submitted: {choice['reason']['en']}."}
 
 
-def registered_ids(action: str) -> set[str]:
+def registered_ids(action: str, args: dict | None = None) -> set[str]:
     """#734: model ids the catalog registers for this tool's feature (empty when the tool has no model feature)."""
     feature = tool_feature(action)
     if not feature:
         return set()
     feats = load_config()["features"]
-    return {m["id"] for m in (feats.get(feature) or {}).get("models") or []}
+    ids = {m["id"] for m in (feats.get(feature) or {}).get("models") or []}
+    if action == "generate_image" and args and (args.get("refs") or args.get("base")):
+        ids.update(m["id"] for m in feats["image_edit"]["models"])
+    return ids
 
 
 def unregistered_model(action: str, args: dict) -> str:
@@ -647,7 +680,7 @@ def unregistered_model(action: str, args: dict) -> str:
     model = named_or_none(args.get("model")) or ""
     if not model or not tool_feature(action):
         return ""
-    return "" if model in registered_ids(action) else model
+    return "" if model in registered_ids(action, args) else model
 
 
 def _unregistered_reason(model: str) -> dict:
@@ -742,13 +775,17 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     prices the routed model (not the dearest model of the feature). Same pick as the tool: an unregistered model
     falls back to Auto (#734), refs/base run on image_edit, a skill pin brings its resolution/ratio. The references
     are counted as `images` (base first, then refs, as src/generate.ts sends them): WaveSpeed prices every input
-    image of a 2.6 edit (+$0.015 each). None when the call is refused or no model can be picked.
+    image of a 2.6 edit (+$0.015 each). Return a parameter block when the routed request cannot run
+    at its required size, so the quote cannot treat it as an unresolved model and price another tier.
 
     #959 `position`: the step's 0-based place in a quoted multi-image plan. The validated preview then carries
     that image's virtual number (ratio/role like the real submit) instead of always previewing image 1.
     """
     if not isinstance(args, dict):
         return None
+    if action == "remove_background":
+        model, blocked = _cutout_route(args)
+        return model, {"param_blocked": blocked} if blocked else {}
     clean = dict(args)
     multi_meta = None
     quoted_plan = None
@@ -788,7 +825,10 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         catalog = cached_models() or None
     text = user_text if user_text is not None else _current_user_text()
     choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
-    if choice.get("block") or choice.get("svg_error"):
+    blocked = choice.get("block")
+    if blocked and choice.get("category") == "skill_size_block":
+        return "", {"param_blocked": blocked}
+    if blocked or choice.get("svg_error"):
         return None
     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
             and str(clean.get("skill") or "") in _QUOTE_PIN_POSTPROCESS_SKILLS):
@@ -911,7 +951,7 @@ SPECS: dict[str, dict] = {
         "prompt: detailed English description (put exact text to render in quotes). "
         + IMAGE_PROMPT_RULES + " ratio like 1:1, "
         "3:4, 16:9. width and height are pixels when a skill declares an exact canvas "
-        "(linkedin-banner 1584x396, before-after 1920x1080, game-art 1024x1824, pose-fission 1536x2048); "
+        "(linkedin-banner 1584x396, before-after 1920x1080, pose-fission 1536x2048); "
         "pass them so the result is not the skill's type default. Known unpinned skills carry a typed "
         "default (16:9 1824x1024, 3:4 1024x1360, 1024x1024, ...); a custom/unknown skill with no "
         "canvas gets a neutral 1024x1024 (1:1) floor by the server. Never submit a skill run with no size. "

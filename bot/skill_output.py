@@ -232,9 +232,18 @@ OUTPUTS: dict[str, dict] = {
         "width": 1536, "height": 2048, "ratio": "3:4", "images": 4,
         "names": ("pose-fission", "电商同场景角色姿势裂变", "Same-Scene Pose Fission"),
     },
+    # #1121 (#911 #32): agent-planned plaza default path. Style Bible -> character/subject
+    # anchor -> anchor-driven cross-ratio promo visuals; count and ratios come from the brief.
     "game-art": {
-        "width": 1024, "height": 1824, "ratio": "9:16", "images": 1,
-        "names": ("game-art", "游戏美术与运营视觉设计", "Game Art & Ops Visuals"),
+        "width": 1152, "height": 2048, "ratio": "9:16", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("game-art", "游戏美术与运营视觉设计", "Game Art & Marketing Visual Design",
+                  "Game Art & Ops Visuals"),
     },
     "linkedin-banner": {
         "width": 1584, "height": 396, "images": 1,
@@ -874,6 +883,7 @@ USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["game-art"] = dict(AGENT_PLAN_RATIO_PIXELS)  # #1121: same table as ratio_pixels
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
@@ -1024,6 +1034,13 @@ def is_generic_agent_plan(sid: str) -> bool:
     """agent_plan skills that share this path: not a template plan, not a #982 typed row."""
     row = OUTPUTS.get(sid) or {}
     return bool(row.get("agent_plan")) and sid not in PRESET_PLAN_SKILLS and sid not in TYPE_OUTPUTS_982
+
+
+def _allows_agent_plan_dimensions(sid: str, row: dict) -> bool:
+    return bool(
+        is_generic_agent_plan(sid) and row.get("no_placeholder_quote")
+        and not row.get("exact_size_models") and row.get("lock") != RATIO_LOCK
+    )
 
 
 def agent_plan_user_ratio_ids() -> list[str]:
@@ -1350,6 +1367,17 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         if args.get(RATIO_REFUSAL_994):
             return args
     scoped_plan = _scope_agent_plan_ratio(sid, plan)
+    agent = _agent_plan_row(sid, plan)
+    explicit_pixels = None
+    if agent and _allows_agent_plan_dimensions(sid, agent):
+        from ..api.skill_size import USER_PIXELS_KEY, explicit_user_pixels, pixels_of
+
+        # An exact pixel pair is scoped to this call when it matches the proposed
+        # dimensions. At the relay only keep the marker set during the user turn.
+        verified = explicit_user_pixels(user_text, args if user_text is None else None)
+        args.pop(USER_PIXELS_KEY, None)
+        if verified and verified == pixels_of(args) and _round_is_single(sid, confirmed_images):
+            explicit_pixels = verified
     keep_model_ratio = False
     picked = None
     if scoped_plan and user_text is not None:
@@ -1460,6 +1488,15 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
                 args["ratio"] = ratio
             else:
                 args.pop("ratio", None)
+    if explicit_pixels:
+        from ..api.skill_size import RATIO_TOLERANCE, ratio_error
+
+        effective_ratio = str(args.get("ratio") or "")
+        ratio_pixels = _frame_ratio_pixels(sid).get(effective_ratio)
+        if not effective_ratio or (ratio_pixels and ratio_error(ratio_pixels, explicit_pixels) <= RATIO_TOLERANCE):
+            w, h = explicit_pixels
+            args["width"], args["height"] = w, h
+            args[USER_PIXELS_KEY] = f"{w}*{h}"
     args["count"] = 1
     # The page audits the downloaded file against these pixels. This does not change the model.
     if "width" in args and "height" in args:
@@ -1477,7 +1514,6 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         # (api/mcp_tools/canvas.py applies this a second time) is idempotent.
         args["preset"] = plan["preset"]
         args["stage"] = plan["stage"]
-    agent = _agent_plan_row(sid, plan)
     if agent is not None:
         args = pin_exact_size(args, agent, user_text)
     if args.get("prompt"):
@@ -1681,11 +1717,13 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, frame_only: boo
         )
     elif picked:
         override = f" The user named ratio {picked}, so use ratio={picked} on every image."
+    exact = (" For a single requested image with exact pixels, pass the requested width and height as well."
+             if _allows_agent_plan_dimensions(sid, row) else "")
     return (
         "Output lock: no template selected. Plan the images from the skill brief and the user's answers; "
         "the number of images and each image's ratio follow that plan. "
         f"Every generate_image passes skill={sid!r}, count=1 and one ratio from this table: {sizes}. "
-        "Quote each paid step with quote_plan before it runs and wait for Start." + override
+        "Quote each paid step with quote_plan before it runs and wait for Start." + exact + override
     )
 
 
