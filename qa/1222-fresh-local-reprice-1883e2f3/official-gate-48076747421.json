@@ -1,0 +1,273 @@
+{
+  "verified_at_utc": "2026-12-08T14:18:17+00:00",
+  "run_id": 48076747421,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48076747421/job/147513651760",
+  "variant": "exact-1883-local-fresh-reprice",
+  "runtime": {
+    "source": "1883e2f367bab504e51a4fb9bf2c2d7ac2f6c4a2",
+    "tree": "cfeb4319a1b70b19093120ad04504a8fbd49ede4",
+    "dist": "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e",
+    "official_dist_pin_utc": "2026-12-08T14:03:51.1006940Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16175083209,
+    "bytes": 293248,
+    "sha256": "1758242271401b6b252c2648c0326c54fe629165b62a57fa0e7308859ea6eb18",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 29,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48076747421/artifacts/16175083209"
+  },
+  "gate_exit": 1,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6792,
+      "failed": 1,
+      "skipped": 26,
+      "collected": 6819
+    },
+    "E2E": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 215
+    }
+  },
+  "node_tests": 463,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 0,
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "new": [
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_generation_without_reference_is_blocked_before_submit"
+      }
+    ],
+    "matched_identities": []
+  },
+  "test_process_outcomes": [
+    "hosted9111222freshreprice UNIT node-unit: 463 tests (node v24.22.3)",
+    "hosted9111222freshreprice UNIT: 1 failed, 6639 passed, 20 skipped in 342.40s (0:05:42)",
+    "hosted9111222freshreprice UNIT: 109 passed, 6 skipped in 69.47s (0:01:09)",
+    "hosted9111222freshreprice UNIT: 44 passed, 1 deselected in 22.25s",
+    "hosted9111222freshreprice E2E: 214 passed in 340.64s (0:05:40)",
+    "hosted9111222freshreprice E2E: 1 passed, 44 deselected in 4.08s"
+  ],
+  "workflow_path": ".github/workflows/911-1222-local-fresh-reprice-gate.yml",
+  "workflow_blob": "4d45f63b455448751f2d84a81298f1f0b5c24f90",
+  "workflow_sha": "5d0dfa34f7fee20267b5142da1f2dcc1bc8b0211",
+  "workflow_parents": [
+    "1883e2f367bab504e51a4fb9bf2c2d7ac2f6c4a2"
+  ],
+  "candidate": {
+    "source": "1883e2f367bab504e51a4fb9bf2c2d7ac2f6c4a2",
+    "tree": "cfeb4319a1b70b19093120ad04504a8fbd49ede4",
+    "dist": "ed56482c8af5e7e9cb5e76afd0fcccb8bd534b5e",
+    "parents": [
+      "0bbbd274e24a686dd1e83bc66c199c3bd6f66dca"
+    ]
+  },
+  "commit_signature": {
+    "candidate": "unsigned",
+    "wrapper": "unsigned"
+  },
+  "execution": "GitHub loopback-only namespace with no provider credentials passed via env -i",
+  "workflow_conclusion": "failure",
+  "known_s8_comparison": {
+    "identity": {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.]"
+    },
+    "observed_as_failure": false
+  },
+  "extra_previous_failure_comparison": {
+    "identity": {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_card_copy_is_the_locked_table"
+    },
+    "observed_as_failure": false
+  },
+  "separate_local_evidence": {
+    "focused_test_suites": {
+      "targeted": {
+        "tests": 260,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "extra-cases": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "comparison_against_15ce": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48074053436/job/147504199469",
+    "previous_failures_repeated": [
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_generation_without_reference_is_blocked_before_submit"
+      }
+    ],
+    "previous_failures_absent": [
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_confirm_timeout_does_not_generate[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_confirm_timeout_does_not_generate[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_unattended_production_confirm_does_not_generate[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_unattended_production_confirm_does_not_generate[local_llm]"
+      }
+    ],
+    "additional_failures": []
+  }
+}
