@@ -57,6 +57,7 @@ def _instructions(entry: str) -> str:
 def test_plaza_entry_keeps_806_cover_featured_and_template_videos():
     entry = _skill_entry()
     assert "plazaComposerDefault: true" in entry
+    assert "plazaTemplateEntry: true" in entry
     assert entry.index("plazaComposerDefault: true") < entry.index("inputs:")
     assert "cover: cover('motion-poster-generator')" in entry
     assert "featured: feedCovers('motion-poster-generator')" in entry
