@@ -1,0 +1,69 @@
+{
+  "source": "4c54d1d301155846a9ff1e070225550604151365",
+  "tree": "35c67e08469b6d0e69608ab30d74f882eb949ecf",
+  "dist": "a3469b43b677774f64de1e9a422ec7c3869bc091",
+  "parents": [
+    "688d30af983760af235b484770a49c7b2c485591",
+    "a44b2fac8f4a9de21cd2e99a2a533c8c27e7a213"
+  ],
+  "lockfile_preserved": true,
+  "double_build_same_tree": true,
+  "unit_passed": 1008,
+  "chromium_passed": 13,
+  "meta": {
+    "stages": {
+      "native_quote_ratios": [
+        "1:1",
+        "16:9",
+        "4:5"
+      ],
+      "reference_counts": [
+        0,
+        1,
+        2
+      ],
+      "original_media_byte_verified": true,
+      "local_submissions": 2
+    },
+    "planner-leak": {
+      "native_quote_ratios": [
+        "1:1",
+        "16:9",
+        "4:5"
+      ],
+      "reference_counts": [
+        0,
+        1,
+        2
+      ],
+      "original_media_byte_verified": true,
+      "local_submissions": 2
+    }
+  },
+  "same_batch_calls_deferred": [
+    "ask_user+quote_plan(require_confirmation)",
+    "ask_user+generate_image"
+  ],
+  "prior_placement_approval_submits": 0,
+  "fresh_placement_reapproval_engine_submits": 1,
+  "canvas": {
+    "prior_approval_http": 409,
+    "cancel_submits": 0,
+    "reapproved_usd_fixture": 1.2,
+    "reapproval_submits": 1,
+    "concurrent_request_isolated": true
+  },
+  "explicit_low_threshold": {
+    "no_submit_before_start": true,
+    "start_http": 202,
+    "submits": 1,
+    "download_bytes_match": true
+  },
+  "new_live_supplier_calls": 0,
+  "new_external_cost_usd": "0",
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/48041001734",
+  "formal_meta_draft": "61fbbe9e43a3153a310073760d61d2ce749c11c8",
+  "formal_canvas_draft": "a2e613e13a14bb50ecc18eef5dc183a0d9b994e0",
+  "external_harness_equivalence_verified": false,
+  "pack_sha256": "f73abf4470b9fea40b79db232237119010270b6fe7cbafdbebeec1d373575ba6"
+}
