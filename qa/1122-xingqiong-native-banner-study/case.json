@@ -1,0 +1,31 @@
+{
+  "scope": "xingqiong_native_banner_composition_review",
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "pixels": [2048, 1152],
+  "sources": {
+    "anchor": {
+      "sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+      "pixels": [1366, 2048],
+      "crop_px": [47, 0, 1277, 1353],
+      "placement": [920, 15, 1033.2, 1136.52]
+    },
+    "splash": {
+      "sha256": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+      "pixels": [1088, 1920],
+      "crop_px": [420, 407, 1088, 782.75],
+      "placement": [0, 0, 2048, 1152]
+    }
+  },
+  "copy": [
+    {"text": "星穹剑姬", "x": 112, "y": 342, "width": 827, "font_size": 169, "font": "Noto Serif CJK SC", "color": "#f8e3b4", "letter": 3},
+    {"text": "全新限定 即将上线", "x": 121, "y": 610, "width": 751, "font_size": 54, "font": "Noto Sans CJK SC", "color": "#ead1a5", "letter": 4}
+  ],
+  "review": {
+    "supplier_banner": "not_submitted",
+    "open": ["complete sword tip and diagonal energy", "wide hall depth and full pose"]
+  }
+}

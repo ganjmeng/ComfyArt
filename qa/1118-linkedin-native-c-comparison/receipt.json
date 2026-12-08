@@ -1,0 +1,111 @@
+{
+  "scope": "independent native preview using the historical Lovart direction C as the comparison basis",
+  "right_direction_answer": null,
+  "verified": true,
+  "left_direction": {
+    "option_id": "A",
+    "label": "方向 C 差异化信号"
+  },
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "new_supplier_cost_usd": "0",
+  "source_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+  "source_crop_pixels": [
+    715,
+    1046,
+    1115,
+    1334
+  ],
+  "avatar_and_text_audit": {
+    "bounds": [
+      1,
+      150,
+      485,
+      395
+    ],
+    "pixels": 118580,
+    "solid_rgb": [
+      7,
+      27,
+      49
+    ],
+    "horizontal_crop_stress": [
+      126,
+      1458
+    ],
+    "mobile_preview_widths": [
+      390,
+      320
+    ],
+    "glyphs": [
+      {
+        "copy": "Product Lead · AI Creative Tools",
+        "ink_bbox": [
+          537,
+          102,
+          1037,
+          126
+        ],
+        "mobile_glyph_heights_px": [
+          7.03,
+          5.77
+        ],
+        "target_ink_vs_brightest_background_ratio": 11.57
+      },
+      {
+        "copy": "Turning AI ideas into shipped product growth",
+        "ink_bbox": [
+          534,
+          158,
+          1428,
+          192
+        ],
+        "mobile_glyph_heights_px": [
+          9.95,
+          8.17
+        ],
+        "target_ink_vs_brightest_background_ratio": 7.9
+      },
+      {
+        "copy": "Alex Chen",
+        "ink_bbox": [
+          534,
+          233,
+          708,
+          261
+        ],
+        "mobile_glyph_heights_px": [
+          8.2,
+          6.73
+        ],
+        "target_ink_vs_brightest_background_ratio": 13.37
+      }
+    ],
+    "contains_printed_avatar": false
+  },
+  "preview_sha256": "b80d7e1aac9bf541f10cd96f7353684844dcda3610504291b321040bec46db00",
+  "physical_pixels": [
+    1584,
+    396
+  ],
+  "editable_copy_count": 3,
+  "edited_and_restored": true,
+  "reopened_ui_1x_matches": true,
+  "supplier_quotes": 0,
+  "supplier_submissions": 0,
+  "paid_source_matches_after_reopen": true,
+  "canvas_asset_alias_matches": true,
+  "mcp_calls": {
+    "create_frame": 1,
+    "add_shape": 3,
+    "place_image": 1,
+    "export_artboard": 2,
+    "add_text": 3,
+    "update_shapes": 2,
+    "focus": 1
+  },
+  "blocked_generation_attempts": []
+}

@@ -1,0 +1,12 @@
+1b083ca1f3098341acc057dc5091b15a379f98200615d3a08ac6a0679b119565  ./README.md
+5a1877642a5cb83f272298dbcc3e605383b3166bcb51ea5a851772b8220ce48a  ./browser.xml
+a299bdd358e4cef1b5ce0356d6f95f0a130c6da4c1d2eca27bbde52a7e717848  ./case.json
+741c6172cf1138c325236bd1f9ca2a27d462be2552216c9ce2c8ca2c4f59ea57  ./evidence.json
+02a088a04aafaf5c1481628ace2d4fe8d35c3f8f3ad2256eb538cce3e2b0105e  ./fixture/test_native_banner.py
+0ba8969e984a42629e0b0d2a0122a566946554aa9df3ec5ebe1a4ee05a039ef0  ./harness/loopback.c
+04ec7cf9285106c1d9d5c42c4dd3fc8411614f934856df800314920ada2df608  ./harness/playwright-replay.py
+cd7a31a0d457de96408f24d6a33583f3512cef58e10a6ef5a7fd2d3b7a45ba5b  ./harness/prepare-review.py
+87ad555548be092d50eb7f9aa08032f79a1e1760f8eba594b1bcdd465e0d2b0d  ./lovart-vs-native-400px.jpg
+d0fd5dfab4f0fd642774fbe1a8762c3ddf9269b73d7bc8add113a7a4cbf2ba9f  ./native-banner-preview.jpg
+29e1b6645fa8bcfac5dafa52b61d634ed1693016c5221632ec716220e7eb6c9f  ./native-banner-reopened.jpg
+1ef23e96cabf9bdd100804d8f9b932ff26ea942c035f596c5ddb4ced40998695  ./run.sh

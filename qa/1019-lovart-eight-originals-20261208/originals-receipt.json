@@ -1,0 +1,127 @@
+{
+  "project": "https://www.lovart.ai/canvas?projectId=2wplut92uozk",
+  "historic_generation_credits": 142,
+  "current_balance_before": 830,
+  "current_balance_after": 830,
+  "credits_delta": 0,
+  "new_generation_actions": 0,
+  "acquired_files": 8,
+  "previously_independently_archived_assets": 1,
+  "additional_assets_recovered": 7,
+  "guideline_matches_historic_sha256": true,
+  "output_split": {
+    "moodboard": 1,
+    "logo_directions": 3,
+    "final_pieces": 4
+  },
+  "archived_selection": {
+    "intake": [
+      "A",
+      "A",
+      "A",
+      "A"
+    ],
+    "moodboard": "A",
+    "logo": "A"
+  },
+  "assets": [
+    {
+      "role": "moodboard",
+      "label": "品牌情绪板",
+      "project_asset": "qr3o56vnRIG3c6p1.png",
+      "dimensions": [
+        2048,
+        1152
+      ],
+      "mode": "RGB",
+      "bytes": 3834018,
+      "sha256": "c8a816a5ead8c69e11e3817bb3e86ef930892f8cc9a71c587597e7fe3c29bc88"
+    },
+    {
+      "role": "logo_a",
+      "label": "Logo A · 一笔枝桠停栖",
+      "project_asset": "XKOvw6SDbPIs4nbL.png",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "bytes": 5288083,
+      "sha256": "14b05c73d9d63105a5b934d4b71de8a0c3df467aaebd0e0060733f1364d3388b"
+    },
+    {
+      "role": "logo_b",
+      "label": "Logo B · 木牌印章式",
+      "project_asset": "97RzV4R80d83HNjL.png",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "bytes": 5504827,
+      "sha256": "f9b65377cf6d9f2847963606f54fbd9a2c2bbfa39666e3ca2fc8fb8dded03c00"
+    },
+    {
+      "role": "logo_c",
+      "label": "Logo C · 负形栖架",
+      "project_asset": "MjCrTIpauE3qdOo4.png",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "bytes": 5267307,
+      "sha256": "08e4119bd2e5f177edd0a881cb51676d9b3d198cdc68220f60026d0000a5718e"
+    },
+    {
+      "role": "guidelines",
+      "label": "品牌规范卡",
+      "project_asset": "DOISl4Rpm2BlxtFR.png",
+      "dimensions": [
+        1536,
+        2048
+      ],
+      "mode": "RGBA",
+      "bytes": 4306942,
+      "sha256": "cba52529f27a2a99b37c0e0b3a315b77c69bf55779f15e29a13515e02ccd83b7"
+    },
+    {
+      "role": "cup",
+      "label": "外带杯与杯套",
+      "project_asset": "qz9HsxX1rxBwDXUe.png",
+      "dimensions": [
+        1536,
+        2048
+      ],
+      "mode": "RGB",
+      "bytes": 4485004,
+      "sha256": "8a35a0bb5d4c4af8ea9378696dada3950638a4a9ea2b0dd0a6c65a366345bb57"
+    },
+    {
+      "role": "paper_bag",
+      "label": "手提纸袋",
+      "project_asset": "IFgSJ0OPTIA5PbUi.png",
+      "dimensions": [
+        1536,
+        2048
+      ],
+      "mode": "RGB",
+      "bytes": 4929471,
+      "sha256": "6c1a9405337b3b04fbe06415805fca2adf9fda8a16c4365660a97063ac014de6"
+    },
+    {
+      "role": "storefront",
+      "label": "门店门头",
+      "project_asset": "m1FHSEjVqWIqcVzD.png",
+      "dimensions": [
+        2048,
+        1152
+      ],
+      "mode": "RGB",
+      "bytes": 4619387,
+      "sha256": "a6a6446d47ad2a8b86591d50c437a66aefc4e896671224d68fdd20d006d4df9d"
+    }
+  ],
+  "right_scope_signed_composite_count": 5,
+  "right_requested_strict_native_png_recovered": 0
+}

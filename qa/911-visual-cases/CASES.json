@@ -5438,7 +5438,7 @@
       "merged": "81eae8912db0d84bcf4fafda44980167ab1917a1",
       "brief": "品牌名：栖木咖啡（QIMU COFFEE）。社区精品咖啡店，目标人群 25–35 岁城市白领，关键词：温暖、自然、手作。需要 logo 与基础品牌视觉系统。",
       "left": "5775e8fbb94dc4fa0758db5a209522a7a479ffcb/1019/lovart-left",
-      "leftScope": "A moodboard, three logo directions and four finals. One independently downloadable native guideline PNG and five signed visual pairings for QIMU COFFEE are archived.",
+      "leftScope": "The original Lovart project provided one moodboard, three logo directions and four final PNGs. All eight original downloads were verified and retained in the workspace; the public archive contains their fingerprints, review preview, and the previously archived guideline PNG. Five scoped approved pairings remain indexed.",
       "frozenAnswers": {
         "lovart": {
           "intake": [
@@ -5463,7 +5463,7 @@
         "verifiedPairComposites": 5,
         "independentlyVerifiedRightRawOutputs": 0
       },
-      "observed": "Three core comparable outputs cover guidelines, cup and storefront. The lockup pairs a Lovart direction board with a ComfyArt final lockup, and the bag pair covers different requested articles. The accepted right final references the selected circular badge, uses a dedicated dense typography image edit for guidelines and ordinary Flare edits for the other four. Right native task IDs, SHA256, dimensions and spend are QA-attested; the archive stores the signed pair composites, one left original and its white-background viewing derivative.",
+      "observed": "Three core comparable outputs cover guidelines, cup and storefront. The lockup pairs a Lovart direction board with a ComfyArt final lockup, and the bag pair covers different requested articles. The accepted right final references the selected circular badge, uses a dedicated dense typography image edit for guidelines and ordinary Flare edits for the other four. Right native task IDs, SHA256, dimensions and spend are QA-attested; the archive stores the signed pair composites, one left original and its white-background viewing derivative. Native Lovart downloads on 2026-12-08 recovered the seven remaining left PNGs at zero additional credits. The previously archived guideline matches the redeployed original byte-for-byte. The five historically signed right pair composites and task SHA records remain available, while independent right source PNGs are still missing.",
       "acceptance": [
         "Compare QIMU COFFEE authority marks, readable bilingual text, logo consistency, color and material treatment under the locked brief. Judge each product's selected A independently.",
         "Verify the guideline includes usable visual-system detail, the lockup maintains one bird construction, and mockup content matches the user's selected article.",
@@ -5583,6 +5583,76 @@
               "comfyart.original_recovery_attempt.new_provider_submissions": 0,
               "comfyart.original_recovery_attempt.new_provider_spend_usd": 0
             }
+          },
+          {
+            "path": "../1019-lovart-eight-originals-20261208/originals-receipt.json",
+            "checks": {
+              "project": "https://www.lovart.ai/canvas?projectId=2wplut92uozk",
+              "historic_generation_credits": 142,
+              "current_balance_before": 830,
+              "current_balance_after": 830,
+              "credits_delta": 0,
+              "new_generation_actions": 0,
+              "acquired_files": 8,
+              "additional_assets_recovered": 7,
+              "guideline_matches_historic_sha256": true,
+              "output_split": {
+                "moodboard": 1,
+                "logo_directions": 3,
+                "final_pieces": 4
+              },
+              "right_scope_signed_composite_count": 5,
+              "right_requested_strict_native_png_recovered": 0,
+              "assets.4.role": "guidelines",
+              "assets.4.mode": "RGBA",
+              "assets.4.sha256": "cba52529f27a2a99b37c0e0b3a315b77c69bf55779f15e29a13515e02ccd83b7",
+              "assets.0.role": "moodboard",
+              "assets.0.dimensions": [
+                2048,
+                1152
+              ],
+              "assets.0.sha256": "c8a816a5ead8c69e11e3817bb3e86ef930892f8cc9a71c587597e7fe3c29bc88",
+              "assets.1.role": "logo_a",
+              "assets.1.dimensions": [
+                2048,
+                2048
+              ],
+              "assets.1.sha256": "14b05c73d9d63105a5b934d4b71de8a0c3df467aaebd0e0060733f1364d3388b",
+              "assets.2.role": "logo_b",
+              "assets.2.dimensions": [
+                2048,
+                2048
+              ],
+              "assets.2.sha256": "f9b65377cf6d9f2847963606f54fbd9a2c2bbfa39666e3ca2fc8fb8dded03c00",
+              "assets.3.role": "logo_c",
+              "assets.3.dimensions": [
+                2048,
+                2048
+              ],
+              "assets.3.sha256": "08e4119bd2e5f177edd0a881cb51676d9b3d198cdc68220f60026d0000a5718e",
+              "assets.4.dimensions": [
+                1536,
+                2048
+              ],
+              "assets.5.role": "cup",
+              "assets.5.dimensions": [
+                1536,
+                2048
+              ],
+              "assets.5.sha256": "8a35a0bb5d4c4af8ea9378696dada3950638a4a9ea2b0dd0a6c65a366345bb57",
+              "assets.6.role": "paper_bag",
+              "assets.6.dimensions": [
+                1536,
+                2048
+              ],
+              "assets.6.sha256": "6c1a9405337b3b04fbe06415805fca2adf9fda8a16c4365660a97063ac014de6",
+              "assets.7.role": "storefront",
+              "assets.7.dimensions": [
+                2048,
+                1152
+              ],
+              "assets.7.sha256": "a6a6446d47ad2a8b86591d50c437a66aefc4e896671224d68fdd20d006d4df9d"
+            }
           }
         ],
         "files": [
@@ -5640,6 +5710,14 @@
             "jpegPixels": [
               3574,
               1060
+            ]
+          },
+          {
+            "path": "../1019-lovart-eight-originals-20261208/lovart-eight-originals-preview.jpg",
+            "sha256": "5ba93fbc5668b6f8a3e300d406cc543b15d15c54e162a05071e9e027e5f3c928",
+            "jpegPixels": [
+              1390,
+              774
             ]
           }
         ]
@@ -10665,7 +10743,7 @@
         }
       ],
       "leftScope": "Three actual paid Lovart direction board PNGs with an unanswered chooser. No historical independent final.",
-      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance. The public Agent MCP replay delivers the editable palettes between generation and the original protected unselected direction card; the card remains bound to the verified paid originals. A later native replay preserves the A board with an adjacent editable swatch panel and completes the B/C footers. Three 2560×1440 frames and the A panel reopen with unchanged export bytes. B/C mobile-size labels and picker rehydration remain open; the original direction card stayed unselected and the production planner has no new approval.",
+      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance. The public Agent MCP replay delivers the editable palettes between generation and the original protected unselected direction card; the card remains bound to the verified paid originals. A later native replay preserves the A board with an adjacent editable swatch panel and completes the B/C footers. Three 2560×1440 frames and the A panel reopen with unchanged export bytes. B/C mobile-size labels and picker rehydration remain open; the original direction card stayed unselected and the production planner has no new approval. The blank chat on project reopen is the start page. Selecting the saved conversation restores the identical pending direction card and byte-matching paid A/B/C thumbnails on the exact Draft and paid replay candidate. The card stays unselected and no later stage is authorized.",
       "expected": {
         "leftPaidDirectionBoards": 3,
         "leftDirectionBoardPixels": [
@@ -11157,6 +11235,27 @@
               "boards.A-palette.before_reopen_png_sha256": "a61f6cbcb3331a586f73eeb99fbebc92499b3fb02849d342df6b3b1c1d5af21b",
               "boards.A-palette.after_reopen_png_sha256": "a61f6cbcb3331a586f73eeb99fbebc92499b3fb02849d342df6b3b1c1d5af21b"
             }
+          },
+          {
+            "path": "../1100-yebai-history-card-recovery/draft/reopen-receipt.json",
+            "checks": {
+              "pins.0": "331059cb5862e6c28a9d94999e15cb4fdf378ad6",
+              "project_reopened_to_blank_chat": true,
+              "original_board_shapes_restored": true,
+              "history_opened_original_chat": true,
+              "same_pending_ask_visible": true,
+              "thumbnail_sha256_in_order": [
+                "57e37bc50c315e5ea6f834988bd251457821765722c96810743daeccaef0984e",
+                "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+                "8d6664cb8425ac08738dec23a77692b4946d539697b608e686bf92798ab336a2"
+              ],
+              "selected": [],
+              "submit_disabled": true,
+              "new_quotes": 0,
+              "new_provider_tasks": 0,
+              "new_provider_uploads": 0,
+              "external_spend_usd": "0"
+            }
           }
         ],
         "files": [
@@ -11334,6 +11433,14 @@
             "jpegPixels": [
               1484,
               193
+            ]
+          },
+          {
+            "path": "../1100-yebai-history-card-recovery/draft/02-same-chat-protected-direction.png",
+            "sha256": "9cb68784124119b4a81683b0c3257b99d247b383ec594efe4334385a42f59c1c",
+            "pngPixels": [
+              376,
+              430
             ]
           }
         ]
@@ -12167,7 +12274,7 @@
           396
         ]
       },
-      "observed": "The original paid ComfyArt board has three fictional portraits and preview frames around 5.5:1; it remains HOLD. Native composition from textures in that exact source created three independent 1856×464 frames, nine editable copy layers and no portraits; the 2048×1536 board reopened at the same SHA. Lovart chose C for a separate final. ComfyArt remains at an unselected direction card and its 1584×396 true final is pending.",
+      "observed": "The original paid ComfyArt board has three fictional portraits and preview frames around 5.5:1; it remains HOLD. Native composition from textures in that exact source created three independent 1856×464 frames, nine editable copy layers and no portraits; the 2048×1536 board reopened at the same SHA. Lovart chose C for a separate final. ComfyArt remains at an unselected direction card and its 1584×396 true final is pending. An independent native 1584×396 preview uses the archived C texture, exact editable copy and a solid lower-left avatar zone. The 320 px simulated width keeps the copy in frame but the role label remains small. The original right direction picker does not receive a choice.",
       "acceptance": [
         "Freeze raw JPEG and direction-board PNG with exact pixel dimensions.",
         "Preserve initial empty chooser, actual C selection and distinct billing windows.",
@@ -12264,6 +12371,29 @@
               "external_cost_usd": "0",
               "supplier_submissions": 0
             }
+          },
+          {
+            "path": "../1118-linkedin-native-c-comparison/receipt.json",
+            "checks": {
+              "left_direction.option_id": "A",
+              "left_direction.label": "方向 C 差异化信号",
+              "right_direction_answer": null,
+              "physical_pixels": [
+                1584,
+                396
+              ],
+              "editable_copy_count": 3,
+              "avatar_and_text_audit.pixels": 118580,
+              "avatar_and_text_audit.mobile_preview_widths": [
+                390,
+                320
+              ],
+              "avatar_and_text_audit.contains_printed_avatar": false,
+              "preview_sha256": "b80d7e1aac9bf541f10cd96f7353684844dcda3610504291b321040bec46db00",
+              "reopened_ui_1x_matches": true,
+              "supplier_submissions": 0,
+              "new_supplier_cost_usd": "0"
+            }
           }
         ],
         "files": [
@@ -12354,6 +12484,14 @@
               2048,
               1536
             ]
+          },
+          {
+            "path": "../1118-linkedin-native-c-comparison/lovart-c-and-native-preview.jpg",
+            "sha256": "df2009c9fd7fe797a4b62085288a8e1017c7bd0a3e2c577e7da7049198c6f29a",
+            "jpegPixels": [
+              1070,
+              610
+            ]
           }
         ]
       },
@@ -12385,7 +12523,7 @@
         "workingGameDelivered": false,
         "rightActualTransparentAnchorVerified": true
       },
-      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open. The local main transplant b65e1cdf with the shared quote fix passes three native branches. Unsupported precise Sunburst no longer reaches a paid estimate or any task; Auto Qwen keeps the synthetic exact route. Local candidate only; actual alpha and dual linked deliveries open. Warmed official price USD 0.03, one actual Qwen task and one exact-task deduction. Supplier re-download and zero-fee canvas replay matched SHA. The 1366×2048 RGB source passed scoped source aesthetics; alpha and derivative media are pending. The native paid run reached done; the original wrapper then failed by assuming the unnumbered brief returned a placed self-check key. Independent official cutout Cancel was zero cost. The approved RGB SHA alone reached one paid remover task. Usage, wallet and official deduction each equal USD 0.004. The genuine 1366×2048 RGBA PNG matched canvas byte-for-byte. Scoped dual visual pass on the complete sword, boots and pale hair, with no floor shadow. The Lovart original has more dynamic hair, ribbons and gold ornament.  The HiDream paid opening remains held at its original 1088×1920, with a distinct native exact 1080×1920 composition. The linked 2048×1152 banner official quote was cancelled at US$0.04. The 105-second simulated delivery verifies leases and protocol only. No live right banner is recorded.",
+      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open. The local main transplant b65e1cdf with the shared quote fix passes three native branches. Unsupported precise Sunburst no longer reaches a paid estimate or any task; Auto Qwen keeps the synthetic exact route. Local candidate only; actual alpha and dual linked deliveries open. Warmed official price USD 0.03, one actual Qwen task and one exact-task deduction. Supplier re-download and zero-fee canvas replay matched SHA. The 1366×2048 RGB source passed scoped source aesthetics; alpha and derivative media are pending. The native paid run reached done; the original wrapper then failed by assuming the unnumbered brief returned a placed self-check key. Independent official cutout Cancel was zero cost. The approved RGB SHA alone reached one paid remover task. Usage, wallet and official deduction each equal USD 0.004. The genuine 1366×2048 RGBA PNG matched canvas byte-for-byte. Scoped dual visual pass on the complete sword, boots and pale hair, with no floor shadow. The Lovart original has more dynamic hair, ribbons and gold ornament.  The HiDream paid opening remains held at its original 1088×1920, with a distinct native exact 1080×1920 composition. The linked 2048×1152 banner official quote was cancelled at US$0.04. The 105-second simulated delivery verifies leases and protocol only. No live right banner is recorded. An editable, byte-stable 2048×1152 banner layout study reuses the paid alpha anchor and the paid splash crop. At 400 px both copy lines are legible, while full sword tip, left diagonal energy and palace depth remain HOLD. The supplier banner stays unsubmitted.",
       "acceptance": [
         "Use the approved white-gold/violet Star Hall style, transparent full-body anchor, 9:16 splash and 16:9 banner, named copy only.",
         "Track the source anchor identity, distinct quote and actual output bytes for each promotional variant. Verify that the same armor, hairstyle and weapon read across the two crops.",
@@ -13247,6 +13385,34 @@
               "successful_lease_renewals": 6,
               "external_cost_usd": "0"
             }
+          },
+          {
+            "path": "../1122-xingqiong-native-banner-study/evidence.json",
+            "checks": {
+              "review.supplier_banner": "not_submitted",
+              "source_bytes_after_reopen.anchor": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+              "source_bytes_after_reopen.splash": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+              "native_delivery.width": 2048,
+              "native_delivery.height": 1152,
+              "native_delivery.sha256": "9b0294f5a15f24cc53d3b3ae3ba9bb9a0a04bb8238daf02956446573751f2b88",
+              "native_byte_equal_after_reopened_1x": true,
+              "editable_text.0.text": "星穹剑姬",
+              "editable_text.1.text": "全新限定 即将上线",
+              "typography_bounds_400.headline": [
+                23,
+                70,
+                155,
+                104
+              ],
+              "typography_bounds_400.subtitle": [
+                23,
+                119,
+                118,
+                132
+              ],
+              "supplier_submits": 0,
+              "supplier_fees_usd": "0"
+            }
           }
         ],
         "files": [
@@ -13340,6 +13506,14 @@
             "pngPixels": [
               1080,
               1920
+            ]
+          },
+          {
+            "path": "../1122-xingqiong-native-banner-study/lovart-vs-native-400px.jpg",
+            "sha256": "87ad555548be092d50eb7f9aa08032f79a1e1760f8eba594b1bcdd465e0d2b0d",
+            "jpegPixels": [
+              842,
+              301
             ]
           }
         ]
