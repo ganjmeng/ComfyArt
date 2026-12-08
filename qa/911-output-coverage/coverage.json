@@ -305,7 +305,7 @@
       "pr": 1092,
       "lovart": "前、后、成品原图",
       "lovartArchive": "911/before-after/lovart",
-      "exactHead": "75f7993d557996ae708ec280fb88c0c0020728db",
+      "exactHead": "aef3632ec26deb51fe9ed84ef87b1a734004ddb3",
       "proof": [
         "i1091#issuecomment-7451420218"
       ],
@@ -429,7 +429,8 @@
         "used_scripted_local_planner": true,
         "new_supplier_usd": "0",
         "held_paid_original_retained": true,
-        "formal_signoff": false
+        "formal_signoff": false,
+        "currentRegressionReplay": "1092-kigu-native-final-gate-fix-aef3632e/native/evidence.json"
       }
     },
     {
@@ -741,13 +742,13 @@
       "pr": 1122,
       "lovart": "角色视觉三张",
       "lovartArchive": "911/lovart-ai/game-art",
-      "exactHead": "33e470db444740599e24b03d94db38f1d298da3d",
+      "exactHead": "5d0dd49f423b03b46f7115599a8e4d3444e3515e",
       "proof": [
         "p1122#issuecomment-7407628357"
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1122-xingqiong-game-art-originals/receipt.json",
-      "lovartComparison": "Three Lovart originals from the same hero design, 49 credits. ComfyArt's source-linked paid transparent standee passed scoped dual visual review. Opening visual and banner are pending.",
+      "lovartComparison": "Three Lovart originals from the same chosen scope. ComfyArt approved the paid transparent anchor with dual scoped review, then produced the paid 1080×1920 Splash from that anchor. The Splash is held for pseudo-English text, lowered sword and weak temple composition. Offline editable title correction passed. Banner pending.",
       "rightNativeAnchorReplay": {
         "receipts": {
           "sunburst-blocked-start": "1122-game-art-native-anchor-33e470db/native-07/sunburst-blocked-start/receipt.json",
@@ -795,6 +796,21 @@
         "confirmed_usd": "0.004",
         "cumulative_usd": "0.034",
         "review_scope": "Transparent anchor, scoped dual PASS. Derivative composition pending."
+      },
+      "actualSplashStage": {
+        "receipt": "1122-xingqiong-paid-splash-2fe247ad/receipt.json",
+        "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+        "supplier_and_native_sha256": "29cb1cc156e7be93535fe4dfd1fcb1f803e248dffe92f933714dc3d7a96901b9",
+        "task": "ae35e846789445bd831429653009989a",
+        "confirmed_usd": "0.03",
+        "cumulative_usd": "0.064",
+        "supplier_pixels": [
+          1080,
+          1920
+        ],
+        "visual_verdict": "HOLD",
+        "native_copy_replay": "1122-xingqiong-paid-splash-2fe247ad/layout-original-green/receipt.json",
+        "banner_submitted": false
       }
     },
     {

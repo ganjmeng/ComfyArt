@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="43" time="3.017" timestamp="2026-12-08T01:42:06.337924+00:00" hostname="4d55aa9dc3e4"><testcase classname="tests.test_multi_angle_specs_1002" name="test_explicit_description_pixels_override_model_guesses_and_survive_resume[\u5546\u54c1\u56fe 1200\xd7960 px]" time="0.220" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_explicit_description_pixels_override_model_guesses_and_survive_resume[PDP width=1200 height=960]" time="0.154" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_explicit_description_pixels_override_model_guesses_and_survive_resume[\u6210\u54c1 \u5bbd1200 \u9ad8960 \u50cf\u7d20]" time="0.153" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_existing_aspect_other_field_accepts_custom_ratio_or_exact_pixels[5:4-expected0]" time="0.159" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_existing_aspect_other_field_accepts_custom_ratio_or_exact_pixels[custom aspect 7:5-expected1]" time="0.148" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_existing_aspect_other_field_accepts_custom_ratio_or_exact_pixels[1250x1000 pixels-expected2]" time="0.147" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_source_other_text_is_kept_in_prompt_state_and_not_replaced_by_model[\u5168\u666f\u8865\u5145\u53c2\u8003\u56fe\uff0c\u6cbf\u7528\u539f\u4e3b\u4f53]" time="0.148" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_source_other_text_is_kept_in_prompt_state_and_not_replaced_by_model[Other source: CAD reference supplied]" time="0.148" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_conflicting_or_invalid_user_specs_block_before_submit[1200x900 and 800x800-4:3]" time="0.003" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_conflicting_or_invalid_user_specs_block_before_submit[0x900-1:1]" time="0.002" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_conflicting_or_invalid_user_specs_block_before_submit[-1200x900-4:3]" time="0.002" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_conflicting_or_invalid_user_specs_block_before_submit[1200.5x900-4:3]" time="0.002" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_conflicting_or_invalid_user_specs_block_before_submit[40000x30000-4:3]" time="0.002" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_conflicting_or_invalid_user_specs_block_before_submit[0:1-1:1]" time="0.002" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_explicit_user_preview_layout_overrides_model_choice" time="0.146" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_default_preview_is_independent_and_model_pixels_do_not_control_final" time="0.147" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props0]" time="0.004"><failure message="KeyError: 'image_edit'">tests/test_multi_angle_specs_1002.py:146: in test_detectably_unsupported_exact_pixels_refused_without_model_fallback
+    result = await canvas._relay("generate_image")({"composition_plan": HEADPHONES_PLAN, "skill": ma.SKILL, "model": "mock-pixels"})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:98: in handler
+    result = await _relay_run(action, args, fallback_for, timeout)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:169: in _relay_run
+    and _named_image_edit(action, args) and _selected_edit_has_pixels(args))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:659: in _named_image_edit
+    return named if named and named in _edit_ids(cfg) else ""
+                                       ^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:479: in _edit_ids
+    return {m["id"] for m in (cfg or load_config())["features"]["image_edit"]["models"]}
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'image_edit'</failure></testcase><testcase classname="tests.test_multi_angle_specs_1002" name="test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props1]" time="0.003"><failure message="KeyError: 'image_edit'">tests/test_multi_angle_specs_1002.py:146: in test_detectably_unsupported_exact_pixels_refused_without_model_fallback
+    result = await canvas._relay("generate_image")({"composition_plan": HEADPHONES_PLAN, "skill": ma.SKILL, "model": "mock-pixels"})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:98: in handler
+    result = await _relay_run(action, args, fallback_for, timeout)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:169: in _relay_run
+    and _named_image_edit(action, args) and _selected_edit_has_pixels(args))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:659: in _named_image_edit
+    return named if named and named in _edit_ids(cfg) else ""
+                                       ^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:479: in _edit_ids
+    return {m["id"] for m in (cfg or load_config())["features"]["image_edit"]["models"]}
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'image_edit'</failure></testcase><testcase classname="tests.test_multi_angle_specs_1002" name="test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props2]" time="0.003"><failure message="KeyError: 'image_edit'">tests/test_multi_angle_specs_1002.py:146: in test_detectably_unsupported_exact_pixels_refused_without_model_fallback
+    result = await canvas._relay("generate_image")({"composition_plan": HEADPHONES_PLAN, "skill": ma.SKILL, "model": "mock-pixels"})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:98: in handler
+    result = await _relay_run(action, args, fallback_for, timeout)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:169: in _relay_run
+    and _named_image_edit(action, args) and _selected_edit_has_pixels(args))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:659: in _named_image_edit
+    return named if named and named in _edit_ids(cfg) else ""
+                                       ^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:479: in _edit_ids
+    return {m["id"] for m in (cfg or load_config())["features"]["image_edit"]["models"]}
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'image_edit'</failure></testcase><testcase classname="tests.test_multi_angle_specs_1002" name="test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props3]" time="0.003"><failure message="KeyError: 'image_edit'">tests/test_multi_angle_specs_1002.py:146: in test_detectably_unsupported_exact_pixels_refused_without_model_fallback
+    result = await canvas._relay("generate_image")({"composition_plan": HEADPHONES_PLAN, "skill": ma.SKILL, "model": "mock-pixels"})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:98: in handler
+    result = await _relay_run(action, args, fallback_for, timeout)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:169: in _relay_run
+    and _named_image_edit(action, args) and _selected_edit_has_pixels(args))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:659: in _named_image_edit
+    return named if named and named in _edit_ids(cfg) else ""
+                                       ^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:479: in _edit_ids
+    return {m["id"] for m in (cfg or load_config())["features"]["image_edit"]["models"]}
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'image_edit'</failure></testcase><testcase classname="tests.test_multi_angle_specs_1002" name="test_exact_handler_and_quote_keep_user_pixels_and_pin_verified_model[False]" time="0.004"><failure message="KeyError: 'image_edit'">tests/test_multi_angle_specs_1002.py:162: in test_exact_handler_and_quote_keep_user_pixels_and_pin_verified_model
+    result = await canvas._relay("generate_image")({"composition_plan": HEADPHONES_PLAN, "skill": ma.SKILL, "model": "mock-pixels", "width": 2048, "height": 2048})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:98: in handler
+    result = await _relay_run(action, args, fallback_for, timeout)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:169: in _relay_run
+    and _named_image_edit(action, args) and _selected_edit_has_pixels(args))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:659: in _named_image_edit
+    return named if named and named in _edit_ids(cfg) else ""
+                                       ^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:479: in _edit_ids
+    return {m["id"] for m in (cfg or load_config())["features"]["image_edit"]["models"]}
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'image_edit'</failure></testcase><testcase classname="tests.test_multi_angle_specs_1002" name="test_exact_handler_and_quote_keep_user_pixels_and_pin_verified_model[True]" time="0.004"><failure message="KeyError: 'image_edit'">tests/test_multi_angle_specs_1002.py:162: in test_exact_handler_and_quote_keep_user_pixels_and_pin_verified_model
+    result = await canvas._relay("generate_image")({"composition_plan": HEADPHONES_PLAN, "skill": ma.SKILL, "model": "mock-pixels", "width": 2048, "height": 2048})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:98: in handler
+    result = await _relay_run(action, args, fallback_for, timeout)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:169: in _relay_run
+    and _named_image_edit(action, args) and _selected_edit_has_pixels(args))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:659: in _named_image_edit
+    return named if named and named in _edit_ids(cfg) else ""
+                                       ^^^^^^^^^^^^^^
+api/mcp_tools/canvas.py:479: in _edit_ids
+    return {m["id"] for m in (cfg or load_config())["features"]["image_edit"]["models"]}
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'image_edit'</failure></testcase><testcase classname="tests.test_multi_angle_specs_1002" name="test_provider_unknown_or_unsupported_custom_ratio_reports_actionable_limit" time="0.002" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_pixels_or_preview_edits_after_dispatch_fail_before_cached_replay" time="0.044" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_default_size_also_respects_detectable_provider_bounds" time="0.002" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_fresh_explicit_skill_start_does_not_inherit_old_user_dimensions" time="0.042" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_model_routing_cannot_rewrite_explicit_dimensions" time="0.004" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_independent_preview_default_frozen_on_first_dispatch_not_pure_prepare" time="0.150" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_prepare_and_quote_consistent_for_model_preview_and_final_exact_pixels" time="0.149" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_explicit_preview_request_cannot_be_added_after_model_layout_dispatched" time="0.044" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_prepare_is_idempotent_when_only_final_pixels_requested" time="0.002" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_explicit_preview_request_wins_and_is_immutable_through_replay[1:1-expected0]" time="0.004" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_explicit_preview_request_wins_and_is_immutable_through_replay[9:16-expected1]" time="0.004" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_explicit_preview_request_wins_and_is_immutable_through_replay[1200x960-expected2]" time="0.004" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_explicit_user_pixels_survive_skill_pin_and_quote_with_exact_audit" time="0.112" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_apply_audit_mode_restores_missing_dimension_individually_and_blocks_conflict[partial0-expected0]" time="0.003" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_apply_audit_mode_restores_missing_dimension_individually_and_blocks_conflict[partial1-expected1]" time="0.003" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_apply_audit_mode_restores_only_the_missing_matching_edge" time="0.002" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_chat_stage_pixels_survive_preset_only_aspect_card[\u9884\u89c8 1200x960\uff0c\u6210\u54c1 1500x1000-preview0-final0]" time="0.148" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_chat_stage_pixels_survive_preset_only_aspect_card[\u6210\u54c1 1250x1000 pixels-preview1-final1]" time="0.182" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_missing_aspect_error_points_to_card_or_stage_specific_chat_not_hidden_other" time="0.006" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_explicit_chat_final_spec_overrides_preset_not_discarded[1200x900-1:1-expected0]" time="0.003" /><testcase classname="tests.test_multi_angle_specs_1002" name="test_explicit_chat_final_spec_overrides_preset_not_discarded[5:4-3:4-expected1]" time="0.003" /></testsuite></testsuites>

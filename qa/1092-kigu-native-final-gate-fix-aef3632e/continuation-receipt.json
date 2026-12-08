@@ -1,0 +1,54 @@
+{
+  "exact_gate_run": 47962345138,
+  "exact_gate_artifact": 16124592883,
+  "actual_candidate_tools": 54,
+  "tools_in_main": 52,
+  "product_changed": false,
+  "fixed_dist": "bfb5aa1fd3ef4ba5900bf351c91148741928fe20",
+  "fix_tree": "83f6015edc36081c3ca34f221c6553316a8434b0",
+  "fixture_paths": [
+    "tests/test_browser_prerequisite_1004.py",
+    "tests/test_tool_call_replay_1004.py"
+  ],
+  "results": [
+    {
+      "scenario": "main",
+      "head": "9db927553255a86a232e4efd698da977db7cac9e",
+      "total": 28,
+      "passed": 28,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "failed_cases": [],
+      "junit_sha256": "12fabaa5374d9e3581d36d98cb7b5153ed5aac6f327b62f327522e9f2f8f8e00"
+    },
+    {
+      "scenario": "exact",
+      "head": "75f7993d557996ae708ec280fb88c0c0020728db",
+      "total": 28,
+      "passed": 23,
+      "failed": 5,
+      "errors": 0,
+      "skipped": 0,
+      "failed_cases": [
+        "test_open_matching_tab_keeps_tools_image_and_project",
+        "test_browser_tool_failure_blocks_the_next_post_before_the_poller",
+        "test_default_continuation_replays_persisted_skill_read_then_asks",
+        "test_rejected_continuation_does_not_increment_the_post_count[bad-type]",
+        "test_rejected_continuation_does_not_increment_the_post_count[unknown-field]"
+      ],
+      "junit_sha256": "07cbf22b1d63573a474e00f3a893adbf16578ce9f27b8505d2862a4c2f21ee76"
+    },
+    {
+      "scenario": "fixed",
+      "head": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+      "total": 28,
+      "passed": 28,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "failed_cases": [],
+      "junit_sha256": "c789b9d59a692ef3b8c5cb33cb1b4f9ca2c86a0e448207f5a4a6adcf7be36bd1"
+    }
+  ]
+}

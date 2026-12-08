@@ -1,0 +1,32 @@
+{
+  "wording": "original",
+  "turn": {
+    "chat_id": "c1c91dc2373b4f9694c88950dc479fc3",
+    "message_id": "d2ffe11d97824f7da5c5d98d19612da3",
+    "status": "done",
+    "error": "",
+    "title": "编辑已存在的底图。用不透明标题区盖住底图自带的错误字样，再排入两个可编辑文字图层「星穹剑姬」和「",
+    "usage": null,
+    "self_check": {
+      "self_check": "skip"
+    },
+    "run": {
+      "run_id": "run-53ffccbaa6b3443e",
+      "status": "done",
+      "stop": {
+        "reason": "done",
+        "sub": "",
+        "code": "done",
+        "dimension": "",
+        "step": 6,
+        "detail": ""
+      }
+    }
+  },
+  "calls": {
+    "create_frame": 1,
+    "update_shapes": 1,
+    "add_shape": 1,
+    "add_text": 2
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "run_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47962345138",
+  "workflow_wrapper": "98b3735963609fe6f77176a9fbb21c1659942015",
+  "baseline_job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+  "same_dist": "bfb5aa1fd3ef4ba5900bf351c91148741928fe20",
+  "support_overlay": {
+    "upstream": "8b25a9675431bec62c420cb8263806a193969558",
+    "matching_added_and_removed_text_lines": 748,
+    "matching_fixture_blobs": 6,
+    "commit_count": 1,
+    "matching_changed_paths": 23
+  },
+  "candidates": {
+    "exact": {
+      "receipt": "47962345138-exact.receipt.json",
+      "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47962345138/job/147127636053",
+      "source": "75f7993d557996ae708ec280fb88c0c0020728db",
+      "tree": "d1625937513ff25c3450251e82b8f0d1df75a7ec",
+      "original_gate_exit": 1,
+      "baseline_failures_seen": 17,
+      "baseline_failures_absent": 0,
+      "other_failures": 12,
+      "counts": {
+        "UNIT": {
+          "passed": 6575,
+          "failed": 17,
+          "skipped": 26,
+          "collected": 6618
+        },
+        "E2E": {
+          "passed": 202,
+          "failed": 12,
+          "skipped": 0,
+          "collected": 214
+        }
+      }
+    },
+    "support": {
+      "receipt": "47962345138-support.receipt.json",
+      "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47962345138/job/147127635705",
+      "source": "5f1f4378313c8f8537f61bdab00bd94f27f0d906",
+      "tree": "6bd4e2213b27801fa310e597f9077b996abd7396",
+      "original_gate_exit": 1,
+      "baseline_failures_seen": 0,
+      "baseline_failures_absent": 17,
+      "other_failures": 12,
+      "counts": {
+        "UNIT": {
+          "passed": 6596,
+          "failed": 12,
+          "skipped": 26,
+          "collected": 6634
+        },
+        "E2E": {
+          "passed": 215,
+          "failed": 0,
+          "skipped": 0,
+          "collected": 215
+        }
+      }
+    }
+  },
+  "same_additional_failures_in_both": [
+    {
+      "name": "Multi-angle exact dimensions",
+      "count": 6,
+      "fixture": "tests/test_multi_angle_stages_911.py:58",
+      "first_failing_location": "api/mcp_tools/canvas.py:479",
+      "error": "KeyError: 'image_edit' before original behavior assertion in tests/test_multi_angle_specs_1002.py:146 or :162.",
+      "source_evidence": "Fixture patches load_config to features: {}. Tracked api/wavespeed_models.json blob 2ac904c830365a6fe5c746600a5dfa83ba240025 is unchanged from bare main and contains image_edit.",
+      "nodes": [
+        "test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props0]",
+        "test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props1]",
+        "test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props2]",
+        "test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props3]",
+        "test_exact_handler_and_quote_keep_user_pixels_and_pin_verified_model[False]",
+        "test_exact_handler_and_quote_keep_user_pixels_and_pin_verified_model[True]"
+      ]
+    },
+    {
+      "name": "Tool replay and browser prerequisites",
+      "count": 5,
+      "errors": [
+        "tests/test_tool_call_replay_1004.py:325 asserts 53 + 1 == 52.",
+        "tests/test_browser_prerequisite_1004.py:155 asserts 54 == 52."
+      ],
+      "nodes": [
+        "test_browser_tool_failure_blocks_the_next_post_before_the_poller",
+        "test_default_continuation_replays_persisted_skill_read_then_asks",
+        "test_open_matching_tab_keeps_tools_image_and_project",
+        "test_rejected_continuation_does_not_increment_the_post_count[bad-type]",
+        "test_rejected_continuation_does_not_increment_the_post_count[unknown-field]"
+      ]
+    },
+    {
+      "name": "Browser WebSocket error inventory",
+      "count": 1,
+      "first_failing_location": "tests/test_ws_errors.py:176",
+      "error": "Raw-message list has nine additions. The first difference is 'artboard size changed during export' versus 'mask file not found'.",
+      "nodes": [
+        "test_721_wsbody_raw_maps_to_generic"
+      ]
+    }
+  ]
+}

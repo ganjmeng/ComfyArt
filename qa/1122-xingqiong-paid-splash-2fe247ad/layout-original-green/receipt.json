@@ -1,0 +1,61 @@
+{
+  "verified": true,
+  "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+  "background_sha256": "29cb1cc156e7be93535fe4dfd1fcb1f803e248dffe92f933714dc3d7a96901b9",
+  "same_background_retained": true,
+  "native_call_counts": {
+    "create_frame": 1,
+    "update_shapes": 1,
+    "add_shape": 1,
+    "add_text": 2
+  },
+  "external_cost_usd": 0,
+  "wording": "original",
+  "input": "编辑已存在的底图。用不透明标题区盖住底图自带的错误字样，再排入两个可编辑文字图层「星穹剑姬」和「全新限定 即将上线」。另一张透明立绘留在画布。",
+  "exact_copy": [
+    "星穹剑姬",
+    "全新限定 即将上线"
+  ],
+  "editable_text_shapes": [
+    {
+      "id": "shape:rILbTEWL5hj3UwnqhWwuz",
+      "type": "ca-text",
+      "parent": "shape:rVUY0URmbIyWLw2_1HxrH",
+      "x": 100,
+      "y": 81,
+      "w": 880,
+      "h": 143,
+      "opacity": 1,
+      "copy": "星穹剑姬",
+      "font": "Noto Serif CJK SC"
+    },
+    {
+      "id": "shape:ZEpJooQBjVytecCVpyH19",
+      "type": "ca-text",
+      "parent": "shape:rVUY0URmbIyWLw2_1HxrH",
+      "x": 120,
+      "y": 215,
+      "w": 840,
+      "h": 66,
+      "opacity": 1,
+      "copy": "全新限定 即将上线",
+      "font": "Noto Sans CJK SC"
+    }
+  ],
+  "originals_and_artboard_ids": {
+    "alpha": "shape:vsXhQDNfkgc_N9uXXDa1t",
+    "background": "shape:8VnC94Rcbqa4TKEzHfZZa",
+    "frame": "shape:rVUY0URmbIyWLw2_1HxrH",
+    "cover": "shape:0WQIMmyF3kOtqx4-uWPAP",
+    "title": "shape:rILbTEWL5hj3UwnqhWwuz",
+    "subtitle": "shape:ZEpJooQBjVytecCVpyH19"
+  },
+  "reopened": true,
+  "frame_pixels": [
+    1080,
+    1920
+  ],
+  "opaque_header_height_px": 340,
+  "pixels_changed_below_header": 0,
+  "export_sha256": "4c76649c94abbbf9dc075a83d3bc50d89ee6fd0cfe396a940c9d0f42e072ea64"
+}

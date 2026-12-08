@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="0.164" timestamp="2026-12-08T01:45:09.800237+00:00" hostname="4d55aa9dc3e4"><testcase classname="tests.test_self_check_383" name="test_canvas_layout_request_does_not_require_new_image" time="0.003"><failure message="AssertionError: assert Goal(kind='image', count=1) is None&#10; +  where Goal(kind='image', count=1) = parse_goal('用不透明标题区盖住底图自带的错误字样，再排入两个可编辑文字图层。另一张透明立绘留在画布。')">def test_canvas_layout_request_does_not_require_new_image():
+        text = "用不透明标题区盖住底图自带的错误字样，再排入两个可编辑文字图层。另一张透明立绘留在画布。"
+&gt;       assert parse_goal(text) is None
+E       AssertionError: assert Goal(kind='image', count=1) is None
+E        +  where Goal(kind='image', count=1) = parse_goal('用不透明标题区盖住底图自带的错误字样，再排入两个可编辑文字图层。另一张透明立绘留在画布。')
+
+tests/test_self_check_383.py:44: AssertionError</failure></testcase><testcase classname="tests.test_self_check_383" name="test_canvas_location_preserves_explicit_image_generation" time="0.001" /></testsuite></testsuites>

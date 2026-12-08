@@ -1,0 +1,38 @@
+{
+  "wording": "original",
+  "turn": {
+    "chat_id": "e78339d0db4c45f3942331724b4654b5",
+    "message_id": "de86d1112b9a41eaba8e69c77542ece2",
+    "status": "error",
+    "error": "目标核对未通过：要 1 张图，已生成 0 张，画布上 0 张，缺 1 张。已生成的部分保留在画布上。",
+    "title": null,
+    "usage": null,
+    "self_check": {
+      "self_check": "fail",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 0,
+      "missing": 1,
+      "placed_ids": []
+    },
+    "run": {
+      "run_id": "run-b2ad148ff05f4240",
+      "status": "paused",
+      "stop": {
+        "reason": "stuck",
+        "sub": "self_check_failed",
+        "code": "stuck:self_check_failed",
+        "dimension": "",
+        "step": 6,
+        "detail": ""
+      }
+    }
+  },
+  "calls": {
+    "create_frame": 1,
+    "update_shapes": 1,
+    "add_shape": 1,
+    "add_text": 2
+  }
+}

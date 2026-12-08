@@ -8935,6 +8935,17 @@
               "verified": true,
               "actual_external_cost_usd": "0"
             }
+          },
+          {
+            "path": "../1092-kigu-native-final-gate-fix-aef3632e/native/evidence.json",
+            "checks": {
+              "git.0": "aef3632ec26deb51fe9ed84ef87b1a734004ddb3",
+              "delivery.width": 2048,
+              "delivery.height": 1152,
+              "delivery.sha256": "81f89df1dd96f2d9ede554974869acef9cf33fee1de122e5c99ba09e9e21df53",
+              "reopened_png_matches_delivery": true,
+              "actual_external_cost_usd": "0"
+            }
           }
         ],
         "files": [
@@ -9056,7 +9067,7 @@
           }
         ]
       },
-      "currentHead": "75f7993d557996ae708ec280fb88c0c0020728db"
+      "currentHead": "aef3632ec26deb51fe9ed84ef87b1a734004ddb3"
     },
     {
       "skill": "logo-abstract",
@@ -12716,6 +12727,43 @@
               "supplier_submits": 0,
               "stop": "user_stop:quote_declined"
             }
+          },
+          {
+            "path": "../1122-xingqiong-paid-splash-2fe247ad/receipt.json",
+            "checks": {
+              "runtime.head": "2fe247ad750723f6146eb7894f428f56a6b3918e",
+              "source.uploads": 1,
+              "source.sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+              "provider.task": "ae35e846789445bd831429653009989a",
+              "provider.submits": 1,
+              "provider.later_submits": 0,
+              "provider.wallet_delta_usd": "0.03",
+              "provider.usage_usd": "0.03",
+              "original.pixels": [
+                1080,
+                1920
+              ],
+              "original.canvas_sha256": "29cb1cc156e7be93535fe4dfd1fcb1f803e248dffe92f933714dc3d7a96901b9",
+              "visual.verdict": "HOLD"
+            }
+          },
+          {
+            "path": "../1122-xingqiong-paid-splash-2fe247ad/layout-original-green/receipt.json",
+            "checks": {
+              "frame_pixels": [
+                1080,
+                1920
+              ],
+              "exact_copy": [
+                "星穹剑姬",
+                "全新限定 即将上线"
+              ],
+              "external_cost_usd": 0,
+              "pixels_changed_below_header": 0,
+              "reopened": true,
+              "background_sha256": "29cb1cc156e7be93535fe4dfd1fcb1f803e248dffe92f933714dc3d7a96901b9",
+              "export_sha256": "4c76649c94abbbf9dc075a83d3bc50d89ee6fd0cfe396a940c9d0f42e072ea64"
+            }
           }
         ],
         "files": [
@@ -12778,9 +12826,27 @@
               1366,
               2048
             ]
+          },
+          {
+            "path": "../1122-xingqiong-paid-splash-2fe247ad/supplier-original.png",
+            "sha256": "29cb1cc156e7be93535fe4dfd1fcb1f803e248dffe92f933714dc3d7a96901b9",
+            "pngPixels": [
+              1080,
+              1920
+            ]
+          },
+          {
+            "path": "../1122-xingqiong-paid-splash-2fe247ad/layout-original-green/splash-editable-copy-export-1x.png",
+            "sha256": "4c76649c94abbbf9dc075a83d3bc50d89ee6fd0cfe396a940c9d0f42e072ea64",
+            "pngPixels": [
+              1080,
+              1920
+            ]
           }
         ]
-      }
+      },
+      "currentHead": "5d0dd49f423b03b46f7115599a8e4d3444e3515e",
+      "latestVisualComparison": "../1122-xingqiong-paid-splash-2fe247ad/paired-raw-hold.jpg"
     }
   ]
 }

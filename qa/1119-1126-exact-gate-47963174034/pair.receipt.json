@@ -1,0 +1,83 @@
+{
+  "run_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47963174034",
+  "workflow_wrapper": "53253588c1",
+  "baseline_job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+  "variant": "independent exact candidates on separate frontend builds",
+  "candidates": {
+    "1119": {
+      "receipt": "47963174034-1119-exact.receipt.json",
+      "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47963174034/job/147130436790",
+      "source": "d3400216ed260967886c07f07c737093297e39a5",
+      "tree": "975671b95bd3e2adef4cfb444c41cad4980bbcb3",
+      "dist": "6f2e4a1d2b6e27b4fa31f18a016f00dc2cbc5319",
+      "original_gate_exit": 1,
+      "baseline_failures_seen": 17,
+      "baseline_failures_absent": [],
+      "other_failures": 0,
+      "counts": {
+        "UNIT": {
+          "passed": 6554,
+          "failed": 5,
+          "skipped": 26,
+          "collected": 6585
+        },
+        "E2E": {
+          "passed": 202,
+          "failed": 12,
+          "skipped": 0,
+          "collected": 214
+        }
+      }
+    },
+    "1126": {
+      "receipt": "47963174034-1126-exact.receipt.json",
+      "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47963174034/job/147130437315",
+      "source": "29acb96bcddca280366b3a2c1f1e3d28569c7802",
+      "tree": "18ea7ef445af0dc574c78628e89d2f9385446ce5",
+      "dist": "cc3183c73b6414f593c4800dffbde3998be3e3f0",
+      "original_gate_exit": 1,
+      "baseline_failures_seen": 13,
+      "baseline_failures_absent": [
+        {
+          "stage": "E2E",
+          "bucket": "pure",
+          "category": "FAILURES",
+          "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+        },
+        {
+          "stage": "E2E",
+          "bucket": "pure",
+          "category": "FAILURES",
+          "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+        },
+        {
+          "stage": "E2E",
+          "bucket": "pure",
+          "category": "FAILURES",
+          "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+        },
+        {
+          "stage": "E2E",
+          "bucket": "pure",
+          "category": "FAILURES",
+          "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+        }
+      ],
+      "other_failures": 0,
+      "counts": {
+        "UNIT": {
+          "passed": 6549,
+          "failed": 5,
+          "skipped": 26,
+          "collected": 6580
+        },
+        "E2E": {
+          "passed": 206,
+          "failed": 8,
+          "skipped": 0,
+          "collected": 214
+        }
+      }
+    }
+  }
+}

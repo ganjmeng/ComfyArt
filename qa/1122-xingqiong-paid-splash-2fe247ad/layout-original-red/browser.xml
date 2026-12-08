@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="9.522" timestamp="2026-12-08T01:47:02.514329+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_native_splash_one_x_and_editable_copy" time="8.805"><failure message="AssertionError: assert ({'chat_id': 'e78339d0db4c45f3942331724b4654b5', 'message_id': 'de86d1112b9a41eaba8e69c77542ece2', 'status': 'error', 'error': '目标核对未通过：要 1 张图，已生成 0 张，画布上 0 张，缺 1 张。已生成的部分保留在画布上。', ...} and 'error' == 'done'&#10;  &#10;  - done&#10;  + error)">../splash-paid-runner/native-layout/test_splash_native_editable_copy.py:174: in test_native_splash_one_x_and_editable_copy
+    assert done and done["status"]=="done" and calls["add_text"]==2
+E   AssertionError: assert ({'chat_id': 'e78339d0db4c45f3942331724b4654b5', 'message_id': 'de86d1112b9a41eaba8e69c77542ece2', 'status': 'error', 'error': '目标核对未通过：要 1 张图，已生成 0 张，画布上 0 张，缺 1 张。已生成的部分保留在画布上。', ...} and 'error' == 'done'
+E     
+E     - done
+E     + error)</failure></testcase></testsuite></testsuites>
