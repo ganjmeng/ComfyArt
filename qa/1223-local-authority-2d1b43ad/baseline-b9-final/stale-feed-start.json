@@ -1,0 +1,146 @@
+{
+  "scenario": "stale-feed-start",
+  "stage": 3,
+  "planner_proposed_ratio": "1:1",
+  "actual_user_text": "为 AEROBREW Mini 设计 Meta 广告。根据已准备好的内容做这一步的成品。",
+  "expected_authorized_ratio": null,
+  "observed_relay_ratio": null,
+  "newer_question_before_pricing": null,
+  "visible_before_start": [
+    {
+      "kind": "question",
+      "status": "answered",
+      "selected": [
+        "A"
+      ],
+      "answers": null,
+      "prompt": "这套广告的投放版位？",
+      "questions": [
+        "这套广告的投放版位？"
+      ],
+      "total": null,
+      "lines": null
+    },
+    {
+      "kind": "plan_quote",
+      "status": "pending",
+      "selected": null,
+      "answers": null,
+      "prompt": "这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+      "questions": [],
+      "total": "9 积分",
+      "lines": [
+        {
+          "text": "AEROBREW Mini engineering placement test · Auto · Qwen Image 3.0（meta-ads-creative-director 技能固定模型）",
+          "price": "9 积分",
+          "source": "quote"
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "status": "answered",
+      "selected": [
+        "B"
+      ],
+      "answers": null,
+      "prompt": "这次最终广告要投放在哪些版位？",
+      "questions": [
+        "这次最终广告要投放在哪些版位？"
+      ],
+      "total": null,
+      "lines": null
+    }
+  ],
+  "recorded_asks_after_turn": [
+    {
+      "kind": "question",
+      "status": "answered",
+      "selected": [
+        "A"
+      ],
+      "answers": null,
+      "prompt": "这套广告的投放版位？",
+      "questions": [
+        "这套广告的投放版位？"
+      ],
+      "total": null,
+      "lines": null
+    },
+    {
+      "kind": "plan_quote",
+      "status": "answered",
+      "selected": [
+        "start"
+      ],
+      "answers": null,
+      "prompt": "这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+      "questions": [],
+      "total": "9 积分",
+      "lines": [
+        {
+          "text": "AEROBREW Mini engineering placement test · Auto · Qwen Image 3.0（meta-ads-creative-director 技能固定模型）",
+          "price": "9 积分",
+          "source": "quote"
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "status": "answered",
+      "selected": [
+        "B"
+      ],
+      "answers": null,
+      "prompt": "这次最终广告要投放在哪些版位？",
+      "questions": [
+        "这次最终广告要投放在哪些版位？"
+      ],
+      "total": null,
+      "lines": null
+    }
+  ],
+  "counters_before_start": {
+    "provider_quotes": 1,
+    "provider_submits": 0,
+    "canvas_relays": 0,
+    "start_answers": 0
+  },
+  "counters_after_turn": {
+    "provider_quotes": 1,
+    "provider_submits": 0,
+    "canvas_relays": 0,
+    "start_answers": 1
+  },
+  "start_http_status": [
+    202
+  ],
+  "planner_calls": [
+    "skill",
+    "first-ask",
+    "quote",
+    "generate"
+  ],
+  "private_results": [
+    {
+      "step": "quote",
+      "text": "{\"ok\": true, \"start\": true}"
+    },
+    {
+      "step": "generate",
+      "text": "[tool error] 这个付费调用不在已确认的报价里。请先用 quote_plan 报价这一段要运行的付费步骤（分阶段任务每段单独报价即可），用户确认后再调用付费工具。这次调用没有执行。"
+    }
+  ],
+  "canvas_relays": [],
+  "provider_price_payloads": [
+    {
+      "model_id": "alibaba/qwen-image-3.0/text-to-image",
+      "input": {
+        "size": "1638*2048"
+      }
+    }
+  ],
+  "provider_simulated_submissions": [],
+  "external_requests": 0,
+  "actual_spend_usd": 0
+}

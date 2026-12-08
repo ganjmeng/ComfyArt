@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="10" time="3.064" timestamp="2026-12-08T14:55:57.013149+00:00" hostname="4d55aa9dc3e4"><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[no-choice]" time="0.338"><failure message="AssertionError: assert {'provider_qu...t_answers': 1} == {'provider_qu...t_answers': 0}&#10;  &#10;  Differing items:&#10;  {'provider_quotes': 1} != {'provider_quotes': 0}&#10;  {'start_answers': 1} != {'start_answers': 0}&#10;  {'provider_submits': 1} != {'provider_submits': 0}&#10;  {'canvas_relays': 1} != {'canvas_relays': 0}&#10;  Use -v to get more diff">tests/test_local_stage_authority.py:235: in test_stage_authority
+    assert snapshot() == {"provider_quotes": 0, "provider_submits": 0,
+E   AssertionError: assert {'provider_qu...t_answers': 1} == {'provider_qu...t_answers': 0}
+E     
+E     Differing items:
+E     {'provider_quotes': 1} != {'provider_quotes': 0}
+E     {'start_answers': 1} != {'start_answers': 0}
+E     {'provider_submits': 1} != {'provider_submits': 0}
+E     {'canvas_relays': 1} != {'canvas_relays': 0}
+E     Use -v to get more diff</failure></testcase><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[no-choice-direct]" time="0.186"><failure message="AssertionError: assert {'provider_qu...t_answers': 1} == {'provider_qu...t_answers': 0}&#10;  &#10;  Differing items:&#10;  {'provider_quotes': 1} != {'provider_quotes': 0}&#10;  {'start_answers': 1} != {'start_answers': 0}&#10;  {'provider_submits': 1} != {'provider_submits': 0}&#10;  {'canvas_relays': 1} != {'canvas_relays': 0}&#10;  Use -v to get more diff">tests/test_local_stage_authority.py:235: in test_stage_authority
+    assert snapshot() == {"provider_quotes": 0, "provider_submits": 0,
+E   AssertionError: assert {'provider_qu...t_answers': 1} == {'provider_qu...t_answers': 0}
+E     
+E     Differing items:
+E     {'provider_quotes': 1} != {'provider_quotes': 0}
+E     {'start_answers': 1} != {'start_answers': 0}
+E     {'provider_submits': 1} != {'provider_submits': 0}
+E     {'canvas_relays': 1} != {'canvas_relays': 0}
+E     Use -v to get more diff</failure></testcase><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[pending-newer-choice]" time="0.240"><failure message="AssertionError: assert {'provider_qu...t_answers': 1} == {'provider_qu...t_answers': 0}&#10;  &#10;  Differing items:&#10;  {'provider_quotes': 1} != {'provider_quotes': 0}&#10;  {'start_answers': 1} != {'start_answers': 0}&#10;  {'provider_submits': 1} != {'provider_submits': 0}&#10;  {'canvas_relays': 1} != {'canvas_relays': 0}&#10;  Use -v to get more diff">tests/test_local_stage_authority.py:235: in test_stage_authority
+    assert snapshot() == {"provider_quotes": 0, "provider_submits": 0,
+E   AssertionError: assert {'provider_qu...t_answers': 1} == {'provider_qu...t_answers': 0}
+E     
+E     Differing items:
+E     {'provider_quotes': 1} != {'provider_quotes': 0}
+E     {'start_answers': 1} != {'start_answers': 0}
+E     {'provider_submits': 1} != {'provider_submits': 0}
+E     {'canvas_relays': 1} != {'canvas_relays': 0}
+E     Use -v to get more diff</failure></testcase><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[answered-feed]" time="0.218" /><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[answered-story-replaces-feed]" time="0.243" /><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[stale-feed-start]" time="0.249" /><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[explicit-story]" time="0.228"><failure message="AssertionError: assert ('1:1' == '9:16'&#10;  &#10;  - 9:16&#10;  + 1:1)">tests/test_local_stage_authority.py:238: in test_stage_authority
+    assert actual_ratio == expected and len(ws["submits"]) == 1
+E   AssertionError: assert ('1:1' == '9:16'
+E     
+E     - 9:16
+E     + 1:1)</failure></testcase><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[explicit-global]" time="0.193" /><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[independent-anchor]" time="0.195" /><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[untagged]" time="0.198" /></testsuite></testsuites>

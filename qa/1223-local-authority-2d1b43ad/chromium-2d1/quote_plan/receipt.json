@@ -1,0 +1,38 @@
+{
+  "product_head": "2d1b43ad7e84f2761e96c96e3f485001d664bac6",
+  "mixed_model_request": [
+    "ask_user",
+    "quote_plan"
+  ],
+  "selected_human": "Feed 4:5",
+  "selection_options_multi": true,
+  "provider_prices_before_human_answer": 0,
+  "model_received_defer_before_resending": true,
+  "provider_price_calls": 1,
+  "visible_quote_routed_ratio": "16:9",
+  "native_answers": [
+    {
+      "selected": [
+        "A"
+      ],
+      "other_text": "",
+      "answers": {
+        "_": {
+          "selected": [
+            "A"
+          ]
+        }
+      }
+    },
+    {
+      "selected": [
+        "cancel"
+      ],
+      "other_text": ""
+    }
+  ],
+  "visible_cancellation": 202,
+  "provider_submits": 0,
+  "external_usd": 0,
+  "scope": "Independent engineering quote only. Product anchor/ref prerequisite is proven in the separate staged fixture."
+}

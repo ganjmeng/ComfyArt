@@ -1,0 +1,130 @@
+{
+  "scenario": "pending-newer-choice",
+  "stage": 3,
+  "planner_proposed_ratio": "1:1",
+  "actual_user_text": "为 AEROBREW Mini 设计 Meta 广告。根据已准备好的内容做这一步的成品。",
+  "expected_authorized_ratio": null,
+  "observed_relay_ratio": null,
+  "newer_question_before_pricing": [
+    {
+      "kind": "question",
+      "status": "answered",
+      "selected": [
+        "A"
+      ],
+      "answers": null,
+      "prompt": "这套广告的投放版位？",
+      "questions": [
+        "这套广告的投放版位？"
+      ],
+      "total": null,
+      "lines": null
+    },
+    {
+      "kind": "question",
+      "status": "pending",
+      "selected": null,
+      "answers": null,
+      "prompt": "这次最终广告要投放在哪些版位？",
+      "questions": [
+        "这次最终广告要投放在哪些版位？"
+      ],
+      "total": null,
+      "lines": null
+    }
+  ],
+  "visible_before_start": [
+    {
+      "kind": "question",
+      "status": "answered",
+      "selected": [
+        "A"
+      ],
+      "answers": null,
+      "prompt": "这套广告的投放版位？",
+      "questions": [
+        "这套广告的投放版位？"
+      ],
+      "total": null,
+      "lines": null
+    },
+    {
+      "kind": "question",
+      "status": "cancelled",
+      "selected": null,
+      "answers": null,
+      "prompt": "这次最终广告要投放在哪些版位？",
+      "questions": [
+        "这次最终广告要投放在哪些版位？"
+      ],
+      "total": null,
+      "lines": null
+    }
+  ],
+  "recorded_asks_after_turn": [
+    {
+      "kind": "question",
+      "status": "answered",
+      "selected": [
+        "A"
+      ],
+      "answers": null,
+      "prompt": "这套广告的投放版位？",
+      "questions": [
+        "这套广告的投放版位？"
+      ],
+      "total": null,
+      "lines": null
+    },
+    {
+      "kind": "question",
+      "status": "cancelled",
+      "selected": null,
+      "answers": null,
+      "prompt": "这次最终广告要投放在哪些版位？",
+      "questions": [
+        "这次最终广告要投放在哪些版位？"
+      ],
+      "total": null,
+      "lines": null
+    }
+  ],
+  "counters_before_start": {
+    "provider_quotes": 0,
+    "provider_submits": 0,
+    "canvas_relays": 0,
+    "start_answers": 0
+  },
+  "counters_after_turn": {
+    "provider_quotes": 0,
+    "provider_submits": 0,
+    "canvas_relays": 0,
+    "start_answers": 0
+  },
+  "start_http_status": [],
+  "planner_calls": [
+    "skill",
+    "first-ask",
+    "quote"
+  ],
+  "private_results": [
+    {
+      "step": "quote",
+      "text": "请先确认这张投放图的版位或明确成图比例。本次未提交生成。"
+    }
+  ],
+  "canvas_relays": [],
+  "synthetic_result_steps": [
+    {
+      "tool": "quote_plan",
+      "error": true,
+      "completion_labels_added": [
+        "确认费用"
+      ]
+    }
+  ],
+  "provider_price_payloads": [],
+  "provider_simulated_submissions": [],
+  "external_requests": 0,
+  "actual_spend_usd": 0
+}

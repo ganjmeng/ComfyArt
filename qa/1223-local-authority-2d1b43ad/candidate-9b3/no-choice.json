@@ -1,0 +1,39 @@
+{
+  "scenario": "no-choice",
+  "stage": 3,
+  "planner_proposed_ratio": "4:5",
+  "actual_user_text": "为 AEROBREW Mini 设计 Meta 广告。根据已准备好的内容做这一步的成品。",
+  "expected_authorized_ratio": null,
+  "observed_relay_ratio": null,
+  "newer_question_before_pricing": null,
+  "visible_before_start": [],
+  "recorded_asks_after_turn": [],
+  "counters_before_start": {
+    "provider_quotes": 0,
+    "provider_submits": 0,
+    "canvas_relays": 0,
+    "start_answers": 0
+  },
+  "counters_after_turn": {
+    "provider_quotes": 0,
+    "provider_submits": 0,
+    "canvas_relays": 0,
+    "start_answers": 0
+  },
+  "start_http_status": [],
+  "planner_calls": [
+    "skill",
+    "quote"
+  ],
+  "private_results": [
+    {
+      "step": "quote",
+      "text": "请先确认这张投放图的版位或明确成图比例。本次未提交生成。"
+    }
+  ],
+  "canvas_relays": [],
+  "provider_price_payloads": [],
+  "provider_simulated_submissions": [],
+  "external_requests": 0,
+  "actual_spend_usd": 0
+}

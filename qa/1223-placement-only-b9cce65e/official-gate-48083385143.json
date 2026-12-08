@@ -1,0 +1,413 @@
+{
+  "verified_at_utc": "2026-12-08T14:57:20+00:00",
+  "run_id": 48083385143,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48083385143/job/147537173635",
+  "variant": "exact-b9cce-1223-placement-only",
+  "runtime": {
+    "source": "b9cce65e605a0b3cd7f5713fdb0a620db4639a17",
+    "tree": "fcbc9cd16b86a30476ad8eff6c397001e5744cf3",
+    "dist": "483dcd9ed6f4a5b1c152cbdd7715d680ae926f9c",
+    "official_dist_pin_utc": "2026-12-08T14:43:17.1946484Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16180411591,
+    "bytes": 315032,
+    "sha256": "848b69db7bf02a3ef23c57413117e651ba7ca3ea5acdf1d4e982d1a5cb3555b1",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 29,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48083385143/artifacts/16180411591"
+  },
+  "gate_exit": 1,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6533,
+      "failed": 5,
+      "skipped": 26,
+      "collected": 6564
+    },
+    "E2E": {
+      "passed": 202,
+      "failed": 12,
+      "skipped": 0,
+      "collected": 214
+    }
+  },
+  "node_tests": 462,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 17,
+    "absent": [],
+    "new": [],
+    "matched_identities": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ]
+  },
+  "test_process_outcomes": [
+    "hosted1223placementb9cce UNIT node-unit: 462 tests (node v24.22.3)",
+    "hosted1223placementb9cce UNIT: 4 failed, 6381 passed, 20 skipped in 291.86s (0:04:51)",
+    "hosted1223placementb9cce UNIT: 109 passed, 6 skipped in 50.62s",
+    "hosted1223placementb9cce UNIT: 1 failed, 43 passed, 1 deselected in 21.67s",
+    "hosted1223placementb9cce E2E: 12 failed, 201 passed in 369.82s (0:06:09)",
+    "hosted1223placementb9cce E2E: 1 passed, 44 deselected in 3.91s"
+  ],
+  "workflow_path": ".github/workflows/1223-placement-scope-original-gate.yml",
+  "workflow_blob": "a1708fcb248948dba10864c9931c5d4e8ff55f89",
+  "workflow_sha": "ac1bfcc9feadeadff31a9a9809bad70417bde2f7",
+  "workflow_parents": [
+    "b9cce65e605a0b3cd7f5713fdb0a620db4639a17"
+  ],
+  "candidate": {
+    "source": "b9cce65e605a0b3cd7f5713fdb0a620db4639a17",
+    "tree": "fcbc9cd16b86a30476ad8eff6c397001e5744cf3",
+    "dist": "483dcd9ed6f4a5b1c152cbdd7715d680ae926f9c",
+    "parents": [
+      "61fbbe9e43a3153a310073760d61d2ce749c11c8"
+    ]
+  },
+  "commit_signature": {
+    "candidate": "unsigned",
+    "wrapper": "unsigned"
+  },
+  "execution": "GitHub loopback-only namespace and isolated environment with no provider credentials",
+  "workflow_conclusion": "failure",
+  "known_s8_comparison": {
+    "identity": {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.]"
+    },
+    "observed_as_failure": false
+  },
+  "extra_previous_failure_comparison": {
+    "identity": {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_card_copy_is_the_locked_table"
+    },
+    "observed_as_failure": false
+  },
+  "separate_local_evidence": {
+    "checks": {
+      "focused": {
+        "tests": 204,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 1
+      },
+      "native/native": {
+        "tests": 5,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "original-png-dependency/native": {
+        "tests": 1,
+        "errors": 0,
+        "failures": 1,
+        "skipped": 0
+      },
+      "previous/native": {
+        "tests": 2,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      }
+    },
+    "native_positive_fixture_scope": "Archived PNGs with identical decoded pixels after removing provenance metadata from temporary copies",
+    "native_original_png_red_scope": "Same source with PNG provenance left intact. Stages replay times out at confirmation",
+    "native_expected_archive_dependency": "https://github.com/ganjmeng/ComfyArt/pull/1181"
+  },
+  "dependency_install": {
+    "start_utc": "2026-12-08T14:36:35Z",
+    "end_utc": "2026-12-08T14:43:17Z",
+    "conclusion": "success",
+    "seconds": 402,
+    "available_install_log_lines": 842,
+    "network_retry_or_failure_signal_lines": 0,
+    "large_download_entries": [
+      [
+        "playwright-1.62.0-py3-none-manylinux1_x86_64.whl",
+        "47.7 MB"
+      ],
+      [
+        "pypdfium2-5.15.2-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "4.0 MB"
+      ],
+      [
+        "fonttools-4.69.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "6.7 MB"
+      ],
+      [
+        "av-19.0.2-cp312-abi3-manylinux_2_28_x86_64.whl",
+        "35.0 MB"
+      ],
+      [
+        "numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+        "15.7 MB"
+      ],
+      [
+        "pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+        "7.1 MB"
+      ],
+      [
+        "sqlalchemy-2.1.10-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+        "4.8 MB"
+      ],
+      [
+        "aiohttp-3.14.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+        "1.9 MB"
+      ],
+      [
+        "brotli-1.2.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "1.4 MB"
+      ],
+      [
+        "pygments-2.21.0-py3-none-any.whl",
+        "1.3 MB"
+      ]
+    ],
+    "dependency_logs_may_be_truncated": false,
+    "pip_install_success_marker": true,
+    "npm_install_success_marker": true
+  },
+  "offline_gate_started_utc": "2026-12-08T14:43:17Z",
+  "comparison_against_previous_1223_a44b": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48035991412/job/147372780864",
+    "previous_failures_repeated": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "previous_failures_absent": [
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.]"
+      }
+    ],
+    "additional_failures": []
+  }
+}

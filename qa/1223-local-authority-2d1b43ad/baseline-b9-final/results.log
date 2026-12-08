@@ -1,0 +1,58 @@
+10 tests collected
+FFF...F...                                                               [100%]
+=================================== FAILURES ===================================
+_______________________ test_stage_authority[no-choice] ________________________
+tests/test_local_stage_authority.py:235: in test_stage_authority
+    assert snapshot() == {"provider_quotes": 0, "provider_submits": 0,
+E   AssertionError: assert {'provider_qu...t_answers': 1} == {'provider_qu...t_answers': 0}
+E     
+E     Differing items:
+E     {'provider_quotes': 1} != {'provider_quotes': 0}
+E     {'start_answers': 1} != {'start_answers': 0}
+E     {'provider_submits': 1} != {'provider_submits': 0}
+E     {'canvas_relays': 1} != {'canvas_relays': 0}
+E     Use -v to get more diff
+____________________ test_stage_authority[no-choice-direct] ____________________
+tests/test_local_stage_authority.py:235: in test_stage_authority
+    assert snapshot() == {"provider_quotes": 0, "provider_submits": 0,
+E   AssertionError: assert {'provider_qu...t_answers': 1} == {'provider_qu...t_answers': 0}
+E     
+E     Differing items:
+E     {'provider_quotes': 1} != {'provider_quotes': 0}
+E     {'start_answers': 1} != {'start_answers': 0}
+E     {'provider_submits': 1} != {'provider_submits': 0}
+E     {'canvas_relays': 1} != {'canvas_relays': 0}
+E     Use -v to get more diff
+__________________ test_stage_authority[pending-newer-choice] __________________
+tests/test_local_stage_authority.py:235: in test_stage_authority
+    assert snapshot() == {"provider_quotes": 0, "provider_submits": 0,
+E   AssertionError: assert {'provider_qu...t_answers': 1} == {'provider_qu...t_answers': 0}
+E     
+E     Differing items:
+E     {'provider_quotes': 1} != {'provider_quotes': 0}
+E     {'start_answers': 1} != {'start_answers': 0}
+E     {'provider_submits': 1} != {'provider_submits': 0}
+E     {'canvas_relays': 1} != {'canvas_relays': 0}
+E     Use -v to get more diff
+_____________________ test_stage_authority[explicit-story] _____________________
+tests/test_local_stage_authority.py:238: in test_stage_authority
+    assert actual_ratio == expected and len(ws["submits"]) == 1
+E   AssertionError: assert ('1:1' == '9:16'
+E     
+E     - 9:16
+E     + 1:1)
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_local_stage_authority.py::test_stage_authority[no-choice]
+FAILED tests/test_local_stage_authority.py::test_stage_authority[no-choice-direct]
+FAILED tests/test_local_stage_authority.py::test_stage_authority[pending-newer-choice]
+FAILED tests/test_local_stage_authority.py::test_stage_authority[explicit-story]
+4 failed, 6 passed, 1 warning in 3.06s

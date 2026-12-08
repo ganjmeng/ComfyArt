@@ -1,0 +1,38 @@
+4 tests collected
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_______________________ test_stage_authority[no-choice] ________________________
+tests/test_local_stage_authority.py:254: in test_stage_authority
+    assert not any(row["completion_labels_added"] for row in result_steps
+E   assert not True
+E    +  where True = any(<generator object test_stage_authority.<locals>.<genexpr> at 0x7f07d1a3edc0>)
+____________________ test_stage_authority[no-choice-direct] ____________________
+tests/test_local_stage_authority.py:254: in test_stage_authority
+    assert not any(row["completion_labels_added"] for row in result_steps
+E   assert not True
+E    +  where True = any(<generator object test_stage_authority.<locals>.<genexpr> at 0x7f07d1c84040>)
+__________________ test_stage_authority[pending-newer-choice] __________________
+tests/test_local_stage_authority.py:254: in test_stage_authority
+    assert not any(row["completion_labels_added"] for row in result_steps
+E   assert not True
+E    +  where True = any(<generator object test_stage_authority.<locals>.<genexpr> at 0x7f07d1cb20c0>)
+____________________ test_stage_authority[stale-feed-start] ____________________
+tests/test_local_stage_authority.py:254: in test_stage_authority
+    assert not any(row["completion_labels_added"] for row in result_steps
+E   assert not True
+E    +  where True = any(<generator object test_stage_authority.<locals>.<genexpr> at 0x7f07d1cb3b90>)
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_local_stage_authority.py::test_stage_authority[no-choice]
+FAILED tests/test_local_stage_authority.py::test_stage_authority[no-choice-direct]
+FAILED tests/test_local_stage_authority.py::test_stage_authority[pending-newer-choice]
+FAILED tests/test_local_stage_authority.py::test_stage_authority[stale-feed-start]
+4 failed, 6 deselected, 1 warning in 1.73s

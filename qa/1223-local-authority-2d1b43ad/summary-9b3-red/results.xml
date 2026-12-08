@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="4" time="1.737" timestamp="2026-12-08T14:58:27.484615+00:00" hostname="4d55aa9dc3e4"><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[no-choice]" time="0.290"><failure message="assert not True&#10; +  where True = any(&lt;generator object test_stage_authority.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f07d1a3edc0&gt;)">tests/test_local_stage_authority.py:254: in test_stage_authority
+    assert not any(row["completion_labels_added"] for row in result_steps
+E   assert not True
+E    +  where True = any(&lt;generator object test_stage_authority.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f07d1a3edc0&gt;)</failure></testcase><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[no-choice-direct]" time="0.173"><failure message="assert not True&#10; +  where True = any(&lt;generator object test_stage_authority.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f07d1c84040&gt;)">tests/test_local_stage_authority.py:254: in test_stage_authority
+    assert not any(row["completion_labels_added"] for row in result_steps
+E   assert not True
+E    +  where True = any(&lt;generator object test_stage_authority.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f07d1c84040&gt;)</failure></testcase><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[pending-newer-choice]" time="0.202"><failure message="assert not True&#10; +  where True = any(&lt;generator object test_stage_authority.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f07d1cb20c0&gt;)">tests/test_local_stage_authority.py:254: in test_stage_authority
+    assert not any(row["completion_labels_added"] for row in result_steps
+E   assert not True
+E    +  where True = any(&lt;generator object test_stage_authority.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f07d1cb20c0&gt;)</failure></testcase><testcase classname="tests.test_local_stage_authority" name="test_stage_authority[stale-feed-start]" time="0.261"><failure message="assert not True&#10; +  where True = any(&lt;generator object test_stage_authority.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f07d1cb3b90&gt;)">tests/test_local_stage_authority.py:254: in test_stage_authority
+    assert not any(row["completion_labels_added"] for row in result_steps
+E   assert not True
+E    +  where True = any(&lt;generator object test_stage_authority.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f07d1cb3b90&gt;)</failure></testcase></testsuite></testsuites>

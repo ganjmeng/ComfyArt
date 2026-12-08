@@ -1,0 +1,103 @@
+{
+  "scenario": "explicit-global",
+  "stage": 3,
+  "planner_proposed_ratio": "1:1",
+  "actual_user_text": "为 AEROBREW Mini 设计 Meta 广告。全部用 9:16 比例。",
+  "expected_authorized_ratio": "9:16",
+  "observed_relay_ratio": "9:16",
+  "newer_question_before_pricing": null,
+  "visible_before_start": [
+    {
+      "kind": "plan_quote",
+      "status": "pending",
+      "selected": null,
+      "answers": null,
+      "prompt": "这次生成 17 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+      "questions": [],
+      "total": "17 积分",
+      "lines": [
+        {
+          "text": "AEROBREW Mini engineering placement test · Auto · Qwen Image 3.0（meta-ads-creative-director 技能固定模型）",
+          "price": "17 积分",
+          "source": "quote"
+        }
+      ]
+    }
+  ],
+  "recorded_asks_after_turn": [
+    {
+      "kind": "plan_quote",
+      "status": "answered",
+      "selected": [
+        "start"
+      ],
+      "answers": null,
+      "prompt": "这次生成 17 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+      "questions": [],
+      "total": "17 积分",
+      "lines": [
+        {
+          "text": "AEROBREW Mini engineering placement test · Auto · Qwen Image 3.0（meta-ads-creative-director 技能固定模型）",
+          "price": "17 积分",
+          "source": "quote"
+        }
+      ]
+    }
+  ],
+  "counters_before_start": {
+    "provider_quotes": 1,
+    "provider_submits": 0,
+    "canvas_relays": 0,
+    "start_answers": 0
+  },
+  "counters_after_turn": {
+    "provider_quotes": 1,
+    "provider_submits": 1,
+    "canvas_relays": 1,
+    "start_answers": 1
+  },
+  "start_http_status": [
+    202
+  ],
+  "planner_calls": [
+    "skill",
+    "quote",
+    "generate"
+  ],
+  "private_results": [
+    {
+      "step": "quote",
+      "text": "{\"ok\": true, \"start\": true}"
+    },
+    {
+      "step": "generate",
+      "text": "{\"ids\": [\"shape:offline-fixture\"], \"model\": \"alibaba/qwen-image-3.0/text-to-image\", \"status\": \"submitted\", \"model_choice\": {\"model\": \"alibaba/qwen-image-3.0/text-to-image\", \"auto\": true, \"category\": \"skill_size\", \"reason\": {\"zh\": \"meta-ads-creative-director 技能固定模型\", \"en\": \"meta-ads-creative-director skill pinned model\"}, \"skill\": \"meta-ads-creative-director\", \"note\": \"用了 alibaba/qwen-image-3.0/text-to-image，因为meta-ads-creative-director 技能固定模型。/ Used alibaba/qwen-image-3.0/text-to-image because meta-ads-creative-director skill pinned model.\"}}"
+    }
+  ],
+  "canvas_relays": [
+    {
+      "width": 1152,
+      "height": 2048,
+      "ratio": "9:16"
+    }
+  ],
+  "provider_price_payloads": [
+    {
+      "model_id": "alibaba/qwen-image-3.0/text-to-image",
+      "input": {
+        "size": "1152*2048"
+      }
+    }
+  ],
+  "provider_simulated_submissions": [
+    [
+      "alibaba/qwen-image-3.0/text-to-image",
+      {
+        "size": "1152*2048",
+        "prompt": "AEROBREW Mini engineering placement test"
+      }
+    ]
+  ],
+  "external_requests": 0,
+  "actual_spend_usd": 0
+}
