@@ -33,6 +33,23 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+def _cutout_route(args: dict) -> tuple[str, dict | None]:
+    """Use the same configured remover that the browser's cutout job uses."""
+    from ..wavespeed import WaveSpeedError, resolve_model
+
+    if not isinstance(args.get("id"), str) or not args["id"].strip():
+        kind, message = "missingReference", "Select an image for background removal."
+    else:
+        try:
+            return resolve_model("remove_background", named_or_none(args.get("model"))), None
+        except WaveSpeedError as error:
+            kind, message = "unregisteredModel", str(error)
+    return "", {
+        "status": "failed", "generation_succeeded": False, "submitted": False,
+        "kind": kind, "error": message, "user_message": message,
+    }
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
@@ -43,6 +60,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             args = resolve_loose_refs(args, BOT_CHAT_ID.get() or "")
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
+        if action == "remove_background":
+            model, blocked = _cutout_route(args)
+            if blocked:
+                return blocked
+            # The browser forwards an explicit tool model to the underlying job.
+            args["model"] = model
         if action == "generate_image":
             # youtube-channel-banner: dry-run 精确排版 copy before any paid base call; then
             # one 16:9 2k image per step + the stage's fixed clause (no-text base etc.).
@@ -757,6 +780,9 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     """
     if not isinstance(args, dict):
         return None
+    if action == "remove_background":
+        model, blocked = _cutout_route(args)
+        return model, {"param_blocked": blocked} if blocked else {}
     clean = dict(args)
     multi_meta = None
     quoted_plan = None
