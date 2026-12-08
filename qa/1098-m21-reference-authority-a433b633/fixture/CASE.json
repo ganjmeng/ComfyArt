@@ -1,0 +1,60 @@
+{
+  "issue": 1098,
+  "skill": "anim-2d",
+  "prerequisite_issue": 1097,
+  "supplier_task": "4512a0f3eade49648dbb3f5af9be1618",
+  "source": {
+    "filename": "M21.mp4",
+    "sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+    "bytes": 2868607,
+    "pixels": [
+      960,
+      960
+    ],
+    "seconds": 5.056
+  },
+  "archived_result": {
+    "sha256": "0cecad0b96775a2c605ff0bdcbbdec906a2c5a4a175ddf77bc52e3ef03aa6a61",
+    "bytes": 5381136,
+    "pixels": [
+      960,
+      960
+    ],
+    "seconds": 5.0,
+    "video_codec": "h264",
+    "video_fps": "30/1",
+    "audio_tracks": 0
+  },
+  "request": {
+    "model": "alibaba/wan-3.0/reference-to-video",
+    "resolution": "720p",
+    "aspect_ratio": "1:1",
+    "duration": 5,
+    "generate_audio": false
+  },
+  "fixture_prices_usd": {
+    "published_cap": 1.1,
+    "post_start_reprice": 0.99,
+    "test_spend": 0
+  },
+  "candidate_trees": {
+    "aea36e6f846850df1f8be29a2dcc2ead7daedbbe": "49aa180c67cc450a4e20c99049cc15e8f48cb32a",
+    "bd73504490203f3c3fe9305cfabff168080a60d2": "e679e1657e8401045b1773b89ac36847c8a905e6",
+    "a433b6333016c9e9daad06f662bffdf54adc6019": "03da777db81407a314c0bcc7a71e48b966a5b44c"
+  },
+  "dist_tree": "ebcbd2d898ecb437fd5d91826faa9f9a849fffc4",
+  "controls": [
+    {
+      "filename": "primary-control.png",
+      "sha256": "becd22c736207c9b4e05812204d8bea7f1a4f947fd0669d2c0cb875f222795cd",
+      "bytes": 2005,
+      "field": "reference_images"
+    },
+    {
+      "filename": "corroborating-control.png",
+      "sha256": "eee8e4685d55bec8b53d8f064a5b8d12c49066d8f43d5f36b1114d6315f24c38",
+      "bytes": 1010,
+      "field": "reference_images"
+    }
+  ]
+}

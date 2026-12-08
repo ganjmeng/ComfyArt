@@ -1,0 +1,17 @@
+{
+  "head": "a433b6333016c9e9daad06f662bffdf54adc6019",
+  "tree": "03da777db81407a314c0bcc7a71e48b966a5b44c",
+  "dist": "ebcbd2d898ecb437fd5d91826faa9f9a849fffc4",
+  "targeted": {
+    "tests": 474,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native": {
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

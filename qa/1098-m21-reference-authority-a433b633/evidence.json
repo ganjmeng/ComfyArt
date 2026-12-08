@@ -1,0 +1,101 @@
+{
+  "verified": true,
+  "scope": "merged Reference frontend with precise M21 backend; offline archived provider bytes",
+  "source_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+  "source_bytes": 2868607,
+  "supplier_and_canvas_sha256": "0cecad0b96775a2c605ff0bdcbbdec906a2c5a4a175ddf77bc52e3ef03aa6a61",
+  "supplier_and_canvas_bytes": 5381136,
+  "media": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 960,
+        "height": 960,
+        "avg_frame_rate": "30/1",
+        "duration": "5.000000"
+      }
+    ],
+    "format": {
+      "duration": "5.000000"
+    }
+  },
+  "playback": {
+    "width": 960,
+    "height": 960,
+    "duration": 5,
+    "muted": true,
+    "readyState": 4,
+    "playing": true
+  },
+  "delivery": {
+    "task": "4512a0f3eade49648dbb3f5af9be1618",
+    "holder": "shape:4ahKTknJVsn1uOPje_LDp",
+    "wait_states": [
+      "running",
+      "running",
+      "running",
+      "done"
+    ],
+    "shape": "shape:4xVnX3WfNS_jX7pjH6xTY",
+    "url": "/api/view?filename=ws_4512a0f3eade_0.mp4&subfolder=wavespeed&type=output"
+  },
+  "loopback_events": [
+    "upload",
+    "upload",
+    "upload",
+    "exact_reprice",
+    "submit"
+  ],
+  "loopback_uploads": [
+    {
+      "name": "primary-control.png",
+      "sha256": "becd22c736207c9b4e05812204d8bea7f1a4f947fd0669d2c0cb875f222795cd",
+      "bytes": 2005
+    },
+    {
+      "name": "corroborating-control.png",
+      "sha256": "eee8e4685d55bec8b53d8f064a5b8d12c49066d8f43d5f36b1114d6315f24c38",
+      "bytes": 1010
+    },
+    {
+      "name": "M21.mp4",
+      "sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+      "bytes": 2868607
+    }
+  ],
+  "loopback_jobs": 1,
+  "canvas_image_shapes_before_quote": 0,
+  "retained_source_video_shapes_before_quote": 1,
+  "prepared_reference_send_order": [
+    [
+      "corroborating-control.png",
+      "loose:0",
+      "image"
+    ],
+    [
+      "primary-control.png",
+      "loose:1",
+      "image"
+    ],
+    [
+      "M21.mp4",
+      "shape:5QB57jwoqQTpYfTxQx_mS",
+      "video"
+    ]
+  ],
+  "quote_style_order": [
+    "loose:1",
+    "loose:0"
+  ],
+  "planner_attachment_source_position": "3",
+  "external_generation_requests": 0,
+  "external_spend_usd": 0,
+  "candidate": {
+    "head": "a433b6333016c9e9daad06f662bffdf54adc6019",
+    "tree": "03da777db81407a314c0bcc7a71e48b966a5b44c",
+    "dist": "ebcbd2d898ecb437fd5d91826faa9f9a849fffc4"
+  }
+}

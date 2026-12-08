@@ -1,0 +1,90 @@
+{
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "size": [
+    1024,
+    1024
+  ],
+  "paid_original": "a4451877cd88dfa9bef0930cc455d08d42ff8d32bab6af59e8e57118c0dc3085",
+  "base_export": "a1e418cdce0ff25e12d19b0eebfb3a2df7dacce29bf7025f6baebf9842a03d00",
+  "archived_source_rgb_exact": true,
+  "feathered_source_patch_sha256": "296a049bf91881af2b22f78c990642b1e124ab4ec9324ddc652b82013e166424",
+  "patch_source_bounds_xyxy": [
+    200,
+    103,
+    816,
+    918
+  ],
+  "patch_feather_px": [
+    8,
+    8,
+    6,
+    8
+  ],
+  "book_source_bounds_xyxy": [
+    214,
+    114,
+    808,
+    904
+  ],
+  "book_source_rectangle_share": 0.4475212097167969,
+  "central_crop_xyxy": [
+    70,
+    70,
+    954,
+    954
+  ],
+  "central_crop_export_sha256": "dd3608a9f99c755985d889547033e623a3370b2da97a708044bd097ddcce6359",
+  "central_crop_projected_share": 0.6004944616203599,
+  "native_cover_layer_xywh": [
+    108,
+    38,
+    713,
+    943
+  ],
+  "native_projected_cover_bounds": [
+    124.20454545454545,
+    50.727607361963194,
+    811.7402597402597,
+    964.801226993865
+  ],
+  "native_projected_cover_share": 0.5993445005258063,
+  "changed_bounds_xyxy": [
+    109,
+    39,
+    820,
+    980
+  ],
+  "protected_right_region_xyxy": [
+    824,
+    0,
+    1024,
+    1024
+  ],
+  "protected_right_region_changed_pixels": 0,
+  "final_export_sha256": "67aedd8c35eec2f7bf497f1e310e350cf50c0177f26a505087d8268c991dd0a1",
+  "reopened_export_sha256": "67aedd8c35eec2f7bf497f1e310e350cf50c0177f26a505087d8268c991dd0a1",
+  "native_shapes_in_kept_artboard": 2,
+  "scissor_tip_exists_in_paid_original": false,
+  "scissor_tip_was_synthesized": false,
+  "full_skill_hold": true,
+  "provider_quotes": 0,
+  "provider_submits": 0,
+  "external_browser_requests": 0,
+  "new_spend_usd": 0,
+  "calls": [
+    "create_frame",
+    "place_image",
+    "export_artboard",
+    "create_frame",
+    "place_image",
+    "export_artboard",
+    "place_image",
+    "export_artboard",
+    "export_artboard",
+    "focus"
+  ]
+}
