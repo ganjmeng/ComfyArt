@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BaseBoxShapeUtil, HTMLContainer, T, useEditor, useValue, type RecordProps, type TLShape, type TLShapeId } from 'tldraw'
+import { HtmlEmbedFrame } from '../ui/HtmlEmbedFrame'
 import { Icons } from '../ui/icons'
 import { t } from '../i18n'
 import { canvasBlob } from '../canvasBlob'
@@ -219,7 +220,7 @@ export class HtmlShapeUtil extends BaseBoxShapeUtil<HtmlShape> {
     const editing = this.editor.getEditingShapeId() === shape.id
     return (
       <HTMLContainer className="ca-embed" style={{ pointerEvents: editing ? 'all' : 'none' }}>
-        <iframe className="ca-embed__html" title={shape.props.name} sandbox="allow-scripts" srcDoc={shape.props.html} />
+        <HtmlEmbedFrame className="ca-embed__html" title={shape.props.name} source={shape.props.html} />
       </HTMLContainer>
     )
   }
