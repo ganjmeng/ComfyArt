@@ -1221,7 +1221,7 @@ def _submit_charge(text: str) -> str | None:
     return "not_charged" if no_task or http5 else None
 
 
-def _book_submit_failure(text: str, charge: str, args: dict | None) -> None:
+def _book_submit_failure(text: str, charge: str, args: dict | None, *, attempt_id: str | None = None) -> None:
     """One ledger row for this failed submit. A row wavespeed already wrote is updated, not duplicated."""
     from ..api import gen_ledger
     data = _payload_of(text) or {}
@@ -1243,20 +1243,23 @@ def _book_submit_failure(text: str, charge: str, args: dict | None) -> None:
             and "no task id" not in reason.lower() and "notaskid" not in reason.lower():
         kind = "http"
     possibly = charge == "possibly_billed"
-    for row in reversed(gen_ledger.failures()[-8:]):
-        prior = str(row.get("reason") or "")
-        if prior and (prior == reason or prior in (text or "")):
-            if possibly and not row.get("possibly_billed"):
-                gen_ledger.mark_possibly_billed(prior)
-            return
+    if attempt_id is None:
+        for row in reversed(gen_ledger.failures()[-8:]):
+            if row.get("attempt_id"):
+                continue
+            prior = str(row.get("reason") or "")
+            if prior and (prior == reason or prior in (text or "")):
+                if possibly and not row.get("possibly_billed"):
+                    gen_ledger.mark_possibly_billed(prior)
+                return
     model = str((args or {}).get("model") or "generate_image")
     gen_ledger.record_failure(
         None, "wavespeed", model, reason, kind=kind, cost_usd=None,
-        feature=str((args or {}).get("skill") or ""), possibly_billed=possibly)
+        feature=str((args or {}).get("skill") or ""), possibly_billed=possibly, attempt_id=attempt_id)
 
 
 def note_submit_outcome(run, args: dict, text: str, *, model_args: dict | None = None,
-                        chat_id: str = "") -> str | None:
+                        chat_id: str = "", attempt_id: str | None = None) -> str | None:
     """Remember a noTaskId / timeout / 5xx so the next generate_image is not sent again."""
     if run is None:
         return None
@@ -1273,7 +1276,7 @@ def note_submit_outcome(run, args: dict, text: str, *, model_args: dict | None =
     row["last"] = charge
     from .skill_output import is_single
     row["single_image"] = is_single((args or {}).get("skill"), (args or {}).get("preset"))
-    _book_submit_failure(text, charge, args)
+    _book_submit_failure(text, charge, args, attempt_id=attempt_id if charge == "possibly_billed" else None)
     return charge
 # Shown in the chat. The stored quote_error and TurnResult.error keep their [error] marker.
 _QUOTE_FAIL_SHOWN = {
@@ -3012,8 +3015,9 @@ class LocalLlmProvider(AgentProvider):
                 paid_handoff.finish(handoff)
                 if receipt is not None:
                     price = receipt
+        attempt_id = paid_handoff.diagnostic_attempt_id(handoff) if handoff is not None else None
         submit_charge = (note_submit_outcome(run, item.get("quote_args", args), result_text,
-                                             model_args=item.get("model_args"), chat_id=turn.chat_id)
+                                             model_args=item.get("model_args"), chat_id=turn.chat_id, attempt_id=attempt_id)
                          if name == "generate_image" else None)
         if name == "generate_video" and args.get("_reference_video"):
             native_result = _payload_of(result_text) or {}

@@ -325,6 +325,11 @@ def receipt(key: object) -> float | None:
     return handoff.repriced_usd if handoff is not None and handoff.primary_frame is not None else None
 
 
+def diagnostic_attempt_id(key: str) -> str:
+    """Identify a protected attempt without persisting its actionable approval token."""
+    return hashlib.sha256(b"comfyart.generation.diagnostic\0" + key.encode("ascii")).hexdigest()
+
+
 def finish(key: str):
     handoff = _pending.pop(key, None)
     if handoff is not None:

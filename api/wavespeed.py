@@ -2244,6 +2244,7 @@ async def submit(inputs: dict) -> str:
                 )
         _submits.append(time.time())
         protected_primary = handoff is not None and handoff.primary_frame is not None
+        attempt_id = paid_handoff.diagnostic_attempt_id(handoff_key) if protected_primary else None
         post_options = {"allow_redirects": False} if protected_primary else {}
         task = None
         # Never repeat a protected primary POST, including at a redirect target.
@@ -2261,13 +2262,15 @@ async def submit(inputs: dict) -> str:
         except (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, OSError) as e:
             # #712: the request may have reached WaveSpeed (and been charged) but no request id came back
             raise await _no_task_id(model, feature, inputs, f"submit interrupted ({type(e).__name__})",
-                                    quoted_usd=exact_price) from e
+                                    quoted_usd=exact_price, attempt_id=attempt_id) from e
     if uncertain_status and not task:
-        raise await _no_task_id(model, feature, inputs, f"submit returned HTTP {res.status}", quoted_usd=exact_price)
+        raise await _no_task_id(model, feature, inputs, f"submit returned HTTP {res.status}",
+                                quoted_usd=exact_price, attempt_id=attempt_id)
     if not protected_primary:
         task = ((body or {}).get("data") or {}).get("id")
     if not task:
-        raise await _no_task_id(model, feature, inputs, "WaveSpeed did not return a task id", quoted_usd=exact_price)
+        raise await _no_task_id(model, feature, inputs, "WaveSpeed did not return a task id",
+                                quoted_usd=exact_price, attempt_id=attempt_id)
     if protected_video:
         video_claim.task = str(task)
     quoted = exact_price if exact_price is not None else await _quoted(model, inputs)
@@ -3072,11 +3075,13 @@ async def _quoted(model: str, inputs: dict) -> float | None:
 NO_TASK_ID = "WaveSpeed did not return a request id, so the result cannot be fetched"
 
 
-async def _no_task_id(model: str, feature: str, inputs: dict, reason: str, *, quoted_usd: float | None = None) -> "WaveSpeedError":
+async def _no_task_id(model: str, feature: str, inputs: dict, reason: str, *,
+                      quoted_usd: float | None = None, attempt_id: str | None = None) -> "WaveSpeedError":
     """#712: submit sent but no request id: recorded as a failure with the quoted cost, shown to the user."""
     cost = quoted_usd if quoted_usd is not None else await _quoted(model, inputs)
-    gen_ledger.record_failure(None, "wavespeed", model, reason, kind="noTaskId", cost_usd=cost,
-                              feature=feature, possibly_billed=True)
+    gen_ledger.record_failure(None, "wavespeed", model, reason, kind="noTaskId",
+                              cost_usd=None if attempt_id else cost, feature=feature, possibly_billed=True,
+                              attempt_id=attempt_id, quoted_usd=cost if attempt_id else None, provider_diagnostic=True)
     charge = f"may have been charged about (quoted price) ${cost:g}" if cost is not None else "may have been charged"
     msg = f"{NO_TASK_ID} ({reason}); {charge}"
     return WaveSpeedError(msg, 502, kind="noTaskId", charged=cost)
