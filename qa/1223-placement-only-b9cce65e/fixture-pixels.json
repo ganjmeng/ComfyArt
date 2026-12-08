@@ -1,0 +1,32 @@
+[
+  {
+    "name": "0PGh26UHyYI15K7l.png",
+    "original_sha256": "3ccee94a3c7e0c90e8facf03b4f89b1e7c793e9acf67595bafeebdbdcb4b8674",
+    "fixture_sha256": "b07d0f268d0a994407dd5a6cd05f9aa9eb45170a44ed725288af773d9a6e00ab",
+    "pixel_sha256": "92a4f8e05f9a9b31803886e1af094fd707cb99ae4b4d519ced9bc9cd21249d63",
+    "dimensions": [
+      2048,
+      2048
+    ],
+    "mode": "RGB",
+    "removed_caBX_payload_bytes": [
+      21877
+    ],
+    "identical_decoded_pixels": true
+  },
+  {
+    "name": "stage1-raw-2.png",
+    "original_sha256": "44764ce06baa706a824579d89f8b5a35c7d549ab06d5b9d18eb56e9891aa8c75",
+    "fixture_sha256": "97c3d6479896d29e3bb6de8709dddb87bf5c1f67437676509dc32ddd09ca5fde",
+    "pixel_sha256": "5d3ac68b366550a3ef1a57af6f5106a654fc993e159220fb967d91ea2aad7c6d",
+    "dimensions": [
+      2048,
+      1152
+    ],
+    "mode": "RGB",
+    "removed_caBX_payload_bytes": [
+      23650
+    ],
+    "identical_decoded_pixels": true
+  }
+]

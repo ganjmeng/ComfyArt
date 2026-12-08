@@ -1,0 +1,120 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______________________ test_meta_placement_native[stages] ______________________
+tests/test_meta_phase_native.py:285: in test_meta_placement_native
+    await quote(page, "board", "cancel" if stop_at_bad_quote else "start", 1)
+tests/test_meta_phase_native.py:206: in quote
+    await card.last.get_by_test_id("chat-inline-confirm-ok").wait_for(timeout=16000)
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/async_api/_generated.py:20507: in wait_for
+    await self._impl_obj.wait_for(timeout=to_milliseconds(timeout), state=state)
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_locator.py:748: in wait_for
+    await self._frame.wait_for_selector(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 16000ms exceeded.
+E   Call log:
+E     - waiting for get_by_test_id("chat-inline-planquote").last.get_by_test_id("chat-inline-confirm-ok") to be visible
+----------------------------- Captured stdout call -----------------------------
+agent step 0 []
+agent step 1 ['{"id": "meta-ads-creative-director", "name": "Meta广告创意", "description": "为 Facebook、Instagram 等社媒投放制作并优化电商广告素材", "files": [], "content": "You are a production Meta (Instagram & Facebook) ecommerce paid-social creative director.\\n1) Brief & alignment (0 paid calls): parse the product, audience, selling points, and offer details. Before generating, use ask_user (one card, no preselected options, with free-text input) to align only what is still unspecified — such as target placements/aspect ratios']
+agent step 2 ['{"id": "meta-ads-creative-director", "name": "Meta广告创意", "description": "为 Facebook、Instagram 等社媒投放制作并优化电商广告素材", "files": [], "content": "You are a production Meta (Instagram & Facebook) ecommerce paid-social creative director.\\n1) Brief & alignment (0 paid calls): parse the product, audience, selling points, and offer details. Before generating, use ask_user (one card, no preselected options, with free-text input) to align only what is still unspecified — such as target placements/aspect ratios', '{"status": "answered", "selected": ["A"], "other_text": "", "answers": {"_": {"selected": ["A"]}}, "note": "user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user\'s original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivere']
+agent step 3 ['{"status": "answered", "selected": ["A"], "other_text": "", "answers": {"_": {"selected": ["A"]}}, "note": "user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user\'s original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivere', '{"status": "answered", "selected": ["A"], "other_text": "", "answers": {"_": {"selected": ["A"]}}, "note": "user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user\'s original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivere']
+agent step 4 ['{"status": "answered", "selected": ["A"], "other_text": "", "answers": {"_": {"selected": ["A"]}}, "note": "user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user\'s original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivere', '{"status": "answered", "selected": ["A"], "other_text": "", "answers": {"_": {"selected": ["A"]}}, "note": "user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user\'s original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivere']
+agent step 5 ['{"status": "answered", "selected": ["A"], "other_text": "", "answers": {"_": {"selected": ["A"]}}, "note": "user answered; do NOT write a separate pre-generate confirmation (no Got it / 知道了 restating the choice before images). Immediately continue the user\'s original task — generation is expected and required when they did not ask to wait, but a paid generate_image still requires the existing quote/approval card to be confirmed first; do not skip that cost confirmation. After images are delivere', '{"ok": true, "start": true}']
+agent step 6 ['{"ok": true, "start": true}', '{"ids": ["shape:v9lvX8JxnP8eWcJ8Wpa3J"], "model": "openai/gpt-image-2.6-flare/text-to-image", "width": 2048, "height": 2048, "note": "call wait_generation with these ids", "model_choice": {"model": "openai/gpt-image-2.6-flare/text-to-image", "auto": true, "category": "skill_size", "reason": {"zh": "meta-ads-creative-director 技能固定模型", "en": "meta-ads-creative-director skill pinned model"}, "skill": "meta-ads-creative-director", "note": "用了 openai/gpt-image-2.6-flare/text-to-image，因为meta-ads-creat']
+tool progress ['skill', 'ask_user', 'ask_user', 'ask_user', 'quote_plan', 'generate_image', 'wait_generation'] mcp [('skill', {'action': 'read', 'name': 'meta-ads-creative-director'}), ('ask_user', {'prompt': '这套广告的投放版位？', 'options': [{'id': 'A', 'label': '4:5 · Feed'}, {'id': 'B', 'label': '9:16 · Story'}], 'min_selections': 1, 'max_selections': 1, 'allow_other': True}), ('ask_user', {'prompt': '产品素材从哪里来？', 'options': [{'id': 'A', 'label': '先生成产品锚点'}, {'id': 'B', 'label': '上传产品照片'}], 'min_selections': 1, 'max_selections': 1, 'allow_other': True}), ('ask_user', {'prompt': '先做哪种方向探索？', 'options': [{'id': 'A', 'label': '先看横向三方向板'}, {'id': 'B', 'label': '直接做主广告'}], 'min_selections': 1, 'max_selections': 1, 'allow_other': True}), ('generate_image', {'skill': 'meta-ads-creative-director', 'stage': 1, 'ratio': '1:1', 'count': 1, 'prompt': 'AEROBREW Mini 棚拍产品锚点，磨砂雾蓝不锈钢杯身及 USB-C 充电。', 'model': 'openai/gpt-image-2.6-flare/text-to-image', 'refs': [], 'ref_modes': [], 'width': 2048, 'height': 2048, 'size_lock': True}), ('wait_generation', {'ids': ['shape:v9lvX8JxnP8eWcJ8Wpa3J'], 'timeout_s': 18}), ('ask_user', {'prompt': '「openai/gpt-image-2.6-flare/text-to-image」调用失败。要按对应表改用备用模型「bytedance/seedream-v5.0-pro」再试一次吗？仍会走现有费用确认，不会用同一模型再提交。', 'options': [{'id': 'yes', 'label': '换备用模型'}, {'id': 'no', 'label': '不换'}], 'min_selections': 1, 'max_selections': 1, 'allow_other': False})] quotes [{'model_id': 'openai/gpt-image-2.6-flare/text-to-image', 'input': {'resolution': '2k', 'aspect_ratio': '1:1'}}] submits 1
+chat 5
+Meta广告创意
+为我们的原创便携冷萃咖啡杯「AEROBREW Mini」做一套 Meta（Instagram / Facebook）电商投放广告图：磨砂雾蓝不锈钢杯身、一键3分钟冰萃、USB-C 充电、面向25–35岁都市通勤与户外人群；促销钩子「限时立减 $20 · 30天无忧退换」，无现成产品图。
+技能加载完成
+问: 这套广告的投放版位？
+答: 4:5 · Feed
+问: 产品素材从哪里来？
+答: 先生成产品锚点
+问: 先做哪种方向探索？
+答: 先看横向三方向板
+这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？ → 继续生成
+quote_plan
+Auto · GPT Image 2.6 Flare
+等待生成结果
+问题
+「openai/gpt-image-2.6-flare/text-to-image」调用失败。要按对应表改用备用模型「bytedance/seedream-v5.0-pro」再试一次吗？仍会走现有费用确认，不会用同一模型再提交。
+A
+换备用模型
+B
+不换
+跳过
+提交
+↵
+Loomi
+页面 1
+$—
+导出
+Something went wrong
+
+Please refresh your browser.
+
+If the issue continues after refreshing, you may need to reset the tldraw data stored on your device.
+
+Note: Resetting will erase your current project and any unsaved work.
+
+Show details
+Reset data
+Refresh page pageerrors []
+agent step 7 ['{"status": "cancelled", "note": "the user did not answer; proceed conservatively or end the turn"}']
+------------------------------ Captured log call -------------------------------
+WARNING  asyncio:unix_events.py:689 pipe closed by peer or os.write(pipe, data) raised exception.
+WARNING  asyncio:unix_events.py:689 pipe closed by peer or os.write(pipe, data) raised exception.
+WARNING  asyncio:unix_events.py:689 pipe closed by peer or os.write(pipe, data) raised exception.
+WARNING  asyncio:unix_events.py:689 pipe closed by peer or os.write(pipe, data) raised exception.
+WARNING  asyncio:unix_events.py:689 pipe closed by peer or os.write(pipe, data) raised exception.
+WARNING  asyncio:unix_events.py:689 pipe closed by peer or os.write(pipe, data) raised exception.
+WARNING  asyncio:unix_events.py:689 pipe closed by peer or os.write(pipe, data) raised exception.
+ERROR    ComfyArt.bot.local_llm:local_llm.py:3792 [ComfyArt/local-llm] turn failed
+Traceback (most recent call last):
+  File "/dev/shm/m23.hZdWcD/ComfyArt/bot/local_llm.py", line 3680, in send
+    return await agent_loop.run(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/m23.hZdWcD/ComfyArt/bot/agent_loop.py", line 1062, in run
+    data, fitted = await provider._llm_request_fit(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/m23.hZdWcD/ComfyArt/bot/local_llm.py", line 2578, in _llm_request_fit
+    return await self._llm_request(session, url, body, emit, handle, attempts), window
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/m23.hZdWcD/ComfyArt/bot/local_llm.py", line 2488, in _llm_request
+    data = await self._post_cancellable(session, url, body, handle)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/m23.hZdWcD/ComfyArt/bot/local_llm.py", line 2454, in _post_cancellable
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/dev/shm/m23.hZdWcD/ComfyArt/tests/test_a_class_fullapp_e2e_911.py", line 278, in fake_request
+    return (state["respond"] or (lambda *_: _reply("ok")))(state["messages"], n)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/m23.hZdWcD/ComfyArt/tests/test_meta_phase_native.py", line 175, in scripts
+    placed[1] = delivered()
+                ^^^^^^^^^^^
+  File "/dev/shm/m23.hZdWcD/ComfyArt/tests/test_meta_phase_native.py", line 153, in delivered
+    assert len(ids) == 1, rows
+AssertionError: [{'id': 'shape:v9lvX8JxnP8eWcJ8Wpa3J', 'status': 'error', 'error': '这次生成没有完成，请稍后再试。', 'user_message': '这次生成没有完成，请稍后再试。', ...}]
+assert 0 == 1
+ +  where 0 = len([])
+WARNING  asyncio:unix_events.py:689 pipe closed by peer or os.write(pipe, data) raised exception.
+WARNING  asyncio:unix_events.py:689 pipe closed by peer or os.write(pipe, data) raised exception.
+WARNING  asyncio:unix_events.py:689 pipe closed by peer or os.write(pipe, data) raised exception.
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_meta_phase_native.py::test_meta_placement_native[stages] - ...
+1 failed, 1 deselected, 1 warning in 23.64s

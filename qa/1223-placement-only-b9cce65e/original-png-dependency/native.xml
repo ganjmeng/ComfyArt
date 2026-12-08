@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="23.653" timestamp="2026-12-08T14:33:29.376467+00:00" hostname="4d55aa9dc3e4"><testcase classname="tests.test_meta_phase_native" name="test_meta_placement_native[stages]" time="22.657"><failure message="playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 16000ms exceeded.&#10;Call log:&#10;  - waiting for get_by_test_id(&quot;chat-inline-planquote&quot;).last.get_by_test_id(&quot;chat-inline-confirm-ok&quot;) to be visible">tests/test_meta_phase_native.py:285: in test_meta_placement_native
+    await quote(page, "board", "cancel" if stop_at_bad_quote else "start", 1)
+tests/test_meta_phase_native.py:206: in quote
+    await card.last.get_by_test_id("chat-inline-confirm-ok").wait_for(timeout=16000)
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/async_api/_generated.py:20507: in wait_for
+    await self._impl_obj.wait_for(timeout=to_milliseconds(timeout), state=state)
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_locator.py:748: in wait_for
+    await self._frame.wait_for_selector(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 16000ms exceeded.
+E   Call log:
+E     - waiting for get_by_test_id("chat-inline-planquote").last.get_by_test_id("chat-inline-confirm-ok") to be visible</failure></testcase></testsuite></testsuites>

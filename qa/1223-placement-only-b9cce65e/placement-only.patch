@@ -1,0 +1,388 @@
+diff --git a/bot/local_llm.py b/bot/local_llm.py
+index 483c8b68..a1b6785a 100644
+--- a/bot/local_llm.py
++++ b/bot/local_llm.py
+@@ -1017,13 +1017,40 @@ def _fail_sentence(charge: str, lang: str) -> str:
+     return _SUBMIT_FAIL_NOT_CHARGED[lk]
+ 
+ 
++def _placement_canvas(args: dict) -> tuple | None:
++    from .skill_output import output_of, resolve
++
++    skill = resolve(args.get("skill"))
++    row = output_of(skill) or {}
++    stage = str(args.get("stage") or "")
++    if stage not in (row.get("agent_ratio_stages") or {}) or not row.get("placement_card_labels"):
++        return None
++    return (skill, stage, args.get("ratio"), args.get("width"), args.get("height"))
++
++
++def _quoted_placement_canvas_matches(args: dict, quote_key: tuple) -> bool:
++    """Only opted-in placement stages require canvas agreement on a raw-key fallback."""
++    canvas = _placement_canvas(args)
++    if canvas is None:
++        return True
++    if len(quote_key) != 3 or quote_key[0] != "generate_image":
++        return False
++    try:
++        prepared = json.loads(quote_key[2])
++    except (TypeError, ValueError):
++        return False
++    return isinstance(prepared, dict) and _placement_canvas(prepared) == canvas
++
++
+ def _approved_image_row(run, args: dict, model_args: dict | None, chat_id: str, units: int) -> dict | None:
+     if not run.confirmed_image_rows:
+         return None
+     key, raw_key = _quote_call_keys("generate_image", args, model_args, chat_id)
+     for row in run.confirmed_image_rows:
+-        if (tuple(row.get("key") or ()) == key
+-                or (raw_key is not None and tuple(row.get("raw_key") or ()) == raw_key)):
++        approved_key = tuple(row.get("key") or ())
++        if (approved_key == key
++                or (raw_key is not None and tuple(row.get("raw_key") or ()) == raw_key
++                    and _quoted_placement_canvas_matches(args, approved_key))):
+             remaining = row.get("remaining")
+             if type(remaining) is int and remaining >= units:
+                 return row
+@@ -1899,7 +1926,13 @@ class _PlanGate:
+         if not self.strict or name not in PAID_TOOLS:
+             return False
+         key, raw_key = _quote_call_keys(name, args, model_args, self.chat_id)
+-        return key not in self.keys and raw_key not in self.raw_keys
++        if key in self.keys:
++            return False
++        if raw_key not in self.raw_keys:
++            return True
++        if name == "generate_image" and _placement_canvas(args) is not None:
++            return not any(_quoted_placement_canvas_matches(args, approved) for approved in self.keys)
++        return False
+ 
+ 
+ TEST_TIMEOUT_S = 10.0
+@@ -2697,7 +2730,22 @@ class LocalLlmProvider(AgentProvider):
+             return "start"
+         return "cancel"
+ 
+-    def _prepared_plan_steps(self, raw_steps, turn, run) -> list:
++    @staticmethod
++    def _turn_placement_ratio(chat_id: str, handle: TurnHandle, skill: str) -> str | None:
++        from ..api.bot_asks import QUESTION_KIND
++        from ..api.bot_turns import ACTIVE_TURNS
++        from .skill_output import confirmed_placement_ratio
++
++        state = ACTIVE_TURNS.get(chat_id)
++        if state is None or getattr(state, "handle", None) is not handle:
++            return None
++        return confirmed_placement_ratio(skill, (
++            block for block in reversed(state.blocks)
++            if block.get("type") == "ask" and block.get("kind") == QUESTION_KIND
++            and block.get("status") == "answered"
++        ))
++
++    def _prepared_plan_steps(self, raw_steps, turn, run, *, placement_ratio: str | None = None) -> list:
+         """quote_plan steps as they will be submitted: an image step gets the same skill sizing and
+         model pin as its tool call, so the card prices what runs. Each keeps the key of the model's
+         own arguments (`_raw_key`) for the plan gate."""
+@@ -2722,7 +2770,8 @@ class LocalLlmProvider(AgentProvider):
+                         user_text=_ut,
+                         ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
+                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
+-                        confirmed_images=confirmed_quote_budget(run)[1])
++                        confirmed_images=confirmed_quote_budget(run)[1],
++                        placement_ratio=placement_ratio)
+                 except Exception:
+                     _log.warning("[ComfyArt/local-llm] quote step prep failed; pricing as written", exc_info=True)
+                     prepared = dict(raw_args)
+@@ -2893,7 +2942,19 @@ class LocalLlmProvider(AgentProvider):
+         accepted_single = 0  # #707: a second generate in the same step is still the extra call
+         run_for_plan = loop.get("run")
+         chat_id = getattr(turn, "chat_id", "") or ""
+-        has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
++        from .skill_output import output_of
++
++        tool_names = {_tool_base(str((call.get("function") or {}).get("name") or "")) for call in tool_calls}
++        paid_tools = PAID_TOOLS | {QUOTE_TOOL}
++        current_skill = getattr(run_for_plan, "current_skill", "")
++        if "ask_user" in tool_names and tool_names & paid_tools:
++            row = output_of(_resolve_active_skill(run_for_plan, messages, chat_id)) or {}
++            defer_paid = bool(row.get("placement_card_labels"))
++        else:
++            defer_paid = False
++        # Quote and tool preparation use the same verified user answer snapshot.
++        placement_ratio = self._turn_placement_ratio(chat_id, handle, current_skill)
++        has_quote = not defer_paid and any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
+         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
+         for tool_call in tool_calls:
+             if handle.stop_requested:
+@@ -2901,6 +2962,9 @@ class LocalLlmProvider(AgentProvider):
+             fn = tool_call.get("function") or {}
+             name = str(fn.get("name") or "")
+             tc_id = str(tool_call.get("id") or "")
++            if defer_paid and _tool_base(name) in paid_tools:
++                parsed.append({"name": name, "id": tc_id, "deferred": True})
++                continue
+             raw_args = fn.get("arguments") or "{}"
+             try:
+                 args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
+@@ -2930,7 +2994,8 @@ class LocalLlmProvider(AgentProvider):
+                 args = apply_generate(args, current_skill, user_text=_ut,
+                                       ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
+                                       current_preset=getattr(run, "current_preset", "") if run is not None else "",
+-                                      confirmed_images=confirmed_quote_budget(run)[1])
++                                      confirmed_images=confirmed_quote_budget(run)[1],
++                                      placement_ratio=placement_ratio)
+                 preview, early_refuse = bind_generate(run, args, consume=False)
+                 if not early_refuse:
+                     args = preview
+@@ -2988,7 +3053,7 @@ class LocalLlmProvider(AgentProvider):
+ 
+         from .shot_plan import bind_generate
+         for it in parsed:
+-            if it["name"] != "generate_image":
++            if it["name"] != "generate_image" or it.get("deferred"):
+                 continue
+             _bound, refuse = bind_generate(run_for_plan, it["args"], consume=False)
+             if refuse:
+@@ -2997,9 +3062,9 @@ class LocalLlmProvider(AgentProvider):
+         # refusal BEFORE any budget quote/approval, never a silently typed call.
+         from .skill_output import RATIO_REFUSAL_994
+         for it in parsed:
+-            if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
++            if it["name"] == "generate_image" and not it.get("deferred") and it["args"].get(RATIO_REFUSAL_994):
+                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
+-        quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
++        quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL and not it.get("deferred")), None)
+         chunks: list[Optional[list]] = [None] * len(parsed)
+ 
+         ran: list[int] = []
+@@ -3016,6 +3081,8 @@ class LocalLlmProvider(AgentProvider):
+ 
+         # Checklist (and any other free tool) lands before the confirm card.
+         for i, it in enumerate(parsed):
++            if it.get("deferred"):
++                continue
+             if it.get("reject"):
+                 chunks[i] = await self._emit_result(
+                     it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)
+@@ -3052,6 +3119,17 @@ class LocalLlmProvider(AgentProvider):
+             if it["name"] not in PAID_TOOLS and it["name"] != QUOTE_TOOL:
+                 await run_mcp(i)
+ 
++        # The planner must see the actual answer before it prepares a paid call.
++        # These results close its original tool IDs without making a quote or spending a gate.
++        if defer_paid:
++            note = ("请先读取问询的结果，再为本轮重新准备付费操作。" if lang == "zh"
++                    else "Read the question result and prepare a fresh paid call in your next response.")
++            content = json.dumps({"status": "deferred", "reason": "awaiting_user_answer", "note": note},
++                                 ensure_ascii=False)
++            for i, it in enumerate(parsed):
++                if it.get("deferred"):
++                    chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or it["name"], "content": content}]
++
+         paid = [it for i, it in enumerate(parsed)
+                 if chunks[i] is None and it["name"] in PAID_TOOLS and not it.get("refuse")]
+         decision = ""
+@@ -3076,7 +3154,8 @@ class LocalLlmProvider(AgentProvider):
+             decision = "start"
+         elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
+             if quote_item is not None:
+-                steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, loop.get("run"))
++                steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, run,
++                                                  placement_ratio=placement_ratio)
+             else:
+                 steps = []
+                 for it in paid:
+diff --git a/bot/skill_output.py b/bot/skill_output.py
+index a211acd5..75955d4a 100644
+--- a/bot/skill_output.py
++++ b/bot/skill_output.py
+@@ -14,6 +14,7 @@ here) and are listed as open questions in the #982 PR.
+ from __future__ import annotations
+ 
+ import re
++from collections.abc import Iterable
+ 
+ # images: how many separate generate_image calls the skill is built for.
+ # A single-image skill is exactly one call. pose-fission is one call per shot.
+@@ -433,6 +434,8 @@ OUTPUTS: dict[str, dict] = {
+             "2": {"label": "direction board", "default_ratio": "16:9"},
+             "3": {"label": "placement creative"},
+         },
++        "placement_card_labels": ("feed", "story", "stories", "reels", "信息流", "动态", "限时动态", "快拍", "短视频"),
++        "placement_card_prompt": r"\bplacements?\b|\bad slots?\b|版位|投放位置|投放渠道|投放在哪些位置",
+         "always_confirm": True,
+         "confirm_ttl_s": 600,
+         "names": ("meta-ads-creative-director", "Meta广告创意", "Meta Ads Creative", "Meta 投放创意"),
+@@ -1140,6 +1143,48 @@ def _standalone_card_ratio_label(user_text: object) -> bool:
+     return bool(separator and tail[separator.end():].strip().isidentifier())
+ 
+ 
++def confirmed_placement_ratio(skill: str, answered_questions: Iterable[dict]) -> str | None:
++    """Read a placement choice from already verified ordinary ask blocks, newest first."""
++    sid = resolve(skill) or ""
++    row = OUTPUTS.get(sid) or {}
++    labels = row.get("placement_card_labels")
++    prompt = row.get("placement_card_prompt")
++    if not (labels and prompt):
++        return None
++    table = _agent_plan_pixels(sid)
++    for block in answered_questions:
++        chosen = set()
++        placement_card = False
++        for question in block.get("questions") or []:
++            options = question["options"]
++            if (not re.search(prompt, question["prompt"], re.IGNORECASE) or len(options) < 2
++                    or any(option.get("image_url") for option in options)):
++                continue
++            ratios = {}
++            for option in options:
++                label = str(option["label"])
++                found = _ratios_in_text(label, table)
++                if len(found) != 1:
++                    break
++                ratio, start, end = found[0]
++                name = (label[:start] + label[end:]).strip(" \t·|｜()（）").casefold()
++                if name not in labels:
++                    break
++                ratios[option["id"]] = ratio
++            if len(ratios) != len(options):
++                continue
++            placement_card = True
++            answers = block.get("answers") or {}
++            answer = answers.get(question["id"], {}) if answers or len(block["questions"]) != 1 else block
++            selected = answer.get("selected") or []
++            if answer.get("other_text") or len(selected) != 1 or selected[0] not in ratios:
++                return None
++            chosen.add(ratios[selected[0]])
++        if placement_card:
++            return chosen.pop() if len(chosen) == 1 else None
++    return None
++
++
+ def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
+     """True when a scope word in this clause modifies the ratio, not a product noun."""
+     left, right = _clause_bounds(text, start, end)
+@@ -1277,7 +1322,7 @@ def _round_is_single(sid: str, confirmed_images: int | None) -> bool:
+ 
+ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | None = None,
+                    ref_image: bytes | None = None, current_preset: str = "",
+-                   confirmed_images: int | None = None) -> dict:
++                   confirmed_images: int | None = None, placement_ratio: str | None = None) -> dict:
+     """Fill the skill id and its declared pixels.
+ 
+     #982: skills without a declared canvas (and without a registered pin) get the
+@@ -1384,10 +1429,14 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str |
+         # A missing or out-of-table model ratio falls back to the named user ratio.
+         named, enforce, frame_only, from_label = _agent_plan_ratio_selection(sid, user_text)
+         asked = str(args.get("ratio") or "").strip()
++        verified_placement = (phase and placement_ratio in _agent_plan_pixels(sid)
++                              and (not named or from_label))
++        if verified_placement:
++            named, enforce, from_label = placement_ratio, True, True
+         if independent_ratio and (from_label or not enforce):
+             # A placement answer selects the creative's canvas, while this stage
+             # owns its aspect. A true all-images request still applies everywhere.
+-            if from_label and asked == named and _standalone_card_ratio_label(user_text):
++            if from_label and asked == named and (verified_placement or _standalone_card_ratio_label(user_text)):
+                 asked = independent_ratio
+                 args["ratio"] = asked
+             named, enforce = None, False
+diff --git a/tests/test_meta_ads_creative_director_911.py b/tests/test_meta_ads_creative_director_911.py
+index 6a243d5b..45f5f5ae 100644
+--- a/tests/test_meta_ads_creative_director_911.py
++++ b/tests/test_meta_ads_creative_director_911.py
+@@ -297,3 +297,80 @@ def test_meta_phase_defaults_and_explicit_global_scope():
+     assert prepared(2, "4:5", "方向板也需要 4:5\n4:5 · Feed") == "4:5"
+     assert prepared(1, "1:1", "全部图都用 9:16") == "9:16"
+     assert prepared(2, "16:9", "全部图都用 9:16") == "9:16"
++
++
++def test_native_placement_label_uses_only_latest_verified_plain_choice(monkeypatch):
++    from ComfyArt.api import bot_asks, bot_turns
++    from ComfyArt.bot.local_llm import LocalLlmProvider
++    from ComfyArt.bot.providers import TurnHandle
++
++    handle = TurnHandle()
++    state = bot_turns._TurnState(handle, "meta-choice", "message")
++    first = {
++        "id": "placement", "prompt": "Which placement?",
++        "options": [{"id": "feed", "label": "4:5 · Feed"}, {"id": "story", "label": "Story (9:16)"}],
++        "max_selections": 2,
++    }
++
++    def block(status, selected, *questions):
++        return {
++            **bot_asks.validate_spec({"questions": list(questions)}),
++            "type": "ask", "status": status, "answers": {
++                question["id"]: {"selected": picked} for question, picked in zip(questions, selected)
++            },
++        }
++
++    base = block("answered", [["feed"]], first)
++    state.blocks = [base]
++    monkeypatch.setitem(bot_turns.ACTIVE_TURNS, "meta-choice", state)
++
++    def selected():
++        return LocalLlmProvider._turn_placement_ratio("meta-choice", handle, SID)
++
++    assert selected() == "4:5"
++    assert LocalLlmProvider._turn_placement_ratio("meta-choice", TurnHandle(), SID) is None
++    assert LocalLlmProvider._turn_placement_ratio("meta-choice", handle, "packaging-design-director") is None
++
++    media_question = {**first, "options": [{**option, "image_url": "/api/view?f=board.png"}
++                                          for option in first["options"]]}
++    reference_question = {**first, "prompt": "Which reference photo should we use?"}
++    state.blocks += [
++        block("pending", [["story"]], first),
++        block("answered", [["story"]], media_question),
++        block("answered", [["story"]], reference_question),
++    ]
++    assert selected() == "4:5"
++
++    newest = block("answered", [["story"]], first)
++    state.blocks.append(newest)
++    assert selected() == "9:16"
++    empty = block("answered", [[]], first)
++    state.blocks.append(empty)
++    assert selected() is None
++    state.blocks.pop()
++    free = block("answered", [[]], first)
++    free["answers"]["placement"]["other_text"] = "I prefer a different placement"
++    state.blocks.append(free)
++    assert selected() is None
++    state.blocks.pop()
++    state.blocks.append(block("answered", [["feed", "story"]], first))
++    assert selected() is None
++    state.blocks.pop()
++    state.blocks.append(block("answered", [["feed"], ["story"]], first, {**first, "id": "second"}))
++    assert selected() is None
++
++
++@pytest.mark.parametrize(("stage", "planner_ratio", "body", "expected"), [
++    (1, "4:5", "text-only brief", "1:1"),
++    (2, "4:5", "text-only brief", "16:9"),
++    (2, "3:4", "text-only brief", "3:4"),
++    (3, "1:1", "text-only brief", "4:5"),
++    (2, "4:5", "方向板也需要 4:5", "4:5"),
++    (2, "16:9", "全部图都用 9:16", "9:16"),
++    (3, "4:5", "全部图都用 9:16", "9:16"),
++])
++def test_verified_native_placement_preserves_explicit_stage_ratio(stage, planner_ratio, body, expected):
++    args = {"skill": SID, "stage": stage, "ratio": planner_ratio, "prompt": "prepared size"}
++    planned = apply_generate(args, SID, user_text=body, placement_ratio="4:5")
++    assert planned["ratio"] == expected
++    assert apply_generate(planned)["ratio"] == expected
+diff --git a/tests/test_product_packaging_flow.py b/tests/test_product_packaging_flow.py
+index 9f186bce..a9e68c8e 100644
+--- a/tests/test_product_packaging_flow.py
++++ b/tests/test_product_packaging_flow.py
+@@ -510,7 +510,7 @@ PINNED_SHA256 = {
+     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
+     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
+     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
+-    "bot/skill_output.py": "0c32b9391066d4571a8666139a85cd4443d47086956ccc3599d0f146e52b0515",  # #1088 phase ratio scope for opted-in agent plans
++    "bot/skill_output.py": "fdf71b1c1995acde529c268dabd2fc265e9297fc4938b2c1fbbfabf8702e5534",  # #1223 verified placement for opted-in agent plans
+     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
+     "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
+ }
