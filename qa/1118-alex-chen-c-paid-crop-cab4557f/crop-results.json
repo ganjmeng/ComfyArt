@@ -1,0 +1,136 @@
+{
+  "scope": "same pre-selection, genuine first direction boards; scan covers integer crops fully inside marked right C background",
+  "answers": [
+    "A",
+    "A",
+    "A"
+  ],
+  "references": 0,
+  "right_direction_selected": false,
+  "paid_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+  "lovart_sha256": "78faeb4bb001ec53ae618367b5c134ddf27dc2206533fe730091fb7551a48f01",
+  "paid_c_panel_xyxy": [
+    108,
+    1030,
+    1940,
+    1358
+  ],
+  "lovart_c_panel_xyxy": [
+    73,
+    1047,
+    2027,
+    1499
+  ],
+  "paid_measured_safe_interior_ratio": 5.585,
+  "lovart_measured_safe_interior_ratio": 4.323,
+  "paid_c_portrait_bounds": [
+    1814,
+    1051,
+    1915,
+    1154
+  ],
+  "paid_c_conservative_copy_line_boxes": [
+    [
+      1138,
+      1162,
+      1809,
+      1198
+    ],
+    [
+      1207,
+      1208,
+      1810,
+      1247
+    ]
+  ],
+  "paid_c_near_white_core_copy_bounds": [
+    1142,
+    1164,
+    1805,
+    1242
+  ],
+  "paid_c_near_white_core_copy_counts": [
+    7112,
+    4197
+  ],
+  "avatar_stress_original_frame": [
+    1584,
+    396
+  ],
+  "centered_mobile_crop_x_on_frame": [
+    126,
+    1458
+  ],
+  "avatar_reserved_box_on_frame": [
+    1,
+    150,
+    485,
+    395
+  ],
+  "avatar_simulated_ellipse_on_frame": [
+    24,
+    160,
+    404,
+    540
+  ],
+  "conservative": {
+    "exact_4_1_preserving_both_copy_lines": 1288938,
+    "also_wholly_excludes_portrait": 74630,
+    "also_keeps_copy_after_centered_mobile_crop": 83,
+    "also_no_ink_inside_prior_rectangular_avatar_safe_area": 0,
+    "also_no_ink_inside_prior_simulated_avatar": 83,
+    "largest_portrait_free_crop_before_mobile": [
+      502,
+      1030,
+      1814,
+      1358
+    ],
+    "best_portrait_free_mobile_crop": [
+      1074,
+      1158,
+      1874,
+      1358
+    ],
+    "best_mobile_copy_in_ellipse_pixels": 0,
+    "best_mobile_copy_in_reserved_pixels": 66,
+    "best_mobile_min_copy_margin_source_pixels": 0.364,
+    "max_margin_portrait_free_mobile_crop": [
+      1066,
+      1154,
+      1882,
+      1358
+    ],
+    "max_margin_projected_320px": 3.307,
+    "max_margin_copy_in_reserved_pixels": 182
+  },
+  "tight_core_glyphs_and_portrait_box_inset_2px": {
+    "exact_4_1_preserving_both_copy_lines": 1384828,
+    "also_wholly_excludes_portrait": 167644,
+    "also_keeps_copy_after_centered_mobile_crop": 552,
+    "also_no_ink_inside_prior_rectangular_avatar_safe_area": 0,
+    "also_no_ink_inside_prior_simulated_avatar": 552,
+    "largest_portrait_free_crop_before_mobile": [
+      504,
+      1030,
+      1816,
+      1358
+    ],
+    "best_portrait_free_mobile_crop": [
+      1077,
+      1160,
+      1869,
+      1358
+    ],
+    "best_mobile_copy_in_ellipse_pixels": 0,
+    "best_mobile_copy_in_reserved_pixels": 41,
+    "best_mobile_min_copy_margin_source_pixels": 1.0,
+    "max_margin_portrait_free_mobile_crop": [
+      1061,
+      1152,
+      1885,
+      1358
+    ],
+    "max_margin_projected_320px": 6.675,
+    "max_margin_copy_in_reserved_pixels": 214
+  }
+}

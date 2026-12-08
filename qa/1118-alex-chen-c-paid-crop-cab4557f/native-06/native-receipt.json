@@ -1,0 +1,48 @@
+{
+  "verified": true,
+  "app_pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "source_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+  "paid_direction_selection": null,
+  "crop_xyxy": [
+    1066,
+    1154,
+    1882,
+    1358
+  ],
+  "new_spend_usd": "0",
+  "rgb_channel_mae_vs_independent_source_crop": 0.7525,
+  "persisted_record_types": [
+    "image",
+    "frame",
+    "image"
+  ],
+  "persisted_document_record_count": 7,
+  "export_sha256": "fd3049e824f95c0e7faac811e33f882e06bb50772c1e28a41f78780e0367dbcc",
+  "dimensions": [
+    1584,
+    396
+  ],
+  "reread_source_exact": true,
+  "reopen_export_exact": true,
+  "normalized_crop": {
+    "left": 0.5205078125,
+    "top": 0.7513020833333334,
+    "right": 0.9189453125,
+    "bottom": 0.8841145833333334
+  },
+  "supplier_quotes": 0,
+  "supplier_submissions": 0,
+  "number_of_picture_layers": 1,
+  "added_copy_layers": 0,
+  "mcp_tools": {
+    "create_frame": 1,
+    "place_image": 1,
+    "export_artboard": 1,
+    "focus": 1
+  },
+  "supplier_attempts": []
+}
