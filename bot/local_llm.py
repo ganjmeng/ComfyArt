@@ -1283,7 +1283,7 @@ _SHAPE_TYPE = {
     "extend_video": "video", "upscale_video": "video", "remove_video_background": "video",
     "generate_music": "audio", "generate_sound_effect": "audio", "text_to_speech": "audio",
     "image_to_3d": "model3d", "add_text": "text", "add_shape": "shape",
-    "create_frame": "frame", "place_image": "image", "export_artboard": "frame",
+    "create_frame": "frame", "place_image": "shape", "export_artboard": "frame",
     "place_html": "html", "create_slides": "slides",
 }
 
