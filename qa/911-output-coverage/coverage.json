@@ -10,10 +10,10 @@
     "skills": 49,
     "verified_scoped_visual_pass_and_merge_minimum": 22,
     "verified_scoped_paid_visual_pass_minimum": 25,
-    "frozen_evidence_cases": 46,
-    "frozen_cases": 46,
+    "frozen_evidence_cases": 47,
+    "frozen_cases": 47,
     "archive_identity_review_cases": 3,
-    "verified_real_output_review_minimum": 46
+    "verified_real_output_review_minimum": 47
   },
   "rows": [
     {
@@ -1238,7 +1238,21 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "identityEvidenceReceipt": "qa/unranked-skill-identity-88237e6b/receipt.json",
-      "sameScopeInput": "qa/911-identity-case-inputs/yingzao/README.md"
+      "sameScopeInput": "qa/911-identity-case-inputs/yingzao/README.md",
+      "exactHead": "9db927553255a86a232e4efd698da977db7cac9e",
+      "lovartComparison": "One paid ComfyArt poster under the exact frozen Dihua Street brief and same CC0 source. Four text strings and facade composition are legible; physical size and small architectural signage fidelity remain held. Paired Lovart output is unavailable.",
+      "currentRealOutput": {
+        "receipt": "911-identity-case-inputs/yingzao/paid/yingzao-paid-receipt.json",
+        "task": "8604b816f72a4f759fd8a8af45a7f2f3",
+        "confirmed_usd": "0.1035",
+        "supplier_pixels": [
+          1664,
+          2224
+        ],
+        "supplier_and_native_sha256": "6edf768a9c623cd0a02ab03d8f20430cf2f9142eb86967809e78965c91c92e6d",
+        "visual_scope": "Right only. Genuine rendering independently reviewed. HOLD exact physical size and small details.",
+        "formal_signoff": false
+      }
     },
     {
       "rank": null,

@@ -1,0 +1,82 @@
+{
+  "verified": true,
+  "scope": "911-yingzao-dihua-facades-v1",
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "case": "911-yingzao-dihua-facades-v1",
+  "source": {
+    "name": "yingzao-dihua-reference.jpg",
+    "sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+    "pixels": [
+      2400,
+      1800
+    ],
+    "bytes": 1596320
+  },
+  "prompt_sha256": "251bb33471a57760fd90267262fe0eb60783e12f77a8e73dadd323f0de004250",
+  "planner": "scripted local LLM, real shared native Agent and MCP",
+  "historical_cancel_sha256": "9721b23a913b771b06dae04deb04a36efd1138bed36042a79e5639879928b19b",
+  "model": "openai/gpt-image-2.6-flare/edit",
+  "tier": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "images": [
+      "ref-1"
+    ]
+  },
+  "native_quote_credits": 11,
+  "supplier_task": "8604b816f72a4f759fd8a8af45a7f2f3",
+  "external_paid_usd": "0.1035",
+  "native_usage_usd": "0.1035",
+  "wallet_delta_usd": "0.1035",
+  "native_start_http": 202,
+  "supplier_media_uploads": 1,
+  "supplier_submits": 1,
+  "supplier_price_posts": 2,
+  "later_quotes": 0,
+  "requested_pixels": [
+    1536,
+    2048
+  ],
+  "delivered_pixels": [
+    1664,
+    2224
+  ],
+  "dimensions_match": false,
+  "original_file": "yingzao-paid-original.png",
+  "original_sha256": "6edf768a9c623cd0a02ab03d8f20430cf2f9142eb86967809e78965c91c92e6d",
+  "canvas_sha256": "6edf768a9c623cd0a02ab03d8f20430cf2f9142eb86967809e78965c91c92e6d",
+  "original_canvas_byte_equality": true,
+  "native_holder": {
+    "shape": "shape:lWJ_LZjlz_7mt-NfzawIV",
+    "asset": "asset:f3a854jHI0N0FiFqnp2-C",
+    "src": "/api/view?filename=ws_8604b816f72a_0.png&subfolder=wavespeed&type=output",
+    "pixels": [
+      1664,
+      2224
+    ],
+    "bounds": [
+      2415.5,
+      53.5,
+      1536,
+      2052.923076923077
+    ]
+  },
+  "native_self_check": {
+    "self_check": "pass",
+    "kind": "image",
+    "expected": 1,
+    "generated": 1,
+    "placed": 1,
+    "missing": 0,
+    "placed_ids": [
+      "shape:lWJ_LZjlz_7mt-NfzawIV"
+    ]
+  },
+  "right_visual_review": "pending",
+  "left_same_case_output": null,
+  "live_receipt_sha256": "c6bee7244a7b82135c7da3667cece488bb1f83aa0fa31330e84f04e0270327f8"
+}

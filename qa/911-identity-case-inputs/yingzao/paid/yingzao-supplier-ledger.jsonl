@@ -1,0 +1,8 @@
+{"event": "initial_native_price", "model": "openai/gpt-image-2.6-flare/edit", "tier": {"resolution": "2k", "aspect_ratio": "3:4", "images": ["ref-1"]}, "amount_usd": "0.1035", "http": 200}
+{"event": "released", "ask_id": "d992255f85f44360aa84cf14932b109c", "source_count": 1}
+{"event": "post_start_price_recheck", "model": "openai/gpt-image-2.6-flare/edit", "tier": {"resolution": "2k", "aspect_ratio": "3:4", "images": ["ref-1"]}, "amount_usd": "0.1035", "http": 200}
+{"event": "upload_attempt", "ask_id": "d992255f85f44360aa84cf14932b109c", "reference_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75"}
+{"event": "upload_accepted", "ask_id": "d992255f85f44360aa84cf14932b109c", "reference_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75"}
+{"event": "generation_attempt", "ask_id": "d992255f85f44360aa84cf14932b109c", "source_count": 1}
+{"event": "generation_accepted", "ask_id": "d992255f85f44360aa84cf14932b109c", "task": "8604b816f72a4f759fd8a8af45a7f2f3", "source_count": 1}
+{"event": "supplier_original", "pixels": [1664, 2224], "sha256": "6edf768a9c623cd0a02ab03d8f20430cf2f9142eb86967809e78965c91c92e6d", "bytes": 6267708, "filename": "supplier-original.png", "format": "PNG", "content_type": "image/png", "upstream_content_type": "image/png"}

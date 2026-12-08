@@ -13042,6 +13042,82 @@
       },
       "currentHead": "5d0dd49f423b03b46f7115599a8e4d3444e3515e",
       "latestVisualComparison": "../1122-real-hidream-splash-8a63b236/paired-originals.jpg"
+    },
+    {
+      "skill": "yingzao",
+      "issue": 1214,
+      "pr": null,
+      "head": "9db927553255a86a232e4efd698da977db7cac9e",
+      "draft": false,
+      "brief": "請用我上傳的迪化街實拍原圖，做一張直式 3:4 的中文建築展陳海報，尺寸 1536 × 2048。以原圖中的大稻埕街屋立面為主視覺，保留屋頂輪廓、三段相鄰立面、紅磚柱、灰泥浮雕和木窗的相對位置。照片可等比例置入，保留立面的連續關係。沿用自然光和原有磚色，使用暖白底、墨色文字與少量磚紅。用有筆畫對比的大字宋體作主標，內文用清楚的繁體中文排版，把文字放在乾淨留白上。展陳文案限以下四組，請逐字排出，可調整換行：\n\n「臺北 · 大稻埕」\n「立面之間」\n「迪化街街屋觀察」\n「紅磚柱、灰泥浮雕與木窗，構成連續的街屋立面。」\n\n請避免捏造建築構件、地名、店名、年代、日期、主辦單位、標章或路人。照片上已存在的字樣可依原樣保留。請保留同一張上傳原圖作為畫布上的獨立參考，只交付一張海報。",
+      "left": null,
+      "leftScope": "No exact Lovart skill or same-brief original confirmed yet. Historical ComfyArt gold and exhibition art are indexed separately.",
+      "frozenAnswers": [],
+      "countAsVisualPass": false,
+      "expected": {
+        "requestedPixels": [
+          1536,
+          2048
+        ]
+      },
+      "observed": "One paid ComfyArt poster under the exact frozen Dihua Street brief and same CC0 source. Four text strings and facade composition are legible; physical size and small architectural signage fidelity remain held. Paired Lovart output is unavailable.",
+      "acceptance": [
+        "Use the exact license-verified CC0 derivative as the sole reference, retaining independent original bytes.",
+        "One 1536×2048 3:4 poster. All four frozen Traditional Chinese texts intact and visible at 384px width.",
+        "Check the facade and sign identity against the source. Record current Lovart entry, exact brief and actual output as a separate stage."
+      ],
+      "proof": "../911-identity-case-inputs/yingzao/README.md",
+      "evidence": {
+        "files": [
+          {
+            "path": "../911-identity-case-inputs/yingzao/paid/yingzao-paid-original.png",
+            "sha256": "6edf768a9c623cd0a02ab03d8f20430cf2f9142eb86967809e78965c91c92e6d",
+            "pngPixels": [
+              1664,
+              2224
+            ]
+          },
+          {
+            "path": "../911-identity-case-inputs/yingzao/yingzao-dihua-reference.jpg",
+            "sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+            "jpegPixels": [
+              2400,
+              1800
+            ]
+          }
+        ],
+        "receipts": [
+          {
+            "path": "../911-identity-case-inputs/yingzao/paid/yingzao-paid-receipt.json",
+            "checks": {
+              "verified": true,
+              "supplier_media_uploads": 1,
+              "native_start_http": 202,
+              "later_quotes": 0,
+              "dimensions_match": false,
+              "requested_pixels": [
+                1536,
+                2048
+              ],
+              "supplier_task": "8604b816f72a4f759fd8a8af45a7f2f3",
+              "pins.head": "9db927553255a86a232e4efd698da977db7cac9e",
+              "external_paid_usd": "0.1035",
+              "wallet_delta_usd": "0.1035",
+              "native_usage_usd": "0.1035",
+              "original_sha256": "6edf768a9c623cd0a02ab03d8f20430cf2f9142eb86967809e78965c91c92e6d",
+              "canvas_sha256": "6edf768a9c623cd0a02ab03d8f20430cf2f9142eb86967809e78965c91c92e6d",
+              "source.sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+              "delivered_pixels": [
+                1664,
+                2224
+              ],
+              "supplier_submits": 1
+            }
+          }
+        ]
+      },
+      "currentHead": "9db927553255a86a232e4efd698da977db7cac9e",
+      "latestVisualComparison": "../911-identity-case-inputs/yingzao/paid/yingzao-source-vs-paid-right.jpg"
     }
   ]
 }
