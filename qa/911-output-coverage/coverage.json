@@ -732,7 +732,7 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1122-xingqiong-game-art-originals/receipt.json",
-      "lovartComparison": "Three Lovart originals of the same hero design, 49 credits. The actual ComfyArt source passed scoped identity/aesthetic review, with final opacity and derivatives open.",
+      "lovartComparison": "Three Lovart originals from the same hero design, 49 credits. ComfyArt's source-linked paid transparent standee passed scoped dual visual review. Opening visual and banner are pending.",
       "rightNativeAnchorReplay": {
         "receipts": {
           "sunburst-blocked-start": "1122-game-art-native-anchor-33e470db/native-07/sunburst-blocked-start/receipt.json",
@@ -766,6 +766,20 @@
         ],
         "has_alpha": false,
         "cutout_route_draft": 1211
+      },
+      "actualAlphaStage": {
+        "receipt": "1122-xingqiong-real-alpha-3052e0ff/checked-cutout-receipt.json",
+        "official_cancel": "1122-xingqiong-real-alpha-3052e0ff/checked-cancel-receipt.json",
+        "source_sha256": "6e49fac993f4b7226db5005d63451461bd85ba891aa56a6dca4920368a32592b",
+        "canvas_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+        "pixels": [
+          1366,
+          2048
+        ],
+        "task": "ce2edf65f5e849ffb5b6998fe0ea2030",
+        "confirmed_usd": "0.004",
+        "cumulative_usd": "0.034",
+        "review_scope": "Transparent anchor, scoped dual PASS. Derivative composition pending."
       }
     },
     {

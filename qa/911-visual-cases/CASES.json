@@ -11871,11 +11871,12 @@
       },
       "expected": {
         "leftOriginalImages": 3,
-        "rightActualOriginalsIndexed": 1,
+        "rightActualOriginalsIndexed": 2,
         "rightSameCaseCanvasReplayIndexed": true,
-        "workingGameDelivered": false
+        "workingGameDelivered": false,
+        "rightActualTransparentAnchorVerified": true
       },
-      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open. The local main transplant b65e1cdf with the shared quote fix passes three native branches. Unsupported precise Sunburst no longer reaches a paid estimate or any task; Auto Qwen keeps the synthetic exact route. Local candidate only; actual alpha and dual linked deliveries open. Warmed official price USD 0.03, one actual Qwen task and one exact-task deduction. Supplier re-download and zero-fee canvas replay matched SHA. The 1366×2048 RGB source passed scoped source aesthetics; alpha and derivative media are pending. The native paid run reached done; the original wrapper then failed by assuming the unnumbered brief returned a placed self-check key.",
+      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open. The local main transplant b65e1cdf with the shared quote fix passes three native branches. Unsupported precise Sunburst no longer reaches a paid estimate or any task; Auto Qwen keeps the synthetic exact route. Local candidate only; actual alpha and dual linked deliveries open. Warmed official price USD 0.03, one actual Qwen task and one exact-task deduction. Supplier re-download and zero-fee canvas replay matched SHA. The 1366×2048 RGB source passed scoped source aesthetics; alpha and derivative media are pending. The native paid run reached done; the original wrapper then failed by assuming the unnumbered brief returned a placed self-check key. Independent official cutout Cancel was zero cost. The approved RGB SHA alone reached one paid remover task. Usage, wallet and official deduction each equal USD 0.004. The genuine 1366×2048 RGBA PNG matched canvas byte-for-byte. Scoped dual visual pass on the complete sword, boots and pale hair, with no floor shadow. The Lovart original has more dynamic hair, ribbons and gold ornament. Opening/banner pending.",
       "acceptance": [
         "Use the approved white-gold/violet Star Hall style, transparent full-body anchor, 9:16 splash and 16:9 banner, named copy only.",
         "Track the source anchor identity, distinct quote and actual output bytes for each promotional variant. Verify that the same armor, hairstyle and weapon read across the two crops.",
@@ -12600,6 +12601,47 @@
               "cutout_submits": 0,
               "later_stage_submits": 0
             }
+          },
+          {
+            "path": "../1122-xingqiong-real-alpha-3052e0ff/checked-cutout-receipt.json",
+            "checks": {
+              "verified": true,
+              "task": "ce2edf65f5e849ffb5b6998fe0ea2030",
+              "source_task": "3e5b15d33c864251b3276ed45a89125f",
+              "source_sha256": "6e49fac993f4b7226db5005d63451461bd85ba891aa56a6dca4920368a32592b",
+              "canvas_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+              "provider_original.sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+              "delivered_alpha.pixels": [
+                1366,
+                2048
+              ],
+              "delivered_alpha.mode": "RGBA",
+              "delivered_alpha.corner_alpha": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "delivered_alpha.alpha_screen_pass": true,
+              "usage_usd": [
+                0.004
+              ],
+              "wallet_delta_usd": "0.004",
+              "new_derivative_submits": 0,
+              "supplier_uploads": 1,
+              "supplier_submits": 1
+            }
+          },
+          {
+            "path": "../1122-xingqiong-real-alpha-3052e0ff/checked-cancel-receipt.json",
+            "checks": {
+              "verified": true,
+              "quote_usd": "0.004",
+              "wallet_delta_usd": "0",
+              "supplier_uploads": 0,
+              "supplier_submits": 0,
+              "stop": "user_stop:quote_declined"
+            }
           }
         ],
         "files": [
@@ -12650,6 +12692,14 @@
           {
             "path": "../1122-xingqiong-real-rgb-source-3052e0ff/supplier-original.png",
             "sha256": "6e49fac993f4b7226db5005d63451461bd85ba891aa56a6dca4920368a32592b",
+            "pngPixels": [
+              1366,
+              2048
+            ]
+          },
+          {
+            "path": "../1122-xingqiong-real-alpha-3052e0ff/supplier-original.png",
+            "sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
             "pngPixels": [
               1366,
               2048
