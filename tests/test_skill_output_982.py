@@ -166,6 +166,11 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
         "linkedin-banner", "clothing-swap", "brand-identity-director",
         "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "premium-website", LOGO, CHARACTER,
     }
+    # #1115: clothing-swap stays a declared follow-ref row, now on the agent_plan plaza contract.
+    cs = OUTPUTS["clothing-swap"]
+    assert cs["agent_plan"] is cs["no_template_default"] is cs["no_placeholder_quote"] is cs["always_confirm"] is True
+    assert cs["confirm_ttl_s"] == 600
+    assert (cs["width"], cs["height"], cs["ratio"], cs["images"]) == (1536, 2048, "3:4", 1)
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video", "logo-animation"}
 
@@ -391,6 +396,7 @@ def _png(w: int, h: int) -> bytes:
 
 @pytest.mark.parametrize("sid,fallback", [
     ("person-swap", (1536, 2048, "3:4")),
+    ("clothing-swap", (1536, 2048, "3:4")),  # #1115: still follows image 1; 3:4 fallback
 ])
 def test_follow_ref_skills_take_image_1_size(sid, fallback):
     assert sid in FOLLOW_REF_SIZES
@@ -400,8 +406,10 @@ def test_follow_ref_skills_take_image_1_size(sid, fallback):
     assert got["size_lock"] is True
     bare = apply_generate({"skill": sid, "prompt": "x"}, sid)
     if sid == "person-swap":
+        assert not OUTPUTS[sid].get("follow_ref_fallback")
         assert "width" not in bare and "height" not in bare
     else:
+        assert OUTPUTS[sid]["follow_ref_fallback"] is True
         assert (bare["width"], bare["height"], bare["ratio"]) == fallback
     hint = run_hint(sid)
     if sid == "person-swap":
@@ -409,6 +417,16 @@ def test_follow_ref_skills_take_image_1_size(sid, fallback):
         assert "skill='person-swap'" in hint
     else:
         assert "image 1" in hint
+
+
+def test_clothing_swap_agent_plan_keeps_image_1_ratio_unless_user_changes_it():
+    sid = "clothing-swap"
+    call = {"skill": sid, "prompt": "Change the shirt", "ratio": "1:1", "refs": ["shape:person", "shape:garment"]}
+    ref = _png(768, 1024)
+    following = apply_generate(dict(call), sid, user_text="Replace the top", ref_image=ref)
+    assert (following["width"], following["height"], following["ratio"]) == (1536, 2048, "3:4")
+    explicit = apply_generate(dict(call), sid, user_text="Replace the top in 16:9", ref_image=ref)
+    assert (explicit["width"], explicit["height"], explicit["ratio"]) == (2048, 1152, "16:9")
 
 
 def test_pixels_for_ratio_uses_provider_2k_output():

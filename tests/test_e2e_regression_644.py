@@ -119,6 +119,18 @@ async def test_live_home_and_skills_regression_20(app_url, lang, theme):  # noqa
                 await card.scroll_into_view_if_needed()
                 await card.hover()
                 await card.get_by_test_id("skills-card-try").click()
+                if sid == "clothing-swap":
+                    # #1115 plazaComposerDefault: Try goes to composer chip + brief, not SkillRunDialog.
+                    chip = pg.get_by_test_id("composer-skill-chip")
+                    await chip.wait_for(timeout=10000)
+                    text = await chip.inner_text()
+                    assert "服装" in text or "Clothing" in text, text
+                    await pg.locator(".ca-composer__input").wait_for(timeout=10000)
+                    assert await pg.get_by_test_id("skill-run-dialog").count() == 0
+                    await _shot(pg, f"skill-composer-{sid}-{lang}-{theme}")
+                    # Clear the chip so the next LR4 skill can open a dialog.
+                    await pg.keyboard.press("Escape")
+                    continue
                 dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
                 await dlg.wait_for(timeout=10000)
                 await _assert_template_label(pg, dlg, lang)
