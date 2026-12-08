@@ -512,7 +512,7 @@ PINNED_SHA256 = {
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
     "bot/skill_output.py": "f8cbd2c50b07dd8a31b8fac5968a02e310f28bcada1598a602bff8d47cd27092",  # #1123 premium-website on main@dcb59a87 ratio scope
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
+    "bot/self_check.py": "052165c3ff0cb94ce5595a82feeb798c647ae9212d8e1f42ffb2b7a132a6508c",  # #1210 explicitly requested deliverable count
 }
 
 
