@@ -1,0 +1,15 @@
+2afff116624f260d4d20d8db85b56381a02eb649f60eafe11e15da631097d522  ./03-real-cutout-on-canvas.png
+29c2a090ce8545c73c7a9266c09d152bd30ec9e382c70df227d710db84bd3719  ./README.md
+0d0ecebccb851fb27983326e45dcd67359c970fd61156e83ce6e82bf23e89d29  ./browser.xml
+aa1d03910c1edced22b0eb46935e26f52e68a7978891df12551e44f0e5591676  ./checked-cancel-receipt.json
+b74cbe7c67dd8cd3f445fe253c46daa7945307d946039b0ff360f9e66a6ace5e  ./checked-cutout-receipt.json
+1eb1ccb5ef9f4bef209ec2d09ae70bf396f5fdeae91e883c3730056ae3bc27df  ./cutout-edge-metrics.json
+23c7ad4d8915c5566ef80bed43542663799321439ef14ee80cd6f73a91990ac8  ./cutout-media-audit.json
+4131506670b9508cc550bcbbf0a7370f200c3324bb831587abfa4ca81485d9d5  ./inspect_anchor.py
+41c5dcf1985a87098fbae879cd8d9ef0957a5c8df04368dd41ce1b8af0f5dc8a  ./lovart-source-and-paid-cutout.jpg
+9bfc8f03b60f330b8f9bd037c23eb5a4f2fdac9716f0eb8cede249293e9e51e8  ./official-cutout-billing.json
+c5c77ff5cbdc8fa9c7a54fa94820455c7cd16907f564055d3c9329f9cad75f37  ./paid-cutout-edge-details.jpg
+ef5d68032634a2f776c7fcf629759547b9ee41d8823869fbbadd6791e0ce1a12  ./paid-cutout-matte-and-alpha.jpg
+5331b720601f80fe29f44de4e0c6fde36deb35c4c810bc1c3853610a025c80c6  ./paid-cutout-three-backgrounds.jpg
+c108cb53ca844b245e74eeeba8a7a84b7bdec7df0102956d438abcfaa724ee1e  ./source-sha256.txt
+ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066  ./supplier-original.png

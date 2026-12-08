@@ -1,0 +1,15 @@
+{
+  "source_pixels": [
+    1366,
+    2048
+  ],
+  "cutout_pixels": [
+    1366,
+    2048
+  ],
+  "alpha_gte_200_pixels": 888527,
+  "interior_color_mean_absolute_delta_8bit": 0.0,
+  "interior_channel_p95_absolute_delta_8bit": 0.0,
+  "between_boots_max_alpha": 0,
+  "under_boots_max_alpha": 0
+}

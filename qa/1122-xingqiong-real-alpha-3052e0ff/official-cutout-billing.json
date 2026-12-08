@@ -1,0 +1,21 @@
+{
+  "method": "POST",
+  "purpose": "read-only exact-prediction billing search",
+  "url": "https://api.wavespeed.ai/api/v3/billings/search",
+  "query": {
+    "page": 1,
+    "page_size": 10,
+    "prediction_uuids": [
+      "ce2edf65f5e849ffb5b6998fe0ea2030"
+    ]
+  },
+  "source_response_sha256": "04c106fc1fa731f904fd028dfa9b19d3ee225bc2e9b419964fa2c97ebdbc1979",
+  "time_utc": "2026-12-08T00:51:41.066970+00:00",
+  "matched_records": 1,
+  "deductions": 1,
+  "charge_usd": "0.004",
+  "task": "ce2edf65f5e849ffb5b6998fe0ea2030",
+  "model": "wavespeed-ai/image-background-remover",
+  "bill_created_at": "2026-12-08T00:50:22.428Z",
+  "billing_type": "deduct"
+}

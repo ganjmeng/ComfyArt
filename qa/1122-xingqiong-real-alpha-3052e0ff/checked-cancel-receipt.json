@@ -1,0 +1,19 @@
+{
+  "verified": true,
+  "pins": {
+    "head": "3052e0ffbc329681c15fad0eb6991dc562bdc406",
+    "tree": "22a786272a5881266c463ec7078d90ac6f89176b",
+    "dist": "67b4201d3b6ab1fc72daf591f1621183fb3db052"
+  },
+  "action": "cancel",
+  "source_sha256": "6e49fac993f4b7226db5005d63451461bd85ba891aa56a6dca4920368a32592b",
+  "source_task": "3e5b15d33c864251b3276ed45a89125f",
+  "provider_model": "wavespeed-ai/image-background-remover",
+  "quote_usd": "0.004",
+  "wallet_delta_usd": "0",
+  "price_posts": 1,
+  "supplier_submits": 0,
+  "supplier_uploads": 0,
+  "browser_submits": 0,
+  "stop": "user_stop:quote_declined"
+}

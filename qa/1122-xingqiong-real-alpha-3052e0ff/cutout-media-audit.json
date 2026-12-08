@@ -1,0 +1,89 @@
+[
+  {
+    "label": "Lovart",
+    "sha256": "365e8ab3fc1f8f5d4056d9c642516f1848930ec766254d2d839c33ccdbdee7d4",
+    "mode": "RGBA",
+    "format": "PNG",
+    "pixels": [
+      1344,
+      2016
+    ],
+    "zero_alpha": 1004486,
+    "partial_alpha": 1705018,
+    "opaque_alpha": 0,
+    "alpha_range": [
+      0,
+      254
+    ],
+    "alpha_bbox": [
+      0,
+      0,
+      1344,
+      2016
+    ],
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "label": "Paid source",
+    "sha256": "6e49fac993f4b7226db5005d63451461bd85ba891aa56a6dca4920368a32592b",
+    "mode": "RGB",
+    "format": "PNG",
+    "pixels": [
+      1366,
+      2048
+    ],
+    "zero_alpha": 0,
+    "partial_alpha": 0,
+    "opaque_alpha": 2797568,
+    "alpha_range": [
+      255,
+      255
+    ],
+    "alpha_bbox": [
+      0,
+      0,
+      1366,
+      2048
+    ],
+    "corner_alpha": [
+      255,
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "label": "Paid cutout",
+    "sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+    "mode": "RGBA",
+    "format": "PNG",
+    "pixels": [
+      1366,
+      2048
+    ],
+    "zero_alpha": 1870212,
+    "partial_alpha": 841880,
+    "opaque_alpha": 85476,
+    "alpha_range": [
+      0,
+      255
+    ],
+    "alpha_bbox": [
+      69,
+      77,
+      1207,
+      2009
+    ],
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+]
