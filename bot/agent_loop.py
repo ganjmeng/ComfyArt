@@ -538,10 +538,10 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy) -> tuple[l
 
 def _remaining_steps(ctx: RunContext) -> int:
     """Projected steps left: missing deliverables x observed steps per deliverable (+1 to wrap up)."""
-    goal = sc_mod.parse_goal(ctx.goal)
+    check = sc_mod.check(ctx.goal, ctx.blocks)
+    goal = check.goal if check.from_native_export else sc_mod.parse_goal(ctx.goal)
     if not goal:
         return 1
-    check = sc_mod.check(ctx.goal, ctx.blocks)
     missing = max(0, goal.count - check.placed)
     if missing == 0:
         return 1
@@ -783,8 +783,8 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
 
 def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
                   check: Optional[sc_mod.SelfCheck] = None) -> dict:
-    goal = sc_mod.parse_goal(ctx.goal)
     check = check or sc_mod.check(ctx.goal, ctx.blocks)
+    goal = check.goal
     from .local_llm import _done_items
     zh = ctx.lang == "zh"
     return {
@@ -960,6 +960,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
         check = await goal_check()
+        if stop.reason == StopReason.DONE and check.from_native_export and not check.passed:
+            stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
         # Every stop except done can be continued / retried from its checkpoint.
         status = "done" if stop.reason == StopReason.DONE else "paused"
         detail = stop.sub or stop.reason.value
