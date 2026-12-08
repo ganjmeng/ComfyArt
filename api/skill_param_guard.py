@@ -25,7 +25,7 @@ KIND_MISSING = "missingSkillParams"
 
 _SKILL_START_RE = re.compile(r"Use the ComfyArt skill (['\"])(.+?)\1 for this task")
 
-# The composer sends skill.name (localized), not the skill id. Map both.
+# Older clients and stored messages may still use localized display names.
 _ALIASES: dict[str, str] | None = None
 
 
@@ -113,8 +113,8 @@ def _has_ref(args: dict) -> bool:
 def _skill_from_block(block: dict) -> str:
     if not isinstance(block, dict):
         return ""
-    if block.get("type") == "skill" and block.get("name"):
-        return str(block.get("name") or "").strip()
+    if block.get("type") == "skill":
+        return str(block.get("skill_id") or block.get("name") or "").strip()
     return ""
 
 
@@ -168,6 +168,7 @@ class GenContext:
     card: str = ""
     answers: dict | None = None
     uploads: list[str] = field(default_factory=list)
+    skill_id: str = ""
 
     def portrait(self) -> bool:
         if self.skill == PORTRAIT:
@@ -330,10 +331,12 @@ def context_from_chat(chat_id: str) -> GenContext:
             uploads_from = i
         # Skill start: display chip or the provider-text regex if it was stored.
         found_skill = ""
+        found_skill_id = ""
         for b in blocks:
             name = _skill_from_block(b)
             if name:
                 found_skill = name
+                found_skill_id = str(b.get("skill_id") or "").strip()
             hit = _SKILL_START_RE.search(_text_of(b))
             if hit:
                 found_skill = hit.group(2).strip()
@@ -343,7 +346,8 @@ def context_from_chat(chat_id: str) -> GenContext:
             if hit:
                 found_skill = hit.group(2).strip()
         if found_skill:
-            ctx.skill = canonical_skill(found_skill)
+            ctx.skill_id = found_skill_id
+            ctx.skill = found_skill_id or canonical_skill(found_skill)
             skill_at = i
             uploads_from = i
             ctx.uploads = []
