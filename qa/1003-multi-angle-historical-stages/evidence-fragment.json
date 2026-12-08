@@ -1,0 +1,184 @@
+{
+  "files": [
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/ma_subject_691.png",
+      "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+      "pngPixels": [
+        700,
+        700
+      ],
+      "evidenceKind": "frozen_reference_png"
+    },
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/耳机多角度构图线稿九宫格.png",
+      "sha256": "9aeef7c4172a0e0b99a5a871965bbe06d78425a6030764084c66301a7e6f80e3",
+      "pngPixels": [
+        1152,
+        2048
+      ],
+      "evidenceKind": "lovart_preview_original"
+    },
+    {
+      "path": "../../911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/preview-9x16-lineart.png",
+      "sha256": "f4ee76543809a66306f5ef554227068c83e8ff4711974263b536c1ff073f798c",
+      "pngPixels": [
+        1440,
+        2560
+      ],
+      "evidenceKind": "wavespeed_provider_original_failed_case"
+    },
+    {
+      "path": "../../911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/final-1-front.png",
+      "sha256": "a72951f85847d69e3e30ba5d92f408cfa02cf960382147bfd2158414181cd2e3",
+      "pngPixels": [
+        2048,
+        2048
+      ],
+      "evidenceKind": "wavespeed_provider_original_failed_case"
+    },
+    {
+      "path": "../../911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/final-2-three-quarter.png",
+      "sha256": "d9c57a85620c63ae88a36b22c69d80ea32b5cf2469eb903a939d5126e017def1",
+      "pngPixels": [
+        2048,
+        2048
+      ],
+      "evidenceKind": "wavespeed_provider_original_failed_case"
+    },
+    {
+      "path": "../../911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/final-3-side.png",
+      "sha256": "09ef97b5c7cb0a13b9eb127448ece43073c4fec3e04318a834fc26b263761a3c",
+      "pngPixels": [
+        2048,
+        2048
+      ],
+      "evidenceKind": "wavespeed_provider_original_failed_case"
+    },
+    {
+      "path": "../../911/wavespeed/20261117-5cf1a349-preview-hold/preview-9x16.png",
+      "sha256": "bbfb2c13705ea811eee65d15e6cf9b64bb23bef731a471891c36d15cadac9115",
+      "pngPixels": [
+        1440,
+        2560
+      ],
+      "evidenceKind": "wavespeed_provider_original_preview"
+    },
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/01-正面全身-耳机正面全身白底图.png",
+      "sha256": "5a7d69bf38a202f3999da64035ee4d6659946ee8dda28e93be3d2054630858ae",
+      "pngPixels": [
+        2048,
+        2048
+      ],
+      "evidenceKind": "lovart_final_original"
+    },
+    {
+      "path": "../../911/wavespeed/20261120-660c4026-lovart-ours-lr/ours-cell1-right-panel-extract.png",
+      "sha256": "328207d5fd6363488baac3c17742b5d9bc3927bbbc00e20ca8f3c33b7b65f0dc",
+      "pngPixels": [
+        1024,
+        1024
+      ],
+      "evidenceKind": "review_board_extract_not_provider_original"
+    },
+    {
+      "path": "../../911/wavespeed/20261118-660c4026-finals/side-by-side-cell1.png",
+      "sha256": "95fd655ae424dcf759c3b78edbec4c9e77c72f216b3654f42555a45061caf3b1",
+      "pngPixels": [
+        1668,
+        1074
+      ],
+      "evidenceKind": "archived_preview_crop_vs_paid_final_board"
+    },
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/02-3-4全身-耳机3-4侧面全身白底图.png",
+      "sha256": "653898496cf82c2da0f894c88d3a7a0cb988e2fcbc4971cee5f3271c66f80567",
+      "pngPixels": [
+        2048,
+        2048
+      ],
+      "evidenceKind": "lovart_final_original"
+    },
+    {
+      "path": "../../911/wavespeed/20261120-660c4026-lovart-ours-lr/ours-cell2-right-panel-extract.png",
+      "sha256": "e28bd995450066351dcfb687fefece2ebf28d1ef2d52e721c1a1a5cad733fab5",
+      "pngPixels": [
+        1024,
+        1024
+      ],
+      "evidenceKind": "review_board_extract_not_provider_original"
+    },
+    {
+      "path": "../../911/wavespeed/20261118-660c4026-finals/side-by-side-cell2.png",
+      "sha256": "31390313a812908f864d56634b9f41d3b7eba4d6cbecd0acc7b6b200e18bae42",
+      "pngPixels": [
+        1632,
+        1074
+      ],
+      "evidenceKind": "archived_preview_crop_vs_paid_final_board"
+    },
+    {
+      "path": "../../911/lovart-ai/20261116-multi-angle/03-侧面全身-耳机侧面轮廓全身白底图.png",
+      "sha256": "3240be2bcfb4bc167ec2727037ca1cc7e65ad9575c44436c6cd6f31cdc2ae48e",
+      "pngPixels": [
+        2048,
+        2048
+      ],
+      "evidenceKind": "lovart_final_original"
+    },
+    {
+      "path": "../../911/wavespeed/20261120-660c4026-lovart-ours-lr/ours-cell3-right-panel-extract.png",
+      "sha256": "4c4132a85a25af955ce8d74f6cf47b05cd45b23ccb30c15d69dbb3dd64857b40",
+      "pngPixels": [
+        1024,
+        1024
+      ],
+      "evidenceKind": "review_board_extract_not_provider_original"
+    },
+    {
+      "path": "../../911/wavespeed/20261118-660c4026-finals/side-by-side-cell3.png",
+      "sha256": "43959fd8e2ce64484b7fea21727c73428c03ad419faf7a7314ad85ceeef54aa5",
+      "pngPixels": [
+        1653,
+        1074
+      ],
+      "evidenceKind": "archived_preview_crop_vs_paid_final_board"
+    }
+  ],
+  "receipts": [
+    {
+      "path": "../1003-multi-angle-historical-stages/receipt.json",
+      "checks": {
+        "frozen_brief.selected_cells": [
+          1,
+          2,
+          3
+        ],
+        "lovart.source.sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+        "lovart.total_past_credits": 74,
+        "stages.scripted_failure.history": "HOLD",
+        "stages.scripted_failure.original_count": 4,
+        "stages.scripted_failure.historical_usd": "0.2763",
+        "stages.qualified_preview.historical_product": "PASS_PREVIEW_ONLY",
+        "stages.qualified_preview.original.sha256": "bbfb2c13705ea811eee65d15e6cf9b64bb23bef731a471891c36d15cadac9115",
+        "stages.qualified_preview.historical_usd": "0.1035",
+        "stages.qualified_finals.historical_product": "PASS_HISTORICAL_SCRIPTED_FINAL_EFFECTS_ONLY",
+        "stages.qualified_finals.historical_qa": "HOLD_RETAINED",
+        "stages.qualified_finals.available_extract_count": 3,
+        "stages.qualified_finals.available_provider_final_original_count": 0,
+        "stages.qualified_finals.historical_usd": "0.1728",
+        "stages.qualified_finals.cell_2_matches_lovart_facing": false,
+        "merged_scope.official_new_image_acceptance": false,
+        "new_scope.paid_generation_requests": 0,
+        "new_scope.new_spend_usd": "0",
+        "new_scope.historical_acceptance_count_increment": 0,
+        "stages.qualified_finals.pairs.0.right_extract_pixel_equal_to_archived_board": true,
+        "stages.qualified_finals.pairs.0.provider_original_available": false,
+        "stages.qualified_finals.pairs.1.right_extract_pixel_equal_to_archived_board": true,
+        "stages.qualified_finals.pairs.1.provider_original_available": false,
+        "stages.qualified_finals.pairs.2.right_extract_pixel_equal_to_archived_board": true,
+        "stages.qualified_finals.pairs.2.provider_original_available": false
+      }
+    }
+  ]
+}

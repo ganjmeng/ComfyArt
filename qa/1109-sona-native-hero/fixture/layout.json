@@ -1,0 +1,59 @@
+{
+  "crop": [1328, 96, 2488, 1256],
+  "source_pixels": [2560, 1440],
+  "source_sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+  "lovart_sha256": "63e2e299432b9d299f192470df04f86674babc3465ea7482d6dc4e70ac3e257e",
+  "colors": {
+    "paper": "#f0f2f3",
+    "ink": "#171e24",
+    "subtle": "#46545e",
+    "rule": "#b8c1c8",
+    "accent": "#1e3445",
+    "white": "#ffffff"
+  },
+  "frames": {
+    "desktop": {
+      "pixels": [1440, 840],
+      "origin": [3120, 0],
+      "photo": [784, 120, 584, 584],
+      "cta_bounds": [72, 529, 175, 51],
+      "rules": [[72, 83, 1296, 1], [72, 736, 1296, 1], [316, 765, 1, 38], [543, 765, 1, 38]],
+      "text": [
+        ["brand", "声屿 SONA", 72, 26, 220, 24, "ink", 700],
+        ["nav-overview", "概览", 1016, 32, 58, 16, "ink", 700],
+        ["nav-acoustics", "声学设计", 1108, 32, 102, 16, "subtle", 400],
+        ["nav-specifications", "产品规格", 1247, 32, 112, 16, "subtle", 400],
+        ["category", "桌面蓝牙音箱", 72, 187, 440, 19, "subtle", 400],
+        ["name-brand", "声屿 SONA", 72, 225, 654, 75, "ink", 700],
+        ["name-model", "Mini 2", 68, 326, 657, 104, "ink", 700],
+        ["tagline", "Compact form. Room-filling sound.", 72, 463, 640, 26, "subtle", 400],
+        ["cta", "查看规格", 72, 541, 175, 19, "white", 700],
+        ["secondary", "探索声学设计", 277, 541, 274, 19, "accent", 700],
+        ["fact-material", "铝镁合金声学腔体", 72, 771, 226, 18, "ink", 400],
+        ["fact-sound", "360° 全向声场", 352, 771, 173, 18, "ink", 400],
+        ["fact-battery", "24 小时续航", 576, 771, 230, 18, "ink", 400]
+      ]
+    },
+    "mobile": {
+      "pixels": [390, 836],
+      "origin": [4740, 0],
+      "photo": [20, 336, 350, 350],
+      "cta_bounds": [20, 266, 133, 46],
+      "rules": [[20, 62, 350, 1], [20, 718, 350, 1], [140, 745, 1, 45], [255, 745, 1, 45]],
+      "text": [
+        ["brand", "声屿 SONA", 20, 18, 158, 19, "ink", 700],
+        ["nav-acoustics", "声学", 258, 23, 48, 14, "subtle", 400],
+        ["nav-specifications", "规格", 328, 23, 42, 14, "ink", 700],
+        ["category", "桌面蓝牙音箱", 20, 84, 274, 14, "subtle", 400],
+        ["name-brand", "声屿 SONA", 20, 109, 350, 43, "ink", 700],
+        ["name-model", "Mini 2", 18, 167, 351, 62, "ink", 700],
+        ["tagline", "Compact form. Room-filling sound.", 20, 240, 350, 15, "subtle", 400],
+        ["cta", "查看规格", 20, 278, 133, 16, "white", 700],
+        ["secondary", "探索声学设计", 173, 278, 188, 16, "accent", 700],
+        ["fact-material", "铝镁合金\n声学腔体", 20, 746, 105, 15, "ink", 400],
+        ["fact-sound", "360°\n全向声场", 159, 746, 84, 15, "ink", 400],
+        ["fact-battery", "24 小时\n续航", 276, 746, 94, 15, "ink", 400]
+      ]
+    }
+  }
+}

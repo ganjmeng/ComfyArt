@@ -1,0 +1,82 @@
+{
+  "source": "6d5565ef23345760618d65f889c018bc22cfd943",
+  "tree": "8521cfa91483556c49bc57a5387479e7e59aa534",
+  "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+  "support_parent": "1f1eb618e5d1500e7bbbeede8810d42461d1e788",
+  "explicit_quote_input": "29f8d4340bae224355ae14cdd70702c52ab0653c",
+  "pr_inputs": {
+    "1184": "abaf51b3d5249b2e5c5f28650cbf7c10a2a41015",
+    "1207": "3a62f27198dc8a2e842eddba395b0ca5c03600c6",
+    "1216": "29f8d4340bae224355ae14cdd70702c52ab0653c"
+  },
+  "test_outcomes": {
+    "focused": {
+      "passed": 134,
+      "failed": 0,
+      "skipped": 0
+    },
+    "stopping": {
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "waiting": {
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0
+    },
+    "native": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "process_exit": 0,
+  "prior_quote_test_ids": {
+    "previous": 118,
+    "exact": 114,
+    "replaced": [
+      "tests.test_quote_resubmit_1144::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[cancel]",
+      "tests.test_quote_resubmit_1144::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[start]",
+      "tests.test_requote_and_void_1027::test_one_failed_image_of_a_confirmed_step_retries_once_without_a_new_charge[agent_loop]",
+      "tests.test_requote_and_void_1027::test_one_failed_image_of_a_confirmed_step_retries_once_without_a_new_charge[local_llm]"
+    ],
+    "additional": [
+      "tests.test_quote_resubmit_1144::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[1-1-cancel]",
+      "tests.test_quote_resubmit_1144::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[1-1-start]",
+      "tests.test_quote_resubmit_1144::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-1-cancel]",
+      "tests.test_quote_resubmit_1144::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-1-start]",
+      "tests.test_quote_resubmit_1144::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-2-cancel]",
+      "tests.test_quote_resubmit_1144::test_distinct_stage_after_an_implicit_approval_needs_a_new_start[2-2-start]",
+      "tests.test_quote_resubmit_1144::test_implicit_quote_prior_stage_frames_are_not_quoted_again[current]",
+      "tests.test_quote_resubmit_1144::test_implicit_quote_prior_stage_frames_are_not_quoted_again[legacy]",
+      "tests.test_quote_resubmit_1144::test_implicit_quote_prior_stage_frames_are_not_quoted_again[none]",
+      "tests.test_quote_resubmit_1144::test_pre_submit_error_does_not_add_a_completed_step[failed-quote]",
+      "tests.test_quote_resubmit_1144::test_pre_submit_error_does_not_add_a_completed_step[pending-shot-plan]",
+      "tests.test_quote_resubmit_1144::test_pre_submit_error_does_not_add_a_completed_step[unsupported-ratio]",
+      "tests.test_quote_resubmit_1144::test_repeated_quote_refusals_stop_without_changing_unknown_billing",
+      "tests.test_quote_resubmit_1144::test_single_image_skip_does_not_create_a_second_completed_step",
+      "tests.test_quote_resubmit_1144::test_strict_quote_scope_refusal_is_not_counted_as_completed[prior-message]",
+      "tests.test_quote_resubmit_1144::test_strict_quote_scope_refusal_is_not_counted_as_completed[same-message]",
+      "tests.test_quote_resubmit_1144::test_unapproved_quote_remains_visible_without_a_completed_step[cancel-user_stop:quote_declined]",
+      "tests.test_quote_resubmit_1144::test_unapproved_quote_remains_visible_without_a_completed_step[unattended-awaiting_confirm:not_approved]",
+      "tests.test_requote_and_void_1027::test_refunded_image_needs_a_new_start_to_retry[agent_loop]",
+      "tests.test_requote_and_void_1027::test_refunded_image_needs_a_new_start_to_retry[local_llm]"
+    ]
+  },
+  "late_s8_bilingual": {
+    "confirmed_before_close": 4,
+    "late_attempt": 5,
+    "late_attempt_regular_tool_error": true,
+    "late_attempt_submitted": false
+  },
+  "accelerated_run_lease": {
+    "virtual_seconds": 150,
+    "lease_seconds": 60,
+    "interval_method_calls": 41,
+    "competing_acquisitions_succeeded": 0
+  },
+  "external_supplier_calls": 0,
+  "external_spend_usd": 0,
+  "official_gate_run_for_this_tree": false
+}

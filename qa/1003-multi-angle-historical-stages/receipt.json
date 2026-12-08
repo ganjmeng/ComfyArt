@@ -1,0 +1,372 @@
+{
+  "schema": 1,
+  "skill": "universal-multi-angle-grid",
+  "rank": 1,
+  "issue": 1002,
+  "pr": 1003,
+  "frozen_brief": {
+    "description": "商品详情页，纯白无缝背景",
+    "reference_source": "single_front",
+    "source_answer": "B 只上传 1 张正面主图",
+    "aspect_answer": "A 1:1 方图（推荐）",
+    "final_ratio": "1:1",
+    "selected_cells": [
+      1,
+      2,
+      3
+    ]
+  },
+  "lovart": {
+    "project": "2w49x952qnls",
+    "same_reference_reply": "这是同一张产品正面参考图，请沿用已选的1:1默认流程继续。",
+    "source": {
+      "path": "911/lovart-ai/20261116-multi-angle/ma_subject_691.png",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/44b6ab3756a96f82ec85e31525a31c07728d690d/911/lovart-ai/20261116-multi-angle/ma_subject_691.png",
+      "sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+      "pixels": [
+        700,
+        700
+      ],
+      "bytes": 110655,
+      "kind": "frozen_reference_png"
+    },
+    "preview": {
+      "path": "911/lovart-ai/20261116-multi-angle/耳机多角度构图线稿九宫格.png",
+      "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+      "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/44b6ab3756a96f82ec85e31525a31c07728d690d/911/lovart-ai/20261116-multi-angle/%E8%80%B3%E6%9C%BA%E5%A4%9A%E8%A7%92%E5%BA%A6%E6%9E%84%E5%9B%BE%E7%BA%BF%E7%A8%BF%E4%B9%9D%E5%AE%AB%E6%A0%BC.png",
+      "sha256": "9aeef7c4172a0e0b99a5a871965bbe06d78425a6030764084c66301a7e6f80e3",
+      "pixels": [
+        1152,
+        2048
+      ],
+      "bytes": 1560182,
+      "kind": "lovart_preview_original"
+    },
+    "preview_past_credits": 17,
+    "finals_past_credits": 57,
+    "total_past_credits": 74,
+    "manifest": "https://github.com/ganjmeng/ComfyArt/blob/44b6ab3756a96f82ec85e31525a31c07728d690d/911/lovart-ai/20261116-multi-angle/manifest.md"
+  },
+  "stages": {
+    "scripted_failure": {
+      "code": "0f0e9328934e3d35e95f5993c6cfc91b08815e0f",
+      "history": "HOLD",
+      "route": "scripted application toolchain",
+      "live_llm_calls": 0,
+      "historical_accepted_image_tasks": 4,
+      "historical_usd": "0.2763",
+      "original_count": 4,
+      "originals": [
+        {
+          "path": "911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/preview-9x16-lineart.png",
+          "archive_commit": "73918e6f1e60390c7e7e10a78887c9ed12c2bca8",
+          "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/73918e6f1e60390c7e7e10a78887c9ed12c2bca8/911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/preview-9x16-lineart.png",
+          "sha256": "f4ee76543809a66306f5ef554227068c83e8ff4711974263b536c1ff073f798c",
+          "pixels": [
+            1440,
+            2560
+          ],
+          "bytes": 3697791,
+          "kind": "wavespeed_provider_original_failed_case"
+        },
+        {
+          "path": "911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/final-1-front.png",
+          "archive_commit": "73918e6f1e60390c7e7e10a78887c9ed12c2bca8",
+          "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/73918e6f1e60390c7e7e10a78887c9ed12c2bca8/911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/final-1-front.png",
+          "sha256": "a72951f85847d69e3e30ba5d92f408cfa02cf960382147bfd2158414181cd2e3",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "bytes": 3667003,
+          "kind": "wavespeed_provider_original_failed_case"
+        },
+        {
+          "path": "911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/final-2-three-quarter.png",
+          "archive_commit": "73918e6f1e60390c7e7e10a78887c9ed12c2bca8",
+          "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/73918e6f1e60390c7e7e10a78887c9ed12c2bca8/911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/final-2-three-quarter.png",
+          "sha256": "d9c57a85620c63ae88a36b22c69d80ea32b5cf2469eb903a939d5126e017def1",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "bytes": 2945026,
+          "kind": "wavespeed_provider_original_failed_case"
+        },
+        {
+          "path": "911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/final-3-side.png",
+          "archive_commit": "73918e6f1e60390c7e7e10a78887c9ed12c2bca8",
+          "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/73918e6f1e60390c7e7e10a78887c9ed12c2bca8/911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/final-3-side.png",
+          "sha256": "09ef97b5c7cb0a13b9eb127448ece43073c4fec3e04318a834fc26b263761a3c",
+          "pixels": [
+            2048,
+            2048
+          ],
+          "bytes": 3077821,
+          "kind": "wavespeed_provider_original_failed_case"
+        }
+      ],
+      "findings": [
+        "Rendered/shaded instead of lineart",
+        "Cell 7 repeats front instead of top-down",
+        "Final 2 reverses its delivered panel direction",
+        "Observed yoke, cup, and finish differences"
+      ],
+      "report": "https://github.com/ganjmeng/ComfyArt/blob/73918e6f1e60390c7e7e10a78887c9ed12c2bca8/911/wavespeed/20261117-0f0e9328-scripted-failure/PAID.md",
+      "historical_design": "https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-6935486159"
+    },
+    "qualified_preview": {
+      "code": "5cf1a349df79a1c2cbefcfdd9d170c4cabd1e234",
+      "historical_product": "PASS_PREVIEW_ONLY",
+      "historical_qa": "HOLD_AGAINST_PLAN_CELL_2_HANDEDNESS",
+      "route": "scripted toolchain",
+      "live_llm_calls": 0,
+      "historical_accepted_image_tasks": 1,
+      "historical_usd": "0.1035",
+      "provider_task": "76db53c0764a4552a45fd7dbc3c1ee03",
+      "original": {
+        "path": "911/wavespeed/20261117-5cf1a349-preview-hold/preview-9x16.png",
+        "archive_commit": "ffc403b0d47530f2d42f6bfd845c7e9890bca8ae",
+        "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/ffc403b0d47530f2d42f6bfd845c7e9890bca8ae/911/wavespeed/20261117-5cf1a349-preview-hold/preview-9x16.png",
+        "sha256": "bbfb2c13705ea811eee65d15e6cf9b64bb23bef731a471891c36d15cadac9115",
+        "pixels": [
+          1440,
+          2560
+        ],
+        "bytes": 2375268,
+        "kind": "wavespeed_provider_original_preview"
+      },
+      "criteria": {
+        "numbered_3x3": true,
+        "thin_lineart": true,
+        "top_down_cell_7": true
+      },
+      "remaining": [
+        "Cell 2 deviates from planned orientation",
+        "Cells 2/6/9 read similarly"
+      ],
+      "historical_product_comment": "https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-6951304159",
+      "historical_qa_comment": "https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-6950492878",
+      "verdict": "https://github.com/ganjmeng/ComfyArt/blob/ffc403b0d47530f2d42f6bfd845c7e9890bca8ae/911/wavespeed/20261117-5cf1a349-preview-hold/verdict.json"
+    },
+    "qualified_finals": {
+      "code": "660c402678626972e5214119da0b0d0bfda6edeb",
+      "historical_product": "PASS_HISTORICAL_SCRIPTED_FINAL_EFFECTS_ONLY",
+      "historical_qa": "HOLD_RETAINED",
+      "route": "scripted toolchain, harness-supplied panel_content",
+      "live_llm_calls": 0,
+      "historical_accepted_image_tasks": 3,
+      "historical_usd": "0.1728",
+      "accepted_preview_sha256": "bbfb2c13705ea811eee65d15e6cf9b64bb23bef731a471891c36d15cadac9115",
+      "available_extract_count": 3,
+      "available_provider_final_original_count": 0,
+      "pairs": [
+        {
+          "cell": 1,
+          "role": "front",
+          "lovart_original": {
+            "path": "911/lovart-ai/20261116-multi-angle/01-正面全身-耳机正面全身白底图.png",
+            "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+            "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/44b6ab3756a96f82ec85e31525a31c07728d690d/911/lovart-ai/20261116-multi-angle/01-%E6%AD%A3%E9%9D%A2%E5%85%A8%E8%BA%AB-%E8%80%B3%E6%9C%BA%E6%AD%A3%E9%9D%A2%E5%85%A8%E8%BA%AB%E7%99%BD%E5%BA%95%E5%9B%BE.png",
+            "sha256": "5a7d69bf38a202f3999da64035ee4d6659946ee8dda28e93be3d2054630858ae",
+            "pixels": [
+              2048,
+              2048
+            ],
+            "bytes": 3404566,
+            "kind": "lovart_final_original"
+          },
+          "right_extract": {
+            "path": "911/wavespeed/20261120-660c4026-lovart-ours-lr/ours-cell1-right-panel-extract.png",
+            "archive_commit": "0bc1d395f2f6a7e3e9b88534835f5bde5f148a3a",
+            "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/0bc1d395f2f6a7e3e9b88534835f5bde5f148a3a/911/wavespeed/20261120-660c4026-lovart-ours-lr/ours-cell1-right-panel-extract.png",
+            "sha256": "328207d5fd6363488baac3c17742b5d9bc3927bbbc00e20ca8f3c33b7b65f0dc",
+            "pixels": [
+              1024,
+              1024
+            ],
+            "bytes": 1318235,
+            "kind": "review_board_extract_not_provider_original"
+          },
+          "exact_source_panel": {
+            "path": "911/wavespeed/20261118-660c4026-finals/side-by-side-cell1.png",
+            "archive_commit": "118f63d9d23ca7afeaffa4b9e8d736a43e1bf104",
+            "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/118f63d9d23ca7afeaffa4b9e8d736a43e1bf104/911/wavespeed/20261118-660c4026-finals/side-by-side-cell1.png",
+            "sha256": "95fd655ae424dcf759c3b78edbec4c9e77c72f216b3654f42555a45061caf3b1",
+            "pixels": [
+              1668,
+              1074
+            ],
+            "bytes": 1720965,
+            "kind": "archived_preview_crop_vs_paid_final_board"
+          },
+          "source_panel_crop_xyxy_exclusive_end": [
+            624,
+            40,
+            1648,
+            1064
+          ],
+          "right_extract_pixel_equal_to_archived_board": true,
+          "provider_original_available": false,
+          "provider_original_reported_sha256": "e2ed4235b0800bc562d9ee717fd9365162fd3eb54de4a0248898e8e87790513f",
+          "provider_original_reported_pixels": [
+            2048,
+            2048
+          ],
+          "historical_provider_task": "d4f382727c8548c6aba47bebb52cbb19",
+          "historical_selected_cell_input_sha256": "58d7983197124ba2a65c5973b31f0dd4c70269d02dc66419c3047fa772c0e1c6",
+          "historical_final_prompt_sha256": "26fc405acfc231107e132ac7f13cf6a9e3377565578f346ad06a59c6649eb72a"
+        },
+        {
+          "cell": 2,
+          "role": "three-quarter",
+          "lovart_original": {
+            "path": "911/lovart-ai/20261116-multi-angle/02-3-4全身-耳机3-4侧面全身白底图.png",
+            "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+            "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/44b6ab3756a96f82ec85e31525a31c07728d690d/911/lovart-ai/20261116-multi-angle/02-3-4%E5%85%A8%E8%BA%AB-%E8%80%B3%E6%9C%BA3-4%E4%BE%A7%E9%9D%A2%E5%85%A8%E8%BA%AB%E7%99%BD%E5%BA%95%E5%9B%BE.png",
+            "sha256": "653898496cf82c2da0f894c88d3a7a0cb988e2fcbc4971cee5f3271c66f80567",
+            "pixels": [
+              2048,
+              2048
+            ],
+            "bytes": 3512696,
+            "kind": "lovart_final_original"
+          },
+          "right_extract": {
+            "path": "911/wavespeed/20261120-660c4026-lovart-ours-lr/ours-cell2-right-panel-extract.png",
+            "archive_commit": "0bc1d395f2f6a7e3e9b88534835f5bde5f148a3a",
+            "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/0bc1d395f2f6a7e3e9b88534835f5bde5f148a3a/911/wavespeed/20261120-660c4026-lovart-ours-lr/ours-cell2-right-panel-extract.png",
+            "sha256": "e28bd995450066351dcfb687fefece2ebf28d1ef2d52e721c1a1a5cad733fab5",
+            "pixels": [
+              1024,
+              1024
+            ],
+            "bytes": 938150,
+            "kind": "review_board_extract_not_provider_original"
+          },
+          "exact_source_panel": {
+            "path": "911/wavespeed/20261118-660c4026-finals/side-by-side-cell2.png",
+            "archive_commit": "118f63d9d23ca7afeaffa4b9e8d736a43e1bf104",
+            "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/118f63d9d23ca7afeaffa4b9e8d736a43e1bf104/911/wavespeed/20261118-660c4026-finals/side-by-side-cell2.png",
+            "sha256": "31390313a812908f864d56634b9f41d3b7eba4d6cbecd0acc7b6b200e18bae42",
+            "pixels": [
+              1632,
+              1074
+            ],
+            "bytes": 1310963,
+            "kind": "archived_preview_crop_vs_paid_final_board"
+          },
+          "source_panel_crop_xyxy_exclusive_end": [
+            588,
+            40,
+            1612,
+            1064
+          ],
+          "right_extract_pixel_equal_to_archived_board": true,
+          "provider_original_available": false,
+          "provider_original_reported_sha256": "04de226c0936b665f649a70cc9677f15423d27706137382ef1c16088e972c18e",
+          "provider_original_reported_pixels": [
+            2048,
+            2048
+          ],
+          "historical_provider_task": "7214347eecf84628a8415ad21071bbb0",
+          "historical_selected_cell_input_sha256": "e890528daba227ccbdf400890baf175f47d2b83fbbd56028b2937d8adb1ad5b5",
+          "historical_final_prompt_sha256": "00fe96383182cf2c99e6590fa4b45217ac8babf0046f20d9a84ec1e9c3daa569"
+        },
+        {
+          "cell": 3,
+          "role": "side",
+          "lovart_original": {
+            "path": "911/lovart-ai/20261116-multi-angle/03-侧面全身-耳机侧面轮廓全身白底图.png",
+            "archive_commit": "44b6ab3756a96f82ec85e31525a31c07728d690d",
+            "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/44b6ab3756a96f82ec85e31525a31c07728d690d/911/lovart-ai/20261116-multi-angle/03-%E4%BE%A7%E9%9D%A2%E5%85%A8%E8%BA%AB-%E8%80%B3%E6%9C%BA%E4%BE%A7%E9%9D%A2%E8%BD%AE%E5%BB%93%E5%85%A8%E8%BA%AB%E7%99%BD%E5%BA%95%E5%9B%BE.png",
+            "sha256": "3240be2bcfb4bc167ec2727037ca1cc7e65ad9575c44436c6cd6f31cdc2ae48e",
+            "pixels": [
+              2048,
+              2048
+            ],
+            "bytes": 2818563,
+            "kind": "lovart_final_original"
+          },
+          "right_extract": {
+            "path": "911/wavespeed/20261120-660c4026-lovart-ours-lr/ours-cell3-right-panel-extract.png",
+            "archive_commit": "0bc1d395f2f6a7e3e9b88534835f5bde5f148a3a",
+            "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/0bc1d395f2f6a7e3e9b88534835f5bde5f148a3a/911/wavespeed/20261120-660c4026-lovart-ours-lr/ours-cell3-right-panel-extract.png",
+            "sha256": "4c4132a85a25af955ce8d74f6cf47b05cd45b23ccb30c15d69dbb3dd64857b40",
+            "pixels": [
+              1024,
+              1024
+            ],
+            "bytes": 512311,
+            "kind": "review_board_extract_not_provider_original"
+          },
+          "exact_source_panel": {
+            "path": "911/wavespeed/20261118-660c4026-finals/side-by-side-cell3.png",
+            "archive_commit": "118f63d9d23ca7afeaffa4b9e8d736a43e1bf104",
+            "archive_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/118f63d9d23ca7afeaffa4b9e8d736a43e1bf104/911/wavespeed/20261118-660c4026-finals/side-by-side-cell3.png",
+            "sha256": "43959fd8e2ce64484b7fea21727c73428c03ad419faf7a7314ad85ceeef54aa5",
+            "pixels": [
+              1653,
+              1074
+            ],
+            "bytes": 750283,
+            "kind": "archived_preview_crop_vs_paid_final_board"
+          },
+          "source_panel_crop_xyxy_exclusive_end": [
+            609,
+            40,
+            1633,
+            1064
+          ],
+          "right_extract_pixel_equal_to_archived_board": true,
+          "provider_original_available": false,
+          "provider_original_reported_sha256": "49bd246f0a6ac5d817cbea22581b5a2fb2ab5b866a692ad68b206e4fd7d26022",
+          "provider_original_reported_pixels": [
+            2048,
+            2048
+          ],
+          "historical_provider_task": "e488752a4a794e8d92f141836a6b284b",
+          "historical_selected_cell_input_sha256": "f625742d21beffb93a4c6789da94b2e3eacd168cd54b5947316df817f6ab4781",
+          "historical_final_prompt_sha256": "0295984074229a3c3765d950efc03cc73e5689f304d08d54af831ca5b47f799a"
+        }
+      ],
+      "all_three_follow_own_selected_preview_direction": true,
+      "cell_2_matches_lovart_facing": false,
+      "qa_remaining": [
+        "Cell 1/2 tight framing and off-white background",
+        "Cell 2 tonal depth is darker than source",
+        "Cell 3 flat headband stub"
+      ],
+      "historical_product_comment": "https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-6954371860",
+      "historical_qa_comment": "https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-6953675002",
+      "paired_assets_manifest": "https://github.com/ganjmeng/ComfyArt/blob/0bc1d395f2f6a7e3e9b88534835f5bde5f148a3a/911/wavespeed/20261120-660c4026-lovart-ours-lr/MANIFEST.json",
+      "historical_verdict": "https://github.com/ganjmeng/ComfyArt/blob/118f63d9d23ca7afeaffa4b9e8d736a43e1bf104/911/wavespeed/20261118-660c4026-finals/verdict.json"
+    }
+  },
+  "merged_scope": {
+    "head": "1fe5844cf38f20f8da00ff10440ffe4292dfa070",
+    "merged_commit": "872fecaf3b610d27fe5ca2626fca907578fb2aaa",
+    "verification": "default Chinese workflow through first unconfirmed preview quote",
+    "official_new_image_acceptance": false,
+    "historical_signed_qa": "https://github.com/ganjmeng/ComfyArt/pull/1003#issuecomment-7073103752"
+  },
+  "prior_offline_replay": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "verified_real_preview_sha256": "bbfb2c13705ea811eee65d15e6cf9b64bb23bef731a471891c36d15cadac9115",
+    "mock_finals": 3,
+    "verified_crop_digests": [
+      "58d7983197124ba2a65c5973b31f0dd4c70269d02dc66419c3047fa772c0e1c6",
+      "e890528daba227ccbdf400890baf175f47d2b83fbbd56028b2937d8adb1ad5b5",
+      "f625742d21beffb93a4c6789da94b2e3eacd168cd54b5947316df817f6ab4781"
+    ],
+    "full_wire": "https://github.com/ganjmeng/ComfyArt/blob/e60bace1d98b3b44596eca9816aa862d45a9fbd3/qa/offline1002-main-browser-9db9275/full-wire.json"
+  },
+  "new_scope": {
+    "paid_generation_requests": 0,
+    "new_spend_usd": "0",
+    "default_agent_visual_signoff_added": false,
+    "technical_replay_rerun": false,
+    "historical_acceptance_count_increment": 0
+  }
+}

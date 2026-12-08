@@ -1,0 +1,63 @@
+{
+  "verified": true,
+  "pixel_statistics": {
+    "lovart_banner": {
+      "left_lower": {
+        "y_prime_srgb_u8_p10_p50_p90_p99": [
+          52.6,
+          106.5,
+          217.4,
+          252.1
+        ],
+        "bright_violet_pixels_pct": 28.4
+      },
+      "text_backdrop": {
+        "y_prime_srgb_u8_p10_p50_p90_p99": [
+          32.1,
+          42.9,
+          69.6,
+          111.8
+        ],
+        "bright_violet_pixels_pct": 0.1
+      },
+      "right_arch_proxy": {
+        "y_prime_srgb_u8_p10_p50_p90_p99": [
+          68.0,
+          113.5,
+          186.4,
+          250.3
+        ],
+        "bright_violet_pixels_pct": 23.7
+      }
+    },
+    "comfyart_native_banner": {
+      "left_lower": {
+        "y_prime_srgb_u8_p10_p50_p90_p99": [
+          14.9,
+          19.4,
+          28.4,
+          32.9
+        ],
+        "bright_violet_pixels_pct": 0.0
+      },
+      "text_backdrop": {
+        "y_prime_srgb_u8_p10_p50_p90_p99": [
+          12.6,
+          15.2,
+          18.3,
+          19.6
+        ],
+        "bright_violet_pixels_pct": 0.0
+      },
+      "right_arch_proxy": {
+        "y_prime_srgb_u8_p10_p50_p90_p99": [
+          20.7,
+          21.9,
+          25.3,
+          28.1
+        ],
+        "bright_violet_pixels_pct": 0.0
+      }
+    }
+  }
+}

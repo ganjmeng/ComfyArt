@@ -6727,7 +6727,7 @@
         "rightAcceptedQuoteApprovalCount": 0,
         "rightHistoricalAcceptedImageCount": 0
       },
-      "observed": "Four byte-verified paid originals on the left. The same-head right release covers an unconfirmed Chinese quote and real DeepSeek planning only; later loopback deliveries use mocks.",
+      "observed": "Four byte-verified paid originals on the left. The same-head right release covers an unconfirmed Chinese quote and real DeepSeek planning only; later loopback deliveries use mocks. Historical paid runs have separate outcomes: four 0f0e9328 originals remain HOLD, the 5cf1a349 preview passes its limited scope, and 660c4026 has limited product acceptance and a retained QA hold. Only three 1024-square right review-board extracts remain available for the 660c final stage; the independent 2048-square supplier finals are missing. Cell 2 faces the opposite side from Lovart.",
       "acceptance": [
         "Show the captured unapproved Chinese right quote and preserve selected final ratio separately from preview ratio.",
         "Check all four actual paid left PNGs by size and SHA-256 against the frozen ledger and keep the selected three-view sequence distinct from a technique default.",
@@ -6768,6 +6768,40 @@
               "later_offline_replay.provider_in_live_mode": false,
               "scope.bilateral_paid_visual_pass": false,
               "scope.new_spend_usd": 0
+            }
+          },
+          {
+            "path": "../1003-multi-angle-historical-stages/receipt.json",
+            "checks": {
+              "frozen_brief.selected_cells": [
+                1,
+                2,
+                3
+              ],
+              "lovart.source.sha256": "f92f6c3eb265a1421003a4682d21c3e472450eb084ef027ab0290b6e2d550b5e",
+              "lovart.total_past_credits": 74,
+              "stages.scripted_failure.history": "HOLD",
+              "stages.scripted_failure.original_count": 4,
+              "stages.scripted_failure.historical_usd": "0.2763",
+              "stages.qualified_preview.historical_product": "PASS_PREVIEW_ONLY",
+              "stages.qualified_preview.original.sha256": "bbfb2c13705ea811eee65d15e6cf9b64bb23bef731a471891c36d15cadac9115",
+              "stages.qualified_preview.historical_usd": "0.1035",
+              "stages.qualified_finals.historical_product": "PASS_HISTORICAL_SCRIPTED_FINAL_EFFECTS_ONLY",
+              "stages.qualified_finals.historical_qa": "HOLD_RETAINED",
+              "stages.qualified_finals.available_extract_count": 3,
+              "stages.qualified_finals.available_provider_final_original_count": 0,
+              "stages.qualified_finals.historical_usd": "0.1728",
+              "stages.qualified_finals.cell_2_matches_lovart_facing": false,
+              "merged_scope.official_new_image_acceptance": false,
+              "new_scope.paid_generation_requests": 0,
+              "new_scope.new_spend_usd": "0",
+              "new_scope.historical_acceptance_count_increment": 0,
+              "stages.qualified_finals.pairs.0.right_extract_pixel_equal_to_archived_board": true,
+              "stages.qualified_finals.pairs.0.provider_original_available": false,
+              "stages.qualified_finals.pairs.1.right_extract_pixel_equal_to_archived_board": true,
+              "stages.qualified_finals.pairs.1.provider_original_available": false,
+              "stages.qualified_finals.pairs.2.right_extract_pixel_equal_to_archived_board": true,
+              "stages.qualified_finals.pairs.2.provider_original_available": false
             }
           }
         ],
@@ -6867,9 +6901,125 @@
               1920,
               1072
             ]
+          },
+          {
+            "path": "../../911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/preview-9x16-lineart.png",
+            "sha256": "f4ee76543809a66306f5ef554227068c83e8ff4711974263b536c1ff073f798c",
+            "pngPixels": [
+              1440,
+              2560
+            ],
+            "evidenceKind": "wavespeed_provider_original_failed_case"
+          },
+          {
+            "path": "../../911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/final-1-front.png",
+            "sha256": "a72951f85847d69e3e30ba5d92f408cfa02cf960382147bfd2158414181cd2e3",
+            "pngPixels": [
+              2048,
+              2048
+            ],
+            "evidenceKind": "wavespeed_provider_original_failed_case"
+          },
+          {
+            "path": "../../911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/final-2-three-quarter.png",
+            "sha256": "d9c57a85620c63ae88a36b22c69d80ea32b5cf2469eb903a939d5126e017def1",
+            "pngPixels": [
+              2048,
+              2048
+            ],
+            "evidenceKind": "wavespeed_provider_original_failed_case"
+          },
+          {
+            "path": "../../911/wavespeed/20261117-0f0e9328-scripted-failure/downloads/final-3-side.png",
+            "sha256": "09ef97b5c7cb0a13b9eb127448ece43073c4fec3e04318a834fc26b263761a3c",
+            "pngPixels": [
+              2048,
+              2048
+            ],
+            "evidenceKind": "wavespeed_provider_original_failed_case"
+          },
+          {
+            "path": "../../911/wavespeed/20261117-5cf1a349-preview-hold/preview-9x16.png",
+            "sha256": "bbfb2c13705ea811eee65d15e6cf9b64bb23bef731a471891c36d15cadac9115",
+            "pngPixels": [
+              1440,
+              2560
+            ],
+            "evidenceKind": "wavespeed_provider_original_preview"
+          },
+          {
+            "path": "../../911/wavespeed/20261120-660c4026-lovart-ours-lr/ours-cell1-right-panel-extract.png",
+            "sha256": "328207d5fd6363488baac3c17742b5d9bc3927bbbc00e20ca8f3c33b7b65f0dc",
+            "pngPixels": [
+              1024,
+              1024
+            ],
+            "evidenceKind": "review_board_extract_not_provider_original"
+          },
+          {
+            "path": "../../911/wavespeed/20261118-660c4026-finals/side-by-side-cell1.png",
+            "sha256": "95fd655ae424dcf759c3b78edbec4c9e77c72f216b3654f42555a45061caf3b1",
+            "pngPixels": [
+              1668,
+              1074
+            ],
+            "evidenceKind": "archived_preview_crop_vs_paid_final_board"
+          },
+          {
+            "path": "../../911/wavespeed/20261120-660c4026-lovart-ours-lr/ours-cell2-right-panel-extract.png",
+            "sha256": "e28bd995450066351dcfb687fefece2ebf28d1ef2d52e721c1a1a5cad733fab5",
+            "pngPixels": [
+              1024,
+              1024
+            ],
+            "evidenceKind": "review_board_extract_not_provider_original"
+          },
+          {
+            "path": "../../911/wavespeed/20261118-660c4026-finals/side-by-side-cell2.png",
+            "sha256": "31390313a812908f864d56634b9f41d3b7eba4d6cbecd0acc7b6b200e18bae42",
+            "pngPixels": [
+              1632,
+              1074
+            ],
+            "evidenceKind": "archived_preview_crop_vs_paid_final_board"
+          },
+          {
+            "path": "../../911/wavespeed/20261120-660c4026-lovart-ours-lr/ours-cell3-right-panel-extract.png",
+            "sha256": "4c4132a85a25af955ce8d74f6cf47b05cd45b23ccb30c15d69dbb3dd64857b40",
+            "pngPixels": [
+              1024,
+              1024
+            ],
+            "evidenceKind": "review_board_extract_not_provider_original"
+          },
+          {
+            "path": "../../911/wavespeed/20261118-660c4026-finals/side-by-side-cell3.png",
+            "sha256": "43959fd8e2ce64484b7fea21727c73428c03ad419faf7a7314ad85ceeef54aa5",
+            "pngPixels": [
+              1653,
+              1074
+            ],
+            "evidenceKind": "archived_preview_crop_vs_paid_final_board"
+          },
+          {
+            "path": "../1003-multi-angle-historical-stages/preview-compare.jpg",
+            "sha256": "85b9b4b22109463d05e5ff495ec8b5ddad6ae1a45d307af77c826e6a39cbfdd0",
+            "jpegPixels": [
+              1056,
+              524
+            ]
+          },
+          {
+            "path": "../1003-multi-angle-historical-stages/finals-compare.jpg",
+            "sha256": "28e27c4ddff885dcc4993d98cc8ec51db129a42f554be8f210ef79db8afbb628",
+            "jpegPixels": [
+              1056,
+              874
+            ]
           }
         ]
-      }
+      },
+      "latestVisualComparison": "../1003-multi-angle-historical-stages/finals-compare.jpg"
     },
     {
       "skill": "mobile-app-visual-design",
@@ -7093,7 +7243,7 @@
         "currentPaidRealOriginals": 5,
         "currentStaticComparisonImages": 4
       },
-      "observed": "The historical replay retained the Lovart product bytes and sent three neutral local placeholders. The separate b53bd57 paid benchmark generated a new anchor and three real sections. Independent reviewers accepted the anchor, hero and features. Its original specification image omitted the three approved current values, so one separately approved paid repair replaced only that board. All five exact originals replayed locally without supplier spend. The official 1109 Draft and the default planner have separate release evidence. Draft d56d766a reproduces the official gate with no new failures relative to main and 17 inherited ones. A zero-spend native replay restores the same paid anchor, hero, benefits and repaired specifications in four independently movable frames. Dark-mode gray caption plates with eight editable text objects resolve the first-pass readability counterexample; the four embedded paid PNGs are byte-identical after reopen. The text inside the original PNGs stays rasterized and formal release signoff remains open.",
+      "observed": "The historical replay retained the Lovart product bytes and sent three neutral local placeholders. The separate b53bd57 paid benchmark generated a new anchor and three real sections. Independent reviewers accepted the anchor, hero and features. Its original specification image omitted the three approved current values, so one separately approved paid repair replaced only that board. All five exact originals replayed locally without supplier spend. The official 1109 Draft and the default planner have separate release evidence. Draft d56d766a reproduces the official gate with no new failures relative to main and 17 inherited ones. A zero-spend native replay restores the same paid anchor, hero, benefits and repaired specifications in four independently movable frames. Dark-mode gray caption plates with eight editable text objects resolve the first-pass readability counterexample; the four embedded paid PNGs are byte-identical after reopen. The text inside the original PNGs stays rasterized and formal release signoff remains open. Two editable static hero layouts reuse a crop of the exact paid product hero with independent navigation, primary CTA and verified specifications. Desktop 1440×840 and mobile 390×836 reopen and repeat at identical PNG hashes. Site interaction and the default agent output remain unverified.",
       "acceptance": [
         "Keep the 4:3 product source distinct from three 16:9 final screen concepts. Preserve its cylinder, upper knurled knob, mesh and wordmark across Hero, features and comparison.",
         "Check original-source identity in all three requests and after Continue. Missing source must stop before quote. A product anchor alone must not satisfy a requested final section.",
@@ -7527,6 +7677,41 @@
               "four_originals.3.role": "specifications",
               "four_originals.3.source_sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5"
             }
+          },
+          {
+            "path": "../1109-sona-native-hero/hero-receipt.json",
+            "checks": {
+              "pins.head": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+              "comfyart_paid_hero_sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+              "lovart_historical_hero_sha256": "63e2e299432b9d299f192470df04f86674babc3465ea7482d6dc4e70ac3e257e",
+              "paid_source_same_bytes_after_reopen": true,
+              "all_native_shapes_restored": true,
+              "cta_edit_and_restore_verified": true,
+              "navigation_and_ctas_are_static_visuals": true,
+              "independent_chromium_runs": 2,
+              "desktop_and_mobile_equal_across_independent_runs": true,
+              "frames.desktop.pixels": [
+                1440,
+                840
+              ],
+              "frames.desktop.editable_text_count": 13,
+              "frames.desktop.export_sha256": "08bf009b04a98516ebffdd604364675654eeda4a119177e4057e634eeb4849eb",
+              "frames.desktop.reopened_png_same_bytes": true,
+              "frames.desktop.photo_pixels_untouched_by_text": true,
+              "frames.mobile.pixels": [
+                390,
+                836
+              ],
+              "frames.mobile.editable_text_count": 12,
+              "frames.mobile.export_sha256": "6262bb49c5f263927bc901b6d7c8eec8eb83e039b09138421ccf76e82236aadd",
+              "frames.mobile.reopened_png_same_bytes": true,
+              "frames.mobile.photo_pixels_untouched_by_text": true,
+              "frames.mobile.text_audit.cta.ink_height": 16,
+              "frames.mobile.text_audit.cta.declared_color_contrast": 12.87,
+              "supplier_quotes": 0,
+              "supplier_submits": 0,
+              "new_provider_cost_usd": "0"
+            }
           }
         ],
         "files": [
@@ -7641,10 +7826,42 @@
               1540,
               1080
             ]
+          },
+          {
+            "path": "../1109-sona-native-hero/lovart-paid-native-hero.jpg",
+            "sha256": "d541610236087b7617d2f2e22e0a223e58e09876ed0eba425291f86ae4be7ad2",
+            "jpegPixels": [
+              1512,
+              349
+            ]
+          },
+          {
+            "path": "../1109-sona-native-hero/sona-hero-desktop.png",
+            "sha256": "08bf009b04a98516ebffdd604364675654eeda4a119177e4057e634eeb4849eb",
+            "pngPixels": [
+              1440,
+              840
+            ]
+          },
+          {
+            "path": "../1109-sona-native-hero/sona-hero-mobile.png",
+            "sha256": "6262bb49c5f263927bc901b6d7c8eec8eb83e039b09138421ccf76e82236aadd",
+            "pngPixels": [
+              390,
+              836
+            ]
+          },
+          {
+            "path": "../1109-sona-native-hero/sona-reopened-native-artboards.jpg",
+            "sha256": "164e43c7d8a7c62486652e3e928c6ae2cc3c2a5a2c71a8a445e74bb664ff4167",
+            "jpegPixels": [
+              1580,
+              1020
+            ]
           }
         ]
       },
-      "latestVisualComparison": "../1109-sona-four-native-artboards/native-09/native-four-artboards.jpg"
+      "latestVisualComparison": "../1109-sona-native-hero/lovart-paid-native-hero.jpg"
     },
     {
       "skill": "youtube-channel-banner",
@@ -12713,7 +12930,7 @@
         "workingGameDelivered": false,
         "rightActualTransparentAnchorVerified": true
       },
-      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open. The local main transplant b65e1cdf with the shared quote fix passes three native branches. Unsupported precise Sunburst no longer reaches a paid estimate or any task; Auto Qwen keeps the synthetic exact route. Local candidate only; actual alpha and dual linked deliveries open. Warmed official price USD 0.03, one actual Qwen task and one exact-task deduction. Supplier re-download and zero-fee canvas replay matched SHA. The 1366×2048 RGB source passed scoped source aesthetics; alpha and derivative media are pending. The native paid run reached done; the original wrapper then failed by assuming the unnumbered brief returned a placed self-check key. Independent official cutout Cancel was zero cost. The approved RGB SHA alone reached one paid remover task. Usage, wallet and official deduction each equal USD 0.004. The genuine 1366×2048 RGBA PNG matched canvas byte-for-byte. Scoped dual visual pass on the complete sword, boots and pale hair, with no floor shadow. The Lovart original has more dynamic hair, ribbons and gold ornament.  The HiDream paid opening remains held at its original 1088×1920, with a distinct native exact 1080×1920 composition. The linked 2048×1152 banner official quote was cancelled at US$0.04. The 105-second simulated delivery verifies leases and protocol only. No live right banner is recorded. An editable, byte-stable 2048×1152 banner layout study reuses the paid alpha anchor and the paid splash crop. At 400 px both copy lines are legible, while full sword tip, left diagonal energy and palace depth remain HOLD. The supplier banner stays unsubmitted.",
+      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open. The local main transplant b65e1cdf with the shared quote fix passes three native branches. Unsupported precise Sunburst no longer reaches a paid estimate or any task; Auto Qwen keeps the synthetic exact route. Local candidate only; actual alpha and dual linked deliveries open. Warmed official price USD 0.03, one actual Qwen task and one exact-task deduction. Supplier re-download and zero-fee canvas replay matched SHA. The 1366×2048 RGB source passed scoped source aesthetics; alpha and derivative media are pending. The native paid run reached done; the original wrapper then failed by assuming the unnumbered brief returned a placed self-check key. Independent official cutout Cancel was zero cost. The approved RGB SHA alone reached one paid remover task. Usage, wallet and official deduction each equal USD 0.004. The genuine 1366×2048 RGBA PNG matched canvas byte-for-byte. Scoped dual visual pass on the complete sword, boots and pale hair, with no floor shadow. The Lovart original has more dynamic hair, ribbons and gold ornament.  The HiDream paid opening remains held at its original 1088×1920, with a distinct native exact 1080×1920 composition. The linked 2048×1152 banner official quote was cancelled at US$0.04. The 105-second simulated delivery verifies leases and protocol only. No live right banner is recorded. An editable, byte-stable 2048×1152 banner layout study reuses the paid alpha anchor and the paid splash crop. At 400 px both copy lines are legible, while full sword tip, left diagonal energy and palace depth remain HOLD. The supplier banner stays unsubmitted. Native crop and alpha pixel probing establish a missing blade tip. Manual estimates put the lost shaft-centerline at about 65.64%, the anchor shaft at about 63.13° and the Lovart glow at about 19.94°. The extent of palace depth and the actual supplier banner remain open.",
       "acceptance": [
         "Use the approved white-gold/violet Star Hall style, transparent full-body anchor, 9:16 splash and 16:9 banner, named copy only.",
         "Track the source anchor identity, distinct quote and actual output bytes for each promotional variant. Verify that the same armor, hairstyle and weapon read across the two crops.",
@@ -13603,6 +13820,33 @@
               "supplier_submits": 0,
               "supplier_fees_usd": "0"
             }
+          },
+          {
+            "path": "../1122-banner-geometry-audit/audit.json",
+            "checks": {
+              "art_status": "hold",
+              "capture.supplier_banner": "not_submitted",
+              "capture.new_external_spend_usd": "0",
+              "images.comfyart_native_banner.sha256": "9b0294f5a15f24cc53d3b3ae3ba9bb9a0a04bb8238daf02956446573751f2b88",
+              "images.lovart_banner.sha256": "9344f24691552e652cbf7feba5ab50d809df6df1f680587d59dc7455ca05e167",
+              "native_replay.reopen_1x_byte_equal": true,
+              "geometry.exact_native.anchor_crop_xyxy": [
+                47,
+                0,
+                1277,
+                1353
+              ],
+              "geometry.pixel_probe_alpha_tip.tip_xy": [
+                72,
+                1844
+              ],
+              "geometry.manual_estimates_and_derived.native_estimated_blade_axis_omitted_pct": 65.64,
+              "geometry.manual_estimates_and_derived.alpha_blade_slope_degrees_approx": 63.13,
+              "geometry.manual_estimates_and_derived.lovart_glow_axis_degrees_approx": 19.94,
+              "geometry.background_evidence.native_banner_crop_contains_contiguous_midground_reflective_stairs": false,
+              "regions.0.measured.comfyart_native_banner.y_prime_srgb_u8_p10_p50_p90_p99.2": 28.4,
+              "regions.0.measured.lovart_banner.y_prime_srgb_u8_p10_p50_p90_p99.2": 217.4
+            }
           }
         ],
         "files": [
@@ -13704,6 +13948,14 @@
             "jpegPixels": [
               842,
               301
+            ]
+          },
+          {
+            "path": "../1122-banner-geometry-audit/trajectory-preview.jpg",
+            "sha256": "81e57e4e693ba37b457f652044c22e560c1e7b6278cf725c983c4da86b1de887",
+            "jpegPixels": [
+              1164,
+              391
             ]
           }
         ]

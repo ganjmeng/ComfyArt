@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "parent_issue": 911,
+  "issue": 1121,
+  "pull_request": 1122,
+  "skill": "game-art",
+  "case_name": "xingqiong_banner_visual_hold",
+  "scope": "measurement_and_readonly_visual_comparison",
+  "art_status": "hold",
+  "capture": {
+    "supplier_banner": "not_submitted",
+    "new_external_spend_usd": "0",
+    "coordinate_system": "image px from top-left, x right, y down; xyxy upper bounds exclusive",
+    "comparison_scope": "frozen A / ABC / A, same Banner stage and each system’s own lineage"
+  },
+  "images": {
+    "lovart_banner": {
+      "role": "historical_paid_lovart_banner",
+      "sha256": "9344f24691552e652cbf7feba5ab50d809df6df1f680587d59dc7455ca05e167",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "format": "PNG",
+      "mode": "RGB",
+      "archive_path": "911/lovart-ai/game-art/originals/turn2-02.png"
+    },
+    "comfyart_native_banner": {
+      "role": "reopened_native_recomposite_from_archived_paid_sources",
+      "sha256": "9b0294f5a15f24cc53d3b3ae3ba9bb9a0a04bb8238daf02956446573751f2b88",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "format": "PNG",
+      "mode": "RGBA",
+      "capture_path": "native-03/xingqiong-banner-native-2048x1152.png"
+    },
+    "comfyart_alpha": {
+      "role": "paid_transparent_character_anchor",
+      "sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+      "pixels": [
+        1366,
+        2048
+      ],
+      "format": "PNG",
+      "mode": "RGBA",
+      "archive_path": "qa/1122-xingqiong-real-alpha-3052e0ff/supplier-original.png"
+    },
+    "comfyart_splash": {
+      "role": "paid_hidream_portrait_splash_source",
+      "sha256": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+      "pixels": [
+        1088,
+        1920
+      ],
+      "format": "PNG",
+      "mode": "RGBA",
+      "archive_path": "qa/1122-real-hidream-splash-8a63b236/supplier-original.png"
+    }
+  },
+  "native_replay": {
+    "pins": [
+      "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+      "83f6015edc36081c3ca34f221c6553316a8434b0",
+      "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+    ],
+    "artboard_pixels": [
+      2048,
+      1152
+    ],
+    "reopen_1x_byte_equal": true,
+    "frozen_editable_copy": [
+      "星穹剑姬",
+      "全新限定 即将上线"
+    ],
+    "typography_1x_xyxy": {
+      "headline": [
+        118,
+        365,
+        794,
+        526
+      ],
+      "subtitle": [
+        122,
+        616,
+        596,
+        669
+      ]
+    },
+    "typography_400px_xyxy": {
+      "headline": [
+        23,
+        70,
+        155,
+        104
+      ],
+      "subtitle": [
+        23,
+        119,
+        118,
+        132
+      ]
+    },
+    "report_bytes": {
+      "layout_case": {
+        "file": "native-case.json",
+        "sha256": "a299bdd358e4cef1b5ce0356d6f95f0a130c6da4c1d2eca27bbde52a7e717848"
+      },
+      "native_receipt": {
+        "file": "native-receipt.json",
+        "sha256": "741c6172cf1138c325236bd1f9ca2a27d462be2552216c9ce2c8ca2c4f59ea57"
+      }
+    }
+  },
+  "geometry": {
+    "exact_native": {
+      "anchor_crop_xyxy": [
+        47,
+        0,
+        1277,
+        1353
+      ],
+      "anchor_placement_xywh": [
+        920,
+        15,
+        1033.2,
+        1136.52
+      ],
+      "anchor_scale": 0.8400000000000001,
+      "splash_crop_xyxy": [
+        420,
+        407,
+        1088,
+        782.75
+      ],
+      "splash_placement_xywh": [
+        0,
+        0,
+        2048,
+        1152
+      ]
+    },
+    "pixel_probe_alpha_tip": {
+      "roi_xyxy": [
+        0,
+        1500,
+        150,
+        1910
+      ],
+      "alpha_min_inclusive": 127,
+      "method": "minimum x at lowest row whose alpha meets threshold",
+      "tip_xy": [
+        72,
+        1844
+      ]
+    },
+    "manual_estimates_and_derived": {
+      "alpha_guard_xy_approx": [
+        451,
+        1096
+      ],
+      "alpha_blade_slope_degrees_approx": 63.13,
+      "native_projected_guard_xy_approx": [
+        1259.36,
+        935.64
+      ],
+      "native_projected_tip_xy_if_not_cropped": [
+        941.0,
+        1563.96
+      ],
+      "native_projected_crop_crossing_xy_approx": [
+        1149.98,
+        1151.52
+      ],
+      "native_estimated_blade_axis_omitted_pct": 65.64,
+      "lovart_glow_axis_right_xy_approx": [
+        1390,
+        636
+      ],
+      "lovart_glow_axis_left_xy_approx": [
+        348,
+        1014
+      ],
+      "lovart_glow_axis_degrees_approx": 19.94,
+      "low_cost_whole_anchor_50px_bottom_margin_max_scale": 0.589479,
+      "low_cost_whole_anchor_linear_scale_loss_pct": 29.82,
+      "max_guard_y_with_800px_run_20deg_and_50px_bottom_margin": 810.82,
+      "angle_reference": "absolute downward-left angle from horizontal, manual endpoints define an approximate centerline; this is not a feature detector"
+    },
+    "background_evidence": {
+      "portrait_splash_reuses_right_upper_arch_section": true,
+      "visible_baked_splash_blade_direction": "upper_left",
+      "native_banner_crop_contains_contiguous_midground_reflective_stairs": false,
+      "judgment": "manual visual review of full source and actual native crop; photographic depth not inferred from brightness metrics"
+    }
+  },
+  "measurement_method": {
+    "y_prime": "Rec.709 coefficients 0.2126 / 0.7152 / 0.0722 on gamma-coded 8-bit RGB. This is an image-code luma proxy.",
+    "percentile_method": "numpy.percentile linear, rounded to 0.1 after calculation",
+    "bright_violet": "B-G >= 20, R-G >= 5 and Y prime > 125, percent of pixels, rounded to 0.1",
+    "image_slice": "Pillow decode, RGB channels via convert RGB, half-open unscaled pixel rectangles"
+  },
+  "regions": [
+    {
+      "id": "left_lower",
+      "xyxy": [
+        175,
+        780,
+        860,
+        1076
+      ],
+      "measured": {
+        "lovart_banner": {
+          "y_prime_srgb_u8_p10_p50_p90_p99": [
+            52.6,
+            106.5,
+            217.4,
+            252.1
+          ],
+          "bright_violet_pixels_pct": 28.4
+        },
+        "comfyart_native_banner": {
+          "y_prime_srgb_u8_p10_p50_p90_p99": [
+            14.9,
+            19.4,
+            28.4,
+            32.9
+          ],
+          "bright_violet_pixels_pct": 0.0
+        }
+      }
+    },
+    {
+      "id": "text_backdrop",
+      "xyxy": [
+        105,
+        305,
+        810,
+        350
+      ],
+      "measured": {
+        "lovart_banner": {
+          "y_prime_srgb_u8_p10_p50_p90_p99": [
+            32.1,
+            42.9,
+            69.6,
+            111.8
+          ],
+          "bright_violet_pixels_pct": 0.1
+        },
+        "comfyart_native_banner": {
+          "y_prime_srgb_u8_p10_p50_p90_p99": [
+            12.6,
+            15.2,
+            18.3,
+            19.6
+          ],
+          "bright_violet_pixels_pct": 0.0
+        }
+      }
+    },
+    {
+      "id": "right_arch_proxy",
+      "xyxy": [
+        930,
+        90,
+        1150,
+        310
+      ],
+      "measured": {
+        "lovart_banner": {
+          "y_prime_srgb_u8_p10_p50_p90_p99": [
+            68.0,
+            113.5,
+            186.4,
+            250.3
+          ],
+          "bright_violet_pixels_pct": 23.7
+        },
+        "comfyart_native_banner": {
+          "y_prime_srgb_u8_p10_p50_p90_p99": [
+            20.7,
+            21.9,
+            25.3,
+            28.1
+          ],
+          "bright_violet_pixels_pct": 0.0
+        }
+      }
+    }
+  ],
+  "followup_targets_not_measurements": {
+    "no_cost_left_lower_y_prime_p90": [
+      65,
+      100
+    ],
+    "no_cost_text_backdrop_y_prime_p90_max": 70,
+    "no_cost_glow_start_y_min": 730,
+    "true_art_tip_margin_px_min": 48,
+    "true_art_blade_axis_degrees": [
+      16,
+      25
+    ],
+    "true_art_depth": "foreground columns, readable reflective midground steps, and far arch in 400 px thumbnail"
+  }
+}

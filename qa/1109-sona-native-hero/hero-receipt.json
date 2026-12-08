@@ -1,0 +1,357 @@
+{
+  "pins": {
+    "head": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "tree": "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "dist": "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  },
+  "scope": "native hero concept with true existing paid imagery",
+  "comfyart_paid_hero_sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+  "lovart_historical_hero_sha256": "63e2e299432b9d299f192470df04f86674babc3465ea7482d6dc4e70ac3e257e",
+  "paid_source_same_bytes_after_reopen": true,
+  "all_native_shapes_restored": true,
+  "cta_edit_and_restore_verified": true,
+  "navigation_and_ctas_are_static_visuals": true,
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "new_provider_cost_usd": "0",
+  "frames": {
+    "desktop": {
+      "frame": "shape:siDrDWsx3v6RU7edAbzXz",
+      "photo": "shape:kBdnMJap0iYyvPusPaIyS",
+      "editable_text_count": 13,
+      "pixels": [
+        1440,
+        840
+      ],
+      "photo_pixels_untouched_by_text": true,
+      "photo_crop_in_original": [
+        1328,
+        96,
+        2488,
+        1256
+      ],
+      "cta_bounds": [
+        72,
+        529,
+        175,
+        51
+      ],
+      "text_audit": {
+        "brand": {
+          "text": "声屿 SONA",
+          "ink_bounds": [
+            72,
+            31,
+            193,
+            55
+          ],
+          "ink_height": 24,
+          "declared_color_contrast": 14.99
+        },
+        "nav-overview": {
+          "text": "概览",
+          "ink_bounds": [
+            1016,
+            35,
+            1048,
+            51
+          ],
+          "ink_height": 16,
+          "declared_color_contrast": 14.99
+        },
+        "nav-acoustics": {
+          "text": "声学设计",
+          "ink_bounds": [
+            1108,
+            35,
+            1172,
+            51
+          ],
+          "ink_height": 16,
+          "declared_color_contrast": 6.95
+        },
+        "nav-specifications": {
+          "text": "产品规格",
+          "ink_bounds": [
+            1247,
+            35,
+            1311,
+            51
+          ],
+          "ink_height": 16,
+          "declared_color_contrast": 6.95
+        },
+        "category": {
+          "text": "桌面蓝牙音箱",
+          "ink_bounds": [
+            72,
+            190,
+            185,
+            209
+          ],
+          "ink_height": 19,
+          "declared_color_contrast": 6.95
+        },
+        "name-brand": {
+          "text": "声屿 SONA",
+          "ink_bounds": [
+            73,
+            241,
+            449,
+            314
+          ],
+          "ink_height": 73,
+          "declared_color_contrast": 14.99
+        },
+        "name-model": {
+          "text": "Mini 2",
+          "ink_bounds": [
+            77,
+            355,
+            367,
+            439
+          ],
+          "ink_height": 84,
+          "declared_color_contrast": 14.99
+        },
+        "tagline": {
+          "text": "Compact form. Room-filling sound.",
+          "ink_bounds": [
+            73,
+            470,
+            495,
+            497
+          ],
+          "ink_height": 27,
+          "declared_color_contrast": 6.95
+        },
+        "cta": {
+          "text": "查看规格",
+          "ink_bounds": [
+            122,
+            544,
+            198,
+            563
+          ],
+          "ink_height": 19,
+          "declared_color_contrast": 12.87
+        },
+        "secondary": {
+          "text": "探索声学设计",
+          "ink_bounds": [
+            277,
+            544,
+            391,
+            563
+          ],
+          "ink_height": 19,
+          "declared_color_contrast": 11.46
+        },
+        "fact-material": {
+          "text": "铝镁合金声学腔体",
+          "ink_bounds": [
+            72,
+            774,
+            216,
+            792
+          ],
+          "ink_height": 18,
+          "declared_color_contrast": 14.99
+        },
+        "fact-sound": {
+          "text": "360° 全向声场",
+          "ink_bounds": [
+            352,
+            774,
+            464,
+            792
+          ],
+          "ink_height": 18,
+          "declared_color_contrast": 14.99
+        },
+        "fact-battery": {
+          "text": "24 小时续航",
+          "ink_bounds": [
+            576,
+            774,
+            672,
+            792
+          ],
+          "ink_height": 18,
+          "declared_color_contrast": 14.99
+        }
+      },
+      "export_sha256": "08bf009b04a98516ebffdd604364675654eeda4a119177e4057e634eeb4849eb",
+      "reopened_png_same_bytes": true
+    },
+    "mobile": {
+      "frame": "shape:_y1X7-_32yMaPwADlQHRm",
+      "photo": "shape:p7vOA4lAuWTtO3Q6nOprv",
+      "editable_text_count": 12,
+      "pixels": [
+        390,
+        836
+      ],
+      "photo_pixels_untouched_by_text": true,
+      "photo_crop_in_original": [
+        1328,
+        96,
+        2488,
+        1256
+      ],
+      "cta_bounds": [
+        20,
+        266,
+        133,
+        46
+      ],
+      "text_audit": {
+        "brand": {
+          "text": "声屿 SONA",
+          "ink_bounds": [
+            20,
+            21,
+            116,
+            40
+          ],
+          "ink_height": 19,
+          "declared_color_contrast": 14.99
+        },
+        "nav-acoustics": {
+          "text": "声学",
+          "ink_bounds": [
+            258,
+            26,
+            286,
+            40
+          ],
+          "ink_height": 14,
+          "declared_color_contrast": 6.95
+        },
+        "nav-specifications": {
+          "text": "规格",
+          "ink_bounds": [
+            328,
+            26,
+            356,
+            41
+          ],
+          "ink_height": 15,
+          "declared_color_contrast": 14.99
+        },
+        "category": {
+          "text": "桌面蓝牙音箱",
+          "ink_bounds": [
+            20,
+            87,
+            104,
+            101
+          ],
+          "ink_height": 14,
+          "declared_color_contrast": 6.95
+        },
+        "name-brand": {
+          "text": "声屿 SONA",
+          "ink_bounds": [
+            20,
+            117,
+            236,
+            160
+          ],
+          "ink_height": 43,
+          "declared_color_contrast": 14.99
+        },
+        "name-model": {
+          "text": "Mini 2",
+          "ink_bounds": [
+            21,
+            183,
+            260,
+            248
+          ],
+          "ink_height": 65,
+          "declared_color_contrast": 14.99
+        },
+        "tagline": {
+          "text": "Compact form. Room-filling sound.",
+          "ink_bounds": [
+            20,
+            243,
+            264,
+            260
+          ],
+          "ink_height": 17,
+          "declared_color_contrast": 6.95
+        },
+        "cta": {
+          "text": "查看规格",
+          "ink_bounds": [
+            54,
+            281,
+            119,
+            297
+          ],
+          "ink_height": 16,
+          "declared_color_contrast": 12.87
+        },
+        "secondary": {
+          "text": "探索声学设计",
+          "ink_bounds": [
+            173,
+            281,
+            269,
+            297
+          ],
+          "ink_height": 16,
+          "declared_color_contrast": 11.46
+        },
+        "fact-material": {
+          "text": "铝镁合金\n声学腔体",
+          "ink_bounds": [
+            20,
+            749,
+            80,
+            784
+          ],
+          "ink_height": 35,
+          "declared_color_contrast": 14.99
+        },
+        "fact-sound": {
+          "text": "360°\n全向声场",
+          "ink_bounds": [
+            159,
+            750,
+            219,
+            784
+          ],
+          "ink_height": 34,
+          "declared_color_contrast": 14.99
+        },
+        "fact-battery": {
+          "text": "24 小时\n续航",
+          "ink_bounds": [
+            276,
+            749,
+            326,
+            785
+          ],
+          "ink_height": 36,
+          "declared_color_contrast": 14.99
+        }
+      },
+      "export_sha256": "6262bb49c5f263927bc901b6d7c8eec8eb83e039b09138421ccf76e82236aadd",
+      "reopened_png_same_bytes": true
+    }
+  },
+  "tool_calls": {
+    "create_frame": 2,
+    "add_shape": 12,
+    "place_image": 2,
+    "export_artboard": 6,
+    "add_text": 25,
+    "focus": 3,
+    "update_shapes": 4
+  },
+  "independent_chromium_runs": 2,
+  "desktop_and_mobile_equal_across_independent_runs": true
+}

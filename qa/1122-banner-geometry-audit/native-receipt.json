@@ -1,0 +1,114 @@
+{
+  "verified": true,
+  "scope": "xingqiong_native_banner_composition_review",
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "review": {
+    "supplier_banner": "not_submitted",
+    "open": [
+      "complete sword tip and diagonal energy",
+      "wide hall depth and full pose"
+    ]
+  },
+  "source_bytes_after_reopen": {
+    "anchor": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+    "splash": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2"
+  },
+  "native_delivery": {
+    "id": "shape:9fkQOGJGw2ihYXVAihxFb",
+    "status": "done",
+    "url": "/api/view?filename=%E6%98%9F%E7%A9%B9%E5%89%91%E5%A7%AC+%C2%B7+%E5%8E%9F%E7%94%9F%E6%A8%AA%E5%B9%85%E8%AF%95%E6%8E%92.png&subfolder=comfyart&type=input",
+    "width": 2048,
+    "height": 1152,
+    "format": "png",
+    "sha256": "9b0294f5a15f24cc53d3b3ae3ba9bb9a0a04bb8238daf02956446573751f2b88"
+  },
+  "native_byte_equal_after_reopened_1x": true,
+  "editable_text": [
+    {
+      "id": "shape:Jf8QsCYuqGyfqGJ41spyL",
+      "type": "ca-text",
+      "parent": "shape:9fkQOGJGw2ihYXVAihxFb",
+      "x": 112,
+      "y": 342,
+      "w": 827,
+      "h": null,
+      "text": "星穹剑姬",
+      "font": "Noto Serif CJK SC",
+      "size": 169,
+      "weight": 700,
+      "letter": 3,
+      "fillType": null,
+      "stops": null,
+      "angle": null,
+      "fill": null,
+      "crop": null,
+      "asset": null
+    },
+    {
+      "id": "shape:Kgpb590a1kNFG_2tODCO3",
+      "type": "ca-text",
+      "parent": "shape:9fkQOGJGw2ihYXVAihxFb",
+      "x": 121,
+      "y": 610,
+      "w": 751,
+      "h": null,
+      "text": "全新限定 即将上线",
+      "font": "Noto Sans CJK SC",
+      "size": 54,
+      "weight": 700,
+      "letter": 4,
+      "fillType": null,
+      "stops": null,
+      "angle": null,
+      "fill": null,
+      "crop": null,
+      "asset": null
+    }
+  ],
+  "typography_bounds": {
+    "headline": [
+      118,
+      365,
+      794,
+      526
+    ],
+    "subtitle": [
+      122,
+      616,
+      596,
+      669
+    ]
+  },
+  "typography_bounds_400": {
+    "headline": [
+      23,
+      70,
+      155,
+      104
+    ],
+    "subtitle": [
+      23,
+      119,
+      118,
+      132
+    ]
+  },
+  "title_edit_and_restore_verified": true,
+  "hero_unchanged_by_text": true,
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "supplier_fees_usd": "0",
+  "tool_calls": {
+    "create_frame": 1,
+    "place_image": 2,
+    "add_shape": 5,
+    "export_artboard": 2,
+    "add_text": 2,
+    "update_shapes": 2
+  },
+  "blocked": []
+}
