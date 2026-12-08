@@ -16,7 +16,10 @@ python -m unittest discover -s qa/911-visual-cases -p test_check_replays.py
 
 野白核对原生 A/B/C 方向板和附属色板的重开 SHA，保留原会话未选及另页待答卡未自动恢复的观察。SONA 核对四张实付原件、暗色铭牌、八个可编辑文字层和重开后的移动与编辑。Pulse 核对 1152×2048 原生静帧、文案、手机缩览及三项未答动效。三组保留历史实付原件和其验收范围，原生回放均零供应商费用。 [野白](../1100-yebai-editable-abc-b0d10906/README.md) · [SONA](../1109-sona-four-native-artboards/README.md) · [Pulse](../1126-pulse-native-editable-static/README.md)
 
-栖木咖啡新增 Lovart 八张只读原件的尺寸和 SHA 回执。野白另验从「历史对话」恢复同一待答卡和三张有序原件缩略图。LinkedIn 的 C 案比较预览核对头像区、320 px 裁切及重开，方向卡仍未选；星穹剑姬的横幅试排核对双真源与两层文案，剑尖、斜掠剑光及建筑纵深保留 HOLD。最新 49 项包含 251 条回执检查和 372 条媒体检查。 [栖木咖啡](../1019-lovart-eight-originals-20261208/README.md) · [野白继承待答卡](../1100-yebai-history-card-recovery/README.md) · [LinkedIn C 案](../1118-linkedin-native-c-comparison/README.md) · [星穹剑姬横幅](../1122-xingqiong-native-banner-study/README.md)
+栖木咖啡新增 Lovart 八张只读原件的尺寸和 SHA 回执。野白另验从「历史对话」恢复同一待答卡和三张有序原件缩略图。LinkedIn 的 C 案比较预览核对头像区、320 px 裁切及重开，方向卡仍未选；星穹剑姬的横幅试排核对双真源与两层文案，剑尖、斜掠剑光及建筑纵深保留 HOLD。最新 49 项包含 255 条回执检查和 377 条媒体检查。 [栖木咖啡](../1019-lovart-eight-originals-20261208/README.md) · [野白继承待答卡](../1100-yebai-history-card-recovery/README.md) · [LinkedIn C 案](../1118-linkedin-native-c-comparison/README.md) · [星穹剑姬横幅](../1122-xingqiong-native-banner-study/README.md)
+
+在同一冻结库新增 LinkedIn C 案职位行的 320 px 红绿守卫、营造同实拍编辑与尺寸反例、布艺裁切仍缺画内剪刀的量化反例，以及 M21 普通上传的路径身份核对。 [LinkedIn C 案](../1118-linkedin-c-mobile-readability/README.md) · [两项审图](../911-native-vs-generated-hold-20261208/README.md) · [M21 上传身份](../1098-normal-upload-identity/README.md)
+
 
 脚本离线核对已归档回执和媒体 SHA-256，并直接读取冻结 PNG 和 JPEG 原件的宽高。回执位于 `qa`，媒体直接引用 `qa`、编号工单或历史 PR 的归档目录。北岸一号用已签收的付费原件校验账务与最终提交的收口尺寸。桐灯核对静帧原件、上板 PNG、静音 MP4、费用和移动尺寸播放回执。包装用例核对四张原件与两次批准，也验证拒绝外盒后只记录三张上板。人像用例绑定同一上传的三张付费原件，并保留七分身裁切未达到要求的审图记录。蜡笔案例绑定已合入的同源双侧真图和历史账务。KuroBrew 核对付费锚点、取消的第二份报价，以及使用同一原件的两次确认回放。历史棚拍与模特底图核对原件、提示词和操作者记录，保留当时的对照范围。棚拍 C 另核对草稿的 Chromium 上板回执，保留历史 880×1184 原件尺寸和字节。AURA·K 片头固定一张已签收静帧与待确认的动效问卡，保留两边的字标选项。SOLA Hearth 核对两张首屏原件、真实报价及候选回放，保留正确技能入口、单张范围和实测 2560×1440。换装核对两张有序参考、历史供应商账务与旧尺寸拒绝，确认现 Draft 用同字节成品落图。照片对半海报核对 Lovart 付费源照、成品与历史积分。浏览器回放用这两张图作固定响应，验证分段批准、取消、PNG 原件与刷新恢复。KAIRO 商品场景核对共享原图、两侧历史实付成品、同一报价与提交提示词、一张落板记录和两边账务。照片对半海报另核对官方 DeepSeek 两次首卡试跑的 5→3 问询和规划估费。浏览器复跑入口及准备步骤在对应条目的证据报告中。审图按每项冻结范围复核构图、材质、排版与成套一致性，效果通过仍以真实交付、产品与设计签收、账务及发布验收为准。
 

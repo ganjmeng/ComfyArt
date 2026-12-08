@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="2" time="0.747" timestamp="2026-12-08T05:02:08.924730+00:00"><testcase classname="" name="test_same_name_reimport_requires_a_new_canonical_approval" time="0.209" /><testcase classname="" name="test_two_same_name_images_are_distinct_and_mixed_stays_disabled" time="0.045" /></testsuite></testsuites>

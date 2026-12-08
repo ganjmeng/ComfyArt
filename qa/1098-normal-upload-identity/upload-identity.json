@@ -1,0 +1,57 @@
+{
+  "scope": "actual ordinary ComfyUI multipart upload and local view",
+  "overwrite_field_sent": false,
+  "records": {
+    "frozen-original": {
+      "type": "video",
+      "asset": {
+        "name": "M21.mp4",
+        "subfolder": "comfyart",
+        "type": "input"
+      },
+      "content_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+      "view": "/api/view?filename=M21.mp4&subfolder=comfyart&type=input"
+    },
+    "same-name-alternate": {
+      "type": "video",
+      "asset": {
+        "name": "M21 (1).mp4",
+        "subfolder": "comfyart",
+        "type": "input"
+      },
+      "content_sha256": "39e5f2639ac0a22df91e8a1d2d22056c4263472f6fc06e2adc378ccedf9ced49",
+      "view": "/api/view?filename=M21+%281%29.mp4&subfolder=comfyart&type=input"
+    },
+    "same-content-repeat": {
+      "type": "video",
+      "asset": {
+        "name": "M21.mp4",
+        "subfolder": "comfyart",
+        "type": "input"
+      },
+      "content_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+      "view": "/api/view?filename=M21.mp4&subfolder=comfyart&type=input"
+    },
+    "primary": {
+      "type": "image",
+      "asset": {
+        "name": "style.png",
+        "subfolder": "comfyart",
+        "type": "input"
+      },
+      "content_sha256": "becd22c736207c9b4e05812204d8bea7f1a4f947fd0669d2c0cb875f222795cd",
+      "view": "/api/view?filename=style.png&subfolder=comfyart&type=input"
+    },
+    "corroborating": {
+      "type": "image",
+      "asset": {
+        "name": "style (1).png",
+        "subfolder": "comfyart",
+        "type": "input"
+      },
+      "content_sha256": "eee8e4685d55bec8b53d8f064a5b8d12c49066d8f43d5f36b1114d6315f24c38",
+      "view": "/api/view?filename=style+%281%29.png&subfolder=comfyart&type=input"
+    }
+  },
+  "external_requests": 0
+}

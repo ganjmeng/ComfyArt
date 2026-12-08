@@ -1,0 +1,57 @@
+{
+  "new_provider_submissions": 0,
+  "new_provider_cost_usd": "0",
+  "yingzao": {
+    "original_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+    "original_pixels": [
+      2400,
+      1800
+    ],
+    "paid_sha256": "6edf768a9c623cd0a02ab03d8f20430cf2f9142eb86967809e78965c91c92e6d",
+    "paid_pixels": [
+      1664,
+      2224
+    ],
+    "native_sha256": "668b0e898a868f4d0bca09fa84edf0bc62d76e39c6dfd3c48c7c03d88963594c",
+    "native_pixels": [
+      1536,
+      2048
+    ],
+    "source_crop": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "native_placed_photo_bounds": [
+      104,
+      555,
+      1328,
+      996
+    ],
+    "native_editable_text_layers": 4,
+    "native_reopened_same_bytes": true,
+    "full_skill_hold": true,
+    "lovart_same_brief_original_available": false
+  },
+  "fabric": {
+    "paid_sha256": "a4451877cd88dfa9bef0930cc455d08d42ff8d32bab6af59e8e57118c0dc3085",
+    "paid_pixels": [
+      1024,
+      1024
+    ],
+    "measurement": "approximate visible cover bounding rectangle, not a segmentation mask",
+    "cover_bounds": [
+      214,
+      114,
+      808,
+      904
+    ],
+    "cover_rectangle_share": 0.447521,
+    "crop_target_share": 0.6,
+    "central_square_crop_side_px": 884.36,
+    "scissor_tip_visible_in_source": false,
+    "full_skill_hold": true,
+    "lovart_same_brief_original_available": false
+  }
+}

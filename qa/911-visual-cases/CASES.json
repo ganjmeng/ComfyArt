@@ -10505,7 +10505,7 @@
         }
       },
       "leftScope": "One exact M21 input and a stop at the unapproved quote above the historical spending cap; zero historical output.",
-      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded.",
+      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input.",
       "expected": {
         "leftPaidOutputs": 0,
         "leftQuoteCreditsPerVideo": 264,
@@ -10646,6 +10646,21 @@
               "verified_source_only_account_scope.output_seconds": 5,
               "verified_source_only_account_scope.output_audio_tracks": 0,
               "live_actions_in_this_review.provider_generation": 0
+            }
+          },
+          {
+            "path": "../1098-normal-upload-identity/upload-identity.json",
+            "checks": {
+              "overwrite_field_sent": false,
+              "records.frozen-original.asset.name": "M21.mp4",
+              "records.frozen-original.content_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+              "records.same-name-alternate.asset.name": "M21 (1).mp4",
+              "records.same-name-alternate.content_sha256": "39e5f2639ac0a22df91e8a1d2d22056c4263472f6fc06e2adc378ccedf9ced49",
+              "records.same-content-repeat.asset.name": "M21.mp4",
+              "records.same-content-repeat.content_sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+              "records.primary.asset.name": "style.png",
+              "records.corroborating.asset.name": "style (1).png",
+              "external_requests": 0
             }
           }
         ],
@@ -12274,7 +12289,7 @@
           396
         ]
       },
-      "observed": "The original paid ComfyArt board has three fictional portraits and preview frames around 5.5:1; it remains HOLD. Native composition from textures in that exact source created three independent 1856×464 frames, nine editable copy layers and no portraits; the 2048×1536 board reopened at the same SHA. Lovart chose C for a separate final. ComfyArt remains at an unselected direction card and its 1584×396 true final is pending. An independent native 1584×396 preview uses the archived C texture, exact editable copy and a solid lower-left avatar zone. The 320 px simulated width keeps the copy in frame but the role label remains small. The original right direction picker does not receive a choice.",
+      "observed": "The original paid ComfyArt board has three fictional portraits and preview frames around 5.5:1; it remains HOLD. Native composition from textures in that exact source created three independent 1856×464 frames, nine editable copy layers and no portraits; the 2048×1536 board reopened at the same SHA. Lovart chose C for a separate final. ComfyArt remains at an unselected direction card and its 1584×396 true final is pending. An independent native 1584×396 preview uses the archived C texture, exact editable copy and a solid lower-left avatar zone. The 320 px simulated width keeps the copy in frame but the role label remains small. The original right direction picker does not receive a choice. The independent draft's role-label-only revision passes the 320 px case guard (5.77 to 8.17 px projected ink height), changes no pixels outside that label and reopens at the same 1584×396 SHA. The unselected paid stage and the external publication review remain open.",
       "acceptance": [
         "Freeze raw JPEG and direction-board PNG with exact pixel dimensions.",
         "Preserve initial empty chooser, actual C selection and distinct billing windows.",
@@ -12394,6 +12409,44 @@
               "supplier_submissions": 0,
               "new_supplier_cost_usd": "0"
             }
+          },
+          {
+            "path": "../1118-linkedin-c-mobile-readability/receipt.json",
+            "checks": {
+              "right_direction_answer": null,
+              "verified": true,
+              "physical_pixels": [
+                1584,
+                396
+              ],
+              "editable_copy_count": 3,
+              "source_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+              "preview_sha256": "7bea9ef58f7092ec935342ca4c451f407124ac06f32bb8fc154be6548aabb020",
+              "reopened_ui_1x_matches": true,
+              "avatar_and_text_audit.pixels": 118580,
+              "avatar_and_text_audit.glyphs.0.minimum_projected_ink_height_px": 7.5,
+              "comparison.role_ink_heights_before": [
+                7.03,
+                5.77
+              ],
+              "comparison.role_ink_heights_after": [
+                9.95,
+                8.17
+              ],
+              "comparison.changed_pixels": 9134,
+              "comparison.changed_pixels_bounds": [
+                537,
+                98,
+                1209,
+                132
+              ],
+              "comparison.other_pixels_unchanged": true,
+              "comparison.baseline_gate_failed": true,
+              "comparison.mobile_gate_passed": true,
+              "comparison.observed_on_linkedin": false,
+              "supplier_submissions": 0,
+              "new_supplier_cost_usd": "0"
+            }
           }
         ],
         "files": [
@@ -12492,11 +12545,35 @@
               1070,
               610
             ]
+          },
+          {
+            "path": "../1118-linkedin-c-mobile-readability/mobile-320-before-after.jpg",
+            "sha256": "baf2bc65d3e2654d1e4322dc73db1a9ffb9f0d01d99fd734a8e0221d023ed24d",
+            "jpegPixels": [
+              672,
+              131
+            ]
+          },
+          {
+            "path": "../1118-linkedin-c-mobile-readability/reopened-direction-c-artboard.jpg",
+            "sha256": "4a99e3d65e8948c69714a5fbd3ca0a82f59ba5e8351d69483e656e4a8cd34ec8",
+            "jpegPixels": [
+              1500,
+              950
+            ]
+          },
+          {
+            "path": "../1118-linkedin-c-mobile-readability/lovart-c-and-native-preview.jpg",
+            "sha256": "63b008be02a88356e11e5cd237b2898a39b59767f808ed35c11644493628b90e",
+            "jpegPixels": [
+              1070,
+              610
+            ]
           }
         ]
       },
       "currentHead": "eaab099c77bc506119e14a83c34b951a48dbcb6f",
-      "latestVisualComparison": "../1118-alex-chen-native-eaab099c/paid/direction-board-comparison.jpg"
+      "latestVisualComparison": "../1118-linkedin-c-mobile-readability/lovart-c-and-native-preview.jpg"
     },
     {
       "skill": "game-art",
@@ -13538,7 +13615,7 @@
           2048
         ]
       },
-      "observed": "One paid ComfyArt poster under the exact frozen Dihua Street brief and same CC0 source. Four text strings and facade composition are legible; physical size and small architectural signage fidelity remain held. Paired Lovart output is unavailable.",
+      "observed": "One paid ComfyArt poster under the exact frozen Dihua Street brief and same CC0 source. Four text strings and facade composition are legible; physical size and small architectural signage fidelity remain held. Paired Lovart output is unavailable. The independently verified generic native 1536×2048 layout keeps the complete original source and four editable Traditional Chinese layers. Resizing the paid raster would still retain altered shop signage. The exact skill output and Lovart parity remain HOLD.",
       "acceptance": [
         "Use the exact license-verified CC0 derivative as the sole reference, retaining independent original bytes.",
         "One 1536×2048 3:4 poster. All four frozen Traditional Chinese texts intact and visible at 384px width.",
@@ -13569,6 +13646,14 @@
             "pngPixels": [
               1536,
               2048
+            ]
+          },
+          {
+            "path": "../911-native-vs-generated-hold-20261208/yingzao-real-source-and-two-outputs.jpg",
+            "sha256": "6e2b80c95ef451e6e1bad3aa872a357268ded062cdb75fca3a0556bff30809b2",
+            "jpegPixels": [
+              824,
+              352
             ]
           }
         ],
@@ -13614,11 +13699,43 @@
               "reopened_png_matches_delivery": true,
               "actual_external_cost_usd": "0"
             }
+          },
+          {
+            "path": "../911-native-vs-generated-hold-20261208/receipt.json",
+            "checks": {
+              "new_provider_submissions": 0,
+              "new_provider_cost_usd": "0",
+              "yingzao.original_pixels": [
+                2400,
+                1800
+              ],
+              "yingzao.original_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+              "yingzao.paid_pixels": [
+                1664,
+                2224
+              ],
+              "yingzao.paid_sha256": "6edf768a9c623cd0a02ab03d8f20430cf2f9142eb86967809e78965c91c92e6d",
+              "yingzao.native_pixels": [
+                1536,
+                2048
+              ],
+              "yingzao.native_sha256": "668b0e898a868f4d0bca09fa84edf0bc62d76e39c6dfd3c48c7c03d88963594c",
+              "yingzao.source_crop": [
+                0,
+                0,
+                1,
+                1
+              ],
+              "yingzao.native_editable_text_layers": 4,
+              "yingzao.native_reopened_same_bytes": true,
+              "yingzao.full_skill_hold": true,
+              "yingzao.lovart_same_brief_original_available": false
+            }
           }
         ]
       },
       "currentHead": "9db927553255a86a232e4efd698da977db7cac9e",
-      "latestVisualComparison": "../911-identity-case-inputs/yingzao/paid/yingzao-source-vs-paid-right.jpg"
+      "latestVisualComparison": "../911-native-vs-generated-hold-20261208/yingzao-real-source-and-two-outputs.jpg"
     },
     {
       "skill": "fabric-collage",
@@ -13637,7 +13754,7 @@
           1024
         ]
       },
-      "observed": "One 1024×1024 paid ComfyArt original. Five material textures, needlework, visible fray, and THREAD & WOOL pass right-side review. Book rectangle area is about 44% vs the requested about 60%; scissors tips run off the frame. Lovart output needed for parity.",
+      "observed": "One 1024×1024 paid ComfyArt original. Five material textures, needlework, visible fray, and THREAD & WOOL pass right-side review. Book rectangle area is about 44% vs the requested about 60%; scissors tips run off the frame. Lovart output needed for parity. A human-reviewed outer rectangle measures about 44.75%; the simulated centered crop needed for 60% cuts thread and scissors. The missing scissor tips are absent from the real source, so a crop cannot close the hold.",
       "acceptance": [
         "Use same zero-reference handmade desktop swatch-book brief and one physical 1024×1024 original.",
         "Verify denim twill, corduroy, knit loops, coarse olive weave, plaid cotton, visible stitches, and exact THREAD & WOOL text.",
@@ -13652,6 +13769,14 @@
             "pngPixels": [
               1024,
               1024
+            ]
+          },
+          {
+            "path": "../911-native-vs-generated-hold-20261208/fabric-cover-and-crop-limit.jpg",
+            "sha256": "44cc796877b0c71b23c92ec926ec1ee613e381b43fb70af8e9328e5b0728d873",
+            "jpegPixels": [
+              832,
+              430
             ]
           }
         ],
@@ -13684,11 +13809,35 @@
               ],
               "providerSubmits": 1
             }
+          },
+          {
+            "path": "../911-native-vs-generated-hold-20261208/receipt.json",
+            "checks": {
+              "new_provider_submissions": 0,
+              "new_provider_cost_usd": "0",
+              "fabric.paid_pixels": [
+                1024,
+                1024
+              ],
+              "fabric.paid_sha256": "a4451877cd88dfa9bef0930cc455d08d42ff8d32bab6af59e8e57118c0dc3085",
+              "fabric.cover_bounds": [
+                214,
+                114,
+                808,
+                904
+              ],
+              "fabric.cover_rectangle_share": 0.447521,
+              "fabric.crop_target_share": 0.6,
+              "fabric.central_square_crop_side_px": 884.36,
+              "fabric.scissor_tip_visible_in_source": false,
+              "fabric.full_skill_hold": true,
+              "fabric.lovart_same_brief_original_available": false
+            }
           }
         ]
       },
       "currentHead": "e436dda8bceb736966d9cf3cea8ae04767146789",
-      "latestVisualComparison": "../911-identity-case-inputs/fabric-collage/paid/screens/real-and-historical.jpg"
+      "latestVisualComparison": "../911-native-vs-generated-hold-20261208/fabric-cover-and-crop-limit.jpg"
     },
     {
       "skill": "naive-illustration",

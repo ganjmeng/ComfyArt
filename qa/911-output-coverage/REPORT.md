@@ -14,6 +14,9 @@
 
 本轮新增审阅 YouTube 与 LinkedIn 方向板、M21 真动画，以及稚拙插画、营造和布艺拼贴。星穹剑姬开屏返工与 Loomi 无字背景补入已有技能。当前 **49/49** 项已审阅同案或阶段限定的真实 ComfyArt 输出，包含 HOLD。历史限定范围的付费效果签收至少 25 项，签收并合入至少 22 项。
 
+
+本轮将 LinkedIn C 案的 320 px 模拟职位行从 5.77 提升至 8.17 px，保留实付源纹理、头像留白和原生可编辑画布。营造与布艺独立复核保留 HOLD。M21 新增同名真实普通上传回归，混合报价仍未开启。 [LinkedIn 前后与 Lovart C 终图](../1118-linkedin-c-mobile-readability/README.md) · [营造与布艺审图](../911-native-vs-generated-hold-20261208/README.md) · [M21 上传回归](../1098-normal-upload-identity/README.md) · [#1207 停止边界](../1207-s8-current-head-loopback/README.md)
+
 ## 真实效果通过的条件
 
 [包装、动态海报、人像、商品主图、发布会封面、CRT 插画和室内建筑可视化的冻结视觉用例](../911-visual-cases/CASES.json) · [原件与回执核对](../911-visual-cases/README.md)

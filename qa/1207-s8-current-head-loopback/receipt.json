@@ -1,0 +1,73 @@
+{
+  "scope": "heartbeat and stopped turn boundary, archived and local loopback tests",
+  "variants": {
+    "exact": {
+      "head": "3a62f27198dc8a2e842eddba395b0ca5c03600c6",
+      "tree": "04a83bbde5148100682512c9d5f8329828186a49",
+      "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+      "heartbeat_calls": {
+        "zh": 0,
+        "en": 0,
+        "lease": 41
+      },
+      "ordinary": {
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "controlled": {
+        "tests": 2,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0,
+        "fifth_mock_holder_admitted": {
+          "zh": true,
+          "en": true
+        }
+      }
+    },
+    "support": {
+      "head": "34de1ae74926781f3b4f3d6aa8f0b877df4150bd",
+      "tree": "ed37355f9c536cf9799a3e8e10a87c398391f20a",
+      "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+      "heartbeat_calls": {
+        "zh": 0,
+        "en": 0,
+        "lease": 42
+      },
+      "ordinary": {
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "controlled": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "fifth_mock_holder_admitted": {
+          "zh": false,
+          "en": false
+        }
+      }
+    }
+  },
+  "hosted_exact_source": {
+    "run": 47823543085,
+    "job": 146643878307,
+    "artifact": 16062306760,
+    "sha256": "85305b93a5d4f12d924d99d31c5640be5a980033af6fa0632b5103c21f967030",
+    "bytes": 317134,
+    "crc_verified": true,
+    "s8_locale": "zh",
+    "expected_mock_submits": 4,
+    "observed_mock_submits": 5,
+    "request_timing_recorded_in_log": false
+  },
+  "same_tree_other_commit": "e436dda8bceb736966d9cf3cea8ae04767146789",
+  "external_provider_calls": 0,
+  "added_supplier_usd": "0",
+  "production_source_changes_made": false
+}
