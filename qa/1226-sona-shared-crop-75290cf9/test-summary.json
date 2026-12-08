@@ -1,0 +1,19 @@
+{
+  "standalone": "72f5549a328d5037b06bdcba357d52fcfc2dd1e2",
+  "baseline": "9db927553255a86a232e4efd698da977db7cac9e",
+  "standalone_targeted": {
+    "passed": 110,
+    "baseline_existing_failures": 1
+  },
+  "comparable_main_and_patch": {
+    "passed_each": 109,
+    "failed_each": [
+      "TestLoopGuard.test_identical_call_three_times_stops"
+    ]
+  },
+  "composition": {
+    "head": "75290cf91c774c30003120ae8296b9182e546852",
+    "targeted_passed": 180,
+    "sonas_chromium_passes": 2
+  }
+}

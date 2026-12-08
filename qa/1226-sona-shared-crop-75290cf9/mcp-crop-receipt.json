@@ -1,0 +1,72 @@
+{
+  "pins": {
+    "head": "75290cf91c774c30003120ae8296b9182e546852",
+    "tree": "bc511986807f898393b9fdeaf660e129a1d3c397",
+    "dist": "90d85406dd329726d9ed3519d2f8d1363efd7c93"
+  },
+  "size": [
+    390,
+    1152
+  ],
+  "sources": {
+    "lovart": "d10e1fa36e2298e016d957337c0bf956985200ed363045d3b3bb9534034e8d6a",
+    "comfyart": "fe91c4b178b5fa6b65c9255c31f88a395794338819a0ec4fff5d751e5007c58f"
+  },
+  "crop_units": "normalized original asset bounds",
+  "destination_units": "frame-local canvas coordinates",
+  "image_placements": 3,
+  "figures": {
+    "alloy": {
+      "raw": [
+        96,
+        400,
+        800,
+        1056
+      ],
+      "destination": [
+        85,
+        258,
+        220,
+        205
+      ]
+    },
+    "sound": {
+      "raw": [
+        820,
+        396,
+        1748,
+        1052
+      ],
+      "destination": [
+        50,
+        581,
+        290,
+        205
+      ]
+    },
+    "battery": {
+      "raw": [
+        1764,
+        385,
+        2532,
+        1041
+      ],
+      "destination": [
+        75,
+        904,
+        240,
+        205
+      ]
+    }
+  },
+  "editable_text_layers": 9,
+  "each_figure_uses_same_source_asset": true,
+  "original_asset_bytes_match_after_both_reopens": true,
+  "original_asset_and_desktop_board_retained": true,
+  "source_crop_pixels_unchanged_by_text": true,
+  "published_ui_download_matches_before_and_after_reopen": true,
+  "ui_download_sha256": "28c9525fdd5933879ff4756c46c5ac2c7d754a8f0fd3726896f961d75f4c1ed8",
+  "supplier_quotes": 0,
+  "supplier_tasks": 0,
+  "external_cost_usd": 0
+}
