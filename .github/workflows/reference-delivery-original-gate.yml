@@ -15,9 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - source: d967c580c2763b6f0a555db740e08bac89edd83a
-            tree: 5d4c7cf5b34128d4dea36e09f734ac55e318c26f
-            tag: hosted1210referenceexact
+          - source: af552455b25185f400fe626cae2e66a475ecb031
+            tree: 68161439c1c7e2f7abfadba84395985a9b1a2f17
+            tag: hosted1210referencefixture
     env:
       GATE_SOURCE: ${{ matrix.source }}
       GATE_TREE: ${{ matrix.tree }}
