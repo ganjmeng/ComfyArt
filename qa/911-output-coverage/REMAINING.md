@@ -5,13 +5,13 @@
 | 用例 | 当前 ComfyArt 证据 | 待对标或交付 |
 | --- | --- | --- |
 | #2 栖木咖啡 | 五张历史签收对照和任务哈希均保留。左侧 Lovart 原项目补齐八张直下 PNG，新增下载积分为零，规范卡同历史 SHA。 [原始尺寸、SHA 与画布截图](../1019-lovart-eight-originals-20261208/README.md) | ComfyArt 五件原 PNG 仍缺档，沿用既有已签收对照。两侧 Logo A 描画不同，右侧豆袋与左侧手提纸袋按不同载体留档。 [历史同案范围](../1027-brand-identity-visual/README.md) |
-| #3 包装设计 | ComfyArt 三张实付成品和既有签收范围可核验。 | Lovart 历史九张图的默认广场卡绑定仍无法核实，按既有 Product/Design 决定保留排除。 [入口与归档](../1051-packaging-originals/README.md) |
+| #3 包装设计 | ComfyArt 三张实付成品和既有签收范围可核验。 | Lovart 历史九张图的默认广场卡绑定仍无法核实，按既有 Product/Design 决定保留排除。 [入口与归档](../1051-packaging-originals/README.md)  同一标识还见于集合与五模板，须串实际启动来源、项目生成轮次与原件。 [来源复核](../1047-lovart-source-card-provenance/README.md) |
 | 稚拙插画 #1213 | 具名 Flare 一次实付出一张方图，黑白线稿和「今日续命」清楚，杯高 2.01 倍对目标 3 倍。Midjourney 受理失败反例与零扣账单独立归档。 | 原生派生将杯高与人物高修为 3.21，杯和标题像素保持原样，只看得清一只手。已核到 Lovart Childlike Daily Doodles 的风格交集，同案画幅、动作、文案及真图仍待。 [原生比例修正](../1213-native-paid-scale-repair/README.md) · [Lovart 现行卡](../911-lovart-identity-and-m21-20261208/README.md) [冻结输入与实付](../naive-illustration-jin-ri-xu-ming/README.md) |
 | 营造 #1214 | 同一迪化街照片有右侧实付海报，以及源资产同 SHA 的 1536×2048 原生可编辑终稿。两侧进度独立。 人工复核确认原生版完整保留 2400×1800 实拍。供应商原图即使改正尺寸也会保留错误的小招牌。 [本轮回执](../911-native-vs-generated-hold-20261208/README.md) | 供应商实付款图的物理尺寸与小招牌保真暂缓；取得 Lovart 同范围、同源原件。本轮 Explore 的 For you 搜索「营造」无结果。 [检索范围](../911-lovart-identity-and-m21-20261208/README.md) [参考、实付和原生派生](../911-identity-case-inputs/yingzao/README.md) |
 | 布艺 #1215 | 1024×1024 实付图尺寸准，五织物、缝线和刺绣清楚。书封面积约 44%，剪刀尖出画。 书封外接矩形约占 44.75%。为接近 60% 做约 884 px 居中裁切会进一步损失线轴和剪刀。 [本轮回执](../911-native-vs-generated-hold-20261208/README.md) | 核 Lovart 同范围入口，并按同简报取得真图核构图。本轮 Explore 的 For you 搜索 fabric collage 无结果。 [检索范围](../911-lovart-identity-and-m21-20261208/README.md) [冻结与实付](../911-identity-case-inputs/fabric-collage/paid/README.md) |
 | #23 晨屿咖啡 | 在同一实付方向板保留底图及 A/B/C 三处独立可编辑瓶标回贴。三块纸面边界审阅通过，蒙版并集外未改像素，1568×2352 重开同 SHA。 [两侧方向板和画布截图](../1096-morning-isle-editable-abc-e66dc498/README.md) | Lovart 的 C 暖逆光层次与右侧不同。两侧均在选方向前，待独立完成 21:9 单向终稿及签收。旧 C 单瓶保留作失败反例。 |
 | #24 M21 动画 | 同源真 5 秒静音转绘，画布及 SHA 回放已实播。 普通上传实证同名异内容分配不同路径，原内容重复去重。新路径不会沿用旧批准，主辅换序改变报价键。 [本轮回执](../1098-normal-upload-identity/README.md) | Lovart 仍停在 264 积分报价，双方成片审阅待补。冻结海边文案与实拍室内场景分别保留。Lovart 计划另带主、辅两张风格图。右侧已核价及实付均为单视频。Wan 支持图视频同传，混合参考费用仍缺明确依据。Kling 文档含此组合的公布价和双静音字段，现行共享原生路径未接入。 [三输入合同与定向测试](../1098-m21-mixed-provider-contract/README.md) · [供应商实付原件](../1098-m21-real-animation-5072e1d7/README.md) |
-| #25 野白电台 | 同三张实付原件。A 主板保真并补一张相邻可编辑色板，B/C 仅页脚补色样。三个方向板和附属色板重开同 SHA。新页从历史对话选回原会话，同一方向卡与三张原件缩略图恢复，零预选。 [真板与色板](../1100-yebai-editable-abc-b0d10906/README.md) · [正式 Draft 历史入口回归](../1100-yebai-history-card-recovery/README.md) | B/C 小字近景可读，手机整板缩览仍偏小。正式选向和后续物料待验。 |
+| #25 野白电台 | 同三张实付原件。A 主板保真并补一张相邻可编辑色板，B/C 仅页脚补色样。三个方向板和附属色板重开同 SHA。新页从历史对话选回原会话，同一方向卡与三张原件缩略图恢复，零预选。 [真板与色板](../1100-yebai-editable-abc-b0d10906/README.md) · [正式 Draft 历史入口回归](../1100-yebai-history-card-recovery/README.md) B/C 各补一张 640×632 编辑色板，390/320 px 实测清楚，重开两张同 SHA。 [四张移动端截图](../1100-yebai-mobile-palette-b0d10906/README.md) | 整板缩览的页脚仍小，独立色板已通过小屏浏览。正式选向、手机画布交互、Agent 默认交付与后续物料待验。 |
 | #26 SONA Mini 2 | 锚图、首屏、卖点、补测规格四张实付 PNG 恢复为独立原生画板。移动和改说明后重开，四张源原件 SHA 保持一致。暗色下浅灰铭牌与八层可编辑标题/说明通过复验。 [真图、暗色前后和回放](../1109-sona-four-native-artboards/README.md) | 原图内置文字仍为栅格。Lovart 首屏导航和 CTA 更完整，右侧原规格失败保留，补图脚注在窄屏偏小，正式发布签收待验。 |
 | #29 YouTube 横幅 | 双侧真方向板；右侧下排网格裁切，像素规格不同。 | 真实右侧方向仍未选。已用真右板验证 A/A 底图报价取消，以及使用左旧底图的精排回放。独立右模型底图与实际带字横幅继续待验。 [双回放](../1110-real-board-next-stage-replay/README.md) [同阶段实付](../1110-youtube-paid-board-1d06dd0c/README.md) |
 | #32 星穹剑姬 | 透明锚点通过、HiDream 开屏重拍及精确 1080×1920 原生画板留档。复用实付透明角色和开屏圣殿裁片试排 2048×1152 横幅，两句可编辑文字重开同 SHA。 [400 px 横幅真图对照](../1122-xingqiong-native-banner-study/README.md) | 原始开屏尺寸 HOLD。原生横幅仍欠完整剑尖、斜掠剑光和宫殿纵深。冷官价 US$0.04，唯一角色锚点，原生取消及 105 秒回环已证，正式真实任务待授权。 [横幅报价](../1122-banner-approved-anchor-preflight/REVIEW.md) · [Gate](../911-goal-gates/47979165698-exact.receipt.json) · [开屏对照](../1122-real-hidream-splash-8a63b236/README.md) |
@@ -30,6 +30,8 @@
 英文 #940 历史失败已独立核对。同一浏览器断言的可见字形止于 345.22 px，卡片边界为 347 px，旧测量将尾随空格算为 348.84 px。#1162 的测试修复兼容当前 #1196 精确头，原生反例仍能检出实际越界。 [测量回执](../911-goal-gates/47980730024-940-compatibility.receipt.json) · [三条既有修复加 #1196 的独立组合 Gate](https://github.com/ganjmeng/ComfyArt/actions/runs/47983999311)
 
 独立组合 `e69d9779` 与 #1196 使用同一 dist。合并 #1160、#1162、#1164 到验证候选后，官方原版 Gate 退出 0，消除全部 17 项历史失败，新增为零。Python 单测 6544 通过、26 跳过，浏览器 E2E 215/215，Node 462 项通过。正式 #1196 仍在原精确头 `22078216`，独立组合与发布签收分别记账。 [官方哈希与运行回执](../911-goal-gates/47983999311-reference-shared-exact.public.json)
+
+后续 Draft #1217 基于 #1196 正式精确头，关联画框的重复原图从三引用恢复为两引用，首个用途和画框备注保留。两张等大参考显式落板从完全重叠改为相隔 40 px，重开可分别选中。Chromium 8/8，新增供应商请求与费用均为零。官方分别运行 8d0b0a0f 和依赖齐全的同 dist 3cbb5aa0。 [Draft](https://github.com/ganjmeng/ComfyArt/pull/1217) · [前后图与用例](../1196-reference-composition-8d0b0a0f/README.md) · [原版 Gate](https://github.com/ganjmeng/ComfyArt/actions/runs/47992778838)
 
 ## 续租与停止边界
 

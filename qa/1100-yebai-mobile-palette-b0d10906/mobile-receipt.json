@@ -1,0 +1,645 @@
+{
+  "pin": [
+    "b0d10906119358a977a044d1f130b6bfb05d8dcc",
+    "6ed6747749979bc55aad8dd145c932d0a3d63340",
+    "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+  ],
+  "source_project_sha256": "c8c4ff10960a3e1abf99aa1ffe83fb8d222b4bc1f78525598a5e0a871b40b71b",
+  "source_receipt_sha256": "b5479384fd4e28ef90eb512c02c23644df693626932870099c9e757138cb8021",
+  "prior_direction_options": {
+    "selected": [],
+    "labels": [
+      "方向A · 路线档案",
+      "方向B · 暗房田野",
+      "方向C · 田野笔记白"
+    ],
+    "submit_disabled": true
+  },
+  "new_stage_two_quotes": 0,
+  "external_provider_requests": 0,
+  "new_cost_usd": 0,
+  "boards": {
+    "B": {
+      "original_paid_sha256": "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+      "existing_board_before_and_reopened_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c",
+      "native_export_before_and_reopened_sha256": "3a691786f07fc5ca04970f5b6bea35d27bb1f5b179e061241e0fe635a31b72d5",
+      "native_export_pixels": [
+        640,
+        632
+      ],
+      "editable_objects": [
+        {
+          "id": "shape:v17b9L4g6zh9knT4tyo2C",
+          "type": "ca-shape",
+          "x": 0,
+          "y": 0,
+          "width": 640,
+          "height": 632,
+          "text": null,
+          "fill": "#0F2232",
+          "font": null,
+          "fontSize": null,
+          "color": null,
+          "src": null
+        },
+        {
+          "id": "shape:W6nIkJ8C5LLfSq2laQuH7",
+          "type": "ca-text",
+          "x": 34,
+          "y": 34,
+          "width": 540,
+          "height": null,
+          "text": "B · 暗房田野 色板",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#D3B690",
+          "src": null
+        },
+        {
+          "id": "shape:7U-KMQLl-mcNCEAsIx2du",
+          "type": "ca-shape",
+          "x": 36,
+          "y": 126,
+          "width": 52,
+          "height": 52,
+          "text": null,
+          "fill": "#070E12",
+          "font": null,
+          "fontSize": null,
+          "color": null,
+          "src": null
+        },
+        {
+          "id": "shape:DptkdTpZI1-gsiWrvW47c",
+          "type": "ca-text",
+          "x": 120,
+          "y": 128,
+          "width": 196,
+          "height": null,
+          "text": "炭黑",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#D3B690",
+          "src": null
+        },
+        {
+          "id": "shape:EY2qJjYtIml07SQORA50c",
+          "type": "ca-text",
+          "x": 346,
+          "y": 128,
+          "width": 238,
+          "height": null,
+          "text": "#070E12",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#D3B690",
+          "src": null
+        },
+        {
+          "id": "shape:CYtWf7diI1eVICXxp8xuz",
+          "type": "ca-shape",
+          "x": 36,
+          "y": 220,
+          "width": 52,
+          "height": 52,
+          "text": null,
+          "fill": "#0F2232",
+          "font": null,
+          "fontSize": null,
+          "color": null,
+          "src": null
+        },
+        {
+          "id": "shape:f3NUnHo_3rcg2804yf_5x",
+          "type": "ca-text",
+          "x": 120,
+          "y": 222,
+          "width": 196,
+          "height": null,
+          "text": "夜蓝",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#D3B690",
+          "src": null
+        },
+        {
+          "id": "shape:ExsNHaOghPweY4agdHD72",
+          "type": "ca-text",
+          "x": 346,
+          "y": 222,
+          "width": 238,
+          "height": null,
+          "text": "#0F2232",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#D3B690",
+          "src": null
+        },
+        {
+          "id": "shape:qe7G-PTg7vrdamVBbs82e",
+          "type": "ca-shape",
+          "x": 36,
+          "y": 314,
+          "width": 52,
+          "height": 52,
+          "text": null,
+          "fill": "#423F35",
+          "font": null,
+          "fontSize": null,
+          "color": null,
+          "src": null
+        },
+        {
+          "id": "shape:LyUpLGnZZOGH4VeENOz3Y",
+          "type": "ca-text",
+          "x": 120,
+          "y": 316,
+          "width": 196,
+          "height": null,
+          "text": "苔灰",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#D3B690",
+          "src": null
+        },
+        {
+          "id": "shape:PtGshBp4YL6iYuPSbc77E",
+          "type": "ca-text",
+          "x": 346,
+          "y": 316,
+          "width": 238,
+          "height": null,
+          "text": "#423F35",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#D3B690",
+          "src": null
+        },
+        {
+          "id": "shape:JEKgBkne90kWUT0_4FHy7",
+          "type": "ca-shape",
+          "x": 36,
+          "y": 408,
+          "width": 52,
+          "height": 52,
+          "text": null,
+          "fill": "#C97714",
+          "font": null,
+          "fontSize": null,
+          "color": null,
+          "src": null
+        },
+        {
+          "id": "shape:QR15vorZDO_nU_WR2ZEY9",
+          "type": "ca-text",
+          "x": 120,
+          "y": 410,
+          "width": 196,
+          "height": null,
+          "text": "琥珀",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#D3B690",
+          "src": null
+        },
+        {
+          "id": "shape:k1i4u9dYaNKk740hnEeOs",
+          "type": "ca-text",
+          "x": 346,
+          "y": 410,
+          "width": 238,
+          "height": null,
+          "text": "#C97714",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#D3B690",
+          "src": null
+        },
+        {
+          "id": "shape:CZ7xdnCPAFsr5FYgzr2BR",
+          "type": "ca-shape",
+          "x": 36,
+          "y": 502,
+          "width": 52,
+          "height": 52,
+          "text": null,
+          "fill": "#D3B690",
+          "font": null,
+          "fontSize": null,
+          "color": null,
+          "src": null
+        },
+        {
+          "id": "shape:xPItOiRr6E72HJovAbVTe",
+          "type": "ca-text",
+          "x": 120,
+          "y": 504,
+          "width": 196,
+          "height": null,
+          "text": "纸金",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#D3B690",
+          "src": null
+        },
+        {
+          "id": "shape:xakGANm0VqhsYVNkzJGHO",
+          "type": "ca-text",
+          "x": 346,
+          "y": 504,
+          "width": 238,
+          "height": null,
+          "text": "#D3B690",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#D3B690",
+          "src": null
+        }
+      ],
+      "title_edit_and_restore": true,
+      "text_contrast_ratio": 8.39,
+      "mobile": [
+        {
+          "viewport_css_px": 390,
+          "render_width_css_px": 366,
+          "board_footer_css_px": 4.58,
+          "companion_text_css_px": 20.59,
+          "no_horizontal_overflow": true,
+          "observed_ink_height_css_px": [
+            {
+              "name": 19,
+              "hex": 14
+            },
+            {
+              "name": 19,
+              "hex": 15
+            },
+            {
+              "name": 19,
+              "hex": 15
+            },
+            {
+              "name": 19,
+              "hex": 14
+            },
+            {
+              "name": 18,
+              "hex": 14
+            }
+          ]
+        },
+        {
+          "viewport_css_px": 320,
+          "render_width_css_px": 296,
+          "board_footer_css_px": 3.7,
+          "companion_text_css_px": 16.65,
+          "no_horizontal_overflow": true,
+          "observed_ink_height_css_px": [
+            {
+              "name": 14,
+              "hex": 11
+            },
+            {
+              "name": 14,
+              "hex": 11
+            },
+            {
+              "name": 14,
+              "hex": 10
+            },
+            {
+              "name": 13,
+              "hex": 11
+            },
+            {
+              "name": 14,
+              "hex": 10
+            }
+          ]
+        }
+      ]
+    },
+    "C": {
+      "original_paid_sha256": "8d6664cb8425ac08738dec23a77692b4946d539697b608e686bf92798ab336a2",
+      "existing_board_before_and_reopened_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55",
+      "native_export_before_and_reopened_sha256": "830ace55f2a8391fc59b36988624f17302a2ac2d185a0d814e7a807daf347751",
+      "native_export_pixels": [
+        640,
+        632
+      ],
+      "editable_objects": [
+        {
+          "id": "shape:39LBtYR7Zu6Ql5gf-TvIH",
+          "type": "ca-shape",
+          "x": 0,
+          "y": 0,
+          "width": 640,
+          "height": 632,
+          "text": null,
+          "fill": "#F0E9DF",
+          "font": null,
+          "fontSize": null,
+          "color": null,
+          "src": null
+        },
+        {
+          "id": "shape:RYY5Jzd9M_4DMFZuYxyKJ",
+          "type": "ca-text",
+          "x": 34,
+          "y": 34,
+          "width": 540,
+          "height": null,
+          "text": "C · 田野笔记白 色板",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#284266",
+          "src": null
+        },
+        {
+          "id": "shape:z-Q0XyyMkynJdRwGwR2Dr",
+          "type": "ca-shape",
+          "x": 36,
+          "y": 126,
+          "width": 52,
+          "height": 52,
+          "text": null,
+          "fill": "#F0E9DF",
+          "font": null,
+          "fontSize": null,
+          "color": null,
+          "src": null
+        },
+        {
+          "id": "shape:ZCHxELAa-QX-PH3v9AHzG",
+          "type": "ca-text",
+          "x": 120,
+          "y": 128,
+          "width": 196,
+          "height": null,
+          "text": "纸白",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#284266",
+          "src": null
+        },
+        {
+          "id": "shape:x_BnBuRRliha1d2qFE6Kd",
+          "type": "ca-text",
+          "x": 346,
+          "y": 128,
+          "width": 238,
+          "height": null,
+          "text": "#F0E9DF",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#284266",
+          "src": null
+        },
+        {
+          "id": "shape:QQWpYdOEtM6mt12QFy0vB",
+          "type": "ca-shape",
+          "x": 36,
+          "y": 220,
+          "width": 52,
+          "height": 52,
+          "text": null,
+          "fill": "#284266",
+          "font": null,
+          "fontSize": null,
+          "color": null,
+          "src": null
+        },
+        {
+          "id": "shape:soDHpVHnfAUS-dXt5S-eY",
+          "type": "ca-text",
+          "x": 120,
+          "y": 222,
+          "width": 196,
+          "height": null,
+          "text": "海军蓝",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#284266",
+          "src": null
+        },
+        {
+          "id": "shape:18Cz39Swk3cJZmItyS-48",
+          "type": "ca-text",
+          "x": 346,
+          "y": 222,
+          "width": 238,
+          "height": null,
+          "text": "#284266",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#284266",
+          "src": null
+        },
+        {
+          "id": "shape:jGaNCARq6y1xp4VECWzPf",
+          "type": "ca-shape",
+          "x": 36,
+          "y": 314,
+          "width": 52,
+          "height": 52,
+          "text": null,
+          "fill": "#CBE1F4",
+          "font": null,
+          "fontSize": null,
+          "color": null,
+          "src": null
+        },
+        {
+          "id": "shape:Fszz-QCphHMmX5O1gEuvN",
+          "type": "ca-text",
+          "x": 120,
+          "y": 316,
+          "width": 196,
+          "height": null,
+          "text": "天空蓝",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#284266",
+          "src": null
+        },
+        {
+          "id": "shape:Jy-FuKzSmj00VUp90xk8L",
+          "type": "ca-text",
+          "x": 346,
+          "y": 316,
+          "width": 238,
+          "height": null,
+          "text": "#CBE1F4",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#284266",
+          "src": null
+        },
+        {
+          "id": "shape:leejTlfKfJTYqFhTtzOhq",
+          "type": "ca-shape",
+          "x": 36,
+          "y": 408,
+          "width": 52,
+          "height": 52,
+          "text": null,
+          "fill": "#716E54",
+          "font": null,
+          "fontSize": null,
+          "color": null,
+          "src": null
+        },
+        {
+          "id": "shape:XJ6mNiTV6sFSiihuvrRUO",
+          "type": "ca-text",
+          "x": 120,
+          "y": 410,
+          "width": 196,
+          "height": null,
+          "text": "橄榄绿",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#284266",
+          "src": null
+        },
+        {
+          "id": "shape:Eo6AXtm-49XobCsA4DGjb",
+          "type": "ca-text",
+          "x": 346,
+          "y": 410,
+          "width": 238,
+          "height": null,
+          "text": "#716E54",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#284266",
+          "src": null
+        },
+        {
+          "id": "shape:L5tkmfhHUTyPyy5C83vLh",
+          "type": "ca-shape",
+          "x": 36,
+          "y": 502,
+          "width": 52,
+          "height": 52,
+          "text": null,
+          "fill": "#D0D1C5",
+          "font": null,
+          "fontSize": null,
+          "color": null,
+          "src": null
+        },
+        {
+          "id": "shape:GsDn6JmBx6NaIRYqeqIfz",
+          "type": "ca-text",
+          "x": 120,
+          "y": 504,
+          "width": 196,
+          "height": null,
+          "text": "地图灰",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#284266",
+          "src": null
+        },
+        {
+          "id": "shape:Esame1FucGAccWLedCI9c",
+          "type": "ca-text",
+          "x": 346,
+          "y": 504,
+          "width": 238,
+          "height": null,
+          "text": "#D0D1C5",
+          "fill": null,
+          "font": "Noto Sans CJK SC",
+          "fontSize": null,
+          "color": "#284266",
+          "src": null
+        }
+      ],
+      "title_edit_and_restore": true,
+      "text_contrast_ratio": 8.45,
+      "mobile": [
+        {
+          "viewport_css_px": 390,
+          "render_width_css_px": 366,
+          "board_footer_css_px": 4.58,
+          "companion_text_css_px": 20.59,
+          "no_horizontal_overflow": true,
+          "observed_ink_height_css_px": [
+            {
+              "name": 19,
+              "hex": 14
+            },
+            {
+              "name": 19,
+              "hex": 15
+            },
+            {
+              "name": 19,
+              "hex": 15
+            },
+            {
+              "name": 19,
+              "hex": 14
+            },
+            {
+              "name": 19,
+              "hex": 14
+            }
+          ]
+        },
+        {
+          "viewport_css_px": 320,
+          "render_width_css_px": 296,
+          "board_footer_css_px": 3.7,
+          "companion_text_css_px": 16.65,
+          "no_horizontal_overflow": true,
+          "observed_ink_height_css_px": [
+            {
+              "name": 14,
+              "hex": 11
+            },
+            {
+              "name": 15,
+              "hex": 11
+            },
+            {
+              "name": 13,
+              "hex": 10
+            },
+            {
+              "name": 15,
+              "hex": 11
+            },
+            {
+              "name": 14,
+              "hex": 10
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

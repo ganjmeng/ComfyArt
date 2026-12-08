@@ -16,7 +16,7 @@ python -m unittest discover -s qa/911-visual-cases -p test_check_replays.py
 
 野白核对原生 A/B/C 方向板和附属色板的重开 SHA，保留原会话未选及另页待答卡未自动恢复的观察。SONA 核对四张实付原件、暗色铭牌、八个可编辑文字层和重开后的移动与编辑。Pulse 核对 1152×2048 原生静帧、文案、手机缩览及三项未答动效。三组保留历史实付原件和其验收范围，原生回放均零供应商费用。 [野白](../1100-yebai-editable-abc-b0d10906/README.md) · [SONA](../1109-sona-four-native-artboards/README.md) · [Pulse](../1126-pulse-native-editable-static/README.md)
 
-栖木咖啡新增 Lovart 八张只读原件的尺寸和 SHA 回执。野白另验从「历史对话」恢复同一待答卡和三张有序原件缩略图。LinkedIn 的 C 案比较预览核对头像区、320 px 裁切及重开，方向卡仍未选；星穹剑姬的横幅试排核对双真源与两层文案，剑尖、斜掠剑光及建筑纵深保留 HOLD。最新 49 项包含 255 条回执检查和 377 条媒体检查。 [栖木咖啡](../1019-lovart-eight-originals-20261208/README.md) · [野白继承待答卡](../1100-yebai-history-card-recovery/README.md) · [LinkedIn C 案](../1118-linkedin-native-c-comparison/README.md) · [星穹剑姬横幅](../1122-xingqiong-native-banner-study/README.md)
+栖木咖啡新增 Lovart 八张只读原件的尺寸和 SHA 回执。野白另验从「历史对话」恢复同一待答卡和三张有序原件缩略图。LinkedIn 的 C 案比较预览核对头像区、320 px 裁切及重开，方向卡仍未选；星穹剑姬的横幅试排核对双真源与两层文案，剑尖、斜掠剑光及建筑纵深保留 HOLD。最新 49 项包含 257 条回执检查和 383 条媒体检查。 [栖木咖啡](../1019-lovart-eight-originals-20261208/README.md) · [野白继承待答卡](../1100-yebai-history-card-recovery/README.md) · [LinkedIn C 案](../1118-linkedin-native-c-comparison/README.md) · [星穹剑姬横幅](../1122-xingqiong-native-banner-study/README.md)
 
 在同一冻结库新增 LinkedIn C 案职位行的 320 px 红绿守卫、营造同实拍编辑与尺寸反例、布艺裁切仍缺画内剪刀的量化反例，以及 M21 普通上传的路径身份核对。 [LinkedIn C 案](../1118-linkedin-c-mobile-readability/README.md) · [两项审图](../911-native-vs-generated-hold-20261208/README.md) · [M21 上传身份](../1098-normal-upload-identity/README.md)
 
@@ -56,3 +56,5 @@ BrewNote 移动应用视觉从 Lovart 原画布取回三个方向的 PNG，从 W
 #31 补录第二张实付原件的零费收尾回放和单张全身原片实付。中央回测验证原片和裁片哈希、生产落板终态和账目。单张裁片定性通过，正式技能全量仍待验。 [收尾回放](../1108-portrait-closeout-5eb2cd61/README.md) · [全身与裁片](../1108-paid-full-capture-5eb2cd61/REPORT.md)
 
 当前回放覆盖 49 项。M21 核对真实静音转绘原件、实际媒体轨道和同任务原生重放。LinkedIn 保留双侧方向板、物理尺寸偏差和具名阶段。新增三项分别核对营造同源实拍与派生终稿、布艺纹理与准确方图、稚拙插画具名真实 PNG 和旧失败账。双侧同案、逐阶段审图与正式签收按覆盖台账区分。 [49 项通过回执](replays/frozen-49-20261208.log) · [验收台账](../911-output-coverage/REPORT.md)
+
+野白保留两个独立编辑色板、四张实测小屏截图和既有零预选停点；包装记录来源卡歧义，排除九张左图的决定保持。 [野白](../1100-yebai-mobile-palette-b0d10906/README.md) · [包装](../1047-lovart-source-card-provenance/README.md)

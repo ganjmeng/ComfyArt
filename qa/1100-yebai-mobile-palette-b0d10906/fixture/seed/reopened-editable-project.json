@@ -1,0 +1,1580 @@
+{
+  "document": {
+    "store": {
+      "user:1w9UMbgTGpmbF6iBoRpLY": {
+        "name": "",
+        "color": "#7B66DC",
+        "imageUrl": "",
+        "meta": {},
+        "id": "user:1w9UMbgTGpmbF6iBoRpLY",
+        "typeName": "user"
+      },
+      "shape:cuu4xj-bPRn3HV_eUDDWn": {
+        "x": 368,
+        "y": 1372,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:cuu4xj-bPRn3HV_eUDDWn",
+        "type": "ca-text",
+        "props": {
+          "w": 116,
+          "h": 46,
+          "text": "色板",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 34,
+          "color": "#284266",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:cKG3gwFrooLEPtOugAWHa",
+        "index": "a2c1n",
+        "typeName": "shape"
+      },
+      "asset:kJkubQ0HwFC9wTcRGdZxG": {
+        "id": "asset:kJkubQ0HwFC9wTcRGdZxG",
+        "typeName": "asset",
+        "type": "image",
+        "props": {
+          "name": "只交付一张 16:9 创作者视觉识别方向板「方向B · 暗房田野",
+          "src": "/api/view?filename=ws_task2_0.png&subfolder=wavespeed&type=output",
+          "w": 2560,
+          "h": 1440,
+          "mimeType": "image/png",
+          "isAnimated": false
+        },
+        "meta": {}
+      },
+      "shape:-JFTo6qYpsXoY8sKHu2iI": {
+        "x": 1642,
+        "y": 1373,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:-JFTo6qYpsXoY8sKHu2iI",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "琥珀  #C97714",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#D3B690",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:e_FV4thbGcax6OF51LTYT",
+        "index": "aAJbj",
+        "typeName": "shape"
+      },
+      "shape:daDOBYrZiGQDURKGEBeR5": {
+        "x": 936,
+        "y": 1373,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:daDOBYrZiGQDURKGEBeR5",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "海军蓝  #284266",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#284266",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:cKG3gwFrooLEPtOugAWHa",
+        "index": "a6Kjj",
+        "typeName": "shape"
+      },
+      "shape:5rvnv-4BYi0ErTKbzp4RH": {
+        "x": 1589,
+        "y": 53,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:5rvnv-4BYi0ErTKbzp4RH",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#A2998B",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#435965",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:i1l8lgTURmgytOcFkyBQV",
+        "index": "a93IU",
+        "typeName": "shape"
+      },
+      "shape:VwrGmyWDxdpyRzCUXOmQ6": {
+        "x": 1289,
+        "y": 1373,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:VwrGmyWDxdpyRzCUXOmQ6",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "苔灰  #423F35",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#D3B690",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:e_FV4thbGcax6OF51LTYT",
+        "index": "a8oCA",
+        "typeName": "shape"
+      },
+      "shape:EpcjgG6WQ2_V3YA7QNdkH": {
+        "x": 883,
+        "y": 53,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:EpcjgG6WQ2_V3YA7QNdkH",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#656F4D",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#435965",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:i1l8lgTURmgytOcFkyBQV",
+        "index": "a5SJI",
+        "typeName": "shape"
+      },
+      "shape:Htwbl64Bc1KiK5Bz0_q1J": {
+        "x": 1236,
+        "y": 1377,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:Htwbl64Bc1KiK5Bz0_q1J",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#CBE1F4",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#64798D",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:cKG3gwFrooLEPtOugAWHa",
+        "index": "a7kur",
+        "typeName": "shape"
+      },
+      "shape:gNRH0zrXcz4qbZFknW_28": {
+        "x": 1995,
+        "y": 1373,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:gNRH0zrXcz4qbZFknW_28",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "地图灰  #D0D1C5",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#284266",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:cKG3gwFrooLEPtOugAWHa",
+        "index": "aCRIr",
+        "typeName": "shape"
+      },
+      "shape:i1l8lgTURmgytOcFkyBQV": {
+        "x": 1608,
+        "y": 4066,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:i1l8lgTURmgytOcFkyBQV",
+        "type": "frame",
+        "props": {
+          "w": 2560,
+          "h": 136,
+          "name": "A · 路线档案可编辑色板",
+          "color": "black"
+        },
+        "parentId": "page:page",
+        "index": "a6yKr",
+        "typeName": "shape"
+      },
+      "shape:4zwn11bx7eV4YsLv4B50-": {
+        "x": 1236,
+        "y": 53,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:4zwn11bx7eV4YsLv4B50-",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#3D3E3D",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#435965",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:i1l8lgTURmgytOcFkyBQV",
+        "index": "a7OzL",
+        "typeName": "shape"
+      },
+      "shape:-6SkLL3IE-O1P9x-D05lD": {
+        "x": 883,
+        "y": 1377,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:-6SkLL3IE-O1P9x-D05lD",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#0F2232",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#A69176",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:e_FV4thbGcax6OF51LTYT",
+        "index": "a5ZTj",
+        "typeName": "shape"
+      },
+      "shape:YMsBIk0lR7PjT72JsVhVn": {
+        "x": 1942,
+        "y": 1377,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:YMsBIk0lR7PjT72JsVhVn",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#D3B690",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#A69176",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:e_FV4thbGcax6OF51LTYT",
+        "index": "aBgdv",
+        "typeName": "shape"
+      },
+      "shape:v2Su5ymo2xmJG6fOGPBks": {
+        "x": 368,
+        "y": 1372,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:v2Su5ymo2xmJG6fOGPBks",
+        "type": "ca-text",
+        "props": {
+          "w": 116,
+          "h": 46,
+          "text": "色板",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 34,
+          "color": "#D3B690",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:e_FV4thbGcax6OF51LTYT",
+        "index": "a2j1X",
+        "typeName": "shape"
+      },
+      "shape:cKG3gwFrooLEPtOugAWHa": {
+        "x": 7108,
+        "y": 2582,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:cKG3gwFrooLEPtOugAWHa",
+        "type": "frame",
+        "props": {
+          "w": 2560,
+          "h": 1440,
+          "name": "C · 田野笔记白",
+          "color": "black"
+        },
+        "parentId": "page:page",
+        "index": "a58eI",
+        "typeName": "shape"
+      },
+      "shape:CivzsrboyoqRfyy9OqTzk": {
+        "x": 1608,
+        "y": 2582,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:CivzsrboyoqRfyy9OqTzk",
+        "type": "frame",
+        "props": {
+          "w": 2560,
+          "h": 1440,
+          "name": "A · 路线档案",
+          "color": "black"
+        },
+        "parentId": "page:page",
+        "index": "a3Hmn",
+        "typeName": "shape"
+      },
+      "shape:zr50HnRbguDnbkxt1NM-g": {
+        "x": 530,
+        "y": 53,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:zr50HnRbguDnbkxt1NM-g",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#284A63",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#435965",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:i1l8lgTURmgytOcFkyBQV",
+        "index": "a3JRr",
+        "typeName": "shape"
+      },
+      "shape:J7ixMJX23hJCybn2GDUhB": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {
+          "gen": {
+            "tool": "生成",
+            "prompt": "只交付一张 16:9 创作者视觉识别方向板「方向A · 路线档案」。白天城市步行纪实，米白纸面和钴蓝细路线图，色彩以暖灰、炭灰、橄榄、钴蓝为主；左侧人物照片，右侧地图、配色及样片。全板统一同一虚构出镜人：30 岁左右东亚男性，短黑发三七分、方圆下颌、浓直眉、窄内双、鼻梁偏直、干净无须，穿深橄榄绿城市机能软壳、炭灰圆领，带无徽标的灰色肩带。自然纪实摄影，皮肤与五官有真实细节。头像和主要人物照片明确看得见同一人的正面或四分之三侧脸，封面也沿用同一轮廓、发型和服装。字标只用中文「野白电台」与小一号英文「YEBAI LAB」，英文保留词间空格。封面示例标题逐字用「城市微徒步 · 下班后的三公里」。板内嵌可辨认的方头像、YouTube 宽横幅和节目内容封面，保留图文安全区。三件只作为板内样片。允许画面的城市微徒步、轻量装备和播客要素。不要用第三方品牌名、商标、水印或日期。",
+            "ratio": "16:9",
+            "resolution": "custom",
+            "duration": 5,
+            "workflow": "openai/gpt-image-2.6-flare/text-to-image",
+            "seed": 1832825170,
+            "modelChoice": {
+              "model": "openai/gpt-image-2.6-flare/text-to-image",
+              "auto": true,
+              "category": "skill_size",
+              "reason": {
+                "zh": "creator-identity 技能固定模型",
+                "en": "creator-identity skill pinned model"
+              },
+              "skill": "creator-identity",
+              "note": "用了 openai/gpt-image-2.6-flare/text-to-image，因为creator-identity 技能固定模型。/ Used openai/gpt-image-2.6-flare/text-to-image because creator-identity skill pinned model."
+            },
+            "settings": {
+              "count": 1,
+              "quality": "standard",
+              "style": "",
+              "transparent": false,
+              "cw": 2048,
+              "ch": 1152
+            },
+            "inputs": {}
+          }
+        },
+        "id": "shape:J7ixMJX23hJCybn2GDUhB",
+        "type": "image",
+        "parentId": "shape:CivzsrboyoqRfyy9OqTzk",
+        "props": {
+          "w": 2560,
+          "h": 1440,
+          "assetId": "asset:77i0N1OWSJdQOOEpg0-2j",
+          "playing": true,
+          "url": "",
+          "crop": null,
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a1",
+        "typeName": "shape"
+      },
+      "shape:z_LDSoOkoYO_oqW5sSwyv": {
+        "x": 1942,
+        "y": 53,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:z_LDSoOkoYO_oqW5sSwyv",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#D5CBBB",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#435965",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:i1l8lgTURmgytOcFkyBQV",
+        "index": "aBxUq",
+        "typeName": "shape"
+      },
+      "shape:YxI25pKtSfFBfRQF_2tQQ": {
+        "x": 1589,
+        "y": 1377,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:YxI25pKtSfFBfRQF_2tQQ",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#716E54",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#64798D",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:cKG3gwFrooLEPtOugAWHa",
+        "index": "a9vpf",
+        "typeName": "shape"
+      },
+      "shape:xsCZwgMUfCwGi2qRULBZ6": {
+        "x": 583,
+        "y": 1373,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:xsCZwgMUfCwGi2qRULBZ6",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "纸白  #F0E9DF",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#284266",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:cKG3gwFrooLEPtOugAWHa",
+        "index": "a4CoQ",
+        "typeName": "shape"
+      },
+      "shape:iwQCjeFc6Ju5LboTQt6V1": {
+        "x": 1236,
+        "y": 1377,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:iwQCjeFc6Ju5LboTQt6V1",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#423F35",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#A69176",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:e_FV4thbGcax6OF51LTYT",
+        "index": "a789f",
+        "typeName": "shape"
+      },
+      "shape:J0T1YOeTRok_Igz_WT907": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:J0T1YOeTRok_Igz_WT907",
+        "type": "ca-shape",
+        "props": {
+          "w": 2560,
+          "h": 136,
+          "kind": "rect",
+          "fill": "#F3EEE3",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#F3EEE3",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:i1l8lgTURmgytOcFkyBQV",
+        "index": "a1",
+        "typeName": "shape"
+      },
+      "shape:5eqRTIfh-LMYRjbl8ov1N": {
+        "x": 583,
+        "y": 49,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:5eqRTIfh-LMYRjbl8ov1N",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "地图蓝  #284A63",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#253F51",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:i1l8lgTURmgytOcFkyBQV",
+        "index": "a4xME",
+        "typeName": "shape"
+      },
+      "shape:k0sFsJ--lOxwWOBoQh2P3": {
+        "x": 936,
+        "y": 1373,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:k0sFsJ--lOxwWOBoQh2P3",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "夜蓝  #0F2232",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#D3B690",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:e_FV4thbGcax6OF51LTYT",
+        "index": "a6TUB",
+        "typeName": "shape"
+      },
+      "shape:y1007VMsHYVlLvaGb08D6": {
+        "x": 1995,
+        "y": 1373,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:y1007VMsHYVlLvaGb08D6",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "纸金  #D3B690",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#D3B690",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:e_FV4thbGcax6OF51LTYT",
+        "index": "aCOKX",
+        "typeName": "shape"
+      },
+      "shape:wH54XQNjRw4g1p9oBBe_u": {
+        "x": 1583.5,
+        "y": 29.5,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {
+          "layout": "auto",
+          "wMode": "hug",
+          "hMode": "hug",
+          "chatId": "a60d9b2e48154f13813caf8c954da19d"
+        },
+        "id": "shape:wH54XQNjRw4g1p9oBBe_u",
+        "type": "frame",
+        "props": {
+          "w": 4168,
+          "h": 2376,
+          "name": "Agent 对话",
+          "color": "black"
+        },
+        "parentId": "page:page",
+        "index": "a2pFj",
+        "typeName": "shape"
+      },
+      "shape:XKN2p_7h2ZN3msY9AmmPC": {
+        "x": 1995,
+        "y": 49,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:XKN2p_7h2ZN3msY9AmmPC",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "浅纸  #D5CBBB",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#253F51",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:i1l8lgTURmgytOcFkyBQV",
+        "index": "aC7tj",
+        "typeName": "shape"
+      },
+      "asset:77i0N1OWSJdQOOEpg0-2j": {
+        "id": "asset:77i0N1OWSJdQOOEpg0-2j",
+        "typeName": "asset",
+        "type": "image",
+        "props": {
+          "name": "只交付一张 16:9 创作者视觉识别方向板「方向A · 路线档案",
+          "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+          "w": 2560,
+          "h": 1440,
+          "mimeType": "image/png",
+          "isAnimated": false
+        },
+        "meta": {}
+      },
+      "shape:xfMTKtj6_FiS3JJTKSYBY": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {
+          "gen": {
+            "tool": "生成",
+            "prompt": "只交付一张 16:9 创作者视觉识别方向板「方向B · 暗房田野」。蓝黑夜色与琥珀路灯，照片有细颗粒和无字胶片齿孔。脸在琥珀灯打光的三分之四正侧面，不要背影或纯剪影。深色场景仍能看清字标、头像与封面。全板统一同一虚构出镜人：30 岁左右东亚男性，短黑发三七分、方圆下颌、浓直眉、窄内双、鼻梁偏直、干净无须，穿深橄榄绿城市机能软壳、炭灰圆领，带无徽标的灰色肩带。自然纪实摄影，皮肤与五官有真实细节。头像和主要人物照片明确看得见同一人的正面或四分之三侧脸，封面也沿用同一轮廓、发型和服装。字标只用中文「野白电台」与小一号英文「YEBAI LAB」，英文保留词间空格。封面示例标题逐字用「城市微徒步 · 下班后的三公里」。板内嵌可辨认的方头像、YouTube 宽横幅和节目内容封面，保留图文安全区。三件只作为板内样片。允许画面的城市微徒步、轻量装备和播客要素。不要用第三方品牌名、商标、水印或日期。",
+            "ratio": "16:9",
+            "resolution": "custom",
+            "duration": 5,
+            "workflow": "openai/gpt-image-2.6-flare/text-to-image",
+            "seed": 1810453883,
+            "modelChoice": {
+              "model": "openai/gpt-image-2.6-flare/text-to-image",
+              "auto": true,
+              "category": "skill_size",
+              "reason": {
+                "zh": "creator-identity 技能固定模型",
+                "en": "creator-identity skill pinned model"
+              },
+              "skill": "creator-identity",
+              "note": "用了 openai/gpt-image-2.6-flare/text-to-image，因为creator-identity 技能固定模型。/ Used openai/gpt-image-2.6-flare/text-to-image because creator-identity skill pinned model."
+            },
+            "settings": {
+              "count": 1,
+              "quality": "standard",
+              "style": "",
+              "transparent": false,
+              "cw": 2048,
+              "ch": 1152
+            },
+            "inputs": {}
+          }
+        },
+        "id": "shape:xfMTKtj6_FiS3JJTKSYBY",
+        "type": "image",
+        "parentId": "shape:e_FV4thbGcax6OF51LTYT",
+        "props": {
+          "w": 2560,
+          "h": 1440,
+          "assetId": "asset:kJkubQ0HwFC9wTcRGdZxG",
+          "playing": true,
+          "url": "",
+          "crop": null,
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a1",
+        "typeName": "shape"
+      },
+      "asset:alc3PKyP3fy2uhn5tCg_W": {
+        "id": "asset:alc3PKyP3fy2uhn5tCg_W",
+        "typeName": "asset",
+        "type": "image",
+        "props": {
+          "name": "只交付一张 16:9 创作者视觉识别方向板「方向C · 田野笔记",
+          "src": "/api/view?filename=ws_task3_0.png&subfolder=wavespeed&type=output",
+          "w": 2560,
+          "h": 1440,
+          "mimeType": "image/png",
+          "isAnimated": false
+        },
+        "meta": {}
+      },
+      "shape:oedxbeX18zXxKbLK_tcyU": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {
+          "gen": {
+            "tool": "生成",
+            "prompt": "只交付一张 16:9 创作者视觉识别方向板「方向C · 田野笔记白」。大面积温白和少量海军蓝的编辑式留白，城市装备平铺和取景裁切线，有清晰正脸头像、沿岸城市宽横幅与独立标题框的内容封面。全板统一同一虚构出镜人：30 岁左右东亚男性，短黑发三七分、方圆下颌、浓直眉、窄内双、鼻梁偏直、干净无须，穿深橄榄绿城市机能软壳、炭灰圆领，带无徽标的灰色肩带。自然纪实摄影，皮肤与五官有真实细节。头像和主要人物照片明确看得见同一人的正面或四分之三侧脸，封面也沿用同一轮廓、发型和服装。字标只用中文「野白电台」与小一号英文「YEBAI LAB」，英文保留词间空格。封面示例标题逐字用「城市微徒步 · 下班后的三公里」。板内嵌可辨认的方头像、YouTube 宽横幅和节目内容封面，保留图文安全区。三件只作为板内样片。允许画面的城市微徒步、轻量装备和播客要素。不要用第三方品牌名、商标、水印或日期。",
+            "ratio": "16:9",
+            "resolution": "custom",
+            "duration": 5,
+            "workflow": "openai/gpt-image-2.6-flare/text-to-image",
+            "seed": 693514622,
+            "modelChoice": {
+              "model": "openai/gpt-image-2.6-flare/text-to-image",
+              "auto": true,
+              "category": "skill_size",
+              "reason": {
+                "zh": "creator-identity 技能固定模型",
+                "en": "creator-identity skill pinned model"
+              },
+              "skill": "creator-identity",
+              "note": "用了 openai/gpt-image-2.6-flare/text-to-image，因为creator-identity 技能固定模型。/ Used openai/gpt-image-2.6-flare/text-to-image because creator-identity skill pinned model."
+            },
+            "settings": {
+              "count": 1,
+              "quality": "standard",
+              "style": "",
+              "transparent": false,
+              "cw": 2048,
+              "ch": 1152
+            },
+            "inputs": {}
+          }
+        },
+        "id": "shape:oedxbeX18zXxKbLK_tcyU",
+        "type": "image",
+        "parentId": "shape:cKG3gwFrooLEPtOugAWHa",
+        "props": {
+          "w": 2560,
+          "h": 1440,
+          "assetId": "asset:alc3PKyP3fy2uhn5tCg_W",
+          "playing": true,
+          "url": "",
+          "crop": null,
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a1",
+        "typeName": "shape"
+      },
+      "shape:-8IyD_tEkKiXcmyiCT_ve": {
+        "x": 1589,
+        "y": 1377,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:-8IyD_tEkKiXcmyiCT_ve",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#C97714",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#A69176",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:e_FV4thbGcax6OF51LTYT",
+        "index": "a9bqQ",
+        "typeName": "shape"
+      },
+      "shape:cXIVLf2ierYreqOL1DwNZ": {
+        "x": 936,
+        "y": 49,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:cXIVLf2ierYreqOL1DwNZ",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "苔绿  #656F4D",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#253F51",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:i1l8lgTURmgytOcFkyBQV",
+        "index": "a6DDI",
+        "typeName": "shape"
+      },
+      "shape:M3KJx5j6N2BrkRy4wEOhY": {
+        "x": 530,
+        "y": 1377,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:M3KJx5j6N2BrkRy4wEOhY",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#F0E9DF",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#64798D",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:cKG3gwFrooLEPtOugAWHa",
+        "index": "a3eJj",
+        "typeName": "shape"
+      },
+      "shape:ILDSy8Hy7ROvrrkOLQCa9": {
+        "x": 530,
+        "y": 1377,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:ILDSy8Hy7ROvrrkOLQCa9",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#070E12",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#A69176",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:e_FV4thbGcax6OF51LTYT",
+        "index": "a3UzeV",
+        "typeName": "shape"
+      },
+      "shape:0W87Ox5IsPUWl7chP4k81": {
+        "x": 368,
+        "y": 48,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:0W87Ox5IsPUWl7chP4k81",
+        "type": "ca-text",
+        "props": {
+          "w": 116,
+          "h": 46,
+          "text": "色板",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 34,
+          "color": "#253F51",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:i1l8lgTURmgytOcFkyBQV",
+        "index": "a25GQ",
+        "typeName": "shape"
+      },
+      "shape:Z00DG3AmYjhP5m644Zftv": {
+        "x": 1289,
+        "y": 49,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:Z00DG3AmYjhP5m644Zftv",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "炭灰  #3D3E3D",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#253F51",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:i1l8lgTURmgytOcFkyBQV",
+        "index": "a8H6r",
+        "typeName": "shape"
+      },
+      "page:page": {
+        "meta": {},
+        "id": "page:page",
+        "name": "页面 1",
+        "index": "a1",
+        "typeName": "page"
+      },
+      "document:document": {
+        "gridSize": 10,
+        "name": "",
+        "meta": {
+          "brandKit": null
+        },
+        "id": "document:document",
+        "typeName": "document"
+      },
+      "shape:-1qtrRMBGzMdqx5adSVHM": {
+        "x": 883,
+        "y": 1377,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:-1qtrRMBGzMdqx5adSVHM",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#284266",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#64798D",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:cKG3gwFrooLEPtOugAWHa",
+        "index": "a5mmE",
+        "typeName": "shape"
+      },
+      "shape:jDDt_mosrrql4t_GYEpzH": {
+        "x": 1289,
+        "y": 1373,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:jDDt_mosrrql4t_GYEpzH",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "天空蓝  #CBE1F4",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#284266",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:cKG3gwFrooLEPtOugAWHa",
+        "index": "a8zFu",
+        "typeName": "shape"
+      },
+      "shape:xZPuOeYPfa1sqckIWjM4p": {
+        "x": 583,
+        "y": 1373,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:xZPuOeYPfa1sqckIWjM4p",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "炭黑  #070E12",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#D3B690",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:e_FV4thbGcax6OF51LTYT",
+        "index": "a4gTf",
+        "typeName": "shape"
+      },
+      "shape:GnKBnbnhJbi0HXaxdx9su": {
+        "x": 1642,
+        "y": 1373,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:GnKBnbnhJbi0HXaxdx9su",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "橄榄绿  #716E54",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#284266",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:cKG3gwFrooLEPtOugAWHa",
+        "index": "aAY9X",
+        "typeName": "shape"
+      },
+      "shape:7OKFMIgul470OG6ouwNLd": {
+        "x": 1642,
+        "y": 49,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:7OKFMIgul470OG6ouwNLd",
+        "type": "ca-text",
+        "props": {
+          "w": 286,
+          "h": 43,
+          "text": "石褐  #A2998B",
+          "font": "Noto Sans CJK SC",
+          "weight": 400,
+          "size": 32,
+          "color": "#253F51",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:i1l8lgTURmgytOcFkyBQV",
+        "index": "aAF8r",
+        "typeName": "shape"
+      },
+      "shape:e_FV4thbGcax6OF51LTYT": {
+        "x": 4358,
+        "y": 2582,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:e_FV4thbGcax6OF51LTYT",
+        "type": "frame",
+        "props": {
+          "w": 2560,
+          "h": 1440,
+          "name": "B · 暗房田野",
+          "color": "black"
+        },
+        "parentId": "page:page",
+        "index": "a4t0E",
+        "typeName": "shape"
+      },
+      "shape:SAqJxSeybRZAhMpub9Em-": {
+        "x": 1942,
+        "y": 1377,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:SAqJxSeybRZAhMpub9Em-",
+        "type": "ca-shape",
+        "props": {
+          "w": 40,
+          "h": 33,
+          "kind": "rect",
+          "fill": "#D0D1C5",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "#64798D",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:cKG3gwFrooLEPtOugAWHa",
+        "index": "aBLgE",
+        "typeName": "shape"
+      }
+    },
+    "schema": {
+      "schemaVersion": 2,
+      "sequences": {
+        "com.tldraw.store": 5,
+        "com.tldraw.asset": 1,
+        "com.tldraw.camera": 1,
+        "com.tldraw.document": 2,
+        "com.tldraw.instance": 26,
+        "com.tldraw.instance_page_state": 5,
+        "com.tldraw.page": 1,
+        "com.tldraw.instance_presence": 6,
+        "com.tldraw.pointer": 1,
+        "com.tldraw.shape": 4,
+        "com.tldraw.user": 1,
+        "com.tldraw.asset.image": 6,
+        "com.tldraw.asset.video": 5,
+        "com.tldraw.asset.bookmark": 2,
+        "com.tldraw.shape.group": 0,
+        "com.tldraw.shape.text": 4,
+        "com.tldraw.shape.bookmark": 2,
+        "com.tldraw.shape.draw": 5,
+        "com.tldraw.shape.geo": 12,
+        "com.tldraw.shape.note": 13,
+        "com.tldraw.shape.line": 5,
+        "com.tldraw.shape.arrow": 8,
+        "com.tldraw.shape.highlight": 4,
+        "com.tldraw.shape.embed": 4,
+        "com.tldraw.shape.image": 5,
+        "com.tldraw.shape.frame": 1,
+        "com.tldraw.shape.generator": 2,
+        "com.tldraw.shape.comment": 0,
+        "com.tldraw.shape.doodle": 0,
+        "com.tldraw.shape.ca-text": 2,
+        "com.tldraw.shape.ca-shape": 3,
+        "com.tldraw.shape.ca-lottie": 0,
+        "com.tldraw.shape.ca-model": 0,
+        "com.tldraw.shape.ca-html": 0,
+        "com.tldraw.shape.ca-audio": 0,
+        "com.tldraw.shape.ca-mockup": 0,
+        "com.tldraw.shape.ca-genblock": 0,
+        "com.tldraw.shape.ca-qr": 0,
+        "com.tldraw.shape.video": 4,
+        "com.tldraw.binding.arrow": 1
+      }
+    }
+  },
+  "session": {
+    "version": 0,
+    "currentPageId": "page:page",
+    "exportBackground": true,
+    "isFocusMode": false,
+    "isDebugMode": false,
+    "isToolLocked": false,
+    "isGridMode": false,
+    "pageStates": [
+      {
+        "pageId": "page:page",
+        "camera": {
+          "x": -1015.5439077936334,
+          "y": 1695.7678375411633,
+          "z": 0.11268476714700972
+        },
+        "selectedShapeIds": [],
+        "focusedGroupId": null
+      }
+    ]
+  }
+}

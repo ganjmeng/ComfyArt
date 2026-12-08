@@ -5759,7 +5759,7 @@
         "leftAcceptedEffectOriginalCount": 0,
         "unprovenLeftImageCountExcluded": 9
       },
-      "observed": "Formal same-head pass for three QIMU outputs and the right paid flow. Kraft paper and the brick-red bird illustration carry through front and lifestyle image; the back prioritizes information. Left flow is visible but there is no authenticated left effect comparison.",
+      "observed": "Formal same-head pass for three QIMU outputs and the right paid flow. Kraft paper and the brick-red bird illustration carry through front and lifestyle image; the back prioritizes information. Left flow is visible but there is no authenticated left effect comparison. A provenance audit finds that the Lovart collection and all five templates share the default plaza identifier and skill asset. The nine historical files remain excluded pending actual source-card-to-turn binding and media identities.",
       "acceptance": [
         "Use the locked QIMU coffee brief through the standalone Plaza default entry and preserve zero external source-image inputs.",
         "Verify the right paid front, back and scene originals and require the generated front's shape as a content ref for the two follow-up quotes.",
@@ -5804,6 +5804,28 @@
               "lovart.excluded_paid_project.readonly_browser_recheck.visible_packaging_design_skill_label": true,
               "lovart.excluded_paid_project.readonly_browser_recheck.plaza_default_launch_card_proven": false,
               "lovart.excluded_paid_project.readonly_browser_recheck.new_generation_requests": 0
+            }
+          },
+          {
+            "path": "../1047-lovart-source-card-provenance/receipt.json",
+            "checks": {
+              "archive_commit": "72984408fc6e876cfc98968977476ef7ebb35afd",
+              "cards.0.source_card_id": "2quhxk9auark",
+              "cards.0.source_card_type": "collection_card",
+              "cards.0.binding.plazaItemId": "pj9f4zAFeE",
+              "cards.1.binding.plazaItemId": "pj9f4zAFeE",
+              "cards.2.binding.plazaItemId": "pj9f4zAFeE",
+              "cards.3.binding.plazaItemId": "pj9f4zAFeE",
+              "cards.4.binding.plazaItemId": "pj9f4zAFeE",
+              "cards.5.binding.plazaItemId": "pj9f4zAFeE",
+              "disputed_project_id": "2x0zs75a2134",
+              "disputed_items": 9,
+              "independent_left_originals_recovered": 0,
+              "source_card_type_and_item_id_bound_to_same_generation_turn": false,
+              "left_visual_signoff": false,
+              "historic_right_signoff_count": 3,
+              "historic_right_cost_usd": "0.297",
+              "new_provider_calls": 0
             }
           }
         ],
@@ -10758,7 +10780,7 @@
         }
       ],
       "leftScope": "Three actual paid Lovart direction board PNGs with an unanswered chooser. No historical independent final.",
-      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance. The public Agent MCP replay delivers the editable palettes between generation and the original protected unselected direction card; the card remains bound to the verified paid originals. A later native replay preserves the A board with an adjacent editable swatch panel and completes the B/C footers. Three 2560×1440 frames and the A panel reopen with unchanged export bytes. B/C mobile-size labels and picker rehydration remain open; the original direction card stayed unselected and the production planner has no new approval. The blank chat on project reopen is the start page. Selecting the saved conversation restores the identical pending direction card and byte-matching paid A/B/C thumbnails on the exact Draft and paid replay candidate. The card stays unselected and no later stage is authorized.",
+      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance. The public Agent MCP replay delivers the editable palettes between generation and the original protected unselected direction card; the card remains bound to the verified paid originals. A later native replay preserves the A board with an adjacent editable swatch panel and completes the B/C footers. Three 2560×1440 frames and the A panel reopen with unchanged export bytes. B/C mobile-size labels and picker rehydration remain open; the original direction card stayed unselected and the production planner has no new approval. The blank chat on project reopen is the start page. Selecting the saved conversation restores the identical pending direction card and byte-matching paid A/B/C thumbnails on the exact Draft and paid replay candidate. The card stays unselected and no later stage is authorized. Two companion boards for genuine paid B/C originals improve 320 px palette readability (3.70 to 16.65 equivalent CSS px). Each 640×632 normal export reopens at its original PNG hash with editable text, leaving the old boards and the unanswered direction checkpoint intact.",
       "expected": {
         "leftPaidDirectionBoards": 3,
         "leftDirectionBoardPixels": [
@@ -11271,6 +11293,49 @@
               "new_provider_uploads": 0,
               "external_spend_usd": "0"
             }
+          },
+          {
+            "path": "../1100-yebai-mobile-palette-b0d10906/mobile-receipt.json",
+            "checks": {
+              "pin.0": "b0d10906119358a977a044d1f130b6bfb05d8dcc",
+              "pin.1": "6ed6747749979bc55aad8dd145c932d0a3d63340",
+              "pin.2": "6ff1e99614677786a2638de4f9c19b5ac4ffb541",
+              "prior_direction_options.selected": [],
+              "prior_direction_options.submit_disabled": true,
+              "new_stage_two_quotes": 0,
+              "external_provider_requests": 0,
+              "new_cost_usd": 0,
+              "boards.B.native_export_pixels": [
+                640,
+                632
+              ],
+              "boards.B.native_export_before_and_reopened_sha256": "3a691786f07fc5ca04970f5b6bea35d27bb1f5b179e061241e0fe635a31b72d5",
+              "boards.B.title_edit_and_restore": true,
+              "boards.B.text_contrast_ratio": 8.39,
+              "boards.B.mobile.0.viewport_css_px": 390,
+              "boards.B.mobile.0.board_footer_css_px": 4.58,
+              "boards.B.mobile.0.companion_text_css_px": 20.59,
+              "boards.B.mobile.0.no_horizontal_overflow": true,
+              "boards.B.mobile.1.viewport_css_px": 320,
+              "boards.B.mobile.1.board_footer_css_px": 3.7,
+              "boards.B.mobile.1.companion_text_css_px": 16.65,
+              "boards.B.mobile.1.no_horizontal_overflow": true,
+              "boards.C.native_export_pixels": [
+                640,
+                632
+              ],
+              "boards.C.native_export_before_and_reopened_sha256": "830ace55f2a8391fc59b36988624f17302a2ac2d185a0d814e7a807daf347751",
+              "boards.C.title_edit_and_restore": true,
+              "boards.C.text_contrast_ratio": 8.45,
+              "boards.C.mobile.0.viewport_css_px": 390,
+              "boards.C.mobile.0.board_footer_css_px": 4.58,
+              "boards.C.mobile.0.companion_text_css_px": 20.59,
+              "boards.C.mobile.0.no_horizontal_overflow": true,
+              "boards.C.mobile.1.viewport_css_px": 320,
+              "boards.C.mobile.1.board_footer_css_px": 3.7,
+              "boards.C.mobile.1.companion_text_css_px": 16.65,
+              "boards.C.mobile.1.no_horizontal_overflow": true
+            }
           }
         ],
         "files": [
@@ -11456,6 +11521,54 @@
             "pngPixels": [
               376,
               430
+            ]
+          },
+          {
+            "path": "../1100-yebai-mobile-palette-b0d10906/direction-b-390px.jpg",
+            "sha256": "199f64586dad5a90f2989b0e7c286c3f50ae980a209fa0684b12a6fb5b9f2e67",
+            "jpegPixels": [
+              390,
+              657
+            ]
+          },
+          {
+            "path": "../1100-yebai-mobile-palette-b0d10906/direction-b-320px.jpg",
+            "sha256": "cdb950feafa534f35da4f3c9884481862017d029e2a42a6fba77d0ef7cd01ba4",
+            "jpegPixels": [
+              320,
+              548
+            ]
+          },
+          {
+            "path": "../1100-yebai-mobile-palette-b0d10906/direction-b-companion.png",
+            "sha256": "3a691786f07fc5ca04970f5b6bea35d27bb1f5b179e061241e0fe635a31b72d5",
+            "pngPixels": [
+              640,
+              632
+            ]
+          },
+          {
+            "path": "../1100-yebai-mobile-palette-b0d10906/direction-c-390px.jpg",
+            "sha256": "3fcc3c51a91a3222caf6086f57ae122670aa6c5d7ba8ade6a1725c79d969f69f",
+            "jpegPixels": [
+              390,
+              657
+            ]
+          },
+          {
+            "path": "../1100-yebai-mobile-palette-b0d10906/direction-c-320px.jpg",
+            "sha256": "3491ec6830f78502ed61c27891ec3ef3f6aaa8331bd6ba20703e685eaac6267c",
+            "jpegPixels": [
+              320,
+              548
+            ]
+          },
+          {
+            "path": "../1100-yebai-mobile-palette-b0d10906/direction-c-companion.png",
+            "sha256": "830ace55f2a8391fc59b36988624f17302a2ac2d185a0d814e7a807daf347751",
+            "pngPixels": [
+              640,
+              632
             ]
           }
         ]
