@@ -1,0 +1,238 @@
+{
+  "verified_at_utc": "2026-12-08T01:41:21+00:00",
+  "run_id": 47962345138,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47962345138/job/147127636053",
+  "variant": "exact",
+  "runtime": {
+    "source": "75f7993d557996ae708ec280fb88c0c0020728db",
+    "tree": "d1625937513ff25c3450251e82b8f0d1df75a7ec",
+    "dist": "bfb5aa1fd3ef4ba5900bf351c91148741928fe20",
+    "official_dist_pin_utc": "2026-12-08T01:26:18.6777003Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16124592883,
+    "archive_path": "/workspace/attachments/dd94cae2-e181-4788-8fdf-2ac64a673537/gate-1092-exact-official.zip",
+    "bytes": 321792,
+    "sha256": "80b51611a1369d464a17643a4d98ddd98cb3e46b2d59a18c90c4c34510bb23ef",
+    "sha256_verified": true,
+    "zip_crc_verified": true
+  },
+  "gate_exit": 1,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6575,
+      "failed": 17,
+      "skipped": 26,
+      "collected": 6618
+    },
+    "E2E": {
+      "passed": 202,
+      "failed": 12,
+      "skipped": 0,
+      "collected": 214
+    }
+  },
+  "node_tests": 458,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 17,
+    "absent": [],
+    "new": [
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_721_wsbody_raw_maps_to_generic"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_browser_tool_failure_blocks_the_next_post_before_the_poller"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_default_continuation_replays_persisted_skill_read_then_asks"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props0]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props1]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props2]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_detectably_unsupported_exact_pixels_refused_without_model_fallback[props3]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_exact_handler_and_quote_keep_user_pixels_and_pin_verified_model[False]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_exact_handler_and_quote_keep_user_pixels_and_pin_verified_model[True]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_open_matching_tab_keeps_tools_image_and_project"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_rejected_continuation_does_not_increment_the_post_count[bad-type]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_rejected_continuation_does_not_increment_the_post_count[unknown-field]"
+      }
+    ],
+    "matched_identities": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ]
+  }
+}

@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-set -eu
-repo=$1
-name=$2
+set -euo pipefail
+repo=$(realpath "$1")
+output=$(realpath -m "$2")
 test_root=$(cd "$(dirname "$0")" && pwd)
-stage=$(mktemp -d /tmp/comfyart-view-contract.XXXXXX)
+python_bin=$(command -v "${COMFYART_TEST_PYTHON:-python3}")
+stage=$(mktemp -d "${TMPDIR:-/tmp}/comfyart-view-contract.XXXXXX")
 trap 'rm -r -- "$stage"' EXIT
 mkdir "$stage/home"
+mkdir -p "$(dirname "$output")"
 cd "$repo"
-env -i PATH="$PATH" HOME="$stage/home" TMPDIR="$stage" GATE=1 COMFYART_SKIP_KEY_CHECK=1 COMFYART_SKIP_NODE_TESTS=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD/tests:$PWD:$PWD/..:/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages" /workspace/.comfyart-test/bin/python -m pytest -c "$PWD/pyproject.toml" -q -p conftest -p no:cacheprovider --tb=short --basetemp="$stage/pytest" --junitxml="$test_root/$name.xml" "$test_root/test_usage_projection_contract.py"
+env -i PATH="$PATH" HOME="$stage/home" TMPDIR="$stage" GATE=1 \
+  COMFYART_SKIP_KEY_CHECK=1 COMFYART_SKIP_NODE_TESTS=1 PYTHONDONTWRITEBYTECODE=1 \
+  PYTHONPATH="$PWD/tests:$PWD:$PWD/..${COMFYART_TEST_EXTRA_PATH:+:$COMFYART_TEST_EXTRA_PATH}" \
+  "$python_bin" -m pytest -c "$PWD/pyproject.toml" -q -p conftest -p no:cacheprovider \
+  --tb=short --basetemp="$stage/pytest" --junitxml="$output" "$test_root/test_usage_projection_contract.py"
