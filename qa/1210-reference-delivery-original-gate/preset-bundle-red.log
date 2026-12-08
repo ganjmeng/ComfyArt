@@ -1,0 +1,21 @@
+
+ ERROR  Build failed with 1 error:
+
+[MISSING_EXPORT] "freeSpot" is not exported by "tests/js/preset978/stubs.ts".
+   ╭─[ src/agent.ts:8:19 ]
+   │
+ 8 │ import { fileSrc, freeSpot, placeMedia, toMedia, type ErrorSink } from './jobs'
+   │                   ────┬───  
+   │                       ╰───── Missing export
+   │ 
+   │ Note: If you meant to import a type rather than a value, make sure to add the type modifier (e.g. import { type Foo } from './jobs').
+───╯
+
+
+    at aggregateBindingErrorsIntoJsError (/workspace/ComfyArt/node_modules/rolldown/dist/shared/error-CBG33oNV.mjs:49:18)
+    at unwrapBindingResult (/workspace/ComfyArt/node_modules/rolldown/dist/shared/error-CBG33oNV.mjs:19:128)
+    at #build (/workspace/ComfyArt/node_modules/rolldown/dist/shared/rolldown-BYX6bV3R.mjs:146:34)
+    at async bundleInner (/workspace/ComfyArt/node_modules/rolldown/dist/cli.mjs:1023:49)
+    at async bundleWithConfig (/workspace/ComfyArt/node_modules/rolldown/dist/cli.mjs:938:7)
+    at async main (/workspace/ComfyArt/node_modules/rolldown/dist/cli.mjs:1195:3)
+

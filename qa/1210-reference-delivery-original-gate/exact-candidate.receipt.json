@@ -1,0 +1,139 @@
+{
+  "verified_at_utc": "2026-12-08T00:40:48+00:00",
+  "variant": "exact-candidate",
+  "run_id": 47952905984,
+  "job_id": 147095361601,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47952905984/job/147095361601",
+  "runtime": {
+    "candidate": "d967c580c2763b6f0a555db740e08bac89edd83a",
+    "tree": "5d4c7cf5b34128d4dea36e09f734ac55e318c26f",
+    "dist": "a282dd8a1d7c5165b41df72a3da6535347b565cf",
+    "dist_verification": "Official job log records the pinned HEAD:dist equality test at 2026-12-08T00:22:21.4526556Z before the original offline Gate started.",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16119344181,
+    "bytes": 322281,
+    "sha256": "601883d7ce6ecef43bf37c3ef5ce407f2eccba9c4b4e5fb6089e2ba490fa8f09",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "local_path": "/workspace/attachments/48efc26e-fd1b-4761-a3e5-ca6a73034bb7/gate1210-exact-official.zip"
+  },
+  "gate_exit": 1,
+  "tsc_passed": true,
+  "build_passed": true,
+  "counts": {
+    "unit": {
+      "passed": 6506,
+      "failed": 22,
+      "skipped": 26,
+      "node": 462
+    },
+    "e2e": {
+      "passed": 202,
+      "failed": 12,
+      "skipped": 0
+    }
+  },
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "candidate": "9db927553255a86a232e4efd698da977db7cac9e",
+    "normalized_manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "expected_failures": 17,
+    "matched_failures": 17,
+    "missing_failures": 0,
+    "key": "stage, bucket, category, pytest failure heading"
+  },
+  "additional_failures": {
+    "count": 17,
+    "stage": "UNIT",
+    "bucket": "pure",
+    "category": "FAILURES",
+    "nodes": [
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_before_after_reference_without_user_ratio_follows_the_card_not_the_template",
+        "call_line": 186
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_before_after_three_templates_never_override_the_user_ratio[1:1-size1]",
+        "call_line": 170
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_before_after_three_templates_never_override_the_user_ratio[4:5-size0]",
+        "call_line": 170
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_before_after_three_templates_never_override_the_user_ratio[9:16-size2]",
+        "call_line": 170
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_every_builtin_preset_is_delivered_and_every_variable_is_defined",
+        "call_line": 96
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_interpolation_replaces_variables_and_drops_missing_ones",
+        "call_line": 257
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_motion_optional_fields_empty_leave_no_label_shell[en-labels0-Motion: slow push-in]",
+        "call_line": 201
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_motion_optional_fields_empty_leave_no_label_shell[zh-labels1-\\u8fd0\\u52a8\\u8981\\u6c42: slow push-in]",
+        "call_line": 201
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_no_template_send_is_unchanged[brandNoPreset]",
+        "call_line": 243
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_no_template_send_is_unchanged[brandUnknown]",
+        "call_line": 243
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_no_template_send_is_unchanged[posterNoPresets]",
+        "call_line": 243
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_product_tvc_optional_fields_empty_leave_no_label_shell[en-labels0-AURELIA 30ml serum]",
+        "call_line": 217
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_product_tvc_optional_fields_empty_leave_no_label_shell[zh-labels1-AURELIA 30ml serum]",
+        "call_line": 217
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_router_puts_the_template_into_the_agents_start_text",
+        "call_line": 291
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_short_style_preset_is_delivered_verbatim",
+        "call_line": 232
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_two_template_skills_deliver_prompt_with_values[en]",
+        "call_line": 69
+      },
+      {
+        "node_id": "tests/test_template_prompt_978.py::test_two_template_skills_deliver_prompt_with_values[zh]",
+        "call_line": 69
+      }
+    ],
+    "common_error": "subprocess.CalledProcessError in report at tests/test_template_prompt_978.py:36. The rolldown -c tests/js/preset978/rolldown.config.mjs subprocess exits 1 before behavior assertions. The fixture captures subprocess stderr, which the traceback does not include.",
+    "source_evidence": {
+      "agent_import": "src/agent.ts imports named freeSpot from ./jobs in the exact candidate",
+      "config": "tests/js/preset978/rolldown.config.mjs aliases jobs to stubs.ts; its Git blob matches the archived main revision",
+      "config_blob": "4fa5ea1db2204233a04ffc1c2d6a9501c03df62a",
+      "stub": "tests/js/preset978/stubs.ts has no freeSpot export",
+      "stub_blob": "29dcc88b384a61c17a398e595fbab7a664c11c2a",
+      "conclusion": "The exact candidate introduces a named import absent from the test-only mock module. Official failures occurred during bundling; the intended product assertions were not reached."
+    }
+  }
+}
