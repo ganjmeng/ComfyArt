@@ -190,6 +190,7 @@ def test_two_step_zero_preselection_cards_then_plain_text_close():
     assert "multi-direction selection board" in instr
     assert "A/B/C three 4:1 previews" in instr
     assert "quote_plan" in instr
+    assert "distinct active rows for the board and the final with the shared update_plan tool" in instr
     assert "ratio table" in instr
     assert "do not hardcode width, height, or pixels" in instr
     assert "STOP and wait" in instr

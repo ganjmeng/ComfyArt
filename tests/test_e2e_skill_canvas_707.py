@@ -209,6 +209,11 @@ async def test_auto_entry_respects_disabled_qwen_and_does_not_call_upstream(app_
         assert mock_ws["submits"] == []
 
         await page.evaluate("() => window.__comfyartE2E.setPrefs({ auto: true, enabled: [] })")
+        # A non-preset ratio needs matching provider-locked pixels; neither rejection queues work.
+        assert (await command({**args, "size_lock": False, "size_candidates": [], "model": "", "auto_model": True}))["ok"] is False
+        assert (await command({**args, "height": 400}))["ok"] is False
+        assert mock_ws["submits"] == []
+
         allowed = await command(args)
         assert mock_ws["submits"], allowed
         model, payload = mock_ws["submits"][-1]

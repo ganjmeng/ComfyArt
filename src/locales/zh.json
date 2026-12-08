@@ -1809,6 +1809,7 @@
   "settings.usageDetail": "明细",
   "settings.usageDate": "日期",
   "settings.usageCost": "花费（按提交报价）",
+  "settings.usageUnknownCost": "扣费情况未知",
   "settings.usageFootnote": "以 WaveSpeed 余额为准",
   "settings.usageEmpty": "还没有花费记录",
   "settings.waveSpeedTaskHistory": "WaveSpeed 任务记录",
