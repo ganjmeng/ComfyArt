@@ -1,0 +1,12 @@
+api/mcp_tools/canvas.py
+bot/agent_loop.py
+bot/guide.py
+bot/local_llm.py
+bot/self_check.py
+src/bot.ts
+src/botLayout.ts
+src/skills.ts
+src/wsErrors.ts
+tests/test_e2e_place_image_911.py
+tests/test_native_artboard_self_check.py
+tests/test_product_packaging_flow.py

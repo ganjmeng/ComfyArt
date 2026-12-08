@@ -1,0 +1,22 @@
+{
+  "disposition": "HOLD",
+  "expected_pixels": [
+    2048,
+    1152
+  ],
+  "delivered_pixels": [
+    2560,
+    1440
+  ],
+  "output_sha256": "574ad2dd2065efb016a79103dfa92109b4fb5e970b3bb2ec06a5d32e48ac238b",
+  "usage_usd": "0.04",
+  "wallet_delta_usd": "0.04",
+  "provider_task": "bf41b82ee33a4381877130429b3af760",
+  "supplier_uploads": 2,
+  "supplier_submits": 1,
+  "visual_hold": [
+    "wrong on-image disclosure glyph",
+    "smoothed right-side grain",
+    "oversized brand text"
+  ]
+}

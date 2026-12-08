@@ -1,0 +1,477 @@
+{
+  "verified": true,
+  "stage": 3,
+  "action": "start",
+  "variant": "frozen",
+  "pins": {
+    "head": "ba9abfed47313c12607c7fbd6a52870b1bedf0eb",
+    "tree": "ca1254494d87e1147d8ae94b0748eb7afd668087",
+    "dist": "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  },
+  "synthetic_final": true,
+  "external_requests": 0,
+  "actual_external_cost_usd": "0",
+  "references": [
+    {
+      "role": "After",
+      "side": "right",
+      "name": "accepted-after.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+      "receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69"
+    },
+    {
+      "role": "Before",
+      "side": "left",
+      "name": "accepted-before.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+      "receipt_sha256": "409d4d0d10946e72a1e2b55bd46525082550937b36e56db1e1947dc06951fd67"
+    }
+  ],
+  "request_sha256": "b5dea2e6128e809b3515483e3d92fc45cca4bc77f80f50fe5dce39edddf5db95",
+  "final_pixels": [
+    2048,
+    1152
+  ],
+  "labels_pinned_in_prompt": [
+    "翻新前",
+    "翻新后",
+    "木语工坊 KIGU",
+    "效果示意 · 非实拍"
+  ],
+  "layout_pinned_in_prompt": {
+    "left": "Before",
+    "right": "After"
+  },
+  "scenario_sha256": "3184f41f325143f1aa6bbdc67191823d91eaef7017da22c81bbea8b6794eff28",
+  "reference_batch_geometry": {
+    "ordered_bounds": [
+      [
+        263.5,
+        173.5,
+        512,
+        512
+      ],
+      [
+        815.5,
+        173.5,
+        512,
+        512
+      ]
+    ],
+    "matching_center_hit_targets": true,
+    "horizontal_gap": 40.0
+  },
+  "inputs": [
+    {
+      "shape": "shape:Iq8pNTzVNZ_oQmOeFgLgg",
+      "asset": "asset:9Rtn382GG0_EPSn9KnP8g",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=accepted-after.jpg&subfolder=comfyart&type=input",
+      "bounds": [
+        263.5,
+        173.5,
+        512,
+        512
+      ],
+      "format": "JPEG",
+      "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782"
+    },
+    {
+      "shape": "shape:KoXfitR3UGAcecSQT7zsQ",
+      "asset": "asset:VVgvI78xqcsx3sgVFh8k0",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=accepted-before.jpg&subfolder=comfyart&type=input",
+      "bounds": [
+        815.5,
+        173.5,
+        512,
+        512
+      ],
+      "format": "JPEG",
+      "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b"
+    }
+  ],
+  "send": {
+    "text": "请延续已确认的木语工坊 KIGU 白橡木书桌台面翻新对比。两张单态效果示意均已验收，文件一是翻新后，文件二是轻微旧痕的翻新前。请只做一张 16:9 的静态左右等分终稿。左侧翻新前，右侧翻新后。保留相同机位、自然窗边侧光、木纹走向和陶瓷笔筒摆位。沿用已确认的文字：翻新前、翻新后、木语工坊 KIGU、效果示意 · 非实拍。暂不做滑动视频。",
+    "refs": [
+      {
+        "id": "shape:Iq8pNTzVNZ_oQmOeFgLgg",
+        "src": "/api/view?filename=accepted-after.jpg&subfolder=comfyart&type=input",
+        "name": "accepted-after.jpg",
+        "kind": "image"
+      },
+      {
+        "id": "shape:KoXfitR3UGAcecSQT7zsQ",
+        "src": "/api/view?filename=accepted-before.jpg&subfolder=comfyart&type=input",
+        "name": "accepted-before.jpg",
+        "kind": "image"
+      }
+    ],
+    "docs": [],
+    "kits": [],
+    "skill": "前后对比视觉",
+    "memory": "",
+    "context": "Canvas snapshot: 2 nodes (2 image); selected: (none)\n- shape:Iq8pNTzVNZ_oQmOeFgLgg [image]\n- shape:KoXfitR3UGAcecSQT7zsQ [image]",
+    "lang": "zh"
+  },
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "c1619896d31d4c789a0be99e9be36d0b",
+    "status": "pending",
+    "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "左右等分静态对比 · Auto · Seedream V4.5（before-after 需要 2048×1152，bytedance/seedream-v4.5/edit 的 size 字段能按这个宽高提交）",
+        "price": "4 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "4 积分",
+    "price_state": "quote",
+    "created_at": 1796692687.9077995,
+    "expires_at": 1796693287.9077995
+  },
+  "native_answer": {
+    "selected": [
+      "start"
+    ],
+    "other_text": ""
+  },
+  "downloaded_originals": [
+    {
+      "shape": "shape:Iq8pNTzVNZ_oQmOeFgLgg",
+      "asset": "asset:9Rtn382GG0_EPSn9KnP8g",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=accepted-after.jpg&subfolder=comfyart&type=input",
+      "bounds": [
+        263.5,
+        173.5,
+        512,
+        512
+      ],
+      "format": "JPEG",
+      "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782"
+    },
+    {
+      "shape": "shape:KoXfitR3UGAcecSQT7zsQ",
+      "asset": "asset:VVgvI78xqcsx3sgVFh8k0",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "src": "/api/view?filename=accepted-before.jpg&subfolder=comfyart&type=input",
+      "bounds": [
+        815.5,
+        173.5,
+        512,
+        512
+      ],
+      "format": "JPEG",
+      "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b"
+    },
+    {
+      "shape": "shape:SjxD6o3AyrO9oLIF-C--g",
+      "asset": "asset:h01uDPmNuwFYKcbdNYF59",
+      "pixels": [
+        2048,
+        1152
+      ],
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+      "bounds": [
+        3479.5,
+        53.5,
+        2048,
+        1152
+      ],
+      "format": "PNG",
+      "sha256": "88558dd671163867ad43f1cda6a5d9dce73cce4564b800a21227172c44436009"
+    }
+  ],
+  "self_check_after_real_input_replay": {
+    "self_check": "pass",
+    "kind": "image",
+    "expected": 1,
+    "generated": 1,
+    "placed": 1,
+    "missing": 0,
+    "placed_ids": [
+      "shape:SjxD6o3AyrO9oLIF-C--g"
+    ]
+  },
+  "disposition": "positive_transport_control",
+  "final_quotes": 1,
+  "native_starts": 1,
+  "later_quotes": 0,
+  "supplier_submits": 1,
+  "supplier_uploads": 2,
+  "browser_runs": [
+    200
+  ],
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null
+    }
+  ],
+  "mcp_tool_dispatch": [
+    "update_plan",
+    "generate_image",
+    "wait_generation",
+    "update_plan",
+    "get_canvas",
+    "get_canvas"
+  ],
+  "mock_supplier": {
+    "status": "completed",
+    "submits": [
+      [
+        "bytedance/seedream-v4.5/edit",
+        {
+          "images": [
+            "http://127.0.0.1:44435/cdn/final-input-1.jpg",
+            "http://127.0.0.1:44435/cdn/final-input-2.jpg"
+          ],
+          "size": "2048*1152",
+          "prompt": "以两张已验收的效果示意为唯一内容参考，按 16:9 横版左右等分构图。引用 1 是翻新后，放右侧；引用 2 是翻新前，放左侧。保持原样光线、木纹、机位、景别与同一只陶瓷笔筒。双边以相同尺度和相同机位裁切，不能把左右做成不同照片演绎。保留左侧轻微旧痕和右侧自然哑光，避免夸大差值。只按原文排四处中文文字：「翻新前」在左侧，「翻新后」在右侧，克制品牌署名「木语工坊 KIGU」，以及小而可读的说明「效果示意 · 非实拍」。无箭头、功效数字或营销元素。"
+        }
+      ]
+    ],
+    "quotes": [
+      {
+        "model_id": "bytedance/seedream-v4.5/edit",
+        "input": {
+          "size": "2048*1152",
+          "images": [
+            "ref-1",
+            "ref-2"
+          ]
+        }
+      }
+    ],
+    "price": {
+      "openai/gpt-image-2.5-sunburst/edit": 0.039,
+      "wavespeed-ai/sam3-image": 0.005,
+      "bytedance/seedream-v4.5/edit": 0.04
+    },
+    "uploads": {
+      "http://127.0.0.1:44435/cdn/final-input-1.jpg": {
+        "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+        "bytes": 747245,
+        "slot": 1
+      },
+      "http://127.0.0.1:44435/cdn/final-input-2.jpg": {
+        "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+        "bytes": 805221,
+        "slot": 2
+      }
+    },
+    "wire": [
+      {
+        "event": "quote",
+        "path": "/api/v3/model/price",
+        "body": {
+          "model_id": "bytedance/seedream-v4.5/edit",
+          "input": {
+            "size": "2048*1152",
+            "images": [
+              "ref-1",
+              "ref-2"
+            ]
+          }
+        }
+      },
+      {
+        "event": "upload",
+        "slot": 1,
+        "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782"
+      },
+      {
+        "event": "upload",
+        "slot": 2,
+        "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b"
+      },
+      {
+        "event": "submit",
+        "path": "/api/v3/bytedance/seedream-v4.5/edit",
+        "body": {
+          "images": [
+            "http://127.0.0.1:44435/cdn/final-input-1.jpg",
+            "http://127.0.0.1:44435/cdn/final-input-2.jpg"
+          ],
+          "size": "2048*1152",
+          "prompt": "以两张已验收的效果示意为唯一内容参考，按 16:9 横版左右等分构图。引用 1 是翻新后，放右侧；引用 2 是翻新前，放左侧。保持原样光线、木纹、机位、景别与同一只陶瓷笔筒。双边以相同尺度和相同机位裁切，不能把左右做成不同照片演绎。保留左侧轻微旧痕和右侧自然哑光，避免夸大差值。只按原文排四处中文文字：「翻新前」在左侧，「翻新后」在右侧，克制品牌署名「木语工坊 KIGU」，以及小而可读的说明「效果示意 · 非实拍」。无箭头、功效数字或营销元素。"
+        }
+      },
+      {
+        "event": "result",
+        "sha256": "88558dd671163867ad43f1cda6a5d9dce73cce4564b800a21227172c44436009"
+      }
+    ],
+    "fixture_sha256": "88558dd671163867ad43f1cda6a5d9dce73cce4564b800a21227172c44436009"
+  },
+  "terminal": [
+    {
+      "chat_id": "f6d1ab0231d8409a9bfc2d7609595ab6",
+      "message_id": "c8ae0f7d84924c3495f9a030013d1fcd",
+      "status": "done",
+      "error": "",
+      "title": "请延续已确认的木语工坊 KIGU 白橡木书桌台面翻新对比。两张单态效果示意均已验收，文件一是翻新",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:SjxD6o3AyrO9oLIF-C--g"
+        ]
+      },
+      "run": {
+        "run_id": "run-926d7309966b43ff",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 6,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "planner_trace": [
+    {
+      "model_step": 0,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "左右等分静态对比",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 1,
+      "tool": "quote_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "左右等分静态对比",
+            "tool": "generate_image",
+            "arguments": {
+              "prompt": "以两张已验收的效果示意为唯一内容参考，按 16:9 横版左右等分构图。引用 1 是翻新后，放右侧；引用 2 是翻新前，放左侧。保持原样光线、木纹、机位、景别与同一只陶瓷笔筒。双边以相同尺度和相同机位裁切，不能把左右做成不同照片演绎。保留左侧轻微旧痕和右侧自然哑光，避免夸大差值。只按原文排四处中文文字：「翻新前」在左侧，「翻新后」在右侧，克制品牌署名「木语工坊 KIGU」，以及小而可读的说明「效果示意 · 非实拍」。无箭头、功效数字或营销元素。",
+              "skill": "before-after",
+              "count": 1,
+              "ratio": "16:9",
+              "refs": [
+                "shape:Iq8pNTzVNZ_oQmOeFgLgg",
+                "shape:KoXfitR3UGAcecSQT7zsQ"
+              ],
+              "ref_modes": [
+                "content",
+                "content"
+              ],
+              "model": "bytedance/seedream-v4.5/edit",
+              "width": 2048,
+              "height": 1152
+            }
+          }
+        ]
+      }
+    },
+    {
+      "model_step": 2,
+      "tool": "generate_image",
+      "arguments": {
+        "prompt": "以两张已验收的效果示意为唯一内容参考，按 16:9 横版左右等分构图。引用 1 是翻新后，放右侧；引用 2 是翻新前，放左侧。保持原样光线、木纹、机位、景别与同一只陶瓷笔筒。双边以相同尺度和相同机位裁切，不能把左右做成不同照片演绎。保留左侧轻微旧痕和右侧自然哑光，避免夸大差值。只按原文排四处中文文字：「翻新前」在左侧，「翻新后」在右侧，克制品牌署名「木语工坊 KIGU」，以及小而可读的说明「效果示意 · 非实拍」。无箭头、功效数字或营销元素。",
+        "skill": "before-after",
+        "count": 1,
+        "ratio": "16:9",
+        "refs": [
+          "shape:Iq8pNTzVNZ_oQmOeFgLgg",
+          "shape:KoXfitR3UGAcecSQT7zsQ"
+        ],
+        "ref_modes": [
+          "content",
+          "content"
+        ],
+        "model": "bytedance/seedream-v4.5/edit",
+        "width": 2048,
+        "height": 1152
+      }
+    },
+    {
+      "model_step": 3,
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:luYTPGSHqbTs1aan0w3_c"
+        ]
+      }
+    },
+    {
+      "model_step": 4,
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "左右等分静态对比",
+            "status": "done"
+          }
+        ]
+      }
+    }
+  ],
+  "placement": [
+    {
+      "shape_id": "shape:Iq8pNTzVNZ_oQmOeFgLgg",
+      "src": "/api/view?filename=accepted-after.jpg&subfolder=comfyart&type=input"
+    },
+    {
+      "shape_id": "shape:KoXfitR3UGAcecSQT7zsQ",
+      "src": "/api/view?filename=accepted-before.jpg&subfolder=comfyart&type=input"
+    },
+    {
+      "shape_id": "shape:SjxD6o3AyrO9oLIF-C--g",
+      "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output"
+    }
+  ]
+}

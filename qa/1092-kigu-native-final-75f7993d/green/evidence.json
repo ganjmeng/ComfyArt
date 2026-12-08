@@ -1,0 +1,541 @@
+{
+  "verified": true,
+  "frozen_brief_sha256": "b5dea2e6128e809b3515483e3d92fc45cca4bc77f80f50fe5dce39edddf5db95",
+  "fixture_is_scripted_local_llm": true,
+  "external_requests": 0,
+  "actual_external_cost_usd": "0",
+  "expected_terminal": "done",
+  "sources": [
+    {
+      "id": "shape:U4kmYKJTamVhLQxa8ozyU",
+      "x": 299.5,
+      "y": 203.5,
+      "asset": "asset:bL7_kXnaGym3_kRyPDLr4",
+      "url": "/api/view?filename=approved-after.jpg&subfolder=comfyart&type=input",
+      "bounds": [
+        299.5,
+        203.5,
+        512,
+        512
+      ],
+      "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782"
+    },
+    {
+      "id": "shape:p1HxWnmXBlYPqIqVp8tI-",
+      "x": 851.5,
+      "y": 203.5,
+      "asset": "asset:hVy4oaG2rFASiuOreM5DI",
+      "url": "/api/view?filename=approved-before.jpg&subfolder=comfyart&type=input",
+      "bounds": [
+        851.5,
+        203.5,
+        512,
+        512
+      ],
+      "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b"
+    }
+  ],
+  "terminal": {
+    "chat_id": "d05a245a1a6c4994b3a774db3037f23d",
+    "message_id": "e974d963ee8b430cad2b7d9131e9a338",
+    "status": "done",
+    "error": "",
+    "title": "请延续已确认的木语工坊 KIGU 白橡木书桌台面翻新对比。两张单态效果示意均已验收，文件一是翻新",
+    "usage": null,
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 1,
+      "placed": 1,
+      "missing": 0,
+      "placed_ids": [
+        "shape:VD2TNKgGiLJwMxBj_B0ED"
+      ]
+    },
+    "run": {
+      "run_id": "run-5673c3a5918b417b",
+      "status": "done",
+      "stop": {
+        "reason": "done",
+        "sub": "",
+        "code": "done",
+        "dimension": "",
+        "step": 14,
+        "detail": ""
+      }
+    }
+  },
+  "native_chat_png_link": true,
+  "delivery": {
+    "id": "shape:VD2TNKgGiLJwMxBj_B0ED",
+    "status": "done",
+    "url": "/api/view?filename=%E6%9C%A8%E8%AF%AD%E5%B7%A5%E5%9D%8A+KIGU+%C2%B7+%E9%9D%99%E6%80%81%E5%AF%B9%E7%85%A7.png&subfolder=comfyart&type=input",
+    "width": 2048,
+    "height": 1152,
+    "format": "png",
+    "sha256": "81f89df1dd96f2d9ede554974869acef9cf33fee1de122e5c99ba09e9e21df53"
+  },
+  "board": {
+    "board": {
+      "id": "shape:VD2TNKgGiLJwMxBj_B0ED",
+      "w": 2048,
+      "h": 1152,
+      "name": "木语工坊 KIGU · 静态对照"
+    },
+    "sources": [
+      {
+        "id": "shape:p1HxWnmXBlYPqIqVp8tI-",
+        "x": 851.5,
+        "y": 203.5,
+        "crop": null,
+        "asset": {
+          "id": "asset:hVy4oaG2rFASiuOreM5DI",
+          "src": "/api/view?filename=approved-before.jpg&subfolder=comfyart&type=input",
+          "name": "approved-before.jpg",
+          "w": 2048,
+          "h": 2048,
+          "mimeType": "image/png"
+        }
+      },
+      {
+        "id": "shape:U4kmYKJTamVhLQxa8ozyU",
+        "x": 299.5,
+        "y": 203.5,
+        "crop": null,
+        "asset": {
+          "id": "asset:bL7_kXnaGym3_kRyPDLr4",
+          "src": "/api/view?filename=approved-after.jpg&subfolder=comfyart&type=input",
+          "name": "approved-after.jpg",
+          "w": 2048,
+          "h": 2048,
+          "mimeType": "image/png"
+        }
+      }
+    ],
+    "images": [
+      {
+        "id": "shape:Zv-zyEKAEPVQU465-T1bK",
+        "parent": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 1152,
+        "crop": {
+          "topLeft": {
+            "x": 0.015555555555555564,
+            "y": 0
+          },
+          "bottomRight": {
+            "x": 0.9044444444444444,
+            "y": 1
+          }
+        },
+        "asset": {
+          "id": "asset:hVy4oaG2rFASiuOreM5DI",
+          "src": "/api/view?filename=approved-before.jpg&subfolder=comfyart&type=input",
+          "name": "approved-before.jpg",
+          "w": 2048,
+          "h": 2048,
+          "mimeType": "image/png"
+        }
+      },
+      {
+        "id": "shape:u66s5-FiS1JVKLLteLy0a",
+        "parent": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "x": 1024,
+        "y": 0,
+        "w": 1024,
+        "h": 1152,
+        "crop": {
+          "topLeft": {
+            "x": 0.015555555555555564,
+            "y": 0
+          },
+          "bottomRight": {
+            "x": 0.9044444444444444,
+            "y": 1
+          }
+        },
+        "asset": {
+          "id": "asset:bL7_kXnaGym3_kRyPDLr4",
+          "src": "/api/view?filename=approved-after.jpg&subfolder=comfyart&type=input",
+          "name": "approved-after.jpg",
+          "w": 2048,
+          "h": 2048,
+          "mimeType": "image/png"
+        }
+      }
+    ],
+    "text": [
+      {
+        "id": "shape:82u73EjXuffvsN7IRklwQ",
+        "parent": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "text": "翻新前",
+        "size": 36
+      },
+      {
+        "id": "shape:g0TMReuuiyOavV6rI1zF8",
+        "parent": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "text": "翻新后",
+        "size": 36
+      },
+      {
+        "id": "shape:Zhcy5az3hb09XR1kKrwBm",
+        "parent": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "text": "木语工坊 KIGU",
+        "size": 35
+      },
+      {
+        "id": "shape:gRg3jtkAZJPA8HcZ_aE3Z",
+        "parent": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "text": "效果示意 · 非实拍",
+        "size": 23
+      }
+    ],
+    "vector_ids": [
+      "shape:0uZSQApI2o-3YFlRPidXO",
+      "shape:N9u6wdKDO_IO3lzr8SW9S",
+      "shape:RTa4OaUjiEn2ng2y9gwzH",
+      "shape:WQ_i1CXIA7yefE3s5OA46"
+    ]
+  },
+  "reopened_png_matches_delivery": true,
+  "mcp_http": [
+    {
+      "method": "tools/list",
+      "tool": null,
+      "is_error": null
+    },
+    {
+      "method": "tools/call",
+      "tool": "skill",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "skill",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "skill",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "create_frame",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "place_image",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "place_image",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_shape",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_shape",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_shape",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_shape",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_text",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_text",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_text",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "add_text",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "view_canvas",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "export_artboard",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "update_plan",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false
+    },
+    {
+      "method": "tools/call",
+      "tool": "get_canvas",
+      "is_error": false
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "id": "before-after",
+        "limit": 2500
+      }
+    },
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "id": "before-after",
+        "offset": 2500,
+        "limit": 2500
+      }
+    },
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "id": "before-after",
+        "offset": 5000,
+        "limit": 2500
+      }
+    },
+    {
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "左右等分静态对比",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_canvas",
+      "arguments": {}
+    },
+    {
+      "tool": "create_frame",
+      "arguments": {
+        "name": "木语工坊 KIGU · 静态对照",
+        "width": 2048,
+        "height": 1152,
+        "x": 1484,
+        "y": 204
+      }
+    },
+    {
+      "tool": "place_image",
+      "arguments": {
+        "id": "shape:p1HxWnmXBlYPqIqVp8tI-",
+        "frame": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "x": 0,
+        "y": 0,
+        "width": 1024,
+        "height": 1152,
+        "crop": {
+          "left": 0.015555555555555564,
+          "top": 0,
+          "right": 0.9044444444444444,
+          "bottom": 1
+        }
+      }
+    },
+    {
+      "tool": "place_image",
+      "arguments": {
+        "id": "shape:U4kmYKJTamVhLQxa8ozyU",
+        "frame": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "x": 1024,
+        "y": 0,
+        "width": 1024,
+        "height": 1152,
+        "crop": {
+          "left": 0.015555555555555564,
+          "top": 0,
+          "right": 0.9044444444444444,
+          "bottom": 1
+        }
+      }
+    },
+    {
+      "tool": "add_shape",
+      "arguments": {
+        "frame": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "kind": "rect",
+        "x": 1023,
+        "y": 0,
+        "width": 2,
+        "height": 1152,
+        "fill": "#eee7d9"
+      }
+    },
+    {
+      "tool": "add_shape",
+      "arguments": {
+        "frame": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "kind": "rect",
+        "x": 433,
+        "y": 1020,
+        "width": 158,
+        "height": 60,
+        "fill": "#f5e8ce"
+      }
+    },
+    {
+      "tool": "add_shape",
+      "arguments": {
+        "frame": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "kind": "rect",
+        "x": 1457,
+        "y": 1020,
+        "width": 158,
+        "height": 60,
+        "fill": "#f5e8ce"
+      }
+    },
+    {
+      "tool": "add_shape",
+      "arguments": {
+        "frame": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "kind": "rect",
+        "x": 1787,
+        "y": 1096,
+        "width": 237,
+        "height": 34,
+        "fill": "#382a21"
+      }
+    },
+    {
+      "tool": "add_text",
+      "arguments": {
+        "frame": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "text": "翻新前",
+        "font": "Noto Sans CJK SC",
+        "font_size": 36,
+        "x": 434,
+        "y": 1027,
+        "width": 156,
+        "color": "#342820",
+        "align": "center"
+      }
+    },
+    {
+      "tool": "add_text",
+      "arguments": {
+        "frame": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "text": "翻新后",
+        "font": "Noto Sans CJK SC",
+        "font_size": 36,
+        "x": 1458,
+        "y": 1027,
+        "width": 156,
+        "color": "#342820",
+        "align": "center"
+      }
+    },
+    {
+      "tool": "add_text",
+      "arguments": {
+        "frame": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "text": "木语工坊 KIGU",
+        "font": "Noto Sans CJK SC",
+        "font_size": 35,
+        "x": 178,
+        "y": 47,
+        "width": 340,
+        "color": "#fff6e1",
+        "align": "left"
+      }
+    },
+    {
+      "tool": "add_text",
+      "arguments": {
+        "frame": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "text": "效果示意 · 非实拍",
+        "font": "Noto Sans CJK SC",
+        "font_size": 23,
+        "x": 1796,
+        "y": 1098,
+        "width": 214,
+        "color": "#fff6e1",
+        "align": "right"
+      }
+    },
+    {
+      "tool": "view_canvas",
+      "arguments": {
+        "ids": [
+          "shape:VD2TNKgGiLJwMxBj_B0ED"
+        ],
+        "max_px": 1024
+      }
+    },
+    {
+      "tool": "export_artboard",
+      "arguments": {
+        "id": "shape:VD2TNKgGiLJwMxBj_B0ED",
+        "width": 2048,
+        "height": 1152
+      }
+    },
+    {
+      "tool": "update_plan",
+      "arguments": {
+        "steps": [
+          {
+            "text": "左右等分静态对比",
+            "status": "done"
+          }
+        ]
+      }
+    }
+  ],
+  "supplier_routes": [],
+  "git": [
+    "75f7993d557996ae708ec280fb88c0c0020728db",
+    "d1625937513ff25c3450251e82b8f0d1df75a7ec",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "lovart_frozen": {
+    "sha256": "ec670ed6dc482f72858428739212bb28b3d076e129811074ef81d53cb959d796",
+    "pixels": [
+      2048,
+      1152
+    ]
+  },
+  "native_agent_export": {
+    "sha256": "81f89df1dd96f2d9ede554974869acef9cf33fee1de122e5c99ba09e9e21df53",
+    "pixels": [
+      2048,
+      1152
+    ]
+  },
+  "native_reopened_1x": {
+    "sha256": "81f89df1dd96f2d9ede554974869acef9cf33fee1de122e5c99ba09e9e21df53",
+    "pixels": [
+      2048,
+      1152
+    ]
+  },
+  "old_self_check_red_export": {
+    "sha256": "81f89df1dd96f2d9ede554974869acef9cf33fee1de122e5c99ba09e9e21df53",
+    "pixels": [
+      2048,
+      1152
+    ]
+  }
+}
