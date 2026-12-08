@@ -476,7 +476,9 @@ def _skill_row(action: str, args: dict) -> dict | None:
 
 
 def _edit_ids(cfg: dict | None = None) -> set[str]:
-    return {m["id"] for m in (cfg or load_config())["features"]["image_edit"]["models"]}
+    features = (cfg if cfg is not None else load_config()).get("features") or {}
+    edit = features.get("image_edit") or {}
+    return {model["id"] for model in edit.get("models") or []}
 
 
 def _t2i_ids() -> set:
