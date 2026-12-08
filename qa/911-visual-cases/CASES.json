@@ -7544,7 +7544,7 @@
         "currentPaidRealOriginals": 5,
         "currentStaticComparisonImages": 4
       },
-      "observed": "The historical replay retained the Lovart product bytes and sent three neutral local placeholders. The separate b53bd57 paid benchmark generated a new anchor and three real sections. Independent reviewers accepted the anchor, hero and features. Its original specification image omitted the three approved current values, so one separately approved paid repair replaced only that board. All five exact originals replayed locally without supplier spend. The official 1109 Draft and the default planner have separate release evidence. Draft d56d766a reproduces the official gate with no new failures relative to main and 17 inherited ones. A zero-spend native replay restores the same paid anchor, hero, benefits and repaired specifications in four independently movable frames. Dark-mode gray caption plates with eight editable text objects resolve the first-pass readability counterexample; the four embedded paid PNGs are byte-identical after reopen. The text inside the original PNGs stays rasterized and formal release signoff remains open. Two editable static hero layouts reuse a crop of the exact paid product hero with independent navigation, primary CTA and verified specifications. Desktop 1440×840 and mobile 390×836 reopen and repeat at identical PNG hashes. Site interaction and the default agent output remain unverified. A shared native sandboxed Preview connects the paid hero to editable HTML specifications. The CTA targets the same heading on 320/390/1280, with keyboard recovery on reopen and 14–18 CSS px ink versus 6–7 in scaled paid artwork. Covers an iframe prototype, not a deployed website or default agent delivery. The same paid SONA hero fixture resolves a standard fragment in a standalone page. Both sandboxed native HTML surfaces navigate the iframe away from the authored document with standard fragment href. Explicit srcdoc fragment works inside both interfaces. Product surface behavior was measured, and portable export compatibility remains open.",
+      "observed": "The historical replay retained the Lovart product bytes and sent three neutral local placeholders. The separate b53bd57 paid benchmark generated a new anchor and three real sections. Independent reviewers accepted the anchor, hero and features. Its original specification image omitted the three approved current values, so one separately approved paid repair replaced only that board. All five exact originals replayed locally without supplier spend. The official 1109 Draft and the default planner have separate release evidence. Draft d56d766a reproduces the official gate with no new failures relative to main and 17 inherited ones. A zero-spend native replay restores the same paid anchor, hero, benefits and repaired specifications in four independently movable frames. Dark-mode gray caption plates with eight editable text objects resolve the first-pass readability counterexample; the four embedded paid PNGs are byte-identical after reopen. The text inside the original PNGs stays rasterized and formal release signoff remains open. Two editable static hero layouts reuse a crop of the exact paid product hero with independent navigation, primary CTA and verified specifications. Desktop 1440×840 and mobile 390×836 reopen and repeat at identical PNG hashes. Site interaction and the default agent output remain unverified. A shared native sandboxed Preview connects the paid hero to editable HTML specifications. The CTA targets the same heading on 320/390/1280, with keyboard recovery on reopen and 14–18 CSS px ink versus 6–7 in scaled paid artwork. Covers an iframe prototype, not a deployed website or default agent delivery. The same paid SONA hero fixture resolves a standard fragment in a standalone page. Both sandboxed native HTML surfaces navigate the iframe away from the authored document with standard fragment href. Explicit srcdoc fragment works inside both interfaces. Product surface behavior was measured, and portable export compatibility remains open. Shared HTML preview candidate fixes normal fragment navigation in both sandboxed delivery paths with the same paid hero, preserving independently downloaded authored bytes and exact author-supplied base.",
       "acceptance": [
         "Keep the 4:3 product source distinct from three 16:9 final screen concepts. Preserve its cylinder, upper knurled knob, mesh and wordmark across Hero, features and comparison.",
         "Check original-source identity in all three requests and after Continue. Missing source must stop before quote. A product anchor alone must not satisfy a requested final section.",
@@ -8115,6 +8115,40 @@
               "inline_standard.after.scroll_y": 0,
               "inline_standard.after.active": ""
             }
+          },
+          {
+            "path": "../1109-sona-native-fragment-9a160bdc/before/receipt.json",
+            "checks": {
+              "pins.head": "9db927553255a86a232e4efd698da977db7cac9e",
+              "hero_source_sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+              "provider_quotes": 0,
+              "provider_submits": 0,
+              "non_loopback_browser_requests": 0,
+              "download_standard.equals_authored_html_bytes": true,
+              "preview_standard.after.arrived": false,
+              "preview_standard.after.scroll_y": 0,
+              "preview_standard.after.targetExists": false,
+              "inline_standard.after.arrived": false,
+              "inline_standard.after.scroll_y": 0,
+              "inline_standard.after.targetExists": false
+            }
+          },
+          {
+            "path": "../1109-sona-native-fragment-9a160bdc/after/receipt.json",
+            "checks": {
+              "pins.head": "9a160bdc41a5462abba56b9007407e12e6888de6",
+              "hero_source_sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+              "provider_quotes": 0,
+              "provider_submits": 0,
+              "non_loopback_browser_requests": 0,
+              "download_standard.equals_authored_html_bytes": true,
+              "preview_standard.after.arrived": true,
+              "preview_standard.after.scroll_y": 717,
+              "preview_standard.after.targetExists": true,
+              "inline_standard.after.arrived": true,
+              "inline_standard.after.scroll_y": 488,
+              "inline_standard.after.targetExists": true
+            }
           }
         ],
         "files": [
@@ -8340,6 +8374,38 @@
             "pngPixels": [
               801,
               601
+            ]
+          },
+          {
+            "path": "../1109-sona-native-fragment-9a160bdc/before/preview_standard.png",
+            "sha256": "b57274992d52edbe724cf06a553ac254ff0006db250d329ee1509dad351245ef",
+            "pngPixels": [
+              390,
+              844
+            ]
+          },
+          {
+            "path": "../1109-sona-native-fragment-9a160bdc/before/inline_standard.png",
+            "sha256": "354e57bcd7388dfb41079f7d44696b100cb63b8d4bc3afc9a2438ea75607920d",
+            "pngPixels": [
+              976,
+              733
+            ]
+          },
+          {
+            "path": "../1109-sona-native-fragment-9a160bdc/after/preview_standard.png",
+            "sha256": "a2996ab375d95b4c4a5fe0006d9850f1505cf2ebf8954e6ec5c1762be0bebed8",
+            "pngPixels": [
+              390,
+              844
+            ]
+          },
+          {
+            "path": "../1109-sona-native-fragment-9a160bdc/after/inline_standard.png",
+            "sha256": "fab60a7ec20c1e453ce1e14bdb2e45d0b4007ff3b827739509bf316e34069952",
+            "pngPixels": [
+              976,
+              733
             ]
           }
         ]
@@ -8816,7 +8882,7 @@
         "countAsVisualPass": false,
         "currentPaidRealOriginals": 7
       },
-      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation. One actual paid After was dual-reviewed at $0.09. Real supplier and canvas bytes match but are 1920 square instead of 2048; tighter composition and physical size remain HOLD. Zero Stage 2 quote. A zero-fee native Chromium replay faithfully reproduces the same paid PNG and undersize HOLD. A second true After recovered from its already accepted Seedream job is physically 2048² JPEG. An over-literal cup position instruction produced a wall-mounted object and leaves first-stage aesthetic review HOLD. The archived Seedream JPEG replays byte-identically through native browser placement at 2048×2048 with no external cost; the incorrect wall-mounted cup remains held. Third After through exact Seedream v4.5 delivered verified 2048² JPEG natively at USD 0.04. Two reviewers confirmed the cup now stands at tabletop and the window light crosses the wood. Added saucer, bracket and curtain keep the anchor at HOLD. Fourth actual After delivered a byte-identical 2048² JPEG natively at USD 0.04. Two reviewers passed the sole Before source scope: flat-base freestanding cup, side-lit continuous grain, plain wall and clean straight desk. The darker cup-foot mark and tighter harder light remain visible deltas. Before and Final still open. Third and fourth true JPEGs have identical supplier-to-canvas byte replays with no external spend or stage-two quote. A generic selected-edit routing candidate passed exact Seedream Edit quote/native start and zero-submit cancel. The only imported source is the approved real After JPEG, independently bound byte-for-byte to the synthetic Before replay. The actual provider catalog marks Seedream Edit size hidden. The first official Before attempt stopped before pricing or source upload; keep the guard and the exact live schema as negative proof. The first same-source paid Before is a byte-identical 2048² JPEG at USD 0.04. Geometry, reference binding and changes to the cup marks pass. Visual fairness HOLD because table legs and apron darkened and the pale oak is nearly black. Final has zero quotes. A mild-wear retry from the same sole After produced an exact 2048² JPEG at USD 0.04. Two visual reviewers pass single-stage Before: shallow wear and translucent rings preserve the oak and near-static desk legs, window and cup. Final has zero quotes and is open. Final frozen replay exposed a shared reference-overlap and count bug. The corrected path has two distinct hit targets and one synthetic output with a passing self-check. Official Final quote and Cancel verified at USD 0.04 for one 2048×1152 image with two ordered references. Confirmed spend, uploads and tasks for Cancel were zero. One actual Final used the two approved sources in order at USD 0.04. Supplier and canvas JPEGs match by SHA and one output passed the count check. The physical delivery was 2560×1440 against 2048×1152, the After oak grain was weakened, typography too heavy, and the disclosure says 效果示示 · 非实拍. Dual review HOLD.",
+      "observed": "Left final shows visible wear and water rings within a closely aligned scene, but its disclosure is very small in a reduced view. The right candidate validates ordered 0/1/2 reference binding, retaining an uploaded anchor, inactive-stage prevention and the wrong-size stop. Media is explicitly synthetic on the right. The exact heartbeat-compatible right candidate ran a 105-second local wait and one real source-free After official price, canceled without a charge or generation. One actual paid After was dual-reviewed at $0.09. Real supplier and canvas bytes match but are 1920 square instead of 2048; tighter composition and physical size remain HOLD. Zero Stage 2 quote. A zero-fee native Chromium replay faithfully reproduces the same paid PNG and undersize HOLD. A second true After recovered from its already accepted Seedream job is physically 2048² JPEG. An over-literal cup position instruction produced a wall-mounted object and leaves first-stage aesthetic review HOLD. The archived Seedream JPEG replays byte-identically through native browser placement at 2048×2048 with no external cost; the incorrect wall-mounted cup remains held. Third After through exact Seedream v4.5 delivered verified 2048² JPEG natively at USD 0.04. Two reviewers confirmed the cup now stands at tabletop and the window light crosses the wood. Added saucer, bracket and curtain keep the anchor at HOLD. Fourth actual After delivered a byte-identical 2048² JPEG natively at USD 0.04. Two reviewers passed the sole Before source scope: flat-base freestanding cup, side-lit continuous grain, plain wall and clean straight desk. The darker cup-foot mark and tighter harder light remain visible deltas. Before and Final still open. Third and fourth true JPEGs have identical supplier-to-canvas byte replays with no external spend or stage-two quote. A generic selected-edit routing candidate passed exact Seedream Edit quote/native start and zero-submit cancel. The only imported source is the approved real After JPEG, independently bound byte-for-byte to the synthetic Before replay. The actual provider catalog marks Seedream Edit size hidden. The first official Before attempt stopped before pricing or source upload; keep the guard and the exact live schema as negative proof. The first same-source paid Before is a byte-identical 2048² JPEG at USD 0.04. Geometry, reference binding and changes to the cup marks pass. Visual fairness HOLD because table legs and apron darkened and the pale oak is nearly black. Final has zero quotes. A mild-wear retry from the same sole After produced an exact 2048² JPEG at USD 0.04. Two visual reviewers pass single-stage Before: shallow wear and translucent rings preserve the oak and near-static desk legs, window and cup. Final has zero quotes and is open. Final frozen replay exposed a shared reference-overlap and count bug. The corrected path has two distinct hit targets and one synthetic output with a passing self-check. Official Final quote and Cancel verified at USD 0.04 for one 2048×1152 image with two ordered references. Confirmed spend, uploads and tasks for Cancel were zero. One actual Final used the two approved sources in order at USD 0.04. Supplier and canvas JPEGs match by SHA and one output passed the count check. The physical delivery was 2560×1440 against 2048×1152, the After oak grain was weakened, typography too heavy, and the disclosure says 效果示示 · 非实拍. Dual review HOLD. Independent cross-head native calibration confirms the common raster scale fix and comparative PDF layout. Main and the PNG/JPG-only candidate preserve malformed PDF metadata whereas #1212 restores pixel and render consistency.",
       "acceptance": [
         "Keep the 1:1 original After and Before states and the 16:9 equal-split output traceable without introducing extra media.",
         "Confirm matching camera, grain orientation, pot location and side lighting. Read both panel labels and the disclosure in downsized review.",
@@ -9873,6 +9939,37 @@
               "reopened_png_matches_delivery": true,
               "actual_external_cost_usd": "0"
             }
+          },
+          {
+            "path": "../1201-raster-consolidation-ac1b75cc/matrix.json",
+            "checks": {
+              "main.pdf_1x.embedded_jpeg.dimensions": [
+                640,
+                480
+              ],
+              "main.pdf_1x.xobject_dictionary_pixels": [
+                320,
+                240
+              ],
+              "pr1202.pdf_1x.embedded_jpeg.dimensions": [
+                640,
+                480
+              ],
+              "pr1212.pdf_1x.embedded_jpeg.dimensions": [
+                320,
+                240
+              ],
+              "pr1212.pdf_1x.xobject_dictionary_pixels": [
+                320,
+                240
+              ],
+              "pr1212.pdf_known_color_regions_match": true,
+              "pr1212.default_dialog_png_2x.dimensions": [
+                640,
+                480
+              ],
+              "pr1212.provider_calls": 0
+            }
           }
         ],
         "files": [
@@ -9990,6 +10087,30 @@
             "pngPixels": [
               2048,
               1152
+            ]
+          },
+          {
+            "path": "../1201-raster-consolidation-ac1b75cc/native/main/pdf-render.png",
+            "sha256": "7c51b18532f8af76c14f5fa50290d85549d5be15d0a55bda4a1e56a12653f806",
+            "pngPixels": [
+              320,
+              240
+            ]
+          },
+          {
+            "path": "../1201-raster-consolidation-ac1b75cc/native/pr1212/pdf-render.png",
+            "sha256": "d79f6ecf94caada90c17cf021c2d47eef4a48af904d7d3d6f35f0b335b66e01f",
+            "pngPixels": [
+              320,
+              240
+            ]
+          },
+          {
+            "path": "../1201-raster-consolidation-ac1b75cc/native/pr1212/pdf-options-1x.png",
+            "sha256": "84c1c82e70504e0b735d8f9093075a26ac4e47212d301612dd38dffbde273e49",
+            "pngPixels": [
+              1200,
+              850
             ]
           }
         ]
