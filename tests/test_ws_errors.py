@@ -167,8 +167,12 @@ def test_721_wsbody_raw_maps_to_generic(js):
     """#721: only exact local validation strings pass through untagged error bodies."""
     import re
     own_validation = [
+        "artboard size changed during export",
         "crop must be ordered normalized bounds inside the original image",
         "destination must be a frame",
+        "export requires a non-empty artboard",
+        "export width and height must match the artboard at 1x",
+        "exported PNG dimensions do not match the artboard",
         "mask file not found",
         "source must be an image with an available canvas asset",
         "src must be a /api/view URL",

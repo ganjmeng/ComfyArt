@@ -142,6 +142,7 @@ export const TOOL_LABELS: Record<string, string> = {
   add_shape: t('bot.addShape'),
   create_frame: t('bot.createArtboard'),
   place_image: t('skillsDialog.addImage'),
+  export_artboard: t('frameToolbar.exportArtboard'),
   update_shapes: t('bot.adjustElements'),
   delete_shapes: t('bot.deleteElements'),
   focus: t('bot.locateElements'),

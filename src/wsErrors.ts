@@ -20,6 +20,10 @@ export const OWN_ERROR_ALLOWLIST = new Set([
   'the destination rectangle must be inside the frame',
   'crop must be ordered normalized bounds inside the original image',
   'the destination aspect ratio must match the cropped image',
+  'export requires a non-empty artboard',
+  'export width and height must match the artboard at 1x',
+  'exported PNG dimensions do not match the artboard',
+  'artboard size changed during export',
 ])
 
 /** Log the raw upstream text for debugging; never show it on the card. */
