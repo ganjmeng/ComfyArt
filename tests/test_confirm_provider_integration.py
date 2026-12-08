@@ -26,5 +26,7 @@ def test_frontend_keeps_token_with_gif_confirmation():
     source = (Path(__file__).resolve().parents[1] / "src/comfy.ts").read_text()
     assert "openEnded: confirmToken.length > 0" in source
     assert "confirm_token: confirmToken" in source
-    assert "const note = [routed, asked, gifNote]" in source
+    note = next(line for line in source.splitlines() if line.strip().startswith("const note = ["))
+    assert "routed, asked, gifNote" in note
+    assert "changed ? t('jobs.confirmPriceChanged') : ''" in note
     assert "...(gif ? { gif } : {})" in source
