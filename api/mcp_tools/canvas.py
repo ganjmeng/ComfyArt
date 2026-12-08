@@ -402,10 +402,16 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
         return _placement_refusal("placementChanged")
     if handoff is not None:
         from .. import paid_handoff
-        model = str(args.get("edit_model") or args.get("model") or (choice or {}).get("model") or "")
-        args[paid_handoff.KEY] = paid_handoff.forward(handoff, BOT_CHAT_ID.get() or "", action, fallback_for, model, args)
-        if args[paid_handoff.KEY].get("primary"):
-            args["model"] = model
+        picked = choice or {}
+        if action == "generate_image" and args.get("refs") and not fallback_for:
+            # The edit route priced by the plan wins over the requested text-to-image model.
+            model = str(picked.get("edit_model") or picked.get("model") or "")
+        else:
+            model = str(args.get("edit_model") or args.get("model") or picked.get("model") or "")
+        ticket = paid_handoff.forward(handoff, BOT_CHAT_ID.get() or "", action, fallback_for, model, args)
+        args[paid_handoff.KEY] = ticket
+        if ticket.get("primary"):
+            args["edit_model" if ticket["feature"] == "image_edit" else "model"] = model
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:

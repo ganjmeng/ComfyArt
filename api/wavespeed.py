@@ -2205,7 +2205,8 @@ async def submit(inputs: dict) -> str:
                         or any(key != "images" and key in payload for key in paid_handoff.IMAGE_INPUTS)):
                     raise paid_handoff.HandoffRefused()
             except paid_handoff.HandoffRefused as exc:
-                raise WaveSpeedError(str(exc), 400, kind="fallbackQuoteChanged") from exc
+                refusal = handoff.refusal()
+                raise WaveSpeedError(str(refusal), 400, kind=refusal.kind) from exc
         else:
             payload = await build_payload(session, schema, await _prepare(session, model, inputs), model)
         if protected_video:

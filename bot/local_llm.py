@@ -1059,10 +1059,28 @@ def _approved_image_row(run, args: dict, model_args: dict | None, chat_id: str, 
 
 
 def _placement_primary_scope(name: str, args: dict) -> bool:
-    from ..api.paid_handoff import applies
+    from ..api.paid_handoff import primary_supported
 
-    return (name == "generate_image" and _placement_canvas(args) is not None
-            and applies(name, args) and not (args.get("refs") or args.get("base")))
+    return name == "generate_image" and _placement_canvas(args) is not None and primary_supported(args)
+
+
+async def _quote_reference_proofs(quote, chat_id: str) -> dict:
+    from ..api import paid_handoff
+
+    proofs = {}
+    for line in quote.lines:
+        if line.key[0] != "generate_image" or not line.units:
+            continue
+        args = json.loads(line.key[2])
+        if not args.get("refs") or not _placement_primary_scope(line.key[0], args):
+            continue
+        try:
+            paths = paid_handoff.reference_paths(chat_id, args)
+        except paid_handoff.UndeliveredReference:
+            continue
+        seals = await asyncio.to_thread(paid_handoff.seal_references, paths)
+        proofs[line.key] = paid_handoff.reference_proof(seals)
+    return proofs
 
 
 def _image_attempt_key(run, args: dict, model_args: dict | None, chat_id: str) -> str:
@@ -2919,16 +2937,28 @@ class LocalLlmProvider(AgentProvider):
         from ..api import paid_handoff
 
         frame_args = item.get("quote_args", args)
-        protected_primary = (run is not None and not item.get("replay")
-                             and _placement_primary_scope(name, frame_args))
+        placement = (run is not None and not item.get("replay") and name == "generate_image"
+                     and _placement_canvas(frame_args) is not None)
+        line = (_approved_image_row(run, frame_args, item.get("model_args"), turn.chat_id, 1) or {}) if placement else {}
+        proof = line.get("reference_proof")
+        protected_primary = placement and (proof is not None or (
+            _placement_primary_scope(name, frame_args) and not frame_args.get("refs")))
         if protected_primary:
-            line = _approved_image_row(run, frame_args, item.get("model_args"), turn.chat_id, 1) or {}
             model, cap = line.get("provider_model"), line.get("price_cap_usd")
             try:
-                frame = paid_handoff.primary_frame(json.loads(line["key"][2]))
+                approved_args = json.loads(line["key"][2])
+                frame = paid_handoff.primary_frame(approved_args)
+                modes = tuple(approved_args.get("ref_modes") or ())
                 if (not isinstance(model, str) or not model or type(cap) not in (int, float)
-                        or not 0 <= cap < float("inf") or frame != paid_handoff.primary_frame(args)):
+                        or not 0 <= cap < float("inf") or frame != paid_handoff.primary_frame(args)
+                        or modes != tuple(args.get("ref_modes") or ())):
                     raise paid_handoff.HandoffRefused(primary=True)
+                references = ()
+                if proof is not None:
+                    paths = paid_handoff.reference_paths(turn.chat_id, args)
+                    references = await asyncio.to_thread(paid_handoff.seal_references, paths)
+                    if not references or paid_handoff.reference_proof(references) != proof:
+                        raise paid_handoff.HandoffRefused(primary=True)
             except (KeyError, IndexError, TypeError, ValueError):
                 return await self._emit_result(item, _PLAN_REFUSE["zh" if lang == "zh" else "en"],
                                                emit=emit, done=done, lang=lang, is_error=True)
@@ -2995,7 +3025,8 @@ class LocalLlmProvider(AgentProvider):
                             state.run_lease_check = run.has_live_lease
                     tool_args = args
                     if protected_primary:
-                        handoff = paid_handoff.issue(turn.chat_id, handle, "", model, cap, frame=frame)
+                        handoff = paid_handoff.issue(turn.chat_id, handle, "", model, cap, references,
+                                                      frame=frame, ref_modes=modes)
                         tool_args = {**args, paid_handoff.KEY: handoff}
                     result_text, images = await self._mcp_call_tool(
                         session, turn.mcp_endpoint, name, tool_args)
@@ -3404,6 +3435,7 @@ class LocalLlmProvider(AgentProvider):
                     while True:
                         spec = quote.ask_spec()
                         try:
+                            reference_proofs = await _quote_reference_proofs(quote, turn.chat_id) if run is not None else {}
                             choice = "unattended" if unattended else await self._confirm_plan(
                                 spec, turn, handle, run=run, messages=messages)
                         except Exception as e:
@@ -3475,7 +3507,9 @@ class LocalLlmProvider(AgentProvider):
                                     {"key": line.key, "raw_key": line.raw_key, "remaining": line.units,
                                      "implicit": quote_item is None,
                                      **({"provider_model": line.model, "price_cap_usd": line.amount}
-                                        if line.units == 1 and line.source == "quote" else {})}
+                                        if line.units == 1 and line.source == "quote" else {}),
+                                     **({"reference_proof": reference_proofs[line.key]}
+                                        if line.key in reference_proofs else {})}
                                     for line in quote.lines if line.units > 0 and line.key[0] == "generate_image"
                                 ]
                             retry_approved = retry_image_quote and approved_images

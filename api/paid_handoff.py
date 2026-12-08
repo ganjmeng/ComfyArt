@@ -27,6 +27,10 @@ class HandoffRefused(ValueError):
         self.kind = "approvedQuoteChanged" if primary else "fallbackQuoteChanged"
 
 
+class UndeliveredReference(HandoffRefused):
+    """The source is outside the set delivered to this chat."""
+
+
 @dataclass(frozen=True)
 class ReferenceSeal:
     path: Path
@@ -75,6 +79,7 @@ class Handoff:
     ratio: str = ""
     size: tuple[int, int] | None = None
     primary_frame: tuple[str, int, int] | None = None
+    primary_ref_modes: tuple[str, ...] = ()
     repriced_usd: float | None = None
 
     def refusal(self) -> HandoffRefused:
@@ -106,12 +111,20 @@ def applies(tool: str, args: dict) -> bool:
             and str(args.get("output_format", "")).lower() not in ("svg", "gif"))
 
 
+def primary_supported(args: dict) -> bool:
+    refs, modes = args.get("refs") or [], args.get("ref_modes") or []
+    return (applies("generate_image", args)
+            and all(args.get(key, 1) == 1 for key in ("n", "num_images"))
+            and not any(args.get(key) for key in ("base", "region", "crop", "paste", "controls", "control", "prep"))
+            and isinstance(refs, list) and isinstance(modes, list) and len(modes) <= len(refs)
+            and all(mode in ("", "content") for mode in modes))
+
+
 def primary_frame(args: dict) -> tuple[str, int, int]:
-    if not isinstance(args, dict):
+    if not isinstance(args, dict) or not primary_supported(args):
         raise HandoffRefused(primary=True)
     prompt, width, height = (args.get(key) for key in ("prompt", "width", "height"))
-    if (not applies("generate_image", args) or args.get("refs") or args.get("base")
-            or not isinstance(prompt, str) or not prompt.strip()
+    if (not isinstance(prompt, str) or not prompt.strip()
             or any(type(value) is not int or value <= 0 for value in (width, height))):
         raise HandoffRefused(primary=True)
     return prompt, width, height
@@ -147,7 +160,7 @@ def reference_paths(chat_id: str, args: dict, action: str = "generate_image") ->
     owned = set(delivered.values())
     sources = [delivered.get(value, value) for value in values]
     if any(src not in owned for src in sources):
-        raise HandoffRefused()
+        raise UndeliveredReference()
     return tuple(_reference_path(src) for src in sources)
 
 
@@ -181,6 +194,12 @@ def seal_references(paths: tuple[Path, ...]) -> tuple[ReferenceSeal, ...]:
     except OSError as exc:
         raise HandoffRefused() from exc
     return tuple(seals)
+
+
+def reference_proof(references: tuple[ReferenceSeal, ...]) -> list[dict]:
+    """Serialize source identity and byte digests in their original order for the saved approval."""
+    return [{"source": hashlib.sha256(os.fsencode(ref.path)).hexdigest(),
+             "size": ref.size, "sha256": ref.digest} for ref in references]
 
 
 def _rect(args: dict, keys=("x", "y", "width", "height")) -> tuple[int, int, int, int]:
@@ -222,7 +241,7 @@ def plan_region(args: dict, seal: ReferenceSeal) -> RegionEdit:
 
 def issue(chat_id: str, handle, failed: str, model: str, amount: float,
           references: tuple[ReferenceSeal, ...] = (), region: RegionEdit | None = None,
-          *, frame: tuple[str, int, int] | None = None) -> str:
+          *, frame: tuple[str, int, int] | None = None, ref_modes: tuple[str, ...] = ()) -> str:
     from .bot_turns import ACTIVE_TURNS
     from .chat_store import get_chat
     from .paid_guard import TURNS
@@ -233,13 +252,13 @@ def issue(chat_id: str, handle, failed: str, model: str, amount: float,
             _pending.pop(key)
     guard, turn = TURNS.get(chat_id), ACTIVE_TURNS.get(chat_id)
     if (not guard or not model or model == failed or not 0 <= amount < math.inf
-            or (frame is not None and (failed or references or region or turn is None))
+            or (frame is not None and (failed or region or turn is None))
             or (guard.message_id and turn is None)
             or (turn is not None and (turn.handle is not handle or guard.message_id != turn.message_id))):
         raise HandoffRefused(primary=frame is not None)
     chat = get_chat(chat_id)
     handoff = Handoff(now + WINDOW_S, chat_id, (chat or {}).get("user") or "", guard, handle, turn,
-                      failed, model, amount, references, region, primary_frame=frame)
+                      failed, model, amount, references, region, primary_frame=frame, primary_ref_modes=ref_modes)
     handoff.require_active()
     key = secrets.token_urlsafe(32)
     _pending[key] = handoff
@@ -255,7 +274,9 @@ def forward(key: object, chat_id: str, action: str, failed: str, model: str, arg
             or (handoff.region is not None and (args.get("id"), args.get("prompt"), _rect(args))
                 != (handoff.region.shape, handoff.region.prompt, handoff.region.rect))):
         raise handoff.refusal()
-    if handoff.primary_frame is not None and (action != "generate_image" or primary_frame(args) != handoff.primary_frame):
+    if handoff.primary_frame is not None and (
+            action != "generate_image" or primary_frame(args) != handoff.primary_frame
+            or tuple(args.get("ref_modes") or ()) != handoff.primary_ref_modes):
         raise handoff.refusal()
     handoff.forwarded = True
     handoff.ratio = str(args.get("_strict_user_ratio_994") or args.get("ratio") or "")
@@ -294,7 +315,8 @@ def take(key: object, user: str | None, inputs: dict) -> Handoff:
         return handoff
     params = inputs.get("params") if isinstance(inputs.get("params"), dict) else {}
     if handoff.primary_frame is not None and (
-            primary_frame(inputs) != handoff.primary_frame or set(params) - {"quality"}):
+            primary_frame({k: v for k, v in inputs.items() if k != "images"}) != handoff.primary_frame
+            or inputs.get("refs") or set(params) - {"quality"}):
         raise handoff.refusal()
     images = inputs.get("images", [])
     other_media = tuple(key for key in IMAGE_INPUTS if key != "images")
