@@ -2072,6 +2072,25 @@ async def _quote_provider_payload(session: aiohttp.ClientSession, model: str, pa
         return None
 
 
+async def _approved_reference_urls(session: aiohttp.ClientSession, schema: dict,
+                                   handoff: paid_handoff.Handoff) -> list[str]:
+    props = schema.get("properties") or {}
+    images = props.get("images")
+    # WaveSpeed may publish only maxItems for the image array, as it does for Flare edit.
+    if not isinstance(images, dict) or images.get("type", "array") != "array":
+        raise paid_handoff.HandoffRefused()
+    limit = images.get("maxItems")
+    if isinstance(limit, int) and len(handoff.references) > limit:
+        raise paid_handoff.HandoffRefused()
+    snapshots = await asyncio.to_thread(lambda: [(ref.path, ref.read()) for ref in handoff.references])
+    urls = []
+    for path, data in snapshots:
+        handoff.require_active()
+        urls.append(await _upload(session, str(path), data))
+    handoff.require_active()
+    return urls
+
+
 async def _reprice_reference_video(session: aiohttp.ClientSession, model: str, payload: dict) -> float | None:
     return await _quote_provider_payload(session, model, payload)
 
@@ -2123,7 +2142,7 @@ async def submit(inputs: dict) -> str:
         else:
             model, model_choice = resolve_model_choice(feature, inputs)
         meta = (await catalog()).get(model)
-    if handoff is not None and (model != handoff.model or feature != paid_handoff.FEATURE):
+    if handoff is not None and (model != handoff.model or feature != handoff.feature):
         raise WaveSpeedError(paid_handoff.ERROR, 400, kind="fallbackQuoteChanged")
     _check_limits()
     validate_user_ratio(_schema(meta), inputs, model)
@@ -2165,7 +2184,18 @@ async def submit(inputs: dict) -> str:
             raise WaveSpeedError(str(exc), 400, kind="referenceVideoUnsupported") from exc
     exact_price = None
     async with aiohttp.ClientSession(headers=_headers()) as session:
-        payload = await build_payload(session, _schema(meta), await _prepare(session, model, inputs), model)
+        schema = _schema(meta)
+        if handoff is not None and handoff.references:
+            try:
+                urls = await _approved_reference_urls(session, schema, handoff)
+                payload = await build_payload(session, schema, {**inputs, "images": urls}, model)
+                if (payload.get("images") != urls
+                        or any(key != "images" and key in payload for key in paid_handoff.IMAGE_INPUTS)):
+                    raise paid_handoff.HandoffRefused()
+            except paid_handoff.HandoffRefused as exc:
+                raise WaveSpeedError(str(exc), 400, kind="fallbackQuoteChanged") from exc
+        else:
+            payload = await build_payload(session, schema, await _prepare(session, model, inputs), model)
         if protected_video:
             try:
                 reference_video.validate_provider_payload(inputs[reference_video.CONTRACT], payload)

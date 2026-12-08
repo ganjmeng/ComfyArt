@@ -1,14 +1,19 @@
 """A single provider submit authorized by an active agent turn."""
 from contextvars import ContextVar
 from dataclasses import dataclass
+import hashlib
+from pathlib import Path
 import math
+import os
 import secrets
 import time
 
 KEY = "_paid_handoff"
 PROVIDER_KEY: ContextVar[str | None] = ContextVar("comfyart_paid_handoff", default=None)
 WINDOW_S = 180
-FEATURE = "text_to_image"
+IMAGE_INPUTS = ("image", "images", "base", "mask", "mask_image", "video", "audio", "last_image",
+                "reference_images", "reference_videos", "reference_audios", "control_image", "input_image", "input_images")
+REFERENCE_MODES = {"", "content", "style", "composition"}
 ERROR = ("已确认的备用型号或价格已失效，未提交、未扣费。请重新报价。 / "
          "The approved fallback model or price is no longer valid. Nothing was submitted or charged. Request a new quote.")
 
@@ -16,6 +21,23 @@ ERROR = ("已确认的备用型号或价格已失效，未提交、未扣费。�
 class HandoffRefused(ValueError):
     def __init__(self):
         super().__init__(ERROR)
+
+
+@dataclass(frozen=True)
+class ReferenceSeal:
+    path: Path
+    size: int
+    digest: str
+
+    def read(self) -> bytes:
+        try:
+            with self.path.open("rb") as source:
+                data = source.read(self.size + 1)
+        except OSError as exc:
+            raise HandoffRefused() from exc
+        if len(data) != self.size or hashlib.sha256(data).hexdigest() != self.digest:
+            raise HandoffRefused()
+        return data
 
 
 @dataclass
@@ -29,11 +51,16 @@ class Handoff:
     failed: str
     model: str
     amount: float
+    references: tuple[ReferenceSeal, ...]
     forwarded: bool = False
     claimed: bool = False
     revoked: bool = False
     ratio: str = ""
     size: tuple[int, int] | None = None
+
+    @property
+    def feature(self) -> str:
+        return "image_edit" if self.references else "text_to_image"
 
     def require_active(self, user: str | None = None):
         from .bot_turns import ACTIVE_TURNS
@@ -53,12 +80,70 @@ _pending: dict[str, Handoff] = {}
 
 def applies(tool: str, args: dict) -> bool:
     return (tool == "generate_image" and args.get("count", 1) == 1
-            and not any(args.get(key) for key in ("base", "refs", "images", "image", "mask", "ref_modes",
-                                                  "composition_plan", "multi_angle_stage"))
+            and not any(args.get(key) for key in ("images", "image", "mask", "composition_plan", "multi_angle_stage"))
             and str(args.get("output_format", "")).lower() not in ("svg", "gif"))
 
 
-def issue(chat_id: str, handle, failed: str, model: str, amount: float) -> str:
+def reference_paths(chat_id: str, args: dict) -> tuple[Path, ...]:
+    from .bot_turns import delivered_user_reference_map
+
+    refs = args.get("refs", [])
+    if not isinstance(refs, list):
+        raise HandoffRefused()
+    values = ([args["base"]] if args.get("base") else []) + refs
+    if not values:
+        return ()
+    if any(not isinstance(ref, str) or not ref for ref in values):
+        raise HandoffRefused()
+    modes = args.get("ref_modes") or []
+    if not isinstance(modes, list) or any(not isinstance(mode, str) or mode not in REFERENCE_MODES for mode in modes):
+        raise HandoffRefused()
+    if args.get("base") and (any(mode not in ("", "content") for mode in modes)
+                             or args.get("base_strength", 60) != 60):
+        raise HandoffRefused()
+    delivered = {key: ref["src"] for key, ref in delivered_user_reference_map(chat_id).items()
+                 if ref["kind"] == "image"}
+    owned = set(delivered.values())
+    sources = [delivered.get(value, value) for value in values]
+    if any(src not in owned for src in sources):
+        raise HandoffRefused()
+    return tuple(_reference_path(src) for src in sources)
+
+
+def _reference_path(value: object) -> Path:
+    from .wavespeed import _local_path
+
+    try:
+        path = _local_path(value) if isinstance(value, str) else None
+    except (OSError, ValueError) as exc:
+        raise HandoffRefused() from exc
+    if not path:
+        raise HandoffRefused()
+    # A delivered URL must still point to its file in the selected storage root.
+    file = Path(path)
+    try:
+        if file.resolve(strict=True) != file or not file.is_file():
+            raise HandoffRefused()
+    except (OSError, RuntimeError) as exc:
+        raise HandoffRefused() from exc
+    return file
+
+
+def seal_references(paths: tuple[Path, ...]) -> tuple[ReferenceSeal, ...]:
+    seals = []
+    try:
+        for path in paths:
+            with path.open("rb") as source:
+                size = os.fstat(source.fileno()).st_size
+                digest = hashlib.file_digest(source, "sha256").hexdigest()
+            seals.append(ReferenceSeal(path, size, digest))
+    except OSError as exc:
+        raise HandoffRefused() from exc
+    return tuple(seals)
+
+
+def issue(chat_id: str, handle, failed: str, model: str, amount: float,
+          references: tuple[ReferenceSeal, ...] = ()) -> str:
     from .bot_turns import ACTIVE_TURNS
     from .chat_store import get_chat
     from .paid_guard import TURNS
@@ -74,7 +159,7 @@ def issue(chat_id: str, handle, failed: str, model: str, amount: float) -> str:
         raise HandoffRefused()
     chat = get_chat(chat_id)
     handoff = Handoff(now + WINDOW_S, chat_id, (chat or {}).get("user") or "", guard, handle, turn,
-                      failed, model, amount)
+                      failed, model, amount, references)
     handoff.require_active()
     key = secrets.token_urlsafe(32)
     _pending[key] = handoff
@@ -84,13 +169,14 @@ def issue(chat_id: str, handle, failed: str, model: str, amount: float) -> str:
 def forward(key: object, chat_id: str, action: str, failed: str, model: str, args: dict) -> dict:
     handoff = _lookup(key)
     if (handoff.forwarded or handoff.chat_id != chat_id or handoff.failed != failed or handoff.model != model
-            or not applies(action, args)):
+            or not applies(action, args)
+            or reference_paths(chat_id, args) != tuple(ref.path for ref in handoff.references)):
         raise HandoffRefused()
     handoff.forwarded = True
     handoff.ratio = str(args.get("_strict_user_ratio_994") or args.get("ratio") or "")
     if args.get("width") and args.get("height"):
         handoff.size = (args["width"], args["height"])
-    return {"token": key, "model": model}
+    return {"token": key, "model": model, "feature": handoff.feature}
 
 
 def _lookup(key: object, user: str | None = None) -> Handoff:
@@ -109,12 +195,17 @@ def take(key: object, user: str | None, inputs: dict) -> Handoff:
         raise HandoffRefused()
     handoff.claimed = True
     params = inputs.get("params") if isinstance(inputs.get("params"), dict) else {}
-    if (inputs.get("feature") != FEATURE or inputs.get("model") != handoff.model
+    images = inputs.get("images", [])
+    other_media = tuple(key for key in IMAGE_INPUTS if key != "images")
+    if (inputs.get("feature") != handoff.feature or inputs.get("model") != handoff.model
             or inputs.get("tool") not in (None, "generate_image")
             or gif_image.requests_gif(inputs) or svg_image.requests_svg(inputs)
             or any(source.get(field, 1) != 1 for source in (inputs, params) for field in ("count", "n", "num_images"))
-            or any(inputs.get(field) for field in ("custom", "image", "images", "video", "base", "mask", "prep",
-                                                   "control", "controls", "paste", "scenes", "_reference_video"))
+            or any(inputs.get(field) for field in (*other_media, "custom", "prep", "control", "controls", "paste",
+                                                   "scenes", "_reference_video"))
+            or any(key in params for key in IMAGE_INPUTS)
+            or not isinstance(images, list)
+            or tuple(_reference_path(value) for value in images) != tuple(ref.path for ref in handoff.references)
             or (handoff.size is not None and (inputs.get("width"), inputs.get("height")) != handoff.size)):
         raise HandoffRefused()
     if handoff.ratio:

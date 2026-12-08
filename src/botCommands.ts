@@ -16,7 +16,7 @@ import { svgModelId } from './svgFile'
 import { t, tl } from './i18n'
 import { NATIVE_VIDEO_REFERENCE_FIELDS, VIDEO_TARGETS, type NativeVideoApproval, type NativeVideoRun } from './videoGraphs'
 import { type ErrorSink, errorText, fileSrc, GAP, jobOf, mediaAsset, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
-import { agentModels, AUTO_VIDEO, IMAGE_MODELS, isVideo, modelOf, modelPrefsAtom, type ModelDef } from './models'
+import { agentModels, AUTO_VIDEO, FEATURE_MODELS, IMAGE_MODELS, isVideo, modelOf, modelPrefsAtom, type ModelDef } from './models'
 import { pickSizeModel, SIZE_LOCK_REFUSED } from './sizeLockPref'
 import { modesFor } from './refModes'
 import { AUDIO } from './shapes/EmbedShapes'
@@ -209,7 +209,7 @@ function sizeLockCandidates(args: Args): string[] {
 
 async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
   const nativeVideo = video ? nativeVideoRun(editor, args) : undefined
-  const approved = args._paid_handoff as { model?: string; token?: string } | undefined
+  const approved = args._paid_handoff as { model?: string; token?: string; feature?: string } | undefined
   const models = agentModels(video)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
   // #707: a size lock always audits the file. An id that is not on the reference product dropdown
@@ -226,10 +226,13 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
       onError(message)
       return { ...agentError(message), kind: 'fallbackQuoteChanged', status: 'failed', submitted: false }
     }
-    if (video || !approved?.token || approved.model !== args.model || wantsRefs || args.base) return refuse()
+    const edit = wantsRefs || !!args.base
+    const modelId = edit ? args.edit_model : args.model
+    const feature = edit ? 'image_edit' : 'text_to_image'
+    if (video || !approved?.token || approved.model !== modelId || approved.feature !== feature) return refuse()
     const prefs = modelPrefsAtom.get()
     if (!approved.model || (!prefs.auto && !prefs.enabled.includes(approved.model))) return refuse()
-    model = models.find((row) => row.id === approved.model)
+    model = (edit ? FEATURE_MODELS.image_edit : models)?.find((row) => row.id === approved.model)
     if (!model) return refuse()
     if (args.size_lock) lockId = model.id
   } else if (nativeVideo) {
@@ -335,7 +338,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     meta: exact ? { ...meta, pixelSize: [exact.w, exact.h] } : meta,
   })
   place(editor, id, args, chat)
-  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, nativeVideo, approved?.token)
+  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, nativeVideo, approved ? { token: approved.token!, model } : undefined)
   const outcome = await awaitSubmit(id)
   if (outcome === 'declined') return { ...COST_DECLINED }
   if (outcome === 'error') {

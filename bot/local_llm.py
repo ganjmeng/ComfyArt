@@ -3793,6 +3793,9 @@ class LocalLlmProvider(AgentProvider):
             return
         fb_args = {**call_args, "fallback_for": failed}
         approved_amount = None
+        from ..api import paid_handoff
+        bound = paid_handoff.applies(tool, fb_args)
+        references = ()
         if tool in PAID_TOOLS:
             agreed = await self._confirm_fallback(
                 session, endpoint, emit, lang, messages, done, failed, target)
@@ -3800,6 +3803,14 @@ class LocalLlmProvider(AgentProvider):
                 if not handle.stop_requested:
                     await self._speak(messages, emit, _no_switch_note(failed, target, lang))
                 return
+            if bound:
+                try:
+                    paths = paid_handoff.reference_paths(chat_id, fb_args)
+                    if paths:
+                        references = await asyncio.to_thread(paid_handoff.seal_references, paths)
+                except paid_handoff.HandoffRefused:
+                    await self._speak(messages, emit, paid_handoff.ERROR)
+                    return
             # Switching the model is a new paid submit: it gets its own quote card and runs only
             # after Start. The confirmation of the failed call is never reused.
             approved_amount = await self._confirm_fallback_quote(turn, handle, run, messages, lang, tool,
@@ -3819,11 +3830,10 @@ class LocalLlmProvider(AgentProvider):
                 run, tool, fb_args, ask, call_id=cid, should_stop=lambda: handle.stop_requested)
             if action != "call":
                 return  # declined / stopping / pending: the fallback does not run and spends nothing
-        from ..api import paid_handoff
         handoff = ""
         try:
-            if approved_amount is not None and paid_handoff.applies(tool, fb_args):
-                handoff = paid_handoff.issue(chat_id, handle, failed, target, approved_amount)
+            if approved_amount is not None and bound:
+                handoff = paid_handoff.issue(chat_id, handle, failed, target, approved_amount, references)
             text = await self._run_fallback_tool(
                 session, endpoint, emit, lang, messages, done, tool, fb_args, handoff=handoff)
         except paid_handoff.HandoffRefused as exc:

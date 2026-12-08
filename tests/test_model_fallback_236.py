@@ -331,7 +331,17 @@ async def test_a_failed_fallback_does_not_chain(monkeypatch):
     assert [a.get("model") for a in sent] == [SEEDREAM, FLARE]
 
 
-async def test_two_refs_fall_back_to_the_edit_default(monkeypatch):
+async def test_two_refs_fall_back_to_the_edit_default(monkeypatch, tmp_path):
+    from ComfyArt.api import bot_turns
+    from PIL import Image
+    import folder_paths
+
+    monkeypatch.setattr(folder_paths, "get_directory_by_type", lambda kind: str(tmp_path))
+    delivered = {}
+    for shape, color in (("a", "red"), ("b", "blue")):
+        Image.new("RGB", (2, 2), color).save(tmp_path / f"{shape}.png")
+        delivered[f"shape:{shape}"] = {"src": f"/api/view?filename={shape}.png&type=input", "kind": "image"}
+    monkeypatch.setattr(bot_turns, "delivered_user_reference_map", lambda chat: delivered)
     sent = []
 
     async def submit(action, args, project, timeout, chat=""):
@@ -355,6 +365,7 @@ async def test_two_refs_fall_back_to_the_edit_default(monkeypatch):
                 user_text="用这两张图")
     edits = [a.get("edit_model") for a in sent]
     assert edits == [NANO, FLARE_EDIT]
+    assert sent[-1]["_paid_handoff"]["feature"] == "image_edit"
     assert all(a.get("model") != NANO for a in sent)
     assert all("fallback_for" not in a for a in sent)
 

@@ -402,7 +402,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
     if handoff is not None:
         from .. import paid_handoff
         args[paid_handoff.KEY] = paid_handoff.forward(handoff, BOT_CHAT_ID.get() or "", action, fallback_for,
-                                                     str(args.get("model") or ""), args)
+                                                     str(args.get("edit_model") or args.get("model") or ""), args)
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:

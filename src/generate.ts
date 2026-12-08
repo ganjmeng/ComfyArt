@@ -160,7 +160,7 @@ function applySeed(graph: PromptGraph, seed: number) {
   }
 }
 
-async function generateGraph(shape: GeneratorShape, nativeVideo?: NativeVideoRun): Promise<Built> {
+async function generateGraph(shape: GeneratorShape, nativeVideo?: NativeVideoRun, approvedModel?: ModelDef): Promise<Built> {
   if (nativeVideo) {
     const { approval, media } = nativeVideo
     return wsBuilt({
@@ -179,7 +179,7 @@ async function generateGraph(shape: GeneratorShape, nativeVideo?: NativeVideoRun
   const { ratio, workflow, duration, transparent, style } = shape.props
   const suffix = (isVideo(workflow) ? SHOTS : STYLES).find(([k]) => k === style)?.[2]
   const refs = refsOf(shape)
-  const model = isVideo(workflow) ? null : sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
+  const model = isVideo(workflow) ? null : approvedModel ?? sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
   const colors = isVideo(workflow) ? [] : colorsOf(shape)
   const picked = model ? usableRefs(model, refs, refModesOf(shape)).slice(0, refLimit(model)) : []
   const palette = colors.length && model?.refs && model.id !== CUSTOM_GENERATE && picked.length < refLimit(model)
@@ -396,11 +396,11 @@ function imageParams(shape: GeneratorShape, model: { qualities?: string[]; compl
   return Object.keys(params).length ? params : undefined
 }
 
-export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSink, nativeVideo?: NativeVideoRun, paidHandoff?: string) {
+export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSink, nativeVideo?: NativeVideoRun, handoff?: { token: string; model: ModelDef }) {
   const kind = isVideo(shape.props.workflow) ? 'video' : 'image'
   const name = shape.props.prompt || scenesOf(shape)[0]?.prompt || ''
   const seed = seedOf(shape) ?? randomSeed()
-  const built = generateGraph(shape, nativeVideo).then((b) => {
+  const built = generateGraph(shape, nativeVideo, handoff?.model).then((b) => {
     if (!nativeVideo) {
       applySeed(b.graph, seed)
       applyLoras(b.graph, shape)
@@ -408,7 +408,7 @@ export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSi
     }
     return b
   })
-  return startJob(editor, shape.id, built, { name: name.slice(0, 32), kind, extra: { seed }, runOn: runOnOf(shape), paidHandoff }, onError)
+  return startJob(editor, shape.id, built, { name: name.slice(0, 32), kind, extra: { seed }, runOn: runOnOf(shape), paidHandoff: handoff?.token }, onError)
 }
 
 export function genInfoOf(shape: TLShape): GenInfo | null {
