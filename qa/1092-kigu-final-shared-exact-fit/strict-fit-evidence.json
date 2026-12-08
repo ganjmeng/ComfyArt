@@ -1,0 +1,55 @@
+{
+  "scope": "offline WaveSpeed post-download code probe, no native run, unchanged image copy",
+  "candidate": "489d1d1ae266f45bb39a3bccddefc9c9311e24a8",
+  "source_sha256": "574ad2dd2065efb016a79103dfa92109b4fb5e970b3bb2ec06a5d32e48ac238b",
+  "fitted_sha256": "bf9983777554b6cea5a700c613e1516c4f52e19c58e7599d00058b7042a87eaf",
+  "audit": {
+    "requested": {
+      "width": 2048,
+      "height": 1152
+    },
+    "provider_output": {
+      "width": 2560,
+      "height": 1440
+    },
+    "delivered": {
+      "width": 2048,
+      "height": 1152
+    },
+    "match": true,
+    "mode": "ratio_cover",
+    "ratio_error_pct": 0.0,
+    "read_error": false,
+    "notice": null,
+    "error": null,
+    "crop_px": {
+      "width": 0,
+      "height": 0
+    }
+  },
+  "ref": {
+    "filename": "retained-supplier-original.fitted.jpeg",
+    "subfolder": "wavespeed",
+    "type": "output",
+    "metadata": {
+      "original": {
+        "filename": "retained-supplier-original.jpeg",
+        "subfolder": "wavespeed",
+        "type": "output"
+      },
+      "provider_output": {
+        "width": 2560,
+        "height": 1440
+      },
+      "crop_px": {
+        "width": 0,
+        "height": 0
+      },
+      "width": 2048,
+      "height": 1152
+    }
+  },
+  "source_retained_byte_for_byte": true,
+  "supplier_requests": 0,
+  "total_cost_usd": "0"
+}

@@ -1,0 +1,5 @@
+# Reuse the shared size fitter for an oversized same-aspect delivery
+
+Isolated capability candidate `489d1d1a` extends the shared CRT fitter. An explicit opt-in accepts a larger delivered still when its proportions already match the requested frame. The existing fallback and ordinary exact routes retain their behavior. This path refuses undersize results, mismatched ratios, and animation. The supplier original and its measured dimensions remain available alongside the fitted file. The fit mode survives restart through the existing job ledger.
+
+The actual KIGU JPEG was downscaled from 2560 × 1440 to 2048 × 1152 without crop or another provider call. Its original SHA and the distinct rendition SHA are pinned in the [fit receipt](strict-fit-evidence.json). 267 targeted cases passed, including the current size, packaging, and portrait guards. The unchanged pinned size configuration and original app bundle are recorded. The capability is isolated from KIGU's current native delivery path. The [paid Final creative issues](../1092-kigu-final-live-4fce9242/) remain separate from physical fitting.

@@ -1,0 +1,217 @@
+From 489d1d1ae266f45bb39a3bccddefc9c9311e24a8 Mon Sep 17 00:00:00 2001
+From: ComfyArt QA <qa@localhost>
+Date: Tue, 8 Dec 2026 00:33:40 +0000
+Subject: [PATCH] Fit opted-in exact WaveSpeed stills without cropping
+
+---
+ api/gen_ledger.py                             |  4 +-
+ api/image_delivery.py                         | 16 ++++--
+ api/wavespeed.py                              | 27 ++++++----
+ .../test_skill_sunburst_size_tolerance_911.py | 52 +++++++++++++++++++
+ 4 files changed, 85 insertions(+), 14 deletions(-)
+
+diff --git a/api/gen_ledger.py b/api/gen_ledger.py
+index 6c09fc9b..330b4f16 100644
+--- a/api/gen_ledger.py
++++ b/api/gen_ledger.py
+@@ -65,13 +65,15 @@ def _guard(fn):
+ 
+ @_guard
+ def record_submit(task: str, provider: str, model: str, feature: str = "", quoted_usd: float | None = None,
+-                  *, cover_size: tuple[int, int] | None = None) -> dict:
++                  *, cover_size: tuple[int, int] | None = None, cover_same_ratio: bool = False) -> dict:
+     """Persist the request id right after submit, before the first poll."""
+     doc = _load()
+     row = {"task_id": task, "provider": provider, "model": model, "feature": feature, "quoted_usd": quoted_usd,
+            "submitted_at": time.time(), "status": "submitted", "generation_succeeded": None}
+     if cover_size is not None:
+         row["cover_size"] = cover_size
++        if cover_same_ratio:
++            row["cover_same_ratio"] = True
+     doc["runs"][task] = row
+     _save(doc)
+     log.info("#712: saved request id %s (%s %s) before polling", task, provider, model)
+diff --git a/api/image_delivery.py b/api/image_delivery.py
+index 8f5253e9..5ed8f054 100644
+--- a/api/image_delivery.py
++++ b/api/image_delivery.py
+@@ -114,18 +114,28 @@ RATIO_COVER = "ratio_cover"
+ STILL_DELIVERY_POLICIES = {"crt-interface": RATIO_COVER}
+ 
+ 
+-def audit_cover_file(data: bytes, requested: tuple[int, int], *, save_format: str = "PNG") -> dict:
++def audit_cover_file(data: bytes, requested: tuple[int, int], *, save_format: str = "PNG",
++                     require_same_ratio: bool = False) -> dict:
+     """Fit an opted-in image after the shared ratio and minimum-size checks."""
+     from PIL import Image
+     from .skill_size import RATIO_MODE, audit_file, size_notice
+ 
+     result = audit_file(data, requested, RATIO_MODE)
+     result["mode"] = RATIO_COVER
+-    if not result["match"]:
++    raw = result.get("provider_output")
++    if raw is None:
+         return result
+-    raw = result["provider_output"]
+     w, h = raw["width"], raw["height"]
+     target_w, target_h = requested
++    if require_same_ratio and w * target_h != h * target_w:
++        notice = {
++            "kind": "size",
++            "zh": f"原图 {w}×{h} 与目标 {target_w}×{target_h} 比例不同，已按原图交付。",
++            "en": f"The {w}×{h} image has a different aspect ratio from {target_w}×{target_h}. Delivered as generated.",
++        }
++        return {**result, "match": False, "notice": notice, "error": f"{notice['zh']} / {notice['en']}"}
++    if not result["match"]:
++        return result
+     if (w, h) == requested:
+         return {**result, "crop_px": {"width": 0, "height": 0}}
+     if w < target_w or h < target_h:
+diff --git a/api/wavespeed.py b/api/wavespeed.py
+index 3f1f674c..cb7fd72a 100644
+--- a/api/wavespeed.py
++++ b/api/wavespeed.py
+@@ -2102,6 +2102,7 @@ async def submit(inputs: dict) -> str:
+     job = {"model": model, "feature": feature, "started": time.time(), "next_poll": time.time() + POLL_MIN,
+            "inputs": _price_inputs(inputs), "quoted": quoted}
+     cover_size = None
++    cover_same_ratio = False
+     if model_choice:
+         job["model_choice"] = model_choice
+     if svg_image.requests_svg(inputs):
+@@ -2120,21 +2121,23 @@ async def submit(inputs: dict) -> str:
+         # Sunburst skill pins) checks ratio <= 1% and long side >= target instead.
+         # #982: the same ratio-mode audit for any tier-only model (its payload carries no exact
+         # `size`, only aspect_ratio + 1k/2k/4k), e.g. GPT Image Flare / Nano Banana / Recraft.
+-        # A model that took exact pixels (`size` in the payload) keeps the exact check.
+         from .image_delivery import RATIO_COVER
+         from .skill_size import RATIO_MODE, is_sunburst
+         tier_only = "size" not in payload
+         mode = inputs.get("size_lock_mode")
+         if mode == RATIO_MODE and (is_sunburst(model) or tier_only):
+             job["size_mode"] = RATIO_MODE
+-        elif (mode == RATIO_COVER and job["expect_pixels"] and "aspect_ratio" in payload
+-              and not {"size", "width", "height"}.intersection(payload)
++        elif (mode == RATIO_COVER and job["expect_pixels"]
+               and feature in {"text_to_image", "image_edit"}
+               and not (gif_image.requests_gif(inputs) or svg_image.requests_svg(inputs) or job.get("opaque_output"))):
+-            job["size_mode"] = RATIO_COVER
+-            cover_size = job["expect_pixels"]
++            tier_cover = ("aspect_ratio" in payload and not {"size", "width", "height"}.intersection(payload))
++            cover_same_ratio = payload.get("size") == f"{w}*{h}" and "aspect_ratio" not in payload
++            if tier_cover or cover_same_ratio:
++                job.update(size_mode=RATIO_COVER, cover_same_ratio=cover_same_ratio)
++                cover_size = job["expect_pixels"]
+     # Keep the fitted target with the paid task ID before its first poll.
+-    gen_ledger.record_submit(task, "wavespeed", model, feature, quoted, cover_size=cover_size)
++    gen_ledger.record_submit(task, "wavespeed", model, feature, quoted, cover_size=cover_size,
++                             cover_same_ratio=cover_same_ratio)
+     _jobs[task] = job
+     log.info("WaveSpeed task %s submitted (%s)", task, model)
+     await _record_submit_usage(task, model, feature, inputs)  # #498 Usage ledger (submit quote)
+@@ -2701,7 +2704,8 @@ async def poll(task: str) -> dict:
+                        started=float(saved.get("submitted_at") or time.time()))
+             if cover_size:
+                 from .image_delivery import RATIO_COVER
+-                job.update(size_lock=True, expect_pixels=cover_size, size_mode=RATIO_COVER)
++                job.update(size_lock=True, expect_pixels=cover_size, size_mode=RATIO_COVER,
++                           cover_same_ratio=bool(saved.get("cover_same_ratio")))
+             log.info("#712: resuming WaveSpeed task %s from the saved request id", task)
+     if job.get("result"):
+         return job["result"]
+@@ -2768,7 +2772,7 @@ def _ref_bytes(ref: dict) -> bytes:
+         return b""
+ 
+ 
+-def _audit_cover_delivery(ref: dict, data: bytes, requested: tuple[int, int]) -> dict:
++def _audit_cover_delivery(ref: dict, data: bytes, requested: tuple[int, int], *, require_same_ratio: bool = False) -> dict:
+     from .image_delivery import audit_cover_file
+ 
+     root, ext = os.path.splitext(ref["filename"])
+@@ -2776,7 +2780,7 @@ def _audit_cover_delivery(ref: dict, data: bytes, requested: tuple[int, int]) ->
+     if ext not in {".jpg", ".jpeg", ".webp", ".png"}:
+         ext = ".png"
+     save_format = {".jpg": "JPEG", ".jpeg": "JPEG", ".webp": "WEBP"}.get(ext, "PNG")
+-    audit = audit_cover_file(data, requested, save_format=save_format)
++    audit = audit_cover_file(data, requested, save_format=save_format, require_same_ratio=require_same_ratio)
+     fitted = audit.pop("fitted", None)
+     if fitted is not None:
+         original = {key: ref[key] for key in ("filename", "subfolder", "type")}
+@@ -2821,7 +2825,10 @@ def _audit_locked_files(job: dict, refs: list) -> dict | None:
+     measured = None
+     for ref in refs:
+         data = _ref_bytes(ref) if isinstance(ref, dict) else b""
+-        audit = _audit_cover_delivery(ref, data, requested) if mode == RATIO_COVER and isinstance(ref, dict) else audit_file(data, requested, mode)
++        if mode == RATIO_COVER and isinstance(ref, dict):
++            audit = _audit_cover_delivery(ref, data, requested, require_same_ratio=bool(job.get("cover_same_ratio")))
++        else:
++            audit = audit_file(data, requested, mode)
+         if isinstance(ref, dict) and audit.get("delivered"):
+             if mode == RATIO_COVER:
+                 ref["metadata"] = {**ref.get("metadata", {}), **audit["delivered"]}
+diff --git a/tests/test_skill_sunburst_size_tolerance_911.py b/tests/test_skill_sunburst_size_tolerance_911.py
+index 074d0051..261a5940 100644
+--- a/tests/test_skill_sunburst_size_tolerance_911.py
++++ b/tests/test_skill_sunburst_size_tolerance_911.py
+@@ -356,6 +356,58 @@ async def test_landscape_provider_file_fits_only_when_explicitly_requested(ws, s
+     assert history[f"ws:{task}"] == out and len(ws["submits"]) == ws["polls"] == 1
+ 
+ 
++@pytest.mark.parametrize("pixels,mode,matches,fits", [
++    pytest.param((2560, 1440), RATIO_COVER, True, True, id="same-aspect-oversize"),
++    pytest.param((2560, 1432), RATIO_COVER, False, False, id="near-aspect-requires-crop"),
++    pytest.param((1920, 1080), RATIO_COVER, False, False, id="same-aspect-undersize"),
++    pytest.param((2048, 1152), RATIO_COVER, True, False, id="already-exact"),
++    pytest.param((2560, 1440), None, False, False, id="unchanged-ordinary-exact"),
++])
++async def test_explicit_wire_size_fit_never_crops_or_upscales(ws, sunburst_catalog, pixels, mode, matches, fits):
++    import folder_paths
++    from ComfyArt.api import gen_ledger
++
++    target = (2048, 1152)
++    body = _png(*pixels)
++    ws["cdn"] = body
++    inputs = {"feature": "text_to_image", "model": QWEN, "prompt": "p", "width": target[0], "height": target[1],
++              "size_lock": True, "confirmed": True}
++    if mode:
++        inputs["size_lock_mode"] = mode
++    task = await wavespeed.submit(inputs)
++    [(model, payload)] = ws["submits"]
++    assert model == QWEN and payload["size"] == "2048*1152" and "aspect_ratio" not in payload
++    assert "size_lock_mode" not in payload
++
++    row = gen_ledger.run(task)
++    if mode:
++        assert row["cover_size"] == list(target) and row["cover_same_ratio"] is True
++        wavespeed._jobs.clear()
++    else:
++        assert "cover_size" not in row and "cover_same_ratio" not in row
++
++    out = (await wavespeed.poll(task))[f"ws:{task}"]
++    assert out["size_check"]["match"] is matches
++    assert out["provider_output"] == {"width": pixels[0], "height": pixels[1]}
++    [ref] = out["outputs"]["ws"]["images"]
++    if fits:
++        assert out["delivered_size"] == {"width": target[0], "height": target[1]}
++        metadata = ref["metadata"]
++        assert metadata["crop_px"] == {"width": 0, "height": 0}
++        original = metadata["original"]
++        original_path = Path(folder_paths.get_output_directory()) / original["subfolder"] / original["filename"]
++        assert original["filename"] != ref["filename"] and original_path.read_bytes() == body
++        with Image.open(io.BytesIO(_saved(out))) as image:
++            assert image.size == target
++    else:
++        assert out["delivered_size"] == out["provider_output"] and _saved(out) == body
++        assert "original" not in ref["metadata"]
++    if mode and not matches:
++        _assert_neutral(out["size_notice"]["zh"], out["size_notice"]["en"])
++    assert gen_ledger.run(task)["status"] == "completed"
++    assert len(ws["submits"]) == ws["polls"] == 1
++
++
+ @pytest.mark.parametrize("pixels,matches", [
+     pytest.param((2048, 1536), True, id="already-exact"),
+     pytest.param((1600, 1200), False, id="undersized"),
+-- 
+2.56.1
+
