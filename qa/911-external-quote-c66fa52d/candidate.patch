@@ -1,0 +1,716 @@
+diff --git a/api/mcp_tools/canvas.py b/api/mcp_tools/canvas.py
+index 8a9930dbc6e69f66ab240b5fdba86cce74213a7e..0b7bcf9de779d0cc07e5d80da9d3f7386cdfaa41 100644
+--- a/api/mcp_tools/canvas.py
++++ b/api/mcp_tools/canvas.py
+@@ -1,4 +1,5 @@
+ import logging
++from typing import NamedTuple
+ 
+ from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
+ from ...bot.guide import IMAGE_PROMPT_RULES
+@@ -6,7 +7,7 @@ from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, re
+ from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
+ from ..mcp_commands import BrowserReplyUncertain, submit_command
+ from ..wavespeed import compact_models, grouped_models, load_config, model_details
+-from ._context import BOT_CHAT_ID, PROJECT
++from ._context import BOT_CHAT_ID, MCP_EXTERNAL, PROJECT
+ from .bot_tools import maybe_ask_run_approval
+ 
+ log = logging.getLogger("comfyart")
+@@ -33,11 +34,64 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
+     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
+ 
+ 
++class _PlacementSnapshot(NamedTuple):
++    message_id: str
++    ask_id: str
++    ratio: str | None
++    placement_required: bool
++
++
++def _external_placement(args: dict) -> _PlacementSnapshot | None:
++    """Only read ordinary answers owned by the current external MCP request's live turn."""
++    from .. import paid_guard
++    from ..bot_asks import QUESTION_KIND
++    from ..bot_turns import ACTIVE_TURNS
++    from ...bot.skill_output import explicit_placement_ratio, latest_placement_answer, output_of
++
++    skill = str(args.get("skill") or "")
++    row = output_of(skill) or {}
++    stage = (row.get("agent_ratio_stages") or {}).get(str(args.get("stage") or ""))
++    if stage is None or not row.get("placement_card_labels"):
++        return None
++    scope = paid_guard.MCP_TURN.get()
++    chat_id = BOT_CHAT_ID.get()
++    state = ACTIVE_TURNS.get(chat_id)
++    if (not scope or scope[0] != chat_id or not paid_guard.mcp_turn_is_current()
++            or state is None or state.message_id != scope[1].message_id):
++        return None
++    block, ratio = latest_placement_answer(skill, (
++        block for block in reversed(state.blocks)
++        if block.get("type") == "ask" and block.get("kind") == QUESTION_KIND
++    ))
++    placement_required = not (stage.get("fixed_ratio") or stage.get("default_ratio"))
++    if block is None:
++        direct = explicit_placement_ratio(skill, scope[1].goal_text) if placement_required else None
++        return _PlacementSnapshot(state.message_id, "", direct, placement_required)
++    return _PlacementSnapshot(state.message_id, str(block.get("ask_id") or ""),
++                              ratio if block.get("status") == "answered" else None, placement_required)
++
++
++def _placement_refusal(kind: str) -> dict:
++    from ..bot_asks import card_lang
++
++    copy = {
++        "placementChanged": {
++            "zh": "提交前用户更改了版位。请按当前版位重新准备生成请求。",
++            "en": "The selected placement changed before submission. Prepare a fresh call with the current placement.",
++        },
++        "placementUnresolved": {
++            "zh": "请先确认这张广告图的版位或比例，再提交生成。",
++            "en": "Confirm a placement or aspect ratio for this creative before submitting it.",
++        },
++    }
++    return {"kind": kind, "status": "failed", "error": copy[kind][card_lang()],
++            "submitted": False, "generation_succeeded": False}
++
++
+ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
+     async def handler(args: dict) -> dict:
+         args = dict(args)
+         from .. import reference_video
+-        from ._context import MCP_EXTERNAL
+ 
+         supplied_video_plan = args.pop(reference_video.CONTRACT, None)
+         args.pop(reference_video.REFUSAL, None)
+@@ -111,6 +165,9 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
+             from .. import product_packaging
+             if product_packaging.applies(args):
+                 args = product_packaging.lock_request(args)
++        placement = _external_placement(args) if action == "generate_image" and MCP_EXTERNAL.get() else None
++        if placement and placement.placement_required and not placement.ratio:
++            return _placement_refusal("placementUnresolved")
+         fallback_for = str(args.pop("fallback_for", "") or "")
+         if approval:
+             from .. import paid_guard
+@@ -122,8 +179,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
+                 raise paid_guard.PaidRefused(closed)
+             if blocked is not None:
+                 return blocked
++        if placement is not None and _external_placement(args) != placement:
++            return _placement_refusal("placementChanged")
+         try:
+-            result = await _relay_run(action, args, fallback_for, timeout)
++            if placement is None:
++                result = await _relay_run(action, args, fallback_for, timeout)
++            else:
++                result = await _relay_run(action, args, fallback_for, timeout, placement=placement)
+         except UnregisteredModel as e:
+             # #712: an unregistered table model is an explicit error, never a silent swap to another model
+             log.error("%s", e)
+@@ -157,10 +219,12 @@ def _unregistered_copy() -> str:
+     return " / ".join(_json.loads((loc / f"{l}.json").read_text(encoding="utf-8"))["wsErr.unregisteredModel"] for l in ("zh", "en"))
+ 
+ 
+-async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float) -> dict:
++async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float, *,
++                     placement: _PlacementSnapshot | None = None) -> dict:
+     from .. import product_packaging
+     from .. import multi_angle
+     multi_meta = None
++    placement_stage = {"skill": args.get("skill"), "stage": args.get("stage")} if placement is not None else None
+     if action == "generate_image":
+         args, blocked_multi = multi_angle.prepare(args)
+         if blocked_multi is not None:
+@@ -178,7 +242,13 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
+             # #911: no ratio from the chat loop (e.g. an external agent): read image 1 from refs.
+             from ...bot.ref_orientation import ref_image_bytes
+             ref_image = ref_image_bytes(args.get("refs"))
+-        args = apply_generate(args, ref_image=ref_image)
++        if placement is not None:
++            if not placement.ask_id and placement.ratio:
++                args = {**args, "ratio": placement.ratio}
++            args = apply_generate(args, ref_image=ref_image, user_text=_current_user_text(),
++                                  placement_ratio=placement.ratio)
++        else:
++            args = apply_generate(args, ref_image=ref_image)
+         if args.get(RATIO_REFUSAL_994):
+             return args[RATIO_REFUSAL_994]
+         if requests_svg(args) and not svg_block(args):
+@@ -192,21 +262,15 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
+     # A missing person photo is refused there; this early return covers the fallback path too.
+     if action == "generate_image" and _exact_skill_missing_ref(args):
+         return _need_person_photo_block()
+-    use_pin = _exact_skill_pin(args) if action == "generate_image" else None
+-    if fallback_for and action == "generate_image" and args.get("skill") in EXACT_SKILLS and not use_pin:
+-        # #707: do not retry a banner on a model that would snap 1584×396 to an aspect ratio.
+-        from ..skill_size import linkedin_fallback_block
+-        return linkedin_fallback_block(args, fallback_for)
+     if action == "generate_video" and "_reference_video" in args:
+         if fallback_for:
+             from ..reference_video import ReferenceVideoRefused
+             return ReferenceVideoRefused().result()
+         choice = None
+     elif fallback_for:
+-        # #236: switch once, to a different model from the #133 table. Never submit the failed model again.
+-        choice = _fallback_choice(action, args, fallback_for)
+-        if not choice or choice["model"] == fallback_for:
+-            return _same_model_block(fallback_for)
++        choice, refusal = _fallback_route(action, args, fallback_for)
++        if refusal is not None:
++            return refusal
+         if "edit_model" in choice:
+             args.pop("model", None)
+             args.pop("auto_model", None)
+@@ -215,8 +279,6 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
+             args.pop("edit_model", None)
+             args["model"] = choice["model"]
+             args["auto_model"] = True
+-        if (args.get("edit_model") or args.get("model")) == fallback_for:
+-            return _same_model_block(fallback_for)
+     else:
+         requested = unregistered_model(action, args)
+         if requested:
+@@ -330,6 +392,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
+     closed = paid_guard.mcp_turn_refusal(action)
+     if closed:
+         raise paid_guard.PaidRefused(closed)
++    if placement_stage is not None and _external_placement(placement_stage) != placement:
++        return _placement_refusal("placementChanged")
+     if multi_meta is not None:
+         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
+         if blocked_quote is not None:
+@@ -452,6 +516,17 @@ def _running_feature(action: str, args: dict) -> str | None:
+     return tool_feature(action)
+ 
+ 
++def _fallback_route(action: str, args: dict, failed: str) -> tuple[dict, dict | None]:
++    from ..skill_size import EXACT_SKILLS, linkedin_fallback_block
++    if action == "generate_image" and args.get("skill") in EXACT_SKILLS and not _exact_skill_pin(args):
++        return {}, linkedin_fallback_block(args, failed)
++    choice = _fallback_choice(action, args, failed) or {}
++    model = choice.get("edit_model") or choice.get("model")
++    if not model or model == failed:
++        return {}, _same_model_block(failed)
++    return choice, None
++
++
+ def _fallback_choice(action: str, args: dict, failed: str) -> dict | None:
+     """#236: one backup from the #133 table, never the model that just failed.
+ 
+@@ -826,13 +901,14 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog:
+     if not isinstance(args, dict):
+         return None
+     clean = dict(args)
++    fallback_for = str(clean.pop("fallback_for", "") or "")
+     if action == "generate_video":
+         from .. import reference_video
+         refusal = clean.pop(reference_video.REFUSAL, None)
+         if refusal == "missing_source" or reference_video.missing_source(clean):
+             return "", {"param_blocked": reference_video.source_needed()}
+         if reference_video.requested(clean):
+-            if refusal:
++            if refusal or fallback_for:
+                 return "", {"param_blocked": reference_video.ReferenceVideoRefused().result()}
+             try:
+                 plan = clean.get(reference_video.CONTRACT)
+@@ -873,16 +949,21 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog:
+             snap = multi_meta.get("setup_snapshot")
+             if isinstance(snap, dict):
+                 quoted_snapshot = snap
+-    if unregistered_model(action, clean):
+-        clean = {k: v for k, v in clean.items() if k not in ("model", "auto_model")}
+     # Use the live/cached WaveSpeed catalog so exact-size skills (before-after, …)
+     # take the same skill_size path as generate_image. Tests and a warmed Full App
+     # fill wavespeed.cached_models(); callers may also pass catalog= explicitly.
+     if catalog is None:
+         from ..wavespeed import cached_models
+         catalog = cached_models() or None
+-    text = user_text if user_text is not None else _current_user_text()
+-    choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
++    if fallback_for:
++        choice, refusal = _fallback_route(action, clean, fallback_for)
++        if refusal is not None:
++            return "", {"param_blocked": refusal}
++    else:
++        if unregistered_model(action, clean):
++            clean = {k: v for k, v in clean.items() if k not in ("model", "auto_model")}
++        text = user_text if user_text is not None else _current_user_text()
++        choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
+     if choice.get("block") or choice.get("svg_error"):
+         return None
+     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
+diff --git a/bot/local_llm.py b/bot/local_llm.py
+index 094923ccdbd45e999dbec9fc723e22339b0c8e41..ee293fe3569853d01ac329b65d78e974fc44e81e 100644
+--- a/bot/local_llm.py
++++ b/bot/local_llm.py
+@@ -2457,6 +2457,12 @@ class LocalLlmProvider(AgentProvider):
+             video_price = await self._price_one(plan["model"],
+                                                {**reference_video.priced_fields(plan), reference_video.CONTRACT: plan})
+             return video_price[0] if isinstance(video_price, tuple) else video_price
++        if args.get("fallback_for"):
++            step = self._implicit_step({"name": name, "args": args}, "en")
++            quote = await self._quote_steps([step], "en", force_confirm=True)
++            if quote is None or not quote.units or quote.price_state != "quote":
++                raise ValueError("The routed fallback has no exact price")
++            return quote.total
+         args = _call_price_params(args)  # #953: display-only keys stay out of routing/pricing
+         model = str(args.get("model") or "")
+         if not model:
+@@ -3693,19 +3699,20 @@ class LocalLlmProvider(AgentProvider):
+ 
+     async def _confirm_fallback_quote(self, turn, handle, run, messages, lang: str, tool: str,
+                                       fb_args: dict, target: str) -> bool:
+-        """True when the fallback submit may go: a fresh quote card got Start, or the fresh quote
+-        needs no card. A quote that fails, no live turn, Cancel or expiry do not submit."""
+-        if turn is None:
++        """Require a fresh exact quote and Start for a billable model switch."""
++        if turn is None or handle.stop_requested:
+             return False
+         step = self._implicit_step({"name": tool, "args": fb_args}, lang)
+         step["model"] = target
+         try:
+             active_skill = _resolve_active_skill(run, messages, getattr(turn, 'chat_id', '') or '')
+-            quote = await self._quote_steps([step], lang, active_skill=active_skill)
++            quote = await self._quote_steps([step], lang, active_skill=active_skill, force_confirm=True)
+         except Exception:
+             _log.exception("[ComfyArt/local-llm] fallback quote failed")
+             return False
+-        if quote is None or not quote.ask:
++        if handle.stop_requested or quote is None or not quote.units or quote.price_state != "quote":
++            return False
++        if quote.total == 0 and self._threshold() > 0:
+             return True
+         spec = quote.ask_spec()
+         if run is not None and run.mode == "unattended":
+@@ -3715,10 +3722,11 @@ class LocalLlmProvider(AgentProvider):
+         except Exception:
+             _log.exception("[ComfyArt/local-llm] fallback confirm failed")
+             return False
+-        if choice == "start":
+-            from ..api import paid_guard
+-            paid_guard.allow_planned_cap(turn.chat_id, quote.units)
+-        return choice == "start" and not handle.stop_requested
++        if choice != "start" or handle.stop_requested:
++            return False
++        from ..api import paid_guard
++        paid_guard.allow_planned_cap(turn.chat_id, quote.units)
++        return True
+ 
+     async def _maybe_model_fallback(self, session: aiohttp.ClientSession, endpoint: str,
+                                     handle: TurnHandle, emit: EmitFn, lang: str,
+diff --git a/bot/skill_output.py b/bot/skill_output.py
+index 9a7ba850c5b90145755251ad5d1ae788954bb6de..ee7fd8bb2ca734a6839beedb791056103cb7eb32 100644
+--- a/bot/skill_output.py
++++ b/bot/skill_output.py
+@@ -1156,16 +1156,16 @@ def _standalone_card_ratio_label(user_text: object) -> bool:
+     return bool(separator and tail[separator.end():].strip().isidentifier())
+ 
+ 
+-def confirmed_placement_ratio(skill: str, answered_questions: Iterable[dict]) -> str | None:
+-    """Read a placement choice from already verified ordinary ask blocks, newest first."""
++def latest_placement_answer(skill: str, question_blocks: Iterable[dict]) -> tuple[dict | None, str | None]:
++    """Return the newest qualifying question block and its unambiguous placement ratio."""
+     sid = resolve(skill) or ""
+     row = OUTPUTS.get(sid) or {}
+     labels = row.get("placement_card_labels")
+     prompt = row.get("placement_card_prompt")
+     if not (labels and prompt):
+-        return None
++        return None, None
+     table = _agent_plan_pixels(sid)
+-    for block in answered_questions:
++    for block in question_blocks:
+         chosen = set()
+         placement_card = False
+         for question in block.get("questions") or []:
+@@ -1191,11 +1191,16 @@ def confirmed_placement_ratio(skill: str, answered_questions: Iterable[dict]) ->
+             answer = answers.get(question["id"], {}) if answers or len(block["questions"]) != 1 else block
+             selected = answer.get("selected") or []
+             if answer.get("other_text") or len(selected) != 1 or selected[0] not in ratios:
+-                return None
++                return block, None
+             chosen.add(ratios[selected[0]])
+         if placement_card:
+-            return chosen.pop() if len(chosen) == 1 else None
+-    return None
++            return block, chosen.pop() if len(chosen) == 1 else None
++    return None, None
++
++
++def confirmed_placement_ratio(skill: str, answered_questions: Iterable[dict]) -> str | None:
++    """Read a placement choice from already verified ordinary ask blocks, newest first."""
++    return latest_placement_answer(skill, answered_questions)[1]
+ 
+ 
+ def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
+@@ -1221,6 +1226,18 @@ def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, boo
+     return ratio, enforce, frame_only
+ 
+ 
++def explicit_placement_ratio(skill: str, user_text: object) -> str | None:
++    """Read a direct ratio for a placement when this turn has no placement card."""
++    sid = resolve(skill) or ""
++    ratio, enforce, frame_only = agent_plan_named_ratio(sid, user_text)
++    if enforce:
++        return ratio
++    if frame_only or not ratio or ratio != requested_ratio_994(user_text):
++        return None
++    found = _ratios_in_text(own_user_text(user_text), _agent_plan_pixels(sid))
++    return ratio if len({r for r, _, _ in found}) == 1 else None
++
++
+ def _agent_plan_ratio_selection(sid: str, user_text: object) -> tuple[str | None, bool, bool, bool]:
+     """The named ratio, enforcement, frame scope, and whether it came from a card label."""
+     table = _agent_plan_pixels(sid)
+diff --git a/tests/test_external_meta_placement.py b/tests/test_external_meta_placement.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..501c362a750cc1e8c41ff64066133678cfca9b07
+--- /dev/null
++++ b/tests/test_external_meta_placement.py
+@@ -0,0 +1,208 @@
++"""The real external MCP and ask routes with a fake canvas relay and no sockets."""
++import asyncio
++import json
++from unittest.mock import AsyncMock
++
++from aiohttp.test_utils import make_mocked_request
++import pytest
++
++from ComfyArt.api import bot, bot_asks, bot_turns, chat_store, mcp, paid_guard, wavespeed
++from ComfyArt.api.mcp_tools import canvas
++from ComfyArt.bot.providers import TurnHandle
++
++SKILL = "meta-ads-creative-director"
++QUESTION = {"prompt": "主要投放在哪些位置？", "options": [
++    {"id": "A", "label": "Feed 4:5"}, {"id": "B", "label": "Story 9:16"},
++]}
++GENERATION = {"skill": SKILL, "stage": 3, "ratio": "4:5", "prompt": "AEROBREW mini creative", "count": 1}
++
++
++@pytest.fixture
++def external_chat(monkeypatch):
++    chat = chat_store.create_chat(user="default", project="p", provider="claude-code", run_mode="auto")
++    chat_id = chat["id"]
++    submitted = []
++
++    async def relay(action, args, project, timeout, *, chat):
++        assert action == "generate_image" and project == "p" and chat == chat_id
++        submitted.append(dict(args))
++        return {"ids": [f"fixture-image-{len(submitted)}"], "status": "submitted"}
++
++    monkeypatch.setattr(canvas, "submit_command", relay)
++    monkeypatch.setattr(wavespeed, "catalog", AsyncMock(return_value=None))
++    monkeypatch.setattr(mcp, "mcp_enabled", lambda: True)
++    monkeypatch.setattr(bot, "bot_enabled", lambda: True)
++    monkeypatch.setattr(bot, "_owned_chat", lambda request: chat_store.get_chat(request.match_info["cid"]))
++
++    def begin(text="", mode="auto"):
++        chat_store.update_chat(chat_id, run_mode=mode)
++        message = chat_store.create_message(chat_id=chat_id, role="assistant", blocks=[], status="streaming")
++        bot_turns.ACTIVE_TURNS[chat_id] = bot_turns._TurnState(TurnHandle(), chat_id, message["id"])
++        paid_guard.begin_turn(chat_id, text=text, provider_text=text, message_id=message["id"], lang="en")
++        return message["id"]
++
++    async def call(turn_id, name, arguments):
++        request = make_mocked_request("POST", f"/comfyart/mcp?bot_chat={chat_id}&bot_turn={turn_id}")
++        request.json = AsyncMock(return_value={"jsonrpc": "2.0", "id": "fixture", "method": "tools/call",
++                                                "params": {"name": name, "arguments": arguments}})
++        return json.loads((await mcp.mcp_post(request)).body)["result"]
++
++    async def pending(kind):
++        for _ in range(200):
++            await asyncio.sleep(0)
++            found = next((a for a in bot_asks.PENDING.values() if a.chat_id == chat_id and a.spec.get("kind") == kind), None)
++            if found is not None:
++                return found.id
++        raise AssertionError(f"no pending ask of kind {kind}")
++
++    async def choose(ask_id, option):
++        request = make_mocked_request("POST", "/answer", match_info={"cid": chat_id, "aid": ask_id})
++        request.json = AsyncMock(return_value={"selected": [option]})
++        assert (await bot.bot_answer_ask(request)).status == 202
++
++    async def placement(turn_id, option):
++        task = asyncio.create_task(call(turn_id, "ask_user", QUESTION))
++        await choose(await pending(bot_asks.QUESTION_KIND), option)
++        assert not (await task)["isError"]
++
++    yield begin, call, placement, pending, choose, submitted
++    for ask in list(bot_asks.PENDING.values()):
++        if ask.chat_id == chat_id:
++            bot_asks.resolve_ask(ask.id, "cancelled")
++    bot_turns.ACTIVE_TURNS.pop(chat_id, None)
++    paid_guard.end_turn(chat_id)
++
++
++@pytest.mark.parametrize(("stage", "planner_ratio", "expected"), [
++    (1, "9:16", ("1:1", 2048, 2048)),
++    (2, "9:16", ("16:9", 2048, 1152)),
++    (3, "4:5", ("9:16", 1152, 2048)),
++])
++async def test_external_mcp_uses_verified_placement_only_at_the_selected_stage(external_chat, stage, planner_ratio, expected):
++    begin, call, placement, _, _, submitted = external_chat
++    turn = begin()
++    await placement(turn, "B")
++    result = await call(turn, "generate_image", {**GENERATION, "stage": stage, "ratio": planner_ratio})
++    assert result["isError"] is False
++    assert [(a["ratio"], a["width"], a["height"]) for a in submitted] == [expected]
++
++
++async def test_external_mcp_preserves_explicit_user_scope_and_unrelated_calls(external_chat):
++    begin, call, placement, _, _, submitted = external_chat
++    turn = begin(text="全部图都用 16:9")
++    await placement(turn, "B")
++    assert (await call(turn, "generate_image", GENERATION))["isError"] is False
++    unrelated = {"prompt": "Unrelated mock image", "ratio": "4:5", "count": 1}
++    assert (await call(turn, "generate_image", unrelated))["isError"] is False
++    assert [a["ratio"] for a in submitted] == ["16:9", "4:5"]
++
++
++@pytest.mark.parametrize("stage", [1, 2])
++async def test_external_mcp_current_user_global_ratio_precedes_a_marker_without_a_card(external_chat, stage):
++    from ComfyArt.bot.skill_output import STRICT_RATIO_994, USER_RATIO_KEY
++
++    begin, call, _, _, _, submitted = external_chat
++    turn = begin(text="全部图都用 16:9")
++    raw = {**GENERATION, "stage": stage, USER_RATIO_KEY: "4:5", STRICT_RATIO_994: "4:5"}
++    assert (await call(turn, "generate_image", raw))["isError"] is False
++    assert [(a["ratio"], a["width"], a["height"]) for a in submitted] == [("16:9", 2048, 1152)]
++    assert STRICT_RATIO_994 not in submitted[0]
++
++
++async def test_external_mcp_final_requires_current_authority_but_accepts_a_direct_request(external_chat):
++    begin, call, placement, _, _, submitted = external_chat
++    previous = begin()
++    await placement(previous, "A")
++    unconfirmed = begin()
++    response = await call(unconfirmed, "generate_image", GENERATION)
++    refusal = json.loads(response["content"][0]["text"])
++    assert refusal["kind"] == "placementUnresolved" and refusal["submitted"] is False
++    assert submitted == []
++
++    direct = begin(text="最终广告请用 9:16")
++    assert (await call(direct, "generate_image", GENERATION))["isError"] is False
++    assert [(a["ratio"], a["width"], a["height"]) for a in submitted] == [("9:16", 1152, 2048)]
++
++
++async def test_external_mcp_rejects_geometry_changed_while_run_approval_waited(external_chat):
++    begin, call, placement, pending, choose, submitted = external_chat
++    turn = begin(mode="ask")
++    await placement(turn, "A")
++    attempt = asyncio.create_task(call(turn, "generate_image", GENERATION))
++    approval_id = await pending(bot_asks.RUN_APPROVAL_KIND)
++    await placement(turn, "B")
++    await choose(approval_id, "run")
++    refused = json.loads((await attempt)["content"][0]["text"])
++    assert refused["kind"] == "placementChanged" and refused["submitted"] is False
++    assert submitted == []
++
++    fresh = asyncio.create_task(call(turn, "generate_image", GENERATION))
++    await choose(await pending(bot_asks.RUN_APPROVAL_KIND), "run")
++    assert (await fresh)["isError"] is False
++    assert [a["ratio"] for a in submitted] == ["9:16"]
++
++
++async def test_external_mcp_old_http_turn_does_not_reuse_an_answer(external_chat):
++    begin, call, placement, _, _, submitted = external_chat
++    old = begin()
++    await placement(old, "A")
++    current = begin()
++    await placement(current, "B")
++    assert (await call(old, "generate_image", GENERATION))["isError"] is True
++    assert submitted == []
++    assert (await call(current, "generate_image", GENERATION))["isError"] is False
++    assert [a["ratio"] for a in submitted] == ["9:16"]
++
++
++async def test_external_mcp_ended_turn_is_refused_after_an_inflight_run_approval(external_chat):
++    begin, call, placement, pending, choose, submitted = external_chat
++    turn = begin(mode="ask")
++    await placement(turn, "B")
++    attempt = asyncio.create_task(call(turn, "generate_image", GENERATION))
++    approval_id = await pending(bot_asks.RUN_APPROVAL_KIND)
++    chat_id = next(cid for cid, state in bot_turns.ACTIVE_TURNS.items() if state.message_id == turn)
++    paid_guard.end_turn(chat_id)
++    await choose(approval_id, "run")
++    assert (await attempt)["isError"] is True
++    assert submitted == []
++
++
++async def test_external_mcp_does_not_reuse_older_choice_while_new_card_is_pending(external_chat):
++    begin, call, placement, pending, choose, submitted = external_chat
++    turn = begin()
++    await placement(turn, "A")
++    new_question = asyncio.create_task(call(turn, "ask_user", QUESTION))
++    ask_id = await pending(bot_asks.QUESTION_KIND)
++    try:
++        response = await call(turn, "generate_image", GENERATION)
++        refusal = json.loads(response["content"][0]["text"])
++        assert refusal["kind"] == "placementUnresolved" and refusal["submitted"] is False
++        assert submitted == []
++    finally:
++        await choose(ask_id, "B")
++        await new_question
++    assert (await call(turn, "generate_image", GENERATION))["isError"] is False
++    assert [a["ratio"] for a in submitted] == ["9:16"]
++
++
++async def test_external_mcp_rechecks_placement_after_routing_wait(external_chat, monkeypatch):
++    begin, call, placement, _, _, submitted = external_chat
++    turn = begin()
++    await placement(turn, "A")
++    entered, release = asyncio.Event(), asyncio.Event()
++
++    async def catalog():
++        entered.set()
++        await release.wait()
++
++    monkeypatch.setattr(wavespeed, "catalog", catalog)
++    attempt = asyncio.create_task(call(turn, "generate_image", GENERATION))
++    try:
++        await asyncio.wait_for(entered.wait(), timeout=2)
++        await placement(turn, "B")
++    finally:
++        release.set()
++        response = await attempt
++    refusal = json.loads(response["content"][0]["text"])
++    assert refusal["kind"] == "placementChanged" and refusal["submitted"] is False
++    assert submitted == []
+diff --git a/tests/test_model_fallback_236.py b/tests/test_model_fallback_236.py
+index 7cda7613500c409ebd6c3263de7d3139a93c7918..69f9b35edf22186d18b0e5b47ada51ac3325d9d2 100644
+--- a/tests/test_model_fallback_236.py
++++ b/tests/test_model_fallback_236.py
+@@ -73,6 +73,45 @@ def test_fallback_follows_the_133_table(action, args, failed, model, edit):
+     assert failed in note
+ 
+ 
++@pytest.mark.parametrize("args,failed,model,images", [
++    ({"prompt": PORTRAIT, "auto_model": True}, SEEDREAM, FLARE, []),
++    ({"prompt": "two refs", "refs": ["shape:a", "shape:b"], "auto_model": True},
++     NANO, FLARE_EDIT, ["ref-1", "ref-2"]),
++])
++def test_fallback_quote_prices_the_distinct_model_and_reference_count(args, failed, model, images):
++    picked, inputs = canvas.quote_route("generate_image", {**args, "fallback_for": failed})
++    assert picked == model
++    assert inputs.get("images", []) == images
++    assert inputs["_model_choice"]["fallback"] == failed
++
++
++@pytest.mark.parametrize("args,failed,model,amount", [
++    ({"prompt": PORTRAIT}, SEEDREAM, FLARE, 0.17),
++    ({"prompt": "two refs", "refs": ["shape:a", "shape:b"], "count": 2},
++     NANO, FLARE_EDIT, 0.34),
++])
++async def test_run_budget_prices_auto_fallback_on_the_routed_model(monkeypatch, args, failed, model, amount):
++    provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
++    priced = []
++
++    async def price(model_id, inputs):
++        priced.append(model_id)
++        return 0.17, "quote", ""
++
++    monkeypatch.setattr(provider, "_price_one", price)
++    assert await provider._price_call("generate_image", {**args, "fallback_for": failed}) == amount
++    assert priced == [model]
++
++
++def test_exhausted_fallback_cannot_be_priced_as_another_submit():
++    picked, inputs = canvas.quote_route("generate_image", {
++        "prompt": "a cup of coffee on a table",
++        "fallback_for": FLARE,
++    })
++    assert not picked
++    assert "param_blocked" in inputs
++
++
+ @pytest.mark.parametrize("action,args,failed", [
+     ("generate_image", {"prompt": "a cup of coffee on a table"}, FLARE),
+     ("generate_image", {"prompt": "make it blue", "refs": ["shape:r"]}, FLARE_EDIT),
+@@ -141,7 +180,7 @@ def _gens(sent):
+     return [a for action, a in sent if action == "generate_image"]
+ 
+ 
+-async def _turn(monkeypatch, steps, *, user_text="画一张写实人像", lang="zh", agree=True):
++async def _turn(monkeypatch, steps, *, user_text="画一张写实人像", lang="zh", agree=True, prices=None):
+     """Built-in agent loop with the real MCP tool handlers and a fake page. No WaveSpeed."""
+     chat_id = "c-236"
+     provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
+@@ -176,10 +215,10 @@ async def _turn(monkeypatch, steps, *, user_text="画一张写实人像", lang="
+     monkeypatch.setattr(provider, "_request_json", fake_request)
+     monkeypatch.setattr(provider, "_mcp_call_tool", fake_call)
+ 
+-    async def free_price(model, inputs):  # #732: pricing now fails closed, so stub it (no WaveSpeed key here)
+-        return 0.0
++    async def price(model, inputs):
++        return 0.0 if prices is None else prices[model]
+ 
+-    monkeypatch.setattr(provider, "_price_one", free_price)
++    monkeypatch.setattr(provider, "_price_one", price)
+     monkeypatch.setattr(LocalLlmProvider, "_confirm_fallback", confirm)
+     events: list[BotEvent] = []
+ 
+diff --git a/tests/test_product_packaging_flow.py b/tests/test_product_packaging_flow.py
+index cc6a5884c200c1ff84413831742b7d78b2724bbf..9eabdabcd42d9709f4f0c740e87dbd45bff0ce30 100644
+--- a/tests/test_product_packaging_flow.py
++++ b/tests/test_product_packaging_flow.py
+@@ -510,7 +510,7 @@ PINNED_SHA256 = {
+     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
+     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
+     "api/wavespeed_models.json": "8636eed7f26fdabb69a7eb939a8f4fee01b31a5b28d2f69128f11412d9ad2849",  # #1098 verified native video billing profile
+-    "bot/skill_output.py": "6b4d202ebdf693060ce35631966d4b54bbf45e37e0d961b563337785e6dff231",  # shared native video and verified placement output contracts
++    "bot/skill_output.py": "27e8b573c2f6ab427e406bab28cd0644dd97269ff1be879c71c382d9be286cc3",  # shared native video and verified placement output contracts
+     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
+     "bot/self_check.py": "8926bf13c1ab059f7055c5c20430e0351f173434520d736d400104a0d77c656c",  # #1097 source-video awaiting-input copy
+ }
+diff --git a/tests/test_requote_and_void_1027.py b/tests/test_requote_and_void_1027.py
+index b202fb1c02c1f1460bb2b6d17ca63626530abeec..9af850afdcffe2a8d4246af71554d96eb43325c8 100644
+--- a/tests/test_requote_and_void_1027.py
++++ b/tests/test_requote_and_void_1027.py
+@@ -383,20 +383,39 @@ from ComfyArt.bot.local_llm import LocalLlmProvider  # noqa: E402
+ 
+ @pytest.mark.parametrize("answer, models", [("start", [SEEDREAM, FLARE]), ("cancel", [SEEDREAM]),
+                                             ("expired", [SEEDREAM])])
+-async def test_fallback_model_switch_gets_a_new_card_and_submits_only_after_start(monkeypatch, page, answer, models):
++@pytest.mark.parametrize("threshold", [0.0, 0.5])
++async def test_fallback_model_switch_gets_a_new_card_and_submits_only_after_start(
++    monkeypatch, page, answer, models, threshold,
++):
+     cards: list = []
+ 
+     async def confirm(self, spec, turn, handle, **_kw):
+         cards.append(spec)
+-        # The first card (the original submit) is approved; the switched model's card gets `answer`.
+-        return "start" if len(cards) == 1 else answer
++        if len(cards) == 1 and threshold == 0:
++            return "start"
++        assert [a.get("model") for a in _gens(page)] == [SEEDREAM]
++        return answer
+ 
+-    monkeypatch.setattr(LocalLlmProvider, "_threshold", lambda self: 0.0)
++    monkeypatch.setattr(LocalLlmProvider, "_threshold", lambda self: threshold)
+     monkeypatch.setattr(LocalLlmProvider, "_confirm_plan", confirm)
+-    await _turn(monkeypatch, [("generate_image", {"prompt": PORTRAIT})], user_text="画写实人像")
++    await _turn(monkeypatch, [("generate_image", {"prompt": PORTRAIT})], user_text="画写实人像",
++                prices={SEEDREAM: 0.09, FLARE: 0.17})
+     assert [a.get("model") for a in _gens(page)] == models
+-    assert len(cards) == 2, "the failed call's confirmation is not reused for the switched model"
+-    assert cards[0].get("confirmation_id") is None or cards[0] is not cards[1]
++    assert [card["total"] for card in cards] == (["9 积分", "17 积分"] if threshold == 0 else ["17 积分"])
++    assert cards[-1]["price_state"] == "quote"
++    assert "Flare" in cards[-1]["lines"][0]["text"]
++
++
++@pytest.mark.parametrize("price", [(None, "unpriced"), (0.17, "estimate")])
++async def test_unpriced_or_estimated_fallback_stays_unsubmitted(monkeypatch, page, price):
++    async def unexpected_card(*args, **kwargs):
++        pytest.fail("A fallback needs an exact price before a Start card can be shown")
++
++    monkeypatch.setattr(LocalLlmProvider, "_threshold", lambda self: 0.5)
++    monkeypatch.setattr(LocalLlmProvider, "_confirm_plan", unexpected_card)
++    await _turn(monkeypatch, [("generate_image", {"prompt": PORTRAIT})], user_text="画写实人像",
++                prices={SEEDREAM: 0.09, FLARE: price})
++    assert [a.get("model") for a in _gens(page)] == [SEEDREAM]
+ 
+ 
+ # ---------------------------------------------------------------- approved quote_plan releases its calls

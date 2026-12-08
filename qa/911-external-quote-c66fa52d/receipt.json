@@ -1,0 +1,225 @@
+{
+  "kind": "isolated integration QA",
+  "source": "c66fa52d2b22deb2c0568ff662ec98abb2b4f318",
+  "tree": "7e92e629e95689d827c430bbbdf36b8e1dc1429b",
+  "dist": "a3469b43b677774f64de1e9a422ec7c3869bc091",
+  "parent": "4c54d1d301155846a9ff1e070225550604151365",
+  "fallback_candidate": "fe016bca2d01408614ec12d316d3b74aad8bf033",
+  "placement_candidate": "5f219a8c95cc0b6bb2e659aba133c62084764f1a",
+  "against_parent": {
+    "fallback_control": {
+      "tests": 42,
+      "failures": 13,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 29,
+      "exceptions": []
+    },
+    "external_mcp_placement_control": {
+      "failed": 10,
+      "passed": 2
+    },
+    "browser_backup_attempt_without_price_confirmation": [
+      {
+        "after_answers": [
+          [
+            "start"
+          ],
+          [
+            "yes"
+          ]
+        ]
+      }
+    ]
+  },
+  "integrated": {
+    "targeted": {
+      "tests": 1376,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3,
+      "passed": 1373,
+      "exceptions": [
+        {
+          "test": "test_visible_confirm_text_uses_request_frames_local_mock",
+          "status": "skipped",
+          "reason": "needs node + npm install"
+        },
+        {
+          "test": "test_frontend_gif_file_names_and_clamps",
+          "status": "skipped",
+          "reason": "needs node + npm install"
+        },
+        {
+          "test": "test_ts_and_python_typed_rows_agree",
+          "status": "skipped",
+          "reason": "needs node + node_modules"
+        }
+      ]
+    },
+    "chromium": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 3,
+      "exceptions": []
+    },
+    "native_actions": {
+      "start": {
+        "pins": [
+          "c66fa52d2b22deb2c0568ff662ec98abb2b4f318",
+          "7e92e629e95689d827c430bbbdf36b8e1dc1429b",
+          "a3469b43b677774f64de1e9a422ec7c3869bc091"
+        ],
+        "decision": "start",
+        "default_threshold_credits": 50,
+        "primary_credits": 9,
+        "backup_credits": 17,
+        "quote_models": [
+          "bytedance/seedream-v5.0-pro",
+          "bytedance/seedream-v5.0-pro",
+          "openai/gpt-image-2.6-flare/text-to-image"
+        ],
+        "fallback_card_text": "确认费用\n\n本次费用为 17 积分。确定开始吗？\n\n生成图像 · Auto · GPT Image 2.6 Flare（bytedance/seedream-v5.0-pro 调用失败，按对应表改用默认备用模型）\n17 积分\n总价\n17 积分\n取消\n继续生成",
+        "providers_submitted": [
+          "bytedance/seedream-v5.0-pro",
+          "openai/gpt-image-2.6-flare/text-to-image"
+        ],
+        "backup_submits_before_price_answer": 0,
+        "backup_submit_count_after_answer": 1,
+        "backup_quote_answer_http": 202,
+        "mock_canvas_png_sha256": "af0e275447e2f33723e3ac8b036537a525e28e3a3438ec004bc97b27110e00f3",
+        "timeline": [
+          {
+            "ui_answer": [
+              "start"
+            ]
+          },
+          {
+            "provider_submit": "seedream"
+          },
+          {
+            "provider_result": "seedream_model_offline"
+          },
+          {
+            "ui_answer": [
+              "yes"
+            ]
+          },
+          {
+            "ui_answer": [
+              "start"
+            ]
+          },
+          {
+            "provider_submit": "flare"
+          }
+        ],
+        "terminal": "done",
+        "canvas_provider_calls": [
+          "bytedance/seedream-v5.0-pro",
+          "openai/gpt-image-2.6-flare/text-to-image"
+        ],
+        "external_generation": 0,
+        "external_cost_usd": "0"
+      },
+      "cancel": {
+        "pins": [
+          "c66fa52d2b22deb2c0568ff662ec98abb2b4f318",
+          "7e92e629e95689d827c430bbbdf36b8e1dc1429b",
+          "a3469b43b677774f64de1e9a422ec7c3869bc091"
+        ],
+        "decision": "cancel",
+        "default_threshold_credits": 50,
+        "primary_credits": 9,
+        "backup_credits": 17,
+        "quote_models": [
+          "bytedance/seedream-v5.0-pro",
+          "bytedance/seedream-v5.0-pro",
+          "openai/gpt-image-2.6-flare/text-to-image"
+        ],
+        "fallback_card_text": "确认费用\n\n本次费用为 17 积分。确定开始吗？\n\n生成图像 · Auto · GPT Image 2.6 Flare（bytedance/seedream-v5.0-pro 调用失败，按对应表改用默认备用模型）\n17 积分\n总价\n17 积分\n取消\n继续生成",
+        "providers_submitted": [
+          "bytedance/seedream-v5.0-pro"
+        ],
+        "backup_submits_before_price_answer": 0,
+        "backup_submit_count_after_answer": 0,
+        "backup_quote_answer_http": 202,
+        "mock_canvas_png_sha256": null,
+        "timeline": [
+          {
+            "ui_answer": [
+              "start"
+            ]
+          },
+          {
+            "provider_submit": "seedream"
+          },
+          {
+            "provider_result": "seedream_model_offline"
+          },
+          {
+            "ui_answer": [
+              "yes"
+            ]
+          },
+          {
+            "ui_answer": [
+              "cancel"
+            ]
+          }
+        ],
+        "terminal": "done",
+        "canvas_provider_calls": [
+          "bytedance/seedream-v5.0-pro"
+        ],
+        "external_generation": 0,
+        "external_cost_usd": "0"
+      },
+      "cap-one": {
+        "pins": [
+          "c66fa52d2b22deb2c0568ff662ec98abb2b4f318",
+          "7e92e629e95689d827c430bbbdf36b8e1dc1429b",
+          "a3469b43b677774f64de1e9a422ec7c3869bc091"
+        ],
+        "decision": "cap-one",
+        "explicit_user_count": 1,
+        "primary_credits": 9,
+        "primary_accepted_then_failed": true,
+        "backup_quotes": 0,
+        "backup_attempts": 0,
+        "terminal": "error",
+        "timeline": [
+          {
+            "ui_answer": [
+              "start"
+            ]
+          },
+          {
+            "provider_submit": "seedream"
+          },
+          {
+            "provider_result": "seedream_model_offline"
+          }
+        ],
+        "external_cost_usd": "0"
+      }
+    },
+    "placement_direct_http_tests": 12
+  },
+  "patch_sha256": {
+    "candidate.patch": "e998427372b911e37e0bd6b9da58c897a8f4e1df10a0fa9aa4e5afffba6de1f0",
+    "baseline-tests.patch": "d01cf6edf7f273c3110b2dd84ed793205e22327b3cbb3b97efddc5e9eff55e7c"
+  },
+  "provider_calls": 0,
+  "spend_usd": 0,
+  "media_protocol": "native Chromium with scripted planner and loopback test PNG",
+  "full_ideas": "Real output quality has its own 49-skill Lovart comparison",
+  "pending": [
+    "Actual debit binding to the approved model, ordered reference bytes and latest exact price",
+    "External clients and generate calls that omit an explicit placement stage",
+    "Real A/B visual acceptance and role signatures",
+    "Repository original Gate for this candidate"
+  ]
+}
