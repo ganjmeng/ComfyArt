@@ -3650,7 +3650,7 @@ class LocalLlmProvider(AgentProvider):
 
     async def _run_fallback_tool(self, session: aiohttp.ClientSession, endpoint: str,
                                  emit: EmitFn, lang: str, messages: list[dict], done: list[str],
-                                 name: str, args: dict) -> str:
+                                 name: str, args: dict, *, handoff: str = "") -> str:
         base = _tool_base(name)
         tc_id = f"fb-{base}-{len(messages)}"
         messages.append({"role": "assistant", "content": None, "tool_calls": [{
@@ -3660,7 +3660,11 @@ class LocalLlmProvider(AgentProvider):
         await emit(BotEvent(t="tool_use", name=base, input=args, id=tc_id))
         images: list[str] = []
         try:
-            result_text, images = await self._mcp_call_tool(session, endpoint, base, args)
+            tool_args = args
+            if handoff:
+                from ..api.paid_handoff import KEY
+                tool_args = {**args, KEY: handoff}
+            result_text, images = await self._mcp_call_tool(session, endpoint, base, tool_args)
         except _NET_ERRORS as e:
             result_text = f"[error] {type(e).__name__}: {e}"
         if len(result_text) > TOOL_RESULT_CAP:
@@ -3698,10 +3702,10 @@ class LocalLlmProvider(AgentProvider):
         return data.get("status") == "answered" and "yes" in (data.get("selected") or [])
 
     async def _confirm_fallback_quote(self, turn, handle, run, messages, lang: str, tool: str,
-                                      fb_args: dict, target: str) -> bool:
+                                      fb_args: dict, target: str) -> float | None:
         """Require a fresh exact quote and Start for a billable model switch."""
         if turn is None or handle.stop_requested:
-            return False
+            return None
         step = self._implicit_step({"name": tool, "args": fb_args}, lang)
         step["model"] = target
         try:
@@ -3709,24 +3713,24 @@ class LocalLlmProvider(AgentProvider):
             quote = await self._quote_steps([step], lang, active_skill=active_skill, force_confirm=True)
         except Exception:
             _log.exception("[ComfyArt/local-llm] fallback quote failed")
-            return False
+            return None
         if handle.stop_requested or quote is None or not quote.units or quote.price_state != "quote":
-            return False
+            return None
         if quote.total == 0 and self._threshold() > 0:
-            return True
+            return quote.lines[0].amount
         spec = quote.ask_spec()
         if run is not None and run.mode == "unattended":
-            return False
+            return None
         try:
             choice = await self._confirm_plan(spec, turn, handle, run=run, messages=messages)
         except Exception:
             _log.exception("[ComfyArt/local-llm] fallback confirm failed")
-            return False
+            return None
         if choice != "start" or handle.stop_requested:
-            return False
+            return None
         from ..api import paid_guard
         paid_guard.allow_planned_cap(turn.chat_id, quote.units)
-        return True
+        return quote.lines[0].amount
 
     async def _maybe_model_fallback(self, session: aiohttp.ClientSession, endpoint: str,
                                     handle: TurnHandle, emit: EmitFn, lang: str,
@@ -3786,6 +3790,8 @@ class LocalLlmProvider(AgentProvider):
             _log.warning("[ComfyArt/local-llm] fallback to %s blocked by the cost rules", target)
             await self._speak(messages, emit, _cost_block_note(failed, target, lang))
             return
+        fb_args = {**call_args, "fallback_for": failed}
+        approved_amount = None
         if tool in PAID_TOOLS:
             agreed = await self._confirm_fallback(
                 session, endpoint, emit, lang, messages, done, failed, target)
@@ -3795,11 +3801,11 @@ class LocalLlmProvider(AgentProvider):
                 return
             # Switching the model is a new paid submit: it gets its own quote card and runs only
             # after Start. The confirmation of the failed call is never reused.
-            if not await self._confirm_fallback_quote(
-                    turn, handle, run, messages, lang, tool, {**call_args, "fallback_for": failed}, target):
+            approved_amount = await self._confirm_fallback_quote(turn, handle, run, messages, lang, tool,
+                                                                fb_args, target)
+            if approved_amount is None:
                 await self._speak(messages, emit, _no_switch_note(failed, target, lang))
                 return
-        fb_args = {**call_args, "fallback_for": failed}
         price = 0.0
         gated = run is not None and tool in PAID_TOOLS
         cid = f"fb-{failed}-{len(messages)}"
@@ -3812,8 +3818,18 @@ class LocalLlmProvider(AgentProvider):
                 run, tool, fb_args, ask, call_id=cid, should_stop=lambda: handle.stop_requested)
             if action != "call":
                 return  # declined / stopping / pending: the fallback does not run and spends nothing
-        text = await self._run_fallback_tool(
-            session, endpoint, emit, lang, messages, done, tool, fb_args)
+        from ..api import paid_handoff
+        handoff = ""
+        try:
+            if approved_amount is not None and paid_handoff.applies(tool, fb_args):
+                handoff = paid_handoff.issue(chat_id, handle, failed, target, approved_amount)
+            text = await self._run_fallback_tool(
+                session, endpoint, emit, lang, messages, done, tool, fb_args, handoff=handoff)
+        except paid_handoff.HandoffRefused as exc:
+            text = json.dumps({"status": "failed", "error": str(exc), "submitted": False})
+        finally:
+            if handoff:
+                paid_handoff.finish(handoff)
         if gated:
             agent_loop.paid_done(run, tool, fb_args, text, price, bool(model_call_failed(tool, fb_args, text)),
                                  call_id=cid,
