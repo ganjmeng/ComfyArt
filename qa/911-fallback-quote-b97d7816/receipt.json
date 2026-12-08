@@ -1,0 +1,55 @@
+{
+  "kind": "isolated_candidate_regression",
+  "parent": "4c54d1d301155846a9ff1e070225550604151365",
+  "source": "b97d7816ab6b1c234da1fa7f934a431b69aa0150",
+  "tree": "5423d1f21237699e6aee776c37a29afa92c7c8c3",
+  "dist": "a3469b43b677774f64de1e9a422ec7c3869bc091",
+  "parent_control": {
+    "tests": 40,
+    "failures": 11,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 29,
+    "failed_selectors": [
+      "tests/test_model_fallback_236.py::test_fallback_quote_prices_the_distinct_model_and_reference_count[args0-bytedance/seedream-v5.0-pro-openai/gpt-image-2.6-flare/text-to-image-images0]",
+      "tests/test_model_fallback_236.py::test_fallback_quote_prices_the_distinct_model_and_reference_count[args1-google/nano-banana-2.1/edit-openai/gpt-image-2.6-flare/edit-images1]",
+      "tests/test_model_fallback_236.py::test_exhausted_fallback_cannot_be_priced_as_another_submit",
+      "tests/test_requote_and_void_1027.py::test_fallback_model_switch_gets_a_new_card_and_submits_only_after_start[0.0-start-models0]",
+      "tests/test_requote_and_void_1027.py::test_fallback_model_switch_gets_a_new_card_and_submits_only_after_start[0.0-cancel-models1]",
+      "tests/test_requote_and_void_1027.py::test_fallback_model_switch_gets_a_new_card_and_submits_only_after_start[0.0-expired-models2]",
+      "tests/test_requote_and_void_1027.py::test_fallback_model_switch_gets_a_new_card_and_submits_only_after_start[0.5-start-models0]",
+      "tests/test_requote_and_void_1027.py::test_fallback_model_switch_gets_a_new_card_and_submits_only_after_start[0.5-cancel-models1]",
+      "tests/test_requote_and_void_1027.py::test_fallback_model_switch_gets_a_new_card_and_submits_only_after_start[0.5-expired-models2]",
+      "tests/test_requote_and_void_1027.py::test_unpriced_or_estimated_fallback_stays_unsubmitted[price0]",
+      "tests/test_requote_and_void_1027.py::test_unpriced_or_estimated_fallback_stays_unsubmitted[price1]"
+    ]
+  },
+  "candidate_regression": {
+    "tests": 477,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2,
+    "passed": 475,
+    "failed_selectors": []
+  },
+  "transport": "loopback only and in-process stubs",
+  "supplier_posts": 0,
+  "new_spend_usd": 0,
+  "coverage": [
+    "Seedream 9-credit primary failure, Flare 17-credit fallback route",
+    "Flare edit receives both price-counted references",
+    "Start, Cancel and expiry at 0 and 50-credit confirmation thresholds",
+    "Exhausted fallback, no live quote, and estimated price do not submit"
+  ],
+  "pending": [
+    "Browser dispatch refuses a disabled or substituted model",
+    "Provider handoff revalidates the same approved amount against fresh exact pricing",
+    "Direct and masked edits preserve the approved model and priced effective inputs",
+    "External MCP route shares the same priced confirmation",
+    "Real image quality remains governed by the individual Lovart comparison"
+  ],
+  "patch_sha256": {
+    "fix.patch": "c6d0517b845d770ff161f6f77a70ea165c63cfb8116b4adc1bef8b0e995b8ed7",
+    "regression.patch": "1828f55fc69e5d218e9fdd26ae7a3e9469782214f6954d1cb3086e7837558158"
+  }
+}
