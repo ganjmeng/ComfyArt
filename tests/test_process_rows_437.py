@@ -74,8 +74,9 @@ def test_no_wait_for_results_row_when_done():
 def test_results_follow_generation_row():
     import pathlib
     src = (pathlib.Path(__file__).resolve().parents[1] / "src/ui/ChatMessage.tsx").read_text()
-    assert "genAt = items.length" in src
-    assert "items.splice(genAt < 0 ? items.length : genAt, 0," in src
+    assert "media?.previews.get(index)" in src
+    assert "preview(s.blockIndex)" in src
+    assert "preview(mediaRows[0].blockIndex)" in src
 
 
 def test_favicon_failure_falls_back_to_globe_only():

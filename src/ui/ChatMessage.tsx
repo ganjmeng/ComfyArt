@@ -24,6 +24,7 @@ import { openSkillEditor } from './SkillsDialog'
 import { Tip } from './Tip'
 import { autoPillLabel, autoPillTooltip, inputIsAuto, modelChoiceOfResult, skillPinReason } from '../autoPill'
 import { visibleToolError } from './toolErrorLine'
+import { chatGenerationOutputs } from '../chatGenerationOutputs'
 
 function CustomLlmFailNotice({ text, action }: { text?: string; action?: string }) {
   return (
@@ -934,6 +935,7 @@ type ProcessStep = {
   kind: ProcessKind
   label: string
   live: boolean
+  blockIndex?: number
   /** #825: Auto routing reason on hover; manual picks leave this unset (no reason UI). */
   title?: string
   /** #421: generation (or linked wait) failed — row reads as failed, not done. */
@@ -974,7 +976,7 @@ function orderMemorySteps(steps: ProcessStep[]): ProcessStep[] {
 }
 
 /** #326/#420: multi-step process rail (solid spine · status card outside; canvas tools stay on rail). */
-function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
+function ProcessTimeline({ steps: rawSteps, preview }: { steps: ProcessStep[]; preview?: (index: number) => ReactNode }) {
   const steps = orderMemorySteps(rawSteps)
   const [openKey, setOpenKey] = useState<string | null>(null)
   const live = steps.find((s) => s.live)
@@ -1067,6 +1069,7 @@ function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
             {card}
             {memDetail}
             {s.errorText ? <div className="ca-process__errtext" data-testid="process-row-error">{s.errorText}</div> : null}
+            {preview && s.blockIndex !== undefined ? preview(s.blockIndex) : null}
             </div>
           )
         })}
@@ -1206,8 +1209,22 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
   const angle = [...m.blocks].reverse().find((b) => b.type === 'multi_angle_progress')
   const done = m.status !== 'streaming'
   const quiet = askQuiet(m) // #763: no 输出中… shell while a question is open / just answered or skipped
-  const outputs = done ? outputsOf(m.blocks.filter((b) => b.type !== 'task')) : []
+  const media = done ? chatGenerationOutputs(m.blocks.flatMap((b, index) => {
+    if (b.type !== 'tool_use' || toolName(b.name) === 'wait_generation') return []
+    const result = resultOf(b, index)
+    const kind = processKindOf(b, { result })
+    if ((kind !== 'image' && kind !== 'video') || needsInputOnly(result)) return []
+    const state = stepState(result)
+    return [{ index, result, canOwn: state !== 'error' && state !== 'cancelled' }]
+  }), m.blocks.filter((b) => b.type === 'tool_result' && toolName(b.name) === 'wait_generation')) : undefined
+  const preview = (index?: number) => {
+    const srcs = media?.previews.get(index)
+    return srcs?.length
+      ? <div key={`results-${index ?? 'unbound'}`} className="ca-chat__thumbs ca-chat__results">{srcs.map((s) => <Thumb key={s} editor={editor} src={s} />)}</div>
+      : null
+  }
   const items: ReactNode[] = []
+  const rails = new Map<number, ProcessStep[]>()
   let run: Pair[] = []
   let proc: ProcessStep[] = []
   const flush = (stopped = false) => {
@@ -1215,7 +1232,6 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
     else if (run.length) items.push(<Step key={run[0].i} editor={editor} use={run[0].use} result={run[0].result} thumbs={false} />)
     run = []
   }
-  let genAt = -1
   let created: CreatedSkill[] = []
   const flushProc = () => {
     if (!proc.length) return
@@ -1225,10 +1241,9 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
       const s = proc[0]
       items.push(<Thought key={s.key} text={s.text ?? ''} live={!!s.live} />)
     } else {
-      items.push(<ProcessTimeline key={`pt${proc[0].key}`} steps={proc} />)
+      rails.set(items.length, proc)
+      items.push(null)
     }
-    // #437: result images sit right under the rail that holds the generation (model-name) row
-    if (genAt < 0 && proc.some((s) => s.kind === 'image' || s.kind === 'video')) genAt = items.length
     // #650 follow-up: the created-skill card sits right under the rail holding 「Skill Created」
     created.forEach((c) => items.push(<SkillCreatedCard key={`sc${c.id}`} skill={c} />))
     created = []
@@ -1373,8 +1388,8 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
         }
         // #421: a failed generate_* (or its wait_generation) must not read as the done/success row
         const ownState = result ? stepState(result) : undefined
-        let waitFailed = false
-        if ((kindResolved === 'image' || kindResolved === 'video') && b.type === 'tool_use' && ownState !== 'cancelled' && ownState !== 'error') {
+        let waitFailed = media?.failed.has(i) ?? false
+        if (!media?.knownRows.has(i) && (kindResolved === 'image' || kindResolved === 'video') && b.type === 'tool_use' && ownState !== 'cancelled' && ownState !== 'error') {
           for (let j = i + 1; j < m.blocks.length; j++) {
             const nb = m.blocks[j]
             if (nb.type !== 'tool_use') continue
@@ -1392,6 +1407,7 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
         const errorText = genFailed ? toolErrorLine(result) : ''
         proc.push({
           key: `p${i}`,
+          blockIndex: (kindResolved === 'image' || kindResolved === 'video') ? i : undefined,
           kind: kindResolved,
           // #393 nit: a declined / refused paid step never reads as done
           // #421: failed generation reads as failed, not the success/model-name row
@@ -1468,12 +1484,22 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
   }
   flushProc()
   flush()
-  if (outputs.length) items.splice(genAt < 0 ? items.length : genAt, 0, <div key="results" className="ca-chat__thumbs ca-chat__results">{outputs.map((s) => <Thumb key={s} editor={editor} src={s} />)}</div>)
+  items.push(preview())
   // #360: under Done summary — thumbs only; NEVER a suggestion chip/pill row on media Done
   if (m.status === 'done' && isMediaDoneMessage(m)) {
     items.push(<DoneFeedback key="feedback" messageId={m.id} />)
   }
-  return <>{items}</>
+  return <>{items.flatMap((item, i) => {
+    const steps = rails.get(i)
+    if (!steps) return [item]
+    const mediaRows = steps.filter((s) => s.blockIndex !== undefined)
+    const inline = mediaRows.length > 1
+    return [
+      <ProcessTimeline key={`pt${steps[0].key}`} steps={steps} preview={inline ? preview : undefined} />,
+      // A saved rail with one model keeps the previews at its old position.
+      !inline && mediaRows.length ? preview(mediaRows[0].blockIndex) : null,
+    ]
+  })}</>
 }
 
 /** #940: filename already on the block, else the view-URL filename, else image-N. */

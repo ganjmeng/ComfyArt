@@ -8,6 +8,7 @@ import { onComfyEvent, onReconnect } from './ws'
 import { lang, t } from './i18n'
 import { wsBodyError } from './wsErrors'
 import { handleScheduleTurnDone, isSchedulePending, noteScheduleNotify } from './schedulePending'
+import { waitOutputUrls } from './chatGenerationOutputs'
 
 export interface AskOption { id: string; label: string; description?: string; image_url?: string; recommended?: boolean }
 export interface AskQuestion {
@@ -421,7 +422,7 @@ export function outputsOf(blocks: BotBlock[]): string[] {
   const urls: string[] = []
   for (const b of blocks) {
     if (b.type === 'task') urls.push(...(b.srcs ?? []))
-    if (b.type === 'tool_result' && toolName(b.name) === 'wait_generation') urls.push(...(b.text?.match(/\/api\/view\?[^"\s\\]*type=\w+/g) ?? []))
+    if (b.type === 'tool_result' && toolName(b.name) === 'wait_generation') urls.push(...waitOutputUrls(b.text))
   }
   return [...new Set(urls)]
 }
