@@ -1,0 +1,383 @@
+[
+  {
+    "case": "original-frozen-start",
+    "pins": {
+      "head": "7e20216f4fc901603ab075e740da2618cf0e0314",
+      "tree": "538577da3074133b66a629779f0ee2ac9a58c3b2",
+      "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+    },
+    "variant": "frozen",
+    "action": "start",
+    "request_sha256": "b5dea2e6128e809b3515483e3d92fc45cca4bc77f80f50fe5dce39edddf5db95",
+    "scenario_sha256": "3f088feb431961d418675b673f9a312817ec7c745f03140c8de5107e58008e01",
+    "verified": true,
+    "final_pixels": [
+      2048,
+      1152
+    ],
+    "layout_pinned_in_prompt": {
+      "left": "Before",
+      "right": "After"
+    },
+    "labels_pinned_in_prompt": [
+      "翻新前",
+      "翻新后",
+      "木语工坊 KIGU",
+      "效果示意 · 非实拍"
+    ],
+    "references": [
+      {
+        "role": "After",
+        "side": "right",
+        "name": "accepted-after.jpg",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+        "receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69"
+      },
+      {
+        "role": "Before",
+        "side": "left",
+        "name": "accepted-before.jpg",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+        "receipt_sha256": "409d4d0d10946e72a1e2b55bd46525082550937b36e56db1e1947dc06951fd67"
+      }
+    ],
+    "final_quotes": 1,
+    "native_starts": 1,
+    "supplier_submits": 1,
+    "supplier_uploads": 2,
+    "external_requests": 0,
+    "actual_external_cost_usd": "0",
+    "reference_batch_geometry": null,
+    "terminal_stop": "stuck:self_check_failed",
+    "self_check": {
+      "self_check": "fail",
+      "kind": "image",
+      "expected": 2,
+      "generated": 1,
+      "placed": 1,
+      "missing": 1
+    },
+    "source_receipt_sha256": "df7a2b978556a3268306078366fbad0e327a21b95c6d9c9af177994293fe8da4"
+  },
+  {
+    "case": "original-explicit-control",
+    "pins": {
+      "head": "7e20216f4fc901603ab075e740da2618cf0e0314",
+      "tree": "538577da3074133b66a629779f0ee2ac9a58c3b2",
+      "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+    },
+    "variant": "explicit-output",
+    "action": "start",
+    "request_sha256": "1208dff1a20d575f1248fca6ef0915dd0c6f8bb6339b99a695bd54d32c55cea9",
+    "scenario_sha256": "3f088feb431961d418675b673f9a312817ec7c745f03140c8de5107e58008e01",
+    "verified": true,
+    "final_pixels": [
+      2048,
+      1152
+    ],
+    "layout_pinned_in_prompt": {
+      "left": "Before",
+      "right": "After"
+    },
+    "labels_pinned_in_prompt": [
+      "翻新前",
+      "翻新后",
+      "木语工坊 KIGU",
+      "效果示意 · 非实拍"
+    ],
+    "references": [
+      {
+        "role": "After",
+        "side": "right",
+        "name": "accepted-after.jpg",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+        "receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69"
+      },
+      {
+        "role": "Before",
+        "side": "left",
+        "name": "accepted-before.jpg",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+        "receipt_sha256": "409d4d0d10946e72a1e2b55bd46525082550937b36e56db1e1947dc06951fd67"
+      }
+    ],
+    "final_quotes": 1,
+    "native_starts": 1,
+    "supplier_submits": 1,
+    "supplier_uploads": 2,
+    "external_requests": 0,
+    "actual_external_cost_usd": "0",
+    "reference_batch_geometry": null,
+    "terminal_stop": "done",
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 1,
+      "placed": 1,
+      "missing": 0
+    },
+    "source_receipt_sha256": "0a805e796d6e6720102836629b1445e62db3f336b4999979578793fab01d253c"
+  },
+  {
+    "case": "original-frozen-cancel",
+    "pins": {
+      "head": "7e20216f4fc901603ab075e740da2618cf0e0314",
+      "tree": "538577da3074133b66a629779f0ee2ac9a58c3b2",
+      "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+    },
+    "variant": "frozen",
+    "action": "cancel",
+    "request_sha256": "b5dea2e6128e809b3515483e3d92fc45cca4bc77f80f50fe5dce39edddf5db95",
+    "scenario_sha256": "3f088feb431961d418675b673f9a312817ec7c745f03140c8de5107e58008e01",
+    "verified": true,
+    "final_pixels": [
+      2048,
+      1152
+    ],
+    "layout_pinned_in_prompt": {
+      "left": "Before",
+      "right": "After"
+    },
+    "labels_pinned_in_prompt": [
+      "翻新前",
+      "翻新后",
+      "木语工坊 KIGU",
+      "效果示意 · 非实拍"
+    ],
+    "references": [
+      {
+        "role": "After",
+        "side": "right",
+        "name": "accepted-after.jpg",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+        "receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69"
+      },
+      {
+        "role": "Before",
+        "side": "left",
+        "name": "accepted-before.jpg",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+        "receipt_sha256": "409d4d0d10946e72a1e2b55bd46525082550937b36e56db1e1947dc06951fd67"
+      }
+    ],
+    "final_quotes": 1,
+    "native_starts": 0,
+    "supplier_submits": 0,
+    "supplier_uploads": 0,
+    "external_requests": 0,
+    "actual_external_cost_usd": "0",
+    "reference_batch_geometry": {
+      "diagnosis": "distinct_images_share_identical_page_bounds",
+      "ordered_bounds": [
+        [
+          263.5,
+          173.5,
+          512,
+          512
+        ],
+        [
+          263.5,
+          173.5,
+          512,
+          512
+        ]
+      ],
+      "same_bounds": true
+    },
+    "terminal_stop": "user_stop:quote_declined",
+    "self_check": {
+      "self_check": "skip"
+    },
+    "source_receipt_sha256": "44f345e64f6831cc7d1ed0310ee0676ab3a32f7ae4b142afad656a374a67ac3a"
+  },
+  {
+    "case": "corrected-frozen-start",
+    "pins": {
+      "head": "4fce9242b4d4b03cfe67426c08eab4cb2dcf779d",
+      "tree": "f0578d213a5e06a56df5fbd2473a9510608554f0",
+      "dist": "01b603e03db44da83f2d879169f0ff5d6e57aa8f"
+    },
+    "variant": "frozen",
+    "action": "start",
+    "request_sha256": "b5dea2e6128e809b3515483e3d92fc45cca4bc77f80f50fe5dce39edddf5db95",
+    "scenario_sha256": "1542d7a76a7be1fe0271ecbe845689ccf2e8132160900cef86a35748a0d53526",
+    "verified": true,
+    "final_pixels": [
+      2048,
+      1152
+    ],
+    "layout_pinned_in_prompt": {
+      "left": "Before",
+      "right": "After"
+    },
+    "labels_pinned_in_prompt": [
+      "翻新前",
+      "翻新后",
+      "木语工坊 KIGU",
+      "效果示意 · 非实拍"
+    ],
+    "references": [
+      {
+        "role": "After",
+        "side": "right",
+        "name": "accepted-after.jpg",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+        "receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69"
+      },
+      {
+        "role": "Before",
+        "side": "left",
+        "name": "accepted-before.jpg",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+        "receipt_sha256": "409d4d0d10946e72a1e2b55bd46525082550937b36e56db1e1947dc06951fd67"
+      }
+    ],
+    "final_quotes": 1,
+    "native_starts": 1,
+    "supplier_submits": 1,
+    "supplier_uploads": 2,
+    "external_requests": 0,
+    "actual_external_cost_usd": "0",
+    "reference_batch_geometry": {
+      "ordered_bounds": [
+        [
+          263.5,
+          173.5,
+          512,
+          512
+        ],
+        [
+          815.5,
+          173.5,
+          512,
+          512
+        ]
+      ],
+      "matching_center_hit_targets": true,
+      "horizontal_gap": 40.0
+    },
+    "terminal_stop": "done",
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 1,
+      "placed": 1,
+      "missing": 0
+    },
+    "source_receipt_sha256": "2993108665e544b820027cf5d35d79ad6a713681a2841eaf86e41bc0e896abeb"
+  },
+  {
+    "case": "corrected-frozen-cancel",
+    "pins": {
+      "head": "4fce9242b4d4b03cfe67426c08eab4cb2dcf779d",
+      "tree": "f0578d213a5e06a56df5fbd2473a9510608554f0",
+      "dist": "01b603e03db44da83f2d879169f0ff5d6e57aa8f"
+    },
+    "variant": "frozen",
+    "action": "cancel",
+    "request_sha256": "b5dea2e6128e809b3515483e3d92fc45cca4bc77f80f50fe5dce39edddf5db95",
+    "scenario_sha256": "1542d7a76a7be1fe0271ecbe845689ccf2e8132160900cef86a35748a0d53526",
+    "verified": true,
+    "final_pixels": [
+      2048,
+      1152
+    ],
+    "layout_pinned_in_prompt": {
+      "left": "Before",
+      "right": "After"
+    },
+    "labels_pinned_in_prompt": [
+      "翻新前",
+      "翻新后",
+      "木语工坊 KIGU",
+      "效果示意 · 非实拍"
+    ],
+    "references": [
+      {
+        "role": "After",
+        "side": "right",
+        "name": "accepted-after.jpg",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+        "receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69"
+      },
+      {
+        "role": "Before",
+        "side": "left",
+        "name": "accepted-before.jpg",
+        "pixels": [
+          2048,
+          2048
+        ],
+        "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+        "receipt_sha256": "409d4d0d10946e72a1e2b55bd46525082550937b36e56db1e1947dc06951fd67"
+      }
+    ],
+    "final_quotes": 1,
+    "native_starts": 0,
+    "supplier_submits": 0,
+    "supplier_uploads": 0,
+    "external_requests": 0,
+    "actual_external_cost_usd": "0",
+    "reference_batch_geometry": {
+      "ordered_bounds": [
+        [
+          263.5,
+          173.5,
+          512,
+          512
+        ],
+        [
+          815.5,
+          173.5,
+          512,
+          512
+        ]
+      ],
+      "matching_center_hit_targets": true,
+      "horizontal_gap": 40.0
+    },
+    "terminal_stop": "user_stop:quote_declined",
+    "self_check": {
+      "self_check": "skip"
+    },
+    "source_receipt_sha256": "e7e1998182c0df9efdb2614beac9e6688f87104e9e4b26a689cdc14b366e071e"
+  }
+]

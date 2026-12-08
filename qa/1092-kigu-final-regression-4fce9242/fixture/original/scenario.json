@@ -1,0 +1,61 @@
+{
+  "pins": {
+    "head": "7e20216f4fc901603ab075e740da2618cf0e0314",
+    "tree": "538577da3074133b66a629779f0ee2ac9a58c3b2",
+    "dist": "a64edaa36018cba320c26d7f124f320f32354ef5"
+  },
+  "stage": 3,
+  "role": "左右等分静态对比",
+  "model": "bytedance/seedream-v4.5/edit",
+  "tier": {
+    "size": "2048*1152",
+    "images": [
+      "ref-1",
+      "ref-2"
+    ]
+  },
+  "provider_payload": {
+    "size": "2048*1152"
+  },
+  "generation_options": {
+    "model": "bytedance/seedream-v4.5/edit",
+    "width": 2048,
+    "height": 1152
+  },
+  "brief_sha256": "b5dea2e6128e809b3515483e3d92fc45cca4bc77f80f50fe5dce39edddf5db95",
+  "prompt_sha256": "281bea376c28b3e56eabd221cd05f86b2b727e8c3df4ec02c122085feb6a620a",
+  "four_labels": [
+    "翻新前",
+    "翻新后",
+    "木语工坊 KIGU",
+    "效果示意 · 非实拍"
+  ],
+  "final_pixels": [
+    2048,
+    1152
+  ],
+  "references": [
+    {
+      "role": "After",
+      "side": "right",
+      "name": "accepted-after.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+      "receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69"
+    },
+    {
+      "role": "Before",
+      "side": "left",
+      "name": "accepted-before.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+      "receipt_sha256": "409d4d0d10946e72a1e2b55bd46525082550937b36e56db1e1947dc06951fd67"
+    }
+  ]
+}
