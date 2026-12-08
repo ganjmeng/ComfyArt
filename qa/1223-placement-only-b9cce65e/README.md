@@ -26,7 +26,7 @@
 
 ## 复跑
 
-将 `META_REPO` 指向包含两提交和 dist 的 Git 仓库，将 `META_ASSETS` 指向包含冻结资料和 Lovart 方向板的归档副本，将 `META_ANCHOR` 指向 [冻结锚点文件](https://github.com/ganjmeng/ComfyArt/tree/a7bda2ebc4c91539fac2528a74285f44e2f46496/qa/1058-meta-ads-originals)。回放使用 Chromium 和仓库 pytest 依赖，夹具的动态拦截器只允许本机回环。固定 Python 与 Cloud 夹具路径见脚本。
+将 `META_REPO` 指向包含两提交和 dist 的 Git 仓库，将 `META_ASSETS` 指向包含冻结资料和 Lovart 方向板的归档副本，将 `META_ANCHOR` 指向工作区留存的原始 `0PGh26UHyYI15K7l.png`。公开证据含 [锚点原生取回回执与 SHA-256](https://github.com/ganjmeng/ComfyArt/blob/f0c5a39056219453f9723d999c407ad7ea59474e/qa/1058-lovart-stage1a-original-recovery/anchor-recovery-receipt.json)。回放使用 Chromium 和仓库 pytest 依赖，夹具的动态拦截器只允许本机回环。固定 Python 与 Cloud 夹具路径见脚本。
 
 ```bash
 META_HEAD=b9cce65e605a0b3cd7f5713fdb0a620db4639a17 META_ASPECT_PRICE=1 \

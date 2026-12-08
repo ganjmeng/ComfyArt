@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="10" time="1.186"><testcase classname="tests.test_external_content_quote" name="test_external_content_quote[equal]" time="0.112" /><testcase classname="tests.test_external_content_quote" name="test_external_content_quote[raise]" time="0.043" /><testcase classname="tests.test_external_content_quote" name="test_external_content_quote[cancel]" time="0.038" /><testcase classname="tests.test_external_content_quote" name="test_external_content_quote[unquoted-start]" time="0.049"><failure message="assert (200 in (400, 409))">tests/test_external_content_quote.py:166: in test_external_content_quote
+    assert receipt["http_after_start"] in (400, 409) and receipt["provider_posts"] == 0
+E   assert (200 in (400, 409))</failure></testcase><testcase classname="tests.test_external_content_quote" name="test_external_content_quote[forged-cap]" time="0.050"><failure message="assert (200 in (400, 409))">tests/test_external_content_quote.py:166: in test_external_content_quote
+    assert receipt["http_after_start"] in (400, 409) and receipt["provider_posts"] == 0
+E   assert (200 in (400, 409))</failure></testcase><testcase classname="tests.test_external_content_quote" name="test_external_content_quote[retry]" time="0.046"><failure message="assert (200 == 200 and 2 == 1)">tests/test_external_content_quote.py:153: in test_external_content_quote
+    assert receipt["http_after_start"] == 200 and receipt["provider_posts"] == 1
+E   assert (200 == 200 and 2 == 1)</failure></testcase><testcase classname="tests.test_external_content_quote" name="test_external_content_quote[content-replaced]" time="0.104"><failure message="assert (200 in (400, 409))">tests/test_external_content_quote.py:166: in test_external_content_quote
+    assert receipt["http_after_start"] in (400, 409) and receipt["provider_posts"] == 0
+E   assert (200 in (400, 409))</failure></testcase><testcase classname="tests.test_external_content_quote" name="test_external_content_quote[refs-reversed]" time="0.045"><failure message="assert (200 in (400, 409))">tests/test_external_content_quote.py:166: in test_external_content_quote
+    assert receipt["http_after_start"] in (400, 409) and receipt["provider_posts"] == 0
+E   assert (200 in (400, 409))</failure></testcase><testcase classname="tests.test_external_content_quote" name="test_external_content_quote[placement-changed]" time="0.051"><failure message="assert (200 in (400, 409))">tests/test_external_content_quote.py:166: in test_external_content_quote
+    assert receipt["http_after_start"] in (400, 409) and receipt["provider_posts"] == 0
+E   assert (200 in (400, 409))</failure></testcase><testcase classname="tests.test_external_content_quote" name="test_external_content_quote[unsupported-style]" time="0.046" /></testsuite></testsuites>
