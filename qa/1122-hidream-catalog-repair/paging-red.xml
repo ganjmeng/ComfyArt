@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="3" time="0.235" timestamp="2026-12-08T03:27:10.207788+00:00" hostname="4d55aa9dc3e4"><testcase classname="tests.test_list_models_paging" name="test_all_pages_cover_every_model_once_in_order[image]" time="0.017"><failure message="AssertionError: assert 23 == 24&#10; +  where 24 = len([{'id': 'openai/gpt-image-2/edit'}, {'id': 'google/nano-banana-2.1/edit'}, {'id': 'bytedance/seedream-v5.0-pro/edit'},...'id': 'bytedance/seedream-v5.0-lite/edit'}, {'id': 'alibaba/qwen-image-3.0/edit', 'local': 'Qwen Image Edit 2.1'}, ...])">tests/test_list_models_paging.py:61: in test_all_pages_cover_every_model_once_in_order
+    assert f["total"] == len(_cfg()[n]["models"])
+E   AssertionError: assert 23 == 24
+E    +  where 24 = len([{'id': 'openai/gpt-image-2/edit'}, {'id': 'google/nano-banana-2.1/edit'}, {'id': 'bytedance/seedream-v5.0-pro/edit'},...'id': 'bytedance/seedream-v5.0-lite/edit'}, {'id': 'alibaba/qwen-image-3.0/edit', 'local': 'Qwen Image Edit 2.1'}, ...])</failure></testcase><testcase classname="tests.test_list_models_paging" name="test_all_pages_cover_every_model_once_in_order[image_edit]" time="0.006"><failure message="AssertionError: assert 23 == 24&#10; +  where 24 = len([{'id': 'openai/gpt-image-2/edit'}, {'id': 'google/nano-banana-2.1/edit'}, {'id': 'bytedance/seedream-v5.0-pro/edit'},...'id': 'bytedance/seedream-v5.0-lite/edit'}, {'id': 'alibaba/qwen-image-3.0/edit', 'local': 'Qwen Image Edit 2.1'}, ...])">tests/test_list_models_paging.py:61: in test_all_pages_cover_every_model_once_in_order
+    assert f["total"] == len(_cfg()[n]["models"])
+E   AssertionError: assert 23 == 24
+E    +  where 24 = len([{'id': 'openai/gpt-image-2/edit'}, {'id': 'google/nano-banana-2.1/edit'}, {'id': 'bytedance/seedream-v5.0-pro/edit'},...'id': 'bytedance/seedream-v5.0-lite/edit'}, {'id': 'alibaba/qwen-image-3.0/edit', 'local': 'Qwen Image Edit 2.1'}, ...])</failure></testcase><testcase classname="tests.test_list_models_paging" name="test_default_view_is_recommended_first_with_hint" time="0.005"><failure message="AssertionError: assert '共 52 个，当前为推荐...l=true、page=1' == '共 53 个，当前为推荐...l=true、page=1'&#10;  &#10;  - 共 53 个，当前为推荐 14 个，查看全部传 all=true、page=1&#10;  ?    ^&#10;  + 共 52 个，当前为推荐 14 个，查看全部传 all=true、page=1&#10;  ?    ^">tests/test_list_models_paging.py:75: in test_default_view_is_recommended_first_with_hint
+    assert res["footer"] == f"共 {total} 个，当前为推荐 {rec} 个，查看全部传 all=true、page=1"
+E   AssertionError: assert '共 52 个，当前为推荐...l=true、page=1' == '共 53 个，当前为推荐...l=true、page=1'
+E     
+E     - 共 53 个，当前为推荐 14 个，查看全部传 all=true、page=1
+E     ?    ^
+E     + 共 52 个，当前为推荐 14 个，查看全部传 all=true、page=1
+E     ?    ^</failure></testcase></testsuite></testsuites>
