@@ -11460,7 +11460,7 @@
         }
       },
       "leftScope": "One exact M21 input and a stop at the unapproved quote above the historical spending cap; zero historical output.",
-      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input. Authenticated official reads at one video plus zero, one, or two ordered pricing control PNGs all return US$0.99, with no wallet delta. Native candidate allows the bounded mixed input with final exact repricing and immutable confirmation; genuine mixed output remains unavailable. A frontend-only Reference merge with exact M21 backend keeps two distinct draft references and one unobscured original video at quote. The backend three-way merge conflicts and remains out of this smoke. Complete backend integration a433b633 resolves the earlier merge conflict and binds delivered reference order, exact original bytes, explicit USD and active lease to the final submit. Chromium and backend tests preserve this scope and the earlier paid single-source output. The candidate has produced no new mixed output. Exact original official Gate exit is 1; Python/browser/Node pass counts are 6661/214/462.",
+      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input. Authenticated official reads at one video plus zero, one, or two ordered pricing control PNGs all return US$0.99, with no wallet delta. Native candidate allows the bounded mixed input with final exact repricing and immutable confirmation; genuine mixed output remains unavailable. A frontend-only Reference merge with exact M21 backend keeps two distinct draft references and one unobscured original video at quote. The backend three-way merge conflicts and remains out of this smoke. Complete backend integration a433b633 resolves the earlier merge conflict and binds delivered reference order, exact original bytes, explicit USD and active lease to the final submit. Chromium and backend tests preserve this scope and the earlier paid single-source output. The candidate has produced no new mixed output. Exact original official Gate exit is 1; Python/browser/Node pass counts are 6661/214/462. The first official Gate failed two checks. Test-only be44c45a corrects the intentionally changed catalog SHA pin and waits for Yingzao to attach before checking its visible label. All 98 focused cases and the two portable delay-fixture tests pass.",
       "expected": {
         "leftPaidOutputs": 0,
         "leftQuoteCreditsPerVideo": 264,
@@ -11764,6 +11764,25 @@
                   "heading": "test_pins_sizes_and_model_tables_match_pinned_sha256[api/wavespeed_models.json]"
                 }
               ]
+            }
+          },
+          {
+            "path": "../1098-m21-gate-recovery-be44c45a/gate-fix-local-receipt.json",
+            "checks": {
+              "head": "be44c45a91eb30872a75a024288c1dfc70101c4c",
+              "tree": "4796bc68d428d139488c43b6abeaccbcda31f78c",
+              "dist": "ebcbd2d898ecb437fd5d91826faa9f9a849fffc4",
+              "parent": "a433b6333016c9e9daad06f662bffdf54adc6019",
+              "targeted.tests": 98,
+              "reproduction.tests": 2,
+              "targeted.failures": 0,
+              "targeted.errors": 0,
+              "targeted.skipped": 0,
+              "reproduction.failures": 0,
+              "reproduction.errors": 0,
+              "reproduction.skipped": 0,
+              "external_generation_requests": 0,
+              "external_spend_usd": 0
             }
           }
         ],
@@ -15833,7 +15852,7 @@
           2048
         ]
       },
-      "observed": "One paid ComfyArt poster under the exact frozen Dihua Street brief and same CC0 source. Four text strings and facade composition are legible; physical size and small architectural signage fidelity remain held. Paired Lovart output is unavailable. The independently verified generic native 1536×2048 layout keeps the complete original source and four editable Traditional Chinese layers. Resizing the paid raster would still retain altered shop signage. The exact skill output and Lovart parity remain HOLD. The frozen 671-card Lovart feed fixes the nearest card identities (2pv4e5kg0fsw, 2pacb1eevqww) and their archived form and specimen sizes. These are neighboring styles without the exact brief and originals.",
+      "observed": "One paid ComfyArt poster under the exact frozen Dihua Street brief and same CC0 source. Four text strings and facade composition are legible; physical size and small architectural signage fidelity remain held. Paired Lovart output is unavailable. The independently verified generic native 1536×2048 layout keeps the complete original source and four editable Traditional Chinese layers. Resizing the paid raster would still retain altered shop signage. The exact skill output and Lovart parity remain HOLD. The frozen 671-card Lovart feed fixes the nearest card identities (2pv4e5kg0fsw, 2pacb1eevqww) and their archived form and specimen sizes. These are neighboring styles without the exact brief and originals. Held local catalog response reproduces the early screenshot on both exact baseline and candidate; the semantic wait verifies stable listed skill and brand-kit behavior. No provider or agent submission.",
       "acceptance": [
         "Use the exact license-verified CC0 derivative as the sole reference, retaining independent original bytes.",
         "One 1536×2048 3:4 poster. All four frozen Traditional Chinese texts intact and visible at 384px width.",
@@ -15872,6 +15891,22 @@
             "jpegPixels": [
               824,
               352
+            ]
+          },
+          {
+            "path": "../1098-m21-gate-recovery-be44c45a/yingzao-race/candidate/before-catalog-response.png",
+            "sha256": "e5297719dc200353ee920482535eb6a30d00a8d9b6e5640e623d1001063ef69f",
+            "pngPixels": [
+              376,
+              137
+            ]
+          },
+          {
+            "path": "../1098-m21-gate-recovery-be44c45a/yingzao-race/candidate/after-catalog-response.png",
+            "sha256": "5908c3083c2edf6903df653369e448a0e8c52a2c965d3e56713a3e79ec5f2eba",
+            "pngPixels": [
+              376,
+              173
             ]
           }
         ],
@@ -16036,6 +16071,48 @@
                 ]
               ],
               "related_cards.2pacb1eevqww.image_required_by_archived_form": true
+            }
+          },
+          {
+            "path": "../1098-m21-gate-recovery-be44c45a/yingzao-race/baseline/delay.json",
+            "checks": {
+              "old_fixed_delay.text": "Fake",
+              "old_fixed_delay.chip_count": 0,
+              "old_fixed_delay.brand_kit_visible": true,
+              "semantic_wait.text": "Yingzao Local Editorial Poster",
+              "semantic_wait.brand_kit_visible": true,
+              "semantic_wait.hidden_notice_count": 0,
+              "semantic_wait.supplier_submits": 0,
+              "semantic_wait.agent_sent": false,
+              "blocked_non_loopback_attempts": 0
+            }
+          },
+          {
+            "path": "../1098-m21-gate-recovery-be44c45a/yingzao-race/candidate/delay.json",
+            "checks": {
+              "old_fixed_delay.text": "Fake",
+              "old_fixed_delay.chip_count": 0,
+              "old_fixed_delay.brand_kit_visible": true,
+              "semantic_wait.text": "Yingzao Local Editorial Poster",
+              "semantic_wait.brand_kit_visible": true,
+              "semantic_wait.hidden_notice_count": 0,
+              "semantic_wait.supplier_submits": 0,
+              "semantic_wait.agent_sent": false,
+              "blocked_non_loopback_attempts": 0
+            }
+          },
+          {
+            "path": "../1098-m21-gate-recovery-be44c45a/notice-fixture-be44/delay.json",
+            "checks": {
+              "old_fixed_delay.text": "Fake",
+              "old_fixed_delay.chip_count": 0,
+              "old_fixed_delay.brand_kit_visible": true,
+              "semantic_wait.text": "Yingzao Local Editorial Poster",
+              "semantic_wait.brand_kit_visible": true,
+              "semantic_wait.hidden_notice_count": 0,
+              "semantic_wait.supplier_submits": 0,
+              "semantic_wait.agent_sent": false,
+              "blocked_non_loopback_attempts": 0
             }
           }
         ]

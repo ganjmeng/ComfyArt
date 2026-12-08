@@ -1,0 +1,21 @@
+{
+  "targeted": {
+    "tests": 98,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "reproduction": {
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "head": "be44c45a91eb30872a75a024288c1dfc70101c4c",
+  "tree": "4796bc68d428d139488c43b6abeaccbcda31f78c",
+  "dist": "ebcbd2d898ecb437fd5d91826faa9f9a849fffc4",
+  "parent": "a433b6333016c9e9daad06f662bffdf54adc6019",
+  "pricing_table_sha256": "8636eed7f26fdabb69a7eb939a8f4fee01b31a5b28d2f69128f11412d9ad2849",
+  "external_generation_requests": 0,
+  "external_spend_usd": 0
+}

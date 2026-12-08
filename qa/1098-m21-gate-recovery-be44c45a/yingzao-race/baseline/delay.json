@@ -1,0 +1,16 @@
+{
+  "old_fixed_delay": {
+    "text": "Fake",
+    "chip_count": 0,
+    "brand_kit_visible": true,
+    "hidden_notice_count": 0
+  },
+  "semantic_wait": {
+    "text": "Yingzao Local Editorial Poster",
+    "brand_kit_visible": true,
+    "hidden_notice_count": 0,
+    "supplier_submits": 0,
+    "agent_sent": false
+  },
+  "blocked_non_loopback_attempts": 0
+}
