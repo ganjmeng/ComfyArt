@@ -349,6 +349,8 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
       return { status: 'unknown', possibly_billed: true, fallback_blocked: true, error: err }
     }
     if (approved?.primary && err === t('jobs.confirmPriceChanged')) {
+      // A rejected pre-submit quote never started a job. Retire only this newly created holder.
+      if (editor.getShape(id)) editor.deleteShape(id)
       return { ...agentError(err), status: 'failed', submitted: false, fallback_blocked: true, kind: 'approvedQuoteChanged' }
     }
     throw new Error(err ? agentErrorText(err) : 'generation submit failed')
