@@ -512,7 +512,7 @@ PINNED_SHA256 = {
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
     "bot/skill_output.py": "360096b21576cae0a42cd1f1ee6c982cafc0460c617bbc868baa84c2020ef53b",  # #911 explicit agent-plan pixels
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
+    "bot/self_check.py": "9a78a8b4c1d203cef313ef399087cff6b7099ef29e75ffbc145094378e01d4f3",  # #1122 canvas-only edits preserve the original input and pending checks
 }
 
 
